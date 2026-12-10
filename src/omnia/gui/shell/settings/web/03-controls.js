@@ -16,9 +16,67 @@
   // can be tested without a browser. This half draws what it is told and reads the answers back.
   // ======================================================================================
 
+  // The open dropdown and its list, while the list is drawn on <body> ({drop, list}).
+  let floating = null;
+
   /** @return {?Element} The open dropdown, if any. */
   function openDropdown() {
-    return document.querySelector(".omnia-drop.omnia-open");
+    return floating ? floating.drop : document.querySelector(".omnia-drop.omnia-open");
+  }
+
+  /**
+   * Whether `target` is inside the open dropdown: its button or its list, which is drawn on
+   * <body> while it is open.
+   * @param {?Node} target
+   * @return {boolean}
+   */
+  function inOpenDropdown(target) {
+    const drop = openDropdown();
+    return !!drop && (drop.contains(target) || (!!floating && floating.list.contains(target)));
+  }
+
+  /**
+   * Open `drop`, its list drawn on <body> in the window's coordinates, under the dropdown, or
+   * over it when the window has more room above. Inside the row, the list was painted under
+   * whatever came later in an outer row that isolates (a card's form in a per-card map) and cut
+   * off by any container that scrolls; on <body> nothing paints over it and nothing clips it.
+   * It follows the dropdown as the page scrolls or the window resizes.
+   * @param {!Element} drop The dropdown (`.omnia-drop`).
+   * @param {!Element} list Its list (`.omnia-drop-list`).
+   */
+  function showDropList(drop, list) {
+    drop.classList.add("omnia-open");
+    list.hidden = false;
+    list.classList.add("omnia-drop-floating");
+    document.body.appendChild(list);
+    floating = {drop: drop, list: list};
+    placeDropList();
+    document.addEventListener("scroll", placeDropList, true);
+    window.addEventListener("resize", placeDropList);
+  }
+
+  /** Place the open list beside its dropdown, flipped up when there is no room below. */
+  function placeDropList() {
+    if (!floating) { return; }
+    const list = floating.list;
+    const box = floating.drop.getBoundingClientRect();
+    const gap = 4;
+    const edge = 8;
+    const tallest = 232;  // the list's own max-height (page.css)
+    const high = window.innerHeight || 0;
+    const wide = window.innerWidth || 0;
+    const top = box.top || 0;
+    const bottom = box.bottom === undefined ? top : box.bottom;
+    const below = high - bottom - gap - edge;
+    const above = top - gap - edge;
+    const wanted = Math.min(list.scrollHeight || tallest, tallest);
+    const up = wanted > below && above > below;
+    list.style.maxHeight = Math.max(0, Math.min(tallest, up ? above : below)) + "px";
+    list.style.minWidth = (box.width || 0) + "px";
+    list.style.top = up ? "auto" : (bottom + gap) + "px";
+    list.style.bottom = up ? (high - top + gap) + "px" : "auto";
+    list.style.right = Math.max(edge, wide - (box.right || 0)) + "px";
+    list.style.left = "auto";
   }
 
   /**
@@ -35,9 +93,15 @@
       return false;
     }
     drop.classList.remove("omnia-open");
-    const row = drop.closest(".omnia-field");
-    if (row) { row.classList.remove("omnia-raised"); }
-    const list = drop.querySelector(".omnia-drop-list");
+    const list = floating ? floating.list : drop.querySelector(".omnia-drop-list");
+    if (floating) {
+      // Back in its dropdown, where its control fills it while it is closed.
+      list.classList.remove("omnia-drop-floating");
+      drop.appendChild(list);
+      floating = null;
+      document.removeEventListener("scroll", placeDropList, true);
+      window.removeEventListener("resize", placeDropList);
+    }
     const btn = drop.querySelector(".omnia-drop-btn");
     if (list) { list.hidden = true; }
     if (btn) {
@@ -210,10 +274,7 @@
       if (isOpen) {
         return;  // it was open and the click closed it
       }
-      wrap.classList.add("omnia-open");
-      const row = wrap.closest(".omnia-field");
-      if (row) { row.classList.add("omnia-raised"); }
-      list.hidden = false;
+      showDropList(wrap, list);
       btn.setAttribute("aria-expanded", "true");
       const selected = list.querySelector('[aria-selected="true"]');
       if (selected) { selected.focus(); }
@@ -476,10 +537,7 @@
     const open = function () {
       if (!drop.classList.contains("omnia-open")) {
         closeOpenDropdown(true);
-        drop.classList.add("omnia-open");
-        const row = drop.closest(".omnia-field");
-        if (row) { row.classList.add("omnia-raised"); }
-        list.hidden = false;
+        showDropList(drop, list);
         input.setAttribute("aria-expanded", "true");
       }
       fill();

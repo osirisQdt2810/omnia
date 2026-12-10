@@ -1,7 +1,7 @@
-"""The settings page's preview: one card in Anki's previewer, asked by a forced plan (Anki faked).
+"""The settings page's preview: one card drawn as reviewing draws it, asked by a forced plan.
 
-The plan applies to the previewed card only, ends when the previewer closes, and nothing is ever
-answered, graded or logged.
+The plan applies to the previewed card only (Anki faked), ends with the session, and nothing is
+ever answered, graded or logged.
 """
 
 from __future__ import annotations
@@ -11,10 +11,8 @@ import types
 import pytest
 
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.overlay.preview import (
-    FLIP_MESSAGE,
-    PreviewSession,
-)
+from omnia.plugins.reviewing.word_mastery.overlay.preview import PreviewSession
+from omnia.plugins.reviewing.word_mastery.quiz import HintStyle
 from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     SwapPair,
@@ -31,7 +29,10 @@ _SWAP = SwapPair("Back", "Example")
 
 def _plan(form=AnswerForm.CUE, **spec) -> ShowPlan:
     values = {"answer_field": "Front", "front_swaps": (_SWAP,), **spec}
-    return ShowPlan(0, 0, TemplateSpec("Card 2", **values), form, front_swap=_SWAP)
+    hint = HintStyle.FILL_BLANKS if form is AnswerForm.CUE else None
+    return ShowPlan(
+        7, 3, TemplateSpec("Card 2", **values), form, front_swap=_SWAP, hint=hint
+    )
 
 
 def _no_review(*_args, **_kwargs):
@@ -39,16 +40,12 @@ def _no_review(*_args, **_kwargs):
 
 
 class _Anki:
-    """Anki's previewer and renderer, recorded; the session under test."""
+    """Anki's renderer and hooks, recorded; the session under test."""
 
     def __init__(self, monkeypatch, gui_hooks) -> None:
         self.gui = gui_hooks
         self.anki = anki_compat.anki_hooks()
-        self.opened: list = []
-        self.shown: list = []
-        self.turned: list = []
         self.renders: list = []
-        self.previewer = types.SimpleNamespace(name="previewer")
         monkeypatch.setattr(anki_compat, "card_note_fields", lambda c: dict(_FIELDS))
         monkeypatch.setattr(anki_compat, "card_note_type_name", lambda c: "Vocab")
         monkeypatch.setattr(
@@ -57,9 +54,6 @@ class _Anki:
             lambda c: ("{{Back}}", "{{FrontSide}}<hr>{{Front}}"),
         )
         monkeypatch.setattr(anki_compat, "render_card_with", self._render)
-        monkeypatch.setattr(anki_compat, "open_card_previewer", self._open)
-        monkeypatch.setattr(anki_compat, "previewer_show_card", self._show)
-        monkeypatch.setattr(anki_compat, "previewer_turn_over", self.turned.append)
         monkeypatch.setattr(
             anki_compat,
             "note_type_field_values",
@@ -85,16 +79,8 @@ class _Anki:
             answer_av_tags=[],
         )
 
-    def _open(self, card, on_close):
-        self.opened.append(card)
-        self.on_close = on_close
-        return self.previewer
-
-    def _show(self, previewer, card):
-        self.shown.append(card)
-
     def render(self, card):
-        """Anki renders ``card`` (the previewer or anything else asking for it)."""
+        """Anki renders ``card`` (the card view or anything else asking for it)."""
         output = types.SimpleNamespace(
             question_text="Q [[type:Front]]",
             answer_text="A",
@@ -115,15 +101,15 @@ def _card(cid=7):
 
 
 class TestTheForcedPlan:
-    def test_it_applies_to_the_previewed_card_only(self, anki):
+    def test_it_applies_to_the_previewed_card_only_as_decided(self, anki):
         card, other = _card(), _card(7)  # same id, another object (the Browser's)
 
-        answer = anki.session.show(card, _plan())
+        anki.session.show(card, _plan())
 
-        assert answer == "resilient" and anki.opened == [card]
+        assert anki.session.open
         plan = anki.session.plan_for(card)
         assert (plan.card_id, plan.reps, plan.form) == (7, 3, AnswerForm.CUE)
-        assert plan.front_swap == _SWAP and plan.hint is not None
+        assert plan.front_swap == _SWAP and plan.hint is HintStyle.FILL_BLANKS
         assert anki.session.plan_for(other) is None
 
     def test_the_renderer_rewrites_that_card_and_no_other(self, anki):
@@ -140,34 +126,33 @@ class TestTheForcedPlan:
         assert "id='typeans'" in previewed.question_text
         assert untouched.question_text == "Q [[type:Front]]"
 
-    def test_closing_the_previewer_ends_the_plan_and_every_hook(self, anki):
+    def test_ending_it_ends_the_plan_and_every_hook(self, anki):
         before = (
             anki.anki.card_did_render.count(),
             anki.anki.field_filter.count(),
             anki.gui.card_will_show.count(),
-            anki.gui.webview_did_receive_js_message.count(),
         )
         card = _card()
         anki.session.show(card, _plan())
 
-        anki.on_close()
+        anki.session.end()
 
         assert anki.session.plan_for(card) is None and not anki.session.open
         after = (
             anki.anki.card_did_render.count(),
             anki.anki.field_filter.count(),
             anki.gui.card_will_show.count(),
-            anki.gui.webview_did_receive_js_message.count(),
         )
         assert after == before
         assert anki.render(card).question_text == "Q [[type:Front]]"
 
-    def test_another_press_shows_another_card_in_the_same_previewer(self, anki):
+    def test_the_next_card_takes_the_plan_over_with_the_same_hooks(self, anki):
         first, second = _card(), _card(9)
         anki.session.show(first, _plan())
+        hooked = anki.gui.card_will_show.count()
         anki.session.show(second, _plan(form=AnswerForm.CHOICE))
 
-        assert anki.opened == [first] and anki.shown == [second]
+        assert anki.gui.card_will_show.count() == hooked
         assert anki.session.plan_for(first) is None
         assert anki.session.plan_for(second).form is AnswerForm.CHOICE
 
@@ -176,10 +161,23 @@ class TestTheForcedPlan:
         anki.session.show(card, _plan(answer_field=""))
 
         assert anki.session.plan_for(card).form is None
-        assert anki.gui.card_will_show.fire("Q", card, "previewQuestion") == "Q"
+        assert anki.session.plan_for(card).hint is None
+        shown = anki.gui.card_will_show.fire("Q", card, "previewQuestion")
+        assert shown.startswith("Q<script>") and "omniaOverlay.clear()" in shown
+
+    def test_a_front_asked_without_a_panel_clears_the_one_drawn_before(self, anki):
+        # The panel lives outside the card's content: the next review's type form would show
+        # the cue's hint left over from the review before.
+        card = _card()
+        anki.session.show(card, _plan(form=AnswerForm.CUE))
+        anki.session.show(card, _plan(form=AnswerForm.TYPE))
+
+        shown = anki.gui.card_will_show.fire("Q", card, "previewQuestion")
+
+        assert "omniaOverlay.clear()" in shown and "omniaOverlay.render(" not in shown
 
 
-class TestThePanelInThePreviewer:
+class TestThePanelInThePreview:
     def test_the_question_draws_the_panel_marked_as_a_preview(self, anki):
         card = _card()
         anki.session.show(card, _plan(form=AnswerForm.CHOICE))
@@ -196,29 +194,3 @@ class TestThePanelInThePreviewer:
         anki.session.show(card, _plan())
         shown = anki.gui.card_will_show.fire("A", card, "previewAnswer")
         assert "omniaOverlay.clear()" in shown
-
-    def test_turning_over_is_asked_of_this_previewer_only(self, anki):
-        anki.session.show(_card(), _plan())
-        hook = anki.gui.webview_did_receive_js_message
-
-        assert hook.fire((False, None), FLIP_MESSAGE, anki.previewer) == (True, None)
-        assert hook.fire((False, None), FLIP_MESSAGE, object()) == (False, None)
-        assert hook.fire(
-            (False, None), "omnia:word_mastery:pick:0:7:5", anki.previewer
-        ) == (
-            False,
-            None,
-        )
-        assert anki.turned == [anki.previewer]
-
-
-class TestWhenThePreviewerCannotOpen:
-    def test_the_session_is_left_closed(self, anki, monkeypatch):
-        def broken(card, on_close):
-            raise AttributeError("another previewer")
-
-        monkeypatch.setattr(anki_compat, "open_card_previewer", broken)
-
-        with pytest.raises(AttributeError):
-            anki.session.show(_card(), _plan())
-        assert not anki.session.open and anki.gui.card_will_show.count() == 0

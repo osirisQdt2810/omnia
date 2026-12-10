@@ -103,11 +103,31 @@ class WebDialog(QDialog):
         self._pending_js: list[str] = []
         self._web.loadFinished.connect(self._on_load_finished)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self._web)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.addWidget(self._web)
+        #: The native widget shown in place of the page (:meth:`cover`), if any.
+        self._cover: Optional[QWidget] = None
 
         self.set_html(html)
+
+    def cover(self, widget: Optional[QWidget]) -> None:
+        """Show ``widget`` over the whole window in place of the page; None shows the page again.
+
+        The page is hidden, not unloaded: taking the widget away finds it as it was left,
+        scrolled where it was. A widget replaced or taken away is deleted with Qt; whatever it
+        holds that needs letting go of (a webview of its own) is its owner's to clean up first.
+        """
+        old, self._cover = self._cover, widget
+        if old is not None:
+            self._layout.removeWidget(old)
+            old.hide()
+            old.deleteLater()
+        if widget is not None:
+            self._layout.addWidget(widget)
+            widget.show()
+            widget.setFocus()
+        self._web.setVisible(widget is None)
 
     def closeEvent(self, evt: QCloseEvent) -> None:  # noqa: N802 (Qt override name)
         """Tear the hosted webview down on close so it doesn't leak.

@@ -24,7 +24,8 @@ registry's to say (:mod:`omnia.core.system.native_runtimes.registry`); this pack
 machinery each of them is installed and run with.
 
 - ``spec``: :class:`VenvSpec`, what a runtime's venv holds and how it is run.
-- ``process``: :class:`ProcessRunner`, the process/socket seam, and :class:`SubprocessRunner`.
+- ``process``: :class:`ProcessRunner`, the process/socket seam, :class:`SubprocessRunner`, and
+  :func:`child_env`, the environment a child running another Python gets.
 - ``interpreter``: :class:`BootstrapInterpreter`, the interpreter a venv is built from.
 - ``standalone_python``: the pinned standalone CPython used when no host one fits (ADR-051).
 - ``servers``: :class:`RuntimeServers`, the sidecar servers a manager started.
@@ -44,6 +45,7 @@ from omnia.core.system.native_runtimes.venvs.manager import (
 from omnia.core.system.native_runtimes.venvs.process import (
     ProcessRunner,
     SubprocessRunner,
+    child_env,
 )
 from omnia.core.system.native_runtimes.venvs.servers import RuntimeServers
 from omnia.core.system.native_runtimes.venvs.spec import VenvSpec
@@ -57,5 +59,6 @@ __all__ = [
     "SubprocessRunner",
     "VenvManager",
     "VenvSpec",
+    "child_env",
     "default_manager",
 ]

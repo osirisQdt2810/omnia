@@ -101,7 +101,7 @@ class TestItsOps:
             "guide-link",
             "save",
             "revert",
-            "preview",
+            "journey",
         }
 
     def test_a_note_types_editor_and_its_check_are_the_forms(self, built):
@@ -150,56 +150,119 @@ class TestItsOps:
 
         assert [_baked(document)["shown"] for document in built.drawn] == ["Vocab", ""]
 
+    def test_revert_keeps_each_note_types_card_template_on_screen(self, built):
+        built.page.ops()["revert"]({"note_type": "Vocab", "tabs": {"Vocab": "Recall"}})
+        built.page.ops()["revert"]({"tabs": "not a map"})
 
-class _Session:
-    """Anki's previewer as a test says it opens; every card it was asked to show."""
-
-    def __init__(self, error=None) -> None:
-        self.error = error
-        self.shown: list = []
-
-    def show(self, card, plan):
-        if self.error is not None:
-            raise self.error
-        self.shown.append((card.id, plan))
-        return "resilient"
+        assert [_baked(document)["tabs"] for document in built.drawn] == [
+            {"Vocab": "Recall"},
+            {},
+        ]
 
 
-class TestThePreview:
+class _Journey:
+    """The journey preview as a test says it opens; what it was built with and asked."""
+
+    made: list = []
+
+    def __init__(self, **kwargs) -> None:
+        self.kwargs = kwargs
+        self.opened: list = []
+        self.closed = 0
+        self.answer: object = True
+        _Journey.made.append(self)
+
+    def open(self, cover, parent):
+        self.opened.append((cover, parent))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+    def close(self):
+        self.closed += 1
+
+
+class TestTheJourney:
     @staticmethod
-    def _wire(built, cards, session):
-        asked = []
+    def _wire(built, monkeypatch, *, cover=True, answer: object = True):
+        _Journey.made = []
 
-        def preview_card(name, template, avoid=0):
-            asked.append(avoid)
-            return cards.pop(0) if cards else None
+        class Made(_Journey):
+            def __init__(self, **kwargs) -> None:
+                super().__init__(**kwargs)
+                self.answer = answer
 
-        built.page._inspector = types.SimpleNamespace(preview_card=preview_card)
-        built.page._preview = session
-        built.forms[0].preview_plan = lambda *args, **kwargs: ("plan", args, kwargs)
-        return asked
+        monkeypatch.setattr(page_module, "JourneyPreview", Made)
+        covered: list = []
+        built.page._host = FrameHost(
+            eval_js=lambda _js: None,
+            set_html=built.drawn.append,
+            parent_widget=lambda: "window",
+            cover=covered.append if cover else None,
+        )
+        setup = types.SimpleNamespace(
+            policy="policy", spec=lambda name: f"spec of {name}" if name else None
+        )
+        built.forms[0].preview_setup = lambda name, state: (
+            setup if name == "Vocab" else None
+        )
+        built.forms[0].style_names = lambda language: {"fill_blanks": "Fill blanks"}
+        built.page._inspector = types.SimpleNamespace(
+            preview_card=lambda name, template, avoid=0: (name, template, avoid)
+        )
+        return covered
 
-    def test_each_press_opens_another_random_card_in_anki_s_previewer(self, built):
-        session = _Session()
-        cards = [types.SimpleNamespace(id=5), types.SimpleNamespace(id=9)]
-        asked = self._wire(built, cards, session)
-        op = built.page.ops()["preview"]
-        data = {"name": "Vocab", "template": "Typing", "form": "cue", "front": None}
+    def test_it_covers_the_window_with_the_templates_journey(self, built, monkeypatch):
+        covered = self._wire(built, monkeypatch)
+        op = built.page.ops()["journey"]
 
-        assert op(data) == {"answer": "resilient"}
-        assert op(data) == {"answer": "resilient"}
+        assert op({"name": "Vocab", "template": "Typing", "state": {}}) == {}
 
-        assert asked == [0, 5]  # the second press avoids the card just shown
-        assert [card for card, _plan in session.shown] == [5, 9]
-        _tag, args, kwargs = session.shown[0][1]
-        assert args[:2] == ("Vocab", "Typing") and kwargs["form"] == "cue"
+        (journey,) = _Journey.made
+        assert journey.kwargs["policy"] == "policy"
+        assert journey.kwargs["spec"] == "spec of Typing"
+        assert journey.kwargs["pick_card"](7) == ("Vocab", "Typing", 7)
+        ((cover, parent),) = journey.opened
+        cover("the view")
+        assert covered == ["the view"] and parent == "window"
 
-    def test_no_card_or_no_previewer_is_said(self, built):
-        self._wire(built, [], _Session())
-        assert "error" in built.page.ops()["preview"]({"template": "Typing"})
+    def test_another_preview_closes_the_one_shown_and_so_does_closing_the_page(
+        self, built, monkeypatch
+    ):
+        self._wire(built, monkeypatch)
+        op = built.page.ops()["journey"]
+        op({"name": "Vocab", "template": "Typing"})
+        op({"name": "Vocab", "template": "Recall"})
+        first, second = _Journey.made
 
-        self._wire(built, [types.SimpleNamespace(id=5)], _Session(AttributeError()))
-        assert "error" in built.page.ops()["preview"]({"template": "Typing"})
+        built.page.close()
+
+        assert (first.closed, second.closed) == (1, 1)
+
+    def test_no_card_no_setup_or_no_way_to_cover_is_said(self, built, monkeypatch):
+        self._wire(built, monkeypatch, answer=False)
+        op = built.page.ops()["journey"]
+        assert (
+            "No card of Typing" in op({"name": "Vocab", "template": "Typing"})["error"]
+        )
+        assert "error" in op({"name": "Gone", "template": "Typing"})
+        assert "error" in op({"name": "Vocab", "template": ""})
+
+        self._wire(built, monkeypatch, cover=False)
+        assert "error" in built.page.ops()["journey"](
+            {"name": "Vocab", "template": "T"}
+        )
+        assert _Journey.made == []
+
+    def test_a_card_view_that_fails_leaves_the_settings_with_a_word(
+        self, built, monkeypatch
+    ):
+        self._wire(built, monkeypatch, answer=TypeError("another Anki"))
+
+        answer = built.page.ops()["journey"]({"name": "Vocab", "template": "Typing"})
+
+        assert "could not be shown" in answer["error"]
+        assert _Journey.made[0].closed == 1
 
 
 class TestItsTermsAreTheSharedGlossarys:
@@ -290,12 +353,15 @@ class TestTheWindowOfItsOwn:
             window_module.WordMasteryDialog
         )
         window._wrote = False
+        closed: list[bool] = []
+        window._page = types.SimpleNamespace(close=lambda: closed.append(True))
         if wrote:
             window._saved()
 
         window.done(0)
 
         assert ended == [result]
+        assert closed == [True]  # its journey preview goes with it
 
     def test_closing_it_first_saves_what_still_waits(self):
         from omnia.gui.reviewing.word_mastery import dialog as window_module

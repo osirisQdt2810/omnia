@@ -42,6 +42,10 @@ class FrameHost:
             leads to is read over the page's pane, on the tab and heading it names, with the
             way back to the page, as a guide's own link is; None where the page is a window of
             its own, which then opens a guide window.
+        cover: Puts a native widget over the whole window in place of its page, or takes it
+            away (None), the page then shown again as it was left: what a web page cannot draw
+            itself (Memory Stages' card preview, a webview of Anki's own). None where the
+            window cannot.
     """
 
     eval_js: Callable[[str], None]
@@ -50,6 +54,7 @@ class FrameHost:
     show_guide: Optional[Callable[[str], None]] = None
     open_pane: Optional[Callable[[str, str], None]] = None
     show_guide_link: Optional[Callable[[str, str], None]] = None
+    cover: Optional[Callable[[Any], None]] = None
 
 
 class EmbeddedPage(ABC):

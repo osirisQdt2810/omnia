@@ -126,14 +126,7 @@ select:disabled { opacity: .5; }
 .ms-editor-head { display: flex; flex-direction: column; gap: 4px; }
 .ms-checks .ms-block { color: var(--danger, #c0392b); }
 .ms-checks .ms-block::marker { color: var(--danger, #c0392b); }
-.ms-penalties > summary, .ms-advanced > summary { cursor: pointer; padding: 6px 0; }
-.ms-templates { display: flex; flex-direction: column; gap: 6px; }
-details.ms-template { border-top: 1px solid var(--hairline); padding: 4px 0; }
-.ms-template-head { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 0; }
-.ms-template-name { font-weight: 650; overflow-wrap: anywhere; }
-.ms-badge { font-size: var(--t-help); color: var(--fg-muted); }
-.ms-badge--locked { color: var(--warn); }
-.ms-template-body { padding-left: 14px; }
+.ms-penalties > summary { cursor: pointer; padding: 6px 0; }
 /* A threshold line: "from S ≥ [7] days · R ≥ [85] %". */
 .ms-prefix, .ms-sep { font-size: var(--t-help); color: var(--fg-muted); white-space: nowrap; }
 .ms-section .ms-line-hint { margin: 0 0 6px; }
@@ -143,9 +136,6 @@ details.ms-template { border-top: 1px solid var(--hairline); padding: 4px 0; }
 .ms-group .ms-line-hint { margin: 0 0 6px; }
 .ms-label-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .ms-shared-tag { font-size: var(--t-help); color: var(--fg-muted); }
-/* A template's swaps at the type level: the share, then a list per side. */
-.ms-swaps { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--hairline); }
-.ms-swaps-title { margin: 6px 0 2px; font-size: var(--t-help); font-weight: 650; }
 .ms-note { font-size: var(--t-help); color: var(--fg-muted); }
 .ms-pairs .ms-row { border-top: 0; }
 .ms-pair-list { display: flex; flex-direction: column; gap: 4px; padding: 0 0 6px 14px; }
@@ -161,14 +151,62 @@ details.ms-template { border-top: 1px solid var(--hairline); padding: 4px 0; }
 /* A finding about one swap pair, in small text under that pair. */
 .ms-pair-checks { margin: 0 0 2px; padding-left: 18px; }
 .ms-pair-checks[hidden] { display: none; }
-/* The preview, at the end of the note type's block: hidden until its button is pressed. */
-.ms-preview-area { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--hairline); }
-.ms-preview { margin-top: 6px; padding: 4px 10px 8px; border-radius: var(--r-ctl); background: var(--surface-2); }
-.ms-preview[hidden] { display: none; }
-.ms-preview .ms-row:first-child { border-top: 0; }
-.ms-preview-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.ms-tab { height: 24px; padding: 0 8px; font: inherit; font-size: var(--t-help); color: var(--fg);
-  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: var(--r-ctl); cursor: pointer; }
-.ms-tab.on { border-color: var(--accent); color: var(--accent-text); }
-.ms-preview-said { margin: 4px 0 0; font-size: var(--t-help); color: var(--fg-muted); }
-.ms-preview-said.ms-preview-error { color: var(--danger, #c0392b); }
+
+/* The card templates: one tab each, in a strip that never wraps. Tabs that do not fit scroll
+   sideways, an edge with more beyond it fading out; a long name ends in "…" (the tab's tooltip
+   has it whole). */
+.ms-templates { display: flex; flex-direction: column; margin-top: 4px; }
+.ms-tabs { position: relative; border-bottom: 1px solid var(--hairline); }
+.ms-tabs-scroll {
+  display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden;
+  padding: 2px 2px 8px; scrollbar-width: none;
+}
+.ms-tabs-scroll::-webkit-scrollbar { display: none; }
+.ms-tabs.ms-fade-right .ms-tabs-scroll {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+.ms-tabs.ms-fade-left .ms-tabs-scroll {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+}
+.ms-tabs.ms-fade-left.ms-fade-right .ms-tabs-scroll {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+.ms-tab-chip {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  max-width: 190px; height: 28px; padding: 0 11px; font: inherit; color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--control-border); border-radius: 999px;
+  cursor: pointer;
+}
+.ms-tab-chip:hover { background: var(--surface-2); }
+.ms-tab-chip[aria-selected="true"] {
+  background: var(--selected); border-color: var(--accent); font-weight: 600;
+}
+.ms-tab-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ms-template-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-tab-icon { flex: none; font-size: 10px; color: var(--fg-muted); }
+.ms-tab-icon--gated { font-size: 12px; color: var(--warn); }
+.ms-tab-count { flex: none; font-size: 10px; font-weight: 400; color: var(--fg-muted); }
+.ms-tab-count:empty { display: none; }
+/* A tab whose setup has a blocking finding. */
+.ms-tab-alert {
+  position: absolute; top: 1px; right: 3px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--danger, #c0392b);
+}
+.ms-tab-alert[hidden] { display: none; }
+/* Under the strip: the selected tab's status in words (and its chain), and its Preview. */
+.ms-tab-head { display: flex; align-items: flex-start; gap: 12px; margin: 8px 0 2px; }
+.ms-tab-status { flex: 1; min-width: 0; margin: 0; font-size: var(--t-help); color: var(--fg-muted); }
+.ms-tab-chain { display: block; margin-top: 2px; color: var(--fg-faint); overflow-wrap: anywhere; }
+.ms-journey-open { flex: none; }
+.ms-journey-said { margin: 2px 0 0; font-size: var(--t-help); color: var(--danger, #c0392b); }
+.ms-journey-said[hidden] { display: none; }
+.ms-template[hidden] { display: none; }
+/* A template's settings in titled groups, each group's rows indented under its title. */
+.ms-tgroup { margin-top: 10px; }
+.ms-tgroup-title { margin: 0 0 2px; font-size: var(--t-help); font-weight: 650; color: var(--fg); }
+.ms-tgroup-body { padding-left: 14px; }
+.ms-tgroup-body > .ms-row:first-child, .ms-tgroup-body > .ms-pairs:first-child > .ms-row { border-top: 0; }
+details.ms-advanced > summary.ms-tgroup-title { cursor: pointer; padding: 2px 0; }

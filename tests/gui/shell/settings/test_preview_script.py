@@ -149,7 +149,7 @@ class TestTheOverdueGuardPreview:
             _open(payload, preview),
             "const pick = hero().querySelectorAll('.omnia-drop')[0];"
             "fire(pick.querySelector('.omnia-drop-btn'), 'click');"
-            "const thirty = pick.querySelectorAll('.omnia-drop-item')[4];"
+            "const thirty = document.querySelector('.omnia-drop-floating').querySelectorAll('.omnia-drop-item')[4];"
             "fire(thirty, 'click'); tick();"
             "out.push(asked()[asked().length - 1].example); out.push(saves().length);",
         )
@@ -167,7 +167,7 @@ class TestTheOverdueGuardPreview:
             _open(payload, preview),
             "const pick = hero().querySelectorAll('.omnia-drop')[3];"
             "fire(pick.querySelector('.omnia-drop-btn'), 'click');"
-            "fire(pick.querySelectorAll('.omnia-drop-item')[2], 'click'); tick();"
+            "fire(document.querySelector('.omnia-drop-floating').querySelectorAll('.omnia-drop-item')[2], 'click'); tick();"
             "out.push(asked()[asked().length - 1].example.source);",
         )
 

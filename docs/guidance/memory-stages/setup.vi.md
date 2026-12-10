@@ -27,20 +27,27 @@ Trong **Mở khóa**:
 
 ### Mỗi card template
 
+Mỗi card template có một thẻ chọn dưới các ngưỡng: tên và trạng thái của nó (● luôn mở, 🔒 chờ
+template mà nó mở sau, 🔓 đã mở ở một số note, kèm số note). Cài đặt của một thẻ chọn chia thành
+bốn nhóm: **Cách hỏi**, **Đổi ở mức gõ**, **Mở khóa**, và **Nâng cao** (đang thu gọn). Nút **Xem
+trước** của nó hiện lộ trình của một thẻ ngẫu nhiên (xem phần hướng dẫn).
+
 | Cài đặt | Làm gì | Để mặc định |
 |---|---|---|
 | **Field câu trả lời** | [field](../glossary/README.vi.md#field) mà thẻ hỏi bạn nhớ ra, trong một ô: ô gõ riêng của template, nếu không có thì ô Memory Stages thêm vào. Gõ đáp án, hoặc nói và Voice Answer gõ giúp | *(không)*: thẻ tự nó không hỏi gì; chỉ các cặp đổi field có tác dụng |
 | **Lựa chọn lấy từ** | field chứa các phương án sai: a \|\| b \|\| c, mỗi dòng một phương án, hoặc một danh sách | đáp án của các note khác |
 | **Gợi ý** | cue che đáp án thế nào: điền chỗ trống, chữ đầu và cuối, nửa đầu, xáo chữ, hoặc **Ngẫu nhiên** (mỗi lượt một kiểu, trong các kiểu hợp với đáp án) | *Ngẫu nhiên* |
-| **Nâng cao: Nhóm lựa chọn theo / Tách lựa chọn theo** | phương án sai lấy trước từ các note cùng nhóm, không bao giờ từ note có cùng giá trị "tách" | không |
-| **Ở mức gõ: Tỉ lệ đổi** | tỉ lệ lượt ôn ở **Gõ** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; dưới **Gõ** luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
+| **Nâng cao: Nhóm lựa chọn theo** | phương án sai của choice lấy trước từ các note có cùng giá trị field này với thẻ, nên khó phân biệt hơn. *Topic*: một từ "Health" nhận các từ "Health" khác trước | không |
+| **Nâng cao: Tách lựa chọn theo** | phương án sai không bao giờ có cùng giá trị field này với thẻ, nên đáp án gần đúng không bị đưa ra như phương án sai. *Word (family)*: "resilience" không bao giờ là lựa chọn cho "resilient" | không |
+| **Đổi ở mức gõ: Tỉ lệ đổi** | tỉ lệ lượt ôn ở **Gõ** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; dưới **Gõ** luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
 | **Mặt trước: hỏi từ** | các cặp *field hiện ở mặt trước* → *field khác cùng loại nội dung* (chữ, audio, ảnh); lượt ôn có đổi hỏi từ một cặp, chọn ngẫu nhiên với cơ hội như nhau trong các cặp mà note có điền, có che đáp án (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. **+ Thêm** một cặp, ✕ để gỡ | không |
 | **Mặt sau: phát audio** | các cặp *audio phát ở mặt sau* → *field audio khác*; lượt ôn có đổi phát một trong số đó thay vào | không |
-| **Mở sau** | thẻ bị khóa trong mỗi note tới khi thẻ của template được chọn trong note đó vững | *(luôn mở)* |
+| **Mở khóa: Mở sau** | thẻ bị khóa trong mỗi note tới khi thẻ của template được chọn trong note đó vững | *(luôn mở)* |
 
 ### Phần kiểm tra chặn những gì
 
-Lỗi của một cặp hiện bằng chữ nhỏ dưới cặp đó; các lỗi khác ở dưới tên note type. Thay đổi dẫn tới
+Lỗi của một cặp hiện bằng chữ nhỏ dưới cặp đó, trong thẻ chọn của template; các lỗi khác ở dưới
+tên note type. Thẻ chọn có lỗi chặn lưu có chấm đỏ. Thay đổi dẫn tới
 một trong những điều sau hiện màu đỏ và không được lưu:
 
 - một field hay card template mà note type không có;

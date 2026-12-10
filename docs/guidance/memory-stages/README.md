@@ -29,20 +29,25 @@ once Card 1 is known well.
    what an answer said at a choice, instead of clicked, loses.
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
-3. **Set Card 2.** Set **Answer field** to *Front*; leave **Choices from** and **Hint** at their
-   defaults. Under **At the type level**, press **+ Add**
+3. **Set Card 2.** Under the thresholds, each card template has a tab; click **Card 2**. Its
+   settings are in groups. Under **Asking**, set **Answer field** to *Front*; leave **Choices
+   from** and **Hint** at their defaults. Under **Swaps at the Type level**, press **+ Add**
    beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and
-   **hide the answer**. Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
+   **hide the answer**. **Advanced** (folded) holds how the wrong options of a choice are picked.
+   Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
 
-   ![Card 2's row: Front, Back → Example at 70%](images/03-template-rows.png)
-4. **Open Card 2 after Card 1.** In Card 2's row set **Opens after** to *Card 1*. Its badge now
-   reads *🔒 opens when Card 1 is secure*; Card 1's reads *● always open*.
+   ![Card 2's tab: Asking, Swaps at the Type level, Unlocking, Advanced](images/03-template-tabs.png)
+4. **Open Card 2 after Card 1.** In Card 2's tab, under **Unlocking**, set **Opens after** to
+   *Card 1*. Its tab now shows 🔒, and the line under the tabs reads *🔒 Opens when Card 1 is
+   secure*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open). Once some notes
+   have opened their Card 2, its tab shows 🔓 and how many (*3/40*); hold the pointer on a tab
+   for its whole status. A tab with a red dot has a problem that stops a save.
 
-   ![The badges: Card 1 always open, Card 2 opens when Card 1 is secure](images/04-unlock-chain.png)
+   ![The tabs: Card 1 always open, Card 2 opens when Card 1 is secure](images/04-unlock-chain.png)
 5. **Read the check.** The line under the note type's name says *✓ no problems*. A problem with one
-   pair is shown in small text right under that pair; the others stay under the name. A setup
-   that cannot work is shown in red and not saved: asking Card 2 from *Front*, its own answer, is
-   one.
+   pair is shown in small text right under that pair, in its tab; the others stay under the name. A
+   setup that cannot work is shown in red and not saved: asking Card 2 from *Front*, its own answer,
+   is one.
 
    ![The check in red: the type form cannot ask from Front, the answer field itself](images/05-check-blocking.png)
 6. **A new card: pick from four.** When Card 2 opens, its first reviews show four words under the
@@ -71,16 +76,24 @@ once Card 1 is known well.
     cue's cost: *Graded by Answer Grading (a typed answer)* and *Help deduction: 5%*.
 
     ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
-12. **Preview a card.** At the end of the note type's block, press **Preview**. Choose the
-    **Card**, the **Form** (a card that asks nothing has none), and on each side what to show:
-    **as is**, or **→** one of its pairs. **Open in Anki's preview** opens
-    a random card of yours in Anki's own Preview window, asked that way, and names it by its
-    answer; each press shows another. Turn it over with the arrows. A pick there only shows right
-    or wrong: nothing is graded or reviewed.
+12. **Preview its journey.** In Card 2's tab, press **Preview**. A page covers the settings and
+    shows a random card of yours exactly as reviewing shows it, starting as a new card. Its
+    answer is at the top; the bar under it says the review, the day, S and R, the form and what
+    each side shows, and the line under that why (*A new card → choice*).
 
-    ![The preview: Card 2, cue, the front asked from Example](images/12-preview-strip.png)
+    ![The journey's first review: a new card, asked as a choice](images/12-journey-choice.png)
+13. **Press Next.** Each **Next** is the card's next review, as if you had answered **Good**
+    every time, with your deck's FSRS settings: the learning steps, then a review some days later
+    (*S < 7 days → cue*), then the type form. The path only goes forward: choice, cue, type, then
+    type with a swap.
 
-    ![Anki's preview: the example with the word hidden, and the cue with its box](images/13-preview-anki.png)
+    ![Review 3, two days in: a cue, because S is under 7 days](images/13-journey-cue.png)
+14. **The last review, then another note.** The journey ends at the type form with a swap (or the
+    type form, when the note cannot swap); **Next note** then starts another random note's.
+    **Flip** turns the card over: what you picked or typed is shown right or wrong, and nothing is
+    graded or reviewed. **← Back** (or Esc) brings the settings back as you left them.
+
+    ![Review 4: the type form, asked from the example](images/14-journey-swap.png)
 
 How your answers are graded:
 
@@ -95,6 +108,8 @@ How your answers are graded:
 
 - **Memory Stages grades nothing.** It asks; Answer Grading grades what you click or type, and
   Overdue Guard comes last: see the [grading order](../glossary/README.md#grading-order).
+- **The journey is a simulation.** It assumes every answer is Good. Your own reviews follow your
+  real answers, so a card you fail goes back to an easier form.
 - **Your templates are never changed.** Only Omnia's reviewer (and the preview you open from
   Memory Stages) shows the copy Memory Stages draws. AnkiMobile, AnkiDroid, AnkiWeb, the Browser's preview, Card Layout and the Previewer show
   your template as written.
@@ -120,7 +135,8 @@ How your answers are graded:
 | Fewer than four options | Fewer than three other answers to pick from: the card is asked as a cue instead. Fill **Choices from**, or add notes. |
 | The example shows the word | **hide the answer** is off, or the word is written differently there; the check counts the notes where it is not found. |
 | A card never opens | Its note has no card of the template it opens after, so it is open; or the cap of the day is spent: it opens on a later day. |
-| The check is red | The change was not saved. Read the line, fix it, and it saves. |
+| The check is red | The change was not saved. Read the line, fix it, and it saves. The tab with the problem has a red dot. |
+| Preview says there is no card yet | No note of the note type has a card of that template. Add a note first. |
 | The check says answers are not graded | Answer Grading is off: switch it on, or your own press grades the card. |
 
 ## Where

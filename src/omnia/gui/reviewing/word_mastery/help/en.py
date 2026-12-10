@@ -216,27 +216,34 @@ _SETTINGS = {
     "group_field": SettingHelp(
         label="Group options by",
         what=_md("""
-            Wrong options for a [choice](terms.md#choice) come from notes with the same value
-            in this field first.
+            A [choice](terms.md#choice)'s wrong options come first from the notes that share
+            this field's value with the card asked, so the options are harder to tell apart.
+            When that group has too few, the rest come from all the other notes. A note that
+            leaves the field empty is in no group.
             """),
         effect=_md("""
-            Options look alike, so you must recall rather than guess.
+            Options from the same group look alike: you have to recall the answer rather than
+            rule out the ones that do not belong.
             """),
         example=_md("""
-            Section: options come from the same interview section.
+            `Topic`: a word whose Topic is "Health" gets its wrong options from the other
+            "Health" words first, not from "Travel" or "Work".
             """),
     ),
     "distinct_field": SettingHelp(
         label="Keep options apart by",
         what=_md("""
-            A wrong option for a [choice](terms.md#choice) never shares this field's value with
-            the card.
+            A [choice](terms.md#choice)'s wrong option never shares this field's value with
+            the card asked, so an answer that is nearly right is never offered as a wrong one.
+            A note that leaves the field empty keeps nothing apart.
             """),
         effect=_md("""
-            Notes on one topic often have answers that are also right.
+            Words of one family, or notes on one topic, often have answers that would also be
+            right; this keeps them out of each other's options.
             """),
         example=_md("""
-            Topic: two answers about the same project are never offered together.
+            `Word (family)`: "resilient" and "resilience" both hold "resilient" there, so
+            "resilience" is never offered as a wrong option for "resilient".
             """),
     ),
     "front_swaps": SettingHelp(
@@ -371,7 +378,13 @@ TEXT = HelpText(
         "field_none": "(none)",
         "choices_auto": "(other notes' answers)",
         "always_open": "● always open",
-        "opens_when": "🔒 opens when {template} is secure",
+        "status_open": "● Always open",
+        "status_waits": "🔒 Opens when {template} is secure",
+        "status_open_count": "{open} of {total} notes open",
+        "templates_title": "Card templates",
+        "group_asking": "Asking",
+        "preview": "Preview",
+        "preview_tip": "See a random card of this template asked review after review",
         "share": "of reviews",
         "mask": "hide the answer",
         "line_choice": "Choice",
@@ -384,7 +397,7 @@ TEXT = HelpText(
         "and_r": "R ≥",
         "group_unlocking": "Unlocking",
         "all_note_types": "all note types",
-        "swaps_title": "At the type level",
+        "swaps_title": "Swaps at the Type level",
         "swaps_note": "when the card reaches Type",
         "add_pair": "+ Add",
         "remove_pair": "Remove this pair",

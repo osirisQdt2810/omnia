@@ -20,6 +20,7 @@ cost the other pictures of the run.
 
 from __future__ import annotations
 
+import random
 import traceback
 from collections.abc import Sequence
 from typing import Any
@@ -131,6 +132,9 @@ class ShotDirector:
             # A tooltip a previous shot raised is still on screen for a few seconds, and the
             # camera composes every tooltip: it goes first.
             hide_tooltips()
+            # What Omnia draws at random (the note Memory Stages' journey preview shows) is the
+            # same on every run of this picture, so a re-run changes no unchanged picture.
+            random.seed(f"{shots.guide}/{shot.id}")
             # The deck first: a feature reads the collection as it starts (Memory Stages
             # indexes the answers its choices are drawn from). The language before the
             # features: a feature builds its Tools-menu entries and other enable-time words

@@ -5,11 +5,12 @@ page's own entry points: ``window.omniaSettings.openPane`` (what a sidebar entry
 ``showGuide`` (what a pane's Guide button does). A page drawn in a pane's frame (AI settings,
 Sync, Smart Notes, the Assistant…) is waited for until its document has loaded.
 
-Two named steps drive a framed page through a whole flow: ``ask`` puts a question to the
+Named steps drive a framed page through a whole flow: ``ask`` puts a question to the
 Assistant (typed into its box and sent; the canned model answers with the step's reply, as the
-provider and model the step names), and ``sync_connect`` types the other computer's canned ID and
+provider and model the step names), ``sync_connect`` types the other computer's canned ID and
 access code into the Sync pane and presses Check (the canned client answers with the step's
-inventory, and the picker takes the pane).
+inventory, and the picker takes the pane), and ``journey`` presses Next, Flip or Back on Memory
+Stages' journey preview, the native page that covers the window.
 """
 
 from __future__ import annotations
@@ -101,13 +102,23 @@ class SettingsSurface:
         assert self._page is not None
         return StepRunner(
             {"page": self._page, FRAME: self._page.in_frame()},
-            {"ask": self._ask, "sync_connect": self._sync_connect},
+            {
+                "ask": self._ask,
+                "sync_connect": self._sync_connect,
+                "journey": self._journey,
+            },
         )
 
     def framing(self, crop: Crop) -> Framing:
-        """The window, its open pane, or one element, with the page and its frame."""
+        """The window, its open pane, or one element, with every page and label it shows.
+
+        The page and its frame always; and a native page covering the window (Memory Stages'
+        journey preview, ``WebDialog.cover``) is what the camera photographs then, with the
+        settings page hidden under it: its card's webview is frozen, masked and checked like the
+        settings page, and its labels (the title, the info bar) are checked with the window's.
+        """
         assert self._page is not None
-        pages = [self._page, self._page.in_frame()]
+        pages = [self._page, self._page.in_frame(), *self._cover_pages()]
         web = self._dialog._web
         rect: Optional[QRect] = None
         if crop.region is Region.PANE:
@@ -118,7 +129,22 @@ class SettingsSurface:
             if box is None:
                 raise LookupError(f"nothing matches {crop.selector!r}")
             rect = self._css_rect(box, web, crop.pad)
-        return Framing(widget=self._dialog, rect=rect, pages=pages)
+        return Framing(
+            widget=self._dialog, rect=rect, pages=pages, widgets=[self._dialog]
+        )
+
+    def _cover_pages(self) -> list[PageScript]:
+        """The pages a native page covering the window shows: every visible webview of the
+        window but its own settings page (as ``WindowCatcher.framing`` gathers a window's).
+        """
+        from aqt.qt import QWebEngineView
+
+        assert self._dialog is not None
+        return [
+            PageScript(view)
+            for view in self._dialog.findChildren(QWebEngineView)
+            if view.isVisible() and view is not self._dialog._web
+        ]
 
     def close(self) -> None:
         """Close the window without its save-before-close round trip."""
@@ -173,6 +199,24 @@ class SettingsSurface:
             frame.click("#sync-check")
             frame.wait_for("document.querySelector('.offer-page')", timeout_ms=15000)
         pump(600)
+
+    def _journey(self, step: Step) -> None:
+        """Press the journey preview's ``press`` button (``next``, ``flip``, ``back``), ``times``
+        times.
+
+        The preview covers the window with a native page (Memory Stages' Preview); its buttons
+        are found by their object names, and each press is given time to draw the card.
+        """
+        from aqt.qt import QPushButton
+
+        assert self._dialog is not None
+        name = f"omnia-journey-{step.arg('press')}"
+        for _ in range(int(step.arg("times", 1))):
+            button = self._dialog.findChild(QPushButton, name)
+            if button is None:
+                raise LookupError("the journey preview is not on screen")
+            button.click()
+            pump(900)
 
     def _css_rect(self, box: Any, web: Any, pad: int) -> QRect:
         """A box in the webview's CSS pixels, as a rectangle of the dialog's own pixels."""

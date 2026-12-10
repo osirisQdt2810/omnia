@@ -542,8 +542,7 @@
   // A click anywhere else closes an open dropdown, which is what a popup does — leaving the focus
   // on whatever was clicked.
   document.addEventListener("click", function (ev) {
-    const drop = openDropdown();
-    if (drop && !drop.contains(ev.target)) {
+    if (openDropdown() && !inOpenDropdown(ev.target)) {
       closeOpenDropdown(true);
     }
   }, true);

@@ -16,7 +16,6 @@ import pytest
 
 from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import SwapPair
 
@@ -72,6 +71,10 @@ class _Inspector:
             "Typing": {"front": {"Back": ["Example"]}, "back": {}},
             "Synonyms": {"front": {}, "back": {}},
         }
+
+    @staticmethod
+    def open_cards(_name: str) -> dict[str, tuple[int, int]]:
+        return {"Typing": (40, 40), "Synonyms": (3, 40)}
 
     def check(self, name: str, setup: Any) -> list[SetupWarning]:
         self.checked.append((name, setup))
@@ -183,6 +186,9 @@ class TestWhatThePageDraws:
         assert templates["Typing"]["swaps"]["front"] == {"Back": ["Example"]}
         assert templates["Renamed"]["swaps"] == {"front": {}, "back": {}}
         assert templates["Synonyms"]["values"]["unlocks_after"] == "Typing"
+        # How many of each template's cards are open now, for its tab's status.
+        assert templates["Synonyms"]["cards"] == [3, 40]
+        assert templates["Renamed"]["cards"] == [0, 0]
         assert data["fields"] == ["Front", "Back", "Example"]
         assert data["checks"] == []
 
@@ -351,41 +357,38 @@ class TestSaving:
         assert section["choice_spoken_penalty"] == 0.3
 
 
-class TestThePreviewsPlan:
-    def test_the_chosen_form_and_pairs_on_the_edit(self, repo):
+class TestTheJourneysSetup:
+    def test_it_is_the_note_types_setup_on_the_edit(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
         state = _state(form, "Vocab")
         state["templates"]["Typing"]["front_swaps"] = [
             {"from": "Back", "to": "Example"}
         ]
+        state["thresholds"]["type_stability_days"] = 10
 
-        plan = form.preview_plan(
-            "Vocab",
-            "Typing",
-            state,
-            form="cue",
-            front={"from": "Back", "to": "Example"},
-            back={"from": "Back", "to": "Nope"},
-        )
+        setup = form.preview_setup("Vocab", state)
 
-        assert plan.spec.answer_field == "Front" and plan.form is AnswerForm.CUE
-        assert plan.front_swap == SwapPair("Back", "Example")
-        assert plan.back_swap is None  # not one of its back pairs
+        typing = setup.spec("Typing")
+        assert typing.answer_field == "Front"
+        assert typing.front_swaps == (SwapPair("Back", "Example"),)
+        assert setup.policy.type_stability_days == 10
 
-    def test_a_template_that_asks_nothing_has_no_form(self, repo):
+    def test_without_an_edit_it_is_as_stored(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
-        plan = form.preview_plan("Vocab", "Synonyms", None, form="type")
-        assert plan.form is None and plan.front_swap is None
 
-    def test_an_unknown_form_is_a_choice(self, repo):
-        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
-        plan = form.preview_plan("Vocab", "Typing", None, form="sing")
-        assert plan.form is AnswerForm.CHOICE
+        setup = form.preview_setup("Vocab", None)
 
-    def test_nothing_for_an_unknown_note_type_or_template(self, repo):
+        assert setup.spec("Synonyms").unlocks_after == "Typing"
+
+    def test_nothing_for_a_note_type_the_page_does_not_list(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
-        assert form.preview_plan("Nope", "Typing", None) is None
-        assert form.preview_plan("Vocab", "Nope", None) is None
+        assert form.preview_setup("Nope", None) is None
+
+    def test_the_hint_styles_names_are_in_the_pages_language(self, repo):
+        form, _ = _form(repo, {}, [])
+
+        assert form.style_names("en")["fill_blanks"] == "Fill blanks"
+        assert form.style_names("vi")["scramble"] == "Xáo chữ"
 
 
 class TestFindingsAboutOnePair:
@@ -420,6 +423,8 @@ class TestFindingsAboutOnePair:
             None,  # the answer field is no pair's
             None,
         ]
+        # Each finding names its card template, so a blocking one marks that tab.
+        assert [line["template"] for line in lines] == ["Typing", "Typing", ""]
         assert lines == form.note_type("Vocab", "en")["checks"]
 
 

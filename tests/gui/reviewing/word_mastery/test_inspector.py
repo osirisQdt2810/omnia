@@ -223,3 +223,28 @@ class TestThePreviewsCard:
         assert NoteTypeInspector.preview_card("Vocab", "Card 2") is None
         monkeypatch.setattr(anki_compat, "find_card_ids", _fail)
         assert NoteTypeInspector.preview_card("Vocab", "Card 2") is None
+
+
+class TestEachTemplatesOpenCards:
+    def test_a_card_is_open_unless_suspended(self, monkeypatch):
+        monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: 42)
+        monkeypatch.setattr(
+            anki_compat, "note_type_template_names", lambda _n: ["Card 1", "Card 2"]
+        )
+        found = {
+            'mid:42 "card:Card 1"': [1, 2, 3],
+            'mid:42 "card:Card 1" is:suspended': [],
+            'mid:42 "card:Card 2"': [4, 5, 6],
+            'mid:42 "card:Card 2" is:suspended': [5, 6],
+        }
+        monkeypatch.setattr(anki_compat, "find_card_ids", found.__getitem__)
+
+        counts = NoteTypeInspector.open_cards("Vocab")
+
+        assert counts == {"Card 1": (3, 3), "Card 2": (1, 3)}
+
+    def test_nothing_when_it_cannot_be_read(self, monkeypatch):
+        monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: None)
+        assert NoteTypeInspector.open_cards("Gone") == {}
+        monkeypatch.setattr(anki_compat, "note_type_id", _fail)
+        assert NoteTypeInspector.open_cards("Vocab") == {}

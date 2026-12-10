@@ -73,8 +73,12 @@ def _kill_when_cancelled(
             return
 
 
-def _child_env() -> dict[str, str]:
-    """The environment every runtime child gets: ours, minus :data:`_STRIPPED_CHILD_ENV`."""
+def child_env() -> dict[str, str]:
+    """The environment every child of Omnia's gets: ours, minus :data:`_STRIPPED_CHILD_ENV`.
+
+    For any child that runs a Python other than Anki's own (a runtime's venv, a host
+    interpreter, pip, a build), so it never reads Anki's stdlib or packages instead of its own.
+    """
     return {k: v for k, v in os.environ.items() if k not in _STRIPPED_CHILD_ENV}
 
 
@@ -200,7 +204,7 @@ class SubprocessRunner:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             creationflags=_NO_WINDOW,
-            env=_child_env(),
+            env=child_env(),
             check=False,
         )
         return completed.returncode
@@ -223,7 +227,7 @@ class SubprocessRunner:
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT if merge_stderr else subprocess.DEVNULL,
             creationflags=_NO_WINDOW,
-            env=_child_env(),
+            env=child_env(),
             check=False,
         )
         return completed.returncode, completed.stdout or b""
@@ -241,7 +245,7 @@ class SubprocessRunner:
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 creationflags=_NO_WINDOW,
-                env=_child_env(),
+                env=child_env(),
             )
         # The child gets its own copy of the descriptor; ours closes as soon as it is spawned.
         with log.open("ab") as sink:
@@ -251,7 +255,7 @@ class SubprocessRunner:
                 stdout=sink,
                 stderr=subprocess.STDOUT,
                 creationflags=_NO_WINDOW,
-                env=_child_env(),
+                env=child_env(),
             )
 
     def run_streaming(
@@ -264,7 +268,7 @@ class SubprocessRunner:
     ) -> tuple[int, bytes]:
         # Unbuffered, or a Python child's progress lines sit in its pipe buffer and all arrive
         # at the end — the opposite of what streaming them is for.
-        env = _child_env()
+        env = child_env()
         env["PYTHONUNBUFFERED"] = "1"
         proc = subprocess.Popen(
             list(argv),

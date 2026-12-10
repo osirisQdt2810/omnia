@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 import types
+
+import pytest
 
 from omnia.core.system import anki_compat
 
@@ -183,20 +186,141 @@ class TestShortcutAlreadyTaken:
         assert shortcut_already_taken("]") == []
 
 
-class TestThePreviewersCard:
-    def test_showing_the_same_card_again_renders_it_again(self):
-        # Anki skips a render whose card id and note are unchanged; the plan changed instead.
-        rendered = []
-        previewer = types.SimpleNamespace(
-            shown=None,
-            changed=False,
-            _last_state=("question", 7, 1),
-            render_card=lambda: rendered.append(previewer._last_state),
-            activateWindow=lambda: None,
+class _Web:
+    """A card view: what it was asked to run."""
+
+    def __init__(self) -> None:
+        self.evaluated: list[str] = []
+        self.gesture: list[bool] = []
+
+    def eval(self, js: str) -> None:
+        self.evaluated.append(js)
+
+    def setPlaybackRequiresGesture(self, value: bool) -> None:
+        self.gesture.append(value)
+
+
+class _Card:
+    """A card whose sides are rendered as Anki renders them, with a typing box."""
+
+    ord = 1
+
+    def __init__(self, autoplay: bool = True) -> None:
+        self._autoplay = autoplay
+        self.rendered = 0
+
+    def question(self, reload: bool = False) -> str:
+        self.rendered += 1 if reload else 0
+        return "Front [[type:Word]]"
+
+    def answer(self) -> str:
+        return "Front [[type:Word]]<hr id=answer>resilient"
+
+    def autoplay(self) -> bool:
+        return self._autoplay
+
+    def question_av_tags(self) -> list[str]:
+        return ["q.mp3"]
+
+    def answer_av_tags(self) -> list[str]:
+        return ["a.mp3"]
+
+
+@pytest.fixture
+def viewer(monkeypatch, gui_hooks):
+    """Anki's main window, player and theme, as a card view meets them; what they were asked."""
+    played: list = []
+    stopped: list = []
+    window = types.SimpleNamespace(
+        prepare_card_text_for_display=lambda text: f"<{text}>",
+        col=types.SimpleNamespace(
+            compare_answer=lambda expected, given: f"compared {given} with {expected}",
+            media=types.SimpleNamespace(escape_media_filenames=lambda text: text),
+        ),
+    )
+    monkeypatch.setattr(anki_compat, "main_window", lambda: window)
+    import aqt.sound
+
+    monkeypatch.setattr(
+        aqt.sound,
+        "av_player",
+        types.SimpleNamespace(
+            play_tags=played.append, stop_and_clear_queue=lambda: stopped.append(1)
+        ),
+        raising=False,
+    )
+    theme = types.ModuleType("aqt.theme")
+    theme.theme_manager = types.SimpleNamespace(
+        body_classes_for_card_ord=lambda ord_: f"card card{ord_ + 1}"
+    )
+    monkeypatch.setitem(sys.modules, "aqt.theme", theme)
+    # Anki's hook is called with the text and hands back what its handlers made of it.
+    monkeypatch.setattr(
+        gui_hooks, "card_will_show", lambda text, card, kind: f"{text}|{kind}"
+    )
+    return types.SimpleNamespace(played=played, stopped=stopped)
+
+
+class TestACardDrawnAsThePreviewerDrawsIt:
+    def test_its_front_is_rendered_afresh_without_the_typing_box(self, viewer):
+        web, card = _Web(), _Card()
+
+        anki_compat.show_card_side(web, card, answer=False)
+
+        assert card.rendered == 1
+        (js,) = web.evaluated
+        assert js.startswith('_showQuestion("<Front >|previewQuestion"')
+        assert "[[type:" not in js.split(",")[0]
+        assert js.endswith('"card card2");')
+        assert viewer.played == [["q.mp3"]] and web.gesture == [False]
+
+    def test_its_back_compares_what_was_typed_in_place_of_the_box(self, viewer):
+        web = _Web()
+
+        anki_compat.show_card_side(
+            web, _Card(), answer=True, typed=("resilient", "resilent")
         )
-        card = types.SimpleNamespace(id=7)
 
-        anki_compat.previewer_show_card(previewer, card)
+        (js,) = web.evaluated
+        assert js.startswith("_showAnswer(")
+        assert "compared resilent with resilient" in js and "[[type:" not in js
+        assert "previewAnswer" in js and viewer.played == [["a.mp3"]]
 
-        assert previewer.shown is card and previewer.changed is True
-        assert rendered == [None]
+    def test_a_deck_that_plays_no_audio_by_itself_plays_none(self, viewer):
+        web = _Web()
+
+        anki_compat.show_card_side(web, _Card(autoplay=False), answer=False)
+
+        assert viewer.played == [] and viewer.stopped == [1]
+        assert web.gesture == [True]
+
+
+class TestACardsFsrsParameters:
+    @staticmethod
+    def _col(conf: dict, asked: list):
+        def config_dict_for_deck_id(deck_id):
+            asked.append(deck_id)
+            return conf
+
+        return types.SimpleNamespace(
+            decks=types.SimpleNamespace(config_dict_for_deck_id=config_dict_for_deck_id)
+        )
+
+    def test_the_newest_set_of_its_home_decks_preset(self):
+        asked: list = []
+        conf = {"fsrsParams6": [0.1] * 21, "fsrsParams5": [0.2] * 19}
+        card = types.SimpleNamespace(did=9, odid=4)
+
+        params = anki_compat.card_fsrs_params(card, self._col(conf, asked))
+
+        assert params == [0.1] * 21 and asked == [4]
+
+    def test_an_older_set_when_it_has_no_newer_and_none_at_all(self):
+        card = types.SimpleNamespace(did=9, odid=0)
+
+        older = anki_compat.card_fsrs_params(
+            card, self._col({"fsrsParams6": [], "fsrsWeights": [1, 2]}, [])
+        )
+        none = anki_compat.card_fsrs_params(card, self._col({}, []))
+
+        assert older == [1.0, 2.0] and none == []

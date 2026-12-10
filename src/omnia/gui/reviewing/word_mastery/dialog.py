@@ -35,6 +35,7 @@ class WordMasteryDialog(WebDialog):
                 eval_js=lambda js: self.eval_js(js),
                 set_html=lambda html: self.set_html(html),
                 parent_widget=lambda: self,
+                cover=lambda widget: self.cover(widget),
             ),
             on_saved=self._saved,
             answers_graded=lambda: answers_graded,
@@ -60,5 +61,9 @@ class WordMasteryDialog(WebDialog):
         QTimer.singleShot(0, self.close_now)
 
     def done(self, result: int) -> None:  # Qt override name
-        """Closed any way at all: accepted once anything was saved, so it is re-applied."""
+        """Closed any way at all: accepted once anything was saved, so it is re-applied.
+
+        The page lets go of what it holds first (its card preview).
+        """
+        self._page.close()
         super().done(1 if self._wrote else result)

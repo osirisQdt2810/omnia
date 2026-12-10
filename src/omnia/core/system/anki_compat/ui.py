@@ -1,8 +1,10 @@
-"""Main-window UI: tooltips, file pickers, external links, the browser, the previewer, Tools menu."""
+"""Main-window UI: tooltips, file pickers, external links, the browser, a card view, Tools menu."""
 
 from __future__ import annotations
 
 import contextlib
+import json
+import re
 from collections.abc import Callable
 from typing import Any, Optional
 
@@ -33,58 +35,107 @@ def open_browser(search: str) -> None:
     dialogs.open("Browser", anki_compat.main_window(), search=(search,))
 
 
-def open_card_previewer(card: Any, on_close: Callable[[], None]) -> Any:
-    """Open Anki's card previewer (Browse → Preview's window) on ``card`` alone; return it.
+#: Anki's typing-box marker in a rendered side (``[[type:Field]]``).
+_TYPE_BOX = re.compile(r"\[\[type:[^\]]+\]\]")
 
-    Its arrows turn the card over and back; it shows no other card until
-    :func:`previewer_show_card` gives it one. ``on_close`` runs when it closes. Anki's previewer
-    never answers a card: nothing is reviewed or scheduled.
 
-    Raises:
-        AttributeError, TypeError: The running Anki's previewer has another shape.
+def card_webview(
+    parent: Any, card_of: Callable[[], Any], on_message: Callable[[str], Any]
+) -> Any:
+    """A webview to draw cards in, set up as Anki's previewer sets up its own; returned.
+
+    It holds the reviewer's page (its stylesheet, MathJax and ``reviewer.js``), so a card drawn
+    in it with :func:`show_card_side` looks and plays as reviewing draws it, and the hook Anki's
+    previewer runs for its webview runs for this one. A card's own replay button plays the card
+    ``card_of`` names; every other ``pycmd`` message the page sends goes to ``on_message``.
     """
-    from aqt.browser.previewer import MultiCardPreviewer
+    from aqt import gui_hooks
+    from aqt.sound import play_clicked_audio
+    from aqt.webview import AnkiWebView, AnkiWebViewKind
 
-    class _OneCardPreviewer(MultiCardPreviewer):  # type: ignore[misc]
-        """A previewer of the card it is given, with its sides behind the arrows."""
-
-        shown: Any = None
-        changed = True
-
-        def card(self) -> Any:
-            return self.shown
-
-        def card_changed(self) -> bool:
-            changed, self.changed = self.changed, False
-            return changed
-
-        def _render_scheduled(self) -> None:
-            super()._render_scheduled()
-            self._updateButtons()
-
-    previewer = _OneCardPreviewer(
-        parent=None, mw=anki_compat.main_window(), on_close=on_close
+    mw = anki_compat.main_window()
+    web = AnkiWebView(parent=parent, kind=AnkiWebViewKind.PREVIEWER)
+    gui_hooks.card_review_webview_did_init(web, AnkiWebViewKind.PREVIEWER)
+    web.stdHtml(
+        mw.reviewer.revHtml(),
+        css=["css/reviewer.css"],
+        js=["js/mathjax.js", "js/vendor/mathjax/tex-chtml-full.js", "js/reviewer.js"],
+        context=parent,
     )
-    previewer.shown = card
-    previewer.open()
-    return previewer
+
+    def on_bridge(message: str) -> Any:
+        if message.startswith("play:"):
+            card = card_of()
+            if card is not None:
+                play_clicked_audio(message, card)
+            return None
+        return on_message(message)
+
+    web.set_bridge_command(on_bridge, parent)
+    return web
 
 
-def previewer_show_card(previewer: Any, card: Any) -> None:
-    """Show ``card`` in a previewer :func:`open_card_previewer` opened, question first."""
-    previewer.shown = card
-    previewer.changed = True
-    # Anki skips a render whose card id and note are unchanged; what changed is Omnia's plan for
-    # the card (a form, a pair), so the last render is forgotten as its own open() does.
-    previewer._last_state = None
-    previewer.render_card()
-    previewer.activateWindow()
+def show_card_side(
+    web: Any,
+    card: Any,
+    *,
+    answer: bool,
+    typed: Optional[tuple[str, str]] = None,
+) -> None:
+    """Draw ``card``'s front, or its back, in a :func:`card_webview` as Anki's previewer does.
+
+    The card is rendered afresh (``card_did_render`` runs), its audio plays when its deck plays
+    audio by itself, and ``card_will_show`` sees it as ``previewQuestion``/``previewAnswer``.
+    The typing box is left out, as the previewer leaves it out; on the back, ``typed``
+    (``(expected, given)``) puts Anki's own comparison of a typed answer in its place.
+    """
+    from aqt import gui_hooks
+    from aqt.sound import av_player
+    from aqt.theme import theme_manager
+
+    mw = anki_compat.main_window()
+    question = card.question(reload=True)
+    text = card.answer() if answer else question
+    if answer and typed is not None:
+        compared = mw.col.compare_answer(typed[0], typed[1])
+        text = _TYPE_BOX.sub(lambda _m: f"<div>{compared}</div>", text, count=1)
+    text = _TYPE_BOX.sub("", text)
+    if card.autoplay():
+        web.setPlaybackRequiresGesture(False)
+        av_player.play_tags(
+            card.answer_av_tags() if answer else card.question_av_tags()
+        )
+    else:
+        web.setPlaybackRequiresGesture(True)
+        av_player.stop_and_clear_queue()
+    text = mw.prepare_card_text_for_display(text)
+    text = gui_hooks.card_will_show(
+        text, card, "previewAnswer" if answer else "previewQuestion"
+    )
+    bodyclass = theme_manager.body_classes_for_card_ord(card.ord)
+    if answer:
+        web.eval(f"_showAnswer({json.dumps(text)}, {json.dumps(bodyclass)});")
+        return
+    back = mw.col.media.escape_media_filenames(card.answer())
+    web.eval(
+        f"_showQuestion({json.dumps(text)}, {json.dumps(back)}, {json.dumps(bodyclass)});"
+    )
 
 
-def previewer_turn_over(previewer: Any) -> None:
-    """Turn a previewer's card to its answer side (what its right arrow does)."""
-    if previewer.state() == "question":
-        previewer._on_next()
+def read_typed_answer(web: Any, then: Callable[[Optional[str]], None]) -> None:
+    """Hand ``then`` what is typed in the card's box in ``web`` (None: the card has none)."""
+    web.evalWithCallback(
+        "(function () { var b = document.getElementById('typeans');"
+        " return b ? b.value : null; })()",
+        then,
+    )
+
+
+def stop_card_audio() -> None:
+    """Stop a card's audio, and what was queued after it."""
+    from aqt.sound import av_player
+
+    av_player.stop_and_clear_queue()
 
 
 def pick_file(
