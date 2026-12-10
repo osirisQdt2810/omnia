@@ -14,6 +14,7 @@ import re
 
 import pytest
 
+from omnia.core.components.config.note_types import ALL_CARDS, CardSetups
 from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
@@ -570,7 +571,9 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
         )
 
         settings = VoiceAnswerSettings.parse_obj(repo.sections["voice_answer"])
-        entry = NoteTypeFields.parse_obj(settings.note_types[name])
+        setups = CardSetups.of(settings.note_types[name])
+        assert list(setups.setups) == [ALL_CARDS]
+        entry = NoteTypeFields.parse_obj(setups.setups[ALL_CARDS])
         assert (entry.answer_fields, entry.key_phrases_field) == (
             "Back, Say",
             "KeyPhrases",
@@ -583,8 +586,39 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
         )
         expected = AnswerFields(("Back", "Say"), "KeyPhrases").read(fields)
         for template in sample.note_type.templates:
-            card = CardView(name, template.front, template.back, fields)
+            card = CardView(
+                name, template.front, template.back, fields, template=template.name
+            )
             assert ModelAnswerResolver(settings).answer(card) == expected, template.name
+
+    def test_ankivocabulary_ticks_mean2word_with_its_word_unstemmed(self, catalog):
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+        from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
+            CardView,
+            ModelAnswerResolver,
+        )
+        from omnia.plugins.samples.sample_library.install.ledger import (
+            NoteTypeEntryLink,
+        )
+        from tests.plugins.samples.sample_library.library_fakes import FakeRepo
+
+        sample = catalog.get("ankivocabulary")
+        name = sample.note_type.name
+        repo = FakeRepo()
+        assert NoteTypeEntryLink(repo, "voice_answer").write(
+            name, sample.manifest.voice_answer
+        )
+        resolver = ModelAnswerResolver(
+            VoiceAnswerSettings.parse_obj(repo.sections["voice_answer"])
+        )
+        fields = {field: "" for field in sample.note_type.fields}
+        fields.update(Word="resilience")
+
+        answer = resolver.answer(CardView(name, fields=fields, template="mean2word"))
+
+        assert (answer.key_phrases, answer.stem) == (("resilience",), False)
+        assert not resolver.runs_on(name, "word2mean")
+        assert not resolver.runs_on(name, "wordweb")
 
     def test_installed_copies_are_offered_the_update_that_writes_it(self, catalog):
         assert catalog.get("interview-speaking").manifest.is_newer_than("1.2.0")

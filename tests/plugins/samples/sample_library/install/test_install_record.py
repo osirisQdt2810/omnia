@@ -363,12 +363,59 @@ class TestTheVoiceAnswerLink:
 
     def test_the_restated_keys_are_voice_answers_own(self):
         # ADR-027: the library restates the entry keys instead of importing them.
+        from omnia.core.components.config.note_types import ALL_CARDS, CARDS_KEY
         from omnia.plugins.reviewing.voice_answer.config import NoteTypeFields
         from omnia.plugins.samples.sample_library.catalog import (
             VOICE_ANSWER_KEYS,
+            VOICE_CARD_KEYS,
+        )
+        from omnia.plugins.samples.sample_library.catalog.declarations import (
+            _ALL_CARDS,
+            _CARDS,
         )
 
         assert set(VOICE_ANSWER_KEYS) <= set(NoteTypeFields.__fields__)
+        assert set(VOICE_CARD_KEYS) <= set(NoteTypeFields.__fields__)
+        assert (_CARDS, _ALL_CARDS) == (CARDS_KEY, ALL_CARDS)
+
+
+class TestTheVoiceAnswerLinkPerCard:
+    """A preset that ticks cards (ADR-095): only where the learner has not set it up."""
+
+    CARDS = VoiceAnswerFields(
+        cards={"m2w": {"key_phrases_field": "Word", "stem": False}}
+    )
+
+    def test_a_new_entry_gets_the_preset_cards(self):
+        repo = FakeRepo()
+
+        assert NoteTypeEntryLink(repo, "voice_answer").write("V", self.CARDS)
+
+        assert repo.sections["voice_answer"]["note_types"]["V"] == {
+            "cards": {"m2w": {"key_phrases_field": "Word", "stem": False}}
+        }
+
+    def test_the_learners_cards_are_kept_and_only_a_shared_one_is_filled(self):
+        stored = {
+            "note_types": {
+                "V": {"cards": {"m2w": {"stem": True}, "w2m": {"language": "en"}}}
+            }
+        }
+        repo = FakeRepo({"voice_answer": stored})
+
+        NoteTypeEntryLink(repo, "voice_answer").write("V", self.CARDS)
+
+        assert repo.sections["voice_answer"]["note_types"]["V"]["cards"] == {
+            "m2w": {"key_phrases_field": "Word", "stem": True},
+            "w2m": {"language": "en"},
+        }
+
+    def test_an_entry_from_before_cards_is_the_learners_all_cards(self):
+        stored = {"note_types": {"V": {"answer_fields": "Word"}}}
+        repo = FakeRepo({"voice_answer": stored})
+
+        assert not NoteTypeEntryLink(repo, "voice_answer").write("V", self.CARDS)
+        assert repo.writes == []
 
 
 class TestAWholeInstall:

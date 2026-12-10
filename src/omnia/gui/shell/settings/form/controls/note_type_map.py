@@ -19,6 +19,13 @@ fields.
   that rebuilt the table from what it drew would delete every entry it did not draw, and every
   key inside an entry that this build does not know (CONVENTIONS, "Config schema"; ADR-010).
 
+A map declared ``by_card`` keeps each entry per card template (ADR-095,
+:class:`~omnia.core.components.config.note_types.CardSetups`): a row then carries ``cards``, one
+form per card it can tick (All cards, each of the note type's card templates, and a stored card
+the note type no longer has), and a posted entry is ``{"cards": {card: values}, "unticked":
+[card, …]}``, merged onto the entry's ``cards`` table. An entry from before cards reads as All
+cards; its top-level keys are kept as stored, for an older build.
+
 No Qt and no ``aqt``: what is offered and what is written are decisions about the learner's
 data, tested headless; the page only draws and reads back.
 """
@@ -28,6 +35,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.config.note_types import ALL_CARDS, CARDS_KEY, CardSetups
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.settings.form.choices.field import FieldChoices
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -40,6 +49,8 @@ EntryForm = Callable[[Mapping[str, Any], Sequence[str]], list[dict[str, Any]]]
 
 #: The kind this module draws and merges.
 KIND = "note_type_map"
+#: How the one setup for every card is named on its chip.
+_ALL_CARDS_LABEL = Text("All cards", "Tất cả thẻ")
 
 
 class NoteTypeMap:
@@ -74,7 +85,8 @@ class NoteTypeMap:
             ``{"noteTypes": [{"name", "stored", "inCollection", "fields"}]}``: the stored note
             types in their stored order, then the collection's others, sorted as it lists them.
             An entry that is not a table is not listed (nothing in it can be drawn); a save
-            keeps it as it is.
+            keeps it as it is. A ``by_card`` map's rows carry ``cards`` (:meth:`_cards`)
+            instead of ``fields``.
         """
         table = self.entries(stored)
         known = choices.note_types if choices is not None else ()
@@ -85,19 +97,58 @@ class NoteTypeMap:
             for name in known
             if name not in table
         )
-        return {
-            "noteTypes": [
+        rows = []
+        for name, entry, is_stored in listed:
+            row: dict[str, Any] = {
+                "name": name,
+                "stored": is_stored,
+                "inCollection": name in known,
+            }
+            note_fields = _fields_of(choices, name)
+            if self._field.by_card:
+                setups = CardSetups.of(entry) if is_stored else CardSetups()
+                templates = choices.templates_of(name) if choices is not None else ()
+                row["cards"] = self._cards(
+                    setups, templates, entry_form, note_fields, start(note_fields)
+                )
+            else:
+                row["fields"] = entry_form(self._values(entry), note_fields)
+            rows.append(row)
+        return {"noteTypes": rows}
+
+    def _cards(
+        self,
+        setups: CardSetups,
+        templates: Sequence[str],
+        entry_form: EntryForm,
+        note_fields: Sequence[str],
+        fresh: Mapping[str, Any],
+    ) -> list[dict[str, Any]]:
+        """Every card a note type's row can tick, each with its form.
+
+        All cards first, then the note type's card templates in its order, then a stored card
+        the note type no longer has (``stale``, kept as it is). A ticked card's form starts
+        from its stored setup; any other from ``fresh``, the entry a new one starts with.
+        """
+        keys = [ALL_CARDS, *templates]
+        keys += [key for key in setups.setups if key not in keys]
+        cards = []
+        for key in keys:
+            setup = setups.setups.get(key)
+            cards.append(
                 {
-                    "name": name,
-                    "stored": is_stored,
-                    "inCollection": name in known,
+                    "key": key,
+                    "label": tr(_ALL_CARDS_LABEL) if key == ALL_CARDS else key,
+                    "all": key == ALL_CARDS,
+                    "ticked": setup is not None,
+                    "stale": key != ALL_CARDS and key not in templates,
                     "fields": entry_form(
-                        self._values(entry), _fields_of(choices, name)
+                        self._values(setup) if setup is not None else dict(fresh),
+                        note_fields,
                     ),
                 }
-                for name, entry, is_stored in listed
-            ]
-        }
+            )
+        return cards
 
     @staticmethod
     def entries(stored: Any) -> dict[str, Mapping[str, Any]]:
@@ -164,11 +215,47 @@ class NoteTypeMap:
                 continue
             current = table.get(name)
             entry = dict(current) if isinstance(current, Mapping) else {}
-            for field in self._field.entry_fields:
-                if field.key in values:
-                    _put(entry, field, values[field.key])
+            if self._field.by_card:
+                self._merge_cards(entry, values, stored=isinstance(current, Mapping))
+            else:
+                self._merge_values(entry, values)
             table[name] = entry
         return table
+
+    def _merge_values(self, entry: dict[str, Any], values: Mapping[str, Any]) -> None:
+        """Write the posted ``values`` of the declared keys into ``entry`` (one setup)."""
+        for field in self._field.entry_fields:
+            if field.key in values:
+                _put(entry, field, values[field.key])
+
+    def _merge_cards(
+        self, entry: dict[str, Any], posted: Mapping[str, Any], *, stored: bool
+    ) -> None:
+        """Merge a posted ``{"cards": {card: values}, "unticked": [card]}`` onto ``entry``.
+
+        Onto the entry's ``cards`` table, or the All cards setup a ``stored`` entry from
+        before cards reads as; a card not sent is kept, an unticked one is dropped, a sent one
+        is written onto its stored setup (so its unknown keys survive).
+        """
+        known = CardSetups.of(entry).setups if stored else {}
+        setups = {key: dict(setup) for key, setup in known.items()}
+        for key in _names(posted.get("unticked")):
+            setups.pop(key, None)
+        cards = posted.get("cards")
+        for key, values in cards.items() if isinstance(cards, Mapping) else ():
+            if not isinstance(key, str) or not key.strip():
+                continue
+            if not isinstance(values, Mapping):
+                continue
+            setup = setups.get(key, {})
+            self._merge_values(setup, values)
+            setups[key] = setup
+        table = entry.get(CARDS_KEY)
+        if isinstance(table, Mapping):
+            # A card whose setup this build cannot read is kept as it is.
+            kept = {k: v for k, v in table.items() if not isinstance(v, Mapping)}
+            setups = {**kept, **setups}
+        entry[CARDS_KEY] = setups
 
     @classmethod
     def merge_posted(

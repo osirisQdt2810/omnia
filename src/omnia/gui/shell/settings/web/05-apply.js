@@ -202,14 +202,31 @@
     return true;
   }
 
+  // What the next save's toast says instead (a card unticked in a map says what went), or "".
+  let nextSaveText = "";
+
   /**
-   * What a toast says a save changed: the setting's name when it was one setting, else "Saved".
+   * Say `text` in the toast of the next save, instead of the setting's name ("" forgets it).
+   * @param {string} text
+   */
+  function noteNextSave(text) {
+    nextSaveText = text;
+  }
+
+  /**
+   * What a toast says a save changed: what `noteNextSave` asked for, else the setting's name
+   * when it was one setting, else "Saved".
    * @param {!Object} before The values as they were.
    * @param {!Object} after The values saved.
    * @param {!Object<string, string>} names Each setting's label, by key.
    * @return {string}
    */
   function savedText(before, after, names) {
+    if (nextSaveText) {
+      const text = nextSaveText;
+      nextSaveText = "";
+      return text;
+    }
     const keys = Object.keys(after).filter(function (key) {
       return JSON.stringify(before[key]) !== JSON.stringify(after[key]);
     });

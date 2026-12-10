@@ -21,12 +21,12 @@ Bạn làm buổi phỏng vấn thử hôm nay:
      chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách lựa chọn theo** Topic), và **Mở
      sau** (Order sau Ask, Shadow sau Order, Run sau Shadow). Không có nó, thẻ Ask chỉ hiện câu
      hỏi.
-   - **Voice Answer:** **Field đáp án mẫu** Back, Say và **Field cụm từ khóa** KeyPhrases.
+   - **Voice Answer:** **Tất cả thẻ**: **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
    Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Hiện nhãn** của **Grading Status**, và bật
    **Overdue Guard**, **Answer Grading** (nó chấm lựa chọn và các cú chạm ở thẻ Order) cùng **Chấm
-   thẻ nói theo độ bao phủ** của Voice Answer.
+   câu trả lời nói** của Voice Answer.
 
    ![Trang Interview Speaking: đã cài, kèm Conversation View](images/01-install.vi.png)
 2. **Ask, thẻ mới: chọn câu trả lời.** Ôn các thẻ đến hạn của deck, rồi học **▶ Mock interview**.
@@ -40,8 +40,8 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 3. **Ask, nhớ một nửa: trả lời theo gợi ý.** Từ 70%, khung gợi ý cả câu trả lời, ở đây theo kiểu
    chữ đầu và cuối: *I e _ _ _ y m y c _ _ _ _ _ t t _ _ m, b _ t I w _ _ t …*, kèm một ô để trả
    lời ngay trên dòng gợi ý. Gõ câu trả lời vào đó, hoặc nói và Voice Answer gõ giúp; Enter lật
-   thẻ. Voice Answer chấm theo các cụm từ khóa bạn đã nói, khi bật **Chấm thẻ nói theo độ bao
-   phủ**; nếu không, Answer Grading chấm những gì có trong ô.
+   thẻ. Voice Answer chấm theo các cụm từ khóa bạn đã nói, khi bật **Chấm câu trả lời
+   nói**; nếu không, Answer Grading chấm những gì có trong ô.
 
    ![Gợi ý của một thẻ Ask, kèm ô để trả lời](images/03-ask-cued.vi.png)
 4. **Ask, đã nhớ: cả câu.** Từ **Gõ từ stability** (mặc định 7 ngày) và **Gõ từ khả năng nhớ**
@@ -91,7 +91,7 @@ quyết định, và Overdue Guard đứng cuối (**Thứ tự chấm** của G
 |---|---|---|
 | 0 | **Nút bạn bấm**, hoặc **Auto Flip** | điểm khởi đầu |
 | 1 | **Answer Grading** | lựa chọn ở choice của Memory Stages và các cú chạm ở thẻ Order (phần **Chọn** của nó) |
-| 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm thẻ nói theo độ bao phủ** |
+| 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm câu trả lời nói** |
 | 3 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi nó đến từ câu trả lời đáng tin: mặc định là gõ hoặc nói, lựa chọn chỉ khi bạn tick (mặc định tắt)<!-- setting: overdue_guard.trust_choice --> |
 
 ## Lưu ý
@@ -102,7 +102,7 @@ quyết định, và Overdue Guard đứng cuối (**Thứ tự chấm** của G
   trước khi vòng đếm hết; Enter đầu tiên dừng đếm ngược.
 - **Voice Answer ở thẻ lựa chọn hoặc thẻ Order:** nói lựa chọn của bạn thì không sao: nó được tính
   như một cú chạm.
-- **Điểm của Voice Answer:** khi bật **Chấm thẻ nói theo độ bao phủ**, các cụm từ khóa bạn đã nói
+- **Điểm của Voice Answer:** khi bật **Chấm câu trả lời nói**, các cụm từ khóa bạn đã nói
   chấm thẻ: Good ở **Good từ** (mặc định 80%)<!-- setting: voice_answer.good_from -->,
   Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Gợi
   ý không làm nó giảm.
@@ -138,5 +138,5 @@ quyết định, và Overdue Guard đứng cuối (**Thứ tự chấm** của G
 
 - *Tools → Omnia* → **Samples** → **Interview Speaking**: cài, cập nhật, Conversation View.
 - *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này.
-- *Tools → Omnia* → **Auto Flip**: **Chế độ**; **Voice Answer**: **Chấm thẻ nói theo độ bao phủ**.
+- *Tools → Omnia* → **Auto Flip**: **Chế độ**; **Voice Answer**: **Chấm câu trả lời nói**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.

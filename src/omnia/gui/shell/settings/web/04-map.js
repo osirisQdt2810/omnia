@@ -147,9 +147,10 @@
    *
    * Reads back an edit, `{entries: {note type: values}, removed: [note type]}`: the entries
    * whose form was opened (every other stored one is left as stored) and the ones taken off the
-   * list.
+   * list. A map kept per card (`byCard`) draws each entry's cards instead of one form
+   * (04-cards), and reads back `{cards, unticked}` as its values.
    * @param {!Object} field The field payload: `noteTypes` [{name, stored, inCollection,
-   *     fields}], the stored ones first.
+   *     fields | cards}], the stored ones first; `byCard`.
    * @return {{node: !Element, read: function(): *}}
    */
   function noteTypeMapControl(field) {
@@ -182,7 +183,8 @@
       }
       const pane = el("div", "omnia-map-entry");
       const head = el("div", "omnia-map-entry-head");
-      head.appendChild(el("h4", "omnia-map-entry-name", entry.name));
+      const setups = field.byCard ? cardSetupsControl(entry) : null;
+      head.appendChild(setups ? setups.title : el("h4", "omnia-map-entry-name", entry.name));
       const drop = el("button", "omnia-btn omnia-map-remove", t("Remove", "Gỡ"));
       drop.type = "button";
       drop.addEventListener("click", function () { removeEntry(entry.name); });
@@ -194,9 +196,14 @@
           "Không có trong bộ sưu tập: được giữ nguyên."
         )));
       }
+      detail.appendChild(pane);
+      if (setups) {
+        pane.appendChild(setups.node);
+        opened[entry.name] = {pane: pane, setups: setups};
+        return opened[entry.name];
+      }
       const rows = el("div", "omnia-map-form");
       pane.appendChild(rows);
-      detail.appendChild(pane);
       opened[entry.name] = {pane: pane, form: buildForm(rows, entry.fields || [], true)};
       return opened[entry.name];
     };
@@ -232,6 +239,8 @@
       delete removed[name];
       listed.push(entry);
       select(name, true);
+      // A note type added to a map kept per card starts with All cards ticked.
+      if (opened[name].setups) { opened[name].setups.tickDefault(); }
     };
 
     const drawList = function (focus) {
@@ -289,8 +298,9 @@
       read: function () {
         const entries = {};
         listed.forEach(function (entry) {
-          if (opened[entry.name]) {
-            entries[entry.name] = formValues(opened[entry.name].form);
+          const shown = opened[entry.name];
+          if (shown) {
+            entries[entry.name] = shown.setups ? shown.setups.read() : formValues(shown.form);
           }
         });
         return {entries: entries, removed: Object.keys(removed)};

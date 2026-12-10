@@ -6,6 +6,7 @@ import json
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.tiers import MEANING_ENGLISH_ONLY
 from omnia.plugins.reviewing.voice_answer.listening.controller import (
     MAX_RECORDING_MS,
     STOP_WATCHDOG_MS,
@@ -35,6 +36,7 @@ def _build(
     settings=None,
     embedder=None,
     llm=None,
+    embedding_model="",
 ):
     settings = settings or VoiceAnswerSettings()
     bridge = bridge or FakeBridge()
@@ -50,6 +52,7 @@ def _build(
             settings,
             embedder=embedder or (lambda: _Vectors()),
             llm=llm or (lambda: _LLM()),
+            embedding_model=lambda: embedding_model,
         ),
         on_change=lambda: changes.append(1),
     )
@@ -143,6 +146,33 @@ class TestTypingCard:
         _speak(controller)
         assert "omniaVoice" not in controller.answer_js(bridge.card)
 
+    def test_the_typed_take_is_checked_against_the_box_and_the_key_phrases(self):
+        bridge = FakeBridge(box=True)
+        bridge.expected_typed = "Training pays off."
+        controller, bridge, _rec, _stt, changes = _build(bridge=bridge)
+        _speak(controller)
+
+        result = controller.result_for(bridge.card)
+        assert result.typed and result.answer.text == "Training pays off."
+        assert result.answer.key_phrases == ("pay off", "in the long run")
+        assert result.report.summary() == "1/2 key phrases (50%)"
+        assert changes == [1]
+
+    def test_a_late_meaning_check_draws_no_panel_for_a_typed_take(self):
+        bridge = FakeBridge(box=True)
+        bridge.defer = True
+        controller, bridge, *_ = _build(
+            bridge=bridge, settings=VoiceAnswerSettings(semantic_check=True)
+        )
+        _speak(controller)
+        bridge.run_deferred()  # the transcription
+        bridge.side_value = "answer"
+        drawn = len(bridge.evals)
+        bridge.run_deferred()  # the meaning check, landing on the back
+
+        assert controller.result_for(bridge.card).pending == set()
+        assert not any("omniaVoice" in js for js in bridge.evals[drawn:])
+
     def test_a_page_without_the_box_falls_back_to_the_display_path(self):
         controller, bridge, *_ = _build(bridge=FakeBridge(box=True))
         _speak(controller)
@@ -150,6 +180,28 @@ class TestTypingCard:
         result = controller.result_for(bridge.card)
         assert not result.typed and result.report is not None
         assert bridge.answers_shown == 1
+
+
+class TestCardsItRunsOn:
+    def test_a_card_not_ticked_is_not_recorded(self):
+        settings = VoiceAnswerSettings(
+            note_types={"Interview": {"cards": {"Card 2": {"key_phrases_field": ""}}}}
+        )
+        controller, bridge, recorder, *_ = _build(settings=settings)
+        controller.toggle()
+
+        assert recorder.starts == 0
+        assert "not set up for this card" in bridge.tooltips[-1]
+
+    def test_a_ticked_card_is_recorded_in_its_own_language(self):
+        settings = VoiceAnswerSettings(
+            note_types={"Interview": {"cards": {"Card 1": {"language": "fr"}}}}
+        )
+        controller, _bridge, recorder, stt, _ = _build(settings=settings)
+        _speak(controller)
+
+        assert recorder.starts == 1
+        assert stt.calls[0][1]["language"] == "fr"
 
 
 class TestSpeakingCard:
@@ -250,9 +302,18 @@ class TestLanguage:
             embedder=embedder,
         )
         _speak(controller)
-        assert controller.result_for(bridge.card).notes == [
-            "The meaning check reads English only, so it was skipped."
-        ]
+        assert controller.result_for(bridge.card).notes == [MEANING_ENGLISH_ONLY]
+
+    def test_a_multilingual_model_checks_the_meaning_of_other_languages(self):
+        controller, bridge, *_ = _build(
+            settings=VoiceAnswerSettings(language="fr", semantic_check=True),
+            embedding_model="paraphrase-multilingual-MiniLM-L12-v2",
+        )
+        _speak(controller)
+
+        result = controller.result_for(bridge.card)
+        assert result.notes == []
+        assert result.report.similarity is not None
 
 
 class TestWhichAnswer:
