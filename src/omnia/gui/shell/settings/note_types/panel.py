@@ -1,8 +1,10 @@
 """A feature's form as it is edited for one note type: which rows, what they show, what is kept.
 
-Only the fields a note type may have its own of are drawn (``ConfigField.per_note_type``). Each
-row starts from the note type's own value, else the feature's (its "default" here); a row whose
-value is not the default is marked, and only those values are stored for the note type (ADR-090).
+The feature's whole form is drawn, as on its default page; each row says whether a note type
+may have its own value (``overridable``, ``ConfigField.per_note_type``). Such a row starts from
+the note type's own value, else the feature's (its "default" here); a row whose value is not the
+default is marked, and only those values are stored for the note type. Every other row shows
+the feature's value, and the page keeps it read-only (ADR-090).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -22,12 +24,11 @@ class NoteTypePanel:
     """One feature's note-type form: its rows, their values, and the values worth storing.
 
     Args:
-        fields: The feature's fields a note type may have its own of
-            (:meth:`overridable`), in form order.
+        fields: The feature's fields, in form order (its ``config_schema``).
         defaults: The feature's own values (its form's), what a note type reads unless it has
             its own. A key it does not carry reads the field's default.
-        override: The note type's own values as stored; keys this form does not draw are
-            ignored.
+        override: The note type's own values as stored; keys a note type may not have its
+            own of are ignored.
     """
 
     def __init__(
@@ -37,10 +38,13 @@ class NoteTypePanel:
         override: Mapping[str, Any],
     ) -> None:
         self._fields = list(fields)
-        self._by_key = {field.key: field for field in self._fields}
+        self._feature = dict(defaults)
+        self._by_key = {
+            field.key: field for field in self._fields if field.per_note_type
+        }
         self._defaults = {
-            field.key: as_json(defaults.get(field.key, field.default), field)
-            for field in self._fields
+            key: as_json(defaults.get(key, field.default), field)
+            for key, field in self._by_key.items()
         }
         self._override = {
             key: as_json(value, self._by_key[key])
@@ -48,16 +52,11 @@ class NoteTypePanel:
             if key in self._by_key
         }
 
-    @staticmethod
-    def overridable(fields: Sequence[ConfigField]) -> list[ConfigField]:
-        """The fields a note type may have its own of, in form order."""
-        return [field for field in fields if field.per_note_type]
-
     def owned_keys(self) -> dict[str, list[str]]:
-        """Each row's key, and every setting it writes: a track writes its cutoffs and bands."""
+        """Each overridable row's key, and every setting it writes (a track: its cutoffs, bands)."""
         owned: dict[str, list[str]] = {}
         claimed: set[str] = set()
-        for field in self._fields:
+        for field in self._by_key.values():
             spec = field.bands
             if spec is None or field.key not in spec.cutoffs:
                 continue
@@ -73,15 +72,20 @@ class NoteTypePanel:
             owned[field.key] = members
             claimed |= set(members)
         rows = {
-            field.key: owned.get(field.key, [field.key])
-            for field in self._fields
-            if field.key in owned or field.key not in claimed
+            key: owned.get(key, [key])
+            for key in self._by_key
+            if key in owned or key not in claimed
         }
         return rows
 
     def values(self) -> dict[str, Any]:
         """What the form shows: the note type's own values over the feature's."""
-        return {**self._defaults, **self._override}
+        return {**self._feature, **self._defaults, **self._override}
+
+    def flagged(self, rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        """``rows`` (field payloads), each saying whether it is a note type's own to set."""
+        owned = self.owned_keys()
+        return [{**row, "overridable": row.get("key") in owned} for row in rows]
 
     def payload(
         self,
@@ -94,7 +98,7 @@ class NoteTypePanel:
     ) -> dict[str, Any]:
         """The form's payload (``panel_payload``) and what note-type mode needs beside it.
 
-        ``defaults`` (each setting's feature value, to mark a row that differs), ``owned``
+        Every field is drawn, each flagged ``overridable`` (:meth:`flagged`). ``defaults`` (each setting's feature value, to mark a row that differs), ``owned``
         (:meth:`owned_keys`), ``noteType`` (``{id, name}``), ``stored`` (whether it has an entry
         now) and ``changed`` (the rows that differ now).
         """
@@ -108,6 +112,7 @@ class NoteTypePanel:
         )
         owned = self.owned_keys()
         payload.update(
+            fields=self.flagged(payload["fields"]),
             defaults=self._defaults,
             owned=owned,
             noteType=note_type,
@@ -121,7 +126,7 @@ class NoteTypePanel:
         return payload
 
     def diff(self, posted: Mapping[str, Any]) -> dict[str, Any]:
-        """The posted values worth storing: the drawn ones that are not the default."""
+        """The posted values worth storing: a note type's own to set, and not the default."""
         return {
             key: value
             for key, value in posted.items()

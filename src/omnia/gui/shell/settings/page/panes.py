@@ -208,6 +208,7 @@ class Panes:
         """What note-type mode draws in a pane (06-note-types): its banner, and its form.
 
         Both hidden until a note type is opened; the feature's own form is hidden meanwhile.
+        The banner's Edit shows in view mode, Save and Discard in edit mode.
         """
         return (
             f'<div class="omnia-nt-banner" data-nt-banner="{plugin_id}" role="region" hidden>'
@@ -222,6 +223,9 @@ class Panes:
             )
             + "</span></div>"
             '<div class="omnia-nt-banner-actions">'
+            '<button type="button" class="omnia-btn omnia-btn-primary omnia-nt-start-edit">'
+            + html.escape(t("Edit", "Sửa"))
+            + "</button>"
             '<button type="button" class="omnia-btn omnia-btn-primary omnia-nt-save" disabled>'
             + html.escape(t("Save for this note type", "Lưu cho note type này"))
             + "</button>"

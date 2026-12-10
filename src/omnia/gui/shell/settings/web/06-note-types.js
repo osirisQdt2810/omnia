@@ -1,21 +1,30 @@
   /**
    * Settings page — a feature's settings for one note type (ADR-090). The pane header's Note
-   * types button opens a popover: the note types that have settings of their own (Edit, ✕), a
-   * search over them, and "Add a note type…" (`note-type` `list`). Editing one puts the pane in
-   * note-type mode: the feature's own form is hidden (it is untouched, and stays saved), a banner
-   * says which note type is being edited, and the form drawn under it holds only the settings a
-   * note type may have its own of, each starting from the note type's value or the feature's.
-   * A row whose value differs from the feature's is marked ●, with "Reset to default".
+   * types button opens a popover: the note types that have settings of their own, a search over
+   * them, and "Add a note type…" (`note-type` `list`). Opening one puts the pane in note-type
+   * mode: the feature's own form is hidden (it is untouched, and stays saved), a banner names the
+   * note type, and the same page is drawn under it, with its preview: every row of the form, in
+   * its place, showing what the note type reads. A row a note type may have its own of
+   * (`overridable`) is marked ● while its value differs from the feature's.
+   *
+   * Two modes (`data-nt` on the pane). VIEW, from a click on a row: the whole page is read-only
+   * (each control inert: no typing, dragging or toggling, and it looks as it always does), with
+   * Edit and Back to default. EDIT, from a row's Edit, "Add a note type…" or the banner's Edit:
+   * the overridable rows take input, each with "Reset to default"; every other row stays
+   * read-only, "Same for every note type", as does the page of the feature's own under the form
+   * (`omnia-embed-fit`). Neither mode ever writes the feature's own settings.
    *
    * Nothing here saves as it changes: Save for this note type (or Ctrl+S / ⌘S) keeps the values
-   * that differ, with Undo in the toast; Discard draws the stored ones again; Back to default
-   * leaves the mode. Unsaved changes hold the pane (`noteTypeHeld`), as a framed page's do. A
+   * that differ, with Undo in the toast; Discard draws the stored ones again, in view mode; Back
+   * to default leaves the mode. Unsaved changes hold the pane (`noteTypeHeld`), as a framed
+   * page's do. A
    * feature that keeps a page of its own for its note types (`data-own`, Memory Stages) has its
    * button run `window.omniaOpenNoteTypes()` in that page instead.
    */
 
-  // The note type being edited in a pane: the feature's id, its pane, the note type, the payload
-  // the form was drawn from, the form, and the values it opened with (Save follows a change).
+  // The note type open in a pane: the feature's id, its pane, the note type, the payload the
+  // form was drawn from, the form, its preview, whether it is being edited (else viewed), and
+  // the values it opened with (Save follows a change).
   let noteType = null;
   // The open popover of a Note types button: the button, the feature's id, its popup layer.
   let ntPopover = null;
@@ -134,7 +143,7 @@
     (listing.addable || []).forEach(function (item) { byName[item.name] = item.id; });
     const adder = noteTypeAdder(function () { return Object.keys(byName); }, function (name) {
       closeNoteTypes();
-      enterNoteType(id, byName[name]);
+      enterNoteType(id, byName[name], true);  // added to give it settings: edited at once
     });
     box.appendChild(adder.node);
     layer.element.appendChild(box);
@@ -142,7 +151,8 @@
   }
 
   /**
-   * One note type in the popover: its name, how many settings are its own, Edit and ✕.
+   * One note type in the popover: its name, how many settings are its own, Edit and ✕. A click
+   * on the row views it, Edit edits it; one the collection lacks can only be removed.
    * @param {string} id The feature's id.
    * @param {{id: string, name: string, missing: boolean, differs: number}} row
    * @return {!Element}
@@ -163,27 +173,38 @@
     if (!row.missing) {
       const edit = el("button", "omnia-btn omnia-nt-edit", t("Edit", "Sửa"));
       edit.type = "button";
-      edit.addEventListener("click", function () {
+      edit.addEventListener("click", function (ev) {
+        ev.stopPropagation();  // an edit, not the row's view
         closeNoteTypes();
-        enterNoteType(id, row.id);
+        enterNoteType(id, row.id, true);
       });
       node.appendChild(edit);
+      node.setAttribute("data-opens", "true");
+      node.addEventListener("click", function () {
+        closeNoteTypes();
+        enterNoteType(id, row.id, false);
+      });
     }
     const remove = el("button", "omnia-nt-remove", "✕");  // i18n: keep (a symbol)
     remove.type = "button";
     remove.setAttribute("aria-label", t("Remove", "Gỡ"));
-    remove.addEventListener("click", function () { removeNoteType(id, row.id); });
+    remove.addEventListener("click", function (ev) {
+      ev.stopPropagation();  // not an opening of the row it sits on
+      removeNoteType(id, row.id);
+    });
     node.appendChild(remove);
     return node;
   }
 
   /**
-   * Edit feature `id`'s settings for one note type: its form is saved first (the defaults the
-   * note type's form starts from are what is stored), then the note type's form is drawn.
+   * View or edit feature `id`'s settings for one note type: its form is saved first (the
+   * defaults the note type's form starts from are what is stored), then the note type's page is
+   * drawn.
    * @param {string} id
    * @param {string} noteTypeId
+   * @param {boolean} editing Edit mode, else view mode.
    */
-  function enterNoteType(id, noteTypeId) {
+  function enterNoteType(id, noteTypeId, editing) {
     if (noteType && noteTypeDirty()) {
       holdNoteType();
       return;
@@ -194,7 +215,7 @@
           if (payload && payload.error) { toast(payload.error); }
           return;
         }
-        drawNoteType(id, payload, null);
+        drawNoteType(id, payload, null, editing);
       });
     };
     if (config && config.id === id) {
@@ -204,15 +225,59 @@
     }
   }
 
+  /** @return {string} What a read-only row (or page) says in edit mode: not a note type's own. */
+  function sameForEvery() {
+    return t("Same for every note type", "Giống nhau cho mọi note type");
+  }
+
   /**
-   * Draw the note type's form in feature `id`'s pane, and put the pane in note-type mode.
+   * Make a row read-only, whatever its control: the control's root (`omnia-ctl`, which every
+   * control of the kit has) is inert, so it takes no click, drag, key or focus, and it looks as
+   * it always does. A switch that frees its dependent rows cannot free this one: that sets its
+   * row's holder, this the control itself.
+   * @param {!Element} row
+   */
+  function readOnly(row) {
+    const control = row.querySelector(".omnia-ctl");
+    if (control) {
+      control.inert = true;
+    }
+  }
+
+  /**
+   * Make the page of the feature's own under its form (if it has one) read-only, or not: it
+   * keeps the feature's settings, saved as they change, so it is the same for every note type.
+   * @param {!Element} pane
+   * @param {boolean} locked
+   * @param {boolean} noted Say so above it (edit mode).
+   */
+  function lockPage(pane, locked, noted) {
+    const frame = pane.querySelector(".omnia-embed-fit");
+    if (!frame || !frame.parentNode) {
+      return;
+    }
+    frame.inert = locked;
+    const note = pane.querySelector(".omnia-nt-page-note");
+    if (note) {
+      note.parentNode.removeChild(note);
+    }
+    if (locked && noted) {
+      frame.parentNode.insertBefore(
+        el("p", "omnia-nt-same omnia-nt-page-note", sameForEvery()), frame
+      );
+    }
+  }
+
+  /**
+   * Draw the note type's page in feature `id`'s pane, and put the pane in note-type mode.
    * @param {string} id
-   * @param {!Object} payload What Python sent: the form's fields, `defaults`, `owned`,
-   *     `noteType`, `stored` and `changed`.
+   * @param {!Object} payload What Python sent: the form's fields (each `overridable` or not),
+   *     `defaults`, `owned`, `noteType`, `stored` and `changed`.
    * @param {?string} loaded The values the form opened with (a reset row keeps them), or null
    *     to take them from this form.
+   * @param {boolean} editing Edit mode (the overridable rows take input), else view mode.
    */
-  function drawNoteType(id, payload, loaded) {
+  function drawNoteType(id, payload, loaded, editing) {
     const pane = paneOf(id);
     const container = pane ? pane.querySelector(".omnia-nt-fields") : null;
     const banner = pane ? pane.querySelector(".omnia-nt-banner") : null;
@@ -220,29 +285,57 @@
       return;
     }
     closeGuide(pane);
-    const form = buildForm(container, payload.fields || [], true);
+    if (noteType && noteType.pane !== pane) {
+      leaveNoteType();
+    } else if (noteType && noteType.preview) {
+      noteType.preview.stop();  // drawn again, with the form
+    }
+    const fields = payload.fields || [];
+    // A form of its own, not one of the page's (nested): nothing saves it as it changes.
+    const form = buildForm(container, fields, true);
     noteType = {
       id: id, pane: pane, container: container, banner: banner, form: form, payload: payload,
       noteTypeId: payload.noteType.id, name: payload.noteType.name,
+      preview: attachPreview(id, container, form), editing: editing,
       loaded: loaded === null ? JSON.stringify(formValues(form)) : loaded,
     };
-    Object.keys(payload.owned || {}).forEach(function (key) {
-      const row = rowOf(container, key);
+    // The preview just drawn above this form is the note type's: it stays on screen while the
+    // feature's own steps aside (note-types.css).
+    const hero = container.previousElementSibling;
+    if (noteType.preview && hero && hero.classList.contains("omnia-hero")) {
+      hero.setAttribute("data-nt-preview", "true");
+    }
+    fields.forEach(function (field) {
+      const row = rowOf(container, field.key);
       const label = row ? row.querySelector(".omnia-field-label") : null;
       if (!label) {
         return;
       }
+      if (!editing || !field.overridable) {
+        readOnly(row);
+      }
+      if (!editing) {
+        return;
+      }
+      if (!field.overridable) {
+        label.appendChild(el("span", "omnia-nt-same", sameForEvery()));
+        return;
+      }
       const reset = el("button", "omnia-nt-reset", t("Reset to default", "Đặt lại mặc định"));
       reset.type = "button";
-      reset.addEventListener("click", function () { resetNoteTypeRow(key); });
+      reset.addEventListener("click", function () { resetNoteTypeRow(field.key); });
       label.appendChild(reset);
     });
-    pane.setAttribute("data-nt", "edit");
+    lockPage(pane, true, editing);
+    pane.setAttribute("data-nt", editing ? "edit" : "view");
     container.hidden = false;
     banner.hidden = false;
-    banner.querySelector(".omnia-nt-editing").textContent = t(
+    banner.querySelector(".omnia-nt-editing").textContent = editing ? t(
       "Editing for {name}", "Đang chỉnh cho {name}", {name: noteType.name}
-    );
+    ) : t("Viewing {name}", "Đang xem {name}", {name: noteType.name});
+    banner.querySelector(".omnia-nt-save").hidden = !editing;
+    banner.querySelector(".omnia-nt-discard").hidden = !editing;
+    banner.querySelector(".omnia-nt-start-edit").hidden = editing;
     refuse(pane, "");
     followNoteType();
   }
@@ -319,7 +412,7 @@
     send("note-type", {id: open.id, action: "render", noteType: open.noteTypeId,
                        values: working}, function (payload) {
       if (payload && !payload.error && noteType === open) {
-        drawNoteType(open.id, payload, open.loaded);
+        drawNoteType(open.id, payload, open.loaded, true);
       }
     });
   }
@@ -348,21 +441,25 @@
         {name: res.saved}
       ), function () { undoNoteType(open.id, open.noteTypeId); });
       if (noteType === open) {
-        reopenNoteType();
+        reopenNoteType(true);
       }
     });
   }
 
-  /** Draw the note type's form again from what is stored (Discard, and after a save). */
-  function reopenNoteType() {
+  /**
+   * Draw the note type's page again from what is stored (Discard, after a save, after an Undo).
+   * @param {boolean=} editing In edit mode, else view mode; the mode it is in when not given.
+   */
+  function reopenNoteType(editing) {
     const open = noteType;
     if (!open) {
       return;
     }
+    const mode = editing === undefined ? open.editing : editing;
     send("note-type", {id: open.id, action: "open", noteType: open.noteTypeId},
       function (payload) {
         if (payload && !payload.error && noteType === open) {
-          drawNoteType(open.id, payload, null);
+          drawNoteType(open.id, payload, null, mode);
         }
       });
   }
@@ -434,6 +531,10 @@
     }
     const open = noteType;
     noteType = null;
+    if (open.preview) {
+      open.preview.stop();
+    }
+    lockPage(open.pane, false, false);
     open.pane.removeAttribute("data-nt");
     open.container.textContent = "";
     open.container.hidden = true;
@@ -460,7 +561,14 @@
   });
   document.querySelectorAll(".omnia-nt-banner").forEach(function (banner) {
     banner.querySelector(".omnia-nt-save").addEventListener("click", saveNoteType);
-    banner.querySelector(".omnia-nt-discard").addEventListener("click", reopenNoteType);
+    banner.querySelector(".omnia-nt-discard").addEventListener("click", function () {
+      reopenNoteType(false);
+    });
+    banner.querySelector(".omnia-nt-start-edit").addEventListener("click", function () {
+      if (noteType && !noteType.editing) {
+        drawNoteType(noteType.id, noteType.payload, null, true);
+      }
+    });
     banner.querySelector(".omnia-nt-back").addEventListener("click", function () {
       if (noteTypeDirty()) {
         holdNoteType();
