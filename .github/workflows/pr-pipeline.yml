@@ -126,6 +126,15 @@ jobs:
     with:
       review-chain: ${{ vars.REVIEW_CHAIN }}
       tools-ref: ${{ github.event.pull_request.head.sha }}
+      # Omnia's import-path tests verify mechanical edits, so the review may skip them.
+      skip-mechanical: true
+      required-headings: |
+        ## Context
+        ## Content / Changes
+        ## Test Plan
+        ### Test Details
+        ### Test Output / Feature Demonstration
+        ## Omnia checklist
       house-rules: |
         This is an Anki add-on with a pluginized architecture:
         - plugins/* may import core/*; core/* must NEVER import plugins/*; plugins must

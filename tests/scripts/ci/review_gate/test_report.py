@@ -43,6 +43,9 @@ class TestFindingOrigins:
         assert "— from CodeRabbit's review of `0a1b2c3`, still unresolved" in text
 
     def test_older_findings_only_are_announced(self) -> None:
-        note = "Newest review: no blocking findings; the items below are older and still open."
+        note = (
+            "None of these was raised on this head: they come from earlier reviews and are"
+            " still open."
+        )
         assert note in self.report("0a1b2c3")
         assert note not in self.report(HEAD[:7])

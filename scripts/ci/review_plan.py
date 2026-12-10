@@ -106,15 +106,19 @@ class ReviewPlan:
     DELTA = "delta"
     FULL = "full"
 
-    def __init__(self, history: History) -> None:
-        """Read what changed from ``history``."""
+    def __init__(self, history: History, config: str = "") -> None:
+        """Read what changed from ``history``; ``config`` digests the current shard areas."""
         self._history = history
+        self._config = config
 
     def review_of(
         self, shard: str, files: list[str], marker: ReviewMarker | None
     ) -> ShardReview:
         """Return the review ``shard`` (whose PR files are ``files``) needs after ``marker``."""
         if marker is None or not self._history.is_ancestor(marker.sha):
+            return ShardReview(shard, self.FULL, tuple(files))
+        if marker.config != self._config:
+            # Reviewed under other areas: the shard may now hold files that review never read.
             return ShardReview(shard, self.FULL, tuple(files))
         try:
             changed = self._history.changed_since(marker.sha)

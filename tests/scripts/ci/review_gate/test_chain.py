@@ -42,3 +42,9 @@ class TestTheChain:
     def test_nothing_deciding_is_blocking(self):
         result = ReviewChain("coderabbit,gemini").run(reviewers())
         assert (result.verdict, result.source) == (BLOCKING, "none")
+
+
+class TestWholeEntries:
+    def test_only_a_whole_entry_names_claude(self):
+        assert ReviewChain(" Claude ,off").names("claude")
+        assert not ReviewChain("not-claude,off").names("claude")

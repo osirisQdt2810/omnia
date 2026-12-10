@@ -87,6 +87,20 @@ class TestThePoller:
         assert outcome.verdict == BLOCKING
         assert "no CodeRabbit activity" in outcome.reason
 
+    def test_the_cap_bounds_an_idle_wait_and_fails_closed(self):
+        time, api = FakeTime(), RecordedPullRequest("no_activity")
+        outcome = CodeRabbitPoller(
+            api,
+            api.head,
+            idle=480,
+            cap=60,
+            clock=time.clock,
+            sleep=time.sleep,
+            now=lambda: SINCE,
+        )()
+        assert outcome.verdict == BLOCKING
+        assert time.now == 60
+
     def test_an_api_error_falls_through(self):
         class Broken(RecordedPullRequest):
             def review_threads(self):

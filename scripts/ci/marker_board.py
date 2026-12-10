@@ -21,6 +21,7 @@ Stdlib only: CI runs it straight after checkout, before anything is installed.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -96,7 +97,12 @@ class MarkerBoard:
             if marker is not None:
                 body = bodies.get(marker.comment, "")
                 markers[marker.shard] = ReviewMarker(
-                    marker.shard, marker.sha, marker.verdict, marker.comment, body
+                    marker.shard,
+                    marker.sha,
+                    marker.verdict,
+                    marker.comment,
+                    body,
+                    marker.config,
                 )
         return markers
 
@@ -106,26 +112,37 @@ class MarkerBoard:
         lines = [markers[shard].render() for shard in sorted(markers)]
         return "\n".join([self.HEADING, "", self.INTRO, "", *lines]) + "\n"
 
-    @staticmethod
-    def read_verdicts(directory: Path, sha: str) -> dict[str, ReviewMarker]:
+    #: The artifact folder each shard's files are downloaded to: ``<PREFIX><shard>/``.
+    PREFIX = "review-verdict-"
+
+    @classmethod
+    def read_verdicts(
+        cls, directory: Path, sha: str, config: str = ""
+    ) -> dict[str, ReviewMarker]:
         """Return a marker for every shard verdict in ``directory``, all reviewed at ``sha``.
 
-        A verdict other than APPROVE is recorded as BLOCKING, as the gate reads it.
+        Each shard has its own folder, ``<PREFIX><shard>/`` holding ``verdict`` and, when its
+        review comment was found, ``comment`` (its id), so no shard's file can be mistaken for
+        another's. A shard without a ``verdict`` file did not complete a review: it gets no
+        marker, so the next run builds on the last usable one. A verdict other than APPROVE is
+        recorded as BLOCKING, as the gate reads it.
         """
         reviewed: dict[str, ReviewMarker] = {}
         if not directory.is_dir():
             return reviewed
-        for path in sorted(directory.iterdir()):
-            if path.suffix or not path.is_file():
+        for folder in sorted(directory.iterdir()):
+            verdict_file = folder / "verdict"
+            if not folder.name.startswith(cls.PREFIX) or not verdict_file.is_file():
                 continue
-            verdict = path.read_text(encoding="utf-8").strip()
+            shard = folder.name[len(cls.PREFIX) :]
+            verdict = verdict_file.read_text(encoding="utf-8").strip()
             verdict = verdict if verdict == "APPROVE" else "BLOCKING"
-            id_file = path.with_name(f"{path.name}.comment")
+            id_file = folder / "comment"
             raw = (
                 id_file.read_text(encoding="utf-8").strip() if id_file.is_file() else ""
             )
             comment = int(raw) if raw.isdigit() else None
-            reviewed[path.name] = ReviewMarker(path.name, sha, verdict, comment)
+            reviewed[shard] = ReviewMarker(shard, sha, verdict, comment, config=config)
         return reviewed
 
 
@@ -135,8 +152,13 @@ def main(argv: list[str]) -> int:
     if len(argv) != 4:
         print(__doc__, file=sys.stderr)
         return 2
+    from scripts.ci.review_shards import ReviewShards  # the areas the review ran under
+
+    ReviewShards.configure_from(os.environ)
     board = MarkerBoard.from_text(Path(argv[1]).read_text(encoding="utf-8"))
-    reviewed = MarkerBoard.read_verdicts(Path(argv[3]), argv[2])
+    reviewed = MarkerBoard.read_verdicts(
+        Path(argv[3]), argv[2], ReviewShards.config_digest()
+    )
     if not reviewed:
         return 0
     existing = board.comment()

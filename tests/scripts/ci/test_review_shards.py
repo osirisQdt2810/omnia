@@ -246,7 +246,8 @@ class TestTheCommandLine:
     ):
         changed = tmp_path / "changed.txt"
         changed.write_text("src/omnia/gui/window.py\n", encoding="utf-8")
-        marker = ReviewMarker("all", "a" * 40, "APPROVE")
+        digest = ReviewShards.config_digest()
+        marker = ReviewMarker("all", "a" * 40, "APPROVE", config=digest)
         comments = tmp_path / "comments.json"
         body = MarkerBoard([]).updated({"all": marker})
         comments.write_text(
@@ -311,11 +312,12 @@ class TestTheCommandLine:
         changed = tmp_path / "changed.txt"
         changed.write_text("\n".join(paths) + "\n", encoding="utf-8")
         old, delta = "a" * 40, "b" * 40
+        digest = ReviewShards.config_digest()
         markers = {
-            "gui-1": ReviewMarker("gui-1", old, "APPROVE"),
-            "gui-2": ReviewMarker("gui-2", delta, "APPROVE"),
+            "gui-1": ReviewMarker("gui-1", old, "APPROVE", config=digest),
+            "gui-2": ReviewMarker("gui-2", delta, "APPROVE", config=digest),
             # The unchunked shard's marker no longer names any shard.
-            "gui": ReviewMarker("gui", old, "APPROVE"),
+            "gui": ReviewMarker("gui", old, "APPROVE", config=digest),
         }
         comments = tmp_path / "comments.json"
         body = MarkerBoard([]).updated(markers)
@@ -358,3 +360,19 @@ class TestOtherReposAreas:
         monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
         ReviewShards.configure("{}")
         assert ReviewShards.names() == (ReviewShards.REST,)
+
+
+class TestShardIds:
+    @pytest.mark.parametrize(
+        "areas", ['{"api.delta": ["a/"]}', '{"web api": ["a/"]}', '{"all": []}']
+    )
+    def test_ids_the_marker_cannot_read_back_are_rejected(self, monkeypatch, areas):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        with pytest.raises(ValueError):
+            ReviewShards.configure(areas)
+
+    def test_the_digest_follows_the_areas(self, monkeypatch):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        before = ReviewShards.config_digest()
+        ReviewShards.configure('{"api": ["src/api/"]}')
+        assert ReviewShards.config_digest() != before

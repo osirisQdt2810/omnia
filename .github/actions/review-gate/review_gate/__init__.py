@@ -11,6 +11,8 @@ recorded API shapes in the action's ``fixtures/``.
   one comment.
 - ``chain``: :class:`ReviewChain`, the entries tried until one decides.
 - ``report``: :class:`GateReport`, the verdict as the PR comment and the job summary.
+- ``pr_body``: :class:`PullRequestBody`, whether a PR description keeps its template's
+  headings (outside code fences; ``python -m review_gate.pr_body``).
 - ``decide``: :class:`ReviewVerdict`, the shared PR review's one verdict (PR description,
   gate and Claude review combined; ``python -m review_gate.decide``).
 

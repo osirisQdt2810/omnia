@@ -47,6 +47,10 @@ class ReviewChain:
             entry.strip().lower() for entry in (text or self.DEFAULT).split(",")
         ]
 
+    def names(self, entry: str) -> bool:
+        """Whether ``entry`` is a whole entry of the chain (``not-claude`` does not name claude)."""
+        return entry.strip().lower() in self.entries
+
     @staticmethod
     def builtin() -> dict[str, Reviewer]:
         """Return the reviewers that need nothing from GitHub: ``claude``, ``gemini``, ``off``."""
@@ -73,3 +77,16 @@ class ReviewChain:
                 return GateResult(outcome.verdict, entry, outcome, tuple(trail))
         last = Outcome(BLOCKING, "no entry of the review chain could decide")
         return GateResult(BLOCKING, "none", last, tuple(trail))
+
+
+def main() -> int:
+    """Print ``claude=true|false`` for ``$GITHUB_OUTPUT``: whether ``REVIEW_CHAIN`` names claude."""
+    import os
+
+    chain = ReviewChain(os.environ.get("REVIEW_CHAIN", ""))
+    print(f"claude={'true' if chain.names('claude') else 'false'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

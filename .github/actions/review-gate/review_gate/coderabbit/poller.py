@@ -82,6 +82,13 @@ class CodeRabbitPoller:
             waited = self._clock() - start
             if active is None and reading.in_progress():
                 active = waited
+            if active is None and waited >= self.cap and self.cap < self.idle:
+                # The cap came first: CodeRabbit was not proven unavailable, so fail closed.
+                return Outcome(
+                    BLOCKING,
+                    f"no CodeRabbit activity on {self._head[:7]} before the gate's"
+                    f" {round(self.cap / 60)}-minute cap; re-run the gate",
+                )
             if active is None and waited >= self.idle:
                 minutes = round(self.idle / 60)
                 return reading.unavailable(
@@ -94,4 +101,5 @@ class CodeRabbitPoller:
                     f"CodeRabbit is still reviewing {self._head[:7]}; re-run the gate once its"
                     " check finishes (toggle the automerge label)",
                 )
-            self._sleep(self.interval)
+            deadline = self.cap if active is not None else min(self.idle, self.cap)
+            self._sleep(max(0.0, min(self.interval, deadline - waited)))

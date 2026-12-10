@@ -32,8 +32,8 @@ class GateReport:
             lines += ["", "### Critical / Major / Minor findings", ""]
             if not any(f.commit and self._head.startswith(f.commit) for f in findings):
                 lines += [
-                    "Newest review: no blocking findings; the items below are older and"
-                    " still open.",
+                    "None of these was raised on this head: they come from earlier reviews"
+                    " and are still open.",
                     "",
                 ]
             lines += [finding.render() for finding in findings]

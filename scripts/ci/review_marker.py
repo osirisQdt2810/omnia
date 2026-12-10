@@ -29,15 +29,21 @@ class ReviewMarker:
     comment: int | None = None
     #: That comment's text: the previous findings a delta review re-checks.
     body: str = field(default="", compare=False, repr=False)
+    #: The digest of the shard areas the review ran under (:meth:`ReviewShards.config_digest`):
+    #: a review under other areas may not have covered every file the shard holds now.
+    config: str = ""
 
     PATTERN = re.compile(
         r"<!-- omnia-review shard=(?P<shard>[\w.-]+) sha=(?P<sha>[0-9a-f]{40})"
-        r" verdict=(?P<verdict>APPROVE|BLOCKING)(?: comment=(?P<comment>\d+))? -->"
+        r" verdict=(?P<verdict>APPROVE|BLOCKING)(?: config=(?P<config>[0-9a-f]+))?"
+        r"(?: comment=(?P<comment>\d+))? -->"
     )
 
     def render(self) -> str:
         """Return the marker's line in the marker comment."""
         hidden = f"shard={self.shard} sha={self.sha} verdict={self.verdict}"
+        if self.config:
+            hidden += f" config={self.config}"
         if self.comment is not None:
             hidden += f" comment={self.comment}"
         return (
@@ -52,4 +58,10 @@ class ReviewMarker:
         if found is None:
             return None
         comment = int(found["comment"]) if found["comment"] else None
-        return cls(found["shard"], found["sha"], found["verdict"], comment)
+        return cls(
+            found["shard"],
+            found["sha"],
+            found["verdict"],
+            comment,
+            config=found["config"] or "",
+        )

@@ -41,8 +41,10 @@ Stdlib only: CI runs it straight after checkout, before anything is installed.
 from __future__ import annotations
 
 import bisect
+import hashlib
 import json
 import os
+import re
 import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -154,17 +156,36 @@ class ReviewShards:
         """Return every area's shard name in table order, the catch-all last."""
         return (*(name for name, _ in cls.AREAS), cls.REST)
 
+    #: A shard id the planner, the artifacts and the marker all accept: no dots (``api.delta``
+    #: would collide with ``api``'s delta list), no spaces (the marker cannot read them back).
+    SHARD_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+
     @classmethod
     def configure(cls, areas: str) -> None:
         """Use another repo's areas: ``areas`` is a JSON map, ``{shard: [path prefixes]}``.
 
         The shared PR review (``.github/workflows/pr-review.yml``) passes a repo's map in
         ``REVIEW_SHARD_AREAS``; ``{}`` leaves every file of a large PR in the rest shard.
-        Without it, these areas are Omnia's own.
+        Without it, these areas are Omnia's own. A shard id must match :attr:`SHARD_ID`.
         """
-        cls.AREAS = tuple(
-            (name, tuple(prefixes)) for name, prefixes in json.loads(areas).items()
-        )
+        parsed = json.loads(areas)
+        bad = [name for name in parsed if not cls.SHARD_ID.fullmatch(name)]
+        if bad or cls.REST in parsed or cls.SINGLE in parsed:
+            raise ValueError(f"invalid shard ids: {bad or [cls.REST, cls.SINGLE]}")
+        cls.AREAS = tuple((name, tuple(prefixes)) for name, prefixes in parsed.items())
+
+    @classmethod
+    def configure_from(cls, environ: Mapping[str, str]) -> None:
+        """Configure from ``REVIEW_SHARD_AREAS`` when it is set."""
+        areas = environ.get("REVIEW_SHARD_AREAS", "").strip()
+        if areas:
+            cls.configure(areas)
+
+    @classmethod
+    def config_digest(cls) -> str:
+        """Return a short digest of the areas: a marker records the areas it was reviewed under."""
+        text = json.dumps([cls.THRESHOLD, cls.CHUNK, [list(a) for a in cls.AREAS]])
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
     @classmethod
     def area_of(cls, path: str) -> str:
@@ -231,11 +252,12 @@ def main(argv: list[str]) -> int:
     if len(argv) not in (3, 4):
         print(__doc__, file=sys.stderr)
         return 2
-    areas = os.environ.get("REVIEW_SHARD_AREAS", "").strip()
-    if areas:
-        ReviewShards.configure(areas)
+    ReviewShards.configure_from(os.environ)
     paths = Path(argv[1]).read_text(encoding="utf-8").splitlines()
-    mechanical = PullRequestChanges(Path.cwd()).mechanical()
+    # Mechanical files are listed but not reviewed only where tests verify them (Omnia's
+    # import-path checks); the shared review turns it off for other repos.
+    skip = os.environ.get("REVIEW_SKIP_MECHANICAL", "true").strip().lower() != "false"
+    mechanical = PullRequestChanges(Path.cwd()).mechanical() if skip else set()
     shards = ReviewShards.chunked(ReviewShards.partition(paths), mechanical)
     directory = Path(argv[2])
     ReviewShards.write(shards, directory)
@@ -244,7 +266,7 @@ def main(argv: list[str]) -> int:
         markers = MarkerBoard.from_text(
             Path(argv[3]).read_text(encoding="utf-8")
         ).markers()
-    reviews = ReviewPlan(GitHistory(Path.cwd())).plan(
+    reviews = ReviewPlan(GitHistory(Path.cwd()), ReviewShards.config_digest()).plan(
         {name: list(files.review) for name, files in shards.items()}, markers
     )
     for name, review in reviews.items():
