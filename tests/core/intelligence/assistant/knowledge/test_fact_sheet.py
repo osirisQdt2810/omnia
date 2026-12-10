@@ -5,7 +5,7 @@ from __future__ import annotations
 from omnia.core.components.sections import SectionSetting
 from omnia.core.intelligence.assistant.knowledge import FactSheet, LiveFacts
 from omnia.core.intelligence.providers.presets import AINeed
-from omnia.core.reviewer.ease_pipeline import GraderSlot
+from omnia.core.reviewer.ease_pipeline import GraderSlot, GradeSource
 
 
 class _AutoFlip:
@@ -68,9 +68,15 @@ class TestStatic:
 class TestLive:
     def test_the_switches_and_the_grader_order_are_said(self):
         graders = (
-            GraderSlot("typed_accuracy", 10, True),
-            GraderSlot("overdue_guard", 20, True),
-            GraderSlot("auto_flip", 90, False),
+            GraderSlot(
+                "answer_grading",
+                10,
+                10,
+                True,
+                measures=frozenset({GradeSource.TYPED, GradeSource.CHOICE}),
+            ),
+            GraderSlot("overdue_guard", 20, 20, True, rule=True),
+            GraderSlot("auto_flip", 90, 90, False),
         )
         live = LiveFacts(
             enabled={"auto_flip": True, "smart_notes": False}, graders=graders
@@ -80,10 +86,11 @@ class TestLive:
 
         assert "Switched on: auto_flip." in text
         assert "Switched off: smart_notes." in text
-        order = text.split("Graders running now, first decides first: ")[1]
-        assert order.index("typed_accuracy") < order.index("overdue_guard")
+        order = text.split("rules fold after it): ")[1]
+        assert order.index("answer_grading") < order.index("overdue_guard")
         assert order.index("overdue_guard") < order.index("auto_flip")
-        assert "overdue_guard (rewrites the grade)" in order
+        assert "answer_grading (measures choice, typed)" in order
+        assert "overdue_guard (a rule over the grade)" in order
         assert "auto_flip (only describes)" in order
 
     def test_no_grader_is_said_too(self):

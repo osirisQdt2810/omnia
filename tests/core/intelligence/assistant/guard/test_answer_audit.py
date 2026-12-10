@@ -213,7 +213,7 @@ class TestWithheld:
 
     def test_an_answer_the_audit_removed_is_unmatched(self):
         reply = _audit(
-            "Typing Accuracy records Again or Hard on every card you answer. [S1]"
+            "Answer Grading records Again or Hard on every card you answer. [S1]"
         )
 
         assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
@@ -232,7 +232,7 @@ class TestWithheld:
         caplog.set_level("INFO", logger="omnia")
 
         _audit(
-            "Typing Accuracy records Again or Hard on every card you answer. [S1]\n\n"
+            "Answer Grading records Again or Hard on every card you answer. [S1]\n\n"
             "It probably works fine."
         )
 

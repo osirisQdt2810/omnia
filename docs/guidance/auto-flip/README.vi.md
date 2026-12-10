@@ -40,13 +40,13 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 
 ## Lưu ý
 
-- **Các tính năng chấm điểm khác:** Good của nó là một lần bấm nút, không phải một phép đo. Typing
-  Accuracy, Voice Answer và Memory Stages thay nó, còn Overdue Guard có thể hạ nó xuống Hard. Thứ tự
+- **Các tính năng chấm điểm khác:** Good của nó là một lần bấm nút, không phải một phép đo. Answer
+  Grading và Voice Answer thay nó, còn Overdue Guard có thể hạ nó xuống Hard. Thứ tự
   chấm điểm: xem [Grading Status](../grading-status/README.md).
 - **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động*, hoặc
   bỏ chọn **Tự lật trong deck này** cho deck đó.
 - **Bảng trả lời của Memory Stages:** lựa chọn (choice) giữ câu hỏi lại cho tới khi bạn chọn. Gợi ý
-  (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ. Câu nói cue bạn tự đánh dấu cần chế độ *Bán tự động*.
+  (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ.
 - **Bài kiểm tra riêng của template** (Learning Quiz, thẻ Order của Interview Speaking) không được
   chờ: đồng hồ lật nó khi chưa làm xong. Tắt Auto Flip cho các deck đó.
 - **Voice Answer:** ở chế độ *Thủ công* của nó, đồng hồ vẫn chạy trong lúc bạn ghi âm. Chế độ *Tự

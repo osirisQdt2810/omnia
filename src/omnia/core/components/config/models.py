@@ -575,7 +575,7 @@ class OmniaConfig(PersistedModel):
 
     Only the core seams are typed here: ``log_level``, the plugin enable-map, and the
     ``llm``/``tts``/``stt`` provider settings. The per-feature sections (``[auto_flip]``,
-    ``[typed_accuracy]``, …) are validated separately by each plugin's own ``config_model``
+    ``[answer_grading]``, …) are validated separately by each plugin's own ``config_model``
     via :meth:`~omnia.core.components.config.repository.ConfigRepository.feature_settings`, so this core
     model never imports ``omnia.plugins``. Being a ``PersistedModel`` (``extra = "allow"``)
     lets those plugin sections — and any key a NEWER Omnia added — ride along on the merged

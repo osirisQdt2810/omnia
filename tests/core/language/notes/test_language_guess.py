@@ -13,7 +13,7 @@ class TestLanguageGuess:
         [
             "Memory Stages là gì, cho ví dụ",
             "cảm ơn",
-            "Thẻ mean2word khi bật Typing Accuracy thì sao?",
+            "Thẻ mean2word khi bật Answer Grading thì sao?",
             "lam sao de bat auto flip",
             "cam on ban",
         ],

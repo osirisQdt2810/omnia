@@ -24,8 +24,9 @@ You take today's mock interview:
    - **Voice Answer:** **Model answer fields** Back, Say and **Key phrases field** KeyPhrases.
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 
-   Then set **Auto Flip** to *Semi-auto*, **Overdue Guard** on, **Grading Status** with **Show the
-   label**. **Typing Accuracy** has no effect: no card has a typing box.
+   Then set **Auto Flip** to *Semi-auto*, **Grading Status** to **Show the label**, and turn on
+   **Overdue Guard**, **Answer Grading** (it grades a pick and the Order taps) and Voice Answer's
+   **Grade speaking cards from coverage**.
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
@@ -40,10 +41,10 @@ You take today's mock interview:
    [key phrase](../../guidance/glossary/README.md#key-phrases) of the answer is hidden:
    *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
    role gives me that* (here in the first and last letter style).
-   Say all of it, press **Show the missing parts**, untick each phrase you did not say, then
-   **Done**: all said is Good, some is Hard, none is Again. Without key phrases: one chip, *I said it*.
+   Say all of it, then press **Show answer**. Voice Answer grades the key phrases you said, with
+   **Grade speaking cards from coverage** on; otherwise grade yourself with the buttons.
 
-   ![The answer shown: own a product unticked, end to end kept, and Done](images/03-ask-cued.png)
+   ![An Ask card's hint, its key phrases hidden](images/03-ask-cued.png)
 4. **Ask, known: say all of it.** From **Type from stability** (7 days by default) and **Type from
    recall** (85% by default), the panel reads *Say the answer out loud, then show it*. Answer,
    press **Show answer**, and grade yourself, or let Voice Answer grade the key phrases you said.
@@ -51,8 +52,8 @@ You take today's mock interview:
    ![A strong Ask card: say the answer out loud, then show it](images/04-ask-say.png)
 5. **Order: tap the parts.** Once Ask is secure, the parts of its answer, shuffled and lettered.
    Say the order aloud as you tap: green is the right place, red is not; **reset** starts over.
-   Once all are tapped, the card turns over and shows the right order. Memory Stages grades your
-   taps: all in place is Good, some is Hard, none is Again.
+   Once all are tapped, the card turns over and shows the right order. Answer Grading grades your
+   taps: 80 % or more in place is Good, from 50 % Hard, less Again.
 
    ![An Order card: two parts tapped, one in the right place](images/05-order.png)
 6. **Shadow: repeat the model.** Once Order is secure, the answer plays, its text blurred. Say it
@@ -77,39 +78,37 @@ You take today's mock interview:
 
 | Card | When it comes | Who grades it |
 |---|---|---|
-| **Ask** | new in ▶ Mock interview, then on its due days: four answers while weak, hidden phrases as it grows, all of it once strong | Memory Stages, from your pick or marks; you, when you say all of it |
-| **Order** | once its Ask card is secure, then on its due days, always as taps | Memory Stages, from your taps |
+| **Ask** | new in ▶ Mock interview, then on its due days: Memory Stages asks four answers while weak, hidden phrases as it grows, all of it once strong | Answer Grading, from your pick; Voice Answer, from what you said; else you |
+| **Order** | once its Ask card is secure, then on its due days, always as taps | Answer Grading, from your taps |
 | **Shadow** | once its Order card is secure, then on its due days | you, or Voice Answer |
 | **Run** | once its Shadow card is secure, then on its due days | you, or Voice Answer |
 
 An Ask card asks for all of it from **Type from stability** (7 days) and **Type from recall** (0.85),
 hides the key phrases below, and offers four answers under **Choice when recall is below** (0.70) or
-after an Again. **Grading Status** (after Edit) says who graded; a later step wins unless its row says not:
+after an Again. **Grading Status** (after Edit) says who graded; the first that measured your answer
+decides, and Overdue Guard comes last (Grading Status' **Grading order**):
 
 | Step | Who | What it does here |
 |---|---|---|
 | 0 | **Your button**, or **Auto Flip** | the starting grade |
-| 1 | **Typing Accuracy** | nothing: no card has a typing box |
+| 1 | **Answer Grading** | your pick at a Memory Stages choice and your Order taps (its **Choice** section) |
 | 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
-| 3 | **Memory Stages** | your pick and your taps; your marks yield to a measured speaking grade |
-| 4 | **Overdue Guard** | lowers a late grade, unless measured at **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from --> |
+| 3 | **Overdue Guard** | lowers a late grade, unless it came from a trusted answer: typed or spoken by default, choices only when you tick them (off by default)<!-- setting: overdue_guard.trust_choice --> |
 
 ## Watch out
 
-- **Auto Flip in *Auto* mode:** cue cards are not measured, and Order cards turn over before you
-  finish tapping. Keep *Semi-auto* on a marking day.
+- **Auto Flip in *Auto* mode:** a hint card turns over before you speak, and Order cards before
+  you finish tapping. Keep *Semi-auto* on a speaking day.
 - **Auto Flip's Good on a speaking card** is recorded even when you froze. Press **Again** or
   **Hard** before the ring ends; the first Enter stops the countdown.
-- **Voice Answer on a hidden-phrase card:** with **Show the answer after transcribing** on, it
-  turns the card over before you mark. On a choice or Order card, saying your pick is fine: it
-  counts as a tap.
+- **Voice Answer on a choice or Order card:** saying your pick is fine: it counts as a tap.
 - **Voice Answer's grade:** with **Grade speaking cards from coverage** on, the key phrases you
   said grade the card: Good at **Good from** (80% by default)<!-- setting: voice_answer.good_from -->,
-  Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. A cue
-  you mark yourself yields to it.
-- **Measured grades** ([measured grade](../../guidance/glossary/README.md#measured-grade)): all
-  right is Good, or Hard after **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
-  Some right is Hard, none is Again. Never Easy.
+  Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. The
+  hint does not lower it.
+- **A pick or taps** ([measured grade](../../guidance/glossary/README.md#measured-grade)): the share
+  right, 80 % or more Good, from 50 % Hard, less Again; slower than **Slower than** (10 s a part by
+  default)<!-- setting: answer_grading.choice_slow_seconds --> loses the **Slow deduction**. Never Easy.
 - **Grade yourself strictly** where nothing measures you (Shadow, Run, a whole answer): Again if
   you froze or read, Hard with long pauses or a missing phrase, Easy only when fluent.
 - **The stage chip** on a card (*stage 1*, *stage 2*…) is the deck's own step, from its **Stage**
@@ -126,11 +125,10 @@ after an Again. **Grading Status** (after Edit) says who graded; a later step wi
 | You see | What to do |
 |---|---|
 | The Ask card shows only its question | Memory Stages is off, or not set up for Interview Speaking: press **Update** in Samples. |
-| A cue card got Good without asking for your marks | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
+| A hint card turned over before you spoke | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
 | An Order card turned over before you finished | In *Auto* mode, its question delay runs while you tap. |
-| The card turned over before you marked | Voice Answer was recording on a hidden-phrase card. |
 | The grade is not the button you pressed | A measured grade replaced it. **Grading Status** says who set it. |
-| A card you answered well got Hard | It was late, and nothing measured it at **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from -->: Overdue Guard. |
+| A card you answered well got Hard | It was late, and its grade came from a pick or taps, which Overdue Guard does not trust by default: tick **Choices and quizzes** under its **Trusted answers** (off by default)<!-- setting: overdue_guard.trust_choice -->, or keep the Hard. |
 | Order, Shadow or Run cards never come | They wait for the card before them in the same note: study its Ask card until it is secure. Memory Stages' **Opens after** sets the order. |
 | An old note makes only one card | It fills a marker field (**AskCard**, **OrderCard**…): such a note keeps its one card. |
 | Anki asks to upload or download everything | The update added the Parts field. Choose **Upload** on the computer you updated. |
@@ -140,6 +138,5 @@ after an Again. **Grading Status** (after Edit) says who graded; a later step wi
 
 - *Tools → Omnia* → **Samples** → **Interview Speaking**: install, update, Conversation View.
 - *Tools → Omnia* → **Memory Stages**: this note type's fields, thresholds and **Opens after**.
-- *Tools → Omnia* → **Auto Flip**: **Mode**.
-- *Tools → Omnia* → **Voice Answer**: **Grade speaking cards from coverage**.
+- *Tools → Omnia* → **Auto Flip**: **Mode**; **Voice Answer**: **Grade speaking cards from coverage**.
 - *Tools → Create Filtered Deck*: the ▶ Mock interview deck.

@@ -4,11 +4,11 @@ The add-on ships as source, so the Assistant can read the code it runs: the pack
 (``__init__.py``, ``envs.py``, ``core``, ``gui``, ``plugins``) under the add-on's folder, never
 what sits beside them there (vendored libraries, the learner's files, samples and guides, which
 are read as guides). In a development install each item is a link into the checkout; each is
-followed on its own, so the paths read the same either way: ``core/reviewer/ease_pipeline.py``.
+followed on its own, so the paths read the same either way: ``core/reviewer/ease_pipeline/fold.py``.
 
 A passage's reference names its file and symbol (``path:symbol``, the section index being the
 line it starts on), and its key is the file's folder, so a feature named in a question finds the
-code under its package (``plugins/grading/typed_accuracy``). Tests are never indexed, nor are
+code under its package (``plugins/grading/answer_grading``). Tests are never indexed, nor are
 the Assistant's own vocabulary modules (:attr:`CodeSource.OMNIA_SKIPPED`): ``knowledge``,
 ``guard``, ``tools``, ``answering`` and ``collection`` talk ABOUT every feature (the facts
 sheet, the topics, the glossary quote feature names and learners' questions), so they

@@ -65,7 +65,7 @@ def _bundles() -> dict[str, str]:
     string as an undefined name.
     """
     import omnia.gui
-    import omnia.gui.grading.typed_accuracy.stats_injector as ta_stats
+    import omnia.gui.grading.answer_grading.stats_injector as ta_stats
     import omnia.gui.intelligence.settings.document as ai_html
     import omnia.gui.intelligence.smart_notes.document as sn_html
     import omnia.gui.shell.settings.document as settings_html
@@ -105,7 +105,7 @@ def _bundles() -> dict[str, str]:
             )
         ),
         # Evaluated into Anki's Statistics screen, scoped in a function of its own.
-        "typed_accuracy_stats.js": ta_stats._scoped(
+        "answer_grading_stats.js": ta_stats._scoped(
             with_i18n(
                 ta_stats.StatsInjector(
                     Path(ta_stats.__file__).parent / "web"

@@ -3,9 +3,15 @@
 from __future__ import annotations
 
 from omnia.core.language import i18n
+from omnia.core.reviewer.ease_pipeline import GradeSource
 from omnia.plugins.grading.overdue_guard.detection.rule import OverdueRule
 
-_RULE = OverdueRule(ratio=0.8, min_days=2, force_again_after_days=7)
+_RULE = OverdueRule(
+    ratio=0.8,
+    min_days=2,
+    force_again_after_days=7,
+    trusted=frozenset({GradeSource.TYPED}),
+)
 
 
 class TestInVietnamese:
@@ -31,23 +37,32 @@ class TestInVietnamese:
             "Hard chờ 4 ngày thay vì 5 ngày."
         )
 
-    def test_a_measured_grade_under_the_mark(self):
+    def test_an_untrusted_measured_grade(self):
         status = _RULE.status(
-            "overdue_guard", "Overdue Guard", 10, 12, 30, score=0.85, capped_days=12
+            "overdue_guard",
+            "Overdue Guard",
+            10,
+            12,
+            30,
+            source=GradeSource.CHOICE,
+            capped_days=12,
         )
 
         assert status.reason == (
-            "Trễ 12 ngày với interval 10 ngày; đo được 85% < 100%: Good bị hạ xuống Hard, "
-            "và Hard chờ 12 ngày thay vì 30 ngày."
+            "Trễ 12 ngày với interval 10 ngày; một lựa chọn hoặc bài kiểm tra không thuộc "
+            "loại câu trả lời đáng tin: Good bị hạ xuống Hard, và Hard chờ 12 ngày thay vì "
+            "30 ngày."
         )
 
     def test_a_trusted_measurement(self):
-        status = _RULE.status("overdue_guard", "Overdue Guard", 10, 12, 30, score=1.0)
+        status = _RULE.status(
+            "overdue_guard", "Overdue Guard", 10, 12, 30, source=GradeSource.TYPED
+        )
 
         assert status.state == "giữ điểm đo Good"
         assert status.reason == (
-            "Trễ 12 ngày với interval 10 ngày; đo được 100%, đạt 100%: bạn vẫn nhớ sau "
-            "thời gian trễ, nên điểm được giữ."
+            "Trễ 12 ngày với interval 10 ngày; đo từ câu trả lời gõ, loại câu trả lời đáng "
+            "tin: bạn vẫn nhớ sau thời gian trễ, nên điểm được giữ."
         )
 
     def test_escalated_to_again(self):

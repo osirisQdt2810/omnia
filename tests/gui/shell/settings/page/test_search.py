@@ -125,7 +125,7 @@ class TestTheIndex:
         ]
 
     def test_a_setting_on_a_settings_tab_opens_that_pane_on_that_tab(self):
-        groups = [("Grading", [feature("typed_accuracy", name="Typing Accuracy")])]
+        groups = [("Grading", [feature("answer_grading", name="Answer Grading")])]
         fields = {
             "display_interval": [ConfigField("show_interval", "Show it", "bool", False)]
         }

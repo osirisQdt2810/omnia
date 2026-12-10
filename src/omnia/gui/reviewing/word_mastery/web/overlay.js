@@ -14,9 +14,10 @@
 // only while that card's question is still on screen: a late flip after the learner already
 // turned it over, or after the next card came up, does nothing.
 //
-// A choice is graded in Python (omnia:word_mastery:pick:<index>:<card_id>): right is Good, wrong
-// is Again. While the options show, the card's own typing box is hidden (the body gets a class);
-// a pick is typed into it, so the back still compares what was chosen.
+// A pick is sent to Python (omnia:word_mastery:pick:<index>:<card_id>:<elapsed_ms>, timed from the
+// panel drawn), which checks it against the question it drew and publishes it as a core answer
+// event; Memory Stages grades nothing. While the options show, the card's own typing box is
+// hidden (the body gets a class); a pick is typed into it, so the back still compares it.
 (function () {
   if (window.omniaOverlay) {
     return;
@@ -85,7 +86,7 @@
     makeRoom(root);
   }
 
-  function choice(root, p) {
+  function choice(root, p, started) {
     // Sentence-long options read better one per line than in two narrow columns.
     var row = el("div", "omw-ov__options" + (p.stack ? " omw-ov__options--stack" : ""));
     var buttons = [];
@@ -110,7 +111,8 @@
       if (typed && p.hide_type_box && chosen >= 0) {
         typed.value = p.options[chosen];
       }
-      send("omnia:" + PLUGIN + ":pick:" + chosen + ":" + p.card_id);
+      var elapsed = Math.max(0, Date.now() - started);
+      send("omnia:" + PLUGIN + ":pick:" + chosen + ":" + p.card_id + ":" + elapsed);
       flipAfter(root, p);
     }
     p.options.forEach(function (option, index) {
@@ -137,56 +139,6 @@
     root.appendChild(row);
   }
 
-  // A spoken answer, marked by the learner: say the whole answer from the masked hint, show
-  // the missing parts, untick the ones not said, Done. Ticked of total is reported as a score;
-  // the time is the time to say it, up to "show", not the time spent marking.
-  function selfMark(root, p, started) {
-    var head = el("div", "omw-ov__row");
-    head.appendChild(el("span", "omw-ov__label", p.labels.hint));
-    head.appendChild(el("span", "omw-ov__cue omw-ov__masked", p.cue));
-    var reveal = el("button", "omw-ov__button", p.labels.show_parts);
-    reveal.type = "button";
-    head.appendChild(reveal);
-    root.appendChild(head);
-    reveal.addEventListener("click", function () {
-      var elapsed = Date.now() - started;
-      root.removeChild(head);
-      root.appendChild(el("div", "omw-ov__masked", p.answer));
-      mark(root, p, elapsed);
-      makeRoom(root);
-    });
-  }
-
-  function mark(root, p, elapsed) {
-    root.appendChild(el("div", "omw-ov__label omw-ov__mark", p.labels.mark));
-    var row = el("div", "omw-ov__phrases");
-    var toggles = p.phrases.map(function (phrase) {
-      var toggle = el("button", "omw-ov__phrase", phrase);
-      toggle.type = "button";
-      toggle.setAttribute("aria-pressed", "true");
-      toggle.addEventListener("click", function () {
-        var missed = toggle.classList.toggle("omw-ov__phrase--missed");
-        toggle.setAttribute("aria-pressed", missed ? "false" : "true");
-      });
-      row.appendChild(toggle);
-      return toggle;
-    });
-    var done = el("button", "omw-ov__button omw-ov__done", p.labels.done);
-    done.type = "button";
-    done.addEventListener("click", function () {
-      var ticked = toggles.filter(function (toggle) {
-        return !toggle.classList.contains("omw-ov__phrase--missed");
-      }).length;
-      toggles.forEach(function (toggle) { toggle.disabled = true; });
-      done.disabled = true;
-      send("omnia:" + PLUGIN + ":score:" + ticked + ":" + toggles.length + ":" +
-           elapsed + ":" + p.card_id);
-      flipAfter(root, p);
-    });
-    row.appendChild(done);
-    root.appendChild(row);
-  }
-
   // A spoken produce: no box, nothing measured. Say it, then turn the card over.
   function say(root, p) {
     var row = el("div", "omw-ov__row");
@@ -210,7 +162,7 @@
     makeRoom(root);
   }
 
-  var PANELS = { choice: choice, hint: hint, self_mark: selfMark, say: say };
+  var PANELS = { choice: choice, hint: hint, say: say };
 
   function remove() {
     clear();

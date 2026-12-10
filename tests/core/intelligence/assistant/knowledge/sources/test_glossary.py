@@ -14,11 +14,11 @@ class TestExpand:
 
     def test_a_vietnamese_question_keeps_its_english_names_only(self):
         expanded = CodeGlossary(Tokenizer()).expand(
-            "Typing Accuracy và Overdue Guard áp dụng theo thứ tự nào?"
+            "Answer Grading và Overdue Guard áp dụng theo thứ tự nào?"
         )
 
         first, added = expanded.split("\n")
-        assert first.startswith("Typing Accuracy Overdue Guard")
+        assert first.startswith("Answer Grading Overdue Guard")
         assert "dụng" not in first and "thứ" not in first
         assert "priority" in added
 

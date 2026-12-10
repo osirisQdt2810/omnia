@@ -1,6 +1,6 @@
 """Which of Omnia's features and samples a question names, and where their guides and code are.
 
-A learner who names three features ("Typing Accuracy and Overdue Guard but not Memory Stages")
+A learner who names three features ("Answer Grading and Overdue Guard but not Memory Stages")
 wants an answer from each of them. Ranking alone does not promise that: one long guide that
 mentions all three outranks the three guides that explain them, and a budget of a few passages
 then holds only that one (ADR-069). The names tell retrieval which guides and which code must
@@ -29,8 +29,8 @@ class Topic:
 
     Attributes:
         names: The phrases that name it (its name, its id, a sample's title).
-        guide: Its guide's key: a guide folder (``typed-accuracy``) or a sample's id.
-        code: Where its code lives under the package (``plugins/grading/typed_accuracy``), or
+        guide: Its guide's key: a guide folder (``answer-grading``) or a sample's id.
+        code: Where its code lives under the package (``plugins/grading/answer_grading``), or
             ``""`` for none (a sample's guide).
     """
 

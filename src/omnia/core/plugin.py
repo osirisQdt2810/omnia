@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from omnia.core.components.config.fields import ConfigField
     from omnia.core.intelligence.providers import ProviderHub
     from omnia.core.intelligence.providers.presets import AIChoice, AINeed, ModelPlace
+    from omnia.core.reviewer.answer_events import AnswerEvents
     from omnia.core.reviewer.bottom_bar import BottomBar
     from omnia.core.reviewer.ease_pipeline import EasePipeline
     from omnia.core.reviewer.voice_input import VoiceInput
@@ -69,7 +70,8 @@ _TARGET_KINDS = frozenset(
 class PluginContext:
     """Everything a plugin needs, injected on enable. No globals; no reaching into ``mw``.
 
-    A plugin uses the shared seams here (``ease``, ``web``, ``bar``, ``voice``, ``providers``)
+    A plugin uses the shared seams here (``ease``, ``web``, ``bar``, ``voice``, ``answers``,
+    ``providers``)
     instead of patching Anki directly, and reads its typed ``settings`` model. Frozen so a plugin
     can't swap a seam reference; per-feature runtime state lives on the plugin instance
     (``self``), not here. ``settings`` is a snapshot taken at enable time — the manager
@@ -85,6 +87,8 @@ class PluginContext:
     bar: BottomBar
     # Spoken answers to the card on screen: what its question expects, and what was said.
     voice: VoiceInput
+    # Answers given on the card on screen (a choice picked, a template's quiz), as events.
+    answers: AnswerEvents
     providers: ProviderHub
     paths: AddonPaths
     # The config facade + a "reload me" callback, so a plugin can persist user choices made in
@@ -125,7 +129,7 @@ class Component:
     # Plain text, escaped — not the tooltip markup.
     usage: str = ""
     # The folder of this component's user guide under ``docs/guidance`` (shipped as
-    # ``guidance/`` beside the package), e.g. ``"typed-accuracy"``. Its ``README.md`` is the
+    # ``guidance/`` beside the package), e.g. ``"answer-grading"``. Its ``README.md`` is the
     # English guide and ``README.vi.md`` the translation. Empty, or a folder that is not
     # shipped, means no Details button is offered.
     guide: str = ""
@@ -139,6 +143,10 @@ class Component:
     # Whether the learner turns it on and off (a card with a switch, an entry in the enable
     # map). Only :class:`FeaturePlugin` is; the manager never writes an enable flag for the rest.
     switchable: ClassVar[bool] = False
+    # The ids it had before a rename, oldest first (ADR-094). What is stored under them (its
+    # section and its switch) is moved to :attr:`id` once, before any component is built, so a
+    # renamed component starts with the learner's settings. Empty for one never renamed.
+    former_ids: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
     def config_sections(cls) -> tuple[str, ...]:

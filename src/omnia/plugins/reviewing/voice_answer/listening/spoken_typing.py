@@ -1,6 +1,6 @@
 """What a spoken answer is typed into a card's ``{{type:}}`` box as (pure).
 
-The box is compared character by character (Anki's own comparison, and Typing Accuracy's), so a
+The box is compared character by character (Anki's own comparison, and Answer Grading's), so a
 number said in words would never match the card: "zero point two five" is not "0.25". When the
 card's answer is a number, :class:`SpokenTyping` writes a spoken number the way the card writes
 it: the card's own text when the two are the same value ("one quarter" for a card that says

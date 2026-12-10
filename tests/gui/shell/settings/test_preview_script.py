@@ -125,7 +125,7 @@ class TestTheOverdueGuardPreview:
             "interval": 10,
             "late": 9,
             "pressed": 3,
-            "measured": -1,
+            "source": "button",
         }
 
     def test_a_change_asks_again_with_the_unsaved_value(self, run_in_page, overdue):
@@ -154,10 +154,12 @@ class TestTheOverdueGuardPreview:
             "out.push(asked()[asked().length - 1].example); out.push(saves().length);",
         )
 
-        assert example == {"interval": 30, "late": 9, "pressed": 3, "measured": -1}
+        assert example == {"interval": 30, "late": 9, "pressed": 3, "source": "button"}
         assert sent == 0
 
-    def test_the_measured_example_asks_with_its_score(self, run_in_page, overdue):
+    def test_the_example_asks_with_where_the_answer_came_from(
+        self, run_in_page, overdue
+    ):
         payload, preview = overdue
         (example,) = run_in_page(
             _page("overdue_guard"),
@@ -166,10 +168,10 @@ class TestTheOverdueGuardPreview:
             "const pick = hero().querySelectorAll('.omnia-drop')[3];"
             "fire(pick.querySelector('.omnia-drop-btn'), 'click');"
             "fire(pick.querySelectorAll('.omnia-drop-item')[2], 'click'); tick();"
-            "out.push(asked()[asked().length - 1].example.measured);",
+            "out.push(asked()[asked().length - 1].example.source);",
         )
 
-        assert example == 90
+        assert example == "spoken"
 
     def test_leaving_the_pane_takes_the_preview_off(self, run_in_page, overdue):
         payload, preview = overdue

@@ -15,11 +15,11 @@ Works for any note type, set up per card template (ADR-091):
    a typing box is added where the template has none. The stored template is never written, so
    every other screen shows it as written.
 
-3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice
-   (a click grades Good or Again, a plain grade), the hint of a cue, a prompt to say a spoken
-   answer. Typed answers go to the card's own box, which Typing Accuracy measures; the score of
-   one answered with a hint loses the cue style's penalty, through the pipeline's score adjuster
-   (ADR-092).
+3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice,
+   the hint of a cue, a prompt to say a spoken answer. Memory Stages GRADES NOTHING (ADR-094): a
+   click is published as a core answer event (``ctx.answers``) with the time it took, and a
+   hint drawn is declared as a help penalty on the pipeline (the cue style's, or at a choice the
+   spoken-answer penalty); whoever grades answers reads them.
 
 4. **The unlock chain** (:mod:`.relations`): a template that ``unlocks_after`` another stays
    locked (suspended + marked) in each note until that note's card of the other template is
@@ -27,13 +27,12 @@ Works for any note type, set up per card template (ADR-091):
    shaky. Swept in the background on profile open, after a sync, and after a prerequisite card
    is answered.
 
-5. **Template score seam.** A template running its own quiz reports
-   ``pycmd("omnia:word_mastery:score:<correct>:<total>:<elapsed_ms>[:<card_id>]")``; the card is
-   graded from that report (:mod:`.stages.grading`). A report is only taken from the REVIEWER's
-   webview, for the card it is showing (ADR-026).
+5. **Template quizzes** are core's now: a template reports
+   ``pycmd("omnia:answer:quiz:…")`` (``core/reviewer/answer_events``), and the panel is not
+   drawn on such a card, so two quizzes never ask twice.
 
-By what the code does: :mod:`.stages` (pure: memory, forms, each template's setup, grading, the
-setup checks), :mod:`.quiz` (the question text: answers, cues, hints, options), :mod:`.rendering`
+By what the code does: :mod:`.stages` (pure: memory, forms, each template's setup, the setup
+checks), :mod:`.quiz` (the question text: answers, cues, hints, options), :mod:`.rendering`
 (the template copy), :mod:`.overlay` (the answer panel), :mod:`.relations` (the unlock chain and
 its sweeps), :mod:`.bridges` (where messages come from, and Auto Flip), :mod:`.config` (the
 settings model), ``gui/reviewing/word_mastery`` (the settings page and the panel's web assets).
@@ -48,16 +47,13 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus, MeasuredEase
-from omnia.core.reviewer.side import ANSWER
+from omnia.core.reviewer.answer_events import CHOICE
+from omnia.core.reviewer.ease_pipeline import GradeSource
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.bridges.auto_flip import (
-    AutoFlipBridge,
-)
-from omnia.plugins.reviewing.word_mastery.bridges.template import reviewer_card
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.overlay.answer import AnswerOverlay
 from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
+from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
 from omnia.plugins.reviewing.word_mastery.quiz import HintMaker
 from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.relations.schedule import (
@@ -70,21 +66,11 @@ from omnia.plugins.reviewing.word_mastery.stages.forms import (
     ShowPlan,
     ShowPlanner,
 )
-from omnia.plugins.reviewing.word_mastery.stages.grading import (
-    ChoicePick,
-    ScoreGrader,
-    TemplateScore,
-)
 from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 
-# After typed_accuracy (100) and voice_answer (105), which MEASURE the answer: a choice clicked
-# replaces their measurement of the pick (it is no recall), a template's quiz score knows more
-# than a character diff, and a self-marked cue yields to a spoken answer Voice Answer measured.
-# Before overdue_guard (200), a rule of thumb that weighs a measured grade's score.
-_PRIORITY = 110
 _EASE_AGAIN = 1
 _EASE_GOOD = 3
 
@@ -108,7 +94,7 @@ class WordMasteryPlugin(FeaturePlugin):
         "type: set it up per card template.\n"
         "\n"
         "**What it does on your cards**\n"
-        "- **choice** while a card is new or shaky: four options, a click grades it.\n"
+        "- **choice** while a card is new or shaky: four options to click.\n"
         "- **cue** in between: a hint, and your answer loses a little for it.\n"
         "- **type** once it has lasted: no hint; now and then asked from another field.\n"
         "- A card can wait until another card of its note is secure (at most 10 notes a "
@@ -123,7 +109,7 @@ class WordMasteryPlugin(FeaturePlugin):
         "template.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
-        "- **choice** khi thẻ còn mới hoặc chưa chắc: bốn lựa chọn, bấm là chấm.\n"
+        "- **choice** khi thẻ còn mới hoặc chưa chắc: bốn lựa chọn để bấm.\n"
         "- **cue** ở giữa: có gợi ý, và câu trả lời bị trừ một chút.\n"
         "- **type** khi đã nhớ lâu: không gợi ý; thỉnh thoảng hỏi từ một field khác.\n"
         "- Một thẻ có thể chờ tới khi một thẻ khác cùng note đã vững (tối đa 10 note mỗi "
@@ -149,13 +135,10 @@ class WordMasteryPlugin(FeaturePlugin):
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
         self._settings = WordMasterySettings()
-        self._grader = ScoreGrader()
         self._hints = HintMaker()
         self._setups: dict[str, NoteTypeSetup] = {}
         self._chains: dict[str, UnlockChain] = {}
         self._lapsed: set[int] = set()
-        self._scores: dict[int, TemplateScore] = {}
-        self._picks: dict[int, ChoicePick] = {}
         # The plan of the showing on screen, by (card id, reps): one plan per showing.
         self._plans: dict[tuple[int, int], Optional[ShowPlan]] = {}
         # (card id, card.type) of the question on screen — the state BEFORE it is answered.
@@ -176,7 +159,6 @@ class WordMasteryPlugin(FeaturePlugin):
         settings = cast(WordMasterySettings, ctx.settings)
         self._ctx = ctx
         self._settings = settings
-        self._grader = ScoreGrader(slow_ms=settings.slow_answer_ms)
         self._setups = settings.note_type_map().setups(
             anki_compat.note_type_template_names,
             anki_compat.note_type_typed_template_names,
@@ -186,9 +168,7 @@ class WordMasteryPlugin(FeaturePlugin):
             for name, setup in self._setups.items()
         }
         self._plans.clear()
-        overlay = AnswerOverlay(
-            self._setups, self._plan_for, hands_free=AutoFlipBridge.flips_question
-        )
+        overlay = AnswerOverlay(self._setups, self._plan_for)
         self._overlay = OverlayOps(overlay, self._on_pick) if overlay.active else None
         self._renderer = CardRenderer(self._plan_for)
         self._renderer.install()
@@ -198,18 +178,12 @@ class WordMasteryPlugin(FeaturePlugin):
         anki_compat.subscribe_hook("reviewer_did_answer_card", self._on_answer)
         anki_compat.subscribe_hook("sync_did_finish", self._sweeps.on_sync)
         anki_compat.subscribe_hook("day_did_change", self._on_new_day)
-        ctx.web.add_handler(self.id, "score", self._on_score)
         if self._overlay is not None:
             self._overlay.install(ctx, self.id)
-        ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
-        ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
-        ctx.ease.add_score_adjuster(self.id, self._adjust, priority=_PRIORITY)
         self._sweeps.arm_first_sweep()
 
     def on_disable(self, ctx: PluginContext) -> None:
-        ctx.ease.remove_transformer(self.id)
-        ctx.ease.remove_describer(self.id)
-        ctx.ease.remove_score_adjuster(self.id)
+        ctx.ease.withdraw_penalty(self.id)
         ctx.web.remove(self.id)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
@@ -229,8 +203,6 @@ class WordMasteryPlugin(FeaturePlugin):
         self._renderer = None
         self._overlay = None
         self._lapsed.clear()
-        self._scores.clear()
-        self._picks.clear()
         self._plans.clear()
         self._asked = None
 
@@ -238,7 +210,18 @@ class WordMasteryPlugin(FeaturePlugin):
         """Note types and their card templates need a map editor the flat form cannot draw."""
         from omnia.gui.reviewing.word_mastery.dialog import WordMasteryDialog
 
-        return WordMasteryDialog(repo, parent)
+        return WordMasteryDialog(repo, parent, answers_graded=self._answers_graded())
+
+    def _answers_graded(self) -> bool:
+        """Something grades typed and chosen answers now (switched off: nothing to warn of).
+
+        Read from the pipeline's graders by what they measure, never by a feature's name.
+        """
+        if self._ctx is None:
+            return True
+        return any(
+            GradeSource.TYPED in slot.measures for slot in self._ctx.ease.grader_order()
+        )
 
     def _on_new_day(self) -> None:
         """A failure yesterday says nothing about today's session."""
@@ -249,9 +232,8 @@ class WordMasteryPlugin(FeaturePlugin):
     def _plan_for(self, card: Any) -> Optional[ShowPlan]:
         """The plan of ``card``'s showing; None for a card Memory Stages leaves alone.
 
-        Decided once per showing (card id and review count) and kept: the renderer, the panel,
-        the describer and the grade all read the same plan, though R moves while the learner
-        thinks.
+        Decided once per showing (card id and review count) and kept: the renderer, the panel
+        and the help penalty all read the same plan, though R moves while the learner thinks.
         """
         if card is None:
             return None
@@ -282,24 +264,13 @@ class WordMasteryPlugin(FeaturePlugin):
     def _on_question(self, card: Any) -> None:
         # A new card is on screen: a grade staged for the previous one must not grade this one.
         self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
-        if self._scores or self._picks or self._overlay_scores(card):
-            self._scores.clear()
-            self._picks.clear()
-            # The question may already have been described without the panel drawn on it, or
-            # with the previous card's grade (the web injector draws before this hook runs).
-            self._announce()
+        self._declare_penalty(card)
 
     def _on_review_end(self) -> None:
-        """Leaving the reviewer: a staged grade belongs to no card of the next session."""
-        self._scores.clear()
-        self._picks.clear()
+        """Leaving the reviewer: a plan belongs to no card of the next session."""
         self._plans.clear()
         if self._overlay is not None:
             self._overlay.review_ended()
-
-    def _announce(self) -> None:
-        if self._ctx is not None:
-            self._ctx.ease.announce_status_change()
 
     def _on_answer(self, reviewer: Any, card: Any, ease: int) -> None:
         """Remember a lapse, and re-sweep the note when the card opens another.
@@ -331,132 +302,37 @@ class WordMasteryPlugin(FeaturePlugin):
                 join_step=anki_compat.undo_last_step(),
             )
 
-    # --- grading ------------------------------------------------------------------------
-    def _on_score(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
-        """Stage the grade a template's own quiz (or a self-marked cue) earned.
-
-        Refused unless the message came from the reviewer itself (``context`` is the object
-        whose webview sent it) while it shows a card: Card Layout and the Previewer render the
-        same template, and a score from there must not grade the card the reviewer happens to
-        have open. A report naming a card id must name that card.
-        """
-        card = reviewer_card(context)
-        # A refusal's "error" is for the calling script and the log; no Omnia window shows it.
-        if card is None:
-            return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
-        score = TemplateScore.parse(data)
-        if score is None:
-            return {"ok": False, "error": "invalid score"}  # i18n: keep
-        if score.card_id is not None and score.card_id != int(card.id):
-            return {"ok": False, "error": "score is for another card"}  # i18n: keep
-        self._scores[int(card.id)] = score
-        # Drawn before this grade existed: the interval label and the grading-status pill
-        # listen on the pipeline's status bus and redraw.
-        self._announce()
-        # None for "nothing asked": the button decides.
-        return {"ok": True, "ease": self._grader.ease_for(score)}
-
+    # --- answers and help: published, never graded (ADR-094) -------------------------
     def _on_pick(self, card: Any, pick: ChoicePick) -> dict[str, Any]:
-        """Stage the grade of an option clicked on ``card``."""
-        self._picks[int(card.id)] = pick
-        self._announce()
-        return {"ok": True, "correct": pick.correct, "ease": pick.ease}
+        """An option was clicked on ``card``: publish it as a core answer event."""
+        if self._ctx is not None:
+            self._ctx.answers.publish(
+                card, CHOICE, int(pick.correct), 1, pick.elapsed_ms
+            )
+        return {"ok": True, "correct": pick.correct}
 
-    def _transform(self, card: Any, ease: int, *, apply: bool = True) -> Optional[int]:
-        """The grade staged for this card: a pick, a quiz score, or a self-marked cue.
+    def _declare_penalty(self, card: Any) -> None:
+        """Declare the help the question on screen gives its answer (core help penalty).
 
-        * A pick is a plain ``int`` (Good or Again): it replaces any measurement of the picked
-          word typed into the box, and is no recall for Overdue Guard to trust.
-        * A quiz score is measured, as the template reported it.
-        * A self-marked cue yields to a spoken answer already measured (Voice Answer, ADR-033).
-        * Nothing staged: the press (or Auto Flip's Good) stands.
-
-        The real answer CONSUMES what was staged (so it grades exactly once); a preview peeks.
+        Read from the question the panel DREW (a choice short of options was drawn as a cue):
+        at a choice, the spoken-answer penalty (a click is never charged it: Answer Grading's
+        Choice section ignores the penalty); at a cue with a hint, its style's penalty;
+        otherwise none.
         """
-        cid = int(card.id)
-        pick = self._picks.pop(cid, None) if apply else self._picks.get(cid)
-        score = self._scores.pop(cid, None) if apply else self._scores.get(cid)
-        if pick is not None:
-            return pick.ease
-        if score is None:
-            return None
-        if isinstance(ease, MeasuredEase) and self._overlay_self_marks(card):
-            return None
-        graded = self._grader.ease_for(score)
-        return None if graded is None else MeasuredEase(graded, score.share)
-
-    def _adjust(self, card: Any, score: float) -> Optional[float]:
-        """A score answered with a cue loses the cue style's penalty (ADR-092 adjuster)."""
-        plan = self._plan_for(card)
-        if plan is None or plan.form is not AnswerForm.CUE or plan.hint is None:
-            return None
+        ctx = self._ctx
+        if ctx is None or card is None:
+            return
+        question = self._overlay.overlay.drawn_on(card) if self._overlay else None
         setup = self._setups.get(anki_compat.card_note_type_name(card))
-        if setup is None:
-            return None
-        return score * (1.0 - setup.penalties.for_style(plan.hint))
-
-    def _status(self, card: Any) -> Optional[GraderStatus]:
-        """Describer: a choice's pick, a cue's penalty, or a template quiz's score."""
-        front, back = anki_compat.card_template_sources(card)
-        if TemplateScore.reported_by(front + back) or self._scores.get(int(card.id)):
-            return self._grader.status(
-                self.id,
-                self.name,
-                self._scores.get(int(card.id)),
-                reports_scores=True,
-                answer_side=anki_compat.reviewer_side() == ANSWER,
-            )
-        plan = self._plan_for(card)
-        if plan is None or plan.form is None:
-            return None
-        pick = self._picks.get(int(card.id))
-        if pick is not None:
-            return GraderStatus(
-                self.id,
-                self.name,
-                t("Choice", "Chọn"),
-                t("picked: {grade}", "đã chọn: {grade}", grade=EASE_NAMES[pick.ease]),
-                t(
-                    "Your pick grades this card; it replaces the button you press.",
-                    "Lựa chọn của bạn chấm thẻ này; nó thay cho nút bạn bấm.",
-                ),
-            )
-        if plan.form is AnswerForm.CHOICE and self._overlay_scores(card):
-            return GraderStatus(
-                self.id,
-                self.name,
-                t("Choice", "Chọn"),
-                t("choice", "choice"),
-                t(
-                    "Your pick grades it: right → Good, wrong → Again.",
-                    "Lựa chọn của bạn chấm thẻ: đúng → Good, sai → Again.",
-                ),
-            )
-        setup = self._setups.get(anki_compat.card_note_type_name(card))
-        if plan.form is AnswerForm.CUE and plan.hint is not None and setup is not None:
-            penalty = setup.penalties.for_style(plan.hint)
-            return GraderStatus(
-                self.id,
-                self.name,
-                t("Cue", "Gợi ý"),
-                t(
-                    "cue hint ({style})",
-                    "gợi ý cue ({style})",
-                    style=plan.hint.value.replace("_", "-"),
-                ),
-                t(
-                    "Answered with a hint: the measured score loses {percent} %.",
-                    "Trả lời có gợi ý: điểm đo bị trừ {percent} %.",
-                    percent=f"{penalty * 100:g}",
-                ),
-            )
-        return None
-
-    # --- answer panel -------------------------------------------------------------------
-    def _overlay_scores(self, card: Any) -> bool:
-        """The panel drew a choice or a self-marked cue on ``card``."""
-        return self._overlay is not None and self._overlay.scores(card)
-
-    def _overlay_self_marks(self, card: Any) -> bool:
-        """The panel drew a self-marked cue on ``card``."""
-        return self._overlay is not None and self._overlay.self_marks(card)
+        penalty = 0.0
+        if question is not None and question.kind is AnswerForm.CHOICE:
+            penalty = self._settings.choice_spoken_penalty
+        elif question is not None and question.hint is not None and setup is not None:
+            penalty = setup.penalties.for_style(question.hint)
+        if penalty <= 0:
+            ctx.ease.withdraw_penalty(self.id)
+            return
+        ctx.ease.declare_penalty(self.id, card, penalty)
+        # The question may already have been described without it (the web injector draws
+        # before this hook runs).
+        ctx.ease.announce_status_change()

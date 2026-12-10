@@ -1,13 +1,15 @@
 """Grading Status feature: a small label in the reviewer saying who will grade the card.
 
-Typing Accuracy, Word Mastery's quiz score, Overdue Guard and Auto Flip can all decide the grade
-a card gets, and with several of them on a learner cannot tell why a card was graded Hard. This
-plugin draws a compact label in Anki's bottom bar, right after Edit (or, by its ``position``
-setting, in a corner of the card area):
+Answer Grading, Voice Answer, Overdue Guard and Auto Flip can all decide the grade a card gets,
+and with several of them on a learner cannot tell why a card was graded Hard. This plugin draws
+a compact label in Anki's bottom bar, right after Edit (or, by its ``position`` setting, in a
+corner of the card area):
 
 * question side — the active graders for this card ("⚖ Typing · Overdue · Auto-flip Good"),
   and the previous card's outcome when a grader decided it ("Last card: Hard by Overdue Guard");
-* answer side — the grade the card is about to get and from whom ("→ Hard by Overdue Guard");
+* answer side — the grade the card is about to get and from whom ("→ Hard by Overdue Guard"),
+  what measured the answer ("Graded by Answer Grading (a typed answer)") and the help deduction
+  declared for it;
 * hover or click — a panel listing each active grader with its state and one-line reason. From
   the bar it opens above the bar, in the card webview (the bar's own webview is too short).
 
@@ -22,6 +24,10 @@ JS, ``position:fixed`` outside Anki's ``#qa`` so the card's layout never moves. 
 (``ctx.bar``, ADR-038) the label is the bar's button and the card webview holds only the panel,
 which the bar's popover opens; both are drawn from the same report.
 
+It also owns the learner's ORDER of the graders and rules (ADR-094): its ``grader_order`` (and
+a note type's own, under its override entry) is handed to the pipeline on enable, whether the
+label is shown or not (``ctx.ease.set_order_overrides``); the pipeline never reads the section.
+
 Always on, with no card in the settings grid: it explains the pipeline rather than being a
 feature to choose. Its settings — including ``show_label``, which replaced the old on/off switch
 and starts from it — are a tab of the Grading category's settings window (ADR-041).
@@ -34,6 +40,7 @@ from collections.abc import Mapping
 from typing import Any, Optional, cast
 
 import omnia.gui.grading.settings.grading_status as _gs_gui
+from omnia.core.components.config.note_types import NoteTypeOverrides
 from omnia.core.components.logs import get_logger
 from omnia.core.components.sections import SectionSetting
 from omnia.core.language.i18n import Text, tr
@@ -51,12 +58,14 @@ from omnia.core.reviewer.ease_pipeline import (
     EasePipeline,
     EaseStep,
     GraderStatus,
+    GradeSource,
 )
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import ScriptSections, read_asset
 from omnia.plugins.grading.settings.grading_status.config import GradingStatusSettings
+from omnia.plugins.grading.settings.grading_status.ordering import GraderOrder
 from omnia.plugins.grading.settings.grading_status.pill.label import (
     ANSWER,
     QUESTION,
@@ -73,13 +82,16 @@ _BAR_ORDER = 20
 # The card its settings preview labels: the answer side of a typed card measured Good. Only an
 # example, drawn by the same report the reviewer's label is.
 _EXAMPLE_GRADER = GraderStatus(
-    "typed_accuracy",
-    "Typing Accuracy",
+    "answer_grading",
+    "Answer Grading",
     Text("Typing", "Gõ"),
     Text("measured: Good", "đã đo: Good"),
 )
 _EXAMPLE_DECISION = EaseDecision(
-    None, _EASE_GOOD, _EASE_GOOD, (EaseStep("typed_accuracy", 3, 3, True),)
+    None,
+    _EASE_GOOD,
+    _EASE_GOOD,
+    (EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.TYPED),),
 )
 
 
@@ -159,9 +171,13 @@ class GradingStatusSetting(SectionSetting):
     def on_enable(self, ctx: PluginContext) -> None:
         self._ctx = ctx
         self._settings = cast(GradingStatusSettings, ctx.settings)
+        self._names = {pid: cls.name for pid, cls in get_registered().items()}
+        # The learner's order grades the cards whether the label shows or not.
+        ctx.ease.set_order_overrides(
+            self._settings.grader_order, self.orders_by_note_type(ctx)
+        )
         if not self._settings.show_label:
             return  # hidden: nothing to draw, so nothing is hooked (on_disable is idempotent)
-        self._names = {pid: cls.name for pid, cls in get_registered().items()}
         self._in_bar = normalize_position(self._settings.position) == BOTTOM_BAR
         if self._in_bar:
             ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, panel=True))
@@ -173,7 +189,22 @@ class GradingStatusSetting(SectionSetting):
         )
         ctx.ease.add_status_listener(self.id, self._refresh)
 
+    @staticmethod
+    def orders_by_note_type(ctx: PluginContext) -> dict[str, Any]:
+        """Each note type's own order, as stored in its override entry (``grader_order``)."""
+        reader = getattr(getattr(ctx, "config", None), "raw_section", None)
+        section = reader(ctx.plugin_id) if callable(reader) else {}
+        overrides = NoteTypeOverrides.of_section(
+            section if isinstance(section, Mapping) else {}
+        )
+        return {
+            entry.note_type_id: dict(entry.values["grader_order"])
+            for entry in overrides.entries()
+            if isinstance(entry.values.get("grader_order"), Mapping)
+        }
+
     def on_disable(self, ctx: PluginContext) -> None:
+        ctx.ease.set_order_overrides({})
         ctx.web.remove(self.id)
         ctx.ease.remove_status_listener(self.id)
         ctx.bar.remove_button(self.id)
@@ -239,15 +270,36 @@ class GradingStatusSetting(SectionSetting):
                 getattr(card, "id", None),
                 {s.plugin_id: s for s in statuses},
             )
-            return GradingReport(ANSWER, statuses, self._names, preview=preview)
+            warning, after = self._order_warning(ease, card)
+            return GradingReport(
+                ANSWER,
+                statuses,
+                self._names,
+                preview=preview,
+                order_warning=warning,
+                order_warning_after=after,
+            )
         last = ease.last_decision
+        warning, after = self._order_warning(ease, card)
         return GradingReport(
             QUESTION,
             statuses,
             self._names,
             last=last,
             last_reason=self._last_reason(last),
+            order_warning=warning,
+            order_warning_after=after,
         )
+
+    def _order_warning(self, ease: EasePipeline, card: Any) -> tuple[str, str]:
+        """``(warning, rule)``: a rule moved before a grader on ``card``'s order, or blanks."""
+        order = GraderOrder(ease.grader_order(card), self._names)
+        rows = order.rows()
+        for index, row in enumerate(rows):
+            later = [r.plugin_id for r in rows[index + 1 :] if not r.rule]
+            if row.rule and later:
+                return order.warnings([row.plugin_id, *later])[0], row.plugin_id
+        return "", ""
 
     def _last_reason(self, last: Optional[EaseDecision]) -> str:
         """The deciding grader's reason as drawn on the previous card's answer side."""

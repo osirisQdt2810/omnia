@@ -1,7 +1,7 @@
 # Overdue Guard terms
 
-The words only Overdue Guard uses. Words it shares with other features (overdue, trust mark,
-Hard cap…) are in the shared [glossary](../glossary/README.md).
+The words only Overdue Guard uses. Words it shares with other features (overdue, trusted
+answers, Hard cap…) are in the shared [glossary](../glossary/README.md).
 
 ## Terms
 

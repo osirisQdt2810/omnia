@@ -36,7 +36,7 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 - **Nó hiện điểm; nó không bao giờ đổi điểm.** Ai quyết định điểm: xem
   [Grading Status](../grading-status/README.md).
 - **Đưa vào card template** đưa [interval](../glossary/README.vi.md#interval) cho [template](../glossary/README.vi.md#card-template), nhưng chỉ khi một tính năng đổi điểm
-  (Overdue Guard, Typing Accuracy) đang bật.
+  (Overdue Guard, Answer Grading) đang bật.
 - **Câu trả lời gõ hoặc nói:** nhãn được vẽ lại một lát sau khi đáp án hiện ra, khi câu trả lời đã
   được chấm.
 - **Bị ẩn** ở mặt câu hỏi, và khi bật **Hide bottom bar during review** của Anki cho tới khi bạn đưa
@@ -49,8 +49,8 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 | Không thấy nhãn | Nhãn chỉ hiện ở mặt đáp án. Kiểm tra **Hiện interval** (⚙ Cài đặt: Chấm điểm → Display Interval), rồi mở thẻ tiếp theo. |
 | Nhãn khác thời gian trên nút Good | Bình thường khi một tính năng của Omnia sẽ đổi điểm. Nhãn sau nút **Edit** cho biết tính năng nào. |
 | Thời gian trên một nút ghi *1mo → 12d* hoặc *→ Hard 12d* | Overdue Guard sẽ hạ điểm đó, hoặc giới hạn thời gian chờ của Hard, trên thẻ trễ này. |
-| Thời gian trên một nút trở về như Anki ghi một lát sau khi đáp án hiện ra | Typing Accuracy, Voice Answer hay bài kiểm tra đã đo câu trả lời: mọi nút giờ cho điểm đó, và nhãn sau nút **Edit** cho biết Overdue Guard làm gì với nó. |
-| Nhãn đổi một lát sau khi đáp án hiện ra | Typing Accuracy hoặc Voice Answer đã chấm xong, và nhãn giờ hiện [interval](../glossary/README.vi.md#interval) của điểm đó. |
+| Thời gian trên một nút trở về như Anki ghi một lát sau khi đáp án hiện ra | Answer Grading, Voice Answer hay bài kiểm tra đã đo câu trả lời: mọi nút giờ cho điểm đó, và nhãn sau nút **Edit** cho biết Overdue Guard làm gì với nó. |
+| Nhãn đổi một lát sau khi đáp án hiện ra | Answer Grading hoặc Voice Answer đã chấm xong, và nhãn giờ hiện [interval](../glossary/README.vi.md#interval) của điểm đó. |
 | Khó đọc trên giao diện của bạn | Chọn **Màu chữ** khác: bản xem trước ghi *dễ đọc* cho giao diện nào đọc rõ. |
 
 ## Ở đâu

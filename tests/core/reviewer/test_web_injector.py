@@ -13,10 +13,10 @@ from omnia.core.reviewer.web_injector import (
 
 class TestMessageParsing:
     def test_parse_roundtrip(self):
-        msg = build_message("typed_accuracy", "rated", {"cid": 7, "ease": 3})
+        msg = build_message("answer_grading", "rated", {"cid": 7, "ease": 3})
         parsed = parse_message(msg)
         assert parsed is not None
-        assert parsed.plugin == "typed_accuracy"
+        assert parsed.plugin == "answer_grading"
         assert parsed.op == "rated"
         assert parsed.data == {"cid": 7, "ease": 3}
 

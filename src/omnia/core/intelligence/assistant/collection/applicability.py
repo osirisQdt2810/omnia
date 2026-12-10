@@ -1,6 +1,6 @@
 """Which of Omnia's switched-on features act on a deck or a note type, and how.
 
-"When I study my Longman Picture deck with Typing Accuracy and Overdue Guard both on, what
+"When I study my Longman Picture deck with Answer Grading and Overdue Guard both on, what
 happens?" needs two facts the guides cannot hold: which features are on HERE, with which
 settings for this deck or note type, and in what order the graders decide a grade. This asks
 every switched-on feature (``FeaturePlugin.describe_target``: a per-deck row, a note type's

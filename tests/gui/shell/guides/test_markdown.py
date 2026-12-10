@@ -82,14 +82,14 @@ class TestInline:
         # A default names its setting for a later reader; today the learner sees only words.
         html = _html(
             "| Card | When |\n|---|---|\n"
-            "| x | **Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold --> |"
+            "| x | **Pass mark** (70% by default)<!-- setting: answer_grading.threshold --> |"
         )
 
         assert "setting:" not in html and "&lt;!--" not in html
         assert "<strong>Pass mark</strong> (70% by default)</td>" in html
 
     def test_a_hidden_note_alone_draws_no_empty_paragraph(self):
-        html = _html("Before.\n\n<!-- setting: typed_accuracy.threshold -->\n\nAfter.")
+        html = _html("Before.\n\n<!-- setting: answer_grading.threshold -->\n\nAfter.")
 
         assert html == "<p>Before.</p><p>After.</p>"
 

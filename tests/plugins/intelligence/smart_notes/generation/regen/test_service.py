@@ -17,6 +17,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.providers import ProviderError
+from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.system.concurrency.dispatch import SEQUENTIAL_DISPATCH
 from omnia.plugins.intelligence.smart_notes.config import (
     FieldDep,
@@ -264,6 +265,7 @@ def _plugin_context():
         web=WebInjector(),
         bar=BottomBar(WebInjector()),
         voice=VoiceInput(WebInjector()),
+        answers=AnswerEvents(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(tmp, tmp, tmp),
         config=None,  # not read by the enable/disable path exercised here

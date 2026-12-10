@@ -35,7 +35,7 @@ Cách dùng từng tính năng của Omnia, mỗi lần một ví dụ cụ th�
 | [Phrase Check](phrase-check/README.md) | Sửa câu bạn chọn trên bất kỳ trang nào, kèm lý do |
 | [Sample Library](sample-library/README.md) | Cài một [note type](glossary/README.vi.md#note-type) làm sẵn, kèm hướng dẫn học |
 | [Smart Notes](smart-notes/README.md) | Bạn gõ từ; Omnia viết phần còn lại của note |
-| [Typing Accuracy](typed-accuracy/README.md) | Chấm câu trả lời bạn gõ theo mức độ đúng |
+| [Answer Grading](answer-grading/README.md) | Chấm câu trả lời bạn gõ theo mức độ đúng, và cú bấm hay bài kiểm tra theo tỉ lệ đúng |
 | [Voice Answer](voice-answer/README.md) | Nói câu trả lời thay vì gõ |
 
 ## Cài đặt và công cụ dùng chung

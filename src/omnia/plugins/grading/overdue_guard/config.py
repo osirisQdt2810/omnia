@@ -7,14 +7,17 @@ and ``ge``/``le`` bounds drive the numeric widgets.
 
 from __future__ import annotations
 
-from pydantic import Field
+from typing import Any
+
+from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.language.i18n import Text
+from omnia.core.reviewer.ease_pipeline import GradeSource
 
 _DAYS = Text("days", "ngày")
 _OVERDUE = Text("When a card counts as overdue", "Khi nào thẻ tính là quá hạn")
-_MEASURED = Text("Measured grades", "Điểm đã đo")
+_TRUSTED = Text("Trusted answers", "Câu trả lời đáng tin")
 _HARD_CAP = Text("How long a late Hard waits", "Hard khi trễ chờ bao lâu")
 _VERY_LATE = Text("Very late cards", "Thẻ trễ rất lâu")
 
@@ -71,29 +74,48 @@ class OverdueGuardSettings(PersistedModel):
             "2 ngày.",
         ),
     )
-    trust_measured_from: float = Field(
-        1.0,
+    trust_typed: bool = Field(
+        True,
         per_note_type=True,
-        ge=0.5,
-        le=1.0,
-        title=Text("Trust a measured grade from", "Tin điểm đo được từ"),
-        format="percent",
-        section=_MEASURED,
+        title=Text("Typed answers", "Câu trả lời gõ"),
+        section=_TRUSTED,
         description=Text(
-            "A late card's measured grade stands when its score reaches this.\n"
-            "• A measured grade comes from Typing Accuracy (how much you typed right), Voice "
-            "Answer (the key phrases you said) or a Memory Stages quiz.\n"
-            "• At or above this score, Good or Easy stands: you proved you still remember "
-            "the card after the delay.\n"
-            "• Below it, Good or Easy becomes Hard, and Hard's wait is capped.\n"
+            "Keep the grade of an answer typed into the card's box on a late card.\n"
+            "• On: Answer Grading's grade of what you typed stands (a spoken answer typed "
+            "into the box counts as typed).\n"
+            "• Off: its Good or Easy becomes Hard, and Hard's wait is capped.\n"
             "• A measured grade is never turned into Again.",
-            "Điểm đo được của thẻ trễ được giữ khi điểm số đạt mức này.\n"
-            "• Điểm đo được đến từ Typing Accuracy (phần bạn gõ đúng), Voice Answer (các cụm "
-            "từ khóa bạn nói) hoặc bài kiểm tra của Memory Stages.\n"
-            "• Từ mức này trở lên, Good hay Easy được giữ: bạn đã chứng tỏ vẫn nhớ thẻ sau "
-            "thời gian trễ.\n"
-            "• Dưới mức này, Good hay Easy thành Hard, và thời gian chờ của Hard bị giới hạn.\n"
+            "Giữ điểm của câu trả lời gõ vào ô gõ trên thẻ trễ.\n"
+            "• Bật: điểm Answer Grading chấm phần bạn gõ được giữ (câu nói được gõ vào ô "
+            "cũng tính là gõ).\n"
+            "• Tắt: Good hay Easy của nó thành Hard, và thời gian chờ của Hard bị giới hạn.\n"
             "• Điểm đo được không bao giờ bị đổi thành Again.",
+        ),
+    )
+    trust_spoken: bool = Field(
+        True,
+        per_note_type=True,
+        title=Text("Spoken answers", "Câu trả lời nói"),
+        section=_TRUSTED,
+        description=Text(
+            "Keep the grade Voice Answer read off what you said, on a late card.\n"
+            "• Off: its Good or Easy becomes Hard.",
+            "Giữ điểm Voice Answer chấm từ những gì bạn nói, trên thẻ trễ.\n"
+            "• Tắt: Good hay Easy của nó thành Hard.",
+        ),
+    )
+    trust_choice: bool = Field(
+        False,
+        per_note_type=True,
+        title=Text("Choices and quizzes", "Lựa chọn và bài kiểm tra"),
+        section=_TRUSTED,
+        description=Text(
+            "Keep the grade of an option picked, or of a card's own quiz, on a late card.\n"
+            "• Off (the default): picking shows you recognise the answer, which is weaker "
+            "proof than recalling it, so its Good becomes Hard.",
+            "Giữ điểm của một lựa chọn, hoặc bài kiểm tra riêng của thẻ, trên thẻ trễ.\n"
+            "• Tắt (mặc định): chọn đúng cho thấy bạn nhận ra đáp án, chưa chắc bằng tự "
+            "nhớ ra, nên Good của nó thành Hard.",
         ),
     )
     hard_cap_factor: float = Field(
@@ -175,3 +197,25 @@ class OverdueGuardSettings(PersistedModel):
             "Không bao giờ giúp một phỏng đoán không xóa trạng thái trí nhớ của thẻ.",
         ),
     )
+
+    # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _drop_retired_keys(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Forget ``trust_measured_from``: trust is by source since ADR-094.
+
+        Translated, never refused (ADR-024): an older section still loads, and the key is not
+        written again.
+        """
+        if "trust_measured_from" not in values:
+            return values
+        return {k: v for k, v in values.items() if k != "trust_measured_from"}
+
+    def trusted_sources(self) -> frozenset[GradeSource]:
+        """The answers whose measured grade stands on a late card."""
+        ticks = (
+            (self.trust_typed, GradeSource.TYPED),
+            (self.trust_spoken, GradeSource.SPOKEN),
+            (self.trust_choice, GradeSource.CHOICE),
+        )
+        return frozenset(source for ticked, source in ticks if ticked)

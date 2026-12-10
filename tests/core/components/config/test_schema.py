@@ -143,10 +143,10 @@ class TestColorDetection:
 
 
 class TestSchemaAgainstPluginModels:
-    def test_typed_accuracy_pass_ease_is_choice(self):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+    def test_answer_grading_pass_ease_is_choice(self):
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        fields = _by_key(TypedAccuracySettings)
+        fields = _by_key(AnswerGradingSettings)
         assert fields["pass_ease"].kind == "choice"
         assert fields["pass_ease"].choices == ("good", "no")
         assert fields["threshold"].minimum == 0.0
@@ -159,15 +159,20 @@ class TestSchemaAgainstPluginModels:
 
         assert _by_key(ReformatSynonymsConfig)["field"].kind == "note_field"
 
-    def test_typed_accuracy_declares_one_bands_track_on_its_pass_mark(self):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+    def test_answer_grading_declares_a_bands_track_per_section(self):
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        fields = _by_key(TypedAccuracySettings)
-        spec = fields["threshold"].bands
+        fields = _by_key(AnswerGradingSettings)
+        typing = fields["threshold"].bands
+        choice = fields["choice_hard_from"].bands
 
-        assert spec is not None
-        assert spec.cutoffs == ("again_threshold", "threshold", "high_threshold")
-        assert [f.key for f in fields.values() if f.bands is not None] == ["threshold"]
+        assert typing is not None and choice is not None
+        assert typing.cutoffs == ("again_threshold", "threshold", "high_threshold")
+        assert choice.cutoffs == ("choice_hard_from", "choice_good_from")
+        assert [f.key for f in fields.values() if f.bands is not None] == [
+            "threshold",
+            "choice_hard_from",
+        ]
 
 
 class _Banded(BaseModel):

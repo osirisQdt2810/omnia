@@ -19,6 +19,7 @@ from omnia.core.reviewer.ease_pipeline import (
     EasePipeline,
     EaseStep,
     GraderStatus,
+    GradeSource,
 )
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.core.system import anki_compat
@@ -37,7 +38,7 @@ from omnia.plugins.grading.settings.grading_status.pill.label import (
     normalize_position,
 )
 
-_TYPING = GraderStatus("typed_accuracy", "Typing Accuracy", "Typing", "on", "typing")
+_TYPING = GraderStatus("answer_grading", "Answer Grading", "Typing", "on", "typing")
 _OVERDUE = GraderStatus(
     "overdue_guard", "Overdue Guard", "Overdue", "overdue → Hard", "12 days late"
 )
@@ -45,7 +46,7 @@ _FLIP = GraderStatus(
     "auto_flip", "Auto Flip", "Auto-flip Good", "will grade Good", "timer", presses=3
 )
 _NOT_TYPED = GraderStatus(
-    "typed_accuracy", "Typing Accuracy", "Typing", "will not apply", applies=False
+    "answer_grading", "Answer Grading", "Typing", "will not apply", applies=False
 )
 
 
@@ -162,10 +163,10 @@ class TestAnswerSide:
         assert report.headline() == "→ Hard by Overdue Guard"
 
     def test_a_measured_grade_decides_the_verdict(self):
-        preview = EaseDecision(1, 3, 3, (EaseStep("typed_accuracy", 3, 3, True),))
+        preview = EaseDecision(1, 3, 3, (EaseStep("answer_grading", 3, 3, True),))
         report = GradingReport(ANSWER, (_TYPING, _OVERDUE), preview=preview)
         payload = report.payload(position="top_right", compact=False)
-        assert payload["headline"] == "→ Good by Typing Accuracy"
+        assert payload["headline"] == "→ Good by Answer Grading"
 
     def test_a_feature_pressing_for_you_is_credited(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
@@ -179,6 +180,95 @@ class TestAnswerSide:
         last = EaseDecision(7, 3, 2, (EaseStep("overdue_guard", 3, 2, False),))
         report = GradingReport(ANSWER, (), preview=EaseDecision(1, 3, 3), last=last)
         assert report.last_line() is None
+
+
+class TestWhatGradedAndTheHelp:
+    """ADR-094: the answer side says what measured the answer, and the help deduction."""
+
+    def test_a_measured_grade_names_its_grader_and_source(self):
+        preview = EaseDecision(
+            1,
+            3,
+            3,
+            (EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.CHOICE),),
+            penalty=0.08,
+        )
+        report = GradingReport(
+            ANSWER, (_TYPING,), {"answer_grading": "Answer Grading"}, preview=preview
+        )
+
+        assert report.graded_line() == "Graded by Answer Grading (a choice or quiz)"
+        # A choice never pays the help deduction declared for its card: none is said.
+        assert report.penalty_line() == ""
+
+    def test_a_typed_grade_says_the_help_it_paid(self):
+        preview = EaseDecision(
+            1,
+            3,
+            3,
+            (EaseStep("answer_grading", 3, 3, True, 0.92, GradeSource.TYPED),),
+            penalty=0.08,
+        )
+        report = GradingReport(
+            ANSWER, (_TYPING,), {"answer_grading": "Answer Grading"}, preview=preview
+        )
+
+        assert report.graded_line() == "Graded by Answer Grading (a typed answer)"
+        assert report.penalty_line() == "Help deduction: 8%"
+
+    def test_a_spoken_coverage_grade_says_no_help(self):
+        preview = EaseDecision(
+            1,
+            3,
+            3,
+            (EaseStep("voice_answer", 3, 3, True, 0.8, GradeSource.SPOKEN),),
+            penalty=0.05,
+        )
+        report = GradingReport(ANSWER, (), preview=preview)
+
+        assert report.penalty_line() == ""
+
+    def test_a_press_is_said_and_no_help_says_nothing(self):
+        report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
+
+        assert report.graded_line() == "Graded by your press"
+        assert report.penalty_line() == ""
+
+    def test_the_question_side_says_neither(self):
+        report = GradingReport(QUESTION, (_FLIP,))
+
+        assert report.graded_line() == "" and report.penalty_line() == ""
+
+    def test_the_last_card_says_its_source(self):
+        last = EaseDecision(
+            7,
+            3,
+            2,
+            (
+                EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.TYPED),
+                EaseStep("overdue_guard", 3, 2, False),
+            ),
+        )
+        report = GradingReport(
+            QUESTION, (), names={"overdue_guard": "Overdue Guard"}, last=last
+        )
+
+        assert report.last_line()["text"] == (
+            "Last card: Hard by Overdue Guard, from a typed answer"
+        )
+
+    def test_in_vietnamese(self):
+        from omnia.core.language import i18n
+
+        i18n.set_language("vi")
+        preview = EaseDecision(
+            1, 3, 3, (EaseStep("voice_answer", 3, 3, True, 1.0, GradeSource.SPOKEN),)
+        )
+        report = GradingReport(
+            ANSWER, (), {"voice_answer": "Voice Answer"}, preview=preview
+        )
+
+        assert report.graded_line() == "Chấm bởi Voice Answer (câu trả lời nói)"
 
 
 class TestPayloadAndScript:
@@ -199,8 +289,12 @@ class TestPayloadAndScript:
             "graders",
             "note",
             "last",
+            "graded",
+            "penalty",
+            "orderWarning",
         }
         assert payload["graders"][0] == {
+            "id": "auto_flip",
             "name": "Auto Flip",
             "state": "will grade Good",
             "reason": "timer",
@@ -381,7 +475,7 @@ class TestGradingStatusPlugin:
         def typed(card, ease, *, apply=True):
             return staged.pop(card.id, None) if apply else staged.get(card.id)
 
-        seams.ease.add_transformer("typed_accuracy", typed, priority=100)
+        seams.ease.add_transformer("answer_grading", typed, priority=100)
         _drawn(seams.web, "answer", _card())
         assert staged == {1: 4}
 
@@ -411,13 +505,15 @@ class TestGradingStatusPlugin:
         assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"
         assert payload["note"].startswith("No grading feature is on")
 
-    def test_a_failing_report_costs_the_label_not_the_other_scripts(self, seams):
-        def broken(card, ease):
+    def test_a_failing_report_costs_the_label_not_the_other_scripts(
+        self, seams, monkeypatch
+    ):
+        def broken(*_args, **_kwargs):
             raise RuntimeError("boom")
 
-        # A transformer that raises during the preview fold (describers are isolated by the
-        # pipeline; this is the path that is not).
-        seams.ease.add_transformer("broken", broken, priority=1)
+        # The pipeline isolates its graders and describers; a fault in the preview itself is
+        # the path that is not.
+        monkeypatch.setattr(seams.ease, "decide", broken)
         seams.web.add_dynamic("other", on_answer=lambda card: "other();")
         assert seams.web._dynamic_js("answer", _card()) == "other();"
 
@@ -590,6 +686,82 @@ class TestTheScriptInTheBar:
         )
 
 
+class TestTheOrderIsHandedToThePipeline:
+    """Grading Status owns the learner's order; the pipeline never reads its section."""
+
+    class _Config:
+        def __init__(self, section: dict) -> None:
+            self.section = section
+
+        def raw_section(self, _plugin_id: str) -> dict:
+            return dict(self.section)
+
+    def _enabled(self, section: dict, **settings):
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_transformer("a", lambda c, e, **_: None, 100)
+        ease.add_transformer("b", lambda c, e, **_: None, 105)
+        ctx = _ctx(
+            "grading_status",
+            GradingStatusSettings(**settings),
+            ease,
+            web,
+        )
+        ctx.config = self._Config(section)
+        plugin = GradingStatusSetting()
+        plugin.on_enable(ctx)
+        return plugin, ctx, ease
+
+    def test_even_with_the_label_hidden(self):
+        _plugin, _ctx, ease = self._enabled(
+            {}, show_label=False, grader_order={"b": 50}
+        )
+
+        assert ease.order_overrides() == {"b": 50}
+        assert [slot.plugin_id for slot in ease.grader_order()] == ["b", "a"]
+
+    def test_a_note_types_own_order_is_handed_over_too(self, monkeypatch):
+        section = {
+            "note_type_overrides": {
+                "77": {"name": "Vocab", "values": {"grader_order": {"b": 50}}},
+                "78": {"name": "Other", "values": {"compact": True}},
+            }
+        }
+        _plugin, _ctx, ease = self._enabled(section)
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
+
+        own = ease.grader_order(types.SimpleNamespace(ntid=77))
+        other = ease.grader_order(types.SimpleNamespace(ntid=78))
+
+        assert [slot.plugin_id for slot in own] == ["b", "a"]
+        assert [slot.plugin_id for slot in other] == ["a", "b"]
+
+    def test_disabling_clears_it(self):
+        plugin, ctx, ease = self._enabled({}, grader_order={"b": 50})
+
+        plugin.on_disable(ctx)
+
+        assert ease.order_overrides() == {}
+
+    def test_a_rule_moved_first_is_warned_of_under_its_row(self, seams):
+        seams.ease.add_transformer(
+            "answer_grading",
+            lambda c, e, **_: None,
+            100,
+            describer=lambda card: _TYPING,
+        )
+        seams.ease.set_order_overrides({"overdue_guard": 10})
+
+        payload = _drawn(seams.web, "answer", _card())
+
+        assert payload["orderWarning"]["after"] == "overdue_guard"
+        assert payload["orderWarning"]["text"].startswith(
+            "Overdue Guard runs before Answer Grading"
+        )
+        assert _drawn(seams.web, "question", _card())["orderWarning"] is not None
+        seams.ease.set_order_overrides({})
+        assert _drawn(seams.web, "answer", _card())["orderWarning"] is None
+
+
 class TestAQuestionSidePress:
     """An answer key pressed before the card flips grades nothing (Anki ignores it)."""
 
@@ -603,7 +775,7 @@ class TestAQuestionSidePress:
         def quiz(card, ease, *, apply=True):
             return staged.pop(card.id, None) if apply else staged.get(card.id)
 
-        seams.ease.add_transformer("word_mastery", quiz, priority=110)
+        seams.ease.add_transformer("answer_grading", quiz, priority=100)
         first, second = _card(cid=1), _card(cid=2)
         _drawn(seams.web, "answer", first)
         seams.ease.install()
@@ -611,14 +783,13 @@ class TestAQuestionSidePress:
             Reviewer(card=first)._answerCard(3)  # graded Hard by Overdue Guard
             last = seams.ease.last_decision
 
-            staged[2] = MeasuredEase(
-                1, 0.0
-            )  # the template scored before the card flipped
+            # The template scored before the card flipped.
+            staged[2] = MeasuredEase(1, 0.0, GradeSource.CHOICE)
             reviewer = Reviewer(card=second)
             reviewer.state = "question"
             reviewer._answerCard(3)
 
-            assert staged == {2: MeasuredEase(1, 0.0)}
+            assert staged == {2: MeasuredEase(1, 0.0, GradeSource.CHOICE)}
             assert seams.ease.last_decision is last
             payload = _drawn(seams.web, "question", second)
             assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"
@@ -628,7 +799,7 @@ class TestAQuestionSidePress:
         finally:
             seams.ease.uninstall()
         assert reviewer.answered_with == [3, 1]
-        assert seams.ease.last_decision.decided_by.plugin_id == "word_mastery"
+        assert seams.ease.last_decision.decided_by.plugin_id == "answer_grading"
 
 
 # --- the switch it used to have -----------------------------------------------------------

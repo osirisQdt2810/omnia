@@ -66,7 +66,7 @@
   box.dispatchEvent(new Event("input", { bubbles: true }));
   if (submit) {
     // Exactly what Enter in the box does (``_typeAnsPress``): Anki reads the box, flips the
-    // card and compares — so Typing Accuracy grades this as a typed answer.
+    // card and compares — so Answer Grading grades this as a typed answer.
     pycmd("ans");
   } else {
     box.focus();

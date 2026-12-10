@@ -254,7 +254,7 @@ class TestSaving:
         assert set(edit["global"]) == {
             "hold_below",
             "release_to_front",
-            "slow_answer_ms",
+            "choice_spoken_penalty",
         }
 
     def test_an_opens_after_change_redraws_the_badge_and_asks_for_the_check(
@@ -378,7 +378,11 @@ class TestTheExplanations:
             "out.push(last('help').data);",
         )
 
-        assert asked == {"kind": "setting", "target": "slow_answer_ms", "shown": 60}
+        assert asked == {
+            "kind": "setting",
+            "target": "choice_spoken_penalty",
+            "shown": 0,
+        }
         assert shown is True
         assert shared == {"kind": "setting", "target": "hold_below", "shown": 80}
 

@@ -21,12 +21,14 @@ You study the first module of a Python subject:
 
 1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Learning Quiz** and press
    **Install**. Then set Omnia's graders for these decks:
-   - **Memory Stages:** on, nothing to set up: it turns each card's result into its grade.
+   - **Answer Grading:** on, nothing to set up: its **Choice** section turns each card's result
+     into its grade.
    - **Auto Flip:** off for these decks. In the deck list, the deck's gear → **Omnia: Auto-Flip…**,
      untick **Auto-flip in this deck**.
-   - **Overdue Guard:** on. After a break it lowers a grade, unless a quiz measured it all right.
+   - **Overdue Guard:** on. After a break it lowers a quiz's Good to Hard, unless you tick
+     **Choice** under its **Trusted answers**.
    - **Grading Status:** label shown (**Show the label**). It names who will grade, and who did.
-   - **Typing Accuracy:** no effect. These cards have their own answer box.
+   - **Memory Stages:** not needed. If it is on, leave **Learning Quiz** out of its note types.
    - **Voice Answer:** optional, to answer a Quiz card aloud.
 
    ![The Learning Quiz pane in Samples, installed](images/01-install.png)
@@ -59,7 +61,7 @@ You study the first module of a Python subject:
 5. **Quiz, typed: one value.** Work it out, type it, press Enter or **Check**. An empty Enter means
    *I don't know*. 0.25, .25 and 1/4 all count as 0.25. The back says "You typed 5 · right".
 
-   ![A typed value, checked right; Grading Status names Memory Stages](images/05-typed.png)
+   ![A typed value, checked right; Grading Status names who graded it](images/05-typed.png)
 6. **Quiz, order: tap the lines.** Tap them in the order they run, or press the number by each
    line; **0** is *I don't know*. **Reset** starts again. The last tap turns the card over.
 
@@ -86,21 +88,22 @@ You study the first module of a Python subject:
 | **Quiz**, *choice* | new, in module order; then on its due days | the options, in a new order each time | right in time: Good; slower: Hard; wrong or *0*: Again |
 | **Quiz**, *typed* | the same | nothing: the same question | the same rules |
 | **Quiz**, *order* | the same | the lines, shuffled again | every line in place: Good, or Hard when slow; else Again |
-| **Self** | the same | nothing: the same question | all ticked: Good; some: Hard; none: Again |
+| **Self** | the same | nothing: the same question | 80 % or more ticked: Good; from 50 %: Hard; less: Again |
 
-"In time" is within **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
-**What to do** folds to one line from the third time. Days late, after a break, a quiz all right
-keeps Good and a wrong one stays Again, but a Good you pressed becomes Hard.
-[Memory Stages](../../guidance/memory-stages/README.md) does not change the question as you learn:
-it shuffles the options and grades from your answer.
+"In time" is within **Slower than** (10 s a question by default)<!-- setting: answer_grading.choice_slow_seconds -->.
+**What to do** folds to one line from the third time. Days late, after a break, a Good becomes Hard
+unless you tick **Choice** under Overdue Guard's **Trusted answers**; a wrong one stays Again. The
+template shuffles the options itself, and [Answer Grading](../../guidance/answer-grading/README.md)
+grades from your answer.
 
 ## Watch out
 
-- **Quiz grades** are a [quiz score](../../guidance/memory-stages/terms.md#quiz-score): right within
-  Memory Stages' **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms --> is Good, slower is Hard,
-  wrong or *I don't know* is Again. Never Easy.
-- **Self grades:** every point ticked is Good (Hard after **Slow quiz answer**, 60 s by default)<!-- setting: word_mastery.slow_answer_ms -->,
-  some is Hard, none is Again. Untick strictly: a point you only half said is a point you missed.
+- **Quiz grades** come from Answer Grading's **Choice** section: right within **Slower than**
+  (10 s a question by default)<!-- setting: answer_grading.choice_slow_seconds --> is Good; slower loses the
+  **Slow deduction** (25 %), which makes it Hard; wrong or *I don't know* is Again. Never Easy.
+- **Self grades:** the share of points you kept ticked: 80 % or more is Good, from 50 % Hard, less
+  Again (the **Choice bands**). Slower than 10 s a point loses the Slow deduction. Untick
+  strictly: a point you only half said is a point you missed.
 - **A list left untouched, or a Quiz card turned over unanswered** (Show Answer or Space): nothing
   is measured, and your button grades the card.
 - **Auto Flip:** it turns a card over while you think, and grades a Self card Good before you tick.
@@ -111,9 +114,10 @@ it shuffles the options and grades from your answer.
 - **Voice Answer:** say the option's number, letter or words, a value, or the lines' numbers in
   order. "Zero" or "I don't know" is 0. Each is measured as a tap. Answer a Self card aloud
   without recording: it is turned over before you tick.
-- **Who decides:** your button starts the grade, Memory Stages replaces it with the
+- **Who decides:** your button starts the grade, Answer Grading replaces it with the
   [measured grade](../../guidance/glossary/README.md#measured-grade), and Overdue Guard comes last.
-  On a late card it keeps a measured grade only when the quiz was all right.
+  On a late card it keeps a quiz's grade only when **Choice** is ticked under its **Trusted
+  answers**.
 - **Without Omnia** (AnkiMobile, AnkiDroid, a preview): right and wrong still show, nothing is
   reported, and the card says "grade yourself". Use the buttons.
 
@@ -133,5 +137,7 @@ it shuffles the options and grades from your answer.
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Learning Quiz**: install or update the note type.
-- *Tools → Omnia* → **Memory Stages**: **Slow quiz answer**.
+- *Tools → Omnia* → **Answer Grading** → **Choice**: **Choice bands**, **Slower than**, **Slow
+  deduction**.
+- *Tools → Omnia* → **Overdue Guard** → **Trusted answers**: **Choices and quizzes**.
 - The deck list → a deck's gear → **Omnia: Auto-Flip…**: Auto Flip off for that deck.

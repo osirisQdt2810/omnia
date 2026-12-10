@@ -1,7 +1,7 @@
 """The learner's questions, answered by the agent with a scripted model (ADR-070).
 
 The eval set's agent items (``plan`` and ``truths``: Memory Stages with Auto Flip, a mean2word
-card under Typing Accuracy and Overdue Guard, what Memory Stages does, the grading order, how
+card under Answer Grading and Overdue Guard, what Memory Stages does, the grading order, how
 the word *resilient* is doing — each in English and Vietnamese) go through the whole Assistant
 as the add-on wires it, over the shipped guides, Omnia's code and a synthetic collection. The
 scripted model calls the planned tools, then answers with the source lines that state each truth:
@@ -10,8 +10,8 @@ and survives the audit, and that it is written in the question's language.
 
 Reference truths (from the guides): Memory Stages changes the question's format by recall
 (choice under 75%, a hint to 90%, typing from 90%); with Auto Flip a choice or typing box holds
-the question and a hint does not wait; Typing Accuracy grades under 0.70 Hard; the graders act
-Typing Accuracy → Voice Answer → Memory Stages → Overdue Guard.
+the question and a hint does not wait; Answer Grading grades under 0.70 Hard; the graders act
+Answer Grading → Voice Answer → Overdue Guard, and Memory Stages grades nothing (ADR-094).
 """
 
 from __future__ import annotations
@@ -72,10 +72,10 @@ class TestWhatEachAnswerStandsOn:
         for item_id in ("omnia-en-35", "omnia-vi-25"):
             answer = _rows()[item_id].answer
             positions = [
-                answer.index(name)
-                for name in ("Typing Accuracy", "Memory Stages", "Overdue Guard")
+                answer.index(name) for name in ("| 1 | **Answer", "| 3 | **Overdue")
             ]
             assert positions == sorted(positions)
+            assert "Memory Stages" in answer  # it grades nothing (ADR-094)
 
     def test_a_vietnamese_question_is_answered_from_the_vietnamese_pages(self):
         answer = _rows()["omnia-vi-03"].answer

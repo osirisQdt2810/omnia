@@ -9,6 +9,8 @@
 - ``secret_resolver``: :class:`SecretResolver`, credential references resolved on every load.
 - ``legacy_endpoint``: :class:`LegacyEndpointMigration`, the one-time move of the retired
   self-hosted slot (ADR-022).
+- ``section_rename``: :class:`SectionRename`, a renamed component's stored config moved to its
+  new id (ADR-094).
 
 Callers import from this package; inside it, modules import one another by module path.
 """
@@ -23,6 +25,7 @@ from omnia.core.components.config.repository.provider_writer import (
     ProviderSettingsWriter,
 )
 from omnia.core.components.config.repository.secret_resolver import SecretResolver
+from omnia.core.components.config.repository.section_rename import SectionRename
 
 __all__ = [
     "AIPresetStore",
@@ -31,4 +34,5 @@ __all__ = [
     "LegacyEndpointMigration",
     "ProviderSettingsWriter",
     "SecretResolver",
+    "SectionRename",
 ]

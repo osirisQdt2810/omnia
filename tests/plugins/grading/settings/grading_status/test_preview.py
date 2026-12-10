@@ -15,7 +15,7 @@ class TestThePreview:
         answer = _preview()
 
         assert answer["icon"] == "⚖"
-        assert answer["text"] == "→ Good by Typing Accuracy"
+        assert answer["text"] == "→ Good by Answer Grading"
 
     def test_icon_only_keeps_only_the_icon(self):
         assert _preview(compact=True)["text"] == ""

@@ -147,25 +147,6 @@ waits until tomorrow, on the same due date.
 
 ## Templates
 
-### Quiz score
-
-**What it is**
-
-What a Memory Stages quiz reports when you answer it: how many parts you got right, out of how
-many, and how long you took. It comes from a spoken [cue](#cue) you mark yourself, or from a card
-template that runs a quiz and sends its score with
-`pycmd("omnia:word_mastery:score:<right>:<total>:<ms>:<card id>")`. The card is graded from it
-instead of from the button you press, and never Easy: a quiz is a recognition test at best. Only a
-score from the reviewer's own card counts (not the previewer's or the card editor's), and it is
-forgotten when the next card appears.
-
-![A Memory Stages quiz: the meaning, and four choices under it](../glossary/images/03-quiz.png)
-
-**Example**
-
-All right → Good (Hard when slower than **Slow quiz answer**, 60 s by default)<!-- setting: word_mastery.slow_answer_ms -->, some right → Hard, none →
-Again. A synonym quiz with all 3 right in 75 seconds: Hard.
-
 ### window.omniaCard
 
 **What it is**

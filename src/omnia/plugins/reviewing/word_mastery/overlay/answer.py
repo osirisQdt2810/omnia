@@ -3,9 +3,8 @@
 The Anki-facing half of :mod:`.builder` (which decides what to ask, headless). One
 :class:`AnswerOverlay` lives for one enable of the plugin: it reads the note's fields through
 ``anki_compat``, keeps the question it drew, and indexes each note type's answers (with their
-group and distinct values) once per review session for the automatic distractors. Grading
-stays with the plugin: a pick hands back a :class:`~..stages.grading.ChoicePick` for the plugin
-to stage.
+group and distinct values) once per review session for the automatic distractors. A pick hands
+back a :class:`~.pick.ChoicePick` for the plugin to publish; Memory Stages grades nothing.
 
 It also owns the panel's web assets (``gui/reviewing/word_mastery/web/overlay.{css,js}``), so
 nothing else in the plugin has to read them.
@@ -20,20 +19,17 @@ from typing import Any, Optional
 import omnia.gui.reviewing.word_mastery as _wm_gui
 from omnia.core.components.logs import get_logger
 from omnia.core.language.notes.text import strip_markup
+from omnia.core.reviewer.answer_events import reports_quiz
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import read_asset
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     PANEL_CHOICE,
-    PANEL_SELF_MARK,
     OverlayBuilder,
     OverlayQuestion,
 )
+from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
 from omnia.plugins.reviewing.word_mastery.quiz import ScopedPool
 from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
-from omnia.plugins.reviewing.word_mastery.stages.grading import (
-    ChoicePick,
-    TemplateScore,
-)
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
@@ -58,7 +54,6 @@ class AnswerOverlay:
         setups: Mapping[str, NoteTypeSetup],
         plan_for: Callable[[Any], Optional[ShowPlan]],
         builder: Optional[OverlayBuilder] = None,
-        hands_free: Callable[[Any], bool] = lambda _card: False,
     ) -> None:
         """Set up for one enable.
 
@@ -67,8 +62,6 @@ class AnswerOverlay:
             plan_for: The plugin's plan of a card's showing, shared with the renderer so both
                 say the same thing about one showing.
             builder: Decides what to ask (injected in tests).
-            hands_free: Whether a timer will turn the card's question over (Auto Flip in its
-                Auto mode): a spoken cue is then a plain hint, never a panel to mark.
         """
         self._setups = {
             name: setup
@@ -77,7 +70,6 @@ class AnswerOverlay:
         }
         self._plan_for = plan_for
         self._builder = builder or OverlayBuilder()
-        self._hands_free = hands_free
         self._question: Optional[OverlayQuestion] = None
         self._pools: dict[tuple[str, tuple[str, str, str]], ScopedPool] = {}
 
@@ -109,31 +101,32 @@ class AnswerOverlay:
         self._question = question
         return question.render_js()
 
-    def scores(self, card: Any) -> bool:
-        """A panel whose answer is graded is drawn on ``card`` (a choice, a self-mark)."""
-        question = self._drawn_on(card)
+    def waits(self, card: Any) -> bool:
+        """A panel waiting for an answer given on it is drawn on ``card`` (a choice)."""
+        question = self.drawn_on(card)
         return question is not None and question.reports_score
-
-    def self_marks(self, card: Any) -> bool:
-        """A self-marked cue is drawn on ``card``."""
-        question = self._drawn_on(card)
-        return question is not None and question.panel == PANEL_SELF_MARK
 
     def shows(self, card: Any) -> bool:
         """A panel is drawn on ``card`` (any form)."""
-        return self._drawn_on(card) is not None
+        return self.drawn_on(card) is not None
 
-    def pick(self, card: Any, index: int) -> Optional[ChoicePick]:
+    def pick(self, card: Any, index: int, elapsed_ms: int = 0) -> Optional[ChoicePick]:
         """The option at ``index`` picked on ``card``'s choice; None when none is drawn there.
 
         An index that is no option (``-1``: "I don't know") is a wrong pick.
         """
-        question = self._drawn_on(card)
+        question = self.drawn_on(card)
         if question is None or question.panel != PANEL_CHOICE:
             return None
-        return ChoicePick(int(card.id), index == question.correct_index)
+        return ChoicePick(
+            int(card.id), index == question.correct_index, max(0, int(elapsed_ms))
+        )
 
-    def _drawn_on(self, card: Any) -> Optional[OverlayQuestion]:
+    def drawn_on(self, card: Any) -> Optional[OverlayQuestion]:
+        """The question drawn on ``card`` now, if this panel drew one there.
+
+        What the learner was really asked: a choice too short of options was drawn as a cue.
+        """
         question = self._question
         if card is None or question is None or question.card_id != int(card.id):
             return None
@@ -181,7 +174,7 @@ class AnswerOverlay:
         if plan is None or plan.form is None:
             return None
         front, back = anki_compat.card_template_sources(card)
-        if TemplateScore.reported_by(front + back):
+        if reports_quiz(front + back):
             # The card's template runs its own quiz and reports it: a second one would ask
             # twice and two scores would race for the grade.
             return None
@@ -199,7 +192,6 @@ class AnswerOverlay:
             fields,
             pool=pool,
             typed_box=anki_compat.card_has_typing_box(card),
-            hands_free=self._hands_free(card),
         )
 
     def _pool(self, note_type: str, fields: tuple[str, str, str]) -> ScopedPool:

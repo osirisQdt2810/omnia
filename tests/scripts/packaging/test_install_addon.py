@@ -195,7 +195,7 @@ class TestTheGuidesShipBesideThePackage:
 
         assert guidance == assembled / "guidance"
         assert (guidance / "README.md").is_file()
-        assert (guidance / "typed-accuracy" / "README.md").is_file()
+        assert (guidance / "answer-grading" / "README.md").is_file()
 
 
 @pytest.mark.usefixtures("real_symlinks")

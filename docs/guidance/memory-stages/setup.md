@@ -30,7 +30,7 @@ Under **Unlocking**:
 | Setting | What it does | Left at its default |
 |---|---|---|
 | **Answer field** | the [field](../glossary/README.md#field) the card asks you to recall | *(none)*: the card asks nothing itself; only its swaps apply |
-| **Answer by** | *Typing*: a typing box asks (one is added if the template has none). *Saying*: no box; a cue hides the key phrases and you mark what you said | *Typing* |
+| **Answer by** | *Typing*: a typing box asks (one is added if the template has none). *Saying*: no box; a cue hides the key phrases, and Voice Answer grades what you said | *Typing* |
 | **Choices from** | a field with wrong options: a \|\| b \|\| c, one per line, or a list | other notes' answers |
 | **Hint** | how a cue hides the answer: fill blanks, first and last letter, first half, scramble, or **Random** (one per review, among those that suit the answer) | *Random* |
 | **Key phrases** | for a spoken answer: the phrases a cue hides | none |

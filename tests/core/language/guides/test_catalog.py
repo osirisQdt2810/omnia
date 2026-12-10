@@ -26,8 +26,8 @@ def root(tmp_path: Path) -> Path:
     """A guidance tree: an index, two guides, one translated, one with a second page."""
     guidance = tmp_path / "guidance"
     _write(guidance / "README.md", "# Guides\n")
-    _write(guidance / "typed-accuracy" / "README.md", "# Typing\n")
-    _write(guidance / "typed-accuracy" / "README.vi.md", "# Gõ\n")
+    _write(guidance / "answer-grading" / "README.md", "# Typing\n")
+    _write(guidance / "answer-grading" / "README.vi.md", "# Gõ\n")
     _write(guidance / "smart-notes" / "README.md", "# Smart Notes\n")
     _write(guidance / "smart-notes" / "tools.md", "# Tools\n")
     _write(guidance / "smart-notes" / "tools.vi.md", "# Công cụ\n")
@@ -66,11 +66,11 @@ class TestGuideDocument:
 
 class TestForPlugin:
     def test_reads_the_guide_with_its_translation(self, catalog, root):
-        doc = catalog.for_plugin("typed-accuracy")
+        doc = catalog.for_plugin("answer-grading")
 
         assert doc is not None
-        assert doc.path == "typed-accuracy/README.md"
-        assert doc.directory == (root / "typed-accuracy").resolve()
+        assert doc.path == "answer-grading/README.md"
+        assert doc.directory == (root / "answer-grading").resolve()
         assert doc.texts == {"en": "# Typing\n", "vi": "# Gõ\n"}
 
     def test_an_untranslated_guide_has_english_only(self, catalog):
@@ -98,7 +98,7 @@ class TestForPlugin:
 
 class TestHas:
     def test_a_shipped_guide(self, catalog):
-        assert catalog.has("typed-accuracy")
+        assert catalog.has("answer-grading")
 
     def test_a_missing_guide(self, catalog):
         assert not catalog.has("auto-flip")
@@ -106,8 +106,8 @@ class TestHas:
     def test_a_missing_root_has_nothing(self, tmp_path):
         catalog = GuideCatalog(tmp_path / "nowhere")
 
-        assert not catalog.has("typed-accuracy")
-        assert catalog.for_plugin("typed-accuracy") is None
+        assert not catalog.has("answer-grading")
+        assert catalog.for_plugin("answer-grading") is None
 
 
 class TestDocument:
@@ -161,7 +161,7 @@ class TestDocument:
         link = tmp_path / "linked-guidance"
         _symlink(link, root)
 
-        doc = GuideCatalog(link).for_plugin("typed-accuracy")
+        doc = GuideCatalog(link).for_plugin("answer-grading")
 
         assert doc is not None
         assert doc.languages == ("en", "vi")
@@ -178,7 +178,7 @@ class TestDocument:
 class TestFollow:
     @pytest.fixture
     def page(self, catalog) -> GuideDocument:
-        doc = catalog.for_plugin("typed-accuracy")
+        doc = catalog.for_plugin("answer-grading")
         assert doc is not None
         return doc
 
@@ -221,12 +221,12 @@ class TestFollow:
         assert link.document.path == "README.md"
 
     def test_a_percent_encoded_name(self, catalog, page, root):
-        _write(root / "typed-accuracy" / "two words.md", "# Two\n")
+        _write(root / "answer-grading" / "two words.md", "# Two\n")
 
         link = catalog.follow(page, "two%20words.md")
 
         assert link.document is not None
-        assert link.document.path == "typed-accuracy/two words.md"
+        assert link.document.path == "answer-grading/two words.md"
 
     @pytest.mark.parametrize(
         "href",
@@ -258,7 +258,7 @@ class TestFollowBeside:
     @pytest.mark.parametrize(
         ("href", "path"),
         [
-            ("../../guidance/typed-accuracy/README.md", "typed-accuracy/README.md"),
+            ("../../guidance/answer-grading/README.md", "answer-grading/README.md"),
             ("../../guidance/smart-notes/", "smart-notes/README.md"),
             ("../../guidance/smart-notes/tools.vi.md", "smart-notes/tools.md"),
         ],
@@ -293,7 +293,7 @@ class TestFollowBeside:
             "../other/guide.md",
             "../../guidance/../secret.md",
             "../../guidance/",
-            "../../guidance/typed-accuracy/nope.md",
+            "../../guidance/answer-grading/nope.md",
             "#a-heading",
             "",
             "file:///etc/passwd",
@@ -408,7 +408,7 @@ class TestFollowToAHeading:
 
     @pytest.fixture
     def page(self, catalog) -> GuideDocument:
-        return catalog.for_plugin("typed-accuracy")
+        return catalog.for_plugin("answer-grading")
 
     def test_an_english_link_lands_on_the_terms_tab_and_heading(
         self, catalog, page, glossary

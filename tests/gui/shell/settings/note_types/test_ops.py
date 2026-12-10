@@ -15,7 +15,7 @@ from omnia.core.components.config.note_types import OVERRIDES_KEY
 from omnia.core.registry import get_registered
 from omnia.core.system import anki_compat
 
-_ID = "typed_accuracy"
+_ID = "answer_grading"
 
 
 class _Manager:
@@ -81,7 +81,10 @@ class TestListAndOpen:
             f["key"] for f in page["fields"]
         ]
         assert [f["key"] for f in payload["fields"] if f["overridable"]] == [
-            "threshold"
+            "threshold",
+            "choice_hard_from",
+            "choice_slow_seconds",
+            "choice_slow_penalty",
         ]
         assert payload["noteType"] == {"id": "42", "name": "Basic"}
         assert payload["stored"] is False and payload["changed"] == []

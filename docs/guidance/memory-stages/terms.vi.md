@@ -145,25 +145,6 @@ nó chờ tới ngày mai, ngày đến hạn giữ nguyên.
 
 ## Template
 
-### Điểm bài kiểm tra
-
-**Là gì**
-
-Thứ một bài kiểm tra của Memory Stages báo lại khi bạn trả lời: bạn đúng bao nhiêu phần, trên tổng
-bao nhiêu, và mất bao lâu. Nó đến từ một [cue](#cue) nói mà bạn tự đánh dấu, hoặc từ một card
-template tự chạy bài kiểm tra và gửi điểm bằng
-`pycmd("omnia:word_mastery:score:<đúng>:<tổng>:<ms>:<card id>")`. Thẻ được chấm theo điểm
-này thay vì theo nút bạn bấm, và không bao giờ là Easy: bài kiểm tra cùng lắm là bài nhận diện. Chỉ
-điểm từ chính thẻ trong màn hình ôn mới được tính (không phải từ previewer hay trình sửa thẻ), và nó
-bị quên khi thẻ tiếp theo hiện ra.
-
-![Một bài kiểm tra của Memory Stages: nghĩa của từ, và bốn lựa chọn bên dưới](../glossary/images/03-quiz.vi.png)
-
-**Ví dụ**
-
-Đúng hết → Good (Hard khi chậm hơn **Trả lời bài kiểm tra chậm**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->, đúng một phần → Hard, sai
-hết → Again. Một bài kiểm tra từ đồng nghĩa đúng cả 3 trong 75 giây: Hard.
-
 ### window.omniaCard
 
 **Là gì**

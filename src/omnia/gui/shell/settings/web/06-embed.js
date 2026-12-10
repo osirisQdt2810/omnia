@@ -329,7 +329,11 @@
     if (!page || typeof page.omniaRestored !== "function") {
       return;
     }
-    refuse(paneOf(id), "");
+    // A page under a settings tab has no pane of its own to clear a callout in.
+    const pane = paneOf(id);
+    if (pane) {
+      refuse(pane, "");
+    }
     page.omniaRestored();
   }
 

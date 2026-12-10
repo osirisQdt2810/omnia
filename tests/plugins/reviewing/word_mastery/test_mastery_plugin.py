@@ -1,4 +1,4 @@
-"""The plugin glue: the identity payload, score seam, answer handling, enable/disable."""
+"""The plugin glue: the identity payload, grading nothing, answer handling, enable/disable."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ import types
 
 import pytest
 
-from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
+from omnia.core.reviewer.answer_events import AnswerEvents
+from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
@@ -54,6 +55,7 @@ def _ctx(**settings) -> types.SimpleNamespace:
         ease=EasePipeline(),
         web=web,
         voice=VoiceInput(web),
+        answers=AnswerEvents(web),
         config=_Config(),
     )
 
@@ -109,124 +111,39 @@ class TestTemplatesAreToldNothing:
             assert "omniaMastery" not in (html or "")
 
 
-class TestTemplateScore:
-    def _staged(self, plugin, col, monkeypatch, message: str, context="reviewer"):
-        card = col.add(1, 1, "Typed", ctype=2, ivl=5, stability=5.0)
-        reviewer = col.window.reviewer
-        reviewer.card = card
-        sender = reviewer if context == "reviewer" else context
-        handled, result = plugin._ctx.web._router.dispatch(message, sender)
-        assert handled
-        return card, result
+class TestItGradesNothing:
+    """ADR-094: no grader, no rule, no describer; its old score op is gone."""
 
-    def test_a_score_from_card_layout_or_the_previewer_is_refused(
-        self, plugin, col, monkeypatch
-    ):
-        # Same template, same pycmd — but the sender is not the reviewer, so the score must
-        # not grade the card the reviewer has open.
-        previewer = types.SimpleNamespace(card="preview")
-        card, result = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:0:1:0", previewer
-        )
+    def test_nothing_is_registered_on_the_pipeline(self, plugin):
+        assert not plugin._ctx.ease.has_transformers()
+        assert plugin._ctx.ease.grader_order() == ()
 
-        assert result["ok"] is False
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
-
-    def test_a_score_with_no_card_in_the_reviewer_is_refused(self, plugin, col):
-        reviewer = col.window.reviewer
-        handled, result = plugin._ctx.web._router.dispatch(
-            "omnia:word_mastery:score:1:1:0", reviewer
-        )
-        assert handled and result["ok"] is False
-
-    def test_a_score_naming_this_card_is_taken(self, plugin, col, monkeypatch):
-        card, result = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:0:1:0:1"
-        )
-        assert result["ok"] is True
-        assert plugin._ctx.ease.compute_ease(card, 3) == 1
-
-    def test_a_score_naming_another_card_is_refused(self, plugin, col, monkeypatch):
-        card, result = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:0:1:0:999"
-        )
-        assert result == {"ok": False, "error": "score is for another card"}
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
-
-    def test_a_reported_score_grades_the_card(self, plugin, col, monkeypatch):
-        card, result = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:2:4:3000"
-        )
-
-        assert result == {"ok": True, "ease": 2}
-        ease = plugin._ctx.ease.compute_ease(card, 3)  # auto-flip's Good
-        assert ease == 2
-
-    def test_the_grade_is_a_measurement(self, plugin, col, monkeypatch):
-        card, _ = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:0:3:900"
-        )
-        assert isinstance(plugin._transform(card, 3), MeasuredEase)
-
-    @pytest.mark.parametrize(
-        ("message", "score"),
-        [
-            ("omnia:word_mastery:score:2:4:3000", 0.5),
-            ("omnia:word_mastery:score:1:1:900", 1.0),
-            ("omnia:word_mastery:score:0:3:900", 0.0),
-        ],
-    )
-    def test_the_measurement_carries_the_share_right(
-        self, plugin, col, monkeypatch, message, score
-    ):
-        card, _ = self._staged(plugin, col, monkeypatch, message)
-        assert plugin._transform(card, 3, apply=False).score == score
-
-    def test_a_later_rule_sees_the_measured_grade_and_its_score(
-        self, plugin, col, monkeypatch
-    ):
-        card, _ = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:4:4:900"
-        )
-        seen: list = []
-        plugin._ctx.ease.add_transformer(
-            "overdue_guard", lambda c, e: seen.append(e), priority=200
-        )
-
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
-        assert isinstance(seen[0], MeasuredEase) and seen[0].score == 1.0
-
-    def test_no_score_leaves_the_ease_alone(self, plugin, col):
+    def test_the_old_score_op_is_not_routed(self, plugin, col):
         card = col.add(1, 1, "Typed", ctype=2)
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
+        col.window.reviewer.card = card
 
-    def test_a_preview_peeks_and_the_answer_consumes(self, plugin, col, monkeypatch):
-        card, _ = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:0:1:0"
+        handled, _ = plugin._ctx.web._router.dispatch(
+            "omnia:word_mastery:score:0:1:0", col.window.reviewer
         )
 
-        assert plugin._ctx.ease.compute_ease(card, 3, apply=False) == 1
-        assert plugin._ctx.ease.compute_ease(card, 3) == 1
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3  # used up
+        assert handled is False
+        assert plugin._ctx.ease.compute_ease(card, 3) == 3
 
-    def test_a_new_card_clears_a_staged_score(
-        self, plugin, col, monkeypatch, gui_hooks
+    def test_it_knows_whether_typed_answers_are_graded_by_what_graders_measure(
+        self, plugin
     ):
-        card, _ = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:0:1:0"
+        from omnia.core.reviewer.ease_pipeline import GradeSource
+
+        assert plugin._answers_graded() is False
+        plugin._ctx.ease.add_transformer(
+            "some_grader",
+            lambda c, e, **_: None,
+            measures=frozenset({GradeSource.TYPED}),
         )
+        assert plugin._answers_graded() is True
 
-        gui_hooks.reviewer_did_show_question.fire(card)
-
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
-
-    def test_an_invalid_score_is_refused(self, plugin, col, monkeypatch):
-        card, result = self._staged(
-            plugin, col, monkeypatch, "omnia:word_mastery:score:5:4:0"
-        )
-
-        assert result["ok"] is False
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
+    def test_switched_off_it_warns_of_nothing(self):
+        assert WordMasteryPlugin()._answers_graded() is True
 
 
 class TestFailureIsolation:
@@ -442,146 +359,6 @@ class TestLifecycle:
         ]
         assert plugin._sweeps.budget("Vocab").remaining(TODAY) == 7
         assert plugin._sweeps.budget("Other").remaining(TODAY) == 0  # not set up
-
-
-class TestQuizDescriber:
-    """Word Mastery tells the grading-status label about the quiz on the card."""
-
-    def _reporting(self, monkeypatch, reports: bool) -> None:
-        source = 'pycmd("omnia:word_mastery:score:1:1")' if reports else "{{Front}}"
-        monkeypatch.setattr(
-            anki_compat, "card_template_sources", lambda c: (source, "")
-        )
-
-    def test_a_reporting_template_is_waiting_for_the_quiz(
-        self, plugin, col, monkeypatch
-    ):
-        self._reporting(monkeypatch, True)
-        card = col.add(1, 1, "Typed", ctype=2)
-        [status] = plugin._ctx.ease.describe_all(card)
-        assert status.state == "waiting for a quiz answer"
-
-    def test_other_cards_are_not_listed(self, plugin, col, monkeypatch):
-        self._reporting(monkeypatch, False)
-        card = col.add(1, 1, "Typed", ctype=2)
-        assert plugin._ctx.ease.describe_all(card) == []
-
-    def test_a_reported_score_is_described_and_announced(
-        self, plugin, col, monkeypatch
-    ):
-        self._reporting(monkeypatch, True)
-        heard: list = []
-        plugin._ctx.ease.add_status_listener("probe", lambda: heard.append(True))
-        card = col.add(1, 1, "Typed", ctype=2)
-        col.window.reviewer.card = card
-
-        plugin._ctx.web._router.dispatch(
-            "omnia:word_mastery:score:0:2:900", col.window.reviewer
-        )
-
-        [status] = plugin._ctx.ease.describe_all(card)
-        assert status.state == "measured: Again"
-        assert heard == [True]
-
-    def _score(self, plugin, col):
-        card = col.add(1, 1, "Typed", ctype=2)
-        col.window.reviewer.card = card
-        plugin._ctx.web._router.dispatch(
-            "omnia:word_mastery:score:0:2:900", col.window.reviewer
-        )
-        return card
-
-    def test_the_slow_limit_in_the_reason_is_the_setting(
-        self, plugin, col, monkeypatch
-    ):
-        self._reporting(monkeypatch, True)
-        card = col.add(1, 1, "Typed", ctype=2)
-        col.window.reviewer.card = card
-        plugin._ctx.web._router.dispatch(
-            "omnia:word_mastery:score:4:4:61000", col.window.reviewer
-        )
-
-        [status] = plugin._ctx.ease.describe_all(card)
-        assert status.state == "measured: Hard"
-        assert (
-            "slower than 60 s" in status.reason
-        )  # the 60 s default, read off settings
-
-    def test_a_new_question_clears_a_staged_score_and_says_so(
-        self, plugin, col, monkeypatch, gui_hooks
-    ):
-        self._reporting(monkeypatch, True)
-        card = self._score(plugin, col)
-        heard: list = []
-        plugin._ctx.ease.add_status_listener("probe", lambda: heard.append(True))
-
-        gui_hooks.reviewer_did_show_question.fire(card)
-
-        assert plugin._ctx.ease.describe_all(card)[0].state == (
-            "waiting for a quiz answer"
-        )
-        assert heard == [True]
-
-    def test_the_answer_side_shows_the_grade_the_question_side_measured(
-        self, plugin, col, monkeypatch
-    ):
-        self._reporting(monkeypatch, True)
-        card = self._score(plugin, col)
-
-        col.window.reviewer.state = "answer"
-
-        [status] = plugin._ctx.ease.describe_all(card)
-        assert status.state == "measured: Again"
-        assert plugin._ctx.ease.decide(card, 3, apply=False).final == 1
-
-    def test_the_answer_side_does_not_wait_for_a_quiz_that_sent_nothing(
-        self, plugin, col, monkeypatch
-    ):
-        # A hint round, or a quiz left unfinished: flipped with no report, none is coming.
-        self._reporting(monkeypatch, True)
-        card = col.add(1, 1, "Typed", ctype=2)
-        col.window.reviewer.card = card
-
-        col.window.reviewer.state = "answer"
-
-        [status] = plugin._ctx.ease.describe_all(card)
-        assert (status.state, status.applies) == ("no quiz score", False)
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
-
-    def test_nothing_asked_is_described_and_leaves_the_press_alone(
-        self, plugin, col, monkeypatch
-    ):
-        self._reporting(monkeypatch, True)
-        heard: list = []
-        plugin._ctx.ease.add_status_listener("probe", lambda: heard.append(True))
-        card = col.add(1, 1, "Typed", ctype=2)
-        col.window.reviewer.card = card
-
-        reply = plugin._ctx.web._router.dispatch(
-            f"omnia:word_mastery:score:0:0:0:{card.id}", col.window.reviewer
-        )
-
-        assert reply == (True, {"ok": True, "ease": None})
-        [status] = plugin._ctx.ease.describe_all(card)
-        assert (status.state, status.applies) == ("nothing to score", False)
-        assert heard == [True]
-        assert plugin._ctx.ease.compute_ease(card, 4) == 4
-
-    def test_leaving_the_reviewer_drops_a_staged_score(
-        self, plugin, col, monkeypatch, gui_hooks
-    ):
-        self._reporting(monkeypatch, True)
-        card = self._score(plugin, col)
-
-        gui_hooks.reviewer_will_end.fire()
-
-        assert plugin._ctx.ease.compute_ease(card, 3) == 3
-
-    def test_disable_removes_the_describer(self, plugin, col, monkeypatch):
-        self._reporting(monkeypatch, True)
-        ctx = plugin._ctx
-        plugin.on_disable(ctx)
-        assert ctx.ease.describe_all(col.add(1, 1, "Typed", ctype=2)) == []
 
 
 def _secure_word_released_earlier(col: FakeCollection, nid: int) -> object:

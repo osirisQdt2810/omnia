@@ -35,7 +35,7 @@ FLOOR = ("color-mix(", ":has(", "@container", "@property")
 #: an approximation, to serve an engine older than Chromium 105. Container queries also degrade
 #: gracefully — unmatched, the card keeps its default layout rather than losing a colour.
 EXEMPT = {
-    "gui/grading/typed_accuracy/web/stats.css": {"@container"},
+    "gui/grading/answer_grading/web/stats.css": {"@container"},
 }
 
 

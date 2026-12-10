@@ -13,6 +13,9 @@ reorder edits the pin and says why.
 
 Removed so far: ``thread_view`` from the plugins, when Conversation View became a sample feature
 (ADR-040); it is pinned among the sample features instead.
+
+Reordered so far: ``typed_accuracy`` became ``answer_grading`` (ADR-094), and moved to its
+alphabetical place at the top of the plugins.
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ import pytest
 from tests.conftest import REPO_ROOT
 
 PINNED_FEATURES = [
+    "answer_grading",
     "audio_speed",
     "auto_flip",
     "cultivation",
@@ -36,7 +40,6 @@ PINNED_FEATURES = [
     "phrase_check",
     "sample_library",
     "smart_notes",
-    "typed_accuracy",
     "voice_answer",
     "word_lookup",
     "word_mastery",

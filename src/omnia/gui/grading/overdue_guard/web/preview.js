@@ -1,9 +1,10 @@
   /**
    * Overdue Guard's live preview on its settings page: the grade path (UI_DESIGN §5.5). An
-   * example card — its interval, how late it is, the button pressed and whether that grade was
-   * measured, each a real control — walks through the grading features in the order the
-   * reviewer runs them: your press, a measured grade, Overdue Guard's lowering to Hard, Force
-   * Again, the cap on Hard's wait, then what Anki receives.
+   * example card — its interval, how late it is, the button pressed and where the answer came
+   * from (a press, or a typed, spoken or chosen answer that was measured), each a real control
+   * — walks through the grading features in the order the reviewer runs them: your press, a
+   * measured grade, Overdue Guard's lowering to Hard, Force Again, the cap on Hard's wait, then
+   * what Anki receives.
    *
    * Every step after your press and the outcome are answered by Python (`settings_preview`,
    * the plugin's GradePath) for the values on screen, so the page says what the reviewer does.
@@ -16,7 +17,8 @@
     const INTERVALS = [1, 2, 5, 10, 30, 90];
     const LATE = [0, 1, 2, 5, 9, 20, 60];
     const GRADES = ["Again", "Hard", "Good", "Easy"];  // i18n: keep (Anki's buttons)
-    const MEASURED = [-1, 100, 90, 75, 50];  // -1: a button press, nothing measured
+    // Where the answer came from: a press (nothing measured) or a measured source's value.
+    const SOURCES = ["button", "typed", "spoken", "choice"];
 
     /**
      * A day count as the example reads it.
@@ -30,10 +32,10 @@
     /**
      * One example input: a label and a dropdown (03-controls) of the values it offers.
      * @param {string} label
-     * @param {!Array<number>} values
-     * @param {function(number): string} words
-     * @param {number} start
-     * @return {{node: !Element, read: function(): number}}
+     * @param {!Array<number|string>} values
+     * @param {function(?): string} words
+     * @param {number|string} start
+     * @return {{node: !Element, read: function(): (number|string)}}
      */
     function exampleInput(label, values, words, start) {
       const wrap = el("label", "omnia-og-input");
@@ -48,7 +50,11 @@
         button.setAttribute("aria-label", t("Example: {what}", "Ví dụ: {what}", {what: label}));
       }
       wrap.appendChild(drop.node);
-      return {node: wrap, read: function () { return Number(drop.read()); }};
+      const numeric = typeof start === "number";
+      return {
+        node: wrap,
+        read: function () { return numeric ? Number(drop.read()) : String(drop.read()); },
+      };
     }
 
     /**
@@ -86,10 +92,15 @@
       const pressed = exampleInput(t("You press", "Bạn nhấn"), [1, 2, 3, 4], function (ease) {
         return GRADES[ease - 1];
       }, 3);
-      const measured = exampleInput(t("Measured", "Đã đo"), MEASURED, function (score) {
-        return score < 0 ? t("No: a press", "Không: nhấn nút") : score + "%";
-      }, -1);
-      [interval, late, pressed, measured].forEach(function (input) {
+      const words = {
+        button: t("Your press", "Nút bạn nhấn"),
+        typed: t("A typed answer", "Câu trả lời gõ"),
+        spoken: t("A spoken answer", "Câu trả lời nói"),
+        choice: t("A choice or quiz", "Lựa chọn hoặc bài kiểm tra"),
+      };
+      const source = exampleInput(t("Answer came from", "Câu trả lời đến từ"), SOURCES,
+        function (value) { return words[value]; }, "button");
+      [interval, late, pressed, source].forEach(function (input) {
         inputs.appendChild(input.node);
       });
       host.appendChild(inputs);
@@ -143,7 +154,7 @@
           interval: interval.read(),
           late: late.read(),
           pressed: pressed.read(),
-          measured: measured.read(),
+          source: source.read(),
         }, draw);
       }
 

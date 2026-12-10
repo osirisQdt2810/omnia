@@ -126,6 +126,6 @@ class TestOwnPage:
             "audio_speed",
             "auto_flip",
             "overdue_guard",
-            "typed_accuracy",
+            "answer_grading",
             "voice_answer",
         }

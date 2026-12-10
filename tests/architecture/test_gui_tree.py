@@ -7,8 +7,8 @@
   section settings' GUIs by id; elsewhere the section's own settings pane, whose packages are
   its own. So a feature's views sit where its plugin sits.
 - R16: every file in a ``web/`` folder is named in some Python module (none is left behind by a
-  move), and its name does not repeat its feature folder's (``typed_accuracy/web/stats.css``,
-  not ``typed_accuracy/web/typed_accuracy.css``).
+  move), and its name does not repeat its feature folder's (``answer_grading/web/stats.css``,
+  not ``answer_grading/web/answer_grading.css``).
 """
 
 from __future__ import annotations

@@ -19,56 +19,65 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 
    ![The bottom bar: "⚖ Auto-flip Good · Typing · Overdue"](images/02-question.png)
 3. **Read the answer side.** You type the word with one letter missing. The label now gives the
-   coming grade: *→ Good by Typing Accuracy*.
+   coming grade: *→ Good by Answer Grading*.
    - In a narrow window the bar cuts it short. **Position** can put it in a corner instead, as in
      the picture.
 
    | The label reads | Meaning |
    |---|---|
-   | *→ Good by Typing Accuracy* | Your typed answer was [measured](../glossary/README.md#measured-grade); it replaces your button. |
+   | *→ Good by Answer Grading* | Your typed answer was [measured](../glossary/README.md#measured-grade); it replaces your button. |
    | *→ Hard by Overdue Guard* | The card is [overdue](../glossary/README.md#due-and-overdue), so Good is lowered to Hard (or Again with [Force Again](../overdue-guard/terms.md#force-again) on). |
    | *→ Good by Auto Flip* | Auto Flip will press Good when its timer runs out. |
    | *→ your press stands* | Nothing will change the button you press. |
 
-   ![The answer side: "→ Good by Typing Accuracy" in the top right corner](images/03-answer.png)
+   ![The answer side: "→ Good by Answer Grading" in the top right corner](images/03-answer.png)
 4. **Open the panel.** Hover the label, or click it to keep the panel open. Each feature shows its
-   state and a one-line reason. On a late typed card, Overdue Guard reads *keeps measured Good*
-   when the [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark), or *Hard: 31 days → 12 days* with
-   the score under it (*measured 85% < 100%*). A dimmed feature is not acting on this card: hover
-   it to read so.
+   state and a one-line reason. On a late typed card, Overdue Guard reads *keeps measured Good*:
+   a typed answer is one of its [trusted answers](../glossary/README.md#trusted-answers). After a click on a choice it reads
+   *Hard: 31 days → 12 days* (*a choice or quiz is not a trusted answer*). A dimmed feature is not
+   acting on this card: hover it to read so. On the answer side the panel ends with *Graded by
+   Answer Grading (a typed answer)*, or *Graded by your press*, and *Help deduction: 5%* when a
+   hint lowered the score.
    - Click again, press `Esc` or click the card to close it.
 
-   ![The panel: Auto Flip will grade Good, Typing Accuracy measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
+   ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
+5. **Change the grading order.** Under the tab's settings, **Grading order** lists the graders,
+   then what runs after grading. When two graders measured the same answer, the one higher in the
+   list decides. Drag a row, or use its ↑ and ↓; **Order for** picks one note type to give its own
+   order. **Reset to defaults** puts every feature back in its place.
+   - Moving Overdue Guard above a grader is allowed, with a warning: on an overdue card the
+     measured grade then replaces the capped one, so the card loses its protection.
 
 ## Watch out
 
-- **Which feature wins.** Several features can change the grade of one card. Each one acts **only
-  on the cards it applies to**, and they act **in a fixed order**, each starting from the grade the
-  one before it left, so **the last one that acts decides**.
+- **Which feature wins.** Several features can change the grade of one card. They act in the
+  [grading order](../glossary/README.md#grading-order) (the order page above): **the first grader that measured your answer
+  decides**, and Overdue Guard then weighs it. Memory Stages grades nothing: it asks the question,
+  and a hint it gave lowers a typed score by its [help deduction](../glossary/README.md#help-deduction).
 
   | Priority | Feature | Applies to | Kind of grade |
   |---|---|---|---|
   | 0 | **Your button** | Every card: your press, or Auto Flip's Good | The starting grade |
-  | 1 | **Typing Accuracy** | Cards with a [typing box](../glossary/README.md#typing-box) | [Measured](../glossary/README.md#measured-grade) |
+  | 1 | **Answer Grading** | Cards with a [typing box](../glossary/README.md#typing-box), an option clicked, or a template's [quiz score](../glossary/README.md#quiz-score) | [Measured](../glossary/README.md#measured-grade) |
   | 2 | **Voice Answer** | [Speaking cards](../voice-answer/terms.md#speaking-card) that list [key phrases](../glossary/README.md#key-phrases), with **Grade speaking cards from coverage** on | [Measured](../glossary/README.md#measured-grade) |
-  | 3 | **Memory Stages** | Cards that report a [quiz score](../memory-stages/terms.md#quiz-score) | [Measured](../glossary/README.md#measured-grade) |
-  | 4 | **Overdue Guard** | [Overdue](../glossary/README.md#due-and-overdue) cards, unless a [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark) | A rule of thumb |
+  | 3 | **Overdue Guard** | [Overdue](../glossary/README.md#due-and-overdue) cards, unless the grade came from one of its [trusted answers](../glossary/README.md#trusted-answers) | A rule of thumb |
 
   Two rules settle every case:
 
-  - **A later feature wins over an earlier one.** A Memory Stages quiz on a typed card has the last
-    word over Typing Accuracy.
-  - **A [measured grade](../glossary/README.md#measured-grade) reaching Overdue Guard's [trust mark](../glossary/README.md#trust-mark) stands.** Below it, Overdue Guard
-    lowers Good or Easy to Hard, never to Again.
+  - **The first measured grade wins.** A later grader is not asked once one has measured the
+    answer.
+  - **A [measured grade](../glossary/README.md#measured-grade) from a [trusted answer](../glossary/README.md#trusted-answers) stands** on an overdue card (typed and
+    spoken by default). From any other answer, Overdue Guard lowers Good or Easy to Hard, never to
+    Again.
 
   | You review | Final grade |
   |---|---|
-  | A typed card answered at 89%, three months overdue, you press Good | **Hard**: [measured](../glossary/README.md#measured-grade) under the [trust mark](../glossary/README.md#trust-mark) (100%), and its wait is capped ([Hard cap](../glossary/README.md#hard-cap)) |
+  | A typed card answered at 89%, three months overdue, you press Good | **Good**: a typed answer is trusted |
+  | A choice clicked right, three months overdue | **Hard**: a choice is not trusted by default, and its wait is capped ([Hard cap](../glossary/README.md#hard-cap)) |
   | A card with no typing box, three months overdue, you press Good | **Hard**: lowered for being overdue, and its wait is capped |
-  | A typed card whose [template](../glossary/README.md#card-template) also reports a quiz score | **The quiz's grade**: the quiz acts last |
   | A card none of these apply to | **Your press** |
 
-  The label shows the result of this order on every card: *→ Good by Typing Accuracy*.
+  The label shows the result of this order on every card: *→ Good by Answer Grading*.
 
 - **A narrow window:** the label shrinks to ⚖, then leaves the bar. Below about 580 pixels Anki
   hides Edit too. Widen the window, or pick a corner.
@@ -88,9 +97,11 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 | Auto Flip reads *paused (Ctrl+J)* | Auto Flip starts paused every session: press `Ctrl+J`. |
 | The label covers part of your card | Set **Position** to **Bottom bar, after Edit** or another corner, or switch on **Icon only**. |
 | Only ⚖ after **Edit**, or nothing | The window is too narrow. Widen it, or pick a corner. |
-| Memory Stages is not listed for a quiz card | It is listed once the [template](../glossary/README.md#card-template) reports a score: see [quiz score](../memory-stages/terms.md#quiz-score). |
+| A warning under Overdue Guard's row | It runs before a grader in **Grading order**: drag it back below, or press **Reset to defaults**. |
+| Memory Stages is not listed | It grades nothing. A click or a quiz is listed under Answer Grading. |
 
 ## Where
 
-- *Tools → Omnia* → ⚙ at the left of **Grading** → the **Grading Status** tab.
+- *Tools → Omnia* → ⚙ at the left of **Grading** → the **Grading Status** tab, with **Grading
+  order** under its settings.
 - In the reviewer: Anki's bottom bar, after **Edit**, or the corner **Position** names.

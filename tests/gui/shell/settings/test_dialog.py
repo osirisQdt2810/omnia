@@ -198,15 +198,15 @@ class TestEachFeaturesModel:
         from omnia.gui.shell.settings.page import StatusLines
 
         class _Plugin(FeaturePlugin):
-            id = "typed_accuracy"
+            id = "answer_grading"
             group = "Grading"
             usage = "Type the answer."
-            guide = "typed-accuracy"
+            guide = "answer-grading"
 
             def status_summary(self, values, *, describe_shortcut=str) -> str:
                 return "Pass mark 70%"
 
-        shipped = {"typed-accuracy"}
+        shipped = {"answer-grading"}
         window = types.SimpleNamespace(
             _manager=types.SimpleNamespace(config=_Repo(), is_active=lambda _id: True),
             _guide_catalog=types.SimpleNamespace(has=lambda slug: slug in shipped),

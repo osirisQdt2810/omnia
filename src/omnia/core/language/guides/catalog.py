@@ -62,7 +62,7 @@ class GuideDocument:
 
     Attributes:
         path: Where it sits in the catalog, POSIX and relative to the root, always the English
-            file's name (``"typed-accuracy/README.md"``) — the key a link is resolved against.
+            file's name (``"answer-grading/README.md"``) — the key a link is resolved against.
         directory: The folder it is in on disk; images in the page are looked up there.
         texts: The Markdown per language code; always has :data:`DEFAULT_LANGUAGE`.
     """

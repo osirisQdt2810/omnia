@@ -8,7 +8,7 @@ lowered to Hard, and Hard brings the card back soon instead of sending it far aw
 You come back to a deck after a break:
 
 1. **Switch it on.** The **grade path** at the top of its page tries an example card: pick its
-   [interval](../glossary/README.md#interval), how late it is, the button you press and whether that grade was **Measured**. It shows
+   [interval](../glossary/README.md#interval), how late it is, the button you press and where the answer **came from**. It shows
    each step and what Anki receives.
    - A card is [overdue](../glossary/README.md#due-and-overdue) when *days late ÷ interval* reaches **Late by at least** (`0.8×`) and the
      days late reach **And at least** (`2 days`).
@@ -35,14 +35,16 @@ You come back to a deck after a break:
    |---|---|
    | Again | Again. It is never changed. |
    | A press (yours, or Auto Flip's Good): Hard, Good or Easy | Hard, with the [Hard cap](../glossary/README.md#hard-cap). Again instead only when [Force Again](terms.md#force-again) is on. |
-   | A [measured](../glossary/README.md#measured-grade) Good or Easy at or above the [trust mark](../glossary/README.md#trust-mark) | Good or Easy: you proved you remember. |
-   | A measured Good or Easy below the trust mark | Hard, with the Hard cap. |
+   | A [measured](../glossary/README.md#measured-grade) Good or Easy from a [trusted answer](../glossary/README.md#trusted-answers) | Good or Easy: you proved you remember. |
+   | A measured Good or Easy from an answer not trusted | Hard, with the Hard cap. |
    | A measured Hard | Hard, with the Hard cap. A measured grade never becomes Again. |
 
    - The [Hard cap](../glossary/README.md#hard-cap) is the [old interval](../glossary/README.md#old-interval) × **Late Hard waits at most** (`1.2×`), and at most
      **…and at most** days when you set it. It only shortens: the card comes back at the cap or
      at Anki's own Hard, whichever is sooner. The grade recorded stays Hard.
-   - The [trust mark](../glossary/README.md#trust-mark) is **Trust a measured grade from** (`100%`).
+   - The [trusted answers](../glossary/README.md#trusted-answers) are ticked under **Trusted answers**: **Typed answers** and
+     **Spoken answers** on, **Choices and quizzes** off. A choice shows you recognise the answer,
+     weaker proof than recalling it.
 
 ### Example
 
@@ -57,14 +59,16 @@ Dec 31, 50 days late.
 5. What Anki receives:
    - **Unmeasured**: you press Good, or Auto Flip does. Hard, and the card comes back in 12 days.
      Only with [Force Again](terms.md#force-again) on would it be Again.
-   - **[Measured](../glossary/README.md#measured-grade)**: you type the answer, with Typing Accuracy on. 100% right keeps Good (back in
-     1.4 months). 85% right is under the [trust mark](../glossary/README.md#trust-mark): Hard, back in 12 days. Overdue Guard never
-     makes a measured grade Again.
+   - **[Measured](../glossary/README.md#measured-grade)**: you type the answer, with Answer Grading on: Good stands (back in 1.4
+     months). You click the right option of a choice instead: Hard, back in 12 days. Overdue Guard
+     never makes a measured grade Again.
 
 ## Watch out
 
-- **[Measured grades](../glossary/README.md#measured-grade)** from Typing Accuracy, Voice Answer or a Memory Stages quiz stand only at or
-  above the [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
+- **[Measured grades](../glossary/README.md#measured-grade)** from Answer Grading or Voice Answer stand only when their kind of answer is a
+  [trusted answer](../glossary/README.md#trusted-answers): a click on a Memory Stages choice is not, by default.
+  [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md); moving Overdue Guard above a grader there takes
+  its protection away.
 - **Auto Flip's Good** is a press: it is lowered like one.
 - **New and learning cards** have no [interval](../glossary/README.md#interval) in days: they are never [overdue](../glossary/README.md#due-and-overdue).
 - **With FSRS:** [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) already counts lateness, and Again marks a card forgotten. Keep
@@ -81,12 +85,12 @@ Dec 31, 50 days late.
 | You see | What to do |
 |---|---|
 | You pressed Good and the card was graded Hard or Again | Overdue Guard counted it as [overdue](../glossary/README.md#due-and-overdue). The label's panel gives the reason, such as *12 days late on a 10-day interval*. |
-| A typed or spoken answer on a late card became Hard | Its score was under the [trust mark](../glossary/README.md#trust-mark): the panel says, for example, *measured 85% < 100%*. Lower **Trust a measured grade from** to keep more of them. |
+| A measured answer on a late card became Hard | Its kind is not ticked under [Trusted answers](../glossary/README.md#trusted-answers): the panel says, for example, *a choice or quiz is not a trusted answer*. Tick it to keep those grades. |
 | Too many cards end up as Again | Set **Again when Hard would wait over** to *Never*, or raise it. |
 | A late Hard comes back sooner than Anki's time above Hard | The [Hard cap](../glossary/README.md#hard-cap). Raise **Late Hard waits at most** for longer waits. |
 | Cards only a day or two late are caught | Raise **And at least** or **Late by at least**. |
 | The grade path says "about" an [interval](../glossary/README.md#interval) | It is an estimate from Anki's default deck options. The grades it shows are the real rule's. |
-| A very late card was not lowered | Its grade was [measured](../glossary/README.md#measured-grade) at or above the [trust mark](../glossary/README.md#trust-mark), or it was a new or learning card. |
+| A very late card was not lowered | Its grade was [measured](../glossary/README.md#measured-grade) from a [trusted answer](../glossary/README.md#trusted-answers), or it was a new or learning card. |
 | Display Interval and Anki's time above a button disagree | Expected on an overdue card: Display Interval shows what Overdue Guard will do. |
 
 ## Where

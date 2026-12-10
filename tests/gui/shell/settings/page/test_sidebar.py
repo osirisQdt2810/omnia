@@ -24,7 +24,7 @@ def _sidebar(current: str = "", **features) -> str:
                 feature("audio_speed", name="Audio Speed"),
             ],
         ),
-        ("Grading", [feature("typed_accuracy", name="Typing Accuracy")]),
+        ("Grading", [feature("answer_grading", name="Answer Grading")]),
         ("AI", [feature("smart_notes", name="Smart Notes", enabled=True)]),
     ]
     tabs = {"Grading": [section_tab("display_interval")]}
@@ -212,7 +212,7 @@ class TestTheSidebar:
             "",
             "auto_flip",
             "audio_speed",
-            "typed_accuracy",
+            "answer_grading",
             "smart_notes",
         ]
         assert html.index(">Reviewing<") < html.index(">AI<")

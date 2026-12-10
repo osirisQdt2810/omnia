@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.plugins.intelligence.smart_notes.config import (
     SmartNotesFieldConfig,
     SmartNotesNoteTypeConfig,
@@ -656,6 +657,7 @@ def _plugin_context():
         web=WebInjector(),
         bar=BottomBar(WebInjector()),
         voice=VoiceInput(WebInjector()),
+        answers=AnswerEvents(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(tmp, tmp, tmp),
         config=None,

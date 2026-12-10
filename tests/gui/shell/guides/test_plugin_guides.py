@@ -218,13 +218,13 @@ class TestTheGradingOrder:
 
     @pytest.mark.parametrize("name", ["README.md", "README.vi.md"])
     def test_the_table_numbers_the_graders_as_the_pipeline_orders_them(self, name):
-        from omnia.plugins.grading import overdue_guard, typed_accuracy
-        from omnia.plugins.reviewing import voice_answer, word_mastery
+        from omnia.plugins.grading import answer_grading, overdue_guard
+        from omnia.plugins.reviewing import voice_answer
 
+        # Memory Stages grades nothing (ADR-094): it is not in the order.
         priorities = {
-            "Typing Accuracy": typed_accuracy._PRIORITY,
+            "Answer Grading": answer_grading._PRIORITY,
             "Voice Answer": voice_answer._PRIORITY,
-            "Memory Stages": word_mastery._PRIORITY,
             "Overdue Guard": overdue_guard._PRIORITY,
         }
         text = (_ROOT / "grading-status" / name).read_text(encoding="utf-8")

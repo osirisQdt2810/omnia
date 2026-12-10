@@ -70,12 +70,15 @@ class CategorySettings:
         return frozenset(self.sections)
 
     def section_tabs(
-        self, has_guide: Callable[[Component], bool] = lambda _plugin: False
+        self,
+        has_guide: Callable[[Component], bool] = lambda _plugin: False,
+        page_below: Callable[[Component], bool] = lambda _plugin: False,
     ) -> dict[str, tuple[SectionTab, ...]]:
         """Every category's tabs as the settings page draws them, in tab order.
 
         Args:
             has_guide: Whether a plugin's guide ships, so its tab offers it.
+            page_below: Whether a page of its own follows a plugin's form, in a frame.
         """
         return {
             group: tuple(
@@ -85,6 +88,7 @@ class CategorySettings:
                     description=plugin.description,
                     style=feature_style(plugin.id, plugin.group),
                     has_guide=has_guide(plugin),
+                    page_below=page_below(plugin),
                 )
                 for plugin in plugins
             )

@@ -1,9 +1,8 @@
-"""Memory Stages' stages: memory, the answer forms, each template's setup, grading and checks.
+"""Memory Stages' stages: memory, the answer forms, each template's setup, and its checks.
 
 Modules:
 
 - ``forms``: How a card is asked on this showing (choice, cue, type), from its own S and R.
-- ``grading``: Pure grading of a score a card template reports, and of a choice picked.
 - ``legacy_entry``: A note-type entry in the shape before ADR-091, read as today's.
 - ``memory``: How well a card is remembered NOW.
 - ``setup_checks``: Pure checks of one note type's setup, run as the settings are changed.

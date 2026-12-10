@@ -71,8 +71,8 @@
             "vi": "Dùng Memory Stages cùng Auto Flip thì chuyện gì xảy ra?"
           },
           "reply": {
-            "en": "A choice or typing box holds the question until you answer, so Auto Flip does not turn it over [S1]. A hint does not wait: Auto Flip's timer turns it over, and nothing is measured [S1]. Auto Flip's Good is a press, not a measurement: Memory Stages replaces it [S3].",
-            "vi": "Lựa chọn hoặc ô gõ giữ câu hỏi lại cho tới khi bạn trả lời [S1]. Gợi ý thì không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được đo [S1]. Câu nói cued bạn tự đánh dấu cần chế độ Bán tự động của Auto Flip [S1]."
+            "en": "A choice or typing box holds the question until you answer, so Auto Flip does not turn it over [S1]. A hint does not wait: Auto Flip's timer turns it over, and nothing is measured [S1]. Auto Flip's Good is a press, not a measurement: Answer Grading replaces it when it measured your answer [S3].",
+            "vi": "Lựa chọn hoặc ô gõ giữ câu hỏi lại cho tới khi bạn trả lời [S1]. Gợi ý thì không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được đo [S1]. Good của Auto Flip là một lần bấm nút, không phải phép đo: Answer Grading thay nó khi đã đo câu trả lời của bạn [S3]."
           }
         }
       ]
@@ -89,8 +89,8 @@
             "vi": "Dùng Memory Stages cùng Auto Flip thì chuyện gì xảy ra?"
           },
           "reply": {
-            "en": "A choice or typing box holds the question until you answer, so Auto Flip does not turn it over [S1]. A hint does not wait: Auto Flip's timer turns it over, and nothing is measured [S1]. Auto Flip's Good is a press, not a measurement: Memory Stages replaces it [S3].",
-            "vi": "Lựa chọn hoặc ô gõ giữ câu hỏi lại cho tới khi bạn trả lời [S1]. Gợi ý thì không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được đo [S1]. Câu nói cued bạn tự đánh dấu cần chế độ Bán tự động của Auto Flip [S1]."
+            "en": "A choice or typing box holds the question until you answer, so Auto Flip does not turn it over [S1]. A hint does not wait: Auto Flip's timer turns it over, and nothing is measured [S1]. Auto Flip's Good is a press, not a measurement: Answer Grading replaces it when it measured your answer [S3].",
+            "vi": "Lựa chọn hoặc ô gõ giữ câu hỏi lại cho tới khi bạn trả lời [S1]. Gợi ý thì không chờ: đồng hồ của Auto Flip lật nó đi, và không có gì được đo [S1]. Good của Auto Flip là một lần bấm nút, không phải phép đo: Answer Grading thay nó khi đã đo câu trả lời của bạn [S3]."
           }
         },
         {
@@ -168,8 +168,8 @@
             "vi": "Những tính năng nào có thể đổi điểm của một thẻ?"
           },
           "reply": {
-            "en": "Typing Accuracy, Voice Answer, Memory Stages and Overdue Guard can each change the grade you press [S1].",
-            "vi": "Typing Accuracy, Voice Answer, Memory Stages và Overdue Guard đều có thể đổi điểm bạn bấm [S1]."
+            "en": "Answer Grading, Voice Answer and Overdue Guard can each change the grade you press; Memory Stages only asks [S1].",
+            "vi": "Answer Grading, Voice Answer và Overdue Guard đều có thể đổi điểm bạn bấm; Memory Stages chỉ đặt câu hỏi [S1]."
           }
         },
         {
@@ -299,8 +299,8 @@
             "vi": "Những tính năng nào có thể đổi điểm của một thẻ?"
           },
           "reply": {
-            "en": "Typing Accuracy, Voice Answer, Memory Stages and Overdue Guard can each change the grade you press [S1].",
-            "vi": "Typing Accuracy, Voice Answer, Memory Stages và Overdue Guard đều có thể đổi điểm bạn bấm [S1]."
+            "en": "Answer Grading, Voice Answer and Overdue Guard can each change the grade you press; Memory Stages only asks [S1].",
+            "vi": "Answer Grading, Voice Answer và Overdue Guard đều có thể đổi điểm bạn bấm; Memory Stages chỉ đặt câu hỏi [S1]."
           }
         },
         {

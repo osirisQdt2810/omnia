@@ -113,12 +113,13 @@ _SETTINGS = {
     "cue_penalties": SettingHelp(
         label="Cue penalties",
         what=_md("""
-            How much a measured answer given with a hint loses, per
-            [cue style](terms.md#cue-style) (see [cue penalty](terms.md#cue-penalty)).
+            How much an answer given with a hint loses, per [cue style](terms.md#cue-style)
+            (its Help deduction, see [cue penalty](terms.md#cue-penalty)).
             """),
         effect=_md("""
-            A hint that gives more away counts for less: the score Typing Accuracy or Voice
-            Answer measured is lowered before it becomes a grade.
+            A hint that gives more away counts for less: the score Answer Grading measures
+            from your typed answer is lowered before it becomes a grade. Memory Stages itself
+            grades nothing.
             """),
         example=_md("""
             Typed perfectly (100 %) with fill-blanks (5 %): 95 %. With Easy from 95 % that is
@@ -154,17 +155,19 @@ _SETTINGS = {
             new card.
             """),
     ),
-    "slow_answer_ms": SettingHelp(
-        label="Slow quiz answer",
+    "choice_spoken_penalty": SettingHelp(
+        label="Spoken answer at a choice: penalty",
         what=_md("""
-            For a card template running its own quiz ([quiz score](terms.md#quiz-score)): all
-            correct grades Good, or Hard when it took longer than this.
+            The Help deduction of an answer you SAY at a [choice](terms.md#choice) instead of
+            clicking it: Voice Answer types it into the card's hidden box, and Answer Grading
+            grades it as typed.
             """),
         effect=_md("""
-            0: speed never matters.
+            Its score × (1 − this). 0 (the default): none, so a perfect spoken answer can reach
+            Easy. A click is never charged it.
             """),
         example=_md("""
-            With 60 s: 4 of 4 right in 75 s grades Hard.
+            With 20 %: said perfectly (100 %), it scores 80 %: Good with the default marks.
             """),
     ),
     "answer_field": SettingHelp(
@@ -188,8 +191,9 @@ _SETTINGS = {
             Typing or saying the [answer field](terms.md#answer-field).
             """),
         effect=_md("""
-            Typing: the typing box asks and Typing Accuracy measures it. Saying: no box; a
-            [cue](terms.md#cue) hides the key phrases and you mark what you said.
+            Typing: the typing box asks and Answer Grading measures it. Saying: no box; a
+            [cue](terms.md#cue) hides the key phrases and you say the whole answer (Voice
+            Answer can grade it from its key phrases).
             """),
         example=_md("""
             An interview answer is said: Saying.
@@ -346,7 +350,6 @@ TEXT = HelpText(
     units={
         "days": " days",
         "percent": " %",
-        "seconds": " s",
         "notes": " notes",
         "switch": "",
     },
@@ -465,8 +468,12 @@ TEXT = HelpText(
             "{percent} % of the notes that fill it ({count} of {total})."
         ),
         "warn_template_reports": (
-            "{template} runs its own quiz and reports its score, so Memory Stages does not "
-            "ask on it (two quizzes would ask twice)."
+            "{template} runs its own quiz and reports it, so Memory Stages does not ask on it "
+            "(two quizzes would ask twice)."
+        ),
+        "warn_answers_not_graded": (
+            "{template}: Answer Grading is off, so typed and chosen answers on this card type "
+            "are not graded: your own press grades it."
         ),
         "warn_overlay_cloze": (
             "This is a cloze note type: each card hides a different part of one field, which "

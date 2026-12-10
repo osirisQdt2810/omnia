@@ -10,7 +10,12 @@ from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import (
+    EasePipeline,
+    GraderStatus,
+    GradeSource,
+    MeasuredEase,
+)
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.grading.overdue_guard.detection.late_card import LateCard
 from omnia.plugins.grading.overdue_guard.detection.preview import ExampleCard, GradePath
@@ -22,9 +27,10 @@ from omnia.plugins.grading.overdue_guard.detection.rule import (
 )
 from omnia.plugins.grading.overdue_guard.scheduling import HardCap, HardRescheduler
 
-# Runs after the measuring graders (Typing Accuracy 100, Voice Answer 105, Memory Stages 110),
-# so it sees their MeasuredEase and its score: lateness only suggests a weaker memory, so a
-# measurement reaching the trust mark stands, and a measured grade is never made Again.
+# A rule of thumb, after the graders (Answer Grading 100, Voice Answer 105) by default, so it
+# sees their MeasuredEase and its source: lateness only suggests a weaker memory, so a grade
+# measured off a trusted kind of answer stands, and a measured grade is never made Again
+# (ADR-094). The learner may move it in Grading Status; before a grader, it loses its cap.
 _PRIORITY = 200
 
 # Its line on the settings overview (``status_summary``).
@@ -66,15 +72,15 @@ class OverdueGuardPlugin(FeaturePlugin):
         "Again.\n"
         "- A late Hard waits at most 1.2× the interval the card had (Late Hard waits at "
         "most).\n"
-        "- A measured grade (Typing Accuracy, Voice Answer, a Memory Stages quiz) stands "
-        "when its score reaches Trust a measured grade from (100%); below it, Good or Easy "
-        "becomes Hard. A measured grade never becomes Again.\n"
+        "- A measured grade stands when its kind of answer is ticked under Trusted answers "
+        "(typed and spoken by default, not choices); otherwise Good or Easy becomes Hard. A "
+        "measured grade never becomes Again.\n"
         "\n"
         "**Example**\n"
         "- Interval 10 days, reviewed 9 days late: 9 ÷ 10 = 0.9 reaches the ratio of 0.8, "
         "so Good becomes Hard, and Hard comes back in 12 days at most.\n"
-        "- The same card typed 100% right: Good stands. Typed 85% right: Hard. On time: "
-        "0 ÷ 10 = 0, never overdue.\n"
+        "- The same card typed right: Good stands. Picked right among options: Hard. On "
+        "time: 0 ÷ 10 = 0, never overdue.\n"
         "\n"
         "**Terms**\n"
         "- **Days late** — how far past the due date you review it.\n"
@@ -88,15 +94,15 @@ class OverdueGuardPlugin(FeaturePlugin):
         "- Thẻ quá hạn được trả lời Hard, Good hoặc Easy sẽ bị chấm Hard; Again vẫn là "
         "Again.\n"
         "- Hard khi trễ chờ tối đa 1.2× interval thẻ đã có (Hard khi trễ chờ tối đa).\n"
-        "- Điểm đo được (Typing Accuracy, Voice Answer, bài kiểm tra của Memory Stages) được "
-        "giữ khi điểm số đạt Tin điểm đo được từ (100%); dưới mức đó, Good hay Easy thành "
-        "Hard. Điểm đo được không bao giờ thành Again.\n"
+        "- Điểm đo được được giữ khi loại câu trả lời của nó được tick trong Câu trả lời "
+        "đáng tin (mặc định là gõ và nói, không gồm lựa chọn); nếu không, Good hay Easy "
+        "thành Hard. Điểm đo được không bao giờ thành Again.\n"
         "\n"
         "**Ví dụ**\n"
         "- Interval 10 ngày, ôn trễ 9 ngày: 9 ÷ 10 = 0.9 chạm tỉ lệ 0.8, nên Good thành "
         "Hard, và Hard quay lại sau tối đa 12 ngày.\n"
-        "- Cùng thẻ đó gõ đúng 100%: Good được giữ. Gõ đúng 85%: Hard. Đúng hạn: "
-        "0 ÷ 10 = 0, không bao giờ quá hạn.\n"
+        "- Cùng thẻ đó gõ đúng: Good được giữ. Chọn đúng giữa các lựa chọn: Hard. Đúng "
+        "hạn: 0 ÷ 10 = 0, không bao giờ quá hạn.\n"
         "\n"
         "**Thuật ngữ**\n"
         "- **Số ngày trễ** — bạn ôn thẻ trễ bao nhiêu ngày so với ngày đến hạn.\n"
@@ -164,12 +170,12 @@ class OverdueGuardPlugin(FeaturePlugin):
             rule, cap = per_type.derived(card, self._rules_of)
             return self._status(rule, cap, pipeline, card)
 
-        ctx.ease.add_transformer(self.id, transform, priority=_PRIORITY)
-        ctx.ease.add_describer(self.id, describe, priority=_PRIORITY)
+        ctx.ease.add_transformer(
+            self.id, transform, _PRIORITY, rule=True, describer=describe
+        )
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
-        ctx.ease.remove_describer(self.id)
         if self._rescheduler is not None:
             self._rescheduler.uninstall()
             self._rescheduler = None
@@ -182,7 +188,7 @@ class OverdueGuardPlugin(FeaturePlugin):
             ratio=settings.ratio,
             min_days=settings.min_days,
             force_again_after_days=settings.force_again_after_days,
-            trust_measured_from=settings.trust_measured_from,
+            trusted=settings.trusted_sources(),
         )
         return rule, HardCap(settings.hard_cap_factor, settings.hard_cap_days)
 
@@ -212,10 +218,10 @@ class OverdueGuardPlugin(FeaturePlugin):
             )
         if late is None or not overdue:
             return None
-        score = ease.score if isinstance(ease, MeasuredEase) else None
+        source = ease.source if isinstance(ease, MeasuredEase) else None
         # The scheduler is asked for Hard's interval only when Force Again may read it.
-        hard = late.hard_days() if score is None else 0.0
-        return rule.forced_ease(ease, late.ivl_days, late.late_days, hard, score)
+        hard = late.hard_days() if source is None else 0.0
+        return rule.forced_ease(ease, late.ivl_days, late.late_days, hard, source)
 
     def _status(
         self, rule: OverdueRule, cap: HardCap, pipeline: EasePipeline, card: Any
@@ -235,7 +241,7 @@ class OverdueGuardPlugin(FeaturePlugin):
             # The scheduler is asked for Hard's interval only when it matters.
             return rule.status(self.id, self.name, late.ivl_days, late.late_days, 0.0)
         hard = late.hard_days()
-        ease, score = self._graded(pipeline, card)
+        ease, source = self._graded(pipeline, card)
         return rule.status(
             self.id,
             self.name,
@@ -243,18 +249,20 @@ class OverdueGuardPlugin(FeaturePlugin):
             late.late_days,
             hard,
             ease=ease,
-            score=score,
+            source=source,
             capped_days=cap.shortened(late.ivl_days, hard),
         )
 
-    def _graded(self, pipeline: EasePipeline, card: Any) -> tuple[int, Optional[float]]:
+    def _graded(
+        self, pipeline: EasePipeline, card: Any
+    ) -> tuple[int, Optional[GradeSource]]:
         """The grade reaching this rule on ``card`` now: a measured one, else a Good press.
 
         A preview fold (it consumes nothing): a grade measured after the card was drawn (a
-        typed answer, a quiz) is announced on the status bus, and this is asked again.
+        typed answer, a choice) is announced on the status bus, and this is asked again.
         """
         decision = pipeline.decide(card, EASE_GOOD, apply=False)
-        for step in reversed(decision.steps):
-            if step.measured and step.plugin_id != self.id:
-                return step.after, step.score
+        graded = decision.graded
+        if graded is not None and graded.plugin_id != self.id:
+            return graded.after, graded.source
         return EASE_GOOD, None

@@ -19,25 +19,25 @@ _SAMPLE = """# Speaking study guide
 
 ## How to use
 
-Typing Accuracy, Overdue Guard and Memory Stages all grade speaking cards here. Typing Accuracy
+Answer Grading, Overdue Guard and Memory Stages all grade speaking cards here. Answer Grading
 Overdue Guard Memory Stages speaking cards grade.
 
 | Step | Who |
 |---|---|
-| 1 | Typing Accuracy does nothing here: no card has a typing box. |
+| 1 | Answer Grading does nothing here: no card has a typing box. |
 """
-_TYPING = """# Typing Accuracy
+_TYPING = """# Answer Grading
 
 ## Watch out
 
-Typing Accuracy grades a card with Anki's typing box. Grading order: see
+Answer Grading grades a card with Anki's typing box. Grading order: see
 [Grading Status](../grading-status/README.md).
 """
 _GRADING = """# Grading Status
 
 ## Watch out
 
-The graders act in this order, a later one wins: Typing Accuracy, Memory Stages, Overdue Guard.
+The graders act in this order, a later one wins: Answer Grading, Memory Stages, Overdue Guard.
 """
 
 
@@ -52,38 +52,38 @@ class TestNamedTopics:
     def test_a_named_guide_gets_its_best_piece_whatever_it_scores(self, tmp_path):
         retriever = _retriever(
             tmp_path,
-            {"speaking/README.md": _SAMPLE, "typed-accuracy/README.md": _TYPING},
+            {"speaking/README.md": _SAMPLE, "answer-grading/README.md": _TYPING},
         )
-        query = "Typing Accuracy Overdue Guard Memory Stages speaking"
+        query = "Answer Grading Overdue Guard Memory Stages speaking"
 
         unnamed = PassagePicker().pick(query, [Pool(retriever, 1)], language="en")
         named = PassagePicker().pick(
-            query, [Pool(retriever, 2, ("speaking", "typed-accuracy"))], language="en"
+            query, [Pool(retriever, 2, ("speaking", "answer-grading"))], language="en"
         )
 
         assert [h.passage.ref.key for h in unnamed] == ["speaking"]
-        assert [h.passage.ref.key for h in named] == ["speaking", "typed-accuracy"]
+        assert [h.passage.ref.key for h in named] == ["speaking", "answer-grading"]
 
     def test_a_named_guide_s_links_are_followed_when_the_pool_links(self, tmp_path):
         retriever = _retriever(
             tmp_path,
             {
                 "speaking/README.md": _SAMPLE,
-                "typed-accuracy/README.md": _TYPING,
+                "answer-grading/README.md": _TYPING,
                 "grading-status/README.md": _GRADING,
             },
         )
-        query = "Typing Accuracy speaking"
+        query = "Answer Grading speaking"
 
         linked = PassagePicker().pick(
-            query, [Pool(retriever, 2, ("typed-accuracy",), links=True)], language="en"
+            query, [Pool(retriever, 2, ("answer-grading",), links=True)], language="en"
         )
         plain = PassagePicker().pick(
-            query, [Pool(retriever, 2, ("typed-accuracy",))], language="en"
+            query, [Pool(retriever, 2, ("answer-grading",))], language="en"
         )
 
         assert [h.passage.ref.key for h in linked] == [
-            "typed-accuracy",
+            "answer-grading",
             "grading-status",
         ]
         assert "grading-status" not in [h.passage.ref.key for h in plain]
@@ -91,24 +91,24 @@ class TestNamedTopics:
     def test_the_quota_bounds_the_reserved_too(self, tmp_path):
         retriever = _retriever(
             tmp_path,
-            {"speaking/README.md": _SAMPLE, "typed-accuracy/README.md": _TYPING},
+            {"speaking/README.md": _SAMPLE, "answer-grading/README.md": _TYPING},
         )
 
         hits = PassagePicker().pick(
-            "Typing Accuracy",
-            [Pool(retriever, 1, ("typed-accuracy", "speaking"))],
+            "Answer Grading",
+            [Pool(retriever, 1, ("answer-grading", "speaking"))],
             language="en",
         )
 
-        assert [h.passage.ref.key for h in hits] == ["typed-accuracy"]
+        assert [h.passage.ref.key for h in hits] == ["answer-grading"]
 
     def test_a_code_folder_covers_what_is_under_it(self, tmp_path):
         retriever = _retriever(tmp_path, {"plugins/ta/README.md": _TYPING})
-        hit = retriever.scored("Typing Accuracy")[0]
+        hit = retriever.scored("Answer Grading")[0]
 
         assert hit.passage.ref.key == "plugins"
         assert PassagePicker().pick(
-            "Typing Accuracy", [Pool(retriever, 1, ("plugins",))], language="en"
+            "Answer Grading", [Pool(retriever, 1, ("plugins",))], language="en"
         )
 
 
@@ -168,24 +168,24 @@ class TestPools:
         first = _retriever(tmp_path / "a", {"speaking/README.md": _SAMPLE})
         second = _retriever(
             tmp_path / "b",
-            {"typed-accuracy/README.md": _TYPING, "grading-status/README.md": _GRADING},
+            {"answer-grading/README.md": _TYPING, "grading-status/README.md": _GRADING},
         )
 
         hits = PassagePicker().pick(
-            "Typing Accuracy grading order",
-            [Pool(first, 2), Pool(second, 2, ("typed-accuracy",))],
+            "Answer Grading grading order",
+            [Pool(first, 2), Pool(second, 2, ("answer-grading",))],
             language="en",
         )
 
-        assert hits[0].passage.ref.key == "typed-accuracy"
+        assert hits[0].passage.ref.key == "answer-grading"
 
 
 class TestAPoolsOwnQuery:
     def test_an_empty_query_of_its_own_finds_nothing_not_the_question(self, tmp_path):
-        retriever = _retriever(tmp_path, {"typed-accuracy/README.md": _TYPING})
+        retriever = _retriever(tmp_path, {"answer-grading/README.md": _TYPING})
 
         hits = PassagePicker().pick(
-            "Typing Accuracy", [Pool(retriever, 2, query="")], language="en"
+            "Answer Grading", [Pool(retriever, 2, query="")], language="en"
         )
 
         assert hits == []

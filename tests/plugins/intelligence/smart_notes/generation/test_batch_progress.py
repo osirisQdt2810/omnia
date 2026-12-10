@@ -8,6 +8,7 @@ plumbing rather than about generation.
 
 from __future__ import annotations
 
+from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.system.concurrency.progress import JobTracker
 from omnia.plugins.intelligence.smart_notes.generation.progress import (
     BackgroundBar,
@@ -132,6 +133,7 @@ class TestThePluginPublishesItsProgress:
             web=WebInjector(),
             bar=BottomBar(WebInjector()),
             voice=VoiceInput(WebInjector()),
+            answers=AnswerEvents(WebInjector()),
             providers=ProviderHub(),
             paths=AddonPaths(tmp, tmp, tmp),
             config=None,  # not read by the enable/disable path exercised here

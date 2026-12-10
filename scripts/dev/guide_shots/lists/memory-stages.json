@@ -164,7 +164,7 @@
   ],
   "enable": [
     "word_mastery",
-    "typed_accuracy"
+    "answer_grading"
   ],
   "config": {
     "word_mastery": {
@@ -511,8 +511,15 @@
           "js": "!!document.querySelector('.omw-ov__cue')"
         },
         {
+          "do": "type",
+          "text": "resilient"
+        },
+        {
+          "do": "enter"
+        },
+        {
           "do": "wait",
-          "ms": 400
+          "ms": 800
         },
         {
           "do": "click",

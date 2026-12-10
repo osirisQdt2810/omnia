@@ -242,7 +242,7 @@ def with_i18n(js: str, *, page: bool = True) -> str:
     of the static template (``data-vi…`` attributes) in place BEFORE the page's own script runs —
     so a script that reads or clones a static element sees the language it will show.
 
-    ``page=False`` is for a PANEL evaluated into a page Anki owns (the Typing Accuracy stats
+    ``page=False`` is for a PANEL evaluated into a page Anki owns (the Answer Grading stats
     panel): the language becomes a local of the panel's scope rather than a property of Anki's
     ``window``, and no static-text pass runs over Anki's document — the panel applies it to what
     it mounts. The caller wraps the result in a function of its own.

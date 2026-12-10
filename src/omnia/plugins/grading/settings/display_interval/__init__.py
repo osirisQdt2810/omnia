@@ -1,8 +1,8 @@
 """Display Interval feature: show the predicted next interval in the grading bar.
 
 The label asks the shared ease pipeline (``ctx.ease.compute_ease(card, Good)``) so every
-transformer is reflected in the shown interval — overdue_guard synchronously, typed_accuracy on
-a second pass. typed_accuracy's grade arrives over the async ``pycmd`` bridge AFTER show-answer
+transformer is reflected in the shown interval — overdue_guard synchronously, answer_grading on
+a second pass. answer_grading's grade arrives over the async ``pycmd`` bridge AFTER show-answer
 has already computed and drawn the label, so the first draw cannot see it; a late grader
 announces it on the ease pipeline's status bus (``ctx.ease.announce_status_change()``), and
 this plugin listens there and draws again. Without that the label said "1mo" while the card was
@@ -26,7 +26,7 @@ which runs before any of the template's own scripts — deterministic, no pollin
 
 It is published TWICE on a card whose ease a late grader CHANGES. The prepend cannot carry a
 measurement that has not been taken yet, so the first value is the ungraded Good; when
-typed_accuracy stages a different one, the global is set again and ``omnia:intervals`` fires
+answer_grading stages a different one, the global is set again and ``omnia:intervals`` fires
 with the corrected payload as its ``detail``. A template that must be right in both cases reads
 what is already there AND listens:
 
@@ -185,7 +185,7 @@ class DisplayIntervalSetting(SectionSetting):
         """Compute the label for ``card`` and push it into the bottom bar.
 
         Folds a Good press through the pipeline as a non-destructive PREVIEW (apply=False) so
-        overdue_guard's adjustment — and typed_accuracy's staged ease, once there is one —
+        overdue_guard's adjustment — and answer_grading's staged ease, once there is one —
         show WITHOUT consuming it before the card is actually answered. The interval is the
         one the card will really wait: a grader that reschedules after Anki (Overdue Guard's
         cap on a late Hard) says so in its description. The answer buttons' own times are
@@ -305,7 +305,7 @@ class DisplayIntervalSetting(SectionSetting):
             return None
         try:
             # Same non-destructive pipeline preview as the grading-bar label (apply=False:
-            # don't consume typed_accuracy's staged ease).
+            # don't consume answer_grading's staged ease).
             effective = self._ctx.ease.compute_ease(card, _EASE_GOOD, apply=False)
             seconds = self._real_seconds(card, effective, self._rescheduled(card))
         except Exception:
@@ -332,7 +332,7 @@ class DisplayIntervalSetting(SectionSetting):
         Prepending (rather than eval'ing on show-answer) guarantees the value exists before
         any of the template's own inline scripts run — templates read it synchronously, no
         polling. What it CANNOT contain is a grade that has not been measured yet:
-        typed_accuracy reports after the answer is on screen, so a template reading this
+        answer_grading reports after the answer is on screen, so a template reading this
         synchronously sees the ungraded Good. The ``omnia:intervals`` event fires again with
         the corrected value (see :meth:`_refresh`); a template that must be right about a
         mistyped answer has to listen for it rather than read once.

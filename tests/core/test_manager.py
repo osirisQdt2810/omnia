@@ -41,7 +41,7 @@ class TestPluginManager:
         class On(FeaturePlugin):
             def on_enable(self, ctx):
                 events.append(("enable", "on_plugin"))
-                ctx.ease.add_transformer(self.id, lambda c, e: 2)
+                ctx.ease.add_transformer(self.id, lambda c, e, **_: 2)
 
             def on_disable(self, ctx):
                 ctx.ease.remove_transformer(self.id)
@@ -99,7 +99,7 @@ class TestPluginManager:
         @registry.register("toggle")
         class Toggle(FeaturePlugin):
             def on_enable(self, ctx):
-                ctx.ease.add_transformer(self.id, lambda c, e: 2)
+                ctx.ease.add_transformer(self.id, lambda c, e, **_: 2)
 
             def on_disable(self, ctx):
                 ctx.ease.remove_transformer(self.id)
@@ -136,8 +136,8 @@ class TestPluginManager:
         try:
             assert seen["bar_user"] is mgr._bar
             assert mgr._bar._web is mgr._web  # its messages ride the one pycmd router
-            # web + bar + voice input
-            assert gui_hooks.reviewer_did_show_question.count() == 3
+            # web + bar + voice input + answer events + the ease pipeline's penalties
+            assert gui_hooks.reviewer_did_show_question.count() == 5
         finally:
             mgr.teardown()
         assert gui_hooks.reviewer_did_show_question.count() == 0
@@ -273,6 +273,65 @@ class TestPluginManager:
         try:
             with pytest.raises(KeyError):
                 mgr.set_enabled("nope", True)
+        finally:
+            mgr.teardown()
+
+
+class TestARenamedComponent:
+    """``former_ids``: what is stored under the old id is the component's on start (ADR-094)."""
+
+    def test_it_starts_with_the_settings_and_switch_stored_under_its_old_id(
+        self, make_manager
+    ):
+        seen = {}
+
+        @registry.register("renamed")
+        class Renamed(FeaturePlugin):
+            former_ids = ("old_name",)
+
+            def on_enable(self, ctx):
+                seen["section"] = ctx.config.raw_section(self.id)
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        repo.update_section("old_name", {"threshold": 0.85})
+        repo.set_enabled("old_name", True)
+        try:
+            mgr.setup()
+            assert mgr.is_active("renamed") is True
+            assert seen["section"] == {"threshold": 0.85}
+            assert repo.raw_section("old_name") == {}
+            assert repo.stored_enabled("old_name") is None
+        finally:
+            mgr.teardown()
+
+    def test_a_failed_move_is_logged_and_the_component_still_starts(
+        self, make_manager, monkeypatch
+    ):
+        @registry.register("renamed")
+        class Renamed(FeaturePlugin):
+            former_ids = ("old_name",)
+            enabled_by_default = True
+
+            def on_enable(self, ctx):
+                pass
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        repo.update_section("old_name", {"threshold": 0.85})
+
+        def broken(*_args):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(repo, "adopt_section", broken)
+        try:
+            mgr.setup()
+            assert mgr.is_active("renamed") is True
+            assert repo.raw_section("old_name") == {"threshold": 0.85}
         finally:
             mgr.teardown()
 

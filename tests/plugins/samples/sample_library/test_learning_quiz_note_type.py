@@ -14,10 +14,8 @@ import re
 import pytest
 
 from omnia.core.language import i18n
-from omnia.plugins.reviewing.word_mastery.stages.grading import (
-    ScoreGrader,
-    TemplateScore,
-)
+from omnia.core.reviewer.answer_events import reports_quiz
+from omnia.plugins.grading.answer_grading.scoring.choice import ChoiceBands
 from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from tests.plugins.samples.sample_library.learning_quiz_page import (
     SAMPLE_DIR,
@@ -87,12 +85,13 @@ class TestTheNoteType:
         # note type; configuring roles would also draw its answer overlay under the card.
         assert sample.manifest.word_mastery.is_empty
 
-    def test_version_1_2_2_offers_installed_copies_the_update(self, sample):
+    def test_version_1_3_0_offers_installed_copies_the_update(self, sample):
         # 1.1.0 added the What to do box; 1.1.1 corrects who it says grades the card; 1.2.0
         # answers each widget aloud (Voice Answer); 1.2.1 reads a typed Fraction(a, b); 1.2.2
-        # reads the card through window.omniaCard: an installed 1.2.1 is offered Update.
-        assert sample.manifest.version == "1.2.2"
-        assert sample.manifest.is_newer_than("1.2.1")
+        # reads the card through window.omniaCard; 1.3.0 reports to core's answer events
+        # (Answer Grading grades them): an installed 1.2.2 is offered Update.
+        assert sample.manifest.version == "1.3.0"
+        assert sample.manifest.is_newer_than("1.2.2")
 
     def test_the_recommended_setup_switches_auto_flip_off_and_gathers_by_deck(
         self, sample
@@ -100,7 +99,7 @@ class TestTheNoteType:
         rows = {r.feature: r.setting for r in sample.manifest.recommended}
 
         assert set(rows) == {
-            "Memory Stages",
+            "Answer Grading",
             "Auto Flip",
             "Overdue Guard",
             "Grading Status",
@@ -144,8 +143,8 @@ class TestTheScoreReports:
     def test_the_quiz_reports_the_compact_message_with_the_card_id(self):
         front, _ = templates()["Quiz"]
 
-        assert TemplateScore.reported_by(front)
-        assert '"omnia:word_mastery:score:"' in front
+        assert reports_quiz(front)
+        assert '"omnia:answer:quiz:"' in front
         assert '":" + m.card_id' in front
 
     def test_the_self_card_uses_only_the_json_form(self):
@@ -153,10 +152,10 @@ class TestTheScoreReports:
         # the compact message; a Self card may never report, so it must not hold it.
         front, back = templates()["Self"]
 
-        assert not TemplateScore.reported_by(front + back)
-        assert "omnia:word_mastery" not in front + back
+        assert not reports_quiz(front + back)
+        assert "omnia:answer" not in front + back
         assert (
-            '"omnia:" + JSON.stringify({plugin: "word_mastery", op: "score", data: data})'
+            '"omnia:" + JSON.stringify({plugin: "answer", op: "quiz", data: data})'
             in back
         )
 
@@ -226,11 +225,11 @@ class TestTheGuides:
         rows = dict(re.findall(r"^\s*- \*\*([^*]+):\*\* (.+)$", setup, re.M))
 
         assert set(rows) == {
-            "Memory Stages",
+            "Answer Grading",
             "Auto Flip",
             "Overdue Guard",
             "Grading Status",
-            "Typing Accuracy",
+            "Memory Stages",
             "Voice Answer",
         }
         for row in sample.manifest.recommended:
@@ -265,8 +264,8 @@ class TestTheGuides:
     @pytest.mark.parametrize("language", ["en", "vi"])
     def test_the_guides_quote_grading_status_as_it_reads(self, guides, language):
         i18n.set_language(language)
-        status = ScoreGrader().status(
-            "word_mastery", "Memory Stages", None, reports_scores=True
+        status = ChoiceBands().status(
+            "answer_grading", "Answer Grading", None, reports=True, answer_side=False
         )
 
         assert status is not None

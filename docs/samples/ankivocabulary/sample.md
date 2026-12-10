@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "changes": [
+    {
+      "version": "1.4.0",
+      "en": [
+        "wordweb's quiz is now graded by Answer Grading's Choice section: turn Answer Grading on (Memory Stages no longer grades it).",
+        "Each question of the quiz has 10 seconds before it counts as slow, and under half right is Again."
+      ],
+      "vi": [
+        "Quiz của wordweb giờ do phần Chọn của Answer Grading chấm: hãy bật Answer Grading (Memory Stages không còn chấm nó).",
+        "Mỗi câu của quiz có 10 giây trước khi bị tính là chậm, và đúng dưới một nửa là Again."
+      ]
+    },
     {
       "version": "1.3.0",
       "en": [
@@ -162,9 +173,15 @@
     },
     {
       "card": "mean2word",
-      "feature": "Auto Flip + Typing Accuracy",
+      "feature": "Auto Flip + Answer Grading",
       "setting": "Semi-auto + typing on",
       "why": "You type the word yourself; how well you typed it becomes the grade."
+    },
+    {
+      "card": "wordweb",
+      "feature": "Answer Grading",
+      "setting": "On (Choice section)",
+      "why": "It grades the card from the quiz's score."
     },
     {
       "card": "All cards",
@@ -1414,7 +1431,7 @@ Audio
         var st = document.getElementById("wwStatus");
         if (st) st.textContent = correct + " / " + total;
         if (typeof pycmd === "function") {
-            pycmd("omnia:word_mastery:score:" + correct + ":" + total + ":" + (Date.now() - started)
+            pycmd("omnia:answer:quiz:" + correct + ":" + total + ":" + (Date.now() - started)
                   + (m.card_id ? ":" + m.card_id : ""));   /* the card id stops a late report grading the next card */
             setTimeout(function(){ pycmd("ans"); }, correct === total ? 900 : 2200);
         }
@@ -1514,7 +1531,7 @@ Audio
     /* Nothing to score on this showing (a hint round, or no options to choose from): say so,
        and Grading Status tells you your button grades the card instead of waiting for a quiz. */
     if (side !== "back" && total === 0 && m.card_id && typeof pycmd === "function") {
-        pycmd("omnia:word_mastery:score:0:0:0:" + m.card_id);
+        pycmd("omnia:answer:quiz:0:0:0:" + m.card_id);
     }
 
     document.addEventListener("keydown", function(ev){
@@ -2047,7 +2064,7 @@ Audio
         var st = document.getElementById("wwStatus");
         if (st) st.textContent = correct + " / " + total;
         if (typeof pycmd === "function") {
-            pycmd("omnia:word_mastery:score:" + correct + ":" + total + ":" + (Date.now() - started)
+            pycmd("omnia:answer:quiz:" + correct + ":" + total + ":" + (Date.now() - started)
                   + (m.card_id ? ":" + m.card_id : ""));   /* the card id stops a late report grading the next card */
             setTimeout(function(){ pycmd("ans"); }, correct === total ? 900 : 2200);
         }

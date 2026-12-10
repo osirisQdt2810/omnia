@@ -11,7 +11,7 @@ from omnia.core.components.config.schema import schema_from_model
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.core.reviewer.bottom_bar import BottomBar
-from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource, MeasuredEase
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
@@ -456,6 +456,18 @@ class TestGrading:
         self._speak(env)
         assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
 
+    def test_it_registers_as_a_grader_of_spoken_answers(self, env):
+        env.enable(grade_from_coverage=True)
+
+        [slot] = env.ctx.ease.grader_order()
+
+        assert (slot.plugin_id, slot.priority, slot.rule) == (
+            "voice_answer",
+            105,
+            False,
+        )
+        assert slot.measures == frozenset({GradeSource.SPOKEN})
+
     def test_transformer_returns_a_measured_ease(self, env):
         plugin = env.enable(grade_from_coverage=True)
         self._speak(env)
@@ -463,15 +475,16 @@ class TestGrading:
             plugin._transform(env.bridge.card, 3, apply=False), MeasuredEase
         )
 
-    def test_another_features_adjuster_weighs_the_coverage_first(self, env):
-        # ADR-092: the adjusted score is graded, described and carried.
+    def test_the_help_penalty_is_never_applied(self, env):
+        # ADR-094: Voice Answer's score is the coverage alone; a hint costs nothing here.
         plugin = env.enable(grade_from_coverage=True)
-        env.ctx.ease.add_score_adjuster("hint", lambda card, score: score * 0.5)
+        env.ctx.ease.declare_penalty("hint", env.bridge.card, 0.5)
         self._speak(env)  # 1 of 2 key phrases
 
-        assert plugin._transform(env.bridge.card, 3, apply=False).score == 0.25
+        measured = plugin._transform(env.bridge.card, 3, apply=False)
+        assert measured.score == 0.5 and measured.source is GradeSource.SPOKEN
         (status,) = env.ctx.ease.describe_all(env.bridge.card)
-        assert status.state == "measured: Again"
+        assert status.state == "measured: Hard"
 
     def test_the_measurement_carries_the_key_phrase_coverage(self, env):
         plugin = env.enable(grade_from_coverage=True)

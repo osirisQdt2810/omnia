@@ -25,7 +25,9 @@ _FLUSH_THEN_CLOSE = (
 class WordMasteryDialog(WebDialog):
     """Memory Stages' settings: note types, card template roles, overlay and thresholds."""
 
-    def __init__(self, repo: Any, parent: Any = None) -> None:
+    def __init__(
+        self, repo: Any, parent: Any = None, *, answers_graded: bool = True
+    ) -> None:
         self._wrote = False
         self._page = MemoryStagesPage(
             repo,
@@ -35,6 +37,7 @@ class WordMasteryDialog(WebDialog):
                 parent_widget=lambda: self,
             ),
             on_saved=self._saved,
+            answers_graded=lambda: answers_graded,
         )
         super().__init__(
             parent,

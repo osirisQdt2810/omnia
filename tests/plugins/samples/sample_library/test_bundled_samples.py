@@ -25,7 +25,7 @@ SHIPPED = REPO_ROOT / "docs" / "samples"
 #: Every Omnia feature that can set or show a card's grade: each guide sets them all up in its
 #: first step.
 _GRADERS = (
-    "Typing Accuracy",
+    "Answer Grading",
     "Memory Stages",
     "Voice Answer",
     "Auto Flip",
@@ -157,15 +157,13 @@ class TestTheShippedLibrary:
     def test_interview_speaking_has_no_template_quizzing_the_ask_card(self, catalog):
         # The Ask card is asked by the overlay; a template reporting its own score there would
         # turn the panel off (two quizzes). Order reports its taps, and is meant to.
-        from omnia.plugins.reviewing.word_mastery.stages.grading import TemplateScore
+        from omnia.core.reviewer.answer_events import reports_quiz
 
         templates = {
             t.name: t for t in catalog.get("interview-speaking").note_type.templates
         }
-        assert not TemplateScore.reported_by(
-            templates["Ask"].front + templates["Ask"].back
-        )
-        assert TemplateScore.reported_by(templates["Order"].front)
+        assert not reports_quiz(templates["Ask"].front + templates["Ask"].back)
+        assert reports_quiz(templates["Order"].front)
 
     def test_the_interview_guide_describes_the_memory_stages_design(self, catalog):
         guide = catalog.get("interview-speaking").guide
@@ -182,7 +180,7 @@ class TestTheShippedLibrary:
         from omnia.plugins.reviewing.word_mastery.overlay.builder import LABELS
 
         guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
-        for key in ("say", "show_parts", "done", "said_it", "show_answer"):
+        for key in ("say", "show_answer"):
             label = LABELS[key].vi if language == "vi" else str(LABELS[key])
             assert label in guide, (name, key)
 
@@ -211,13 +209,13 @@ class TestTheShippedLibrary:
 
     def test_the_interview_grading_order_is_the_ease_pipelines(self):
         # The guide numbers the graders; the pipeline orders them by their priorities.
-        from omnia.plugins.grading import overdue_guard, typed_accuracy
-        from omnia.plugins.reviewing import voice_answer, word_mastery
+        from omnia.plugins.grading import answer_grading, overdue_guard
+        from omnia.plugins.reviewing import voice_answer
 
+        # Memory Stages grades nothing (ADR-094): it has no step.
         priorities = {
-            "Typing Accuracy": typed_accuracy._PRIORITY,
+            "Answer Grading": answer_grading._PRIORITY,
             "Voice Answer": voice_answer._PRIORITY,
-            "Memory Stages": word_mastery._PRIORITY,
             "Overdue Guard": overdue_guard._PRIORITY,
         }
         for name in ("guide.md", "guide.vi.md"):
@@ -265,31 +263,29 @@ class TestTheShippedLibrary:
             assert quoted in flow, quoted
 
     def test_the_guide_explains_how_answers_are_graded(self, catalog):
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
         from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
-        from omnia.plugins.reviewing.word_mastery.config import WordMasterySettings
 
         guide = catalog.get("ankivocabulary").guide
         watch_out = " ".join(_section(guide, "## Watch out").split())
         guard = OverdueGuardSettings()
 
         # the numbers it quotes are the plugins' defaults, each named by its setting
+        slow = AnswerGradingSettings().choice_slow_seconds
         for fact in (
-            f"**Slow quiz answer** "
-            f"({WordMasterySettings().slow_answer_ms // 1000} s by default)",
+            f"**Slower than** ({slow:g} s a question by default)",
             f"**And at least** ({guard.min_days} days by default)",
             f"**Late by at least** ({guard.ratio:g} of its interval by default)",
-            f"**Trust a measured grade from** "
-            f"({guard.trust_measured_from:.0%} by default)",
+            "**Trusted answers** (a click on a choice or a quiz, by default)",
             f"**Late Hard waits at most** ({guard.hard_cap_factor:g}× by default)",
         ):
             assert fact in watch_out, fact
         pass_mark = (
-            f"**Pass mark** ({TypedAccuracySettings().threshold:.0%} by default)"
+            f"**Pass mark** ({AnswerGradingSettings().threshold:.0%} by default)"
         )
         assert pass_mark in _section(guide, "## How to use")
         for plugin in (
-            "Typing Accuracy",
+            "Answer Grading",
             "Memory Stages",
             "Overdue Guard",
             "Auto Flip",

@@ -25,7 +25,8 @@ once Card 1 is known well.
    is below its mark (70% by default); **Type** from S ≥ 7 days · R ≥ 85%; a **cue** in between.
    **Cue penalties** sit folded under them. Under **Unlocking**: **Secure** from S ≥ 21 days ·
    R ≥ 85%, **Notes unlocked per day**, and **Hold back below** and **Unlocked cards go first**
-   (all note types).
+   (all note types). **Spoken answer at a choice: penalty** (all note types, 0% by default) is
+   what an answer said at a choice, instead of clicked, loses.
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
 3. **Set Card 2.** Set **Answer field** to *Front*; leave **Answer by** at *Typing*, and
@@ -43,13 +44,13 @@ once Card 1 is known well.
 
    ![The check in red: the type form cannot ask from Front, the answer field itself](images/05-check-blocking.png)
 6. **A new card: pick from four.** When Card 2 opens, its first reviews show four words under the
-   card and hide the typing box. A click marks it right or wrong and turns the card over: right is
-   **Good**, wrong is **Again**.
+   card and hide the typing box. A click turns the card over, and Answer Grading's **Choice**
+   section grades it: right is **Good** (Hard when slower than its slow limit), wrong is **Again**.
 
    ![Card 2 as a choice: four words, the typing box hidden](images/06-choice.png)
 7. **A few reviews later: a cue.** The word is shown with letters hidden, such as `r e _ i _ _ e _ t`
-   (fill blanks). Type the whole word in the box; Typing Accuracy grades it, less the hint's
-   penalty.
+   (fill blanks). Type the whole word in the box; Answer Grading grades it, less the cue's
+   [penalty](terms.md#cue-penalty) (its help deduction).
 
    ![Card 2 as a cue: the hint below the typing box](images/07-cue.png)
 8. **Once you know it: type it.** No hint; type the word.
@@ -64,10 +65,10 @@ once Card 1 is known well.
     (10 by default) open each day, the strongest first.
 
     ![The Browser: Card 2 of five notes suspended](images/10-locked-browser.png)
-11. **See how it will be graded.** Grading Status lists the cue and its penalty while the card is
-    on screen.
+11. **See how it was graded.** On the answer side, Grading Status' panel names the grader and the
+    cue's cost: *Graded by Answer Grading (a typed answer)* and *Help deduction: 5%*.
 
-    ![Grading Status: Memory Stages, cue hint (fill-blanks), the measured score loses 5 %](images/11-grading-status.png)
+    ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
 12. **Preview a note.** Under a row that asks, **Preview** shows how one of your notes is asked in
     each form: choice, cue, type and type with the swap.
 
@@ -77,13 +78,15 @@ How your answers are graded:
 
 | You answer by | Graded |
 |---|---|
-| Clicking an option (choice) | Right: **Good**. Wrong: **Again**. |
-| Typing (cue or type) | By [Typing Accuracy](../typed-accuracy/README.md); at a cue, the score first loses the cue's penalty, so a cue is **Easy** only when **Easy from** is below 100% and you were close to perfect. |
-| Saying it ([Voice Answer](../voice-answer/README.md)) | By what Voice Answer heard, on any form; Easy is possible. |
-| Pressing a button | Your button, as usual. |
+| Clicking an option (choice) | By Answer Grading's **Choice** section: right **Good** (Hard when slow), wrong **Again**. Never Easy. |
+| Typing (cue or type) | By Answer Grading's **Typing** section; at a cue, the score first loses the cue's penalty, so a cue is **Easy** only when **Easy from** is below 100% and you were close to perfect. |
+| Saying it ([Voice Answer](../voice-answer/README.md)) | Typed into the box and graded as typing; at a choice, less **Spoken answer at a choice: penalty**. |
+| Pressing a button, or Answer Grading off | Your button, as usual. |
 
 ## Watch out
 
+- **Memory Stages grades nothing.** It asks; Answer Grading grades what you click or type, and
+  Overdue Guard comes last: see the [grading order](../glossary/README.md#grading-order).
 - **Your templates are never changed.** Only Omnia's reviewer shows the copy Memory Stages
   draws. AnkiMobile, AnkiDroid, AnkiWeb, the Browser's preview, Card Layout and the Previewer show
   your template as written.
@@ -92,13 +95,13 @@ How your answers are graded:
 - **Swaps start at the type level.** Before a card reaches **Type**, its front and back are as
   written, whatever its pairs; a card that asks nothing itself reaches that level by the same
   test.
-- **Enter at a choice** with no option picked compares an empty box: Typing Accuracy grades it as
+- **Enter at a choice** with no option picked compares an empty box: Answer Grading grades it as
   "I don't know".
-- **Auto Flip** waits while a choice is on screen. With Auto Flip in its Auto mode, a spoken cue is
-  not marked by you; switch it to Semi-auto to mark it.
-- **Overdue Guard** trusts a typed or spoken score only at its trust mark; a click is never
-  measured, so an overdue click can become **Hard**.
-- **A template with its own quiz** keeps it: Memory Stages does not ask on it.
+- **Auto Flip** waits while a choice is on screen.
+- **Overdue Guard** keeps a typed or spoken grade on an overdue card; a click is not one of its
+  [trusted answers](../glossary/README.md#trusted-answers) by default, so an overdue click can become **Hard**.
+- **A template with its own quiz** keeps it: Memory Stages does not ask on it, and Answer
+  Grading's **Choice** section grades the quiz.
 
 ## When something looks wrong
 
@@ -110,6 +113,7 @@ How your answers are graded:
 | The example shows the word | **hide the answer** is off, or the word is written differently there; the check counts the notes where it is not found. |
 | A card never opens | Its note has no card of the template it opens after, so it is open; or the cap of the day is spent: it opens on a later day. |
 | The check is red | The change was not saved. Read the line, fix it, and it saves. |
+| The check says answers are not graded | Answer Grading is off: switch it on, or your own press grades the card. |
 
 ## Where
 

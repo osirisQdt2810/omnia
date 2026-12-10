@@ -1,6 +1,7 @@
 """Memory Stages settings (the plugin's own Pydantic v1 config).
 
-The flat settings apply everywhere (hold-back, releases to the front, the slow template quiz).
+The flat settings apply everywhere (hold-back, releases to the front, the help a spoken answer at
+a choice gets).
 Everything else is per note type, in the ``note_types`` MAP: its shared thresholds and one table
 per card template (:mod:`.stages.template_spec`, ADR-091), edited by the plugin's own page and
 read through :class:`NoteTypeMap`.
@@ -19,11 +20,10 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from pydantic import Field
+from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
-from omnia.plugins.reviewing.word_mastery.stages.grading import DEFAULT_SLOW_MS
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     TEMPLATES,
     NoteTypeSetup,
@@ -62,14 +62,16 @@ class WordMasterySettings(PersistedModel):
             "(say, after a break), or which you just failed, is buried for the day."
         ),
     )
-    slow_answer_ms: int = Field(
-        DEFAULT_SLOW_MS,
-        ge=0,
-        le=600000,
-        title="Slow answer (ms)",
+    choice_spoken_penalty: float = Field(
+        0.0,
+        ge=0.0,
+        le=1.0,
+        format="percent",
+        title="Spoken answer at a choice: penalty",
         description=(
-            "For a card template that reports its own quiz score: all correct grades Good, "
-            "or Hard when it took longer than this. 0: speed never matters."
+            "The help deduction of an answer SAID at a choice (typed into its hidden box) "
+            "rather than clicked: its typed score × (1 − this). 0: none, so a perfect answer "
+            "can reach Easy. A click is never charged it."
         ),
     )
     help_language: str = Field(
@@ -95,6 +97,19 @@ class WordMasterySettings(PersistedModel):
             "front were moved there (once per collection)."
         ),
     )
+
+    # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _drop_retired_keys(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Forget ``slow_answer_ms``: Memory Stages grades no quiz since ADR-094.
+
+        Translated, never refused (ADR-024): a synced section from an older build still loads,
+        and the key is not written again.
+        """
+        if "slow_answer_ms" not in values:
+            return values
+        return {key: v for key, v in values.items() if key != "slow_answer_ms"}
 
     def note_type_map(self) -> NoteTypeMap:
         """The per-note-type setups, read leniently."""

@@ -126,7 +126,7 @@ _PER_NOTE_TYPE = (
     "auto_flip",
     "audio_speed",
     "voice_answer",
-    "typed_accuracy",
+    "answer_grading",
     "overdue_guard",
 )
 

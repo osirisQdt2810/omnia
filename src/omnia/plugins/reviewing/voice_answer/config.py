@@ -68,7 +68,7 @@ _IN_AUTO = f"mode={AUTO}"
 _SECONDS = Text("s", "giây")
 
 # Coverage's three cutoffs and the four bands between them, drawn as ONE track. Every band is
-# fixed (no key): unlike Typing Accuracy's, none can be switched to "No", so each always grades.
+# fixed (no key): unlike Answer Grading's, none can be switched to "No", so each always grades.
 # The tones follow Anki's answer buttons: Again red, Hard amber, Good green, Easy blue.
 _BANDS = Bands(
     title=Text("Grade bands", "Các dải điểm"),
@@ -287,11 +287,11 @@ class VoiceAnswerSettings(PersistedModel):
         section=_RECORDING,
         description=Text(
             "The card flips by itself once your words are written down. On a typing card "
-            "they go into the answer box first, so Typing Accuracy grades them exactly as if "
+            "they go into the answer box first, so Answer Grading grades them exactly as if "
             "you had typed; on a speaking card, what you said shows next to the model answer.\n"
             "• Off: the transcript waits; press Enter (or Show Answer) yourself.",
             "Thẻ tự lật khi lời bạn đã được chép xong. Ở thẻ gõ đáp án, lời bạn được điền vào ô "
-            "đáp án trước, nên Typing Accuracy chấm đúng như khi bạn gõ; ở thẻ nói, những gì "
+            "đáp án trước, nên Answer Grading chấm đúng như khi bạn gõ; ở thẻ nói, những gì "
             "bạn đã nói hiện cạnh đáp án mẫu.\n"
             "• Tắt: bản chép lời chờ sẵn; bạn tự nhấn Enter (hoặc Show Answer).",
         ),

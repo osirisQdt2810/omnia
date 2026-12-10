@@ -186,7 +186,7 @@
   ],
   "enable": [
     "word_mastery",
-    "typed_accuracy",
+    "answer_grading",
     "overdue_guard"
   ],
   "shots": [

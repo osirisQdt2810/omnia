@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.language import i18n
+from omnia.core.reviewer.ease_pipeline import GradeSource
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.grading.overdue_guard.detection.preview import ExampleCard, GradePath
@@ -19,14 +20,21 @@ class TestTheExampleCard:
         card = ExampleCard.of({})
 
         assert (card.interval, card.late, card.pressed) == (10.0, 9.0, 3)
-        assert card.measured is None  # a press
+        assert card.source is None  # a press
 
     @pytest.mark.parametrize(
-        ("sent", "measured"),
-        [(85, 0.85), (100, 1.0), (0, 0.0), (-1, None), ("x", None)],
+        ("sent", "source"),
+        [
+            ("typed", GradeSource.TYPED),
+            ("spoken", GradeSource.SPOKEN),
+            ("choice", GradeSource.CHOICE),
+            ("button", None),
+            ("x", None),
+            (85, None),
+        ],
     )
-    def test_a_measured_score_arrives_as_a_percentage(self, sent, measured):
-        assert ExampleCard.of({"measured": sent}).measured == measured
+    def test_the_answers_source_arrives_by_name(self, sent, source):
+        assert ExampleCard.of({"source": sent}).source is source
 
     @pytest.mark.parametrize(
         "example",
@@ -118,26 +126,26 @@ class TestThePath:
         )
 
     def test_a_trusted_measurement_stands(self):
-        path = _path(ExampleCard(measured=1.0))
+        path = _path(ExampleCard(source=GradeSource.TYPED))
 
         assert path["measure"]["applies"] is True
-        assert path["measure"]["note"] == "Typing, speaking or a quiz measured 100%."
+        assert path["measure"]["note"] == "The grade was measured off a typed answer."
         assert path["cap"]["applies"] is False
         assert path["cap"]["note"] == (
-            "9 days late: overdue, but measured 100%, at least 100%: the grade stands."
+            "9 days late: overdue, but a typed answer is a trusted answer: the grade "
+            "stands."
         )
         assert path["final"]["name"] == "Good"
         assert path["outcome"] == (
             "The measured grade stands: the card waits about 36 days."
         )
 
-    def test_a_measurement_under_the_mark_is_lowered_but_never_to_again(self):
-        path = _path(ExampleCard(measured=0.75), force_again_after_days=7)
+    def test_an_untrusted_measurement_is_lowered_but_never_to_again(self):
+        path = _path(ExampleCard(source=GradeSource.CHOICE), force_again_after_days=7)
 
         assert (path["cap"]["applies"], path["cap"]["name"]) == (True, "Hard")
-        assert (
-            path["cap"]["note"]
-            == "9 days late: overdue, and measured 75% < 100%: Hard."
+        assert path["cap"]["note"] == (
+            "9 days late: overdue, and a choice or quiz is not a trusted answer: Hard."
         )
         assert path["escalate"]["applies"] is False
         assert path["escalate"]["note"] == (
@@ -145,8 +153,8 @@ class TestThePath:
         )
         assert path["final"]["name"] == "Hard"
 
-    def test_the_trust_mark_is_the_settings_on_screen(self):
-        path = _path(ExampleCard(measured=0.75), trust_measured_from=0.75)
+    def test_the_ticks_are_the_settings_on_screen(self):
+        path = _path(ExampleCard(source=GradeSource.CHOICE), trust_choice=True)
 
         assert path["final"]["name"] == "Good"
 

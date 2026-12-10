@@ -533,7 +533,7 @@ class TestTheGradingCategory:
 
     def test_its_settings_are_a_gear_on_its_heading_and_a_pane(self):
         html = build_settings_html(
-            [("Grading", [feature("typed_accuracy", group="Grading")])],
+            [("Grading", [feature("answer_grading", group="Grading")])],
             dark=False,
             settings_tabs={"Grading": [section_tab("display_interval")]},
         )
@@ -548,7 +548,7 @@ class TestTheGradingCategory:
 
     def test_the_page_can_open_on_it(self):
         html = build_settings_html(
-            [("Grading", [feature("typed_accuracy", group="Grading")])],
+            [("Grading", [feature("answer_grading", group="Grading")])],
             dark=False,
             view="settings:Grading",
             settings_tabs={"Grading": [section_tab("display_interval")]},
@@ -972,19 +972,49 @@ def _voice_answer_rows(values):
 _LIVE = {"again_threshold": 0.4, "threshold": 0.9, "high_threshold": 1.0}
 
 
-def _typed_accuracy_rows(values):
+def _all_answer_grading_rows(values):
     from omnia.core.components.config.schema import schema_from_model
     from omnia.gui.shell.settings.form.fields import field_payloads
-    from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+    from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-    return field_payloads(schema_from_model(TypedAccuracySettings), values)
+    return field_payloads(schema_from_model(AnswerGradingSettings), values)
+
+
+def _answer_grading_rows(values):
+    """Answer Grading's Typing rows (the track these tests were designed against)."""
+    return [
+        row
+        for row in _all_answer_grading_rows(values)
+        if not row["key"].startswith("choice_")
+    ]
+
+
+class TestTheChoiceSectionDrawsATrackWithoutToggles:
+    """ADR-094: Again, Hard, Good between two marks; no band can be switched off."""
+
+    def test_its_rows(self):
+        rows = _all_answer_grading_rows({})
+        keys = [row["key"] for row in rows]
+
+        assert keys[keys.index("choice_hard_from") :] == [
+            "choice_hard_from",
+            "choice_slow_seconds",
+            "choice_slow_penalty",
+        ]
+        (track,) = [row for row in rows if row["key"] == "choice_hard_from"]
+        assert track["control"] == "bands"
+        assert [c["key"] for c in track["cutoffs"]] == [
+            "choice_hard_from",
+            "choice_good_from",
+        ]
+        assert [b["key"] for b in track["bands"]] == ["", "", ""]
 
 
 class TestTypedAccuracyDrawsOneBandsTrack:
     """End to end from the real settings model: the declaration is the load-bearing half."""
 
     def test_seven_settings_one_row(self):
-        rows = _typed_accuracy_rows(_LIVE)
+        rows = _answer_grading_rows(_LIVE)
         track = rows[0]
 
         assert [row["key"] for row in rows] == ["threshold", "show_stats"]
@@ -1012,7 +1042,7 @@ class TestTypedAccuracyDrawsOneBandsTrack:
         assert track["offLabel"] == "No"
 
     def test_the_stored_values_reach_the_payload(self):
-        track = _typed_accuracy_rows({**_LIVE, "pass_ease": "no"})[0]
+        track = _answer_grading_rows({**_LIVE, "pass_ease": "no"})[0]
 
         assert [c["value"] for c in track["cutoffs"]] == [0.4, 0.9, 1.0]
         assert [b["value"] for b in track["bands"]] == ["again", "hard", "no", "easy"]
@@ -1025,7 +1055,7 @@ _NEEDS_NODE = pytest.mark.skipif(
 
 
 def _drive(values, steps=(), closable=True, rows_of=None):
-    """Open the shipped `bandsControl` on Typing Accuracy's real payload and apply `steps`.
+    """Open the shipped `bandsControl` on Answer Grading's real payload and apply `steps`.
 
     The payload is built by Python from the real model, so a test cannot pass against a shape
     the page never receives. Steps, applied in order through the control's OWN listeners:
@@ -1038,11 +1068,11 @@ def _drive(values, steps=(), closable=True, rows_of=None):
       track's resize observer, as a real layout would.
 
     ``closable=False`` clears ``topClosedValue``, giving a track whose top band cannot close.
-    ``rows_of`` builds the payload from another real model (Typing Accuracy's by default).
+    ``rows_of`` builds the payload from another real model (Answer Grading's by default).
 
     Returns what Save would write (``values``), plus each handle and segment as drawn.
     """
-    rows = (rows_of or _typed_accuracy_rows)(values)
+    rows = (rows_of or _answer_grading_rows)(values)
     (track,) = [r for r in rows if r["control"] == "bands"]
     if not closable:
         track["topClosedValue"] = None
@@ -1445,7 +1475,7 @@ class TestWhatABandMeansIsBehindAnInfoMarker:
         assert _drive(_LIVE)["titles"] == ["omnia-bands-handle"] * 3
 
     def test_a_handle_tooltip_carries_its_cutoffs_help_but_the_leads(self):
-        (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
+        (track,) = [r for r in _answer_grading_rows(_LIVE) if r["control"] == "bands"]
         handles = _drive(_LIVE)["handles"]
 
         for handle, cutoff in zip(handles, track["cutoffs"], strict=True):
@@ -1466,7 +1496,7 @@ class TestWhatABandMeansIsBehindAnInfoMarker:
         assert read["marks"] == 0 and read["legends"] == 0
 
     def test_a_cutoffs_help_is_its_handles_description_but_the_leads(self):
-        (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
+        (track,) = [r for r in _answer_grading_rows(_LIVE) if r["control"] == "bands"]
         described = _drive(_LIVE)["described"]
 
         for text, cutoff in zip(described, track["cutoffs"], strict=True):
@@ -1624,7 +1654,7 @@ class TestTheBandsControlIsWiredIn:
 
     @_NEEDS_NODE
     def test_a_row_built_from_the_real_payload_carries_every_reader_and_its_help(self):
-        (track,) = [r for r in _typed_accuracy_rows(_LIVE) if r["control"] == "bands"]
+        (track,) = [r for r in _answer_grading_rows(_LIVE) if r["control"] == "bands"]
         script = (
             _DOM_STUB
             + _extract(

@@ -108,17 +108,28 @@ class PaneOps:
         return t("Omnia — {name}", "Omnia — {name}", name=plugin.name or plugin.id)
 
     def settings_payload(self, category: str) -> dict[str, Any]:
-        """What ``category``'s settings pane draws: its page (once), or its tabs' forms."""
+        """What ``category``'s settings pane draws: its page (once), or its tabs' forms.
+
+        A tab with a page under its form (Grading Status' order) has that page too, the first
+        time only, under ``embeds`` by the tab's id.
+        """
         window = self._window
         pane_id = SETTINGS_PANE_PREFIX + category
         if window._frames.has(pane_id):
             return self.embed_payload(pane_id)
-        return {
-            "tabs": [
-                window._sections_ops.tab_payload(plugin)
-                for plugin in window._sections().tabs(category)
-            ]
+        tabs = window._sections().tabs(category)
+        embeds = {
+            plugin.id: page
+            for plugin in tabs
+            if window._frames.has(plugin.id)
+            and (page := self.embed_payload(plugin.id).get("embed")) is not None
         }
+        payload: dict[str, Any] = {
+            "tabs": [window._sections_ops.tab_payload(plugin) for plugin in tabs]
+        }
+        if embeds:
+            payload["embeds"] = embeds
+        return payload
 
     def embed_payload(self, pane_id: str) -> dict[str, Any]:
         """The page pane ``pane_id`` draws in its frame, the first time only (the frame keeps it).

@@ -105,7 +105,7 @@ class TestPassages:
     def test_a_hidden_note_is_not_indexed(self):
         text = (
             "# Typing\n\n## How to use\n\n"
-            "**Pass mark** (70% by default)<!-- setting: typed_accuracy.threshold --> grades.\n"
+            "**Pass mark** (70% by default)<!-- setting: answer_grading.threshold --> grades.\n"
         )
         document = GuideDocument("t/README.md", None, {"en": text})  # type: ignore[arg-type]
 

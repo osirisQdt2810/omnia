@@ -67,7 +67,7 @@ class TestBadge:
 
     def test_a_flagged_feature_counts_its_note_types(self):
         repo = types.SimpleNamespace(raw_section=lambda _id: {OVERRIDES_KEY: _STORED})
-        typed = get_registered()["typed_accuracy"]()
+        typed = get_registered()["answer_grading"]()
         assert NoteTypeListing.badge(typed, repo) == (3, False)
 
     def test_an_own_page_passes_through_without_a_count(self):

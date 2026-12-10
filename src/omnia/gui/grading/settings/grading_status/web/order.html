@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+{css}
+</style>
+</head>
+<body class="{theme_class}">
+<div class="go-page" data-hue="{hue}">
+  <section class="go-card" aria-labelledby="go-title">
+    <div class="go-title" id="go-title" data-vi="Thứ tự chấm">Grading order</div>
+    <p class="go-caption" data-vi="Khi hai bộ chấm cùng đo một câu trả lời, bộ chấm đứng cao hơn trong danh sách này quyết định. Overdue Guard chạy sau khi chấm, trên điểm đã có.">When two graders measured the same answer, the one higher in this list decides. Overdue Guard runs after grading, on the grade so far.</p>
+    <div class="go-row-line">
+      <label class="go-label" for="go-note-type" data-vi="Thứ tự cho">Order for</label>
+      <select id="go-note-type"></select>
+      <span id="go-own" class="go-own" hidden></span>
+    </div>
+    <div id="go-warning" class="go-warning" role="alert" hidden></div>
+    <ol id="go-list" class="go-list" aria-labelledby="go-title"></ol>
+    <div class="go-actions">
+      <button id="go-reset" class="go-button" type="button"></button>
+      <span id="go-msg" class="go-msg" role="status"></span>
+    </div>
+  </section>
+</div>
+<script>window.__GO = {payload};</script>
+<script>
+{js}
+</script>
+</body>
+</html>

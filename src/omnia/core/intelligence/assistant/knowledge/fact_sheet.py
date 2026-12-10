@@ -138,12 +138,17 @@ class FactSheet:
         if graders:
             described = []
             for slot in graders:
-                what = "rewrites the grade" if slot.transforms else "only describes"
+                if slot.rule:
+                    what = "a rule over the grade"
+                elif slot.transforms:
+                    measures = ", ".join(sorted(s.value for s in slot.measures))
+                    what = f"measures {measures or 'the answer'}"
+                else:
+                    what = "only describes"
                 described.append(f"{slot.plugin_id} ({what})")
             lines.append(
-                "Graders running now, first decides first: "
-                + "; ".join(described)
-                + "."
+                "Graders running now, in the order the grade is decided (the first measured "
+                "grade wins; rules fold after it): " + "; ".join(described) + "."
             )
         else:
             lines.append("No grader is running now.")

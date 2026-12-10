@@ -1,10 +1,13 @@
 """Grading-status settings model (the plugin's own Pydantic v1 config).
 
 The generic settings form is derived from it via
-:func:`omnia.core.components.config.schema.schema_from_model`.
+:func:`omnia.core.components.config.schema.schema_from_model`; ``grader_order`` is a map, which
+that form skips: its own page edits it (``gui/grading/settings/grading_status``).
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 from pydantic import Field
 
@@ -74,5 +77,21 @@ class GradingStatusSettings(PersistedModel):
             "Ẩn chữ của nhãn, chỉ giữ biểu tượng ⚖.\n"
             "• Rê chuột lên biểu tượng, hoặc bấm vào nó, để xem tính năng nào chấm thẻ.\n"
             "• Muốn bỏ hẳn nhãn, hãy tắt Hiện nhãn.",
+        ),
+    )
+    # The learner's order of the graders and rules (ADR-094): ``{plugin id: priority}`` over the
+    # priorities they registered with. A note type's own order is stored in its override entry
+    # (``note_type_overrides``, ADR-090) under this same key, written by the order page; it is
+    # not flagged ``per_note_type`` because the generic note-type form cannot draw a map.
+    # ``Any`` values: an entry another build wrote that is not a number is ignored where it is
+    # read (``EasePipeline.set_order_overrides``), never refused here (ADR-010).
+    grader_order: dict[str, Any] = Field(
+        default_factory=dict,
+        title=Text("Grading order", "Thứ tự chấm"),
+        description=Text(
+            "Which grader decides when two measured the same answer, and where Overdue "
+            "Guard runs. Set on the Grading order page below.",
+            "Bộ chấm nào quyết định khi hai bộ chấm cùng đo một câu trả lời, và Overdue Guard "
+            "chạy ở đâu. Đặt ở trang Thứ tự chấm bên dưới.",
         ),
     )

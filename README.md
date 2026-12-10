@@ -82,13 +82,13 @@ secure. It works on any note type, with no template editing.
 ### Hands-free review that still grades you honestly
 
 *Reviewing and Grading categories.* **Auto Flip** turns cards over and answers them on a timer,
-**Typing Accuracy** grades a typed answer by how much of it was right, and **Grading Status**
+**Answer Grading** grades a typed answer by how much of it was right, and **Grading Status**
 shows in Anki's bottom bar, after Edit, which feature decides the grade, and why.
 
-![A typed answer with one missing letter, graded Good by Typing Accuracy; the label explains why](docs/guidance/typed-accuracy/images/03-graded.png)
+![A typed answer with one missing letter, graded Good by Answer Grading; the label explains why](docs/guidance/answer-grading/images/03-graded.png)
 
 **Full guides →** [Auto Flip](docs/guidance/auto-flip/README.md) ·
-[Typing Accuracy](docs/guidance/typed-accuracy/README.md) ·
+[Answer Grading](docs/guidance/answer-grading/README.md) ·
 [Grading Status](docs/guidance/grading-status/README.md)
 
 ### Voice Answer: say the answer out loud

@@ -109,12 +109,12 @@ _SETTINGS = {
     "cue_penalties": SettingHelp(
         label="Phạt cue",
         what=_md("""
-            Câu trả lời có đo điểm mà kèm gợi ý bị trừ bao nhiêu, theo từng
-            [kiểu gợi ý](terms.md#cue-style) (xem [phạt cue](terms.md#cue-penalty)).
+            Câu trả lời kèm gợi ý bị trừ bao nhiêu, theo từng [kiểu gợi ý](terms.md#cue-style)
+            (trừ điểm trợ giúp, xem [phạt cue](terms.md#cue-penalty)).
             """),
         effect=_md("""
-            Gợi ý lộ càng nhiều thì càng ít giá trị: điểm Typing Accuracy hoặc Voice Answer đo
-            được bị hạ trước khi thành mức chấm.
+            Gợi ý lộ càng nhiều thì càng ít giá trị: điểm Answer Grading đo từ câu bạn gõ bị
+            hạ trước khi thành mức chấm. Bản thân Memory Stages không chấm gì.
             """),
         example=_md("""
             Gõ đúng hoàn toàn (100 %) với điền chỗ trống (5 %): 95 %. Nếu Easy từ 95 % thì là
@@ -147,17 +147,18 @@ _SETTINGS = {
             khác.
             """),
     ),
-    "slow_answer_ms": SettingHelp(
-        label="Trả lời bài kiểm tra chậm",
+    "choice_spoken_penalty": SettingHelp(
+        label="Nói đáp án ở choice: phạt",
         what=_md("""
-            Với card template tự chạy bài kiểm tra ([điểm bài kiểm tra](terms.md#quiz-score)):
-            đúng hết thì Good, hoặc Hard nếu lâu hơn mức này.
+            Trừ điểm trợ giúp cho câu trả lời bạn NÓI ở một [choice](terms.md#choice) thay vì
+            bấm: Voice Answer gõ nó vào ô ẩn của thẻ, và Answer Grading chấm nó như câu gõ.
             """),
         effect=_md("""
-            0: tốc độ không tính.
+            Điểm × (1 − mức này). 0 (mặc định): không trừ, nên nói đúng hoàn toàn vẫn có thể
+            đạt Easy. Một lần bấm không bao giờ bị trừ mức này.
             """),
         example=_md("""
-            Với 60 giây: đúng 4/4 trong 75 giây được Hard.
+            Với 20 %: nói đúng hoàn toàn (100 %) còn 80 %: Good với các mốc mặc định.
             """),
     ),
     "answer_field": SettingHelp(
@@ -181,8 +182,9 @@ _SETTINGS = {
             Gõ hay nói [field câu trả lời](terms.md#answer-field).
             """),
         effect=_md("""
-            Gõ: ô gõ hỏi và Typing Accuracy đo. Nói: không có ô; [cue](terms.md#cue) che các
-            cụm từ khóa và bạn tự đánh dấu phần đã nói.
+            Gõ: ô gõ hỏi và Answer Grading đo. Nói: không có ô; [cue](terms.md#cue) che các
+            cụm từ khóa và bạn nói cả câu trả lời (Voice Answer có thể chấm theo các cụm từ
+            khóa).
             """),
         example=_md("""
             Câu trả lời phỏng vấn được nói ra: Nói.
@@ -338,7 +340,6 @@ TEXT = HelpText(
     units={
         "days": " ngày",
         "percent": " %",
-        "seconds": " giây",
         "notes": " note",
         "switch": "",
     },
@@ -455,8 +456,12 @@ TEXT = HelpText(
             "% số note có điền ({count}/{total})."
         ),
         "warn_template_reports": (
-            "{template} tự chạy bài kiểm tra và báo điểm, nên Memory Stages không hỏi trên "
-            "nó (hai bài kiểm tra sẽ hỏi hai lần)."
+            "{template} tự chạy bài kiểm tra và báo kết quả, nên Memory Stages không hỏi "
+            "trên nó (hai bài kiểm tra sẽ hỏi hai lần)."
+        ),
+        "warn_answers_not_graded": (
+            "{template}: Answer Grading đang tắt, nên câu gõ và câu chọn trên card template "
+            "này không được chấm: nút bạn nhấn sẽ chấm thẻ."
         ),
         "warn_overlay_cloze": (
             "Đây là note type cloze: mỗi thẻ che một phần khác của cùng một field, điều mà "

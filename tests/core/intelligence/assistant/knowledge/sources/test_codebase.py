@@ -10,7 +10,7 @@ def _tree(root):
         "__init__.py": '"""The add-on."""\n',
         "core/reviewer/ease_pipeline.py": "def trace_ease():\n    return 1\n",
         "core/intelligence/assistant/knowledge/topics.py": (
-            "def named():\n    return 'Typing Accuracy'\n"
+            "def named():\n    return 'Answer Grading'\n"
         ),
         "core/intelligence/assistant/agent/loop.py": (
             "def run_loop():\n    return 'agent'\n"

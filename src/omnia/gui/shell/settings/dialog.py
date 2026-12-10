@@ -232,7 +232,10 @@ class SettingsDialog(WebDialog):
             groups,
             dark=theme_manager.night_mode,
             view=view,
-            settings_tabs=sections.section_tabs(has_guide=self._has_guide),
+            settings_tabs=sections.section_tabs(
+                has_guide=self._has_guide,
+                page_below=lambda plugin: plugin.id in self._pane_pages.under_forms(),
+            ),
             # For search: what each pane's form will draw, and each settings tab's. The repo,
             # so a plugin whose options depend on current settings answers as its pane would.
             fields={

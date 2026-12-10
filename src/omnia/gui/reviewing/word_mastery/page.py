@@ -56,6 +56,8 @@ class MemoryStagesPage(EmbeddedPage):
         on_saved: Called after a save wrote the settings (the feature is re-applied then).
         before_write: Called with the values a save is about to write, before it writes them
             (the settings window remembers what they replace, for its Undo).
+        answers_graded: Whether something grades typed and chosen answers now (the setup
+            check warns when nothing does).
     """
 
     def __init__(
@@ -65,15 +67,19 @@ class MemoryStagesPage(EmbeddedPage):
         *,
         on_saved: Optional[Callable[[], None]] = None,
         before_write: Optional[Callable[[Mapping[str, Any]], None]] = None,
+        answers_graded: Callable[[], bool] = lambda: True,
     ) -> None:
         self._repo = repo
+        self._answers_graded = answers_graded
         self._host = host
         self._on_saved = on_saved or (lambda: None)
         self._before_write = before_write
         self._form = self._read()
 
     def _read(self) -> MemoryStagesForm:
-        return MemoryStagesForm(self._repo, NoteTypeInspector(self._repo))
+        return MemoryStagesForm(
+            self._repo, NoteTypeInspector(self._repo, self._answers_graded)
+        )
 
     def html(self) -> str:
         """The page, as stored now, in Omnia's language and Anki's theme."""

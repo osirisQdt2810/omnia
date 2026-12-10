@@ -63,6 +63,10 @@
         openForm(id, payload);
       } else if (payload && payload.tabs) {
         openSections(id, payload.tabs);
+        // A tab with a page under its form (Grading Status' order), the first time only.
+        Object.keys(payload.embeds || {}).forEach(function (tab) {
+          mountEmbed(tab, payload.embeds[tab]);
+        });
       } else if (payload && payload.sample) {
         openSample(id, payload.sample);
       } else if (payload && payload.sampleFeatures) {

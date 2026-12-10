@@ -22,7 +22,9 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 2. **Đọc các ngưỡng.** Mỗi loại một dòng (S: stability, R: khả năng nhớ): **Choice** khi khả
    năng nhớ dưới mốc (mặc định 70%); **Gõ** từ S ≥ 7 ngày · R ≥ 85%; **cue** ở giữa. **Phạt
    cue** gấp gọn bên dưới. Trong **Mở khóa**: **Vững** từ S ≥ 21 ngày · R ≥ 85%, **Số note mở
-   mỗi ngày**, cùng **Tạm giữ dưới** và **Thẻ vừa mở lên trước** (mọi note type).
+   mỗi ngày**, cùng **Tạm giữ dưới** và **Thẻ vừa mở lên trước** (mọi note type). **Nói đáp án
+   ở choice: phạt** (mọi note type, mặc định 0%) là phần bị trừ khi bạn nói đáp án ở choice thay
+   vì bấm.
 
    ![Các ngưỡng, mỗi loại một dòng, và nhóm Mở khóa](images/02-thresholds.vi.png)
 3. **Thiết lập Card 2.** Đặt **Field câu trả lời** là *Front*; giữ **Trả lời bằng** *Gõ*,
@@ -40,11 +42,13 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
    ![Kiểm tra màu đỏ: dạng gõ không thể hỏi từ Front, chính là field đáp án](images/05-check-blocking.vi.png)
 6. **Thẻ mới: chọn trong bốn.** Khi Card 2 mở, các lượt ôn đầu hiện bốn từ dưới thẻ và ẩn ô gõ.
-   Bấm là được chấm đúng hay sai và thẻ được lật: đúng là **Good**, sai là **Again**.
+   Một cú bấm lật thẻ, và phần **Chọn** của Answer Grading chấm nó: đúng là **Good** (Hard khi chậm
+   hơn giới hạn chậm), sai là **Again**.
 
    ![Card 2 dạng choice: bốn từ, ô gõ bị ẩn](images/06-choice.vi.png)
 7. **Vài lượt sau: cue.** Từ hiện ra với vài chữ bị che, chẳng hạn `r e _ i _ _ e _ t` (điền chỗ
-   trống). Gõ cả từ vào ô; Typing Accuracy chấm, trừ phần phạt của gợi ý.
+   trống). Gõ cả từ vào ô; Answer Grading chấm, trừ [phạt cue](terms.vi.md#phạt-cue) (phần trừ
+   điểm trợ giúp của nó).
 
    ![Card 2 dạng cue: gợi ý phía dưới ô gõ](images/07-cue.vi.png)
 8. **Khi đã nhớ: tự gõ.** Không gợi ý; gõ từ ra.
@@ -59,9 +63,10 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     mỗi ngày** (mặc định 10), mạnh nhất trước.
 
     ![Browser: Card 2 của năm note đang tạm hoãn](images/10-locked-browser.png)
-11. **Xem thẻ sẽ được chấm thế nào.** Grading Status ghi cue và phần phạt khi thẻ đang hiện.
+11. **Xem thẻ được chấm thế nào.** Ở mặt đáp án, bảng chi tiết của Grading Status ghi bộ chấm và
+    phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *Trừ điểm trợ giúp: 5%*.
 
-    ![Grading Status: Memory Stages, gợi ý cue (fill-blanks), điểm đo bị trừ 5 %](images/11-grading-status.vi.png)
+    ![Grading Status ở một cue: chấm bởi Answer Grading, trừ điểm trợ giúp 5%](images/11-grading-status.vi.png)
 12. **Xem trước một note.** Dưới dòng có hỏi, **Xem trước** cho thấy một note của bạn được hỏi thế
     nào ở từng dạng: choice, cue, gõ, và gõ có đổi field.
 
@@ -71,13 +76,15 @@ Câu trả lời được chấm thế nào:
 
 | Bạn trả lời bằng | Được chấm |
 |---|---|
-| Bấm một lựa chọn (choice) | Đúng: **Good**. Sai: **Again**. |
-| Gõ (cue hoặc gõ) | Theo [Typing Accuracy](../typed-accuracy/README.vi.md); ở cue, điểm bị trừ phần phạt trước, nên cue chỉ được **Easy** khi **Easy từ** dưới 100% và bạn gõ gần như hoàn hảo. |
-| Nói ([Voice Answer](../voice-answer/README.vi.md)) | Theo điều Voice Answer nghe được, ở mọi dạng; có thể được Easy. |
-| Bấm nút | Nút bạn bấm, như thường lệ. |
+| Bấm một lựa chọn (choice) | Theo phần **Chọn** của Answer Grading: đúng **Good** (Hard khi chậm), sai **Again**. Không bao giờ Easy. |
+| Gõ (cue hoặc gõ) | Theo phần **Gõ** của Answer Grading; ở cue, điểm bị trừ phần phạt trước, nên cue chỉ được **Easy** khi **Easy từ** dưới 100% và bạn gõ gần như hoàn hảo. |
+| Nói ([Voice Answer](../voice-answer/README.vi.md)) | Được gõ vào ô và chấm như câu gõ; ở choice, trừ **Nói đáp án ở choice: phạt**. |
+| Bấm nút, hoặc Answer Grading đang tắt | Nút bạn bấm, như thường lệ. |
 
 ## Lưu ý
 
+- **Memory Stages không chấm gì.** Nó hỏi; Answer Grading chấm những gì bạn bấm hay gõ, và Overdue
+  Guard chạy cuối cùng: xem [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm).
 - **Template của bạn không bao giờ bị sửa.** Chỉ trình ôn của Omnia hiện bản Memory Stages vẽ ra.
   AnkiMobile, AnkiDroid, AnkiWeb, phần xem trước trong Browser, Card Layout và Previewer hiện
   template đúng như bạn viết.
@@ -85,13 +92,13 @@ Câu trả lời được chấm thế nào:
   nó.
 - **Đổi field bắt đầu từ mức gõ.** Trước khi thẻ tới mức **Gõ**, mặt trước và mặt sau giữ nguyên
   như template, dù có cặp nào; thẻ tự nó không hỏi gì tới mức đó theo cùng phép thử.
-- **Enter ở dạng choice** mà chưa chọn gì là so một ô trống: Typing Accuracy chấm như "tôi không
+- **Enter ở dạng choice** mà chưa chọn gì là so một ô trống: Answer Grading chấm như "tôi không
   biết".
-- **Auto Flip** chờ khi đang có choice trên màn hình. Khi Auto Flip ở chế độ Auto, cue nói không
-  do bạn đánh dấu; chuyển sang Semi-auto để tự đánh dấu.
-- **Overdue Guard** chỉ tin điểm gõ hoặc nói khi đạt mốc tin cậy; một cú bấm không bao giờ được
-  đo, nên bấm đúng trên thẻ quá hạn có thể thành **Hard**.
-- **Template có bài kiểm tra riêng** giữ bài của nó: Memory Stages không hỏi trên thẻ đó.
+- **Auto Flip** chờ khi đang có choice trên màn hình.
+- **Overdue Guard** giữ điểm gõ hoặc nói trên thẻ quá hạn; mặc định một cú bấm không thuộc
+  [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó, nên bấm đúng trên thẻ quá hạn có thể thành **Hard**.
+- **Template có bài kiểm tra riêng** giữ bài của nó: Memory Stages không hỏi trên thẻ đó, và phần
+  **Chọn** của Answer Grading chấm bài kiểm tra.
 
 ## Khi có gì đó không đúng
 
@@ -103,6 +110,7 @@ Câu trả lời được chấm thế nào:
 | Câu ví dụ lộ từ | **che đáp án** đang tắt, hoặc từ được viết khác ở đó; phần kiểm tra đếm các note không tìm thấy từ. |
 | Một thẻ mãi không mở | Note của nó không có thẻ của template mà nó chờ, nên nó luôn mở; hoặc hôm nay đã hết lượt mở: nó mở vào ngày sau. |
 | Phần kiểm tra màu đỏ | Thay đổi chưa được lưu. Đọc dòng đó, sửa lại, là lưu. |
+| Phần kiểm tra báo câu trả lời không được chấm | Answer Grading đang tắt: bật nó lên, nếu không nút bạn bấm sẽ chấm thẻ. |
 
 ## Ở đâu
 

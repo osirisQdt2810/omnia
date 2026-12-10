@@ -163,7 +163,7 @@
    "id": "omnia-en-19",
    "group": "omnia",
    "lang": "en",
-   "question": "Which feature decides the grade first when Typing Accuracy and Overdue Guard are both on?",
+   "question": "Which feature decides the grade first when Answer Grading and Overdue Guard are both on?",
    "local": "in",
    "final": "answer"
   },
@@ -259,12 +259,12 @@
    "id": "omnia-en-31",
    "group": "omnia",
    "lang": "en",
-   "question": "When I use Interview Speaking, what happens if I enable Typing Accuracy and Overdue Guard but not Memory Stages?",
+   "question": "When I use Interview Speaking, what happens if I enable Answer Grading and Overdue Guard but not Memory Stages?",
    "local": "in",
    "final": "answer",
    "guides": [
     "interview-speaking",
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard",
     "memory-stages",
     "grading-status"
@@ -274,12 +274,12 @@
    "id": "omnia-en-32",
    "group": "omnia",
    "lang": "en",
-   "question": "On a mean2word card with Memory Stages, Typing Accuracy and Overdue Guard all on, in which cases does the grade come from each, and in what order are they applied?",
+   "question": "On a mean2word card with Memory Stages, Answer Grading and Overdue Guard all on, in which cases does the grade come from each, and in what order are they applied?",
    "local": "in",
    "final": "answer",
    "guides": [
     "memory-stages",
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard",
     "grading-status"
    ]
@@ -288,11 +288,11 @@
    "id": "omnia-en-33",
    "group": "omnia",
    "lang": "en",
-   "question": "On a mean2word card with Typing Accuracy and Overdue Guard on but Memory Stages off, what happens? Give an example.",
+   "question": "On a mean2word card with Answer Grading and Overdue Guard on but Memory Stages off, what happens? Give an example.",
    "local": "in",
    "final": "answer",
    "guides": [
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard"
    ],
    "plan": [
@@ -306,7 +306,7 @@
      [
       "search_guides",
       {
-       "query": "Typing Accuracy grade bands Overdue Guard"
+       "query": "Answer Grading grade bands Overdue Guard"
       }
      ]
     ]
@@ -345,12 +345,12 @@
    "id": "omnia-en-35",
    "group": "omnia",
    "lang": "en",
-   "question": "In what order are Memory Stages, Typing Accuracy and Overdue Guard applied?",
+   "question": "In what order are Memory Stages, Answer Grading and Overdue Guard applied?",
    "local": "in",
    "final": "answer",
    "guides": [
     "memory-stages",
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard",
     "grading-status"
    ],
@@ -359,15 +359,15 @@
      [
       "search_guides",
       {
-       "query": "grading order Typing Accuracy Memory Stages Overdue Guard"
+       "query": "Grading Status grading order Memory Stages Answer Grading Overdue Guard"
       }
      ]
     ]
    ],
    "truths": [
-    "| 1 | **Typing Accuracy**",
-    "| 3 | **Memory Stages**",
-    "| 4 | **Overdue Guard**"
+    "| 1 | **Answer Grading**",
+    "| 3 | **Overdue Guard**",
+    "Memory Stages grades nothing"
    ]
   },
   {
@@ -420,7 +420,7 @@
    "id": "omnia-vi-05",
    "group": "omnia",
    "lang": "vi",
-   "question": "Typing Accuracy chấm điểm thẻ như thế nào?",
+   "question": "Answer Grading chấm điểm thẻ như thế nào?",
    "local": "in",
    "final": "answer"
   },
@@ -548,12 +548,12 @@
    "id": "omnia-vi-21",
    "group": "omnia",
    "lang": "vi",
-   "question": "Khi tôi dùng Interview Speaking, nếu tôi bật Typing Accuracy và Overdue Guard nhưng không bật Memory Stages thì chuyện gì xảy ra?",
+   "question": "Khi tôi dùng Interview Speaking, nếu tôi bật Answer Grading và Overdue Guard nhưng không bật Memory Stages thì chuyện gì xảy ra?",
    "local": "in",
    "final": "answer",
    "guides": [
     "interview-speaking",
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard",
     "memory-stages",
     "grading-status"
@@ -563,12 +563,12 @@
    "id": "omnia-vi-22",
    "group": "omnia",
    "lang": "vi",
-   "question": "Với thẻ mean2word, khi bật cả Memory Stages, Typing Accuracy và Overdue Guard thì trường hợp nào điểm đến từ tính năng nào, và chúng được áp dụng theo thứ tự nào?",
+   "question": "Với thẻ mean2word, khi bật cả Memory Stages, Answer Grading và Overdue Guard thì trường hợp nào điểm đến từ tính năng nào, và chúng được áp dụng theo thứ tự nào?",
    "local": "in",
    "final": "answer",
    "guides": [
     "memory-stages",
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard",
     "grading-status"
    ]
@@ -577,11 +577,11 @@
    "id": "omnia-vi-23",
    "group": "omnia",
    "lang": "vi",
-   "question": "Với thẻ mean2word, khi bật Typing Accuracy và Overdue Guard nhưng tắt Memory Stages thì chuyện gì xảy ra? Cho ví dụ.",
+   "question": "Với thẻ mean2word, khi bật Answer Grading và Overdue Guard nhưng tắt Memory Stages thì chuyện gì xảy ra? Cho ví dụ.",
    "local": "in",
    "final": "answer",
    "guides": [
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard"
    ],
    "plan": [
@@ -595,7 +595,7 @@
      [
       "search_guides",
       {
-       "query": "Typing Accuracy grade bands Overdue Guard"
+       "query": "Answer Grading grade bands Overdue Guard"
       }
      ]
     ]
@@ -634,12 +634,12 @@
    "id": "omnia-vi-25",
    "group": "omnia",
    "lang": "vi",
-   "question": "Memory Stages, Typing Accuracy và Overdue Guard được áp dụng theo thứ tự nào?",
+   "question": "Memory Stages, Answer Grading và Overdue Guard được áp dụng theo thứ tự nào?",
    "local": "in",
    "final": "answer",
    "guides": [
     "memory-stages",
-    "typed-accuracy",
+    "answer-grading",
     "overdue-guard",
     "grading-status"
    ],
@@ -648,15 +648,15 @@
      [
       "search_guides",
       {
-       "query": "grading order Typing Accuracy Memory Stages Overdue Guard"
+       "query": "Grading Status grading order Memory Stages Answer Grading Overdue Guard"
       }
      ]
     ]
    ],
    "truths": [
-    "| 1 | **Typing Accuracy**",
-    "| 3 | **Memory Stages**",
-    "| 4 | **Overdue Guard**"
+    "| 1 | **Answer Grading**",
+    "| 3 | **Overdue Guard**",
+    "Memory Stages không chấm gì"
    ]
   },
   {
@@ -903,7 +903,7 @@
    "id": "collection-en-01",
    "group": "collection",
    "lang": "en",
-   "question": "When I study my Longman Picture deck with Typing Accuracy and Overdue Guard both on, what happens?",
+   "question": "When I study my Longman Picture deck with Answer Grading and Overdue Guard both on, what happens?",
    "local": "in",
    "final": "answer"
   },
@@ -1053,7 +1053,7 @@
    "id": "collection-vi-04",
    "group": "collection",
    "lang": "vi",
-   "question": "Bật Typing Accuracy và Overdue Guard thì deck của tôi được chấm điểm thế nào?",
+   "question": "Bật Answer Grading và Overdue Guard thì deck của tôi được chấm điểm thế nào?",
    "local": "in",
    "final": "answer"
   },

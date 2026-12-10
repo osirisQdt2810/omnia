@@ -1,0 +1,125 @@
+<section id="ta-card" class="ta-card">
+  <div class="ta-title" data-vi="Answer Grading">Answer Grading</div>
+
+  <div class="ta-tabs" role="tablist">
+    <button type="button" class="ta-tab" role="tab" data-tab="typing" aria-selected="true" data-vi="Gõ">Typing</button>
+    <button type="button" class="ta-tab" role="tab" data-tab="choice" aria-selected="false" data-vi="Chọn">Choice</button>
+  </div>
+
+  <div class="ta-controls">
+    <div class="ta-rowline">
+      <label class="ta-check">
+        <input id="ta_subdecks" type="checkbox" />
+        <span data-vi="Gồm cả deck con">Include subdecks</span>
+      </label>
+    </div>
+
+    <div class="ta-range">
+      <label><input type="radio" name="ta_range" value="current" checked /> <span data-vi="phiên này">current</span></label>
+      <label><input type="radio" name="ta_range" value="backlog" /> <span data-vi="tất cả">backlog</span></label>
+      <label><input type="radio" name="ta_range" value="1m" /> <span data-vi="1 tháng">1 month</span></label>
+      <label><input type="radio" name="ta_range" value="1w" /> <span data-vi="1 tuần">1 week</span></label>
+      <label><input type="radio" name="ta_range" value="3d" /> <span data-vi="3 ngày">3 days</span></label>
+      <label><input type="radio" name="ta_range" value="1d" /> <span data-vi="1 ngày">1 day</span></label>
+    </div>
+
+    <div class="ta-range ta-range2">
+      <label><input type="radio" name="ta_range" value="custom" /> <span data-vi="tùy chọn">custom</span></label>
+
+      <div id="ta_custom_row" class="ta-custom" style="display:none;">
+        <div class="ta-dt">
+          <div class="ta-dt-label" data-vi="Từ">From</div>
+          <input id="ta_from" type="datetime-local" />
+        </div>
+        <div class="ta-dt">
+          <div class="ta-dt-label" data-vi="Đến">To</div>
+          <input id="ta_to" type="datetime-local" />
+        </div>
+      </div>
+    </div>
+
+    <div id="ta_err" class="ta-err"></div>
+  </div>
+
+  <div class="ta-main" data-panel="typing">
+    <div id="ta_donut_wrap" class="ta-donutWrap" title="Click to toggle unique/attempts" data-vi-title="Bấm để chuyển giữa số thẻ và số lượt">
+      <svg id="ta_donut" class="ta-donut" viewBox="0 0 120 120" aria-hidden="true"></svg>
+      <div class="ta-center">
+        <div id="ta_center_num" class="ta-center-num">0</div>
+        <div id="ta_center_label" class="ta-center-label" data-vi="thẻ">unique</div>
+      </div>
+    </div>
+
+    <div class="ta-stats">
+      <div class="ta-row">
+        <span class="ta-dot ta-good"></span>
+        <span class="ta-label">Good</span>
+        <span class="ta-num" id="ta_good_val">0</span>
+        <span class="ta-pct" id="ta_good_pct">0.0%</span>
+      </div>
+
+      <div class="ta-row">
+        <span class="ta-dot ta-bad"></span>
+        <span class="ta-label" data-vi="Sai">Bad</span>
+        <span class="ta-num" id="ta_bad_val">0</span>
+        <span class="ta-pct" id="ta_bad_pct">0.0%</span>
+      </div>
+
+      <div class="ta-row">
+        <span class="ta-dot ta-miss"></span>
+        <span class="ta-label" data-vi="Thiếu">Miss</span>
+        <span class="ta-num" id="ta_miss_val">0</span>
+        <span class="ta-pct" id="ta_miss_pct">0.0%</span>
+      </div>
+
+      <div class="ta-row">
+        <span class="ta-dot ta-empty"></span>
+        <span class="ta-label" data-vi="Trống">Empty</span>
+        <span class="ta-num" id="ta_empty_val">0</span>
+        <span class="ta-pct" id="ta_empty_pct">0.0%</span>
+      </div>
+
+      <div class="ta-sep"></div>
+
+      <div class="ta-row ta-total">
+        <span></span>
+        <span class="ta-label" data-vi="Tổng">Total</span>
+        <span class="ta-num" id="ta_total_val">0</span>
+        <span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ta-choice" data-panel="choice" hidden>
+    <div class="ta-figures">
+      <div class="ta-figure">
+        <div id="ta_ch_accuracy" class="ta-figure-num">—</div>
+        <div class="ta-figure-label" data-vi="chọn đúng">picked right</div>
+      </div>
+      <div class="ta-figure">
+        <div id="ta_ch_median" class="ta-figure-num">—</div>
+        <div class="ta-figure-label" data-vi="trung vị mỗi câu">median per question</div>
+      </div>
+      <div class="ta-figure">
+        <div id="ta_ch_answers" class="ta-figure-num">0</div>
+        <div class="ta-figure-label" data-vi="câu trả lời">answers</div>
+      </div>
+    </div>
+    <div class="ta-split">
+      <span data-vi="Lựa chọn:">Choices:</span> <b id="ta_ch_clicks">0</b>
+      · <span data-vi="Bài kiểm tra:">Quizzes:</span> <b id="ta_ch_quizzes">0</b>
+    </div>
+    <table class="ta-table">
+      <thead>
+        <tr>
+          <th data-vi="Note type">Note type</th>
+          <th data-vi="Câu trả lời">Answers</th>
+          <th data-vi="Đúng">Right</th>
+          <th data-vi="Trung vị">Median</th>
+        </tr>
+      </thead>
+      <tbody id="ta_ch_rows"></tbody>
+    </table>
+    <div id="ta_ch_empty" class="ta-empty-note" data-vi="Chưa có lựa chọn hay bài kiểm tra nào trong khoảng này.">No choices or quizzes in this range yet.</div>
+  </div>
+</section>

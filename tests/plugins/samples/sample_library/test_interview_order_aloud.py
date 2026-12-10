@@ -95,7 +95,7 @@ class TestAnOrderSaidAloud:
 
         sent, marks = run_in_page(PRELUDE, _PAGE, _page(order_front), script)
 
-        assert [m.split(":")[3:5] for m in sent if ":score:" in m] == [["3", "3"]]
+        assert [m.split(":")[3:5] for m in sent if ":quiz:" in m] == [["3", "3"]]
         assert sorted(marks) == ["1", "2", "3"]
 
     def test_i_dont_know_shows_every_beats_right_place(self, run_in_page, order_front):
@@ -107,7 +107,7 @@ class TestAnOrderSaidAloud:
             "out.push(calls.slice()); out.push(beats());",
         )
 
-        assert [m.split(":")[3:5] for m in sent if ":score:" in m] == [["0", "3"]]
+        assert [m.split(":")[3:5] for m in sent if ":quiz:" in m] == [["0", "3"]]
         assert {b["words"]: b["mark"] for b in drawn} == {
             beat: str(place) for place, beat in enumerate(_BEATS, 1)
         }

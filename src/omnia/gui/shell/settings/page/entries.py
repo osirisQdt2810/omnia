@@ -150,6 +150,8 @@ class SectionTab:
         description: One line at the top of the tab (a ``Text`` pair).
         style: Its icon and hue.
         has_guide: Whether its guide ships, so the tab offers it.
+        page_below: Whether a page of its own follows its form, in a frame (Grading
+            Status' Grading order).
     """
 
     id: str
@@ -157,6 +159,7 @@ class SectionTab:
     description: str
     style: FeatureStyle
     has_guide: bool = False
+    page_below: bool = False
 
 
 @dataclass(frozen=True)

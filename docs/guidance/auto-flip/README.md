@@ -41,13 +41,13 @@ You review a listening deck hands-free:
 
 ## Watch out
 
-- **Other graders:** its Good is a press, not a measurement. Typing Accuracy, Voice Answer and
-  Memory Stages replace it, and Overdue Guard may lower it to Hard. [Grading order](../glossary/README.md#grading-order): see
+- **Other graders:** its Good is a press, not a measurement. Answer Grading and Voice Answer
+  replace it, and Overdue Guard may lower it to Hard. [Grading order](../glossary/README.md#grading-order): see
   [Grading Status](../grading-status/README.md).
 - **Typing cards:** in *Auto* mode the timer turns the card over while you type. Use *Semi-auto*,
   or untick **Auto-flip in this deck** for that deck.
 - **Memory Stages' answer panel:** a choice holds the question until you pick one. A cue and a
-  [typing box](../glossary/README.md#typing-box) do not wait. A spoken cue you mark yourself needs *Semi-auto*.
+  [typing box](../glossary/README.md#typing-box) do not wait.
 - **A template's own quiz** (Learning Quiz, the Interview Speaking Order card) is not held: the timer
   turns it over unfinished. Turn Auto Flip off for those decks.
 - **Voice Answer:** in its *Manual* mode the timer keeps running while you record. Its *Auto

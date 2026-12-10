@@ -3,7 +3,7 @@
 A faithful port of the "Automatically flip cards 2" add-on onto Omnia's seams. Each
 reviewer side schedules a one-shot timer; the question side flips to the answer and the
 answer side auto-grades Good (routed through the ease pipeline, so it cooperates with
-typed_accuracy / overdue_guard). On top of the plain delay this feature adds:
+answer_grading / overdue_guard). On top of the plain delay this feature adds:
 
 * **Audio-aware arming** (``wait_for_audio``): the timer only arms once a card's audio has
   finished — it starts immediately only when a side plays no sounds, otherwise it arms when
@@ -73,8 +73,6 @@ from omnia.plugins.reviewing.auto_flip.timing.delays import (
 )
 
 _EASE_GOOD = 3
-# Listed before every ease transformer: the Good it presses is what they then rewrite.
-_DESCRIBER_PRIORITY = 0
 
 # Its line on the settings overview (``status_summary``).
 _SUMMARY_TIMING = Text(
@@ -249,7 +247,8 @@ class AutoFlipPlugin(FeaturePlugin):
                 self._release_answer,
             ),
         )
-        ctx.ease.add_describer(self.id, self._status, priority=_DESCRIBER_PRIORITY)
+        # Listed first (a presser's default place): the Good it presses is what is then graded.
+        ctx.ease.add_describer(self.id, self._status)
 
     def on_disable(self, ctx: PluginContext) -> None:
         services.revoke(RUNTIME_SERVICE)

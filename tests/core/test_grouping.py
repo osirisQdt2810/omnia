@@ -54,11 +54,11 @@ class TestGroupPlugins:
 
     def test_grading_has_both_cooperating_plugins(self):
         plugins = [
-            _plugin("typed_accuracy", group="Grading", order=20),
+            _plugin("answer_grading", group="Grading", order=20),
             _plugin("overdue_guard", group="Grading", order=40),
         ]
         groups = dict(group_plugins(plugins, order=_ORDER))
-        assert [p.id for p in groups["Grading"]] == ["typed_accuracy", "overdue_guard"]
+        assert [p.id for p in groups["Grading"]] == ["answer_grading", "overdue_guard"]
 
     def test_a_named_group_outranks_an_unnamed_one_seen_earlier(self):
         plugins = [

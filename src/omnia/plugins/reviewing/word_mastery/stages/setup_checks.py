@@ -26,6 +26,7 @@ from typing import Any
 from omnia.core.language.notes.card_template import asks_typing
 from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT, FieldKind
 from omnia.core.language.notes.text import strip_markup
+from omnia.core.reviewer.answer_events import reports_quiz
 from omnia.plugins.reviewing.word_mastery.quiz import (
     AnswerText,
     ChoiceList,
@@ -34,7 +35,6 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
 from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
 from omnia.plugins.reviewing.word_mastery.rendering.rewrite import TemplateRewriter
-from omnia.plugins.reviewing.word_mastery.stages.grading import TemplateScore
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
     SwapPair,
@@ -122,8 +122,8 @@ class TemplateFront:
 
     @property
     def reports_score(self) -> bool:
-        """The card type's template runs its own quiz and reports its score."""
-        return TemplateScore.reported_by(self.source + self.back)
+        """The card type's template runs its own quiz and reports it (core's quiz op)."""
+        return reports_quiz(self.source + self.back)
 
 
 @dataclass(frozen=True)
@@ -193,6 +193,9 @@ class SetupChecks:
         auto_flipped: Its card types with cards in a deck Auto Flip grades.
         auto_flips_question: Auto Flip turns those cards' questions over too (Auto mode);
             False in Semi-auto, where the learner flips the question.
+        answers_graded: Something grades typed and chosen answers (a grader measuring typed
+            answers is on, ADR-094); False: a choice clicked or an answer typed changes
+            nothing.
     """
 
     model: NoteTypeModel
@@ -200,6 +203,7 @@ class SetupChecks:
     notes: Sequence[Mapping[str, str]] = ()
     auto_flipped: frozenset[str] = frozenset()
     auto_flips_question: bool = True
+    answers_graded: bool = True
 
     def run(self) -> list[SetupWarning]:
         """Every finding: the chain, then each template's, then the note type's."""
@@ -216,6 +220,7 @@ class SetupChecks:
                 *self.cue_phrases(spec),
                 *self.template_reports(spec),
                 *self.spoken_auto_flip(spec),
+                *self.answer_grader(spec),
             ]
         found += self.cloze()
         return found
@@ -407,6 +412,12 @@ class SetupChecks:
         ):
             return []
         return [SetupWarning.of("spoken_auto_flip", template=spec.name)]
+
+    def answer_grader(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """A typed or chosen answer on a card type nothing grades (Answer Grading is off)."""
+        if not spec.asks or spec.spoken or self.answers_graded:
+            return []
+        return [SetupWarning.of("answers_not_graded", template=spec.name)]
 
     # --- the note type ------------------------------------------------------------------------
     def cloze(self) -> list[SetupWarning]:

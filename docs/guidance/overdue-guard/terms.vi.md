@@ -1,7 +1,7 @@
 # Thuật ngữ của Overdue Guard
 
-Các từ chỉ Overdue Guard dùng. Những từ nó dùng chung với các tính năng khác (quá hạn, mức tin
-cậy, giới hạn Hard…) nằm trong [bảng thuật ngữ](../glossary/README.vi.md) chung.
+Các từ chỉ Overdue Guard dùng. Những từ nó dùng chung với các tính năng khác (quá hạn, câu trả
+lời đáng tin, giới hạn Hard…) nằm trong [bảng thuật ngữ](../glossary/README.vi.md) chung.
 
 ## Thuật ngữ
 
