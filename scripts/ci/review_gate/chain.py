@@ -4,10 +4,11 @@ The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as ``coderabb
 
 - ``claude``: the Claude review jobs decide (DEFERRED), when ``CLAUDE_REVIEW`` is not ``off``;
   when it is, the entry is unavailable and falls through;
-- ``coderabbit``: CodeRabbit's full review of this head: BLOCKING with a Critical, Major or
-  Minor comment, APPROVE without one. It falls through only when CodeRabbit is unavailable
-  (no review of the head in 20 minutes, a rate/usage-limit notice, an API error), never
-  because of findings;
+- ``coderabbit``: CodeRabbit's review of this head. BLOCKING when it skipped the head (a
+  config problem) or when a thread it opened labelled Critical, Major or Minor is still open;
+  APPROVE once it reviewed the head and none is. It falls through only when CodeRabbit is
+  unavailable (a rate/usage-limit notice, an API error, no review in 8 minutes, or 12 once it
+  started), never because of findings;
 - ``gemini``: not wired yet, always falls through;
 - ``off``: APPROVE, no review.
 

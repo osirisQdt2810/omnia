@@ -8,127 +8,77 @@ from tests.scripts.ci.review_gate.recorded import SINCE, RecordedPullRequest
 
 
 def reading(name: str, since=SINCE) -> CodeRabbitReading:
-    pr = RecordedPullRequest(name)
-    return CodeRabbitReading(
-        pr.head, pr.reviews(), pr.review_comments(), pr.issue_comments(), since
-    )
+    return CodeRabbitReading(*RecordedPullRequest(name).reading_args(), since)
 
 
 class TestTheVerdict:
-    def test_a_full_review_with_a_minor_blocks_and_lists_it(self):
-        # CodeRabbit's current layout: a badge image, then "Minor**" in bold.
-        outcome = reading("full_review_minor").judge()
+    def test_a_head_skipped_by_config_blocks_at_once(self):
+        outcome = reading("skipped_by_config").judge()
+        assert outcome.verdict == BLOCKING
+        assert outcome.reason.startswith("config:")
+
+    def test_an_open_minor_thread_blocks_and_is_listed(self):
+        # Resolved threads and Trivial ones do not count.
+        outcome = reading("reviewed_unresolved_minor").judge()
         assert outcome.verdict == BLOCKING
         (finding,) = outcome.findings
         assert (finding.severity, finding.title) == ("Minor", "Typo in the docstring.")
-        assert finding.url.endswith("#discussion_r8105")
-        assert finding.where == "scripts/ci/review_gate/coderabbit/reading.py:12"
+        assert finding.url.endswith("#discussion_r101")
+        assert finding.where == "scripts/ci/review_gate/coderabbit/reading.py:40"
 
-    def test_a_major_comment_blocks(self):
-        outcome = reading("major_comment").judge()
+    def test_an_outdated_open_major_still_blocks(self):
+        outcome = reading("outdated_major").judge()
         assert outcome.verdict == BLOCKING
-        assert [f.severity for f in outcome.findings] == ["Major"]
+        assert outcome.findings[0].where.endswith("(outdated)")
 
-    def test_a_clean_full_review_approves(self):
-        outcome = reading("clean_full_review").judge()
-        assert outcome.verdict == APPROVE
-        assert "no actionable" in outcome.reason
+    def test_all_threads_resolved_approves(self):
+        assert reading("all_resolved").judge().verdict == APPROVE
 
-    def test_nitpicks_only_approve(self):
-        # Its title starts "Minor:" in bold: a title, not a label.
-        outcome = reading("nitpick_only").judge()
-        assert outcome.verdict == APPROVE
-        assert outcome.findings == ()
+    def test_nitpicks_and_other_peoples_threads_approve(self):
+        assert reading("nitpick_only").judge().verdict == APPROVE
+
+    def test_a_clean_walkthrough_for_the_head_counts_where_there_is_no_check(self):
+        assert reading("no_check_clean_walkthrough").judge().verdict == APPROVE
 
     def test_a_rate_limit_notice_falls_through(self):
         outcome = reading("rate_limit").judge()
         assert outcome is not None and not outcome.decided
         assert "Rate limit exceeded" in outcome.reason
 
-    def test_nothing_yet_is_pending(self):
-        assert reading("timeout").judge() is None
+    def test_in_progress_and_no_activity_are_pending(self):
+        assert reading("in_progress").judge() is None
+        assert reading("no_activity").judge() is None
 
-    def test_a_review_of_an_older_commit_is_ignored(self):
-        # Its Major comment (moved forward to the head by GitHub), its clean walkthrough and a
-        # reply quoting the label all belong to another commit; CodeRabbit's answer in that
-        # thread is filed as an empty review of the head, which reviews nothing.
-        assert reading("older_commit").judge() is None
+    def test_a_review_of_an_older_head_is_pending(self):
+        # The older commit's review, its walkthrough and an empty thread-reply "review" of the
+        # head say nothing about the head; neither does a thread left open on it.
+        assert reading("older_head").judge() is None
 
 
 class TestTheDetails:
-    def test_a_critical_label_blocks(self):
-        pr = RecordedPullRequest("major_comment")
-        comment = dict(pr.review_comments()[0])
-        comment["body"] = comment["body"].replace("🟠 Major", "🔴 Critical")
-        outcome = CodeRabbitReading(pr.head, pr.reviews(), [comment], []).judge()
-        assert [f.severity for f in outcome.findings] == ["Critical"]
+    def test_in_progress_is_seen_from_the_check_or_the_walkthrough(self):
+        assert reading("in_progress").in_progress()
+        pr = RecordedPullRequest("in_progress")
+        args = list(pr.reading_args())
+        args[1] = (
+            []
+        )  # no check run: the walkthrough's "processing" note naming the head
+        assert CodeRabbitReading(*args).in_progress()
+        assert not reading("no_activity").in_progress()
 
-    def test_a_bold_label_blocks(self):
-        pr = RecordedPullRequest("nitpick_only")
-        comment = dict(
-            pr.review_comments()[0], body="** Major**\n\n**Leaks the token.**\n"
-        )
-        outcome = CodeRabbitReading(pr.head, pr.reviews(), [comment], []).judge()
-        assert outcome.verdict == BLOCKING
-
-    def test_comments_by_people_are_not_coderabbits(self):
-        pr = RecordedPullRequest("major_comment")
-        comment = dict(pr.review_comments()[0], user={"login": "someone"})
-        outcome = CodeRabbitReading(pr.head, pr.reviews(), [comment], []).judge()
-        assert outcome.verdict == APPROVE
+    def test_a_failed_check_is_an_outage(self):
+        pr = RecordedPullRequest("in_progress")
+        args = list(pr.reading_args())
+        args[1] = [dict(args[1][0], status="completed", conclusion="failure")]
+        outcome = CodeRabbitReading(*args).judge()
+        assert not outcome.decided and "failure" in outcome.reason
 
     def test_an_old_limit_notice_not_naming_the_head_is_ignored(self):
         assert reading("rate_limit", since=None).judge() is None
 
-    def test_a_summary_about_rate_limits_is_not_a_limit_notice(self):
-        # The walkthrough's summary says "Adds a rate limiter": prose, not a notice.
-        assert reading("older_commit").judge() is None
-
-    def test_a_heading_about_an_upgrade_is_not_a_limit_notice(self):
-        # Notices are callouts (``> ## Rate limit exceeded``); a heading is a topic.
-        pr = RecordedPullRequest("timeout")
-        walkthrough = {
-            "user": {"login": "coderabbitai[bot]"},
-            "updated_at": "2026-12-10T15:20:00Z",
-            "body": "## Upgrade dependency\n\nBumps the paused worker.\n",
-        }
-        assert CodeRabbitReading(pr.head, [], [], [walkthrough], SINCE).judge() is None
-
-
-class TestReviewedBefore:
-    def test_a_review_of_an_older_commit_counts(self):
-        assert reading("older_commit").reviewed_before()
-
-    def test_nothing_or_only_the_head_does_not(self):
-        assert not reading("timeout").reviewed_before()
-        assert not reading("clean_full_review").reviewed_before()
-
-
-class TestTheReviewBody:
-    def test_a_major_listed_only_in_the_body_blocks(self):
-        # Not anchored to a changed line: no inline comment, only a body item. The design note
-        # (architecture row) and the inline Trivial do not count.
-        outcome = reading("outside_diff_major").judge()
-        assert outcome.verdict == BLOCKING
-        (finding,) = outcome.findings
-        assert (finding.severity, finding.title) == (
-            "Major",
-            "The retry loop never gives up.",
-        )
-        assert finding.url.endswith("#pullrequestreview-9104")
-
-    def test_body_items_of_inline_comments_are_not_counted_twice(self):
-        assert len(reading("full_review_minor").judge().findings) == 1
-
-    def test_the_older_outside_diff_layout_blocks(self):
-        pr = RecordedPullRequest("nitpick_only")
-        review = dict(pr.reviews()[0])
-        review["body"] = (
-            "**Actionable comments posted: 0**\n\n<details>\n<summary>⚠️ Outside diff range "
-            "comments (1)</summary>\n\n`12-14`: **Unbounded retry.** _⚠️ Potential issue_ | "
-            "_🟠 Major_\n\n</details>\n<details>\n<summary>🧹 Nitpick comments (1)</summary>\n"
-            "`30`: **Name it.** _🧹 Nitpick_ | _🔵 Trivial_\n</details>\n"
-        )
-        outcome = CodeRabbitReading(pr.head, [review], [], []).judge()
-        assert outcome.verdict == BLOCKING
-        assert [f.title for f in outcome.findings] == ["Unbounded retry."]
+    def test_headings_about_rate_limits_or_upgrades_are_not_notices(self):
+        # The older head's walkthrough: "Adds a rate limiter", "## Upgrade notes".
+        pr = RecordedPullRequest("older_head")
+        args = list(pr.reading_args())
+        args[2] = []
+        assert CodeRabbitReading(*args, SINCE).judge() is None

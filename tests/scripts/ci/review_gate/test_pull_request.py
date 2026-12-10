@@ -44,3 +44,27 @@ class TestTheReport:
         theirs = '{"id": 43, "user": {"login": "someone"}, "body": "<!-- omnia-review-gate -->"}'
         call = self.run(monkeypatch, f"[{mine}, {theirs}]")
         assert call[:3] == ("-X", "PATCH", "repos/example/repo/issues/comments/42")
+
+
+class TestTheThreads:
+    def test_pages_are_joined_and_errors_raise(self, monkeypatch):
+        page = (
+            '{"data": {"repository": {"pullRequest": {"reviewThreads": '
+            '{"pageInfo": {"hasNextPage": false}, "nodes": [{"isResolved": true}]}}}}}'
+        )
+        monkeypatch.setattr(PullRequestApi, "_gh", staticmethod(lambda *a: page + page))
+        assert len(PullRequestApi("example/repo", 7).review_threads()) == 2
+        monkeypatch.setattr(
+            PullRequestApi,
+            "_gh",
+            staticmethod(lambda *a: '{"errors": [{"message": "x"}]}'),
+        )
+        with pytest.raises(ApiError):
+            PullRequestApi("example/repo", 7).review_threads()
+
+    def test_check_runs_are_unwrapped(self, monkeypatch):
+        page = '{"total_count": 1, "check_runs": [{"name": "CodeRabbit"}]}'
+        monkeypatch.setattr(PullRequestApi, "_gh", staticmethod(lambda *a: page))
+        assert PullRequestApi("example/repo", 7).check_runs("abc") == [
+            {"name": "CodeRabbit"}
+        ]

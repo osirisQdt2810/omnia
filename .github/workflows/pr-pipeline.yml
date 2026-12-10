@@ -19,15 +19,18 @@
 # tried in order until an entry decides (scripts/ci/review_gate):
 #   claude      the Claude review jobs decide. They run only when `claude` is in the chain and
 #               CLAUDE_REVIEW is not "off"; with CLAUDE_REVIEW = "off" the entry falls through,
-#   coderabbit  CodeRabbit's FULL review of THIS head commit (.coderabbit.yaml): the gate asks
-#               for it (`@coderabbitai full review`, once per head; a push gets no incremental
-#               review, which would not raise an unfixed finding again) and waits up to 20
-#               minutes. BLOCKING when the review has a Critical, Major or Minor finding
-#               (inline, or listed only in its body), APPROVE when it has none (Nitpick and
-#               Trivial never block). Older reviews are ignored, and a thread's resolved state
-#               is not read: the next full review raises an unfixed finding again. It falls
-#               through ONLY when CodeRabbit is unavailable: no review of the head in 20
-#               minutes, a rate/usage-limit notice, or an API error,
+#   coderabbit  CodeRabbit's review of THIS head commit (.coderabbit.yaml: a review on every
+#               push). The gate never posts commands; it reads the head's "CodeRabbit" check
+#               run and the PR's review threads (GraphQL), polling every 20 s:
+#               - CodeRabbit skipped the head ("Review skipped", check SKIPPED): BLOCKING at
+#                 once, a config problem, never a reason to merge unreviewed;
+#               - reviewed (check SUCCESS): BLOCKING while a thread CodeRabbit opened and
+#                 labelled Critical, Major or Minor is unresolved (outdated ones included),
+#                 APPROVE once none is. CodeRabbit resolves the threads a later push fixes;
+#                 Nitpick/Trivial never block;
+#               - not reviewed yet: it falls through ONLY when CodeRabbit is unavailable: a
+#                 rate/usage-limit notice, an API error, no activity on the head in 8 minutes,
+#                 or no finished review 12 minutes after it started,
 #   gemini      not wired yet: always falls through,
 #   off         APPROVE without a review.
 # An unknown or empty entry falls through; when every entry falls through the gate is BLOCKING.
@@ -564,14 +567,15 @@ jobs:
     name: Review gate
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 25 # CodeRabbit is waited for up to 20 minutes
+    timeout-minutes: 15 # CodeRabbit is waited for up to 12 minutes
     permissions:
       contents: read
-      # Write, not read: the gate's report and its `@coderabbitai full review` request are
-      # comments on the PR, and the API refuses a PR comment without pull-requests: write
-      # (issues: write alone is a 403).
+      # Write, not read: the gate's report is a comment on the PR, and the API refuses a PR
+      # comment without pull-requests: write (issues: write alone is a 403).
       pull-requests: write
       issues: write
+      # The head's "CodeRabbit" check run.
+      checks: read
     outputs:
       verdict: ${{ steps.gate.outputs.verdict }}
       source: ${{ steps.gate.outputs.source }}

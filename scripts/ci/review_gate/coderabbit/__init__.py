@@ -1,10 +1,9 @@
-"""The review chain's ``coderabbit`` entry: CodeRabbit's full review of the PR's head commit.
+"""The review chain's ``coderabbit`` entry: CodeRabbit's review of the PR's head commit.
 
 - ``severity``: :class:`SeverityLabel`, which labels block (Critical, Major, Minor).
-- ``review_body``: :class:`ReviewBody`, the findings a review lists only in its body.
-- ``reading``: :class:`CodeRabbitReading`, CodeRabbit's verdict on the head from its review,
-  inline comments and walkthrough.
-- ``request``: :class:`FullReviewRequest`, the ``@coderabbitai full review`` comment, once per
-  head.
-- ``poller``: :class:`CodeRabbitPoller`, which asks for that review and waits up to 20 minutes.
+- ``thread``: :class:`ReviewThread`, one GraphQL review thread, blocking while open.
+- ``reading``: :class:`CodeRabbitReading`, whether CodeRabbit skipped, reviewed or has yet to
+  review the head, and the open blocking threads.
+- ``poller``: :class:`CodeRabbitPoller`, which waits for that review (8 minutes idle, 12 once
+  CodeRabbit is reviewing).
 """

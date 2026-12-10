@@ -1,7 +1,8 @@
 """One PR through the ``gh`` CLI (:class:`PullRequestApi`): what the gate reads and posts.
 
-``gh`` authenticates with ``GH_TOKEN`` (the workflow's ``GITHUB_TOKEN``). The gate's report is
-ONE issue comment per PR, found by :attr:`PullRequestApi.MARKER` and edited in place.
+``gh`` authenticates with ``GH_TOKEN`` (the workflow's ``GITHUB_TOKEN``). Review threads come
+from GraphQL (REST has no "resolved"), the rest from REST. The gate posts nothing but its
+report: ONE issue comment per PR, found by :attr:`PullRequestApi.MARKER` and edited in place.
 """
 
 from __future__ import annotations
@@ -27,22 +28,61 @@ class PullRequestApi:
         self._repo = repo
         self._number = number
 
+    THREADS = """
+query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          isResolved isOutdated path line originalLine
+          comments(first: 1) { nodes { author { login } body url } }
+        }
+      }
+    }
+  }
+}
+"""
+
+    def check_runs(self, sha: str) -> list[Item]:
+        """Return the check runs on commit ``sha``."""
+        pages = self._list(f"commits/{sha}/check-runs")
+        return [run for page in pages for run in page.get("check_runs") or []]
+
     def reviews(self) -> list[Item]:
         """Return the PR's reviews."""
         return self._list(f"pulls/{self._number}/reviews")
-
-    def review_comments(self) -> list[Item]:
-        """Return the PR's inline review comments."""
-        return self._list(f"pulls/{self._number}/comments")
 
     def issue_comments(self) -> list[Item]:
         """Return the PR's conversation comments."""
         return self._list(f"issues/{self._number}/comments")
 
-    def post_comment(self, body: str) -> None:
-        """Post a conversation comment on the PR."""
-        path = f"repos/{self._repo}/issues/{self._number}/comments"
-        self._gh("-X", "POST", path, "-f", f"body={body}")
+    def review_threads(self) -> list[Item]:
+        """Return the PR's review threads (GraphQL nodes), every page."""
+        owner, _, name = self._repo.partition("/")
+        pages = self.flatten(
+            self._gh(
+                "graphql",
+                "--paginate",
+                "-f",
+                f"query={self.THREADS}",
+                "-f",
+                f"owner={owner}",
+                "-f",
+                f"name={name}",
+                "-F",
+                f"number={self._number}",
+            )
+        )
+        threads: list[Item] = []
+        for page in pages:
+            if page.get("errors"):
+                raise ApiError(f"GraphQL: {page['errors']}"[:300])
+            pull = ((page.get("data") or {}).get("repository") or {}).get("pullRequest")
+            if not pull:
+                raise ApiError("GraphQL: no pull request in the answer")
+            threads += pull["reviewThreads"]["nodes"]
+        return threads
 
     def upsert_report(self, body: str) -> None:
         """Post the gate's report, or edit the one an earlier run posted."""
@@ -57,14 +97,18 @@ class PullRequestApi:
             path = f"repos/{self._repo}/issues/comments/{existing[-1]['id']}"
             self._gh("-X", "PATCH", path, "-f", f"body={body}")
         else:
-            self.post_comment(body)
+            path = f"repos/{self._repo}/issues/{self._number}/comments"
+            self._gh("-X", "POST", path, "-f", f"body={body}")
 
     def _list(self, path: str) -> list[Item]:
         return self.flatten(self._gh("--paginate", f"repos/{self._repo}/{path}"))
 
     @staticmethod
     def flatten(text: str) -> list[Item]:
-        """Return the items of ``gh api --paginate`` output: one JSON array per page."""
+        """Return the items of ``gh api --paginate`` output: one JSON value per page.
+
+        A page that is an array contributes its items; one that is an object, itself.
+        """
         decoder = json.JSONDecoder()
         items: list[Item] = []
         index = 0

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from scripts.ci.review_gate.coderabbit.poller import CodeRabbitPoller
-from scripts.ci.review_gate.coderabbit.request import FullReviewRequest
 from scripts.ci.review_gate.outcome import APPROVE, BLOCKING
 from scripts.ci.review_gate.pull_request import ApiError
 from tests.scripts.ci.review_gate.recorded import SINCE, RecordedPullRequest
@@ -30,64 +29,42 @@ def poll(api, time: FakeTime, sleep=None):
     )()
 
 
-def requests(api) -> int:
-    return sum("@coderabbitai full review" in body for body in api.posted)
-
-
 class TestThePoller:
-    def test_a_review_already_there_returns_at_once_without_asking(self):
-        time, api = FakeTime(), RecordedPullRequest("full_review_minor")
-        assert poll(api, time).verdict == BLOCKING
-        assert (time.sleeps, api.posted) == ([], [])
+    def test_a_skipped_head_blocks_without_waiting(self):
+        time = FakeTime()
+        assert poll(RecordedPullRequest("skipped_by_config"), time).verdict == BLOCKING
+        assert time.sleeps == []
 
-    def test_nothing_in_20_minutes_falls_through(self):
-        time, api = FakeTime(), RecordedPullRequest("timeout")
+    def test_no_activity_falls_through_after_8_minutes(self):
+        time, api = FakeTime(), RecordedPullRequest("no_activity")
         outcome = poll(api, time)
         assert not outcome.decided
-        assert "within 20 min" in outcome.reason
-        assert set(time.sleeps) == {30}
-        assert api.calls == 41  # at 0 s, every 30 s, and once more at 1200 s
+        assert "no CodeRabbit activity" in outcome.reason and "8 min" in outcome.reason
+        assert set(time.sleeps) == {20}
+        assert api.calls == 25  # at 0 s, every 20 s, and once more at 480 s
 
-    def test_a_first_head_is_asked_for_only_after_the_grace(self):
-        # CodeRabbit reviews a new PR on its own: ask only if it has not after 5 minutes.
-        time, api = FakeTime(), RecordedPullRequest("timeout")
-        asked_at = []
+    def test_a_review_in_progress_gets_12_minutes(self):
+        time, api = FakeTime(), RecordedPullRequest("in_progress")
+        outcome = poll(api, time)
+        assert "still in progress" in outcome.reason and "12 min" in outcome.reason
+        assert time.now == 12 * 60
 
-        def sleep(seconds):
-            if api.posted and not asked_at:
-                asked_at.append(time.now)
-            time.sleep(seconds)
-
-        poll(api, time, sleep)
-        assert asked_at == [FullReviewRequest.GRACE]
-        assert requests(api) == 1
-
-    def test_a_later_head_is_asked_for_at_once_and_only_once(self):
-        # CodeRabbit reviewed an older commit: the new head gets no review unless asked.
-        time, api = FakeTime(), RecordedPullRequest("older_commit")
-        arrived = RecordedPullRequest("clean_full_review")
+    def test_a_review_arriving_later_decides(self):
+        time, api = FakeTime(), RecordedPullRequest("in_progress")
+        done = RecordedPullRequest("all_resolved")
 
         def sleep(seconds):
-            assert requests(api) == 1  # asked on the first read
             time.sleep(seconds)
-            if time.now >= 180:
-                api.data = arrived.data
+            if time.now >= 200:
+                api.data = done.data
 
-        outcome = poll(api, time, sleep)
-        assert outcome.verdict == APPROVE
-        assert requests(api) == 1
-
-    def test_a_second_run_on_the_same_head_does_not_ask_again(self):
-        api = RecordedPullRequest("older_commit")
-        api.posted.append(FullReviewRequest(api.head).body())
-        poll(api, FakeTime())
-        assert requests(api) == 1
+        assert poll(api, time, sleep).verdict == APPROVE
+        assert time.now == 200
 
     def test_an_api_error_falls_through(self):
         class Broken(RecordedPullRequest):
-            def reviews(self):
+            def review_threads(self):
                 raise ApiError("HTTP 502")
 
-        outcome = poll(Broken("timeout"), FakeTime())
-        assert not outcome.decided
-        assert "HTTP 502" in outcome.reason
+        outcome = poll(Broken("no_activity"), FakeTime())
+        assert not outcome.decided and "HTTP 502" in outcome.reason

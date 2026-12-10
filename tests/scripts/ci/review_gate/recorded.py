@@ -12,31 +12,34 @@ SINCE = datetime(2026, 12, 10, 15, 0, tzinfo=timezone.utc)
 
 
 class RecordedPullRequest:
-    """One fixture: the head commit and the reviews, inline and issue comments the API returned.
-
-    What the gate posts is kept in :attr:`posted` and shows up in later reads.
-    """
+    """One fixture: the head commit and what the check-run, review, comment and thread reads
+    returned."""
 
     def __init__(self, name: str) -> None:
         path = Path(__file__).with_name(f"{name}.json")
         self.data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
         self.head: str = self.data["head"]
         self.calls = 0
-        self.posted: list[str] = []
+
+    def check_runs(self, sha: str) -> list[dict[str, Any]]:
+        self.calls += 1
+        return self.data["check_runs"]
 
     def reviews(self) -> list[dict[str, Any]]:
-        self.calls += 1
         return self.data["reviews"]
 
-    def review_comments(self) -> list[dict[str, Any]]:
-        return self.data["review_comments"]
-
     def issue_comments(self) -> list[dict[str, Any]]:
-        mine = [
-            {"user": {"login": "github-actions[bot]"}, "body": body}
-            for body in self.posted
-        ]
-        return self.data["issue_comments"] + mine
+        return self.data["issue_comments"]
 
-    def post_comment(self, body: str) -> None:
-        self.posted.append(body)
+    def review_threads(self) -> list[dict[str, Any]]:
+        return self.data["review_threads"]
+
+    def reading_args(self) -> tuple[Any, ...]:
+        """Return the reads, in :class:`CodeRabbitReading`'s argument order."""
+        return (
+            self.head,
+            self.check_runs(self.head),
+            self.reviews(),
+            self.issue_comments(),
+            self.review_threads(),
+        )
