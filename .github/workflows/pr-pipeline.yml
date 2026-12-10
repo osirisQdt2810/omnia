@@ -186,7 +186,9 @@ jobs:
     name: Review scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: github.event.pull_request.draft == false
+    # The repo variable CLAUDE_REVIEW = "off" switches the Claude review off (no token spent):
+    # every review job is skipped and Auto-merge needs only the tests and the PR body.
+    if: github.event.pull_request.draft == false && vars.CLAUDE_REVIEW != 'off'
     permissions:
       contents: read
       pull-requests: read
@@ -426,7 +428,7 @@ jobs:
     needs: [review-scope, review-shard]
     # Runs even when a shard failed, so the failure becomes an explicit BLOCKING here rather
     # than a skipped job. Draft PRs are not reviewed at all, as before.
-    if: ${{ !cancelled() && github.event.pull_request.draft == false }}
+    if: ${{ !cancelled() && github.event.pull_request.draft == false && vars.CLAUDE_REVIEW != 'off' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -540,7 +542,7 @@ jobs:
       ${{ !cancelled()
           && needs.test.result == 'success'
           && needs.pr-body.result == 'success'
-          && needs.review.outputs.verdict == 'APPROVE'
+          && (needs.review.outputs.verdict == 'APPROVE' || vars.CLAUDE_REVIEW == 'off')
           && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
