@@ -59,7 +59,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   |---|---|---|---|
   | 0 | **Your button** | Every card: your press, or Auto Flip's Good | The starting grade |
   | 1 | **Answer Grading** | Cards with a [typing box](../glossary/README.md#typing-box), an option clicked, or a template's [quiz score](../glossary/README.md#quiz-score) | [Measured](../glossary/README.md#measured-grade) |
-  | 2 | **Voice Answer** | [Speaking cards](../voice-answer/terms.md#speaking-card) that list [key phrases](../glossary/README.md#key-phrases), with **Grade speaking cards from coverage** on | [Measured](../glossary/README.md#measured-grade) |
+  | 2 | **Voice Answer** | Any card it heard an answer on whose card has [key phrases](../glossary/README.md#key-phrases), with **Grade spoken answers** on | [Measured](../glossary/README.md#measured-grade) |
   | 3 | **Overdue Guard** | [Overdue](../glossary/README.md#due-and-overdue) cards, unless the grade came from one of its [trusted answers](../glossary/README.md#trusted-answers) | A rule of thumb |
 
   Two rules settle every case:

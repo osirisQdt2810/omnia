@@ -27,7 +27,10 @@ Bạn học từ *resilient*:
    - **Auto Flip:** *Tự động* cho word2mean, *Bán tự động* cho mean2word và wordweb, **Đáp án hiện
      trong** từ 1 giây trở lên.
    - **Overdue Guard:** bật. **Grading Status:** **Hiện nhãn**, để biết ai chấm thẻ.
-   - **Voice Answer:** không dùng để chấm. Ở mean2word, nó có thể gõ lời bạn nói vào ô.
+   - **Voice Answer:** tùy chọn. Khi cài, mean2word được tick cho nó, với **Field cụm từ khóa** Word
+     và **Đưa về từ gốc** tắt: hãy nói từ đó, và chỉ đúng từ đó mới được tính. Khi bật **Chấm câu
+     trả lời nói** của nó, Grading Status › **Thứ tự chấm** quyết định Answer Grading (chính tả)
+     hay Voice Answer (từ bạn đã nói) chấm thẻ.
 
    ![Trang AnkiVocabulary trong Samples, có nút Cài](images/01-install.vi.png)
 2. **Thêm từ.** Trong cửa sổ Add của Anki, chọn **AnkiVocabulary**, chỉ điền **Word** rồi bấm

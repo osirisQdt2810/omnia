@@ -14,34 +14,62 @@ You study a [speaking card](terms.md#speaking-card):
    give it its own under **Model**.
 
    ![Voice Answer's page: Record shortcut, Speech model and Mode](images/02-pane.png)
-3. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** [field](../glossary/README.md#field) lists the
-   points to cover, separated by `||`: *wake up || have breakfast || take the bus || listen to a
-   podcast*.
-   - Another field name? Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and pick its **Key
-     phrases field**, **Model answer fields** and **Language**.
+3. **Choose the cards it runs on.** Under **Fields per note type**, add your [note type](../glossary/README.md#note-type)
+   (**Add a note type…**), then click its name: tick **All cards**, or only the cards you answer
+   aloud. Each ticked card is a chip; click a chip to set up that card below it.
+   - **Key phrases field**: the [field](../glossary/README.md#field) listing what a good answer says, `||` between phrases:
+     *wake up || have breakfast || take the bus || listen to a podcast*. Any field works: on a
+     vocabulary card, the word itself (*Word*). A card without one shows ⚠: it is heard, never
+     graded.
+   - **Reduce words to their stem**: on, *invested* counts for *invest* and *resilient* for
+     *resilience*; off, only the word itself counts. Turn it off when the exact word is the answer.
+   - **Model answer fields**, **Language** and **Mode** are that card's too.
+   - ✕ on a chip removes the card; **Undo** in the toast brings it back. A card not ticked is not
+     answered by voice. A note type not on the list runs on every card, worked out from the card.
+
+   ![Fields per note type: Vocabulary (demo) with the chips Word and ⚠ Meaning](images/03-cards.png)
+4. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
+   four points to cover.
 
    ![The question side: the bar reads Edit, 🎤, 🗣 and the Grading Status label](images/03-question.png)
-4. **Speak.** Press `Ctrl+Shift+R` (`Cmd+Shift+R` on macOS), or the 🎤 after **Edit**. The button
+5. **Speak.** Press `Ctrl+Shift+R` (`Cmd+Shift+R` on macOS), or the 🎤 after **Edit**. The button
    turns red: **Recording…**. Say your answer.
    - The first time, your system may ask whether Anki may use the microphone: allow it.
    - On your own omnia-infer, install the speech model on its card in **🔑 Keys** first (its [weights](../glossary/README.md#weights)
      download then), so the first answer does not wait for the download.
 
    ![The 🎤 button reads "Recording…" in red](images/04-recording.png)
-5. **Stop and read the result.** Press the shortcut again. The card turns over: **You said:**,
+6. **Stop and read the result.** Press the shortcut again. The card turns over: **You said:**,
    *3/4 key phrases (75%)*, and the missed phrase with ✗.
-   - With **Grade speaking cards from coverage** on, the **Grade bands** track sets the grade from
-     the share of [key phrases](../glossary/README.md#key-phrases) you said, not an AI model: Again below **Hard from** (50%), Hard
-     from there, Good from **Good from** (80%), Easy from **Easy from** (95%). Every band always
-     grades; drag a mark to move it. 75% is in the Hard band: the label reads *→ Hard by Voice
-     Answer*.
+   - **How the score is made:** N of M [key phrases](../glossary/README.md#key-phrases). A phrase counts when you said at least
+     **Phrase match** (60%) of its words, in any order. 3 of 4 phrases is 75%.
+   - **Also check meaning** (off by default) also counts a missed phrase you said in other words,
+     *over time* for *in the long run*, when its Sentence embedding model finds it close enough
+     (**Meaning match**). The first check compares words and needs nothing; this one asks the
+     model. MiniLM reads English only; a multilingual model reads every language.
+   - With **Grade spoken answers** on, the **Grade bands** track turns the score into the grade,
+     not an AI model: Again below **Hard from** (50%), Hard from there, Good from **Good from**
+     (80%), Easy from **Easy from** (95%). Drag a mark to move it. 75% is Hard: the label reads
+     *→ Hard by Voice Answer*. Nothing else lowers it: a hint costs a spoken answer nothing.
    - **Show the answer after transcribing** off lets you check your words before the card turns.
 
    ![The back: You said, 3/4 key phrases (75%), "listen to a podcast" missed](images/05-result.png)
-6. **Check a misheard word.** Press **🗣 Pronunciation check** under what you said. It tells you
+7. **Check a misheard word.** Press **🗣 Pronunciation check** under what you said. It tells you
    whether a wrong word was you or the speech model: see [Pronunciation check](pronunciation-check.md).
 
    ![The 🗣 Pronunciation check button](images/06-pronunciation-button.png)
+
+### Who grades a spoken answer
+
+- On a card with a typing box, including a Memory Stages choice, your words go into the box.
+  Answer Grading checks them letter by letter; Voice Answer also checks them, by the card's key
+  phrases.
+- The grader higher in Grading Status › **Grading order** decides. Answer Grading is higher by
+  default. Move Voice Answer up to let the spoken score decide, for example when spelling should
+  not count.
+- A click on an option, or a tap in a template's quiz, is graded by Answer Grading's **Choice**
+  section.
+- A card with no box and no options is graded by Voice Answer alone.
 
 ### Answer hands-free
 
@@ -59,11 +87,12 @@ You study a [speaking card](terms.md#speaking-card):
 
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
-- **Typing cards** are never graded by Voice Answer: your words go into the box, and Answer
-  Grading grades them.
+- **Typing cards** are measured twice: by Answer Grading (the box) and by Voice Answer (the key
+  phrases). Only the one higher in the [grading order](../glossary/README.md#grading-order) counts.
 - **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers** is ticked
   among its [trusted answers](../glossary/README.md#trusted-answers). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
-- **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.
+- **Without a Key phrases field** a card is not graded. Japanese, Chinese or Thai answers get no
+  score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
 - **The meaning check needs a Sentence embedding model:** turn on **Also check meaning**, then pick
@@ -86,6 +115,9 @@ You study a [speaking card](terms.md#speaking-card):
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Record shortcut**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **Mode** to *Auto (hands-free)*. |
 | *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
+| *"Voice Answer is not set up for this card"* | Its note type is on **Fields per note type**, but this card is not ticked. Click the note type's name and tick it, or **All cards**. |
+| A card's chip shows ⚠, or it is never graded | Click the chip and pick its **Key phrases field**. |
+| A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and choose its **Model answer fields**. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
@@ -94,7 +126,8 @@ You study a [speaking card](terms.md#speaking-card):
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
 - **Note types** beside **Guide**: [a note type's own](../glossary/README.md#note-type-settings) grading;
-  its answer fields stay under **Fields per note type**.
+  its cards and their fields stay under **Fields per note type**.
+- Grading Status › **Grading order**: whether Answer Grading or Voice Answer decides.
 - *Tools → Omnia* → ⚙ **AI settings** → **Speech**: [Omnia's default](../glossary/README.md#omnias-default) speech model; **🔑 Keys**: your [endpoints](../glossary/README.md#endpoint) and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.
 - [Voice Answer terms](terms.md): the words only it uses; the ones it shares are in the

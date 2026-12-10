@@ -16,15 +16,16 @@ Answer ghi lại những gì bạn nói và so với đáp án mẫu ở mặt s
 
 **Ví dụ**
 
-*Describe your morning routine.* Khi bật **Chấm thẻ nói theo độ bao phủ**, thẻ chỉ được chấm khi
-note của nó liệt kê [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa); không nói gì thì bị chấm Again.
+*Describe your morning routine.* Khi bật **Chấm câu trả lời nói**, thẻ chỉ được chấm khi thẻ có
+**Field cụm từ khóa** chứa [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa); không nói gì thì bị chấm Again.
 
 ### Độ bao phủ
 
 **Là gì**
 
-Tỉ lệ [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) của thẻ nói mà bạn đã nói. Khi bật **Chấm thẻ nói theo độ bao
-phủ**, Voice Answer đổi nó thành điểm trên [các dải điểm](../glossary/README.vi.md#các-dải-điểm) của nó.
+Tỉ lệ [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) của thẻ mà bạn đã nói: N trên M. Khi bật **Chấm câu trả lời
+nói**, Voice Answer đổi nó thành điểm trên [các dải điểm](../glossary/README.vi.md#các-dải-điểm) của nó, ở mọi thẻ mà nó
+nghe thấy bạn.
 
 ![Mặt sau của một thẻ nói: những gì bạn đã nói, rồi 3/4 cụm từ khóa, mỗi cụm được đánh dấu đúng hoặc sai](../glossary/images/02-key-phrases.vi.png)
 

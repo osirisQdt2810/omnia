@@ -5073,3 +5073,28 @@ Four plugins chose a `priority` (Typing Accuracy 100, Voice Answer 105, Memory S
 - (−) Spoken cue cards lose their grade unless Voice Answer's coverage grading is on.
 - (−) A learner can switch off Overdue Guard's protection by reordering; only the warning stands in the way.
 - (−) Upgrade every synced machine together: an older Omnia does not know `[answer_grading]`.
+
+## ADR-095: Voice Answer is set up per card and grades every card shape it heard, from the card's key phrases only (amends ADR-043, ADR-094)
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+Voice Answer's "Fields per note type" (ADR-043) named one answer and one key phrases field per note type, and it graded only cards without a typing box (ADR-094 left it there). A note type's cards ask different things: on a vocabulary note, *mean2word* is answered by the word itself while *word2mean* is not answered aloud at all. Grading fell back to the answer's words when a note had no key phrases, and every word was stemmed, so *resilient* passed for *resilience*. The maintainer asked for per-card setup, a required key phrases field, a stemming switch, grading on every card shape with the grading order deciding, and a Tier 2 model that is not English only.
+
+### Decision
+- **Per card.** A `note_type_map` field may be declared `by_card=True` (a `ConfigField` extra). Its entry keeps `cards: {<card template> | "*": setup}`; `"*"` is "All cards" and stands alone. `core/components/config/note_types.CardSetups` reads it: a card's own setup, else All cards, else none. An entry without `cards` (ADR-043's shape) reads one way as All cards; its top-level keys are kept for older builds and no longer read once `cards` is stored. The settings page draws the entry as a tick list under the note type's name, the ticked cards as chips (select one to edit it, ✕ to untick it, the save's toast names it and Undo brings it back); `required=True` on an entry field marks a ticked card incomplete while it is blank. Writes merge onto `raw_section()` and keep unknown cards and keys.
+- **Where it runs.** On a note type with an entry, only its ticked cards are recorded and listened to; a note type with no entry keeps ADR-043's detection on every card.
+- **What grades.** Score = covered key phrases ÷ phrases (Tier 1: ≥ `phrase_threshold` of a phrase's content words; Tier 2 rescues missed phrases by meaning when on). The key phrases field is the card's own and required: no fallback to the answer, no whole-answer similarity; a card without it is heard and shown, never graded. A new per-card `stem` (default on) turns stemming off for exact-word answers; the stemmer also joins the `-ence/-ent` pairs of long words. Voice Answer never reads the help penalty (`ctx.ease.penalty`).
+- **Every shape.** The `has_typing_box` guard goes from the grader and the describer. On a box card the transcript is still typed into the box (Answer Grading's Typing measures it) and Voice Answer keeps its own check against the box's answer and the card's key phrases; the learner's grading order decides (ADR-094). A template quiz's page answer stores no result. "Grade speaking cards from coverage" is now **Grade spoken answers** (key `grade_from_coverage` kept, ADR-010).
+- **Tier 2 model.** `ProviderHub.embedding_model()` names the model the embedder reaches; a multilingual id (`multilingual`, LaBSE, BGE-M3) lifts the English-only rule. omnia-infer serves only the English MiniLM today, so the multilingual option is recognised on the Omnia side only.
+- **Samples** preset `voice_answer.cards`: AnkiVocabulary 1.5.0 ticks mean2word (Key phrases Word, stem off); Interview Speaking 1.8.0 ticks All cards.
+
+### Alternatives rejected
+- Keying setups by card ordinal: a reordered template would move them; names match how note types are already keyed (ADR-043).
+- A separate map beside `note_types`: two places for one note type's Voice Answer setup.
+- Deriving key phrases from the answer (the superseded Amendment 4): coarse on one-word answers, and it hid a missing setup.
+
+### Consequences
+- (+) Each card says what it is graded on; a vocabulary card can demand the exact word; speech is measured on every shape and the learner chooses whether spelling or speech decides.
+- (−) A note type with an entry and no ticked card is silent for Voice Answer. An older build reads a per-card entry as its defaults.
+- (−) The multilingual Tier 2 needs an endpoint that serves such a model; omnia-infer does not yet.

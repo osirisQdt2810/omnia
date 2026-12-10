@@ -80,7 +80,7 @@ How your answers are graded:
 |---|---|
 | Clicking an option (choice) | By Answer Grading's **Choice** section: right **Good** (Hard when slow), wrong **Again**. Never Easy. |
 | Typing (cue or type) | By Answer Grading's **Typing** section; at a cue, the score first loses the cue's penalty, so a cue is **Easy** only when **Easy from** is below 100% and you were close to perfect. |
-| Saying it ([Voice Answer](../voice-answer/README.md)) | Typed into the box and graded as typing; at a choice, less **Spoken answer at a choice: penalty**. |
+| Saying it ([Voice Answer](../voice-answer/README.md)) | Typed into the box and graded as typing; at a choice, less **Spoken answer at a choice: penalty**. Voice Answer also checks it by the card's key phrases: the grader higher in Grading Status › **Grading order** decides. |
 | Pressing a button, or Answer Grading off | Your button, as usual. |
 
 ## Watch out

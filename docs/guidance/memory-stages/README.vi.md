@@ -78,7 +78,7 @@ Câu trả lời được chấm thế nào:
 |---|---|
 | Bấm một lựa chọn (choice) | Theo phần **Chọn** của Answer Grading: đúng **Good** (Hard khi chậm), sai **Again**. Không bao giờ Easy. |
 | Gõ (cue hoặc gõ) | Theo phần **Gõ** của Answer Grading; ở cue, điểm bị trừ phần phạt trước, nên cue chỉ được **Easy** khi **Easy từ** dưới 100% và bạn gõ gần như hoàn hảo. |
-| Nói ([Voice Answer](../voice-answer/README.vi.md)) | Được gõ vào ô và chấm như câu gõ; ở choice, trừ **Nói đáp án ở choice: phạt**. |
+| Nói ([Voice Answer](../voice-answer/README.vi.md)) | Được gõ vào ô và chấm như câu gõ; ở choice, trừ **Nói đáp án ở choice: phạt**. Voice Answer cũng kiểm tra nó theo cụm từ khóa của thẻ: bộ chấm đứng cao hơn trong Grading Status › **Thứ tự chấm** quyết định. |
 | Bấm nút, hoặc Answer Grading đang tắt | Nút bạn bấm, như thường lệ. |
 
 ## Lưu ý
