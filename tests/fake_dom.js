@@ -2,11 +2,11 @@
 //
 // Elements with ids, classes, attributes, text, inline style, listeners and a size; compound
 // selectors (tag, #id, .class, [attr], [attr="value"]); a document whose listeners see an
-// event before (capture) and after (bubble) the target's own; a window with listeners a test
-// fires by hand (``fireWindow(type)``); a MutationObserver a test fires by hand
-// (``mutated(node)``); a recording ``pycmd``. A test pushes what it wants to check onto
-// ``out``, which the runner prints as JSON. Sizes are what a test sets: ``_left``, ``_width``,
-// ``_height``.
+// event before (capture) and after (bubble) the target's own, and that no event lands on
+// inside an `inert` node; a window with listeners a test fires by hand (``fireWindow(type)``);
+// a MutationObserver a test fires by hand (``mutated(node)``); a recording ``pycmd``. A test
+// pushes what it wants to check onto ``out``, which the runner prints as JSON. Sizes are what
+// a test sets: ``_left``, ``_width``, ``_height``.
 
 function Node(tag) {
   this.tagName = tag.toUpperCase();
@@ -103,7 +103,17 @@ Node.prototype.querySelector = function (s) { return this.querySelectorAll(s)[0]
 Node.prototype.getElementsByTagName = function (t) { return this.querySelectorAll(t); };
 
 var docListeners = [];
+// What a user's event lands on: as in a browser, an `inert` node (and all inside it) is never
+// hit, so the event goes to the node around the outermost inert one.
+function hitTarget(target) {
+  var hit = target;
+  for (var n = target; n; n = n.parentNode) {
+    if (n.inert) { hit = n.parentNode; }
+  }
+  return hit;
+}
 function fire(target, type, extra) {
+  target = hitTarget(target) || target;
   var stopped = false;
   var ev = Object.assign({ type: type, target: target,
     stopPropagation: function () { stopped = true; }, preventDefault: function () {} }, extra || {});

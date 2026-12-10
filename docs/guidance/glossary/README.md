@@ -326,10 +326,11 @@ they are back tomorrow, on the same due date.
 
 Settings a [note type](#note-type) has of its own in one feature. Auto Flip, Audio Speed, Voice
 Answer, Typing Accuracy and Overdue Guard each have a **Note types** button beside **Guide**: pick
-a note type there to give it its own delays, speeds, grade bands or overdue rules. A value that
+a note type there to give it its own delays, speeds, grade bands or overdue rules. Click a note
+type to see the feature's page with its values; press **Edit** to change them. A value that
 differs from the feature's default is marked ●, and only those are kept; the rest follows the
-default. Shortcuts and models stay on the default page. Memory Stages keeps its note types on its
-own page.
+default. A setting marked "Same for every note type" (a shortcut, a model) is changed on the
+default page. Memory Stages keeps its note types on its own page.
 
 ![Auto Flip editing for Vocab (demo): Mode and Answer shown for are marked; Note types counts 1](images/17-note-type-settings.png)
 
