@@ -1,4 +1,4 @@
-"""The answer panel's glue: what the web injector draws, a pick's grade, the lifecycle."""
+"""The answer panel's glue: what the web injector draws, a pick published, the help declared."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ import types
 
 import pytest
 
-from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
+from omnia.core.reviewer.answer_events import CHOICE, AnswerEvent, AnswerEvents
+from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
@@ -42,14 +43,17 @@ class _Config:
         self.section.update(values)
 
 
-def _ctx(entry: dict) -> types.SimpleNamespace:
+def _ctx(entry: dict, **settings) -> types.SimpleNamespace:
     web = WebInjector()
     return types.SimpleNamespace(
-        settings=WordMasterySettings.parse_obj({"note_types": {"Vocab": entry}}),
+        settings=WordMasterySettings.parse_obj(
+            {"note_types": {"Vocab": entry}, **settings}
+        ),
         log=__import__("logging").getLogger("test"),
         ease=EasePipeline(),
         web=web,
         voice=VoiceInput(web),
+        answers=AnswerEvents(web),
         config=_Config(),
     )
 
@@ -110,12 +114,21 @@ def _show(plugin, col, card) -> dict | None:
     return json.loads(js[len(_RENDER) : -2])
 
 
-def _pick(plugin, col, index, card_id=None, sender=None):
+def _pick(plugin, col, index, card_id=None, sender=None, elapsed=None):
     card = col.window.reviewer.card
     data = {"args": [str(index), str(card.id if card_id is None else card_id)]}
+    if elapsed is not None:
+        data["args"].append(str(elapsed))
     return plugin._overlay.on_pick(
         data, col.window.reviewer if sender is None else sender
     )
+
+
+def _heard(plugin) -> list:
+    """The answer events published from now on."""
+    events: list = []
+    plugin._ctx.answers.subscribe("probe", lambda _card, event: events.append(event))
+    return events
 
 
 class TestChoice:
@@ -129,23 +142,29 @@ class TestChoice:
         _show(plugin, col, card)
         assert plugin._ctx.voice.expected(1) is None
 
-    def test_a_right_pick_grades_good_as_a_plain_int(self, plugin, col):
+    def test_a_right_pick_publishes_one_timed_choice_and_grades_nothing(
+        self, plugin, col
+    ):
         card = col.add(1, 1, "Typed", ctype=0)
         payload = _show(plugin, col, card)
+        events = _heard(plugin)
 
-        reply = _pick(plugin, col, payload["correct"])
+        reply = _pick(plugin, col, payload["correct"], elapsed=1800)
 
-        assert reply["ok"] and reply["correct"] is True
-        ease = plugin._ctx.ease.compute_ease(card, 4)
-        assert ease == 3 and not isinstance(ease, MeasuredEase)
+        assert reply == {"ok": True, "correct": True}
+        assert events == [AnswerEvent(1, CHOICE, 1, 1, 1800)]
+        assert (
+            plugin._ctx.ease.compute_ease(card, 4) == 4
+        )  # Memory Stages grades nothing
 
-    def test_a_wrong_pick_grades_again(self, plugin, col):
+    def test_a_wrong_pick_publishes_zero_of_one(self, plugin, col):
         card = col.add(1, 1, "Typed", ctype=0)
         payload = _show(plugin, col, card)
+        events = _heard(plugin)
 
         _pick(plugin, col, (payload["correct"] + 1) % 4)
 
-        assert plugin._ctx.ease.compute_ease(card, 3) == 1
+        assert events == [AnswerEvent(1, CHOICE, 0, 1, 0)]  # no time sent: 0
 
     def test_a_pick_is_checked_for_sender_card_and_panel(self, plugin, col):
         card = col.add(1, 1, "Typed", ctype=0)
@@ -159,7 +178,28 @@ class TestChoice:
         other = col.add(2, 2, "Synonym", ctype=0)
         col.window.reviewer.card = other
         assert _pick(plugin, col, 0)["ok"] is False  # no panel on this card
-        assert plugin._picks == {}
+        assert plugin._ctx.answers.latest(card) is None
+
+    def test_a_choice_declares_the_spoken_answer_penalty(self, gui_hooks, col):
+        plugin = WordMasteryPlugin()
+        plugin.on_enable(_ctx(_ENTRY, choice_spoken_penalty=0.2))
+        try:
+            card = col.add(1, 1, "Typed", ctype=0)
+            _show(plugin, col, card)
+
+            gui_hooks.reviewer_did_show_question.fire(card)
+
+            assert plugin._ctx.ease.penalty(card) == 0.2
+        finally:
+            plugin.on_disable(plugin._ctx)
+
+    def test_at_its_default_a_choice_declares_none(self, plugin, col, gui_hooks):
+        card = col.add(1, 1, "Typed", ctype=0)
+        _show(plugin, col, card)
+
+        gui_hooks.reviewer_did_show_question.fire(card)
+
+        assert plugin._ctx.ease.penalty(card) == 0.0
 
 
 class TestCueAndType:
@@ -168,16 +208,20 @@ class TestCueAndType:
             1, 1, "Typed", ctype=2, ivl=3, stability=3.0, days_since_review=1
         )
 
-    def test_a_cue_shows_the_hint_and_its_penalty_weighs_a_measured_score(
-        self, plugin, col
+    def test_a_cue_shows_the_hint_and_declares_its_penalty(
+        self, plugin, col, gui_hooks
     ):
         card = self._cue_card(col)
+        heard: list = []
+        plugin._ctx.ease.add_status_listener("probe", lambda: heard.append(True))
         payload = _show(plugin, col, card)
         assert payload["panel"] == "hint" and payload["cue"] == "g _ _ e   u p"
-        assert plugin._ctx.ease.adjust_score(card, 1.0) == pytest.approx(0.97)
-        (status,) = plugin._ctx.ease.describe_all(card)
-        assert status.state == "cue hint (first-last)"
-        assert "3 %" in status.reason
+
+        gui_hooks.reviewer_did_show_question.fire(card)
+
+        assert plugin._ctx.ease.penalty(card) == pytest.approx(0.03)
+        assert heard == [True]  # the label redraws with it
+        assert plugin._ctx.ease.describe_all(card) == []  # it describes nothing
 
     def test_the_type_form_draws_nothing_in_type_mode(self, plugin, col):
         card = col.add(
@@ -185,7 +229,11 @@ class TestCueAndType:
         )
         assert _show(plugin, col, card) is None
         assert plugin._overlay.draw(card) == CLEAR_JS
-        assert plugin._ctx.ease.adjust_score(card, 1.0) == 1.0
+        plugin._ctx.ease.declare_penalty("word_mastery", card, 0.5)  # a stale one
+
+        plugin._on_question(card)
+
+        assert plugin._ctx.ease.penalty(card) == 0.0  # withdrawn
 
     def test_the_plan_is_kept_per_review(self, plugin, col):
         card = self._cue_card(col)
@@ -199,21 +247,8 @@ class TestCueAndType:
         assert plugin._plan_for(col.add(3, 3, "Card 1", note_type="Basic")) is None
 
 
-class TestTheDescriber:
-    def test_a_choice_then_its_pick(self, plugin, col):
-        card = col.add(1, 1, "Typed", ctype=0)
-        payload = _show(plugin, col, card)
-        (status,) = plugin._ctx.ease.describe_all(card)
-        assert status.state == "choice" and "right → Good" in status.reason
-
-        _pick(plugin, col, payload["correct"])
-
-        (status,) = plugin._ctx.ease.describe_all(card)
-        assert status.state == "picked: Good"
-
-
 class TestLifecycle:
-    def test_off_leaves_no_hook_adjuster_or_handler(self, gui_hooks, col):
+    def test_off_leaves_no_hook_penalty_or_handler(self, gui_hooks, col):
         hooks = anki_compat.anki_hooks()
         before = (
             hooks.card_did_render.count(),
@@ -223,7 +258,12 @@ class TestLifecycle:
         plugin = WordMasteryPlugin()
         ctx = _ctx(_ENTRY)
         plugin.on_enable(ctx)
-        assert ctx.ease.adjust_score(col.add(1, 1, "Typed", ctype=0), 0.5) == 0.5
+        card = col.add(
+            1, 1, "Typed", ctype=2, ivl=3, stability=3.0, days_since_review=1
+        )
+        _show(plugin, col, card)
+        plugin._on_question(card)
+        assert ctx.ease.penalty(card) > 0
 
         plugin.on_disable(ctx)
 
@@ -233,7 +273,7 @@ class TestLifecycle:
             gui_hooks.card_will_show.count(),
         )
         assert after == before
-        assert ctx.ease._adjusters == {} and not ctx.ease.has_transformers()
+        assert ctx.ease.penalty(card) == 0.0 and not ctx.ease.has_transformers()
         assert ctx.web._router.dispatch("omnia:word_mastery:pick:0:1", None) == (
             False,
             None,

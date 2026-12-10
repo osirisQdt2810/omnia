@@ -21,10 +21,10 @@ from omnia.plugins.reviewing.word_mastery.overlay.answer import (
     REMOVE_JS,
     AnswerOverlay,
 )
-from omnia.plugins.reviewing.word_mastery.stages.grading import ChoicePick
+from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
 
-#: Stages a pick for a card and answers the panel: ``(card, pick) -> reply``.
-StagePick = Callable[[Any, ChoicePick], dict[str, Any]]
+#: Takes a pick made on a card and answers the panel: ``(card, pick) -> reply``.
+TakePick = Callable[[Any, ChoicePick], dict[str, Any]]
 
 
 class OverlayOps:
@@ -32,12 +32,12 @@ class OverlayOps:
 
     Args:
         overlay: The panel of this enable (only built when a template asks somewhere).
-        stage_pick: How a pick's grade is staged (the plugin's).
+        take_pick: What becomes of a pick (the plugin publishes it).
     """
 
-    def __init__(self, overlay: AnswerOverlay, stage_pick: StagePick) -> None:
+    def __init__(self, overlay: AnswerOverlay, take_pick: TakePick) -> None:
         self.overlay = overlay
-        self._stage_pick = stage_pick
+        self._take_pick = take_pick
         self._ctx: Optional[PluginContext] = None
 
     def install(self, ctx: PluginContext, plugin_id: str) -> None:
@@ -64,45 +64,39 @@ class OverlayOps:
         self.overlay.forget()
         self.overlay.warm()
 
-    def scores(self, card: Any) -> bool:
-        """A panel whose answer is graded is drawn on ``card``."""
-        return self.overlay.scores(card)
-
-    def self_marks(self, card: Any) -> bool:
-        """A self-marked cue is drawn on ``card``."""
-        return self.overlay.self_marks(card)
-
     def draw(self, card: Any) -> Optional[str]:
-        """Question side: the panel's JS; a panel waiting for an answer holds Auto Flip.
+        """Question side: the panel's JS; a choice waiting for a click holds Auto Flip.
 
-        A choice and a self-marked cue wait for the learner. Auto Flip's timer would otherwise
-        turn the card over mid-answer and its answer timer would grade Good, unmeasured.
+        Auto Flip's timer would otherwise turn the card over mid-answer and its answer timer
+        would grade Good, unmeasured.
         """
         js = self.overlay.question_js(card)
-        if self.overlay.scores(card):
+        if self.overlay.waits(card):
             AutoFlipBridge.hold_question(int(card.id))
         return js
 
     def on_pick(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
-        """Grade a click on a choice: ``omnia:word_mastery:pick:<index>:<card_id>``.
+        """A click on a choice: ``omnia:word_mastery:pick:<index>:<card_id>[:<elapsed_ms>]``.
 
         Only from the reviewer, for the card it shows and the choice drawn on it: Card Layout
-        and the Previewer never get a panel, and a late click must not grade the next card.
+        and the Previewer never get a panel, and a late click must not count for the next
+        card. The time is optional (a panel drawn by an older script sends none: 0).
         """
         card = reviewer_card(context)
         if card is None:
             return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
-        args = data.get("args")
+        args = list(data.get("args") or [])
         try:
-            index, card_id = (int(str(v).strip()) for v in list(args or [])[:2])
+            index, card_id = (int(str(v).strip()) for v in args[:2])
+            elapsed = int(str(args[2]).strip()) if len(args) > 2 else 0
         except (TypeError, ValueError):
             return {"ok": False, "error": "invalid pick"}  # i18n: keep
         if card_id != int(card.id):
             return {"ok": False, "error": "pick is for another card"}  # i18n: keep
-        pick = self.overlay.pick(card, index)
+        pick = self.overlay.pick(card, index, elapsed)
         if pick is None:
             return {"ok": False, "error": "no choice on this card"}  # i18n: keep
-        return self._stage_pick(card, pick)
+        return self._take_pick(card, pick)
 
     def on_flip(self, data: dict[str, Any], context: Any) -> dict[str, Any]:
         """The panel asks to turn its card over (after a result, or "Show answer").

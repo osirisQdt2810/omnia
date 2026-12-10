@@ -75,14 +75,7 @@ class TestUnits:
 
     def test_the_shipped_defaults_show_as_learners_read_them(self):
         assert Unit.PERCENT.shown(0.85) == 85.0
-        assert Unit.SECONDS.shown(12000) == 12.0
         assert Unit.DAYS.shown(21.0) == 21.0
-
-    def test_seconds_round_trip_to_whole_milliseconds(self):
-        for ms in range(0, 600_001, 100):
-            stored = Unit.SECONDS.stored(Unit.SECONDS.shown(ms))
-            assert stored == ms and isinstance(stored, int)
-        assert Unit.SECONDS.stored(12.5) == 12500
 
     def test_days_and_notes_round_trip(self):
         for tenths in range(0, 5001):
@@ -109,7 +102,6 @@ class TestShownValue:
     def test_a_changed_value_is_converted(self):
         value = ShownValue.of(Unit.PERCENT, 0.85, 0.8)
         assert value.to_store(90.0) == 0.9
-        assert ShownValue.of(Unit.SECONDS, 12000, 12000).to_store(15.0) == 15000
 
     def test_a_value_that_is_not_a_number_shows_the_default(self):
         for junk in ("0.85", None, True, [1], math.nan, math.inf):

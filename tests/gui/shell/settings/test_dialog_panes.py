@@ -516,7 +516,7 @@ class TestMemoryStagesInItsPane:
         monkeypatch.setattr(
             memory_stages,
             "MemoryStagesPage",
-            lambda repo, host, on_saved, before_write: built.update(
+            lambda repo, host, on_saved, before_write, **_kw: built.update(
                 on_saved=on_saved, before_write=before_write
             )
             or "the page",
@@ -537,7 +537,7 @@ class TestMemoryStagesInItsPane:
         monkeypatch.setattr(
             memory_stages,
             "MemoryStagesPage",
-            lambda repo, host, on_saved, before_write: built.update(
+            lambda repo, host, on_saved, before_write, **_kw: built.update(
                 before_write=before_write
             ),
         )
@@ -569,7 +569,7 @@ class TestNoteMaintenanceInItsPane:
         monkeypatch.setattr(
             note_maintenance,
             "NoteMaintenancePage",
-            lambda repo, host, on_saved, before_write: built.update(
+            lambda repo, host, on_saved, before_write, **_kw: built.update(
                 on_saved=on_saved, before_write=before_write
             )
             or "the page",

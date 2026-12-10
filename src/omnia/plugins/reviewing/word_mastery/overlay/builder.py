@@ -6,13 +6,12 @@ and hands the result to the web injector. A panel is drawn at the bottom of the 
 outside the card's own HTML:
 
 * **choice** — the answer and three wrong options as buttons (stacked one per line when they
-  are sentences). A click is marked right or wrong on the spot and graded so (Good or Again,
-  never measured by letters); when the card has a typing box, the box is hidden and the pick
-  is typed into it, so the back still compares it.
+  are sentences). A click is marked right or wrong on the spot and published as a core answer
+  event, with the time it took; Memory Stages grades nothing (ADR-094). When the card has a
+  typing box, the box is hidden and the pick is typed into it, so the back still compares it.
 * **cue** — a hint in the card template's cue style (``r e _ i _ _ e _ t``). Typed answers go
-  in the card's own box, which Answer Grading measures. A spoken answer's hint hides its key
-  phrases instead; the learner says the whole answer, shows the missing parts, unticks the ones
-  they missed, and ticked/total is the grade (unless Auto Flip runs the card hands-free).
+  in the card's own box. A spoken answer's hint hides its key phrases instead, and the learner
+  says the whole answer.
 * **type** — nothing for a typed answer (the card's own box asks); a spoken answer gets a
   prompt to say it, then to show it.
 """
@@ -53,21 +52,14 @@ LABELS = {
     "say": Text(
         "Say the answer out loud, then show it", "Nói to câu trả lời, rồi xem đáp án"
     ),
-    "show_parts": Text("Show the missing parts", "Xem các phần còn thiếu"),
-    "mark": Text(
-        "Untick the parts you did not say", "Bỏ chọn những phần bạn chưa nói được"
-    ),
-    "done": Text("Done", "Xong"),
-    "said_it": Text("I said it", "Tôi đã nói được"),
 }
 
 #: What the panel draws (``OverlayQuestion.panel``): the one value the page switches on.
 PANEL_CHOICE = "choice"
 PANEL_HINT = "hint"
-PANEL_SELF_MARK = "self_mark"
 PANEL_SAY = "say"
-#: The panels that measure the answer (and so report a grade and hold Auto Flip).
-SCORED_PANELS = frozenset({PANEL_CHOICE, PANEL_SELF_MARK})
+#: The panels that wait for an answer given on them (and so hold Auto Flip's question timer).
+SCORED_PANELS = frozenset({PANEL_CHOICE})
 
 
 @dataclass(frozen=True)
@@ -83,7 +75,6 @@ class OverlayQuestion:
         hide_type_box: Choice only: the card has a typing box, hidden while the options show
             and filled with the pick.
         phrases: Cue only: the key phrases masked in ``cue``, in answer order.
-        self_mark: Cue only: the learner marks which parts they said, and that is scored.
         spoken: The answer is said aloud (a type form draws a prompt to say it).
         stack: Choice only: the options are sentences, shown one per line.
         hint: Cue only: the style the hint is drawn in.
@@ -96,7 +87,6 @@ class OverlayQuestion:
     cue: str = ""
     hide_type_box: bool = False
     phrases: tuple[str, ...] = ()
-    self_mark: bool = False
     spoken: bool = False
     stack: bool = False
     hint: Optional[HintStyle] = None
@@ -107,12 +97,12 @@ class OverlayQuestion:
         if self.kind is AnswerForm.CHOICE:
             return PANEL_CHOICE
         if self.kind is AnswerForm.CUE:
-            return PANEL_SELF_MARK if self.self_mark else PANEL_HINT
+            return PANEL_HINT
         return PANEL_SAY
 
     @property
     def reports_score(self) -> bool:
-        """The panel grades the answer: a choice, or a self-marked cue."""
+        """The panel waits for an answer given on it: a choice."""
         return self.panel in SCORED_PANELS
 
     @property
@@ -142,11 +132,8 @@ class OverlayQuestion:
             out["correct"] = self.correct_index
             out["answer"] = self.answer.shown
             out["stack"] = self.stack
-        elif panel in (PANEL_HINT, PANEL_SELF_MARK):
+        elif panel == PANEL_HINT:
             out["cue"] = self.cue
-        if panel == PANEL_SELF_MARK:
-            out["answer"] = self.answer.shown
-            out["phrases"] = list(self.phrases) or [tr(LABELS["said_it"])]
         return out
 
     def render_js(self) -> str:
@@ -170,7 +157,6 @@ class OverlayBuilder:
         *,
         pool: Optional[ScopedPool],
         typed_box: bool,
-        hands_free: bool,
     ) -> Optional[OverlayQuestion]:
         """The question to draw, or None for no panel.
 
@@ -179,8 +165,6 @@ class OverlayBuilder:
             fields: The note's fields as plain text, by name.
             pool: Other notes' answers, for automatic distractors (None: none).
             typed_box: The card, as rendered, has a typing box.
-            hands_free: Auto Flip turns the question over by timer: a spoken cue is then a
-                plain hint, never a panel waiting to be marked.
         """
         spec = plan.spec
         if plan.form is None:
@@ -208,7 +192,7 @@ class OverlayBuilder:
             hint = self.hints.choose(spec.cue_style, answer.first_spelling, plan.seed)
         if question.kind is AnswerForm.TYPE:
             return question if spec.spoken else None
-        return self._cue(question, plan, fields, hint, hands_free=hands_free)
+        return self._cue(question, plan, fields, hint)
 
     def preview(
         self,
@@ -241,9 +225,7 @@ class OverlayBuilder:
         number = zlib.crc32(seed.encode("utf-8"))  # the same sample, the same options
         for form in AnswerForm:
             plan = ShowPlan(number, 0, spec, form, hint=hint)
-            question = self.build(
-                plan, fields, pool=pool, typed_box=not spec.spoken, hands_free=False
-            )
+            question = self.build(plan, fields, pool=pool, typed_box=not spec.spoken)
             out[form.value] = question.payload() if question is not None else None
         lines = []
         for pair in spec.front_swaps:
@@ -261,8 +243,6 @@ class OverlayBuilder:
         plan: ShowPlan,
         fields: Mapping[str, str],
         hint: Optional[HintStyle],
-        *,
-        hands_free: bool,
     ) -> Optional[OverlayQuestion]:
         """A cue: the answer hinted in ``hint``'s style, or its key phrases hidden in it."""
         spec = plan.spec
@@ -275,13 +255,7 @@ class OverlayBuilder:
             ).mask(answer, listed)
             if not phrases:
                 cue = answer.letter_cue()
-            return replace(
-                question,
-                cue=cue,
-                phrases=phrases,
-                hint=style,
-                self_mark=not hands_free,
-            )
+            return replace(question, cue=cue, phrases=phrases, hint=style)
         if hint is None:
             return None  # too short for a hint: the box alone asks for it
         cue = self.hints.hint(hint, answer.first_spelling, plan.seed)

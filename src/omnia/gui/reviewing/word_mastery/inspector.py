@@ -16,6 +16,7 @@ with those calls replaced.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -46,10 +47,15 @@ class NoteTypeInspector:
 
     Args:
         repo: The ``ConfigRepository``, for Auto Flip's switch and deck rows.
+        answers_graded: Whether something grades typed and chosen answers now (read at each
+            check, so a grader switched on or off while the page is open counts).
     """
 
-    def __init__(self, repo: Any) -> None:
+    def __init__(
+        self, repo: Any, answers_graded: Callable[[], bool] = lambda: True
+    ) -> None:
         self._repo = repo
+        self._answers_graded = answers_graded
         # Per note type: what the check read, or None when it could not be (read once either way).
         self._cache: dict[str, Optional[_Loaded]] = {}
 
@@ -102,7 +108,12 @@ class NoteTypeInspector:
             return []
         model, notes, flipped, flips_question = loaded
         return SetupChecks(
-            model, setup, notes, flipped, auto_flips_question=flips_question
+            model,
+            setup,
+            notes,
+            flipped,
+            auto_flips_question=flips_question,
+            answers_graded=self._answers_graded(),
         ).run()
 
     def swap_choices(self, name: str) -> dict[str, dict[str, dict[str, list[str]]]]:

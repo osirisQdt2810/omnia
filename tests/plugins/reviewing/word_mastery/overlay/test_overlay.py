@@ -8,7 +8,6 @@ from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     PANEL_CHOICE,
     PANEL_HINT,
     PANEL_SAY,
-    PANEL_SELF_MARK,
     OverlayBuilder,
 )
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle, ScopedPool
@@ -30,13 +29,9 @@ def _plan(form, *, hint=None, **spec) -> ShowPlan:
     return ShowPlan(7, 2, TemplateSpec("Typed", **values), form, hint=hint)
 
 
-def _build(plan, fields=None, *, pool=_POOL, typed_box=True, hands_free=False):
+def _build(plan, fields=None, *, pool=_POOL, typed_box=True):
     return _BUILDER.build(
-        plan,
-        fields or {"Phrasal": "give up"},
-        pool=pool,
-        typed_box=typed_box,
-        hands_free=hands_free,
+        plan, fields or {"Phrasal": "give up"}, pool=pool, typed_box=typed_box
     )
 
 
@@ -78,7 +73,7 @@ class TestCue:
     def test_a_short_answer_gets_no_panel(self):
         assert _build(_plan(AnswerForm.CUE, hint=None), {"Phrasal": "up"}) is None
 
-    def test_a_spoken_cue_hides_the_key_phrases_and_is_marked(self):
+    def test_a_spoken_cue_hides_the_key_phrases_in_a_plain_hint(self):
         fields = {
             "Answer": "We rolled back the release and found the root cause.",
             "Phrases": "rolled back || root cause",
@@ -91,11 +86,12 @@ class TestCue:
             cue_phrases_field="Phrases",
         )
         question = _build(plan, fields)
-        assert question.panel == PANEL_SELF_MARK and question.reports_score
+        # ADR-094: no self-mark; a hint asks, and nothing waits on the panel.
+        assert question.panel == PANEL_HINT and not question.reports_score
         assert question.phrases == ("rolled back", "root cause")
         assert "rolled" not in question.cue and "r _ _ _ _ d" in question.cue
-        hands_free = _build(plan, fields, hands_free=True)
-        assert hands_free.panel == PANEL_HINT
+        payload = question.payload()
+        assert "phrases" not in payload and payload["cue"] == question.cue
 
 
 class TestType:

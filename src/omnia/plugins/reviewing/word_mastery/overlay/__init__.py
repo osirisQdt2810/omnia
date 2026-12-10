@@ -2,7 +2,8 @@
 
 Modules:
 
-- ``answer``: The panel at review time: what to draw on the card on screen, and a pick's grade.
+- ``answer``: The panel at review time: what to draw on the card on screen, and a pick.
 - ``builder``: Pure: what the panel asks, from the card's plan of this showing.
 - ``ops``: The panel wired into the web injector: drawn on the question, its ops answered.
+- ``pick``: Pure: :class:`ChoicePick`, an option clicked, right or wrong, and its time.
 """

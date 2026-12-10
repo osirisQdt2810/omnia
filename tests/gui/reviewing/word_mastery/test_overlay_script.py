@@ -62,7 +62,10 @@ class TestAChoice:
             "out.push(picks()); out.push(document.getElementById('typeans').value);",
         )
 
-        assert sent == ["omnia:word_mastery:pick:0:7"]
+        # The time from the panel drawn to the click rides along (ADR-094).
+        [message] = sent
+        prefix, _, elapsed = message.rpartition(":")
+        assert prefix == "omnia:word_mastery:pick:0:7" and int(elapsed) >= 0
         assert typed == "give in"
 
     def test_a_card_without_a_box_is_left_alone(self, run_in_page):

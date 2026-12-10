@@ -56,6 +56,7 @@ def _run(
     cloze=False,
     flipped=frozenset(),
     flips_question=True,
+    graded=True,
 ) -> list[SetupWarning]:
     templates = {f.name: TemplateSpec(f.name) for f in fronts}
     templates.update({s.name: s for s in specs})
@@ -65,6 +66,7 @@ def _run(
         _NOTES if notes is None else notes,
         flipped,
         auto_flips_question=flips_question,
+        answers_graded=graded,
     ).run()
 
 
@@ -199,7 +201,7 @@ class TestWarnings:
     def test_template_reports(self):
         quiz = TemplateFront(
             "Card 2",
-            '{{Back}}<script>pycmd("omnia:word_mastery:score:1:1")</script>',
+            '{{Back}}<script>pycmd("omnia:answer:quiz:1:1")</script>',
             "{{Front}}",
         )
         assert _codes(_run(_card2(), fronts=(_CARD1, quiz))) == ["template_reports"]
@@ -213,6 +215,13 @@ class TestWarnings:
             "spoken_auto_flip"
         ]
         assert _run(spoken, flipped=frozenset({"Card 2"}), flips_question=False) == []
+
+    def test_answers_not_graded(self):
+        # ADR-094: with nothing grading typed and chosen answers, a click changes nothing.
+        found = _run(_card2(), graded=False)
+        assert _codes(found) == ["answers_not_graded"] and not found[0].blocks
+        assert _run(_card2(answer_mode="say"), graded=False) == []  # Voice Answer's
+        assert _run(_card2()) == []
 
 
 class TestSentences:
@@ -230,6 +239,7 @@ class TestSentences:
             "template_reports",
             "overlay_cloze",
             "spoken_auto_flip",
+            "answers_not_graded",
         }
         for language in ("en", "vi"):
             assert {f"warn_{c}" for c in codes} <= set(book.text(language).ui)

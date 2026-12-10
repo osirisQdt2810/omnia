@@ -117,16 +117,17 @@ class TestWhatThePageDraws:
         assert types["missing"] == ["Gone"]
 
     def test_the_global_settings_in_the_learners_units(self, repo):
-        form, _ = _form(repo, {}, [], hold_below=0.855, slow_answer_ms=12000)
+        form, _ = _form(repo, {}, [], hold_below=0.855, choice_spoken_penalty=0.2)
 
         rows = {row["key"]: row for row in form.payload("en")["global"]}
 
         assert rows["hold_below"]["value"] == 85.5
-        assert rows["slow_answer_ms"]["value"] == 12.0
+        assert rows["choice_spoken_penalty"]["value"] == 20.0
         assert rows["release_to_front"]["value"] is True
         assert rows["hold_below"]["group"] == "unlocking"
         assert rows["release_to_front"]["group"] == "unlocking"
-        assert rows["slow_answer_ms"]["group"] == "everywhere"
+        assert rows["choice_spoken_penalty"]["group"] == "everywhere"
+        assert "slow_answer_ms" not in rows
 
     def test_the_thresholds_one_line_per_kind(self, repo):
         form, _ = _form(repo, {}, [])
@@ -335,12 +336,13 @@ class TestSaving:
         form, _ = _form(repo, {}, [], hold_below=0.855)
 
         form.save(
-            {"chosen": [], "global": {"hold_below": 85.5, "slow_answer_ms": 30}}, "en"
+            {"chosen": [], "global": {"hold_below": 85.5, "choice_spoken_penalty": 30}},
+            "en",
         )
 
         section = repo.raw_section("word_mastery")
         assert section["hold_below"] == 0.855
-        assert section["slow_answer_ms"] == 30000
+        assert section["choice_spoken_penalty"] == 0.3
 
 
 class TestThePreview:

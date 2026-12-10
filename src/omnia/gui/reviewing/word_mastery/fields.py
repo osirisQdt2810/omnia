@@ -1,9 +1,9 @@
 """How the Memory Stages page groups its settings and shows their values.
 
 Pure (no Qt), so the conversions unit-test headless. The STORE is unchanged (ADR-010): a chance
-of recall is a 0-1 float, a duration in days is a float, the slow-answer limit is an int of
-milliseconds. Only what the learner sees differs — 0.85 is shown as 85 %, 12000 ms as 12 s —
-and the conversion back must never move a value the learner did not touch. Rounding to what a
+of recall is a 0-1 float, a duration in days is a float. Only what the learner sees differs —
+0.85 is shown as 85 % — and the conversion back must never move a value the learner did not
+touch. Rounding to what a
 spin box can show would otherwise rewrite a hand-edited 0.855 as 0.86 on every Save, so
 :class:`ShownValue` hands back the stored value untouched unless the shown one was changed.
 
@@ -35,8 +35,6 @@ class Unit(enum.Enum):
     DAYS = "days"
     #: A chance or a share (0-1) shown as a percentage: 0.85 -> 85.
     PERCENT = "percent"
-    #: A duration stored in milliseconds and shown in seconds: 12000 -> 12.
-    SECONDS = "seconds"
     #: A whole number of notes.
     NOTES = "notes"
     #: On / off.
@@ -54,20 +52,13 @@ class Unit(enum.Enum):
 
     def shown(self, stored: float) -> float:
         """The number the learner sees for ``stored``, rounded to what the box can show."""
-        if self is Unit.PERCENT:
-            value = stored * 100.0
-        elif self is Unit.SECONDS:
-            value = stored / 1000.0
-        else:
-            value = float(stored)
+        value = stored * 100.0 if self is Unit.PERCENT else float(stored)
         return round(value, self.decimals)
 
     def stored(self, shown: float) -> float | int:
         """The value to store for a ``shown`` number (the inverse of :meth:`shown`)."""
         if self is Unit.PERCENT:
             return round(shown / 100.0, _STORE_DIGITS)
-        if self is Unit.SECONDS:
-            return round(shown * 1000.0)
         if self is Unit.NOTES:
             return round(shown)
         return round(float(shown), _STORE_DIGITS)
@@ -193,7 +184,7 @@ THRESHOLD_LINES: tuple[ThresholdLine, ...] = (
 GLOBAL_ROWS: tuple[SettingRow, ...] = (
     SettingRow("hold_below", Unit.PERCENT, group="unlocking"),
     SettingRow("release_to_front", Unit.SWITCH, group="unlocking"),
-    SettingRow("slow_answer_ms", Unit.SECONDS),
+    SettingRow("choice_spoken_penalty", Unit.PERCENT),
 )
 
 #: Flat settings the page deliberately leaves out: the legacy language key, now Omnia's

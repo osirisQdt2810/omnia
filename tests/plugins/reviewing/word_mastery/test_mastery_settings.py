@@ -12,7 +12,13 @@ class TestSettingsRoundTrip:
         assert settings.note_types == {}
         assert settings.release_to_front is True
         assert settings.hold_below == 0.80
-        assert settings.slow_answer_ms == 60_000
+        assert settings.choice_spoken_penalty == 0.0
+
+    def test_the_retired_slow_answer_key_is_dropped_on_load(self):
+        # ADR-094: Memory Stages grades no quiz; the key is read away, never refused.
+        loaded = WordMasterySettings.parse_obj({"slow_answer_ms": 30_000})
+
+        assert "slow_answer_ms" not in loaded.dict()
 
     def test_old_flat_keys_and_unknown_keys_survive_a_round_trip(self):
         # Keys this build no longer reads (the stages and formats) or does not know (ADR-010).
@@ -37,7 +43,8 @@ class TestSettingsRoundTrip:
 
     def test_the_schema_offers_the_flat_options_only(self):
         keys = {field.key for field in WordMasteryPlugin().config_schema()}
-        assert {"hold_below", "release_to_front", "slow_answer_ms"} <= keys
+        assert {"hold_below", "release_to_front", "choice_spoken_penalty"} <= keys
+        assert "slow_answer_ms" not in keys
         assert not {"note_types", "unlock_counter", "front_catch_up"} & keys
 
 
