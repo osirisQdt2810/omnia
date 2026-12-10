@@ -219,7 +219,8 @@ _SETTINGS = {
             A [choice](terms.md#choice)'s wrong options come first from the notes that share
             this field's value with the card asked, so the options are harder to tell apart.
             When that group has too few, the rest come from all the other notes. A note that
-            leaves the field empty is in no group.
+            leaves the field empty is in no group. Options written in **Choices from** are kept
+            as written: only the ones added from other notes are grouped.
             """),
         effect=_md("""
             Options from the same group look alike: you have to recall the answer rather than
@@ -235,7 +236,9 @@ _SETTINGS = {
         what=_md("""
             A [choice](terms.md#choice)'s wrong option never shares this field's value with
             the card asked, so an answer that is nearly right is never offered as a wrong one.
-            A note that leaves the field empty keeps nothing apart.
+            A note that leaves the field empty keeps nothing apart. Options written in
+            **Choices from** are kept as written: only the ones added from other notes are
+            kept apart.
             """),
         effect=_md("""
             Words of one family, or notes on one topic, often have answers that would also be

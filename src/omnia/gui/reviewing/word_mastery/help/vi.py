@@ -210,7 +210,8 @@ _SETTINGS = {
             Phương án sai của một [choice](terms.md#choice) được lấy trước từ các note có cùng
             giá trị ở field này với thẻ đang hỏi, nên các lựa chọn khó phân biệt hơn. Khi nhóm
             đó không đủ, phần còn lại lấy từ mọi note khác. Note để trống field này không thuộc
-            nhóm nào.
+            nhóm nào. Lựa chọn ghi sẵn trong **Lựa chọn lấy từ** được giữ nguyên: chỉ các lựa
+            chọn thêm từ note khác mới được nhóm.
             """),
         effect=_md("""
             Các lựa chọn cùng nhóm trông giống nhau: bạn phải nhớ ra đáp án chứ không loại trừ
@@ -226,7 +227,9 @@ _SETTINGS = {
         what=_md("""
             Phương án sai của một [choice](terms.md#choice) không bao giờ có cùng giá trị field
             này với thẻ đang hỏi, nên một đáp án gần đúng không bao giờ bị đưa ra như một
-            phương án sai. Note để trống field này không tách gì.
+            phương án sai. Note để trống field này không tách gì. Lựa chọn ghi sẵn trong
+            **Lựa chọn lấy từ** được giữ nguyên: chỉ các lựa chọn thêm từ note khác mới được
+            tách.
             """),
         effect=_md("""
             Các từ cùng họ, hay các note cùng chủ đề, thường có đáp án cũng đúng; cài đặt này

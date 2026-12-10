@@ -200,10 +200,17 @@ class TestTheTrialRender:
         assert NoteTypeInspector().check("Vocab", self._setup()) == []
 
 
+def _note_type(monkeypatch, templates: list[str], cloze: bool = False) -> None:
+    """A note type with id 42 holding ``templates`` (a cloze one when ``cloze``)."""
+    monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: 42)
+    monkeypatch.setattr(anki_compat, "note_type_template_names", lambda _n: templates)
+    monkeypatch.setattr(anki_compat, "note_type_is_cloze", lambda _n: cloze)
+
+
 class TestThePreviewsCard:
     def test_a_random_card_of_the_template_never_the_one_just_shown(self, monkeypatch):
         asked = []
-        monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: 42)
+        _note_type(monkeypatch, ["Card 1", 'Card "2"'])
 
         def find(query):
             asked.append(query)
@@ -215,33 +222,54 @@ class TestThePreviewsCard:
         card = NoteTypeInspector.preview_card("Vocab", 'Card "2"', avoid=1)
 
         assert card == "card 2"
-        assert asked == ['mid:42 "card:Card \\"2\\""']
+        assert asked == ["mid:42 card:2"]
 
     def test_none_when_there_is_no_such_card(self, monkeypatch):
-        monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: 42)
+        _note_type(monkeypatch, ["Card 1", "Card 2"])
         monkeypatch.setattr(anki_compat, "find_card_ids", lambda _q: [])
         assert NoteTypeInspector.preview_card("Vocab", "Card 2") is None
+        assert NoteTypeInspector.preview_card("Vocab", "Card 9") is None
         monkeypatch.setattr(anki_compat, "find_card_ids", _fail)
         assert NoteTypeInspector.preview_card("Vocab", "Card 2") is None
 
 
 class TestEachTemplatesOpenCards:
     def test_a_card_is_open_unless_suspended(self, monkeypatch):
-        monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: 42)
-        monkeypatch.setattr(
-            anki_compat, "note_type_template_names", lambda _n: ["Card 1", "Card 2"]
-        )
+        _note_type(monkeypatch, ["Card 1", "Card 2"])
         found = {
-            'mid:42 "card:Card 1"': [1, 2, 3],
-            'mid:42 "card:Card 1" is:suspended': [],
-            'mid:42 "card:Card 2"': [4, 5, 6],
-            'mid:42 "card:Card 2" is:suspended': [5, 6],
+            "mid:42 card:1": [1, 2, 3],
+            "mid:42 card:1 is:suspended": [],
+            "mid:42 card:2": [4, 5, 6],
+            "mid:42 card:2 is:suspended": [5, 6],
         }
         monkeypatch.setattr(anki_compat, "find_card_ids", found.__getitem__)
 
         counts = NoteTypeInspector.open_cards("Vocab")
 
         assert counts == {"Card 1": (3, 3), "Card 2": (1, 3)}
+
+    def test_a_template_named_as_a_number_is_found_by_its_place(self, monkeypatch):
+        # Anki reads "card:1" as the first template: a template named "1" in second place
+        # must be searched as card:2, or it counts the first template's cards.
+        _note_type(monkeypatch, ["Card A", "1"])
+        found = {
+            "mid:42 card:1": [1, 2],
+            "mid:42 card:1 is:suspended": [],
+            "mid:42 card:2": [3, 4],
+            "mid:42 card:2 is:suspended": [3, 4],
+        }
+        monkeypatch.setattr(anki_compat, "find_card_ids", found.__getitem__)
+
+        counts = NoteTypeInspector.open_cards("Vocab")
+
+        assert counts == {"Card A": (2, 2), "1": (0, 2)}
+
+    def test_a_cloze_templates_cards_are_all_of_its_note_types(self, monkeypatch):
+        _note_type(monkeypatch, ["Cloze"], cloze=True)
+        found = {"mid:42": [1, 2, 3], "mid:42 is:suspended": [2]}
+        monkeypatch.setattr(anki_compat, "find_card_ids", found.__getitem__)
+
+        assert NoteTypeInspector.open_cards("Vocab") == {"Cloze": (2, 3)}
 
     def test_nothing_when_it_cannot_be_read(self, monkeypatch):
         monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: None)

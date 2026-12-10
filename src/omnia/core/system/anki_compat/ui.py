@@ -37,6 +37,8 @@ def open_browser(search: str) -> None:
 
 #: Anki's typing-box marker in a rendered side (``[[type:Field]]``).
 _TYPE_BOX = re.compile(r"\[\[type:[^\]]+\]\]")
+#: The rule between a card's front and its answer, as ``{{FrontSide}}`` backs write it.
+_ANSWER_RULE = "<hr id=answer>"
 
 
 def card_webview(
@@ -96,9 +98,14 @@ def show_card_side(
     mw = anki_compat.main_window()
     question = card.question(reload=True)
     text = card.answer() if answer else question
-    if answer and typed is not None:
-        compared = mw.col.compare_answer(typed[0], typed[1])
-        text = _TYPE_BOX.sub(lambda _m: f"<div>{compared}</div>", text, count=1)
+    if answer and typed is not None and _TYPE_BOX.search(text):
+        compared = f"<div>{mw.col.compare_answer(typed[0], typed[1])}</div>"
+        if _ANSWER_RULE in text:
+            # As Anki's reviewer does: the rule moves above the comparison, so the scroll
+            # to the answer that ``_showAnswer`` makes lands on the comparison.
+            text = text.replace(_ANSWER_RULE, "")
+            compared = _ANSWER_RULE + compared
+        text = _TYPE_BOX.sub(lambda _m: compared, text, count=1)
     text = _TYPE_BOX.sub("", text)
     if card.autoplay():
         web.setPlaybackRequiresGesture(False)

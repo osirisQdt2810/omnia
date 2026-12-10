@@ -85,6 +85,20 @@ class TestOnlyForward:
         assert kept and all(s.level is AnswerForm.TYPE for s in kept)
         assert all(s.plan.form is AnswerForm.TYPE for s in kept)
 
+    def test_a_review_whose_recall_dips_under_cue_stays_at_cue(self):
+        # Type needs no stability, so no memory is too short for it: review 4's recall
+        # (just under 90 %) is a choice, held at the cue reached, never promoted to Type.
+        policy = FormPolicy(
+            choice_below=0.9, type_retrievability=0.95, type_stability_days=0
+        )
+
+        steps = _steps(policy=policy)
+
+        kept = [s for s in steps if s.reason is Reason.FORWARD]
+        assert kept and all(s.level is AnswerForm.CUE for s in kept)
+        assert all(s.plan.form is AnswerForm.CUE for s in kept)
+        assert not steps[kept[0].review - 1].last
+
 
 class TestWhereItEnds:
     def test_at_the_first_type_review_that_swaps(self):

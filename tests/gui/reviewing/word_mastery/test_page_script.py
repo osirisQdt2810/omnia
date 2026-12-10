@@ -149,11 +149,16 @@ function button(words) {
 """
 
 
-def _run(run_in_page, payloads: dict, *steps: str) -> list:
-    harness = _HARNESS % {
-        "page": json.dumps(payloads["page"]),
-        "vocab": json.dumps(payloads["vocab"]),
-    }
+def _run(run_in_page, payloads: dict, *steps: str, before: str = "") -> list:
+    """Run the page after the harness (and ``before``), then ``steps``; their ``out``."""
+    harness = (
+        _HARNESS
+        % {
+            "page": json.dumps(payloads["page"]),
+            "vocab": json.dumps(payloads["vocab"]),
+        }
+        + before
+    )
     script = with_i18n(
         with_sender(
             note_type_list()[1]
@@ -569,6 +574,41 @@ class TestTheCardTemplatesTabs:
         )
 
         assert selected == ["false", "false", "true"]
+
+    def test_each_tab_and_its_panel_name_each_other(self, run_in_page, payloads):
+        (pairs,) = _run(
+            run_in_page,
+            payloads,
+            "out.push(tabs().map(function (t, i) { const p = rows()[i];"
+            " return [t.getAttribute('aria-controls') === p.id,"
+            "  p.getAttribute('aria-labelledby') === t.id, !!t.id && !!p.id]; }));"
+            "out[0].push(new Set(tabs().map(function (t) { return t.id; })).size);",
+        )
+
+        assert pairs[:3] == [[True, True, True]] * 3 and pairs[3] == 3
+
+    def test_a_redraws_tab_is_scrolled_to_once_the_block_is_on_the_page(
+        self, run_in_page, payloads
+    ):
+        redrawn = {
+            **payloads,
+            "page": {**payloads["page"], "tabs": {"Vocab": "Recall"}},
+        }
+
+        (attached,) = _run(
+            run_in_page,
+            redrawn,
+            "out.push(scrolled.filter(function (s) { return s[1]; })"
+            ".map(function (s) { return s[0].indexOf('Recall') >= 0; }));",
+            # Each scroll, and whether the tab was on the page then (a detached one has no
+            # layout: the browser scrolls nothing).
+            before="const scrolled = [];"
+            "Node.prototype.scrollIntoView = function () {"
+            " let n = this; while (n && n !== document.body) { n = n.parentNode; }"
+            " scrolled.push([this.textContent, !!n]); };",
+        )
+
+        assert attached and attached[-1] is True
 
 
 # A template's groups, each with the settings (their keys) under its title.

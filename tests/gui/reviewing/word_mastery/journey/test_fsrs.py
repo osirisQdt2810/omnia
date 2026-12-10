@@ -97,6 +97,22 @@ class TestReadingAPreset:
         state = FsrsModel(read).first()
         assert FsrsModel(read).same_day(state).stability >= state.stability
 
+    def test_a_fsrs_4_5_set_has_its_difficulty_start_converted(self):
+        legacy = list(DEFAULT_WEIGHTS[:17])
+        legacy[4], legacy[5], legacy[6] = 4.93, 0.94, 2.0
+
+        read = Scheduling.of(
+            params=legacy,
+            desired_retention=0.9,
+            maximum_interval=36500,
+            learning_steps=2,
+        )
+
+        # Unconverted, 4.93 - e^(2 * 0.94) + 1 is below the floor and reads as 1.
+        assert FsrsModel(read).first().difficulty == pytest.approx(5.366, abs=1e-3)
+        assert read.weights[6] == pytest.approx(2.5)
+        assert read.weights[:4] == tuple(legacy[:4])
+
     def test_what_cannot_be_read_is_the_default(self):
         read = Scheduling.of(
             params=[1.0, 2.0],

@@ -124,6 +124,17 @@ class TestHelpCoverage:
         assert _BOOK.text("fr") is _BOOK.text(DEFAULT_LANGUAGE)
 
 
+class TestTheAdvancedChoiceSettings:
+    @pytest.mark.parametrize("key", ["group_field", "distinct_field"])
+    @pytest.mark.parametrize("language", LANGUAGES)
+    def test_they_say_written_options_are_kept_as_written(self, key, language):
+        # Only options added from other notes are grouped or kept apart (overlay.builder).
+        text = _BOOK.text(language)
+        choices = text.settings["choices_field"].label
+
+        assert f"**{choices}**" in text.settings[key].what
+
+
 class TestTermsAreTheSharedGlossarys:
     def test_no_term_page_of_its_own_is_left(self):
         for language in LANGUAGES:

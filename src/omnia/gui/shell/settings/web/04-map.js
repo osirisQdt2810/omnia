@@ -30,7 +30,7 @@
       })[0];
       drop.node.setAttribute("data-state", picked && picked.stale ? "stale" : "");
     };
-    drop.node.addEventListener("click", mark);
+    drop.node.addEventListener("change", mark);
     mark();
     return drop;
   }
@@ -358,14 +358,40 @@
         list.appendChild(el("div", "omnia-pick-empty", t("No match.", "Không có mục nào khớp.")));
       }
     };
+    // Filled before it is placed: an empty list measures as fitting anywhere.
     const openList = function () {
+      fill();
       if (!drop.classList.contains("omnia-open")) {
         closeOpenDropdown(true);
         showDropList(drop, list);
         input.setAttribute("aria-expanded", "true");
+      } else {
+        placeDropList();
       }
-      fill();
     };
+
+    // The list is drawn on <body> while it is open, so Tab from the box goes on to the rest of
+    // the page: ArrowDown enters the list, Up and Down move in it, Up from the first option
+    // comes back to the box (Enter on an option picks it, as a button does).
+    const arrow = function (ev, at) {
+      const step = {ArrowDown: 1, ArrowUp: -1}[ev.key];
+      if (!step || list.hidden || (at < 0 && step < 0)) {
+        return;
+      }
+      ev.preventDefault();
+      const items = Array.prototype.slice.call(list.querySelectorAll(".omnia-drop-item"));
+      const next = Math.min(at + step, items.length - 1);
+      if (next < 0) {
+        input.focus();
+      } else if (items[next]) {
+        items[next].focus();
+      }
+    };
+    input.addEventListener("keydown", function (ev) { arrow(ev, -1); });
+    list.addEventListener("keydown", function (ev) {
+      const items = Array.prototype.slice.call(list.querySelectorAll(".omnia-drop-item"));
+      arrow(ev, items.indexOf(ev.target));
+    });
 
     input.addEventListener("focus", openList);
     input.addEventListener("click", openList);

@@ -203,12 +203,28 @@ class LearningJourney:
         return Reason.LOW_FOR_TYPE
 
     def _at_level(self, level: AnswerForm, stability: float) -> CardMemory:
-        """A memory the policy asks at ``level`` (or above): the path never goes back."""
+        """A memory the policy asks at ``level``: the path never goes back, nor jumps ahead.
+
+        A cue is held by a memory shorter than Type needs; when Type needs none to speak of,
+        by a recall between the choice's and Type's.
+        """
+        policy = self._policy
         if level is AnswerForm.TYPE:
-            days = max(stability, self._policy.type_stability_days, 1.0)
-        else:
-            days = max(min(stability, self._policy.type_stability_days / 2), 0.01)
-        return CardMemory(CardState.REVIEW, Recall(days, 0.0, self._decay))
+            days = max(stability, policy.type_stability_days, 1.0)
+            return CardMemory(CardState.REVIEW, Recall(days, 0.0, self._decay))
+        days = max(min(stability, policy.type_stability_days / 2), 0.01)
+        short = CardMemory(CardState.REVIEW, Recall(days, 0.0, self._decay))
+        if policy.form_for(short) is level:
+            return short
+        target = (policy.choice_below + policy.type_retrievability) / 2
+        return CardMemory(CardState.REVIEW, self._recall_at(target))
+
+    def _recall_at(self, retrievability: float) -> Recall:
+        """A one-day memory, read when its recall has fallen to ``retrievability``."""
+        decay = self._decay
+        factor = 0.9 ** (-1.0 / decay) - 1.0
+        elapsed = (max(retrievability, 1e-6) ** (-1.0 / decay) - 1.0) / factor
+        return Recall(1.0, max(elapsed, 0.0), decay)
 
     def _can_swap(self, fields: Mapping[str, str]) -> bool:
         """This note can swap at the type level: a share, and a pair whose target it fills."""

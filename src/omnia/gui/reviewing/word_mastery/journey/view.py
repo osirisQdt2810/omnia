@@ -62,6 +62,8 @@ class JourneyView(QWidget):  # type: ignore[misc]
         font = self._title.font()
         font.setBold(True)
         self._title.setFont(font)
+        # A note's text, never markup: a literal "<b>" in it is shown as typed.
+        self._title.setTextFormat(Qt.TextFormat.PlainText)
         self._title.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
@@ -104,17 +106,24 @@ class JourneyView(QWidget):  # type: ignore[misc]
         escape.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         escape.activated.connect(on_back)
 
-    def show_step(self, *, title: str, info: str, why: str, last: bool) -> None:
+    def show_step(
+        self, *, title: str, info: str, why: str, last: bool, replay: bool = False
+    ) -> None:
         """The words of the review shown: the note's answer, the info bar, and its reason.
 
-        ``last``: Next leads to another note.
+        ``last``: Next leads to another note, or with ``replay`` to this note's journey again
+        (the template has no other card).
         """
         self._title.setText(title)
         self._info.setText(info)
         self._why.setText(why)
-        self._next.setText(
-            t("Next note →", "Note khác →") if last else t("Next →", "Tiếp →")
-        )
+        if not last:
+            label = t("Next →", "Tiếp →")
+        elif replay:
+            label = t("Restart ↺", "Bắt đầu lại ↺")
+        else:
+            label = t("Next note →", "Note khác →")
+        self._next.setText(label)
 
     def cleanup(self) -> None:
         """Let go of the card's webview (once); the widget itself goes with its window."""

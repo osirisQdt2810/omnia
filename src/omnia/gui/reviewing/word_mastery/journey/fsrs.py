@@ -7,7 +7,8 @@ FSRS-4.5 parameters is read as FSRS-6 with the parts those versions lack switche
 forgetting curve is the one Memory Stages reads a card's memory with
 (:class:`~omnia.plugins.reviewing.word_mastery.stages.memory.Recall`).
 
-* first Good: ``S = w2``, ``D = w4 - e^(2*w5) + 1``;
+* first Good: ``S = w2``, ``D = w4 - e^(2*w5) + 1`` (a FSRS-4.5 set's ``w4..w6`` are converted
+  to this form first, as fsrs-rs converts them);
 * a same-day (learning) step: ``S *= max(1, e^(w17*w18) * S^-w19)``;
 * a review a day or more later, with recall ``R``:
   ``S *= 1 + e^w8 * (11 - D) * S^-w9 * (e^(w10*(1 - R)) - 1)``;
@@ -84,6 +85,8 @@ class Scheduling:
         """Read a preset leniently: anything missing or out of range is the default."""
         d = cls()
         weights = tuple(float(value) for value in params)
+        if len(weights) == 17:
+            weights = _converted_legacy(weights)
         weights = weights + _FILL.get(len(weights), ())
         retention = float(desired_retention or 0)
         return cls(
@@ -170,6 +173,20 @@ class FsrsModel:
         w = self._w
         target = self._raw_initial_difficulty(_EASY)
         return _clamp(w[7] * target + (1 - w[7]) * state.difficulty)
+
+
+def _converted_legacy(weights: tuple[float, ...]) -> tuple[float, ...]:
+    """A 17-value (FSRS-4.5) set with its difficulty start rewritten in FSRS-5's form.
+
+    FSRS-4.5 starts difficulty at ``w4 - (G - 3) * w5``, a line; FSRS-5 at
+    ``w4 - e^(w5 * (G - 1)) + 1``. Read unconverted, an old set's first Good lands at the
+    floor of 1. This is fsrs-rs's own conversion (5.1.0, ``check_and_fill_parameters``).
+    """
+    w = list(weights)
+    w[4] += 2 * w[5]
+    w[5] = math.log(3 * w[5] + 1) / 3
+    w[6] += 0.5
+    return tuple(w)
 
 
 def _clamp(difficulty: float) -> float:
