@@ -140,8 +140,18 @@ class JourneyPreview:
             if self._at + 1 < len(self._steps):
                 self._at += 1
                 self._show_step()
-            elif self._following is not None:
-                self._start(self._following)
+                return
+            # Picked again when the pick at the last review found none (or could not read).
+            following = self._following or self._pick_card(int(self._card.id))
+            if following is not None:
+                self._start(following)
+                return
+            anki_compat.show_tooltip(
+                t(
+                    "No card of this template to preview.",
+                    "Template này chưa có thẻ nào để xem trước.",
+                )
+            )
         # Broad at the UI boundary: the card view is Anki's, and its hooks may raise anything.
         except Exception:
             logger.exception("word_mastery: could not show the preview's next review")

@@ -197,6 +197,32 @@ class TestNext:
         preview.next()
         assert view.shown[-1]["info"].startswith("Review 1 ")
 
+    def test_after_the_last_review_a_card_not_found_then_is_picked_again(self, anki):
+        found = [None, None, types.SimpleNamespace(id=9)]
+        preview = JourneyPreview(
+            policy=FormPolicy(),
+            spec=_ASKING,
+            pick_card=lambda avoid: (
+                types.SimpleNamespace(id=5) if avoid == 0 else found.pop(0)
+            ),
+            styles={},
+            session=_Session(),
+            view_factory=_View,
+        )
+        covered: list = []
+        preview.open(covered.append, "window")
+        view = covered[0]
+        while not view.shown[-1]["last"]:
+            preview.next()
+
+        preview.next()  # the pick at the last review and this one find none
+        said = list(anki.tips)
+        preview.next()  # found now
+
+        assert said == ["No card of this template to preview."]
+        assert view.shown[-1]["info"].startswith("Review 1 ")
+        assert anki.sides[-1][0] == 9
+
     def test_a_review_that_cannot_be_drawn_closes_the_preview_with_a_word(self, anki):
         preview, session, _ = _preview()
         covered: list = []
