@@ -5118,3 +5118,17 @@ A card template with an answer field could be answered by typing or by saying (`
 - `PhraseCue`, the spoken checks (`back_without_answer`, `spoken_auto_flip`, `cue_phrases_unmatched`) and the inline HTML preview are removed.
 - New finding codes: `render_failed`, `front_empty`, `back_render_failed` (blocking), `front_unmasked` (warning); each is tied to its swap pair on the page.
 
+## ADR-097: A page may cover the settings window with a native widget (`FrameHost.cover`) (amends ADR-096)
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+Memory Stages' preview must show a card exactly as reviewing does (its CSS, its template's JS, its audio), which an iframe in the settings page cannot.
+
+### Decision
+- `FrameHost` gains an optional `cover(widget|None)`, relayed by `EmbeddedFrames` and implemented by `WebDialog.cover`. The page's webview is hidden, not unloaded; None shows it again.
+- Memory Stages' journey preview uses it with an AnkiWebView set up like Anki's previewer (`anki_compat.card_webview` / `show_card_side`), and the plugin's `PreviewSession` applies each forced plan to that one card.
+- The covering page owns the cleanup of its webview (`EmbeddedPage.close`).
+
+### Consequences
+- Anki's previewer window and its shims are gone; guide shots frame the visible cover (35c016ea).
