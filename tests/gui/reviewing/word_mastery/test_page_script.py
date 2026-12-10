@@ -673,3 +673,53 @@ class TestFindingsUnderTheirPair:
         assert under == ["Typing: Example is empty."]
         assert kind == ["ms-block"]
         assert top == ["A cloze note type."]
+
+
+class TestTheStripAtANarrowWidth:
+    """Many tabs, or long names, in a narrow pane: one row that scrolls, never a second row."""
+
+    @pytest.fixture(scope="class")
+    def sheet(self) -> str:
+        return read_asset(page_module.__file__, "web", "page.css")
+
+    @staticmethod
+    def _rule(sheet: str, selector: str) -> str:
+        start = sheet.index(selector + " {")
+        return sheet[start : sheet.index("}", start)]
+
+    def test_the_tabs_stay_on_one_row_that_scrolls_sideways(self, sheet):
+        strip = self._rule(sheet, ".ms-tabs-scroll")
+
+        assert "flex-wrap: nowrap" in strip and "overflow-x: auto" in strip
+        assert "flex: 0 0 auto" in self._rule(sheet, ".ms-tab-chip")
+
+    def test_a_long_name_ends_in_an_ellipsis_within_a_bounded_tab(self, sheet):
+        name = self._rule(sheet, ".ms-template-name")
+
+        assert "text-overflow: ellipsis" in name and "white-space: nowrap" in name
+        assert "max-width:" in self._rule(sheet, ".ms-tab-chip")
+
+    def test_the_strip_says_which_edge_has_more_beyond_it(self, run_in_page, payloads):
+        at_start, in_middle, at_end = _run(
+            run_in_page,
+            payloads,
+            "const strip = q('.ms-tabs'); const s = q('.ms-tabs-scroll');"
+            "s.clientWidth = 300; s.scrollWidth = 600;"
+            "function fades() { return [strip.classList.contains('ms-fade-left'),"
+            " strip.classList.contains('ms-fade-right')]; }"
+            "s.scrollLeft = 0; fire(s, 'scroll'); out.push(fades());"
+            "s.scrollLeft = 150; fire(s, 'scroll'); out.push(fades());"
+            "s.scrollLeft = 300; fire(s, 'scroll'); out.push(fades());",
+        )
+
+        assert at_start == [False, True]
+        assert in_middle == [True, True]
+        assert at_end == [True, False]
+
+    def test_an_edge_with_more_beyond_it_fades(self, sheet):
+        assert "mask-image" in self._rule(
+            sheet, ".ms-tabs.ms-fade-right .ms-tabs-scroll"
+        )
+        assert "mask-image" in self._rule(
+            sheet, ".ms-tabs.ms-fade-left .ms-tabs-scroll"
+        )
