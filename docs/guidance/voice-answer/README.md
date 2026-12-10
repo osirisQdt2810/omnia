@@ -73,8 +73,9 @@ You study a [speaking card](terms.md#speaking-card):
 
 ### Answer hands-free
 
-1. **Set Mode to Auto (hands-free).** It listens when a question appears, and stops when you pause
-   for **End after a pause of** (1.2 s).
+1. **Set Mode to Auto (hands-free).** It listens once the question's audio has finished and
+   **Start listening after** (1 s) has passed, and stops when you pause for **End after a pause
+   of** (1.2 s).
 
    ![Voice Answer's page with Mode set to Auto (hands-free)](images/07-mode-auto.png)
 2. **Just speak.** The 🎤 reads **Listening…** with a dashed outline. In a noisy room, set
@@ -101,7 +102,10 @@ You study a [speaking card](terms.md#speaking-card):
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
   **Position**. The 🗣 is in the bar only while the 🎤 is.
-- **In Auto mode, use headphones:** through speakers the microphone hears the card's audio.
+- **Headphones are not needed in Auto mode:** it starts listening only after the card's own
+  audio has finished (and **Start listening after**, 1 s). They help only if you replay the
+  audio while it listens, or a template starts its audio late; for the latter, raise **Start
+  listening after**.
 
 ## When something looks wrong
 

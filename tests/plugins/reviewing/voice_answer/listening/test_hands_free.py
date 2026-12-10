@@ -17,7 +17,6 @@ from omnia.core.intelligence.speech.listening.turn_detector import (
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     LISTEN_GRACE_MS,
-    SETTLE_MS,
     HandsFreeController,
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
@@ -31,6 +30,7 @@ from omnia.plugins.reviewing.voice_answer.panel.view import (
     WAITING,
 )
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
+    SETTLE_MS,
     FakeBridge,
     FakeGate,
     FakeListener,
@@ -119,6 +119,35 @@ class TestWaitingForTheCard:
         assert rig.phase == LISTENING
         assert (rig.recorder.starts, rig.listener.starts) == (1, 1)
         assert rig.states() == [WAITING, LISTENING]
+
+    def test_it_waits_start_listening_after_once_the_audio_has_ended(self):
+        rig = _Rig(
+            VoiceAnswerSettings(mode="auto", listen_after_seconds=2.5),
+            gate=FakeGate(quiet=False),
+        )
+
+        rig.show_question()
+        rig.gate.audio_ends()
+
+        assert [ms for ms, _ in rig.bridge.timers] == [2500]
+        rig.bridge.fire_timers(1000)
+        assert rig.phase == WAITING
+        rig.bridge.fire_timers(2500)
+        assert rig.phase == LISTENING
+
+    def test_a_card_without_audio_waits_the_same_from_when_it_shows(self):
+        rig = _Rig(VoiceAnswerSettings(mode="auto", listen_after_seconds=1.5))
+
+        rig.show_question()
+
+        assert [ms for ms, _ in rig.bridge.timers] == [1500]
+
+    def test_the_wait_is_a_second_by_default(self):
+        rig = _Rig()
+
+        rig.show_question()
+
+        assert [ms for ms, _ in rig.bridge.timers] == [1000] == [SETTLE_MS]
 
     def test_it_waits_for_the_cards_own_audio_to_end(self):
         rig = _Rig(gate=FakeGate(quiet=False))

@@ -5088,6 +5088,7 @@ Voice Answer's "Fields per note type" (ADR-043) named one answer and one key phr
 - **Every shape.** The `has_typing_box` guard goes from the grader and the describer. On a box card the transcript is still typed into the box (Answer Grading's Typing measures it) and Voice Answer keeps its own check against the box's answer and the card's key phrases; the learner's grading order decides (ADR-094). A template quiz's page answer stores no result. "Grade speaking cards from coverage" is now **Grade spoken answers** (key `grade_from_coverage` kept, ADR-010).
 - **Tier 2 model.** `ProviderHub.embedding_model()` names the model the embedder reaches; a multilingual id (`multilingual`, LaBSE, BGE-M3) lifts the English-only rule. omnia-infer serves only the English MiniLM today, so the multilingual option is recognised on the Omnia side only.
 - **Samples** preset `voice_answer.cards`: AnkiVocabulary 1.5.0 ticks mean2word (Key phrases Word, stem off); Interview Speaking 1.8.0 ticks All cards.
+- **Hands-free wait.** A new Recording setting, **Start listening after** (`listen_after_seconds`, 1–10 s, default 1 s, Auto mode only, not per note type), replaces the fixed 0.4 s between the card's own audio ending (or the card showing) and listening; 0.4 s stays as an internal floor. Since listening starts only after the card's audio, the help no longer asks for headphones.
 
 ### Alternatives rejected
 - Keying setups by card ordinal: a reordered template would move them; names match how note types are already keyed (ADR-043).

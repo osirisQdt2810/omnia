@@ -74,8 +74,9 @@ Bạn học một thẻ luyện nói:
 
 ### Trả lời rảnh tay
 
-1. **Đặt Chế độ thành Tự động (rảnh tay).** Nó nghe khi câu hỏi hiện ra, và dừng khi bạn ngừng nói
-   lâu hơn **Kết thúc sau khi ngừng nói** (1.2 giây).
+1. **Đặt Chế độ thành Tự động (rảnh tay).** Nó nghe khi audio của câu hỏi đã phát xong và qua
+   **Bắt đầu nghe sau** (1 giây), và dừng khi bạn ngừng nói lâu hơn **Kết thúc sau khi ngừng nói**
+   (1.2 giây).
 
    ![Trang của Voice Answer với Chế độ là Tự động (rảnh tay)](images/07-mode-auto.vi.png)
 2. **Cứ nói.** Nút 🎤 ghi **Đang nghe…** với viền nét đứt. Ở phòng ồn, đặt **Độ nhạy** thành
@@ -102,7 +103,9 @@ Bạn học một thẻ luyện nói:
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
 - **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤. Chọn một góc ở
   **Vị trí**. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
-- **Ở chế độ Tự động, hãy dùng tai nghe:** qua loa ngoài, micro nghe cả audio của thẻ.
+- **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
+  (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
+  đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
 
 ## Khi có gì đó không đúng
 

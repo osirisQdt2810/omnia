@@ -738,7 +738,7 @@ class TestHandsFreeWiring:
             SPEECH_STARTED,
             TURN_ENDED,
         )
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.enable(mode="auto")
         env.bridge.defer = True
@@ -769,7 +769,7 @@ class TestHandsFreeWiring:
 
     def test_no_answer_is_shown_on_the_bar_button(self, env):
         from omnia.core.intelligence.speech.listening.turn_detector import NO_SPEECH
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.enable(mode="auto")
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
@@ -782,7 +782,7 @@ class TestHandsFreeWiring:
         assert spec["name"].startswith("Nothing was heard, so the answer is empty.")
 
     def test_each_state_says_what_to_do_in_a_tip_above_the_bar(self, env):
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.enable(mode="auto")
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
@@ -831,7 +831,7 @@ class TestHandsFreeWiring:
         assert plugin._gate.quiet is False
 
     def test_showing_the_answer_before_speaking_stands_down(self, env):
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         plugin = env.enable(mode="auto")
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
@@ -879,7 +879,7 @@ class TestGradingPerNoteType:
 class TestGradingAnEmptyAnswer:
     def _say_nothing(self, env):
         from omnia.core.intelligence.speech.listening.turn_detector import NO_SPEECH
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         env.bridge.fire_timers(SETTLE_MS)

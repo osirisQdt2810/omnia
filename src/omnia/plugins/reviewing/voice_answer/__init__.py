@@ -44,7 +44,7 @@ hands-free turns, whose voice activity detector and turn listener are the speech
 card), :mod:`.matching` (pure: the model answer and the three check tiers, the coverage grade),
 :mod:`.feedback` (what the learner is told about the take, and the pronunciation check),
 :mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the reviewer bridge over
-``anki_compat``, the record key), :mod:`.config` (the settings model),
+``anki_compat``, the record key), :mod:`.config` (the settings model; :mod:`.cards` one card's),
 ``gui/reviewing/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
 else; ``MicRecorder`` and ``LiveMicInput`` are bound here because tests replace them on this
 module.
@@ -172,7 +172,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "cloud key or your own endpoint in 🔑 Keys), or this pane's Model.\n"
         "- Meaning check: pick its Sentence embedding model under its switch.\n"
         "- Mode → Auto (hands-free): it listens by itself once the question's audio ends, "
-        "and stops when you pause. Use headphones.\n"
+        "and stops when you pause. No headphones needed.\n"
         "- On a quiz card, say the option's number, letter or words, or the order (“three, "
         "one, two”): it is picked or tapped as if by hand.\n"
         "- In Manual mode Auto Flip's timer keeps running while you speak: pause it with "
@@ -205,7 +205,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "key trên mạng hoặc endpoint của bạn trong 🔑 Key), hoặc mục Model của trang này.\n"
         "- Kiểm tra nghĩa: chọn model nhúng câu (sentence embedding) dưới công tắc của nó.\n"
         "- Chế độ → Tự động (rảnh tay): tự nghe khi audio của câu hỏi phát xong, và dừng "
-        "khi bạn ngừng nói. Hãy dùng tai nghe.\n"
+        "khi bạn ngừng nói. Không cần tai nghe.\n"
         "- Ở thẻ kiểm tra, hãy nói số, chữ cái hoặc nội dung của lựa chọn, hoặc thứ tự (“ba, "
         "một, hai”): nó được chọn hoặc bấm như khi làm bằng tay.\n"
         "- Ở chế độ Thủ công, đồng hồ của Auto Flip vẫn chạy khi bạn nói: tạm dừng nó bằng "

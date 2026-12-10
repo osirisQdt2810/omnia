@@ -5,8 +5,8 @@ away, on the cards whose note type is in Auto mode (any other card is answered e
 base controller answers it). Like a voice chat, a question is answered in turns:
 
 1. **waiting**: the question is shown, its own audio plays (:class:`QuestionAudioGate` says
-   when it has ended), and Auto Flip's question timer is held so the card is not turned over
-   while it is being answered aloud;
+   when it has ended), then "Start listening after" passes, and Auto Flip's question timer is
+   held so the card is not turned over while it is being answered aloud;
 2. **listening**: Anki's recorder records from here, so nothing said before speech is detected
    is lost, and the :class:`TurnListener` measures the microphone off the main thread;
 3. **recording** once speech has started; the listener ends the turn after a pause as long as
@@ -50,9 +50,10 @@ from omnia.plugins.reviewing.voice_answer.panel.view import (
 
 logger = get_logger("voice_answer")
 
-#: After the card's own audio ends, wait this long before listening. The room's echo dies down,
-#: and a template that starts its own audio a moment after the card appears has time to say so.
-SETTLE_MS = 400
+#: The least wait between the card's own audio ending and listening: the room's echo dies
+#: down, and a template that starts its own audio a moment late has time to say so. The
+#: learner's "Start listening after" (``listen_after_seconds``, 1 s by default) is the wait.
+MIN_SETTLE_MS = 400
 #: How far past the start timeout (by the clock) a listen may go undecided. Audio arrives in
 #: chunks, a little behind; past this the microphone is taken to have sent nothing.
 LISTEN_GRACE_MS = 2000
@@ -157,7 +158,13 @@ class HandsFreeController(VoiceController):
             self._settle(self._take)
 
     def _settle(self, take: int) -> None:
-        self._bridge.single_shot(SETTLE_MS, lambda: self._listen_after_audio(take))
+        self._bridge.single_shot(self.settle_ms, lambda: self._listen_after_audio(take))
+
+    @property
+    def settle_ms(self) -> int:
+        """How long after the card's audio ends listening starts ("Start listening after")."""
+        seconds = float(getattr(self._settings, "listen_after_seconds", 0.0) or 0.0)
+        return max(MIN_SETTLE_MS, round(seconds * 1000))
 
     def _listen_after_audio(self, take: int) -> None:
         # Busy again since (a template's audio started late): the gate says when it ends.

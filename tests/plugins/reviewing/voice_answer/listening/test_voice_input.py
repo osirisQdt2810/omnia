@@ -14,7 +14,6 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.controller import VoiceController
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     MAX_RETRIES,
-    SETTLE_MS,
     HandsFreeController,
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
@@ -25,6 +24,7 @@ from omnia.plugins.reviewing.voice_answer.panel.view import (
     NO_ANSWER,
 )
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
+    SETTLE_MS,
     FakeBridge,
     FakeGate,
     FakeListener,

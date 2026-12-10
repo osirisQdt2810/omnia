@@ -86,6 +86,7 @@ class TestTheForm:
             for key, row in rows.items()
             if "requires" in row
         } == {
+            "listen_after_seconds": ("mode", "auto"),
             "start_timeout_seconds": ("mode", "auto"),
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
@@ -290,6 +291,26 @@ class TestHandsFree:
 
         assert row["control"] == "segmented"
         assert row["choiceLabels"] == ["Low", "Medium", "High"]
+
+    def test_start_listening_after_is_a_second_by_default_and_never_less(self):
+        field = VoiceAnswerSettings.__fields__["listen_after_seconds"]
+        row = _rows()["listen_after_seconds"]
+
+        assert VoiceAnswerSettings().listen_after_seconds == 1.0
+        assert (field.field_info.ge, field.field_info.le) == (1.0, 10.0)
+        assert (row["label"], row["unit"], row["section"]) == (
+            "Start listening after",
+            "s",
+            "Recording",
+        )
+        with pytest.raises(ValidationError):
+            VoiceAnswerSettings(listen_after_seconds=0.5)
+
+    def test_the_mode_says_headphones_are_not_needed(self):
+        help_text = VoiceAnswerSettings.__fields__["mode"].field_info.description
+
+        assert "headphones are not needed" in help_text
+        assert "không cần tai nghe" in help_text.vi
 
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.

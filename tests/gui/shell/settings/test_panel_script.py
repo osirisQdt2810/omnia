@@ -182,6 +182,7 @@ class TestTheShippedPanel:
         # Manual mode, the meaning check and coverage grading are the defaults; the 🎤 button
         # is on.
         assert set(greyed) == {
+            "listen_after_seconds",
             "start_timeout_seconds",
             "end_silence_seconds",
             "max_duration_seconds",

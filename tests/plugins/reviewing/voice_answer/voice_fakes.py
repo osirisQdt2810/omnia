@@ -7,7 +7,11 @@ from typing import Any, Optional
 
 from omnia.core.intelligence.providers.stt import Transcript
 from omnia.core.intelligence.providers.stt.base import DetailedTranscript
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
+
+#: The wait between the card's audio ending and listening, as the default settings set it.
+SETTLE_MS = round(VoiceAnswerSettings().listen_after_seconds * 1000)
 
 
 class FakeNote:
