@@ -50,7 +50,8 @@ class TestTheVerdict:
 
     def test_a_review_of_an_older_commit_is_ignored(self):
         # Its Major comment (moved forward to the head by GitHub), its clean walkthrough and a
-        # reply quoting the label all belong to another commit.
+        # reply quoting the label all belong to another commit; CodeRabbit's answer in that
+        # thread is filed as an empty review of the head, which reviews nothing.
         assert reading("older_commit").judge() is None
 
 

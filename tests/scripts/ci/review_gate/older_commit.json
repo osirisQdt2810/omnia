@@ -12,6 +12,18 @@
    "html_url": "https://github.com/example/repo/pull/7#pullrequestreview-9090",
    "submitted_at": "2026-12-10T15:20:30Z",
    "body": "**Actionable comments posted: 1**\n\n<details>\n<summary>🧹 Nitpick comments (1)</summary><blockquote>\n\n<details>\n<summary>scripts/ci/review_gate/coderabbit/poller.py (1)</summary><blockquote>\n\n`30-31`: **Name the magic number.**\n\n</blockquote></details>\n\n</blockquote></details>\n\n<details>\n<summary>📜 Review details</summary>\n\n**Configuration used**: Path: .coderabbit.yaml\n\n**Review profile**: CHILL\n\n</details>\n"
+  },
+  {
+   "id": 9095,
+   "user": {
+    "login": "coderabbitai[bot]",
+    "type": "Bot"
+   },
+   "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "state": "COMMENTED",
+   "html_url": "https://github.com/example/repo/pull/7#pullrequestreview-9095",
+   "submitted_at": "2026-12-10T15:21:30Z",
+   "body": ""
   }
  ],
  "review_comments": [
@@ -47,6 +59,23 @@
    "created_at": "2026-12-10T15:20:30Z",
    "body": "Agreed, will fix.\n\n_🟠 Major_ noted",
    "in_reply_to_id": 8090
+  },
+  {
+   "id": 8092,
+   "pull_request_review_id": 9095,
+   "in_reply_to_id": 8090,
+   "user": {
+    "login": "coderabbitai[bot]",
+    "type": "Bot"
+   },
+   "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "original_commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "path": "scripts/ci/review_gate/coderabbit/reading.py",
+   "line": 40,
+   "original_line": 40,
+   "html_url": "https://github.com/example/repo/pull/7#discussion_r8092",
+   "created_at": "2026-12-10T15:21:30Z",
+   "body": "<!-- coderabbit-ai-generated:v1 -->\n\n<details>\n<summary>Analysis chain</summary>\n\n</details>\n\nThanks, that resolves it.\n"
   }
  ],
  "issue_comments": [

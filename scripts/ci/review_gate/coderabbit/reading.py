@@ -64,7 +64,13 @@ class CodeRabbitReading:
 
     def judge(self) -> Outcome | None:
         """Return the verdict for the head, a fall-through, or ``None`` while it is pending."""
-        head_reviews = [r for r in self._reviews if r.get("commit_id") == self._head]
+        # A reply in a review thread is filed as a review of the current head with an empty
+        # body: it reviews nothing, so only a review with a body counts.
+        head_reviews = [
+            r
+            for r in self._reviews
+            if r.get("commit_id") == self._head and (r.get("body") or "").strip()
+        ]
         if head_reviews:
             findings = self._findings(head_reviews)
             if findings:
