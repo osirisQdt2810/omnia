@@ -27,7 +27,10 @@
        "login": "coderabbitai"
       },
       "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/neutral-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Trivial** · **Functional Correctness** · **Quick win**\n\n**Minor: name the magic number.**\n\nDetails of the finding.\n",
-      "url": "https://github.com/example/repo/pull/7#discussion_r107"
+      "url": "https://github.com/example/repo/pull/7#discussion_r107",
+      "originalCommit": {
+       "abbreviatedOid": "4f2c9a1"
+      }
      }
     ]
    }
@@ -45,7 +48,10 @@
        "login": "someone"
       },
       "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Major** · **Functional Correctness** · **Quick win**\n\n**A person's thread, not CodeRabbit's.**\n\nDetails of the finding.\n",
-      "url": "https://github.com/example/repo/pull/7#discussion_r108"
+      "url": "https://github.com/example/repo/pull/7#discussion_r108",
+      "originalCommit": {
+       "abbreviatedOid": "4f2c9a1"
+      }
      }
     ]
    }

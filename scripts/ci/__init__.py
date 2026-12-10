@@ -11,6 +11,4 @@
 - ``marker_board``: :class:`MarkerBoard`, the PR's one marker comment, kept by CI.
 - ``review_plan``: :class:`ReviewPlan`, each shard's mode from its newest marker: carried,
   delta or full.
-- ``review_gate``: the review gate, the ``REVIEW_CHAIN`` reviewers (CodeRabbit, Claude, off)
-  tried in order until one decides.
 """

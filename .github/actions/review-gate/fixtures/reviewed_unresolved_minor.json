@@ -39,7 +39,10 @@
        "login": "coderabbitai"
       },
       "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Functional Correctness** · **Quick win**\n\n**Typo in the docstring.**\n\nDetails of the finding.\n",
-      "url": "https://github.com/example/repo/pull/7#discussion_r101"
+      "url": "https://github.com/example/repo/pull/7#discussion_r101",
+      "originalCommit": {
+       "abbreviatedOid": "4f2c9a1"
+      }
      }
     ]
    }
@@ -57,7 +60,10 @@
        "login": "coderabbitai"
       },
       "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Major** · **Functional Correctness** · **Quick win**\n\n**Fixed already.**\n\nDetails of the finding.\n",
-      "url": "https://github.com/example/repo/pull/7#discussion_r102"
+      "url": "https://github.com/example/repo/pull/7#discussion_r102",
+      "originalCommit": {
+       "abbreviatedOid": "4f2c9a1"
+      }
      }
     ]
    }
@@ -75,7 +81,10 @@
        "login": "coderabbitai"
       },
       "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/neutral-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Trivial** · **Functional Correctness** · **Quick win**\n\n**Name the magic number.**\n\nDetails of the finding.\n",
-      "url": "https://github.com/example/repo/pull/7#discussion_r103"
+      "url": "https://github.com/example/repo/pull/7#discussion_r103",
+      "originalCommit": {
+       "abbreviatedOid": "4f2c9a1"
+      }
      }
     ]
    }

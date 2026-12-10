@@ -16,7 +16,7 @@
 # `needs` blocks the merge job; fork runs also get a read-only GITHUB_TOKEN.
 #
 # The repo variable REVIEW_CHAIN (default "coderabbit,off") picks who reviews: a comma list
-# tried in order until an entry decides (scripts/ci/review_gate):
+# tried in order until an entry decides (.github/actions/review-gate, shared by every repo):
 #   claude      the Claude review jobs decide. They run only when `claude` is in the chain and
 #               CLAUDE_REVIEW is not "off"; with CLAUDE_REVIEW = "off" the entry falls through,
 #   coderabbit  CodeRabbit's review of THIS head commit (.coderabbit.yaml: a review on every
@@ -582,19 +582,23 @@ jobs:
       verdict: ${{ steps.gate.outputs.verdict }}
       source: ${{ steps.gate.outputs.source }}
     steps:
+      # The action lives in this repo, so it needs the checkout; the other repos pin it as
+      # osirisQdt2810/omnia/.github/actions/review-gate@<sha> and need none.
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Run the review chain
         id: gate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          REVIEW_CHAIN: ${{ vars.REVIEW_CHAIN }}
-          CLAUDE_REVIEW: ${{ vars.CLAUDE_REVIEW }}
-        run: python3 -m scripts.ci.review_gate
+        uses: ./.github/actions/review-gate
+        with:
+          chain: ${{ vars.REVIEW_CHAIN }}
+          claude-review: ${{ vars.CLAUDE_REVIEW }}
+          github-token: ${{ github.token }}
+      - name: Fail on BLOCKING
+        if: steps.gate.outputs.verdict == 'BLOCKING'
+        run: |
+          echo "::error::Review gate: BLOCKING (${{ steps.gate.outputs.source }}). See the gate's PR comment."
+          exit 1
 
   merge:
     name: Auto-merge
