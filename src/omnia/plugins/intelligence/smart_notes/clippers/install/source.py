@@ -39,13 +39,21 @@ class ClipperSource:
         return self._clones_dir / integration.key
 
     def clone_or_update(self, integration: Integration, progress: Progress) -> Path:
-        """Clone the integration's repo, or fast-forward the clone already there."""
+        """Clone the integration's repo, or move the clone already there to the remote ``main``.
+
+        The clone is Omnia's own build copy, never edited by hand, so an update resets it to
+        the remote ``main`` rather than pulling: a pull refuses to fast-forward once the remote
+        history was rewritten (a force-push), and the Upgrade button would fail for good.
+        Untracked files (the install marker, build output) are left alone.
+        """
         dest = self.dir(integration)
         if (dest / ".git").is_dir():
             progress(
                 t("Updating {name}…", "Đang cập nhật {name}…", name=integration.name)
             )
-            self._runner.run(["git", "-C", str(dest), "pull", "--ff-only"])
+            git = ["git", "-C", str(dest)]
+            self._runner.run([*git, "fetch", "--depth", "1", "origin", "main"])
+            self._runner.run([*git, "reset", "--hard", "FETCH_HEAD"])
         else:
             progress(t("Cloning {name}…", "Đang tải {name} về…", name=integration.name))
             dest.parent.mkdir(parents=True, exist_ok=True)

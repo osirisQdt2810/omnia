@@ -162,14 +162,18 @@ class TestDesktopInstall:
         assert marker.read_text().strip() == runner.head_sha
         assert progress  # steps were reported
 
-    def test_existing_checkout_pulls_instead_of_cloning(self, tmp_path):
+    def test_existing_checkout_resets_to_remote_main_instead_of_cloning(self, tmp_path):
+        # A pull would refuse once the remote history was rewritten; the clone is Omnia's
+        # own copy, so it is moved to the fetched main whatever happened upstream.
         clone = _seed_build(tmp_path, mac=True)
         (clone / ".git").mkdir()
         runner = _FakeRunner()
         _installer(tmp_path, runner).install(DESKTOP, lambda _m: None)
-        assert runner.runs[0][0][:2] == ["git", "-C"]
-        assert runner.runs[0][0][3] == "pull"
-        assert runner.runs[0][0][-1] == "--ff-only"
+        fetch, reset = runner.runs[0][0], runner.runs[1][0]
+        assert fetch[:2] == ["git", "-C"]
+        assert fetch[3:] == ["fetch", "--depth", "1", "origin", "main"]
+        assert reset[3:] == ["reset", "--hard", "FETCH_HEAD"]
+        assert not any("pull" in run[0] for run in runner.runs)
 
     def test_no_host_python_raises(self, tmp_path):
         runner = _FakeRunner()
