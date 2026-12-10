@@ -6,8 +6,8 @@ uses: Omnia as ``./.github/actions/review-gate``, the others as
 
 The chain is a comma list such as ``coderabbit,off`` (empty: :attr:`ReviewChain.DEFAULT`):
 
-- ``claude``: the Claude review jobs decide (DEFERRED), when ``CLAUDE_REVIEW`` is not ``off``;
-  when it is, the entry is unavailable and falls through;
+- ``claude``: the Claude review jobs decide (DEFERRED); they run only when the chain names
+  ``claude``, which is the only switch for them;
 - ``coderabbit``: CodeRabbit's review of the head (:class:`CodeRabbitPoller`, which never posts
   a command). BLOCKING at once when CodeRabbit skipped or paused the head (a config problem).
   Once its check is SUCCESS for the head: BLOCKING while a thread it opened and labelled
@@ -22,7 +22,7 @@ An unknown or empty entry falls through. When every entry falls through the gate
 (fails closed), with the source ``none``.
 
 Inputs come from the environment the action sets: ``REPO``, ``PR``, ``HEAD_SHA``,
-``REVIEW_CHAIN``, ``CLAUDE_REVIEW``, ``GH_TOKEN`` (for ``gh``) and the timings
+``REVIEW_CHAIN``, ``GH_TOKEN`` (for ``gh``) and the timings
 ``GATE_IDLE_MINUTES``, ``GATE_BUSY_MINUTES``, ``GATE_CAP_MINUTES``, ``GATE_POLL_SECONDS``.
 Writes ``verdict`` and ``source`` to ``$GITHUB_OUTPUT`` and the report to
 ``$GITHUB_STEP_SUMMARY``, and posts the report as the PR's one gate comment, edited in place.
@@ -530,16 +530,10 @@ class ReviewChain:
         ]
 
     @staticmethod
-    def builtin(claude_enabled: bool) -> dict[str, Reviewer]:
+    def builtin() -> dict[str, Reviewer]:
         """Return the reviewers that need nothing from GitHub: ``claude``, ``gemini``, ``off``."""
-
-        def claude() -> Outcome:
-            if not claude_enabled:
-                return Outcome.fall_through("CLAUDE_REVIEW is off")
-            return Outcome(DEFERRED, "the Claude review jobs decide")
-
         return {
-            "claude": claude,
+            "claude": lambda: Outcome(DEFERRED, "the Claude review jobs decide"),
             "gemini": lambda: Outcome.fall_through(
                 "Gemini review is not available yet"
             ),
@@ -620,9 +614,7 @@ def main() -> int:
     head = os.environ["HEAD_SHA"]
     api = PullRequestApi(os.environ["REPO"], int(os.environ["PR"]))
     chain = ReviewChain(os.environ.get("REVIEW_CHAIN", ""))
-    # Case-insensitive, like the workflow's own `vars.CLAUDE_REVIEW != 'off'` job guards.
-    claude_review = os.environ.get("CLAUDE_REVIEW", "").strip().lower()
-    reviewers = ReviewChain.builtin(claude_review != "off")
+    reviewers = ReviewChain.builtin()
     reviewers["coderabbit"] = CodeRabbitPoller(
         api,
         head,

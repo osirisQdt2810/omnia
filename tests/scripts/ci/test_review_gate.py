@@ -236,8 +236,8 @@ class TestThePoller:
 
 
 class TestTheChain:
-    def reviewers(self, claude=False, coderabbit=None):
-        found = GATE.ReviewChain.builtin(claude)
+    def reviewers(self, coderabbit=None):
+        found = GATE.ReviewChain.builtin()
         found["coderabbit"] = lambda: coderabbit or GATE.Outcome.fall_through(
             "timed out"
         )
@@ -260,10 +260,9 @@ class TestTheChain:
     def test_gemini_empty_and_unknown_entries_fall_through(self, chain):
         assert GATE.ReviewChain(chain).run(self.reviewers()).source == "off"
 
-    def test_claude_defers_unless_switched_off(self):
-        chain = GATE.ReviewChain("claude,off")
-        assert chain.run(self.reviewers(claude=True)).verdict == GATE.DEFERRED
-        assert chain.run(self.reviewers(claude=False)).source == "off"
+    def test_claude_defers_to_the_claude_jobs(self):
+        result = GATE.ReviewChain("claude,off").run(self.reviewers())
+        assert (result.verdict, result.source) == (GATE.DEFERRED, "claude")
 
     def test_nothing_deciding_is_blocking(self):
         result = GATE.ReviewChain("coderabbit,gemini").run(self.reviewers())
@@ -305,31 +304,6 @@ class TestFindingOrigins:
     def test_a_thread_records_the_commit_it_was_raised_on(self):
         outcome = reading("outdated_major").judge()
         assert outcome.findings[0].commit == "0a1b2c3"
-
-
-class TestTheEntryPoint:
-    @pytest.mark.parametrize(
-        "value, deferred",
-        [("off", False), ("OFF", False), (" Off ", False), ("", True), ("on", True)],
-    )
-    def test_claude_review_off_is_case_insensitive(
-        self, monkeypatch, tmp_path, value, deferred
-    ):
-        output = tmp_path / "output"
-        for name, setting in {
-            "HEAD_SHA": HEAD,
-            "REPO": "example/repo",
-            "PR": "7",
-            "REVIEW_CHAIN": "claude,off",
-            "CLAUDE_REVIEW": value,
-            "GITHUB_OUTPUT": str(output),
-        }.items():
-            monkeypatch.setenv(name, setting)
-        monkeypatch.setattr(
-            GATE.PullRequestApi, "upsert_report", lambda self, body: None
-        )
-        assert GATE.main() == 0
-        assert ("verdict=DEFERRED" in output.read_text()) is deferred
 
 
 class TestBlockingStillExitsZero:

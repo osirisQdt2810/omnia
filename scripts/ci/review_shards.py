@@ -8,7 +8,8 @@ Usage::
 
     python -m scripts.ci.review_shards changed-files.txt shard-dir/ [comments.json]
 
-Reads one path per line, writes ``shard-dir/<shard>.txt`` for every non-empty shard, and prints
+``REVIEW_SHARD_AREAS`` (a JSON map ``{shard: [path prefixes]}``) replaces Omnia's areas with
+another repo's (:meth:`ReviewShards.configure`). Reads one path per line, writes ``shard-dir/<shard>.txt`` for every non-empty shard, and prints
 on stdout the JSON the workflow reads::
 
     {"shards": [every shard], "review": [the shards Claude reviews], "modes": {shard: mode}}
@@ -41,6 +42,7 @@ from __future__ import annotations
 
 import bisect
 import json
+import os
 import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -153,6 +155,18 @@ class ReviewShards:
         return (*(name for name, _ in cls.AREAS), cls.REST)
 
     @classmethod
+    def configure(cls, areas: str) -> None:
+        """Use another repo's areas: ``areas`` is a JSON map, ``{shard: [path prefixes]}``.
+
+        The shared PR review (``.github/workflows/pr-review.yml``) passes a repo's map in
+        ``REVIEW_SHARD_AREAS``; ``{}`` leaves every file of a large PR in the rest shard.
+        Without it, these areas are Omnia's own.
+        """
+        cls.AREAS = tuple(
+            (name, tuple(prefixes)) for name, prefixes in json.loads(areas).items()
+        )
+
+    @classmethod
     def area_of(cls, path: str) -> str:
         """Return the shard that owns ``path``: the first area with a matching prefix."""
         for name, prefixes in cls.AREAS:
@@ -217,6 +231,9 @@ def main(argv: list[str]) -> int:
     if len(argv) not in (3, 4):
         print(__doc__, file=sys.stderr)
         return 2
+    areas = os.environ.get("REVIEW_SHARD_AREAS", "").strip()
+    if areas:
+        ReviewShards.configure(areas)
     paths = Path(argv[1]).read_text(encoding="utf-8").splitlines()
     mechanical = PullRequestChanges(Path.cwd()).mechanical()
     shards = ReviewShards.chunked(ReviewShards.partition(paths), mechanical)

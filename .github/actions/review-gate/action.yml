@@ -18,9 +18,6 @@ inputs:
   chain:
     description: The review chain, a comma list (claude, coderabbit, gemini, off).
     default: coderabbit,off
-  claude-review:
-    description: The CLAUDE_REVIEW switch; "off" makes the chain's `claude` entry fall through.
-    default: ""
   github-token:
     description: The token the gate reads the PR with and posts its comment with.
     required: true
@@ -55,7 +52,6 @@ runs:
         PR: ${{ github.event.pull_request.number }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         REVIEW_CHAIN: ${{ inputs.chain }}
-        CLAUDE_REVIEW: ${{ inputs.claude-review }}
         GATE_IDLE_MINUTES: ${{ inputs.idle-minutes }}
         GATE_BUSY_MINUTES: ${{ inputs.busy-minutes }}
         GATE_CAP_MINUTES: ${{ inputs.cap-minutes }}

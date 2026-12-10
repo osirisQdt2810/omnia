@@ -344,3 +344,17 @@ class TestTheCommandLine:
         modes = {name: entry["mode"] for name, entry in plan["modes"].items()}
         assert modes == {"gui-1": "carried", "gui-2": "delta", "gui-3": "full"}
         assert (out / "gui-2.delta.txt").read_text(encoding="utf-8") == f"{paths[70]}\n"
+
+
+class TestOtherReposAreas:
+    def test_a_json_map_replaces_the_areas(self, monkeypatch):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        ReviewShards.configure('{"server": ["src/server/"], "docs": ["docs/"]}')
+        assert ReviewShards.names() == ("server", "docs", ReviewShards.REST)
+        assert ReviewShards.area_of("src/server/app.py") == "server"
+        assert ReviewShards.area_of("README.md") == ReviewShards.REST
+
+    def test_an_empty_map_keeps_everything_in_the_rest(self, monkeypatch):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        ReviewShards.configure("{}")
+        assert ReviewShards.names() == (ReviewShards.REST,)
