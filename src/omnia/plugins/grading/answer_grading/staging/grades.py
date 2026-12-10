@@ -54,6 +54,11 @@ class StagedGrades:
         """A choice or quiz graded this card: its typing box is not graded."""
         return card_id in self._choice
 
+    def event(self, card_id: int) -> Optional[AnswerEvent]:
+        """The choice or quiz that graded this card, if one did."""
+        choice = self._choice.get(card_id)
+        return choice.event if choice is not None else None
+
     def ratio(self, card_id: int) -> Optional[float]:
         """The typed accuracy measured for this card, if any (band on or off)."""
         typed = self._typed.get(card_id)

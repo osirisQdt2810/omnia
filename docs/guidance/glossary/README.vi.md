@@ -345,30 +345,61 @@ giây, các thẻ khác 3 giây. Khoảng chờ riêng của deck vẫn được
 **Là gì**
 
 Điểm Omnia tính từ chính câu trả lời của bạn trên thẻ này, không phải từ cảm giác của bạn và không
-phải từ một phỏng đoán. Nó thay cho nút bạn nhấn. Answer Grading (những gì bạn gõ), Voice Answer
-(những gì bạn nói) và Memory Stages (bài kiểm tra của thẻ) đo điểm.
+phải từ một phỏng đoán. Nó thay cho nút bạn nhấn. Answer Grading (những gì bạn gõ, hoặc lựa chọn
+bạn bấm) và Voice Answer (những gì bạn nói) đo điểm.
 
 ![Một câu trả lời gõ thiếu một chữ, và bảng chi tiết: đã đo Good, gõ đúng 89%](images/10-measured.vi.png)
 
 **Ví dụ**
 
 Bạn gõ *fasinate* thay cho *fascinate*: đúng 89% số chữ, một điểm Good đã đo. Trên thẻ quá hạn,
-Overdue Guard chỉ giữ nó từ [mức tin cậy](#mức-tin-cậy), và không bao giờ đổi nó thành Again.
+Overdue Guard giữ nó khi nó đến từ một [câu trả lời đáng tin](#câu-trả-lời-đáng-tin), và không bao
+giờ đổi nó thành Again.
 
-### Mức tin cậy
+### Điểm bài kiểm tra
 
 **Là gì**
 
-Điểm số từ đó Overdue Guard giữ một [điểm đã đo](#điểm-đã-đo) trên thẻ
-[quá hạn](#đến-hạn-và-quá-hạn): **Tin điểm đo được từ** trong trang của nó, mặc định 100%. Từ mức
-này trở lên, Good hay Easy được giữ; dưới mức này, Good hay Easy thành Hard (Again đã đo vẫn là
-Again).
+Thứ một lựa chọn bạn bấm, hoặc bài kiểm tra riêng của card template, báo lại: bạn đúng bao nhiêu
+phần, trên tổng bao nhiêu, và mất bao lâu. Template gửi nó bằng
+`pycmd("omnia:answer:quiz:<đúng>:<tổng>:<ms>:<card id>")`; choice của Memory Stages gửi giúp
+bạn. Phần **Chọn** của Answer Grading chấm thẻ theo điểm này thay vì theo nút bạn bấm, và không bao
+giờ là Easy: bài kiểm tra cùng lắm là bài nhận diện. Chỉ điểm từ chính thẻ trong màn hình ôn mới
+được tính (không phải từ previewer hay trình sửa thẻ), và nó bị quên khi thẻ tiếp theo hiện ra.
 
-![Mục Tin điểm đo được từ của Overdue Guard, ở 100%](images/09-trust-mark.vi.png)
+![Một bài kiểm tra của Memory Stages: nghĩa của từ, và bốn lựa chọn bên dưới](images/03-quiz.vi.png)
 
 **Ví dụ**
 
-Ngày 31/12 bạn gõ đáp án đúng 100%: Good được giữ. Đúng 85% là dưới mức đó: Hard.
+Đúng từ 80% là Good, từ 50% là Hard, ít hơn là Again; chậm hơn 10 giây mỗi câu thì bị trừ 25%. Một
+bài kiểm tra từ đồng nghĩa đúng cả 3 trong 20 giây: Good; trong 40 giây: Hard.
+
+### Câu trả lời đáng tin
+
+**Là gì**
+
+Các loại câu trả lời mà Overdue Guard giữ [điểm đã đo](#điểm-đã-đo) của chúng trên thẻ
+[quá hạn](#đến-hạn-và-quá-hạn), được tick trong **Câu trả lời đáng tin** ở trang của nó: mặc định là
+câu gõ và câu nói, không gồm lựa chọn và bài kiểm tra. Good hay Easy đã đo từ loại không được tick
+thành Hard (Again đã đo vẫn là Again).
+
+**Ví dụ**
+
+Ngày 31/12 bạn gõ đúng đáp án: Good được giữ. Bạn bấm đúng một trong bốn lựa chọn: Hard, cho tới
+khi bạn tick **Lựa chọn và bài kiểm tra**.
+
+### Trừ điểm trợ giúp
+
+**Là gì**
+
+Phần câu trả lời có trợ giúp bị trừ trước khi chấm: một cue của Memory Stages trừ theo
+[kiểu gợi ý](../memory-stages/terms.vi.md#kiểu-gợi-ý) của nó, và câu nói ở một choice của Memory
+Stages bị trừ **Nói đáp án ở choice: phạt** (mặc định 0%). Điểm gõ của Answer Grading bị trừ khoản
+này; một cú bấm thì không bao giờ.
+
+**Ví dụ**
+
+Gõ đúng hoàn toàn với điền chỗ trống (5%): 0.95, Grading Status ghi *Trừ điểm trợ giúp: 5%*.
 
 ### Giới hạn Hard
 
@@ -390,17 +421,17 @@ lại sau 12 ngày.
 
 **Là gì**
 
-Thứ tự cố định mà các tính năng chấm điểm chạy: nút của bạn, rồi Answer Grading, Voice Answer,
-Memory Stages và Overdue Guard. Mỗi tính năng chỉ tác động lên những thẻ nó áp dụng, bắt đầu từ điểm
-mà tính năng trước để lại, nên tính năng cuối cùng tác động là tính năng quyết định. Bảng đầy đủ ở
-mục *Lưu ý* của [Grading Status](../grading-status/README.vi.md#lưu-ý).
+Thứ tự các tính năng chấm điểm chạy: nút của bạn, rồi Answer Grading, Voice Answer và Overdue
+Guard. Bộ chấm đầu tiên đo được câu trả lời của bạn quyết định, rồi Overdue Guard xét lại nó. Bạn
+có thể đổi thứ tự này trong **Thứ tự chấm** của Grading Status, cả cho riêng một note type. Bảng
+đầy đủ ở mục *Lưu ý* của [Grading Status](../grading-status/README.vi.md#lưu-ý).
 
 ![Bảng chi tiết: Auto Flip sẽ chấm Good, Answer Grading đã đo Good với 89%, và trạng thái của Overdue Guard](../grading-status/images/04-panel.vi.png)
 
 **Ví dụ**
 
-Một câu trả lời gõ được đo là Good trên thẻ quá hạn sẽ đi tiếp tới Overdue Guard, tính năng chạy
-cuối cùng.
+Một câu nói được gõ vào ô được cả Answer Grading lẫn Voice Answer đo: Answer Grading, mặc định đứng
+cao hơn, quyết định; Overdue Guard chạy cuối cùng.
 
 ### Cụm từ khóa
 

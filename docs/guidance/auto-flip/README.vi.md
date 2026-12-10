@@ -46,7 +46,7 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 - **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động*, hoặc
   bỏ chọn **Tự lật trong deck này** cho deck đó.
 - **Bảng trả lời của Memory Stages:** lựa chọn (choice) giữ câu hỏi lại cho tới khi bạn chọn. Gợi ý
-  (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ. Câu nói cue bạn tự đánh dấu cần chế độ *Bán tự động*.
+  (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ.
 - **Bài kiểm tra riêng của template** (Learning Quiz, thẻ Order của Interview Speaking) không được
   chờ: đồng hồ lật nó khi chưa làm xong. Tắt Auto Flip cho các deck đó.
 - **Voice Answer:** ở chế độ *Thủ công* của nó, đồng hồ vẫn chạy trong lúc bạn ghi âm. Chế độ *Tự

@@ -14,7 +14,9 @@ without either knowing the other (ADR-019):
   card it shows: Card Layout and the Previewer render the same template. ``0`` of ``0`` says the
   template asked nothing this time (a hint round): a grader then grades nothing;
 * **a grader subscribes** (:meth:`AnswerEvents.subscribe`) and grades the event its own way. With
-  no subscriber, nothing happens: the learner's press decides.
+  no subscriber, nothing happens: the learner's press decides. What a subscriber answers (its
+  grade, ``{"ease": 3}``) goes back to the template that reported, so it can say how the card
+  was graded; core reads none of it.
 
 An event belongs to one question: :meth:`AnswerEvents.latest` forgets it when a question is
 shown or the review ends.
@@ -40,8 +42,8 @@ QUIZ_MESSAGE = "omnia:answer:quiz"
 CHOICE = "choice"
 QUIZ = "quiz"
 
-#: ``(card, event)``: a subscriber's reaction to an answer.
-AnswerSubscriber = Callable[[Any, "AnswerEvent"], None]
+#: ``(card, event) -> what it tells the reporter, or None``: a subscriber's reaction to an answer.
+AnswerSubscriber = Callable[[Any, "AnswerEvent"], Optional[Mapping[str, Any]]]
 
 
 @dataclass(frozen=True)
@@ -151,15 +153,24 @@ class AnswerEvents:
         event = AnswerEvent(
             int(card.id), kind, int(correct), int(total), max(0, int(elapsed_ms))
         )
+        self._tell(card, event)
+        return event
+
+    def _tell(self, card: Any, event: AnswerEvent) -> dict[str, Any]:
+        """Keep ``event`` and tell every subscriber; their answers, merged."""
         self._latest[event.card_id] = event
+        said: dict[str, Any] = {}
         for plugin_id, fn in list(self._subscribers.items()):
             try:
-                fn(card, event)
+                reply = fn(card, event)
             except Exception:
                 logger.exception(
                     "answer events: %s could not take an answer", plugin_id
                 )
-        return event
+                continue
+            if isinstance(reply, Mapping):
+                said.update(reply)
+        return said
 
     def latest(self, card: Any) -> Optional[AnswerEvent]:
         """The last answer given on ``card``'s question on screen, if any."""
@@ -187,8 +198,10 @@ class AnswerEvents:
             return {"ok": False, "error": "invalid quiz report"}  # i18n: keep
         if event.card_id and event.card_id != int(card.id):
             return {"ok": False, "error": "report is for another card"}  # i18n: keep
-        self.publish(card, QUIZ, event.correct, event.total, event.elapsed_ms)
-        return {"ok": True}
+        published = AnswerEvent(
+            int(card.id), QUIZ, event.correct, event.total, event.elapsed_ms
+        )
+        return {**self._tell(card, published), "ok": True}
 
     def _forget(self, *_args: Any) -> None:
         self._latest.clear()

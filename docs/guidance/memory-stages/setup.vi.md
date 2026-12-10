@@ -30,7 +30,7 @@ Trong **Mở khóa**:
 | Cài đặt | Làm gì | Để mặc định |
 |---|---|---|
 | **Field câu trả lời** | [field](../glossary/README.vi.md#field) mà thẻ hỏi bạn nhớ ra | *(không)*: thẻ tự nó không hỏi gì; chỉ các cặp đổi field có tác dụng |
-| **Trả lời bằng** | *Gõ*: ô gõ hỏi (được thêm nếu template chưa có). *Nói*: không có ô; cue che các cụm từ khóa và bạn tự đánh dấu phần đã nói | *Gõ* |
+| **Trả lời bằng** | *Gõ*: ô gõ hỏi (được thêm nếu template chưa có). *Nói*: không có ô; cue che các cụm từ khóa, và Voice Answer chấm những gì bạn nói | *Gõ* |
 | **Lựa chọn lấy từ** | field chứa các phương án sai: a \|\| b \|\| c, mỗi dòng một phương án, hoặc một danh sách | đáp án của các note khác |
 | **Gợi ý** | cue che đáp án thế nào: điền chỗ trống, chữ đầu và cuối, nửa đầu, xáo chữ, hoặc **Ngẫu nhiên** (mỗi lượt một kiểu, trong các kiểu hợp với đáp án) | *Ngẫu nhiên* |
 | **Cụm từ khóa** | với câu trả lời nói: các cụm mà cue che | không |

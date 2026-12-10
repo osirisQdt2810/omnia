@@ -359,15 +359,15 @@
      [
       "search_guides",
       {
-       "query": "grading order Answer Grading Memory Stages Overdue Guard"
+       "query": "Grading Status grading order Memory Stages Answer Grading Overdue Guard"
       }
      ]
     ]
    ],
    "truths": [
     "| 1 | **Answer Grading**",
-    "| 3 | **Memory Stages**",
-    "| 4 | **Overdue Guard**"
+    "| 3 | **Overdue Guard**",
+    "Memory Stages grades nothing"
    ]
   },
   {
@@ -648,15 +648,15 @@
      [
       "search_guides",
       {
-       "query": "grading order Answer Grading Memory Stages Overdue Guard"
+       "query": "Grading Status grading order Memory Stages Answer Grading Overdue Guard"
       }
      ]
     ]
    ],
    "truths": [
     "| 1 | **Answer Grading**",
-    "| 3 | **Memory Stages**",
-    "| 4 | **Overdue Guard**"
+    "| 3 | **Overdue Guard**",
+    "Memory Stages không chấm gì"
    ]
   },
   {

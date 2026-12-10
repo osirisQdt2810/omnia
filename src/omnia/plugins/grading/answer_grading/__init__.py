@@ -281,10 +281,17 @@ class AnswerGradingPlugin(FeaturePlugin):
         """The grade measured for ``card``: its choice, else its typed answer.
 
         The real answer CONSUMES it (it is applied exactly once); a preview (display_interval's
-        label) only PEEKS, so it can never eat the grade before the card is answered.
+        label) only PEEKS, so it can never eat the grade before the card is answered. A choice
+        is logged then, once: a template may report its quiz again on every change.
         """
         cid = getattr(card, "id", None)
-        return None if cid is None else self._staged.take(cid, apply=apply)
+        if cid is None:
+            return None
+        event = self._staged.event(cid) if apply else None
+        graded = self._staged.take(cid, apply=apply)
+        if event is not None:
+            self._insert_choice_log(card, event)
+        return graded
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: the Choice section once a choice or quiz is on the card, else Typing."""
@@ -318,17 +325,18 @@ class AnswerGradingPlugin(FeaturePlugin):
             return ChoiceBands()
         return self._per_type.derived(card, ChoiceBands.from_settings)
 
-    def _on_answer(self, card: Any, event: AnswerEvent) -> None:
-        """A choice was picked or a quiz reported (core answer event): grade it, log it.
+    def _on_answer(self, card: Any, event: AnswerEvent) -> dict[str, Any]:
+        """A choice was picked or a quiz reported (core answer event): grade it.
 
         ``0`` of ``0`` grades nothing: the press decides. A grade staged here keeps the
-        card's typing box out (a pick typed into a hidden box is not typing).
+        card's typing box out (a pick typed into a hidden box is not typing). The grade goes
+        back to a template that reported, so it can say how the card was graded.
         """
         graded = self._choice_bands_for(card).grade(event)
         if graded is not None:
             self._staged.stage_choice(int(card.id), int(graded), graded.score, event)
-            self._insert_choice_log(card, event)
         self._announce()
+        return {"ease": int(graded) if graded is not None else None}
 
     # --- pycmd handlers (data, context) -> result ----------------------------------
     def _on_rated(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -466,13 +474,18 @@ class AnswerGradingPlugin(FeaturePlugin):
         store.insert_log(cid, did, card_did, result)
 
     def _insert_choice_log(self, card: Any, event: AnswerEvent) -> None:
+        """Log the choice that graded ``card``; a failure costs the row, never the grade."""
         store = self._choice_store()
         if store is None:
             return
         did = self._current_deck_id() or 0
         card_did = getattr(card, "odid", 0) or getattr(card, "did", 0) or did
         ntid = anki_compat.card_note_type_id(card) or 0
-        store.insert(int(card.id), did, int(card_did), int(ntid), event)
+        try:
+            store.insert(int(card.id), did, int(card_did), int(ntid), event)
+        # Broad at this boundary: it runs inside the answer; the stats are not worth a grade.
+        except Exception:
+            logger.exception("answer_grading: could not log a choice")
 
     def _choice_store(self) -> Optional[ChoiceAnswerLog]:
         """A :class:`ChoiceAnswerLog` over the live collection DB, or None if unavailable."""

@@ -24,8 +24,9 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    - **Voice Answer:** **Field đáp án mẫu** Back, Say và **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
-   Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Overdue Guard**, bật **Hiện nhãn** của
-   **Grading Status**. **Answer Grading** không có tác dụng: không thẻ nào có ô gõ.
+   Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Hiện nhãn** của **Grading Status**, và bật
+   **Overdue Guard**, **Answer Grading** (nó chấm lựa chọn và các cú chạm ở thẻ Order) cùng **Chấm
+   thẻ nói theo độ bao phủ** của Voice Answer.
 
    ![Trang Interview Speaking: đã cài, kèm Conversation View](images/01-install.vi.png)
 2. **Ask, thẻ mới: chọn câu trả lời.** Ôn các thẻ đến hạn của deck, rồi học **▶ Mock interview**.
@@ -40,10 +41,10 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    [cụm từ khóa](../../guidance/glossary/README.vi.md#cụm-từ-khóa) của câu trả lời bị che:
    *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
    role gives me that* (ở đây theo kiểu chữ đầu và cuối).
-   Nói cả câu, bấm **Xem các phần còn thiếu**, bỏ chọn cụm bạn chưa nói, rồi bấm **Xong**: nói đủ là
-   Good, một phần là Hard, không cụm nào là Again. Không có cụm từ khóa: một ô, *Tôi đã nói được*.
+   Nói cả câu, rồi bấm **Xem đáp án**. Voice Answer chấm theo các cụm từ khóa bạn đã nói, khi bật
+   **Chấm thẻ nói theo độ bao phủ**; nếu không, hãy tự chấm bằng các nút.
 
-   ![Câu trả lời hiện ra: own a product bị bỏ chọn, end to end được giữ, và Xong](images/03-ask-cued.vi.png)
+   ![Gợi ý của một thẻ Ask, các cụm từ khóa bị che](images/03-ask-cued.vi.png)
 4. **Ask, đã nhớ: nói cả câu.** Từ **Gõ từ stability** (mặc định 7 ngày) và **Gõ từ khả năng nhớ**
    (mặc định 85%), khung ghi *Nói to câu trả lời, rồi xem đáp án*. Trả lời, bấm **Xem đáp án**, rồi
    tự chấm, hoặc để Voice Answer chấm theo các cụm từ khóa bạn đã nói.
@@ -51,8 +52,8 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    ![Một thẻ Ask đã chắc: nói to câu trả lời, rồi xem đáp án](images/04-ask-say.vi.png)
 5. **Order: chạm các phần.** Khi Ask đã vững, các phần của câu trả lời, đã bị xáo và đánh chữ. Nói
    to thứ tự trong lúc chạm: xanh là đúng chỗ, đỏ là sai; **reset** làm lại từ đầu. Chạm hết thì thẻ
-   tự lật và hiện thứ tự đúng. Memory Stages chấm theo các cú chạm: đúng chỗ hết là Good, một phần
-   là Hard, không phần nào là Again.
+   tự lật và hiện thứ tự đúng. Answer Grading chấm theo các cú chạm: đúng chỗ từ 80 % là Good, từ
+   50 % là Hard, ít hơn là Again.
 
    ![Một thẻ Order: đã chạm hai phần, một phần đúng chỗ](images/05-order.vi.png)
 6. **Shadow: nhắc lại câu mẫu.** Khi Order đã vững, câu trả lời được phát, chữ bị làm mờ. Nói hai
@@ -77,39 +78,38 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
 | Thẻ | Khi nào đến | Ai chấm |
 |---|---|---|
-| **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: bốn câu trả lời khi còn yếu, che cụm từ khi nhớ dần, cả câu khi đã chắc | Memory Stages, theo lựa chọn hoặc dấu chọn của bạn; bạn, khi nói cả câu |
-| **Order** | khi thẻ Ask của nó đã vững, rồi vào các ngày đến hạn, luôn là chạm | Memory Stages, theo các cú chạm |
+| **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: Memory Stages hỏi bốn câu trả lời khi còn yếu, che cụm từ khi nhớ dần, cả câu khi đã chắc | Answer Grading, theo lựa chọn của bạn; Voice Answer, theo những gì bạn nói; còn lại là bạn |
+| **Order** | khi thẻ Ask của nó đã vững, rồi vào các ngày đến hạn, luôn là chạm | Answer Grading, theo các cú chạm |
 | **Shadow** | khi thẻ Order của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 | **Run** | khi thẻ Shadow của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 
 Thẻ Ask hỏi cả câu từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng nhớ** (0.85), che các cụm từ
 khóa khi dưới mức đó, và đưa ra bốn câu trả lời dưới **Choice khi khả năng nhớ dưới** (0.70) hoặc sau
-Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau thắng, trừ khi dòng của nó ghi khác:
+Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bộ chấm đầu tiên đo được câu trả lời
+quyết định, và Overdue Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 
 | Bước | Ai | Ở đây làm gì |
 |---|---|---|
 | 0 | **Nút bạn bấm**, hoặc **Auto Flip** | điểm khởi đầu |
-| 1 | **Answer Grading** | không gì cả: không thẻ nào có ô gõ |
+| 1 | **Answer Grading** | lựa chọn ở choice của Memory Stages và các cú chạm ở thẻ Order (phần **Chọn** của nó) |
 | 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm thẻ nói theo độ bao phủ** |
-| 3 | **Memory Stages** | lựa chọn và các cú chạm của bạn; dấu chọn nhường cho điểm nói đã đo |
-| 4 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi được đo từ **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from --> |
+| 3 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi nó đến từ câu trả lời đáng tin: mặc định là gõ hoặc nói, lựa chọn chỉ khi bạn tick (mặc định tắt)<!-- setting: overdue_guard.trust_choice --> |
 
 ## Lưu ý
 
-- **Auto Flip ở chế độ *Tự động*:** thẻ có gợi ý không được đo, và thẻ Order lật trước khi bạn chạm
-  xong. Hãy giữ *Bán tự động* vào ngày cần đánh dấu.
+- **Auto Flip ở chế độ *Tự động*:** thẻ có gợi ý lật trước khi bạn nói, và thẻ Order lật trước khi
+  bạn chạm xong. Hãy giữ *Bán tự động* vào ngày luyện nói.
 - **Good của Auto Flip ở thẻ nói** vẫn được ghi kể cả khi bạn bí. Bấm **Again** hoặc **Hard**
   trước khi vòng đếm hết; Enter đầu tiên dừng đếm ngược.
-- **Voice Answer ở thẻ bị che cụm từ:** khi bật **Hiện đáp án sau khi chép lời**, nó lật thẻ trước
-  khi bạn đánh dấu. Ở thẻ lựa chọn hoặc thẻ Order, nói lựa chọn của bạn thì không sao: nó được tính
+- **Voice Answer ở thẻ lựa chọn hoặc thẻ Order:** nói lựa chọn của bạn thì không sao: nó được tính
   như một cú chạm.
 - **Điểm của Voice Answer:** khi bật **Chấm thẻ nói theo độ bao phủ**, các cụm từ khóa bạn đã nói
   chấm thẻ: Good ở **Good từ** (mặc định 80%)<!-- setting: voice_answer.good_from -->,
-  Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Cue
-  bạn tự đánh dấu nhường cho nó.
-- **Điểm đã đo** ([điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo)): đúng hết là Good, hoặc Hard
-  sau **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->. Đúng một phần là Hard, sai hết
-  là Again. Không bao giờ Easy.
+  Hard ở **Hard từ** (mặc định 50%)<!-- setting: voice_answer.hard_from -->, thấp hơn là Again. Gợi
+  ý không làm nó giảm.
+- **Lựa chọn hoặc các cú chạm** ([điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo)): tỉ lệ
+  đúng, từ 80 % là Good, từ 50 % là Hard, ít hơn là Again; chậm hơn **Chậm hơn** (mặc định 10 giây
+  mỗi phần)<!-- setting: answer_grading.choice_slow_seconds --> thì bị **Trừ điểm khi chậm**. Không bao giờ Easy.
 - **Tự chấm nghiêm khắc** khi không gì đo bạn (Shadow, Run, cả câu trả lời): Again nếu bạn bí hoặc
   phải đọc, Hard khi ngập ngừng lâu hoặc thiếu cụm từ, Easy chỉ khi trôi chảy.
 - **Ô stage** trên thẻ (*stage 1*, *stage 2*…) là bước riêng của deck, lấy từ field **Stage**:
@@ -126,11 +126,10 @@ Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Thẻ Ask chỉ hiện câu hỏi | Memory Stages đang tắt, hoặc chưa được thiết lập cho Interview Speaking: bấm **Cập nhật** trong Samples. |
-| Thẻ có gợi ý được Good mà không hỏi dấu chọn của bạn | Auto Flip đang ở *Tự động*. Chuyển sang *Bán tự động*, hoặc tạm dừng bằng Ctrl+J. |
+| Thẻ có gợi ý lật trước khi bạn nói | Auto Flip đang ở *Tự động*. Chuyển sang *Bán tự động*, hoặc tạm dừng bằng Ctrl+J. |
 | Thẻ Order lật trước khi bạn chạm xong | Ở *Tự động*, khoảng chờ mặt hỏi vẫn chạy trong lúc bạn chạm. |
-| Thẻ lật trước khi bạn đánh dấu | Voice Answer đã ghi âm ở một thẻ bị che cụm từ. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
-| Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và không gì đo nó từ **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from -->: Overdue Guard. |
+| Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và điểm của nó đến từ lựa chọn hoặc các cú chạm, loại mà Overdue Guard mặc định không tin: tick **Lựa chọn và bài kiểm tra** trong **Câu trả lời đáng tin** của nó (mặc định tắt)<!-- setting: overdue_guard.trust_choice -->, hoặc giữ Hard. |
 | Thẻ Order, Shadow hoặc Run không bao giờ đến | Chúng chờ thẻ đứng trước trong cùng note: học thẻ Ask tới khi nó vững. **Mở sau** của Memory Stages đặt thứ tự này. |
 | Một note cũ chỉ tạo một thẻ | Nó điền một field đánh dấu (**AskCard**, **OrderCard**…): note như vậy giữ đúng một thẻ của nó. |
 | Anki hỏi tải lên hay tải xuống toàn bộ | Bản cập nhật đã thêm field Parts. Chọn **Upload** trên máy bạn đã cập nhật. |
@@ -140,6 +139,5 @@ Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau
 
 - *Tools → Omnia* → **Samples** → **Interview Speaking**: cài, cập nhật, Conversation View.
 - *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này.
-- *Tools → Omnia* → **Auto Flip**: **Chế độ**.
-- *Tools → Omnia* → **Voice Answer**: **Chấm thẻ nói theo độ bao phủ**.
+- *Tools → Omnia* → **Auto Flip**: **Chế độ**; **Voice Answer**: **Chấm thẻ nói theo độ bao phủ**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.

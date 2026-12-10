@@ -153,6 +153,12 @@ class TestPublishAndSubscribe:
 
 
 class TestATemplatesQuiz:
+    def test_what_a_subscriber_answers_goes_back_to_the_template(self, seam):
+        seam.events.subscribe("g", lambda card, event: {"ease": 2})
+        seam.events.subscribe("quiet", lambda card, event: None)
+
+        assert _quiz(seam, "1:2:900:7") == {"ease": 2, "ok": True}
+
     def test_the_live_reviewers_report_is_published(self, seam):
         heard: list = []
         seam.events.subscribe("g", lambda card, event: heard.append(event))

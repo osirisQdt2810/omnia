@@ -19,7 +19,8 @@ Bạn học từ *resilient*:
 
 1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **AnkiVocabulary** rồi bấm
    **Cài**. Sau đó đặt các tính năng chấm điểm của Omnia:
-   - **Answer Grading:** bật. Nó chấm mean2word theo phần từ bạn gõ đúng được bao nhiêu.
+   - **Answer Grading:** bật. Nó chấm mean2word theo phần từ bạn gõ đúng được bao nhiêu, hoặc theo
+     cú bấm vào một lựa chọn, và chấm quiz của wordweb.
    - **Memory Stages:** bật. Khi cài, AnkiVocabulary được thiết lập sẵn trong nó: mean2word hỏi
      **Word**, mặt sau word2mean thỉnh thoảng phát một câu ví dụ khi bạn đã nhớ từ, và mỗi thẻ mở
      sau thẻ trước nó.
@@ -43,12 +44,12 @@ Bạn học từ *resilient*:
 4. **mean2word, khi còn yếu: chọn từ.** Nó mở khi word2mean đã vững (21 ngày và 85%), mỗi ngày
    tối đa **Số note mở mỗi ngày** (mặc định 10). Mặt trước hiện định nghĩa và nghĩa tiếng Việt; khi thẻ còn mới hoặc
    chưa chắc, bốn từ lấy từ **Word (quiz)** hiện bên dưới và ô gõ bị ẩn. Bấm một từ: đúng là Good,
-   sai là Again, và thẻ được lật.
+   sai là Again (Answer Grading chấm; đúng mà chậm hơn 10 giây là Hard), và thẻ được lật.
 
    ![mean2word dạng choice: bốn từ, ô gõ bị ẩn](images/04-mean2word-choice.vi.png)
 5. **mean2word, vài lượt sau: điền theo gợi ý.** Từ hiện ra với vài chữ bị che theo một kiểu
    Memory Stages chọn mỗi lần, như `r e _ i _ _ e _ t`. Gõ cả từ. **Answer Grading** chấm theo
-   phần chữ đúng, trừ phần phạt của gợi ý (5% với điền chỗ trống).
+   phần chữ đúng, trừ **Trừ điểm trợ giúp** của gợi ý (5% với điền chỗ trống).
 
    ![mean2word dạng cue: gợi ý phía dưới ô gõ](images/05-mean2word-cue.vi.png)
 6. **mean2word, khi đã nhớ: tự gõ.** Từ stability 7 ngày và khả năng nhớ 85%, không có gợi ý. Gõ từ rồi Enter: Good từ
@@ -84,22 +85,23 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 
 ## Lưu ý
 
-- **mean2word mà không có Answer Grading:** từ gõ không được đo, nên nút bạn bấm quyết định; bấm
-  một lựa chọn vẫn được chấm đúng hay sai.
+- **mean2word mà không có Answer Grading:** cả từ gõ lẫn cú bấm đều không được đo, nên nút bạn bấm
+  quyết định.
 - **Auto Flip:** **Chế độ** của nó là một cài đặt chung cho mọi deck. Đổi chế độ khi đổi deck,
   hoặc giữ *Tự động* và đặt khoảng chờ dài hơn cho deck mean2word và wordweb (bánh răng của deck →
   **Omnia: Auto-Flip…**). Ở *Tự động* với khoảng chờ ngắn, wordweb lật trước khi bạn làm xong.
 - **Đáp án hiện trong bằng 0 ở mean2word:** Auto Flip chấm trước khi Answer Grading kịp đo.
 - **Điểm của wordweb:** nó hỏi dạng gợi ý, nên nút bạn bấm (hoặc Good của Auto Flip) chấm nó. Bài
-  kiểm tra riêng đã làm xong của template là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra):
-  đúng hết là Good, hoặc Hard sau **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->.
-- **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu. Cú bấm của bạn vào một
-  lựa chọn thay cho nó (Good hoặc Again, không bao giờ là điểm đo), và
-  [điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo) của Answer Grading ở mean2word cũng
-  vậy. Overdue Guard đứng cuối.
+  kiểm tra riêng đã làm xong của template do phần **Chọn** của Answer Grading chấm: tỉ lệ đúng, từ
+  80 % là Good, từ 50 % là Hard, ít hơn là Again; chậm hơn **Chậm hơn** (mặc định 10 giây mỗi
+  câu)<!-- setting: answer_grading.choice_slow_seconds --> thì bị **Trừ điểm khi chậm**.
+- **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu.
+  [Điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo) của Answer Grading thay cho nó, từ
+  cú bấm vào một lựa chọn hoặc từ bạn gõ ở mean2word. Overdue Guard đứng cuối.
 - **Overdue Guard:** thẻ trễ theo **Và trễ ít nhất** (mặc định 2 ngày)<!-- setting: overdue_guard.min_days --> và
   **Trễ ít nhất** (mặc định 0.8 interval của nó)<!-- setting: overdue_guard.ratio --> bị hạ Hard, Good hoặc Easy không được
-  đo, hoặc điểm đã đo dưới **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from -->, xuống Hard.
+  đo, hoặc điểm đã đo từ câu trả lời không được tick trong **Câu trả lời đáng tin** (mặc định là cú
+  bấm vào lựa chọn hoặc bài kiểm tra)<!-- setting: overdue_guard.trust_choice -->, xuống Hard.
   Hard khi đó chờ tối đa **Hard khi trễ chờ tối đa** (mặc định 1.2×)<!-- setting: overdue_guard.hard_cap_factor --> interval
   cũ. Chỉ thành Again khi bật **Again khi Hard vẫn chờ quá**.
 - **Tùy chọn deck:** bật FSRS, desired retention khoảng 0.90. 10 đến 20 từ mới mỗi ngày: mỗi từ

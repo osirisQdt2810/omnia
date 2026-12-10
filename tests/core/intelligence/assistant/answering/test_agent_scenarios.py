@@ -11,7 +11,7 @@ and survives the audit, and that it is written in the question's language.
 Reference truths (from the guides): Memory Stages changes the question's format by recall
 (choice under 75%, a hint to 90%, typing from 90%); with Auto Flip a choice or typing box holds
 the question and a hint does not wait; Answer Grading grades under 0.70 Hard; the graders act
-Answer Grading → Voice Answer → Memory Stages → Overdue Guard.
+Answer Grading → Voice Answer → Overdue Guard, and Memory Stages grades nothing (ADR-094).
 """
 
 from __future__ import annotations
@@ -72,10 +72,10 @@ class TestWhatEachAnswerStandsOn:
         for item_id in ("omnia-en-35", "omnia-vi-25"):
             answer = _rows()[item_id].answer
             positions = [
-                answer.index(name)
-                for name in ("Answer Grading", "Memory Stages", "Overdue Guard")
+                answer.index(name) for name in ("| 1 | **Answer", "| 3 | **Overdue")
             ]
             assert positions == sorted(positions)
+            assert "Memory Stages" in answer  # it grades nothing (ADR-094)
 
     def test_a_vietnamese_question_is_answered_from_the_vietnamese_pages(self):
         answer = _rows()["omnia-vi-03"].answer

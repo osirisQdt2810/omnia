@@ -7,12 +7,23 @@
   "manifest_version": 1,
   "id": "learning-quiz",
   "title": "Learning Quiz",
-  "summary": "A quiz note type for learning a technical subject one small step at a time. Each card asks one thing in one of 13 formats (predict the output, code cloze, spot the bug, put in order, worked and faded examples, estimates...) and grades itself: a pick among options, one typed value, lines tapped in order, or a key-point checklist. Memory Stages turns the result into the card's grade. One card per note; the cards are yours.",
+  "summary": "A quiz note type for learning a technical subject one small step at a time. Each card asks one thing in one of 13 formats (predict the output, code cloze, spot the bug, put in order, worked and faded examples, estimates...) and grades itself: a pick among options, one typed value, lines tapped in order, or a key-point checklist. Answer Grading turns the result into the card's grade. One card per note; the cards are yours.",
   "summaries": {
-    "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Memory Stages biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
+    "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Answer Grading biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
   },
-  "version": "1.2.2",
+  "version": "1.3.0",
   "changes": [
+    {
+      "version": "1.3.0",
+      "en": [
+        "A quiz result is now graded by Answer Grading's Choice section (turn Answer Grading on); Memory Stages is no longer needed for it.",
+        "Every question has 10 seconds before an answer counts as slow, and a result under half right is Again."
+      ],
+      "vi": [
+        "Kết quả quiz giờ do phần Chọn của Answer Grading chấm (hãy bật Answer Grading); không cần Memory Stages cho việc này nữa.",
+        "Mỗi câu có 10 giây trước khi câu trả lời bị tính là chậm, và kết quả đúng dưới một nửa là Again."
+      ]
+    },
     {
       "version": "1.2.2",
       "en": [
@@ -82,9 +93,9 @@
   "recommended": [
     {
       "card": "Quiz",
-      "feature": "Memory Stages",
-      "setting": "On (no note-type setup needed)",
-      "why": "It receives the quiz's score and grades the card from it."
+      "feature": "Answer Grading",
+      "setting": "On (Choice section)",
+      "why": "It grades the card from the quiz's score."
     },
     {
       "card": "All cards",
@@ -96,7 +107,7 @@
       "card": "Self",
       "feature": "Overdue Guard",
       "setting": "On",
-      "why": "After a break it lowers a grade, unless the quiz measured it all right."
+      "why": "After a break it lowers a grade, unless you tick Choice under its Trusted answers."
     },
     {
       "card": "All cards",
@@ -192,12 +203,12 @@ window.LQ = (function () {
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
      points; "self": you grade it). A step written as a list reads, by what the template can
-     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
-     its second when the card can report its score (pycmd) but has no card info, where Memory
-     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     tell: its first item when Omnia passes card info (Answer Grading, on, grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Answer
+     Grading may grade it or not (it is off); its third when
      the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
-    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+    "The card turns over and, with Answer Grading on, grades itself; otherwise grade yourself " +
       "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
@@ -225,7 +236,7 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
-      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+      "Untick each key point you missed: with Answer Grading on, that is your grade; otherwise " +
         "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
@@ -411,7 +422,7 @@ window.LQ.chips();
 </script>
 <script>
 /* Quiz front: draws the card's widget (choice, typed or order), checks the answer, reports
-   the score to Omnia's Memory Stages and turns the card over. */
+   the score to Omnia (its answer events: Answer Grading grades it) and turns the card over. */
 (function () {
   var L = window.LQ, root = document.getElementById("lq-widget");
   var how = document.getElementById("lq-how") || {};
@@ -426,7 +437,7 @@ window.LQ.chips();
   function report(right) {
     if (!live) return;
     var m = L.mastery();
-    var message = "omnia:word_mastery:score:" + (right ? 1 : 0) + ":1:" + (Date.now() - started) +
+    var message = "omnia:answer:quiz:" + (right ? 1 : 0) + ":1:" + (Date.now() - started) +
       (m ? ":" + m.card_id : "");
     try {
       pycmd(message, function (reply) {
@@ -732,12 +743,12 @@ window.LQ = (function () {
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
      points; "self": you grade it). A step written as a list reads, by what the template can
-     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
-     its second when the card can report its score (pycmd) but has no card info, where Memory
-     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     tell: its first item when Omnia passes card info (Answer Grading, on, grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Answer
+     Grading may grade it or not (it is off); its third when
      the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
-    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+    "The card turns over and, with Answer Grading on, grades itself; otherwise grade yourself " +
       "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
@@ -765,7 +776,7 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
-      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+      "Untick each key point you missed: with Answer Grading on, that is your grade; otherwise " +
         "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
@@ -1076,12 +1087,12 @@ window.LQ = (function () {
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
      points; "self": you grade it). A step written as a list reads, by what the template can
-     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
-     its second when the card can report its score (pycmd) but has no card info, where Memory
-     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     tell: its first item when Omnia passes card info (Answer Grading, on, grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Answer
+     Grading may grade it or not (it is off); its third when
      the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
-    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+    "The card turns over and, with Answer Grading on, grades itself; otherwise grade yourself " +
       "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
@@ -1109,7 +1120,7 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
-      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+      "Untick each key point you missed: with Answer Grading on, that is your grade; otherwise " +
         "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
@@ -1347,12 +1358,12 @@ window.LQ = (function () {
   /* The "What to do" box. TODO is each format's own thinking, done before you answer; ANSWER is
      how you give the answer, by the way the card asks for it ("check": a Self card with key
      points; "self": you grade it). A step written as a list reads, by what the template can
-     tell: its first item when Memory Stages passes card info (it is on, so it grades the card);
-     its second when the card can report its score (pycmd) but has no card info, where Memory
-     Stages may grade it (its "Expose to card templates" off) or not (it is off); its third when
+     tell: its first item when Omnia passes card info (Answer Grading, on, grades the card);
+     its second when the card can report its score (pycmd) but has no card info, where Answer
+     Grading may grade it or not (it is off); its third when
      the card cannot report (another app). */
   var GRADED = ["The card turns over and grades itself.",
-    "The card turns over and, with Memory Stages on, grades itself; otherwise grade yourself " +
+    "The card turns over and, with Answer Grading on, grades itself; otherwise grade yourself " +
       "with the buttons.",
     "On the back, grade yourself with the buttons."];
   var TODO = {
@@ -1380,7 +1391,7 @@ window.LQ = (function () {
       GRADED],
     self: ["Flip the card and compare with the answer.", "Grade yourself with the buttons."],
     check: ["Flip the card.", ["Untick each key point you missed: that is your grade.",
-      "Untick each key point you missed: with Memory Stages on, that is your grade; otherwise " +
+      "Untick each key point you missed: with Answer Grading on, that is your grade; otherwise " +
         "grade yourself with the buttons.",
       "Untick each key point you missed, then grade yourself with the buttons."]]
   };
@@ -1566,7 +1577,7 @@ window.LQ.chips();
 </script>
 <script>
 /* Self back: the key-point checklist. Every point starts ticked; the first touch starts
-   reporting ticked/total to Omnia's Memory Stages on every change, in the bridge's JSON form.
+   reporting ticked/total to Omnia (its answer events) on every change, in the bridge's JSON form.
    Left untouched, the button you press grades the card. */
 (function () {
   var L = window.LQ, box = document.getElementById("lq-check");
@@ -1585,7 +1596,7 @@ window.LQ.chips();
     var m = L.mastery(), data = {correct: count(), total: points.length, elapsed_ms: recallMs};
     if (m) data.card_id = m.card_id;
     try {
-      pycmd("omnia:" + JSON.stringify({plugin: "word_mastery", op: "score", data: data}), function (reply) {
+      pycmd("omnia:" + JSON.stringify({plugin: "answer", op: "quiz", data: data}), function (reply) {
         graded = reply && reply.ok ? reply.ease || 0 : 0;
         paint();
       });

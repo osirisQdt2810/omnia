@@ -190,7 +190,8 @@ MOVED_TERMS = {
     "suspend": ("glossary/README.md", "suspended"),
     "bury": ("glossary/README.md", "buried"),
     "hold_back": ("memory-stages/terms.md", "hold-back"),
-    "template_score": ("memory-stages/terms.md", "quiz-score"),
+    # Answer Grading grades a template's quiz since ADR-094: a shared word now.
+    "template_score": ("glossary/README.md", "quiz-score"),
     "answer_field": ("memory-stages/terms.md", "answer-field"),
     "choice": ("memory-stages/terms.md", "choice"),
     "cue": ("memory-stages/terms.md", "cue"),

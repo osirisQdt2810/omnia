@@ -2,13 +2,18 @@
 
 ## Cách dùng
 
-Answer Grading chấm câu trả lời bạn gõ theo mức độ đúng. Một câu suýt đúng không bị chấm như câu
-bỏ trống.
+Answer Grading (chấm câu trả lời) chấm câu trả lời bạn đưa ra trên thẻ, theo hai phần. **Gõ** chấm
+câu trả lời gõ theo mức độ đúng: một câu suýt đúng không bị chấm như câu bỏ trống. **Chọn** chấm
+một lựa chọn bạn bấm, hoặc bài kiểm tra riêng của thẻ, theo tỉ lệ bạn làm đúng và thời gian bạn
+mất.
+
+### Gõ
 
 Bạn học một thẻ từ vựng bắt gõ từ:
 
-1. **Bật tính năng.** Trang của nó có **Các dải điểm**: một thanh trượt với ba mốc, **Again khi
-   dưới**, **Mốc đạt** và **Easy từ**. Mặc định, điểm dưới `0.70` là Hard, còn lại là Good.
+1. **Bật tính năng.** Trang của nó có **Các dải điểm** trong phần **Gõ**: một thanh trượt với ba
+   mốc, **Again khi dưới**, **Mốc đạt** và **Easy từ**. Mặc định, điểm dưới `0.70` là Hard, còn lại
+   là Good.
    - Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên. Giá trị của mốc hiện phía trên nó.
    - Nhấn vào một dải để chuyển nó sang **Không**: khi đó nút bạn nhấn được tính trong dải ấy.
 
@@ -18,7 +23,8 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
    ![Mặt câu hỏi: "fasinate" được gõ vào ô gõ của Anki](images/02-typing.png)
 3. **Xem điểm.** Mặt đáp án hiện phép so sánh của Anki. Nhãn sau nút **Edit** ghi
-   *→ Good do Answer Grading*; bảng chi tiết của nó ghi *Gõ đúng 89%*.
+   *→ Good do Answer Grading*; bảng chi tiết của nó ghi *Gõ đúng 89%* và *Chấm bởi Answer Grading
+   (câu trả lời gõ)*.
    - Nhấn nút trả lời nào cũng được: Good được ghi nhận.
 
    ![Mặt đáp án: phép so sánh của Anki, và bảng chi tiết "đã đo: Good, Gõ đúng 89%"](images/03-graded.vi.png)
@@ -33,21 +39,53 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
    ![Thanh Các dải điểm với dải Easy từ 0.95](images/04-easy-band.vi.png)
 
+### Chọn
+
+5. **Bấm một lựa chọn, hoặc làm bài kiểm tra của thẻ.** Một choice của
+   [Memory Stages](../memory-stages/README.vi.md), hoặc card template tự chạy bài kiểm tra, cho
+   Answer Grading biết bạn đúng bao nhiêu mục, trên tổng bao nhiêu, và mất bao lâu. **Các dải điểm
+   khi chọn** đổi tỉ lệ đúng thành điểm: từ `0.80` là Good, từ `0.50` là Hard, thấp hơn là Again.
+   Không bao giờ Easy: chọn đúng cho thấy bạn nhận ra đáp án, chưa phải tự nhớ ra nó.
+6. **Để ý thời gian.** Câu trả lời chậm hơn **Chậm hơn** (mặc định 10 giây mỗi câu)<!-- setting: answer_grading.choice_slow_seconds -->
+   bị **Trừ điểm khi chậm** (mặc định 25%)<!-- setting: answer_grading.choice_slow_penalty -->: tỉ lệ đúng × 0.75.
+
+   | Bạn trả lời | Tỉ lệ | Điểm số | Điểm ôn |
+   |---|---|---|---|
+   | lựa chọn đúng trong 4 giây | 1/1 | 1.00 | Good |
+   | lựa chọn đúng trong 14 giây | 1/1 | 0.75 | Hard |
+   | một lựa chọn sai | 0/1 | 0.00 | Again |
+   | bài 4 câu, đúng 3 trong 30 giây | 3/4 | 0.75 | Hard |
+   | cùng bài đó trong 50 giây (quá 4 × 10 giây) | 3/4 | 0.56 | Hard |
+
+### Ai chấm câu trả lời nói
+
+- Ở thẻ có ô gõ, kể cả choice của Memory Stages, Voice Answer gõ lời bạn nói vào ô, và phần **Gõ**
+  chấm nó như khi bạn gõ.
+- Một cú bấm vào lựa chọn, hoặc một cú chạm trong bài kiểm tra của template, do phần **Chọn** chấm.
+- Thẻ không có ô gõ và không có lựa chọn chỉ do Voice Answer chấm, theo các cụm từ khóa bạn nói.
+- Một gợi ý (cue của Memory Stages) bị **Trừ điểm trợ giúp** trước khi câu gõ được chấm: gõ đúng
+  hoàn toàn với điền chỗ trống (5%), điểm số là 0.95. Ở choice của Memory Stages, câu nói vào ô bị
+  trừ **Nói đáp án ở choice: phạt** của Memory Stages (mặc định 0%). Một cú bấm không bao giờ bị
+  trừ điểm trợ giúp.
+
 ## Lưu ý
 
 - **Nút bạn bấm không được tính** trên thẻ [đã đo](../glossary/README.vi.md#điểm-đã-đo): điểm của dải thay cho nó, kể cả Good của Auto
   Flip. Easy sau một câu gõ đúng hoàn toàn vẫn là Good khi chưa có dải Easy.
-- **Các tính năng chấm điểm khác:** bài kiểm tra của [template](../glossary/README.vi.md#card-template) do Memory Stages chấm đến sau và
-  thắng. Trên thẻ quá hạn, Overdue Guard chỉ giữ điểm của bạn từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) (100%); dưới mức
-  đó, Good hay Easy thành Hard. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
+- **Các tính năng chấm điểm khác:** khi hai bộ chấm cùng đo một câu trả lời, bộ chấm đứng cao hơn
+  trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) của Grading Status quyết định (mặc định là Answer Grading). Trên
+  thẻ quá hạn, Overdue Guard giữ điểm gõ (một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin)); Good hay Easy
+  của một lựa chọn thành Hard trừ khi bạn tick **Lựa chọn và bài kiểm tra** ở đó.
 - **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template không
-  được thấy. Ô gõ mà Memory Stages thêm vào là ô của Anki.
-- **Voice Answer:** những gì bạn nói vào một thẻ gõ được chấm ở đây, như khi gõ.
+  được thấy. Ô gõ mà Memory Stages thêm vào là ô của Anki. Ô mà Memory Stages điền bằng cú bấm của
+  bạn không được chấm như câu gõ.
 - **Auto Flip:** ở chế độ *Tự động*, nó lật thẻ trong lúc bạn đang gõ. **Đáp án hiện trong** bằng
   `0` có thể chấm trước khi điểm số kịp tới.
 - **Câu trả lời trống** được 0 điểm: nó rơi vào dải thấp nhất (mặc định là Hard).
-- **Điểm số không phải "số chữ đúng".** Khi bạn sai, Anki hiện hai dòng. Mọi ký tự được đánh dấu
+- **Điểm gõ không phải "số chữ đúng".** Khi bạn sai, Anki hiện hai dòng. Mọi ký tự được đánh dấu
   trên cả hai dòng đều được tính.
+- **Bài kiểm tra đúng dưới một nửa là Again**, và mỗi câu có 10 giây riêng: bài đúng 1/3 được
+  0.33.
 
 ## Khi có gì đó không đúng
 
@@ -56,12 +94,16 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 | Không có điểm nào được chọn | Thẻ không có [ô gõ](../glossary/README.vi.md#ô-gõ) của Anki, hoặc dải đó đang ở **Không**. |
 | Luôn là **Hard** | Câu trả lời để trống, hoặc **Mốc đạt** cao hơn bạn nghĩ: kiểm tra giá trị phía trên mốc của nó. |
 | Không bao giờ ra **Again** | Không có dải Again: **Again khi dưới** đang là `0`. |
-| Không bao giờ ra **Easy** | **Easy từ** đang ghi *tắt*, hoặc cao hơn mức bạn đạt được (`1.00` cần gõ đúng hoàn toàn). |
+| Không bao giờ ra **Easy** | **Easy từ** đang ghi *tắt*, hoặc cao hơn mức bạn đạt được (`1.00` cần gõ đúng hoàn toàn). Một lựa chọn không bao giờ là Easy. |
+| Bấm đúng mà bị **Hard** | Bạn mất lâu hơn **Chậm hơn** cho một câu: đặt cao hơn, hoặc *Không bao giờ*. |
+| Một cú bấm hay bài kiểm tra không đổi gì | Answer Grading đang tắt, hoặc lần này bài kiểm tra không hỏi gì (lượt gợi ý): nút bạn bấm chấm thẻ. |
 | Điểm thay đổi sau khi đồng bộ | Một thiết bị dùng Omnia cũ hơn đã lưu cài đặt riêng: cập nhật Omnia ở đó nữa. |
-| Nhãn [interval](../glossary/README.vi.md#interval) hiện sai điểm | Omnia bản cũ vẽ nhãn trước khi chọn điểm: cập nhật Omnia. |
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Answer Grading**, trong mục **Chấm điểm**: công tắc và **Các dải điểm**.
-- **Note type** cạnh **Hướng dẫn** trên trang đó: các dải điểm [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
-- **Hiện thống kê** trên cùng trang thêm bảng Answer Grading vào màn hình *Statistics* của Anki.
+- *Tools → Omnia* → **Answer Grading**, trong mục **Chấm điểm**: công tắc, **Gõ** và **Chọn**.
+- **Note type** cạnh **Hướng dẫn** trên trang đó: các dải điểm và giới hạn chậm [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
+- **Hiện thống kê** thêm bảng Answer Grading vào màn hình *Statistics* của Anki: thẻ **Gõ** và thẻ
+  **Chọn** (bạn chọn đúng thường tới đâu, thời gian trung vị, theo note type).
+- *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** → tab **Grading Status** → **Thứ tự chấm**:
+  bộ chấm nào quyết định.

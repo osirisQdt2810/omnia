@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.6.0",
+  "version": "1.7.0",
   "changes": [
+    {
+      "version": "1.7.0",
+      "en": [
+        "A hinted Ask card no longer asks you to tick what you said: say the whole answer, and Voice Answer grades it from its key phrases (turn on its Grade speaking cards from coverage).",
+        "A pick on a choice and the Order taps are graded by Answer Grading's Choice section: turn Answer Grading on.",
+        "Order gives 10 seconds a beat before an answer counts as slow."
+      ],
+      "vi": [
+        "Thẻ Ask có gợi ý không còn bắt bạn tick những gì đã nói: hãy nói cả câu trả lời, và Voice Answer chấm theo các cụm từ khóa (bật Chấm thẻ nói theo độ bao phủ của nó).",
+        "Lựa chọn ở câu trắc nghiệm và các lần chạm ở thẻ Order do phần Chọn của Answer Grading chấm: hãy bật Answer Grading.",
+        "Thẻ Order cho 10 giây mỗi ý trước khi câu trả lời bị tính là chậm."
+      ]
+    },
     {
       "version": "1.6.0",
       "en": [
@@ -120,19 +133,31 @@
       "card": "Ask, Order",
       "feature": "Memory Stages",
       "setting": "On (set up by Install)",
-      "why": "It asks each Ask card by memory strength and grades choices, cue marks and Order taps."
+      "why": "It asks each Ask card by memory strength and opens the next card; it grades nothing itself."
+    },
+    {
+      "card": "Ask (choice), Order",
+      "feature": "Answer Grading",
+      "setting": "On",
+      "why": "Its Choice section grades a pick on the choice and the Order taps."
+    },
+    {
+      "card": "Ask (hint, say)",
+      "feature": "Voice Answer",
+      "setting": "Grade speaking cards from coverage on",
+      "why": "It grades what you said from the answer's key phrases."
     },
     {
       "card": "All cards",
       "feature": "Auto Flip",
       "setting": "Semi-auto",
-      "why": "You flip the question yourself, so cued cards ask for your marks; the answer side is still graded for you."
+      "why": "You flip the question yourself, so a choice waits for your click; the answer side is still graded for you."
     },
     {
       "card": "Shadow, Run, say",
       "feature": "Overdue Guard",
       "setting": "On",
-      "why": "After a long break it lowers a grade unless it was measured at 100%: mostly these cards."
+      "why": "After a long break it lowers a grade, unless it came from a trusted answer (typed or spoken, by default)."
     },
     {
       "card": "All cards",
@@ -356,8 +381,9 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   var beats=IV.split(document.getElementById('iv-raw-opts').textContent);          // stored in correct order
   var order=beats.map(function(_,i){return i;});IV.shuffle(order);
   var box=document.getElementById('iv-opts'),msg=document.getElementById('iv-msg'),seq=[],done=false,gaveUp=false,t0=Date.now();
-  // Memory Stages grades the card from the taps: beats in place / beats, and how long it took
-  function report(inPlace,total){try{if(typeof pycmd!=='function')return;var m=window.omniaCard,c='omnia:word_mastery:score:'+inPlace+':'+total+':'+(Date.now()-t0);
+  // Omnia grades the card from the taps (its answer events; Answer Grading's Choice section):
+  // beats in place / beats, and how long it took
+  function report(inPlace,total){try{if(typeof pycmd!=='function')return;var m=window.omniaCard,c='omnia:answer:quiz:'+inPlace+':'+total+':'+(Date.now()-t0);
     if(m&&m.card_id)c+=':'+m.card_id;pycmd(c);}catch(e){}}
   // A beat not tapped yet shows its letter (what is said aloud); a tapped one, its place; after
   // "I don't know", every beat its right place.

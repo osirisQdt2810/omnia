@@ -20,12 +20,14 @@ Bạn học module đầu tiên của một môn Python:
 
 1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Learning Quiz** rồi bấm
    **Cài**. Sau đó đặt các tính năng chấm điểm của Omnia cho các deck này:
-   - **Memory Stages:** bật, không cần thiết lập gì: nó biến kết quả của mỗi thẻ thành điểm.
+   - **Answer Grading:** bật, không cần thiết lập gì: phần **Chọn** của nó biến kết quả của mỗi
+     thẻ thành điểm.
    - **Auto Flip:** tắt cho các deck này. Trong danh sách deck, bánh răng của deck →
      **Omnia: Auto-Flip…**, bỏ chọn **Tự lật trong deck này**.
-   - **Overdue Guard:** bật. Sau một thời gian nghỉ, nó hạ điểm, trừ khi bài kiểm tra đo được đúng hết.
+   - **Overdue Guard:** bật. Sau một thời gian nghỉ, nó hạ Good của bài kiểm tra xuống Hard, trừ
+     khi bạn tick **Lựa chọn và bài kiểm tra** trong **Câu trả lời đáng tin** của nó.
    - **Grading Status:** bật **Hiện nhãn**. Nhãn cho biết ai sẽ chấm thẻ, và ai đã chấm.
-   - **Answer Grading:** không có tác dụng. Các thẻ này có ô trả lời riêng.
+   - **Memory Stages:** không cần. Nếu nó đang bật, đừng thêm **Learning Quiz** vào note type của nó.
    - **Voice Answer:** không bắt buộc, để trả lời thẻ Quiz bằng giọng nói.
 
    ![Trang Learning Quiz trong Samples, đã cài](images/01-install.vi.png)
@@ -59,7 +61,7 @@ Bạn học module đầu tiên của một môn Python:
    nghĩa là *I don't know*. 0.25, .25 và 1/4 đều được tính là 0.25. Mặt sau ghi "You typed 5 ·
    right".
 
-   ![Một giá trị đã gõ, được chấm đúng; Grading Status ghi Memory Stages](images/05-typed.vi.png)
+   ![Một giá trị đã gõ, được chấm đúng; Grading Status ghi ai đã chấm](images/05-typed.vi.png)
 6. **Quiz, order: chạm các dòng.** Chạm theo thứ tự chúng chạy, hoặc bấm số bên cạnh mỗi dòng;
    **0** là *I don't know*. **Reset** làm lại từ đầu. Lần chạm cuối cùng lật thẻ.
 
@@ -86,21 +88,22 @@ Bạn học module đầu tiên của một môn Python:
 | **Quiz**, *choice* | thẻ mới, theo thứ tự của module; rồi vào các ngày đến hạn | các phương án, mỗi lần một thứ tự mới | đúng kịp giờ: Good; chậm hơn: Hard; sai hoặc *0*: Again |
 | **Quiz**, *typed* | như trên | không gì: cùng câu hỏi | cùng quy tắc |
 | **Quiz**, *order* | như trên | các dòng, được xáo lại | mọi dòng đúng chỗ: Good, hoặc Hard nếu chậm; còn lại là Again |
-| **Self** | như trên | không gì: cùng câu hỏi | tick hết: Good; một phần: Hard; không ý nào: Again |
+| **Self** | như trên | không gì: cùng câu hỏi | tick từ 80 %: Good; từ 50 %: Hard; ít hơn: Again |
 
-"Kịp giờ" là trong **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->.
-**What to do** thu lại một dòng từ lần thứ ba. Trễ vài ngày, sau kỳ nghỉ, bài đúng hết vẫn là Good
-và bài sai vẫn là Again, nhưng Good do bạn bấm thành Hard.
-[Memory Stages](../../guidance/memory-stages/README.vi.md) không đổi câu hỏi khi bạn học dần: nó
-xáo các phương án và chấm theo câu trả lời của bạn.
+"Kịp giờ" là trong **Chậm hơn** (mặc định 10 giây mỗi câu)<!-- setting: answer_grading.choice_slow_seconds -->.
+**What to do** thu lại một dòng từ lần thứ ba. Trễ vài ngày, sau kỳ nghỉ, Good thành Hard trừ khi
+bạn tick **Lựa chọn và bài kiểm tra** trong **Câu trả lời đáng tin** của Overdue Guard; bài sai vẫn là
+Again. Template tự xáo các phương án, và [Answer Grading](../../guidance/answer-grading/README.vi.md)
+chấm theo câu trả lời của bạn.
 
 ## Lưu ý
 
-- **Điểm thẻ Quiz** là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra): đúng trong
-  **Trả lời bài kiểm tra chậm** của Memory Stages (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms --> là Good, chậm hơn là Hard,
-  sai hoặc *I don't know* là Again. Không bao giờ Easy.
-- **Điểm thẻ Self:** tick đủ mọi ý là Good (Hard sau **Trả lời bài kiểm tra chậm**, mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->,
-  một phần là Hard, không ý nào là Again. Hãy bỏ tick nghiêm khắc: ý chỉ nói được một nửa là ý thiếu.
+- **Điểm thẻ Quiz** đến từ phần **Chọn** của Answer Grading: đúng trong **Chậm hơn** (mặc định
+  10 giây mỗi câu)<!-- setting: answer_grading.choice_slow_seconds --> là Good; chậm hơn bị **Trừ điểm khi chậm** (25 %),
+  thành Hard; sai hoặc *I don't know* là Again. Không bao giờ Easy.
+- **Điểm thẻ Self:** tỉ lệ ý bạn giữ tick: từ 80 % là Good, từ 50 % là Hard, ít hơn là Again
+  (**Các dải điểm khi chọn**). Chậm hơn 10 giây mỗi ý thì bị trừ điểm khi chậm. Hãy bỏ tick nghiêm
+  khắc: ý chỉ nói được một nửa là ý thiếu.
 - **Để nguyên danh sách, hoặc lật thẻ Quiz khi chưa trả lời** (Show Answer hoặc Space): không có
   gì được đo, và nút bạn bấm chấm thẻ.
 - **Auto Flip:** nó lật thẻ khi bạn còn đang nghĩ, và chấm Good cho thẻ Self trước khi bạn tick.
@@ -111,8 +114,10 @@ xáo các phương án và chấm theo câu trả lời của bạn.
 - **Voice Answer:** nói số, chữ cái hoặc nội dung của phương án, một giá trị, hoặc số của các dòng
   theo thứ tự. "Không" hoặc "tôi không biết" là 0. Mỗi câu được đo như một cú chạm. Hãy trả lời
   thẻ Self thành tiếng mà không ghi âm: thẻ bị lật trước khi bạn tick.
-- **Ai quyết định:** nút bạn bấm là điểm khởi đầu, Memory Stages thay nó bằng
-  [điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo), và Overdue Guard đứng cuối. Trên thẻ trễ, nó chỉ giữ điểm đã đo khi bài kiểm tra đúng hết.
+- **Ai quyết định:** nút bạn bấm là điểm khởi đầu, Answer Grading thay nó bằng
+  [điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo), và Overdue Guard đứng cuối. Trên
+  thẻ trễ, nó chỉ giữ điểm bài kiểm tra khi **Lựa chọn và bài kiểm tra** được tick trong **Câu trả
+  lời đáng tin**.
 - **Không có Omnia** (AnkiMobile, AnkiDroid, xem trước): đúng sai vẫn hiện, không có gì được báo
   về, và thẻ ghi "grade yourself" (tự chấm). Hãy dùng các nút.
 
@@ -132,5 +137,7 @@ xáo các phương án và chấm theo câu trả lời của bạn.
 ## Ở đâu
 
 - *Tools → Omnia* → **Samples** → **Learning Quiz**: cài hoặc cập nhật note type.
-- *Tools → Omnia* → **Memory Stages**: **Trả lời bài kiểm tra chậm**.
+- *Tools → Omnia* → **Answer Grading** → **Chọn**: **Các dải điểm khi chọn**, **Chậm hơn**, **Trừ
+  điểm khi chậm**.
+- *Tools → Omnia* → **Overdue Guard** → **Câu trả lời đáng tin**: **Lựa chọn và bài kiểm tra**.
 - Danh sách deck → bánh răng của một deck → **Omnia: Auto-Flip…**: tắt Auto Flip cho deck đó.

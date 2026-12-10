@@ -119,8 +119,9 @@ not count on fewer seconds either way.
 
 ### Answer Grading
 Grades a typed card Again/Hard/Good/Easy from *how accurately* you typed it, instead of demanding
-a perfect match. A single wrong letter no longer costs you the card. Adds an interactive accuracy
-panel to Anki's Statistics screen.
+a perfect match. A single wrong letter no longer costs you the card. An option you click (a
+Memory Stages choice) or a template's own quiz is graded from the share you got right and how long
+it took. Adds Typing and Choice panels to Anki's Statistics screen.
 
 ### Auto Flip
 Auto-advances question → answer → grade after a delay you set, waiting for the card's audio to

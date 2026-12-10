@@ -534,32 +534,34 @@ class TestTheLearnersQuestion:
             "Grading Status › Lưu ý",
         ):
             assert f'title="{title}"' in prompt, title
-        assert "không thẻ nào có ô gõ" in prompt  # the sample's grading table, in VI
+        assert "choice của Memory Stages" in prompt  # the sample's grading table, in VI
 
     def test_a_vietnamese_answer_from_the_vietnamese_passages_passes_the_audit(self):
         def write(prompt: str) -> str:
             table = _marker(
-                prompt, "Hướng dẫn học Interview Speaking › Cách dùng", "ô gõ"
+                prompt,
+                "Hướng dẫn học Interview Speaking › Cách dùng",
+                "choice của Memory Stages",
             )
             guard = _marker(prompt, "Overdue Guard › Lưu ý", "Overdue Guard")
             return (
-                "Với Interview Speaking, Answer Grading không làm gì cả: không thẻ nào "
-                f"có ô gõ. [{table}]\n\n"
-                "Overdue Guard hạ điểm trễ hạn mà không gì đo. Điểm đã được đo thì "
-                f"giữ nguyên, dù thẻ trễ bao lâu. [{table}][{guard}]"
+                "Với Interview Speaking, Answer Grading chấm lựa chọn ở choice của Memory "
+                f"Stages và các cú chạm ở thẻ Order. [{table}]\n\n"
+                "Overdue Guard hạ điểm trễ hạn, trừ khi nó đến từ câu trả lời đáng tin: "
+                f"mặc định là gõ hoặc nói. [{table}][{guard}]"
             )
 
         _prompt, reply = self._ask(write)
 
         assert reply.kind is ReplyKind.ANSWER and not reply.trimmed, reply
-        assert "ô gõ" in reply.markdown and len(reply.citations) == 2
+        assert "Order" in reply.markdown and len(reply.citations) == 2
 
     def test_an_answer_the_sources_do_not_hold_is_unmatched_not_unknown(self):
         def write(prompt: str) -> str:
             guide = _marker(prompt, "Answer Grading › Lưu ý", "Memory Stages")
             return (
-                "Answer Grading ghi lại mọi lần bạn chọn Again hoặc Hard trên thẻ nói "
-                f"và gửi báo cáo hằng tuần cho giáo viên của bạn qua thư điện tử. [{guide}]"
+                "Answer Grading gửi báo cáo hằng tuần cho giáo viên qua thư điện tử, kèm "
+                f"bảng xếp hạng lớp học và huy chương vàng mỗi tháng. [{guide}]"
             )
 
         _prompt, reply = self._ask(write)

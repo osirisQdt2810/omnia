@@ -45,6 +45,7 @@ class TestStagedGrades:
         staged = StagedGrades()
         staged.stage_choice(1, 3, 1.0, _PICK)
 
+        assert staged.event(1) == _PICK and staged.event(2) is None
         assert staged.chose(1) is True
         assert staged.chose(2) is False
         assert staged.ratio(1) is None

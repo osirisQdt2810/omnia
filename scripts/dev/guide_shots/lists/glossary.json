@@ -215,20 +215,6 @@
       "crop": "bar"
     },
     {
-      "id": "09-trust-mark",
-      "surface": "settings",
-      "pane": "overdue_guard",
-      "enable": ["overdue_guard"],
-      "steps": [
-        {
-          "do": "js",
-          "code": "document.querySelector('.omnia-field[data-key=trust_measured_from]').scrollIntoView({block: 'center'})"
-        },
-        {"do": "wait", "ms": 400}
-      ],
-      "crop": {"selector": ".omnia-field[data-key=trust_measured_from]", "pad": 8}
-    },
-    {
       "id": "10-measured",
       "surface": "reviewer",
       "cards": ["typed"],

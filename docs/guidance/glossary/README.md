@@ -347,31 +347,62 @@ wait 6 s, the others 3 s. A deck's own delays still win.
 **What it is**
 
 A grade Omnia works out from your actual answer on this card, not from how you feel about it and
-not from a guess. It replaces the button you press. Answer Grading (what you typed), Voice Answer
-(what you said) and Memory Stages (the card's quiz) measure.
+not from a guess. It replaces the button you press. Answer Grading (what you typed, or the option
+you clicked) and Voice Answer (what you said) measure.
 
 ![A typed answer with one letter missing, and the panel: measured Good, 89% typed correctly](images/10-measured.png)
 
 **Example**
 
 You type *fasinate* for *fascinate*: 89% of the letters right, a measured Good. On an overdue
-card, Overdue Guard keeps it only from its [trust mark](#trust-mark), and never turns it into
-Again.
+card, Overdue Guard keeps it when it came from one of its [trusted answers](#trusted-answers),
+and never turns it into Again.
 
-### Trust mark
+### Quiz score
 
 **What it is**
 
-The score from which Overdue Guard keeps a [measured grade](#measured-grade) on an
-[overdue](#due-and-overdue) card: **Trust a measured grade from** in its pane, 100% by default.
-At or above it, Good or Easy stands; below it, Good or Easy becomes Hard (a measured Again stays
-Again).
+What an option clicked, or a card template's own quiz, reports: how many parts you got right, out
+of how many, and how long you took. A template sends it with
+`pycmd("omnia:answer:quiz:<right>:<total>:<ms>:<card id>")`; a Memory Stages choice sends it for
+you. Answer Grading's **Choice** section grades the card from it instead of from the button you
+press, and never Easy: a quiz is a recognition test at best. Only a score from the reviewer's own
+card counts (not the previewer's or the card editor's), and it is forgotten when the next card
+appears.
 
-![Overdue Guard's Trust a measured grade from, at 100%](images/09-trust-mark.png)
+![A Memory Stages quiz: the meaning, and four choices under it](images/03-quiz.png)
 
 **Example**
 
-On Dec 31 you type the answer 100% right: Good stands. 85% right is under the mark: Hard.
+From 80% right Good, from 50% Hard, less Again; slower than 10 s a question loses 25%. A synonym
+quiz with all 3 right in 20 seconds: Good; in 40 seconds: Hard.
+
+### Trusted answers
+
+**What it is**
+
+The kinds of answer whose [measured grade](#measured-grade) Overdue Guard keeps on an
+[overdue](#due-and-overdue) card, ticked under **Trusted answers** in its pane: typed and spoken
+answers by default, choices and quizzes not. A measured Good or Easy from an answer not ticked
+becomes Hard (a measured Again stays Again).
+
+**Example**
+
+On Dec 31 you type the answer right: Good stands. You click the right option among four: Hard,
+until you tick **Choices and quizzes**.
+
+### Help deduction
+
+**What it is**
+
+What an answer given with help loses before it is graded: a Memory Stages cue costs its
+[cue style's](../memory-stages/terms.md#cue-style) share, and an answer said at a Memory Stages
+choice costs **Spoken answer at a choice: penalty** (0% by default). Answer Grading's typed score
+pays it; a click never does.
+
+**Example**
+
+Typed perfectly with fill blanks (5%): 0.95, shown in Grading Status as *Help deduction: 5%*.
 
 ### Hard cap
 
@@ -394,16 +425,17 @@ Old interval 10 days × 1.2 = 12 days. On Dec 31 Hard would wait *1mo*; the butt
 
 **What it is**
 
-The fixed order the grading features act in: your button, then Answer Grading, Voice Answer,
-Memory Stages and Overdue Guard. Each acts only on the cards it applies to, starting from the grade
-the one before it left, so the last one that acts decides. The full table is under *Watch out* in
-[Grading Status](../grading-status/README.md#watch-out).
+The order the grading features act in: your button, then Answer Grading, Voice Answer and Overdue
+Guard. The first grader that measured your answer decides, and Overdue Guard then weighs it. You
+can change it in Grading Status' **Grading order**, also for one note type. The full table is under
+*Watch out* in [Grading Status](../grading-status/README.md#watch-out).
 
 ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](../grading-status/images/04-panel.png)
 
 **Example**
 
-A typed answer measured Good on an overdue card goes on to Overdue Guard, which acts last.
+A spoken answer typed into the box is measured by Answer Grading and Voice Answer alike: Answer
+Grading, higher by default, decides; Overdue Guard acts last.
 
 ### Key phrases
 

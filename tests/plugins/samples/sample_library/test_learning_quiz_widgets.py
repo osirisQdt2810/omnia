@@ -13,8 +13,8 @@ import re
 
 import pytest
 
+from omnia.core.reviewer.answer_events import QUIZ, AnswerEvent, reports_quiz
 from omnia.core.reviewer.web_injector import parse_message
-from omnia.plugins.reviewing.word_mastery.stages.grading import TemplateScore
 from tests.plugins.samples.sample_library.learning_quiz_page import (
     PRELUDE,
     CardTemplate,
@@ -105,11 +105,11 @@ def _side(template: CardTemplate, fields: dict[str, str]) -> str:
     return PageScript.side(template.render(fields))
 
 
-def _score(message: str) -> TemplateScore:
+def _score(message: str) -> AnswerEvent:
     parsed = parse_message(message)
     assert parsed is not None
-    assert (parsed.plugin, parsed.op) == ("word_mastery", "score")
-    score = TemplateScore.parse(parsed.data)
+    assert (parsed.plugin, parsed.op) == ("answer", "quiz")
+    score = AnswerEvent.parse(parsed.data, QUIZ)
     assert score is not None, message
     return score
 
@@ -131,7 +131,7 @@ class TestChoice:
             """,
         )
 
-        assert state["calls"] == [f"omnia:word_mastery:score:1:1:4000:{_CARD_ID}"]
+        assert state["calls"] == [f"omnia:answer:quiz:1:1:4000:{_CARD_ID}"]
         assert state["ok"]
         assert state["why"] == "// is floor division: 3.5 rounded down."
         assert state["result"] == "✓ Right"
@@ -304,7 +304,7 @@ class TestTyped:
             """,
         )
 
-        assert state["calls"] == [f"omnia:word_mastery:score:1:1:2500:{_CARD_ID}"]
+        assert state["calls"] == [f"omnia:answer:quiz:1:1:2500:{_CARD_ID}"]
         assert state["stopped"]
         assert "lq-ok" in state["input"]
         assert state["flips"] == [900]
@@ -376,7 +376,7 @@ class TestOrder:
             """,
         )
 
-        assert _score(state["calls"][0]) == TemplateScore(1, 1, 0, _CARD_ID)
+        assert _score(state["calls"][0]) == AnswerEvent(_CARD_ID, QUIZ, 1, 1, 0)
         assert state["result"] == "✓ Right order"
         assert state["ok"] == len(_LINES)
         assert state["flips"] == [900]
@@ -465,11 +465,11 @@ class TestSelfChecklist:
 
         scores = [_score(call) for call in state["calls"]]
         assert scores == [
-            TemplateScore(2, 3, 7000, _CARD_ID),
-            TemplateScore(1, 3, 7000, _CARD_ID),
-            TemplateScore(2, 3, 7000, _CARD_ID),
+            AnswerEvent(_CARD_ID, QUIZ, 2, 3, 7000),
+            AnswerEvent(_CARD_ID, QUIZ, 1, 3, 7000),
+            AnswerEvent(_CARD_ID, QUIZ, 2, 3, 7000),
         ]
-        assert all(not TemplateScore.reported_by(call) for call in state["calls"])
+        assert all(not reports_quiz(call) for call in state["calls"])
         assert state["note"] == "2 of 3 recalled · grade yourself with the buttons"
 
     def test_the_note_names_the_grade_omnia_staged(self, run_in_page):
@@ -716,12 +716,12 @@ class TestWhatToDo:
     @pytest.mark.parametrize(
         ("handler", "grade"),
         [
-            # Memory Stages on, its "Expose to card templates" off: it takes the score
+            # Answer Grading on: it takes the score, and its grade comes back
             (_replying(3), "Omnia grades this card Good from your answer"),
-            # Memory Stages off: nothing takes the score (the fake pycmd replies null)
+            # Answer Grading off: nothing takes the score (the fake pycmd replies null)
             ("", "Grade yourself with the buttons"),
         ],
-        ids=["card-info-hidden", "memory-stages-off"],
+        ids=["card-info-hidden", "answer-grading-off"],
     )
     def test_with_pycmd_but_no_card_info_it_shows_in_full_and_names_both_graders(
         self, run_in_page, handler, grade
@@ -743,14 +743,14 @@ class TestWhatToDo:
 
         assert quiz["open"] is True and self_card["open"] is True
         assert quiz["steps"][-1] == (
-            "The card turns over and, with Memory Stages on, grades itself; "
+            "The card turns over and, with Answer Grading on, grades itself; "
             "otherwise grade yourself with the buttons."
         )
         assert self_card["steps"][-1] == (
-            "Untick each key point you missed: with Memory Stages on, that is your "
+            "Untick each key point you missed: with Answer Grading on, that is your "
             "grade; otherwise grade yourself with the buttons."
         )
-        assert _score(calls[0]) == TemplateScore(1, 1, 0, None)
+        assert _score(calls[0]) == AnswerEvent(0, QUIZ, 1, 1, 0)
         assert calls[1:] == ["ans"]
         assert back == grade
 

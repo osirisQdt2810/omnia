@@ -47,7 +47,7 @@ You review a listening deck hands-free:
 - **Typing cards:** in *Auto* mode the timer turns the card over while you type. Use *Semi-auto*,
   or untick **Auto-flip in this deck** for that deck.
 - **Memory Stages' answer panel:** a choice holds the question until you pick one. A cue and a
-  [typing box](../glossary/README.md#typing-box) do not wait. A spoken cue you mark yourself needs *Semi-auto*.
+  [typing box](../glossary/README.md#typing-box) do not wait.
 - **A template's own quiz** (Learning Quiz, the Interview Speaking Order card) is not held: the timer
   turns it over unfinished. Turn Auto Flip off for those decks.
 - **Voice Answer:** in its *Manual* mode the timer keeps running while you record. Its *Auto

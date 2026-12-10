@@ -2,14 +2,17 @@
 
 ## How to use
 
-Answer Grading grades a typed answer by how much of it was right. A near miss is not graded like a
-blank.
+Answer Grading grades the answer you give on a card, in two sections. **Typing** grades a typed
+answer by how much of it was right: a near miss is not graded like a blank. **Choice** grades an
+option you click, or a card's own quiz, by the share you got right and how long it took.
+
+### Typing
 
 You study a vocabulary card that asks you to type the word:
 
-1. **Switch it on.** Its page shows **Grade bands**: one track with three marks, **Again below**,
-   **Pass mark** and **Easy from**. Out of the box, a score under `0.70` is Hard and the rest is
-   Good.
+1. **Switch it on.** Its page shows **Grade bands** under **Typing**: one track with three marks,
+   **Again below**, **Pass mark** and **Easy from**. Out of the box, a score under `0.70` is Hard
+   and the rest is Good.
    - Drag a mark, or click it and use the arrow keys. Its value shows above it.
    - Click a band to switch it to **No**: your own button then counts in that band.
 
@@ -19,7 +22,8 @@ You study a vocabulary card that asks you to type the word:
 
    ![The question side: "fasinate" typed in Anki's typing box](images/02-typing.png)
 3. **Read the grade.** The answer side shows Anki's comparison. The label after **Edit** reads
-   *→ Good by Answer Grading*; its panel says *89% typed correctly*.
+   *→ Good by Answer Grading*; its panel says *89% typed correctly* and *Graded by Answer Grading
+   (a typed answer)*.
    - Press any answer button: Good is recorded.
 
    ![The answer side: Anki's comparison, and the panel "measured: Good, 89% typed correctly"](images/03-graded.png)
@@ -34,21 +38,52 @@ You study a vocabulary card that asks you to type the word:
 
    ![The Grade bands track with an Easy band from 0.95](images/04-easy-band.png)
 
+### Choice
+
+5. **Click an option, or answer a card's quiz.** A [Memory Stages](../memory-stages/README.md)
+   choice, or a card template that runs its own quiz, tells Answer Grading how many items you got
+   right, out of how many, and how long it took. **Choice bands** turn the share right into a
+   grade: from `0.80` Good, from `0.50` Hard, below that Again. Never Easy: picking shows you
+   recognise the answer, not that you can produce it.
+6. **Mind the time.** An answer slower than **Slower than** (10 s a question by default)<!-- setting: answer_grading.choice_slow_seconds -->
+   loses the **Slow deduction** (25% by default)<!-- setting: answer_grading.choice_slow_penalty -->: its share × 0.75.
+
+   | You answer | Share | Score | Grade |
+   |---|---|---|---|
+   | the right option in 4 s | 1/1 | 1.00 | Good |
+   | the right option in 14 s | 1/1 | 0.75 | Hard |
+   | a wrong option | 0/1 | 0.00 | Again |
+   | a 4-question quiz, 3 right in 30 s | 3/4 | 0.75 | Hard |
+   | the same quiz in 50 s (over 4 × 10 s) | 3/4 | 0.56 | Hard |
+
+### Who grades a spoken answer
+
+- On a card with a typing box, including a Memory Stages choice, Voice Answer types your words into
+  the box, and the **Typing** section grades them as if you had typed them.
+- A click on an option, or a tap in a template's quiz, is graded by the **Choice** section.
+- A card with no box and no options is graded by Voice Answer alone, from the key phrases you said.
+- A hint (a Memory Stages cue) costs its **Help deduction** before a typed answer is graded:
+  typed perfectly with fill blanks (5%), the score is 0.95. At a Memory Stages choice, an answer
+  said into the box costs Memory Stages' **Spoken answer at a choice: penalty** (0% by default). A
+  click never pays a Help deduction.
+
 ## Watch out
 
 - **Your button does not count** on a [measured](../glossary/README.md#measured-grade) card: the band's grade replaces it, Auto Flip's
   Good included. Easy after a perfect answer is Good while there is no Easy band.
-- **Other graders:** a [template](../glossary/README.md#card-template) quiz scored by Memory Stages comes later and wins. On an
-  overdue card, Overdue Guard keeps your grade only from its [trust mark](../glossary/README.md#trust-mark) (100%); below it, Good
-  or Easy becomes Hard. [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
+- **Other graders:** when two graders measured the same answer, the one higher in Grading Status'
+  [grading order](../glossary/README.md#grading-order) decides (Answer Grading by default). On an overdue card, Overdue
+  Guard keeps a typed grade (a [trusted answer](../glossary/README.md#trusted-answers)); a choice's Good or Easy becomes Hard
+  unless you tick **Choices and quizzes** there.
 - **Only Anki's own typing box counts.** A template's own boxes are not seen. The box Memory
-  Stages adds is Anki's own.
-- **Voice Answer:** words you say into a typing card are graded here, as if typed.
+  Stages adds is Anki's own. A box Memory Stages fills with your click is not graded as typing.
 - **Auto Flip:** in *Auto* mode it turns the card over while you type. An **Answer shown for** of
   `0` may grade before the score arrives.
 - **An empty answer** scores 0: it falls in the lowest band (Hard out of the box).
-- **The score is not "letters right".** When you are wrong, Anki shows two lines. Every marked
-  character on both counts.
+- **The typed score is not "letters right".** When you are wrong, Anki shows two lines. Every
+  marked character on both counts.
+- **A quiz under half right is Again**, and each question has its own 10 s: a 1-in-3 quiz scores
+  0.33.
 
 ## When something looks wrong
 
@@ -57,12 +92,16 @@ You study a vocabulary card that asks you to type the word:
 | No grade is chosen | The card has no Anki [typing box](../glossary/README.md#typing-box), or that band is switched to **No**. |
 | Always **Hard** | The answer was empty, or **Pass mark** is higher than you think: check the value above its mark. |
 | Never **Again** | There is no Again band: **Again below** is `0`. |
-| Never **Easy** | **Easy from** reads *off*, or is above what you reach (`1.00` needs a perfect answer). |
+| Never **Easy** | **Easy from** reads *off*, or is above what you reach (`1.00` needs a perfect answer). A choice is never Easy. |
+| A right click got **Hard** | It took longer than **Slower than** a question: set it higher, or to *Never*. |
+| A click or a quiz changed nothing | Answer Grading is off, or the quiz asked nothing this time (a hint round): your button grades. |
 | Grades changed after syncing | A device on an older Omnia saved its own settings: update Omnia there too. |
-| The [interval](../glossary/README.md#interval) label shows the wrong grade | An older Omnia drew the label before the grade: update Omnia. |
 
 ## Where
 
-- *Tools → Omnia* → **Answer Grading**, under **Grading**: its switch and **Grade bands**.
-- **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) grade bands.
-- **Show stats** on the same page adds a Answer Grading panel to Anki's *Statistics* screen.
+- *Tools → Omnia* → **Answer Grading**, under **Grading**: its switch, **Typing** and **Choice**.
+- **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) bands and slow limit.
+- **Show stats** adds an Answer Grading panel to Anki's *Statistics* screen: a **Typing** tab and a
+  **Choice** tab (how often you picked right, the median time, by note type).
+- *Tools → Omnia* → ⚙ at the left of **Grading** → the **Grading Status** tab → **Grading order**:
+  which grader decides.

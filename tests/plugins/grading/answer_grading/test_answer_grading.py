@@ -12,7 +12,7 @@ import pytest
 
 from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.plugin import AddonPaths, PluginContext
-from omnia.core.reviewer.answer_events import CHOICE, QUIZ, AnswerEvents
+from omnia.core.reviewer.answer_events import CHOICE, QUIZ, AnswerEvent, AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource
 from omnia.core.reviewer.voice_input import VoiceInput
@@ -941,7 +941,31 @@ class TestTheChoiceSection:
         graded = ctx.ease.decide(fake_mw.card, 1, apply=False, ease_max=4)
         assert graded.final == EASE_GOOD
         assert graded.source is GradeSource.CHOICE
+        assert _choice_rows(fake_mw.conn) == []  # a preview logs nothing
+        ctx.ease.decide(fake_mw.card, 1, ease_max=4)  # the answer
         assert _choice_rows(fake_mw.conn) == [(42, "choice", 1, 1)]
+
+    def test_a_quiz_reported_again_is_logged_once_and_graded_as_last_said(
+        self, fake_mw
+    ):
+        ctx, _plugin = self._enabled()
+
+        ctx.answers.publish(fake_mw.card, QUIZ, 1, 4, 1000)
+        ctx.answers.publish(fake_mw.card, QUIZ, 4, 4, 2000)
+        graded = ctx.ease.decide(fake_mw.card, 1, ease_max=4)
+
+        assert graded.final == EASE_GOOD
+        assert _choice_rows(fake_mw.conn) == [(42, "quiz", 4, 4)]
+
+    def test_the_grade_goes_back_to_the_reporter(self, fake_mw):
+        _ctx, plugin = self._enabled()
+
+        assert plugin._on_answer(fake_mw.card, AnswerEvent(42, QUIZ, 1, 4)) == {
+            "ease": EASE_AGAIN
+        }
+        assert plugin._on_answer(fake_mw.card, AnswerEvent(42, QUIZ, 0, 0)) == {
+            "ease": None
+        }
 
     def test_a_click_then_the_box_stages_and_logs_nothing_for_typing(self, fake_mw):
         ctx, plugin = self._enabled()
@@ -1015,6 +1039,7 @@ class TestTheChoiceSection:
     def test_the_choice_tab_reads_the_log(self, fake_mw):
         ctx, _plugin = self._enabled()
         ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
+        ctx.ease.decide(fake_mw.card, 3, ease_max=4)
 
         _, reply = ctx.web._router.dispatch(
             build_message(

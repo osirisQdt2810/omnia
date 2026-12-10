@@ -19,7 +19,8 @@ You learn the word *resilient*:
 
 1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **AnkiVocabulary** and press
    **Install**. Then set Omnia's graders:
-   - **Answer Grading:** on. It grades mean2word from how much of the word you typed right.
+   - **Answer Grading:** on. It grades mean2word from how much of the word you typed right, or
+     from your click on a choice, and wordweb's quiz.
    - **Memory Stages:** on. Install sets AnkiVocabulary up in it: mean2word asks for **Word**,
      word2mean's back sometimes plays an example once you know the word, and each card opens after
      the one before.
@@ -44,13 +45,14 @@ You learn the word *resilient*:
 4. **mean2word, while weak: pick the word.** It opens once word2mean is secure (21 days and
    85%), at most **Notes unlocked per day** (10 by default) a day. The front shows the definition and the Vietnamese
    meaning; while the card is new or shaky, four words from **Word (quiz)** show under it and the
-   box is hidden. Click one: right is Good, wrong is Again, and the card turns over.
+   box is hidden. Click one: Answer Grading grades it, right is Good (Hard if slower than 10
+   seconds), wrong is Again, and the card turns over.
 
    ![mean2word as a choice: four words, the typing box hidden](images/04-mean2word-choice.png)
 5. **mean2word, a few reviews later: fill in the hint.** The word shows with letters hidden in a
    style Memory Stages picks each time, such as `r e _ i _ _ e _ t`. Type the whole word.
-   **Answer Grading** grades the share of letters right, less the hint's penalty (5% for fill
-   blanks).
+   **Answer Grading** grades the share of letters right, less the hint's **Help deduction** (5% for
+   fill blanks).
 
    ![mean2word as a cue: the hint below the typing box](images/05-mean2word-cue.png)
 6. **mean2word, once it holds: type it.** From 7 days' stability and 85% recall, no hint. Type the word, press
@@ -86,22 +88,23 @@ The days follow your answers. An Again puts that card back on the first row unti
 
 ## Watch out
 
-- **mean2word without Answer Grading:** a typed word is not measured, so your button decides; a
-  click on a choice is still graded right or wrong.
+- **mean2word without Answer Grading:** neither a typed word nor a click is measured, so your
+  button decides.
 - **Auto Flip:** its **Mode** is one setting for every deck. Switch it as you change decks, or keep
   *Auto* and give the mean2word and wordweb decks longer delays (deck gear →
   **Omnia: Auto-Flip…**). In *Auto* with a short delay, wordweb flips before you finish.
 - **Answer shown for at 0 on mean2word:** Auto Flip grades before Answer Grading has measured.
 - **wordweb's grade:** it asks as a hint, so your button (or Auto Flip's Good) grades it. A
-  template's own finished quiz is a [quiz score](../../guidance/memory-stages/terms.md#quiz-score):
-  all right is Good, or Hard after **Slow quiz answer** (60 s by default)<!-- setting: word_mastery.slow_answer_ms -->.
-- **Who decides:** your button, or Auto Flip's Good, starts the grade. Your click on a choice
-  replaces it (Good or Again, never measured), and so does Answer Grading's
-  [measured grade](../../guidance/glossary/README.md#measured-grade) on mean2word. Overdue Guard
-  comes last.
+  template's own finished quiz is graded by Answer Grading's **Choice** section: the share right,
+  80 % or more Good, from 50 % Hard, less Again; slower than **Slower than** (10 s a question by
+  default)<!-- setting: answer_grading.choice_slow_seconds --> loses the **Slow deduction**.
+- **Who decides:** your button, or Auto Flip's Good, starts the grade. Answer Grading's
+  [measured grade](../../guidance/glossary/README.md#measured-grade) replaces it, from your click on
+  a choice or what you typed on mean2word. Overdue Guard comes last.
 - **Overdue Guard:** a card late by **And at least** (2 days by default)<!-- setting: overdue_guard.min_days --> and by
   **Late by at least** (0.8 of its interval by default)<!-- setting: overdue_guard.ratio --> gets Hard instead of an unmeasured
-  Hard, Good or Easy, or a measured one under **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from -->.
+  Hard, Good or Easy, or a measured one from an answer not ticked under **Trusted answers** (a
+  click on a choice or a quiz, by default)<!-- setting: overdue_guard.trust_choice -->.
   Hard then waits at most **Late Hard waits at most** (1.2× by default)<!-- setting: overdue_guard.hard_cap_factor --> its old
   interval. Again only with **Again when Hard would wait over** switched on.
 - **Deck options:** FSRS on, desired retention about 0.90. 10 to 20 new words a day: each one

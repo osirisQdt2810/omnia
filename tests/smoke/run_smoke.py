@@ -536,7 +536,8 @@ def _check_answer_grading_composes_with_overdue_guard(smoke: OmniaSmoke) -> None
     """The two grading features cooperate through the pipeline, in priority order.
 
     answer_grading (100) substitutes the ease its staged typing score decided, then overdue_guard
-    (200) caps it. One number proves both ran and ran in the right order — and no unit test can
+    (200) keeps it: a typed answer is trusted (ADR-094), where a press on this overdue card is
+    capped to Hard. One number proves both ran and ran in the right order — and no unit test can
     prove it against real ``aqt``. The staged ease is consumed exactly once, so the identical
     press afterwards produces a different, equally specified answer.
     """
@@ -545,9 +546,9 @@ def _check_answer_grading_composes_with_overdue_guard(smoke: OmniaSmoke) -> None
     )
     assert (handled, result) == (True, {"ok": True}), (handled, result)
 
-    # Again(1) -> answer_grading substitutes Good(3) -> overdue_guard caps it to Hard(2).
+    # Again(1) -> answer_grading substitutes Good(3) -> overdue_guard trusts a typed answer.
     assert (
-        smoke.grade(_AGAIN) == _HARD
+        smoke.grade(_AGAIN) == _GOOD
     ), "the staged typing grade never reached the pipeline"
     # Nothing staged now: Again stands, because overdue_guard leaves an explicit Again alone.
     assert smoke.grade(_AGAIN) == _AGAIN, "the staged ease was applied more than once"

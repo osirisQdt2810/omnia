@@ -557,7 +557,7 @@ this ADR.
 ## ADR-010: Persisted config models tolerate unknown keys (`PersistedModel`), payload models stay strict
 
 **Date**: 2026-08-14
-**Status**: Accepted
+**Status**: Accepted (one exception: the `typed_accuracy` → `answer_grading` rename and its one-way migration, ADR-094)
 
 ### Context
 Every Omnia setting now lives in the **synced collection config** (ADR-006/ADR-008): `omnia.toml`
@@ -2881,7 +2881,7 @@ test could check, and that did not slow down writing the next feature.
 ## ADR-033: A cued self-mark is a measured grade
 
 **Date**: 2026-12-03
-**Status**: Accepted (addendum to ADR-023 and ADR-026)
+**Status**: Superseded by ADR-094 (the self-mark panel is gone; Memory Stages grades nothing)
 
 ### Context
 Memory Stages' answer overlay now has a spoken mode (`answer_mode = "say"`). On a cued card the
@@ -4856,7 +4856,7 @@ ADR-081 sized the Assistant's answer from an assumed 8192-token window. Real win
 
 ## ADR-084: Overdue Guard judges measured grades by a trust mark and caps Hard's interval instead of faking a lapse (supersedes the "measured grade outranks a rule of thumb" skip of ADR-023, ADR-026 and ADR-033)
 **Date:** 2026-12-08
-**Status:** Accepted
+**Status:** Partly superseded by ADR-094 (the trust mark gives way to trusted sources; the Hard cap, Force Again for presses only and "a measured grade is never Again" stay)
 
 ### Context
 ADR-023 made a rule of thumb (`yields_to_measured=True`) step aside for any measured grade, so Overdue Guard left Typing Accuracy's, Voice Answer's and Memory Stages' grades alone. A lenient measured Good (70% typed, 80% of key phrases) on a long-overdue card therefore reached FSRS, whose late-review bonus pushed the card months out. And for unmeasured grades the only remedy for a long Hard was Force Again, which records a lapse the learner may not have had and skews FSRS's optimized parameters for every card.
@@ -5009,7 +5009,7 @@ Memory Stages worked out a stage (meaning/usage/transfer, with hysteresis kept i
 
 ## ADR-092: Core reviewer seams: score adjusters, `window.omniaCard`, a typing box read from the rendered card
 **Date:** 2026-12-10
-**Status:** Accepted
+**Status:** Partly superseded by ADR-094 (score adjusters replaced by the help penalty; `window.omniaCard` and the typing-box shim stay)
 
 ### Context
 A feature that changes how much a measured answer counts (a hint shown) had no seam: the measuring graders map a score to a band themselves, and the ease pipeline only sees their result. Card templates needed the card's id and review count without becoming clients of a feature. A typing box added in memory is invisible to a check that reads the template source.
@@ -5041,3 +5041,35 @@ ADR-091 gave each card template one front swap (`swap_from`/`swap_to`) and three
 ### Consequences
 - (+) Any number of pairs per side, any audio, one rule; asking and self-asking cards behave alike.
 - (−) Back audio no longer steps up with strength: it swaps from the Type level only. An old `back_audio` naming text fields reads as text pairs, which the check flags until re-picked.
+
+## ADR-094: The ease pipeline folds the first measured grade; Memory Stages grades nothing; answers arrive as core events; a number-only help penalty; Typing Accuracy becomes Answer Grading; Overdue Guard trusts by source (supersedes ADR-033; amends ADR-084, ADR-091, ADR-092; one exception to ADR-010)
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+Four plugins chose a `priority` (Typing Accuracy 100, Voice Answer 105, Memory Stages 110, Overdue Guard 200) and each overwrote the running ease, so a later grader silently replaced an earlier measured grade. Memory Stages graded clicks, self-marks and template quizzes on its own scale and lowered other graders' scores through ADR-092's free-form `add_score_adjuster`. Overdue Guard trusted any measured grade at one score mark, whatever measured it.
+
+### Decision
+- **Fold rule** (`core/reviewer/ease_pipeline/fold.py`): plugin priorities stay (Answer Grading 100, Voice Answer 105, Overdue Guard 200). A grader registers with `measures` (a set of `GradeSource`: typed, choice, spoken); a rule with `rule=True`. Folding in order, **the first measured grade wins** and later graders are skipped; rules fold over the running ease at their own position. Every `MeasuredEase` carries its `source`; `EaseDecision` gains `graded`, `source` and `penalty`. A raising entry is logged and skipped.
+- **The order is the learner's**: Grading Status owns a `grader_order` map (and one per note type, kept in its `note_type_overrides`) and hands it to `EasePipeline.set_order_overrides`; core never reads that section. Its "Grading order" page (drag, ↑/↓, Reset) warns when a rule is placed before a grader: on an overdue card the measured grade then replaces the capped one.
+- **Answers are core events** (`core/reviewer/answer_events.py`, `PluginContext.answers`): a click is `publish(card, CHOICE, …)`; a template quiz sends `omnia:answer:quiz:<right>:<total>:<ms>:<card id>` (or the JSON form). Subscribers may answer the template (`{"ease": …}`). Only the live reviewer's card is accepted; the latest event is forgotten when the next question shows.
+- **Help penalty** (`core/reviewer/ease_pipeline/penalties.py`): a feature declares a number for the card on screen (`declare_penalty`/`withdraw_penalty`), combined `1 − Π(1 − p)` and keyed by showing; a typed score pays it. It replaces score adjusters.
+- **Memory Stages grades nothing**: no transformer or describer (pinned by `tests/architecture/test_grading_independence.py`). A click publishes a CHOICE event; a cue declares its cue penalty; a choice declares `choice_spoken_penalty` (default 0) for an answer said into the hidden box. The self-mark panel and `omnia:word_mastery:score` go (no alias); `slow_answer_ms` is dropped on load. Its setup check warns when Answer Grading is off.
+- **Answer Grading** (was Typing Accuracy): `typed_accuracy` → `answer_grading` (VI "Chấm câu trả lời"). `Component.former_ids` + `SectionRename` + `ConfigRepository.adopt_section` move the config section, its `note_type_overrides` and the enabled flag one way, before components are built; the stats table `typed_answer_log` becomes `answer_grading_typed_log` with its rows. Two sections: **Typing** (unchanged bands, pays the help penalty) and **Choice** (clicks and quizzes: share right → Again below 0.50, Hard, Good from 0.80, never Easy; slower than 10 s a question loses the 25% slow deduction; ignores the help penalty). Choice has its own stats tab.
+- **Overdue Guard trusts by source**: `trust_typed`, `trust_spoken` (on) and `trust_choice` (off) replace `trust_measured_from`. A measured Good or Easy from an untrusted source becomes Hard with the Hard cap; a measured grade is never Again.
+- Voice Answer only adapts to the API in this change (`measures={SPOKEN}`, no adjuster); its redesign is a follow-up.
+
+### Alternatives rejected
+- A core-fixed order: the maintainer wants it learner-editable.
+- Cross-plugin answer claims, and a separate "template quizzes" component (a second consumer of the same events).
+- A pull-style penalty callback, and keeping the free-form score adjuster.
+- An alias for `omnia:word_mastery:score`.
+
+### Consequences
+- (+) Each plugin owns its scale; a later grader can no longer overwrite an earlier measurement. Grading Status shows who graded and the help deduction.
+- (+) A template quiz is graded with Memory Stages off.
+- (−) Overdue Guard now keeps any typed or spoken grade on an overdue card, including a lenient 70% Good (the maintainer's decision).
+- (−) A quiz under half right is Again; the quiz slow limit drops from 60 s flat to 10 s per question.
+- (−) Spoken cue cards lose their grade unless Voice Answer's coverage grading is on.
+- (−) A learner can switch off Overdue Guard's protection by reordering; only the warning stands in the way.
+- (−) Upgrade every synced machine together: an older Omnia does not know `[answer_grading]`.
