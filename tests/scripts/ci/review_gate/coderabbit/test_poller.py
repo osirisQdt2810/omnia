@@ -43,11 +43,26 @@ class TestThePoller:
         assert set(time.sleeps) == {20}
         assert api.calls == 25  # at 0 s, every 20 s, and once more at 480 s
 
-    def test_a_review_in_progress_gets_12_minutes(self):
+    def test_a_review_still_running_after_12_minutes_blocks(self):
+        # Reviewing is not an outage: never fall through to an unreviewed merge.
         time, api = FakeTime(), RecordedPullRequest("in_progress")
         outcome = poll(api, time)
-        assert "still in progress" in outcome.reason and "12 min" in outcome.reason
+        assert outcome.verdict == BLOCKING
+        assert "still reviewing" in outcome.reason
         assert time.now == 12 * 60
+
+    def test_the_busy_budget_starts_with_the_activity_but_stops_at_the_cap(self):
+        time, api = FakeTime(), RecordedPullRequest("no_activity")
+        busy = RecordedPullRequest("in_progress")
+
+        def sleep(seconds):
+            time.sleep(seconds)
+            if time.now >= 7 * 60:
+                api.data = busy.data
+
+        outcome = poll(api, time, sleep)
+        assert outcome.verdict == BLOCKING
+        assert time.now == 13 * 60  # 7 + 12 minutes would pass the 13-minute cap
 
     def test_a_review_arriving_later_decides(self):
         time, api = FakeTime(), RecordedPullRequest("in_progress")

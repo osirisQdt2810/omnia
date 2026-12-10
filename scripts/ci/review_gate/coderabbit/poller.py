@@ -2,9 +2,11 @@
 
 Every :attr:`~CodeRabbitPoller.interval` seconds the poller reads the head's check runs, the PR's
 reviews, issue comments and review threads until :class:`CodeRabbitReading` decides. It never
-posts anything. It gives up (falls through) after :attr:`~CodeRabbitPoller.idle` seconds with no
-CodeRabbit activity on the head, or :attr:`~CodeRabbitPoller.busy` seconds once CodeRabbit is
-seen reviewing it, and at once on an API error.
+posts anything. With no CodeRabbit activity on the head for :attr:`~CodeRabbitPoller.idle`
+seconds, or on an API error, CodeRabbit is unavailable: the gate falls through. Once CodeRabbit
+is seen reviewing, it gets :attr:`~CodeRabbitPoller.busy` seconds from then (never past
+:attr:`~CodeRabbitPoller.cap`); a review still running then is BLOCKING, never a reason to
+merge unreviewed.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from datetime import datetime, timezone
 from typing import Protocol
 
 from scripts.ci.review_gate.coderabbit.reading import CodeRabbitReading, Item
-from scripts.ci.review_gate.outcome import Outcome
+from scripts.ci.review_gate.outcome import BLOCKING, Outcome
 from scripts.ci.review_gate.pull_request import ApiError
 
 
@@ -40,6 +42,7 @@ class CodeRabbitPoller:
         head: str,
         idle: float = 8 * 60,
         busy: float = 12 * 60,
+        cap: float = 13 * 60,
         interval: float = 20,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
@@ -49,6 +52,8 @@ class CodeRabbitPoller:
         self._head = head
         self.idle = idle
         self.busy = busy
+        #: The whole wait never runs past this, so the job (20 minutes) can always report.
+        self.cap = cap
         self.interval = interval
         self._clock = clock
         self._sleep = sleep
@@ -58,7 +63,7 @@ class CodeRabbitPoller:
         """Return CodeRabbit's verdict for the head, or a fall-through."""
         since = self._now()
         start = self._clock()
-        seen_busy = False
+        active: float | None = None
         while True:
             try:
                 reading = CodeRabbitReading(
@@ -74,12 +79,19 @@ class CodeRabbitPoller:
             outcome = reading.judge()
             if outcome is not None:
                 return outcome
-            seen_busy = seen_busy or reading.in_progress()
-            limit = self.busy if seen_busy else self.idle
-            if self._clock() - start >= limit:
-                state = "still in progress" if seen_busy else "no CodeRabbit activity"
-                minutes = round(limit / 60)
+            waited = self._clock() - start
+            if active is None and reading.in_progress():
+                active = waited
+            if active is None and waited >= self.idle:
+                minutes = round(self.idle / 60)
                 return Outcome.fall_through(
-                    f"no review: {state} on {self._head[:7]} after {minutes} min"
+                    f"no review: no CodeRabbit activity on {self._head[:7]} in {minutes} min"
+                )
+            if active is not None and waited >= min(active + self.busy, self.cap):
+                # Reviewing is not an outage: never merge a head CodeRabbit is still reading.
+                return Outcome(
+                    BLOCKING,
+                    f"CodeRabbit is still reviewing {self._head[:7]}; re-run the gate once its"
+                    " check finishes (toggle the automerge label)",
                 )
             self._sleep(self.interval)

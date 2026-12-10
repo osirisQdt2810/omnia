@@ -3,8 +3,8 @@
 Three questions, in order:
 
 1. **Did CodeRabbit skip the head?** Its ``CodeRabbit`` check run on the head concluded
-   ``skipped``, or its walkthrough says "Review skipped" for the head: a configuration problem,
-   BLOCKING at once (never a reason to merge unreviewed).
+   ``skipped``, or its walkthrough says "Review skipped" or "Reviews paused" for the head: a
+   configuration problem, BLOCKING at once (never a reason to merge unreviewed).
 2. **Has CodeRabbit finished reviewing the head?** Its check run on the head concluded
    ``success``; where it has no check run, a review of the head (``commit_id``) with a body, or
    a walkthrough naming the head as the commit its review covered (``"coveredCommitId"``). A
@@ -39,14 +39,15 @@ class CodeRabbitReading:
     COVERED = re.compile(r'"coveredCommitId":"([0-9a-f]{40})"')
     #: Notices are callouts (``> ## Rate limit exceeded``): only ``>`` lines are read, so a
     #: walkthrough's summary or a heading about a rate limiter or an upgrade is not one.
-    LIMIT = re.compile(
-        r"rate limit|review limit|usage limit|paused|upgrade", re.IGNORECASE
+    LIMIT = re.compile(r"rate limit|review limit|usage limit|upgrade", re.IGNORECASE)
+    #: Skipped or paused by configuration: CodeRabbit will not review the head until told.
+    SKIPPED = re.compile(
+        r"^>\s*#+\s*(?:Review skipped|Reviews? paused)", re.IGNORECASE | re.MULTILINE
     )
-    SKIPPED = re.compile(r"^>\s*#+\s*Review skipped", re.IGNORECASE | re.MULTILINE)
     PROCESSING = "Currently processing new changes"
     CONFIG = (
-        "config: CodeRabbit skipped this commit; fix .coderabbit.yaml or comment"
-        " `@coderabbitai review`"
+        "config: CodeRabbit skipped this commit (or paused its reviews); fix"
+        " .coderabbit.yaml or comment `@coderabbitai review`"
     )
 
     def __init__(

@@ -22,15 +22,17 @@
 #   coderabbit  CodeRabbit's review of THIS head commit (.coderabbit.yaml: a review on every
 #               push). The gate never posts commands; it reads the head's "CodeRabbit" check
 #               run and the PR's review threads (GraphQL), polling every 20 s:
-#               - CodeRabbit skipped the head ("Review skipped", check SKIPPED): BLOCKING at
-#                 once, a config problem, never a reason to merge unreviewed;
+#               - CodeRabbit skipped the head ("Review skipped", "Reviews paused", check
+#                 SKIPPED): BLOCKING at once, a config problem, never a reason to merge
+#                 unreviewed;
 #               - reviewed (check SUCCESS): BLOCKING while a thread CodeRabbit opened and
 #                 labelled Critical, Major or Minor is unresolved (outdated ones included),
 #                 APPROVE once none is. CodeRabbit resolves the threads a later push fixes;
 #                 Nitpick/Trivial never block;
 #               - not reviewed yet: it falls through ONLY when CodeRabbit is unavailable: a
-#                 rate/usage-limit notice, an API error, no activity on the head in 8 minutes,
-#                 or no finished review 12 minutes after it started,
+#                 rate/usage-limit notice, an API error, or no activity on the head in 8
+#                 minutes. A review still running 12 minutes after it started (13 at most) is
+#                 BLOCKING: toggle the automerge label to re-run the gate once it finishes,
 #   gemini      not wired yet: always falls through,
 #   off         APPROVE without a review.
 # An unknown or empty entry falls through; when every entry falls through the gate is BLOCKING.
@@ -567,7 +569,7 @@ jobs:
     name: Review gate
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 15 # CodeRabbit is waited for up to 12 minutes
+    timeout-minutes: 20 # the wait stops at 13 minutes; in-flight reads and the report fit
     permissions:
       contents: read
       # Write, not read: the gate's report is a comment on the PR, and the API refuses a PR

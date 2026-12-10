@@ -17,6 +17,17 @@ class TestTheVerdict:
         assert outcome.verdict == BLOCKING
         assert outcome.reason.startswith("config:")
 
+    def test_paused_reviews_block_at_once(self):
+        pr = RecordedPullRequest("no_activity")
+        notice = {
+            "user": {"login": "coderabbitai[bot]"},
+            "body": f"> [!NOTE]\n> ## Reviews paused\n> \n> commit {pr.head}\n",
+        }
+        args = list(pr.reading_args())
+        args[3] = [notice]
+        outcome = CodeRabbitReading(*args).judge()
+        assert outcome.verdict == BLOCKING and outcome.reason.startswith("config:")
+
     def test_an_open_minor_thread_blocks_and_is_listed(self):
         # Resolved threads and Trivial ones do not count.
         outcome = reading("reviewed_unresolved_minor").judge()

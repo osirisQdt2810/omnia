@@ -14,6 +14,8 @@ reviews:
     # Every push is reviewed: the review gate needs a review of the head, and CodeRabbit
     # resolves the threads a push fixes.
     auto_incremental_review: true
+    # Never pause after N reviewed commits (the default is 5): a paused review blocks the gate.
+    auto_pause_after_reviewed_commits: 0
   path_filters:
     - "!**/*.png"
     - "!vendor/**"
