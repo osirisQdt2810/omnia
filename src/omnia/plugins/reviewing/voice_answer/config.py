@@ -104,8 +104,10 @@ class VoiceAnswerSettings(PersistedModel):
                 "Nhấn để bắt đầu, nhấn lần nữa để dừng",
             ),
             AUTO: Text(
-                "Listens when a question appears and stops when you pause",
-                "Tự nghe khi câu hỏi hiện ra và dừng khi bạn ngừng nói",
+                "Listens once the question's audio ends and Start listening after has "
+                "passed; stops when you pause",
+                "Tự nghe khi audio của câu hỏi phát xong và qua Bắt đầu nghe sau; dừng khi "
+                "bạn ngừng nói",
             ),
         },
         section=_RECORDING,

@@ -2,13 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
-
-from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
-from omnia.plugins.reviewing.auto_flip.timing.delays import effective_delays
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
     BLOCKING,
-    AutoFlipDecks,
     NoteTypeModel,
     SetupChecks,
     SetupWarning,
@@ -54,8 +49,6 @@ def _run(
     notes=None,
     fronts=(_CARD1, _CARD2),
     cloze=False,
-    flipped=frozenset(),
-    flips_question=True,
     graded=True,
 ) -> list[SetupWarning]:
     templates = {f.name: TemplateSpec(f.name) for f in fronts}
@@ -64,8 +57,6 @@ def _run(
         NoteTypeModel("Basic+Example", _FIELDS, tuple(fronts), is_cloze=cloze),
         NoteTypeSetup("Basic+Example", templates=templates),
         _NOTES if notes is None else notes,
-        flipped,
-        auto_flips_question=flips_question,
         answers_graded=graded,
     ).run()
 
@@ -117,11 +108,6 @@ class TestBlocking:
             "swap_to_answer"
         ]
 
-    def test_back_without_answer(self):
-        back = TemplateFront("Card 2", "{{Back}}", "{{Example}}")
-        found = _run(_card2(answer_mode="say"), fronts=(_CARD1, back))
-        assert _codes(found) == ["back_without_answer"]
-
     def test_kind_mismatch(self):
         assert _codes(_run(_card2(front_swaps=_front("Back", "Audio")))) == [
             "kind_mismatch"
@@ -149,10 +135,13 @@ class TestBlocking:
             "template_missing",
             "unlock_cycle",
             "swap_to_answer",
-            "back_without_answer",
             "kind_mismatch",
             "not_audio",
             "field_empty_all",
+            # The trial render's (stages/render_trial.py, tested there).
+            "render_failed",
+            "front_empty",
+            "back_render_failed",
         } == BLOCKING
 
 
@@ -193,11 +182,6 @@ class TestWarnings:
             "choices_unreadable"
         ]
 
-    def test_cue_phrases_unmatched(self):
-        notes = [{**note, "Phrases": "elsewhere"} for note in _NOTES]
-        found = _run(_card2(cue_phrases_field="Phrases"), notes=notes)
-        assert _codes(found) == ["cue_phrases_unmatched"]
-
     def test_template_reports(self):
         quiz = TemplateFront(
             "Card 2",
@@ -209,18 +193,10 @@ class TestWarnings:
     def test_overlay_cloze(self):
         assert _codes(_run(_card2(), cloze=True)) == ["overlay_cloze"]
 
-    def test_spoken_auto_flip(self):
-        spoken = _card2(answer_mode="say")
-        assert _codes(_run(spoken, flipped=frozenset({"Card 2"}))) == [
-            "spoken_auto_flip"
-        ]
-        assert _run(spoken, flipped=frozenset({"Card 2"}), flips_question=False) == []
-
     def test_answers_not_graded(self):
         # ADR-094: with nothing grading typed and chosen answers, a click changes nothing.
         found = _run(_card2(), graded=False)
         assert _codes(found) == ["answers_not_graded"] and not found[0].blocks
-        assert _run(_card2(answer_mode="say"), graded=False) == []  # Voice Answer's
         assert _run(_card2()) == []
 
 
@@ -235,50 +211,58 @@ class TestSentences:
             "swap_not_on_front",
             "audio_not_on_back",
             "choices_unreadable",
-            "cue_phrases_unmatched",
             "template_reports",
             "overlay_cloze",
-            "spoken_auto_flip",
             "answers_not_graded",
+            "front_unmasked",
         }
         for language in ("en", "vi"):
             assert {f"warn_{c}" for c in codes} <= set(book.text(language).ui)
 
 
-class TestAutoFlipDecks:
-    _SECTION = {
-        "per_deck": {
-            "1": {"use_global": True, "enabled": False},
-            "2": {"use_global": False, "enabled": False},
-            "3": {"use_global": False, "enabled": True},
-            "4": {},
-            "5": "not a table",
+class TestTheFindingsPair:
+    SETUP = NoteTypeSetup(
+        "Basic+Example",
+        templates={
+            "Card 1": TemplateSpec(
+                "Card 1", back_audio_swaps=(SwapPair("Audio", "Audio 2"),)
+            ),
+            "Card 2": _card2(
+                front_swaps=(SwapPair("Back", "Example"), SwapPair("Back", "Front"))
+            ),
+        },
+    )
+
+    def _pair(self, code: str, **params) -> dict[str, str] | None:
+        return SetupWarning.of(code, **params).pair(self.SETUP)
+
+    def test_a_front_finding_names_its_front_pair(self):
+        assert self._pair("mask_unmatched", template="Card 2", field="Example") == {
+            "template": "Card 2",
+            "side": "front_swaps",
+            "from": "Back",
+            "to": "Example",
         }
-    }
 
-    @pytest.mark.parametrize("deck_id", [1, 2, 3, 4, 6])
-    def test_the_gate_matches_auto_flips_own(self, deck_id):
-        # ADR-027: the restated gate is pinned to the owner's logic over its own model.
-        section = {
-            "per_deck": {k: v for k, v in self._SECTION["per_deck"].items() if k != "5"}
+    def test_a_back_finding_names_its_back_pair(self):
+        assert self._pair("not_audio", template="Card 1", field="Audio 2") == {
+            "template": "Card 1",
+            "side": "back_audio_swaps",
+            "from": "Audio",
+            "to": "Audio 2",
         }
-        owner = effective_delays(AutoFlipSettings.parse_obj(section), deck_id)[0]
-        assert AutoFlipDecks.from_section(True, section).flips(deck_id) is owner
 
-    @pytest.mark.parametrize("mode", ["auto", "semi_auto", "a newer mode"])
-    def test_the_mode_matches_auto_flips_own(self, mode):
-        # ADR-027: the restated mode rule is pinned to the owner's model.
-        owner = AutoFlipSettings.parse_obj({"mode": mode}).flips_question
-        assert AutoFlipDecks.from_section(True, {"mode": mode}).flips_question is owner
-        assert AutoFlipDecks.from_section(True, {}).flips_question
+    def test_a_swap_to_the_answer_names_the_pair_that_does_it(self):
+        pair = self._pair("swap_to_answer", template="Card 2", field="Front")
+        assert pair is not None and pair["to"] == "Front"
 
-    def test_an_unreadable_row_reads_as_no_override(self):
-        assert AutoFlipDecks.from_section(True, self._SECTION).flips(5)
+    def test_the_answer_field_empty_is_no_pairs(self):
+        assert self._pair("field_empty_all", template="Card 2", field="Front") is None
+        found = self._pair("field_empty_some", template="Card 1", field="Audio 2")
+        assert found is not None and found["side"] == "back_audio_swaps"
 
-    def test_nothing_flips_while_auto_flip_is_off(self):
-        assert not AutoFlipDecks.from_section(False, {}).flips(1)
-        assert not AutoFlipDecks().flips(1)
-
-    def test_the_card_templates_with_a_flipped_deck(self):
-        decks = AutoFlipDecks.from_section(True, self._SECTION)
-        assert decks.templates({"A": {2}, "B": {2, 3}, "C": set()}) == {"B"}
+    def test_a_finding_about_no_pair_names_none(self):
+        assert self._pair("overlay_cloze") is None
+        assert self._pair("choices_unreadable", template="Card 2", field="Back") is None
+        assert self._pair("kind_mismatch", template="Card 9", field="Example") is None
+        assert self._pair("not_audio", template="Card 2", field="Example") is None

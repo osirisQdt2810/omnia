@@ -29,33 +29,32 @@ Under **Unlocking**:
 
 | Setting | What it does | Left at its default |
 |---|---|---|
-| **Answer field** | the [field](../glossary/README.md#field) the card asks you to recall | *(none)*: the card asks nothing itself; only its swaps apply |
-| **Answer by** | *Typing*: a typing box asks (one is added if the template has none). *Saying*: no box; a cue hides the key phrases, and Voice Answer grades what you said | *Typing* |
+| **Answer field** | the [field](../glossary/README.md#field) the card asks you to recall, in one box: the template's own typing box, else one Memory Stages adds. Type the answer, or say it and Voice Answer types it in | *(none)*: the card asks nothing itself; only its swaps apply |
 | **Choices from** | a field with wrong options: a \|\| b \|\| c, one per line, or a list | other notes' answers |
 | **Hint** | how a cue hides the answer: fill blanks, first and last letter, first half, scramble, or **Random** (one per review, among those that suit the answer) | *Random* |
-| **Key phrases** | for a spoken answer: the phrases a cue hides | none |
 | **Advanced: Group options by / Keep options apart by** | wrong options come from notes with the same group first, never from one sharing the "apart" value | none |
-| **At the type level: Swap share** | how many reviews swap once the card reaches **Type**; the front and the back each decide on their own | 70% |
-| **Front: ask from** | pairs *field shown on the front* → *another field of the same kind* (text, audio, image); a review that swaps asks from one of them, picked at random among those the note fills, with the answer hidden (**hide the answer**). **+ Add** a pair, ✕ removes it | none |
+| **At the type level: Swap share** | the share of reviews at **Type** that swap: 70% use a pair's second field, 30% keep the first; below **Type** the first is always used. The front and the back each decide on their own | 70% |
+| **Front: ask from** | pairs *field shown on the front* → *another field of the same kind* (text, audio, image); a review that swaps asks from one of them, picked at random with the same chance among those the note fills, with the answer hidden (**hide the answer**). You still answer the **Answer field**: a swap only changes the clue. **+ Add** a pair, ✕ removes it | none |
 | **Back: play audio** | pairs *audio played on the back* → *another audio field*; a review that swaps plays one of them instead | none |
 | **Opens after** | the card stays locked in each note until that note's card of the chosen template is secure | *(always open)* |
 
 ### What the check blocks
 
-A change that brings one of these about is shown in red and not saved:
+A problem with one pair is shown in small text under that pair; the rest under the note type's
+name. A change that brings one of these about is shown in red and not saved:
 
 - a field or card template that the note type does not have;
 - a pair whose second field is the **Answer field**;
 - a field swapped in that holds another kind of content (text for audio, audio for an image), or a
   back pair that is not audio;
 - a field swapped in that is empty in every note;
-- a spoken answer whose back does not show the answer field;
+- a pair that breaks the card, or leaves its front blank, when it is tried on up to 20 of your
+  notes (an error in the template's own script cannot be seen this way);
 - cards that wait for each other in a loop.
 
 Shown in amber, and saved: a field empty in some notes (those notes keep the original), an
-example where the answer is not found, a pair's first field that its side does not show, unreadable
-choices, key phrases not found in the answer, a template with its own quiz, a cloze note type, and
-spoken answers under Auto Flip's Auto mode.
+example where the answer is not found or still shows on the tried card, a pair's first field that
+its side does not show, unreadable choices, a template with its own quiz, and a cloze note type.
 
 ### The smallest note type that works
 

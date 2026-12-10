@@ -151,6 +151,57 @@ class TestItsOps:
         assert [_baked(document)["shown"] for document in built.drawn] == ["Vocab", ""]
 
 
+class _Session:
+    """Anki's previewer as a test says it opens; every card it was asked to show."""
+
+    def __init__(self, error=None) -> None:
+        self.error = error
+        self.shown: list = []
+
+    def show(self, card, plan):
+        if self.error is not None:
+            raise self.error
+        self.shown.append((card.id, plan))
+        return "resilient"
+
+
+class TestThePreview:
+    @staticmethod
+    def _wire(built, cards, session):
+        asked = []
+
+        def preview_card(name, template, avoid=0):
+            asked.append(avoid)
+            return cards.pop(0) if cards else None
+
+        built.page._inspector = types.SimpleNamespace(preview_card=preview_card)
+        built.page._preview = session
+        built.forms[0].preview_plan = lambda *args, **kwargs: ("plan", args, kwargs)
+        return asked
+
+    def test_each_press_opens_another_random_card_in_anki_s_previewer(self, built):
+        session = _Session()
+        cards = [types.SimpleNamespace(id=5), types.SimpleNamespace(id=9)]
+        asked = self._wire(built, cards, session)
+        op = built.page.ops()["preview"]
+        data = {"name": "Vocab", "template": "Typing", "form": "cue", "front": None}
+
+        assert op(data) == {"answer": "resilient"}
+        assert op(data) == {"answer": "resilient"}
+
+        assert asked == [0, 5]  # the second press avoids the card just shown
+        assert [card for card, _plan in session.shown] == [5, 9]
+        _tag, args, kwargs = session.shown[0][1]
+        assert args[:2] == ("Vocab", "Typing") and kwargs["form"] == "cue"
+
+    def test_no_card_or_no_previewer_is_said(self, built):
+        self._wire(built, [], _Session())
+        assert "error" in built.page.ops()["preview"]({"template": "Typing"})
+
+        self._wire(built, [types.SimpleNamespace(id=5)], _Session(AttributeError()))
+        assert "error" in built.page.ops()["preview"]({"template": "Typing"})
+
+
 class TestItsTermsAreTheSharedGlossarys:
     """A term's link, and the Terms button, open the shared glossary in the guide viewer."""
 

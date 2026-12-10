@@ -169,25 +169,12 @@ _SETTINGS = {
             """),
         effect=_md("""
             Khi có, thẻ được hỏi dạng [choice](terms.md#choice), [cue](terms.md#cue) hoặc gõ,
-            theo mức nhớ. Ô gõ được thêm khi template chưa có; card template của bạn không bao
-            giờ bị sửa.
+            theo mức nhớ, luôn trong một ô: ô gõ riêng của template, nếu không có thì một ô được
+            thêm vào thẻ (card template của bạn không bao giờ bị sửa). Ở cue, ô nằm trên dòng gợi
+            ý. Nói đáp án thì Voice Answer gõ giúp.
             """),
         example=_md("""
             mean2word với Word: một từ mới hiện bốn từ để chọn.
-            """),
-    ),
-    "answer_mode": SettingHelp(
-        label="Trả lời bằng",
-        what=_md("""
-            Gõ hay nói [field câu trả lời](terms.md#answer-field).
-            """),
-        effect=_md("""
-            Gõ: ô gõ hỏi và Answer Grading đo. Nói: không có ô; [cue](terms.md#cue) che các
-            cụm từ khóa và bạn nói cả câu trả lời (Voice Answer có thể chấm theo các cụm từ
-            khóa).
-            """),
-        example=_md("""
-            Câu trả lời phỏng vấn được nói ra: Nói.
             """),
     ),
     "choices_field": SettingHelp(
@@ -215,19 +202,6 @@ _SETTINGS = {
             """),
         example=_md("""
             resilient: điền chỗ trống r e _ i _ _ e _ t; nửa đầu r e s i _ _ _ _ _.
-            """),
-    ),
-    "cue_phrases_field": SettingHelp(
-        label="Cụm từ khóa",
-        what=_md("""
-            Với câu trả lời nói: field liệt kê các cụm mà [cue](terms.md#cue) che trong đáp
-            án.
-            """),
-        effect=_md("""
-            Bạn nói cả câu, rồi đánh dấu các cụm đã nói được.
-            """),
-        example=_md("""
-            “root cause || rolled back”: các từ đó bị che trong đáp án hiện ra.
             """),
     ),
     "group_field": SettingHelp(
@@ -261,13 +235,18 @@ _SETTINGS = {
         what=_md("""
             Các cặp field: ở [mức gõ](terms.md#type-form), mặt trước thỉnh thoảng hỏi từ field
             thứ hai của một cặp thay cho field thứ nhất ([đổi field](terms.md#swap)), có che
-            đáp án trong đó. Field thứ nhất chỉ chọn được trong các field mặt trước hiện ra;
+            đáp án trong đó. Bạn luôn trả lời field câu trả lời: đổi field chỉ thay manh mối
+            mặt trước hiện ra. Field thứ nhất chỉ chọn được trong các field mặt trước hiện ra;
             field thứ hai phải chứa cùng loại nội dung (chữ, audio, ảnh).
             """),
         effect=_md("""
-            Mỗi lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
-            hai. Các field đi kèm đổi theo (Definition (audio) → Example 1 (audio)). Thêm bao
-            nhiêu cặp tùy ý; field câu trả lời không bao giờ được đưa ra để chọn.
+            Khi có nhiều cặp, mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có
+            điền field thứ hai, cặp nào cũng có cơ hội như nhau. Các field đi kèm đổi theo
+            (Definition (audio) → Example 1 (audio)). Thêm bao nhiêu cặp tùy ý; field câu trả
+            lời không bao giờ được đưa ra để chọn. Trước khi lưu một thay đổi, mỗi cặp được thử
+            trên tối đa 20 note của bạn: cặp làm hỏng thẻ hoặc làm mặt trước trống bị từ chối,
+            cặp mà đáp án vẫn hiện thì có cảnh báo. Lỗi trong script riêng của template không
+            phát hiện được theo cách này.
             """),
         example=_md("""
             Definition → Example 1 và Definition → Example 2: lượt ôn có đổi hiện một trong hai
@@ -283,8 +262,10 @@ _SETTINGS = {
             field audio khác.
             """),
         effect=_md("""
-            Mỗi lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
-            hai; note để trống field đó thì phát field thứ nhất.
+            Mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có điền field thứ hai,
+            cặp nào cũng có cơ hội như nhau; note để trống field đó thì phát field thứ nhất.
+            Trước khi lưu một thay đổi, mỗi cặp được thử trên tối đa 20 note của bạn: cặp làm
+            hỏng thẻ bị từ chối.
             """),
         example=_md("""
             Definition (audio filename) → Example 1 (audio filename) và → Example 2 (audio
@@ -294,15 +275,16 @@ _SETTINGS = {
     "swap_share": SettingHelp(
         label="Tỉ lệ đổi",
         what=_md("""
-            Bao nhiêu lượt ôn có đổi, khi thẻ đã tới [mức gõ](terms.md#type-form): mặt trước và
-            mặt sau quyết định riêng ([đổi field](terms.md#swap)).
+            Tỉ lệ lượt ôn ở [mức gõ](terms.md#type-form) có đổi: các lượt đó dùng field thứ hai
+            của một cặp, các lượt còn lại giữ field thứ nhất. Dưới mức gõ luôn dùng field thứ
+            nhất. Mặt trước và mặt sau quyết định riêng ([đổi field](terms.md#swap)).
             """),
         effect=_md("""
             0 % không bao giờ đổi; 100 % luôn đổi, khi field thứ hai của một cặp có dữ liệu. Cặp
             được chọn cố định theo từng lượt ôn, nên câu hỏi và đáp án khớp nhau.
             """),
         example=_md("""
-            70 %: khoảng 7/10 lượt ôn hỏi từ Example 1 thay cho định nghĩa.
+            70 %: 70 % lượt ôn ở mức gõ hỏi từ Example 1 và 30 % giữ định nghĩa.
             """),
     ),
     "unlocks_after": SettingHelp(
@@ -398,8 +380,6 @@ TEXT = HelpText(
         "remove_pair": "Gỡ cặp này",
         "no_pairs": "không có",
         "advanced": "Nâng cao",
-        "mode_type": "Gõ",
-        "mode_say": "Nói",
         "style_random": "Ngẫu nhiên",
         "style_fill_blanks": "Điền chỗ trống",
         "style_first_last": "Chữ đầu và cuối",
@@ -419,9 +399,6 @@ TEXT = HelpText(
         "warn_swap_to_answer": (
             "{template}: dạng gõ không thể hỏi từ “{field}”, chính là field đáp " "án."
         ),
-        "warn_back_without_answer": (
-            "{template}: mặt sau không hiện field đáp án “{field}”."
-        ),
         "warn_kind_mismatch": (
             "{template}: “{field}” chứa loại nội dung (chữ, audio, ảnh) khác với "
             "“{source}”."
@@ -434,6 +411,22 @@ TEXT = HelpText(
         "warn_mask_unmatched": (
             "{template}: không tìm thấy đáp án trong “{field}” ở {percent} % số "
             "note đã kiểm tra ({count}/{total}), nên không che được ở đó."
+        ),
+        "warn_render_failed": (
+            "{template}: hỏi từ “{field}” làm hỏng mặt trước của thẻ ở {count}/{total} note "
+            "đã thử."
+        ),
+        "warn_front_empty": (
+            "{template}: hỏi từ “{field}” làm mặt trước của thẻ trống ở {count}/{total} "
+            "note đã thử."
+        ),
+        "warn_front_unmasked": (
+            "{template}: đáp án vẫn hiện ở mặt trước khi hỏi từ “{field}”, ở "
+            "{count}/{total} note đã thử."
+        ),
+        "warn_back_render_failed": (
+            "{template}: phát “{field}” ở mặt sau làm hỏng thẻ ở {count}/{total} note đã "
+            "thử."
         ),
         "warn_swap_not_on_front": (
             "{template}: “{field}” không hiện ở mặt trước (hoặc chỉ trong ô gõ, cloze hay "
@@ -451,10 +444,6 @@ TEXT = HelpText(
             "note có điền ({count}/{total}). Viết các phương án dạng a || b || c, mỗi dòng "
             "một phương án, hoặc JSON có danh sách options."
         ),
-        "warn_cue_phrases_unmatched": (
-            "{template}: không cụm nào trong “{field}” có trong đáp án ở {percent} "
-            "% số note có điền ({count}/{total})."
-        ),
         "warn_template_reports": (
             "{template} tự chạy bài kiểm tra và báo kết quả, nên Memory Stages không hỏi "
             "trên nó (hai bài kiểm tra sẽ hỏi hai lần)."
@@ -466,11 +455,6 @@ TEXT = HelpText(
         "warn_overlay_cloze": (
             "Đây là note type cloze: mỗi thẻ che một phần khác của cùng một field, điều mà "
             "một field đáp án không chứa được."
-        ),
-        "warn_spoken_auto_flip": (
-            "{template}: câu trả lời được nói ra và Auto Flip, ở chế độ Auto, tự lật câu "
-            "hỏi, nên không gì đo được chúng. Chuyển Auto Flip sang chế độ Semi-auto, hoặc "
-            "tạm dừng nó (Ctrl+J)."
         ),
     },
 )

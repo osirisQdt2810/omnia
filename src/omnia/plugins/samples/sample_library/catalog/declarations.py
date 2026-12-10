@@ -34,13 +34,12 @@ class RecommendedSetting:
 TEMPLATE_FIELD_KEYS = (
     "answer_field",
     "choices_field",
-    "cue_phrases_field",
     "group_field",
     "distinct_field",
 )
 
 
-TEMPLATE_TEXT_KEYS = (*TEMPLATE_FIELD_KEYS, "answer_mode", "cue_style", "unlocks_after")
+TEMPLATE_TEXT_KEYS = (*TEMPLATE_FIELD_KEYS, "cue_style", "unlocks_after")
 
 #: The swap lists: each a list of ``{"from": field, "to": field}`` (ADR-093).
 TEMPLATE_SWAP_KEYS = ("front_swaps", "back_audio_swaps")

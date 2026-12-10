@@ -1130,6 +1130,20 @@ class TestChangesApplyAsTheyAreMade:
         assert (said, shown) == ("Not saved — x.", True)
         assert tries == 2
 
+    def test_a_refused_change_leaves_no_toast_of_an_earlier_save(self, run_in_page):
+        before, after, undone = self._run(
+            run_in_page,
+            "flip(); saveNow(); out.push(toastText());",
+            "answers['save-config'] = {error: 'Not saved — x.'};",
+            "flip(); saveNow(); out.push(toastText());",
+            "fire(document.body, 'keydown', {key: 'z', ctrlKey: true});"
+            "out.push(ops().indexOf('undo-config'));",
+        )
+
+        assert before == "Wait for the audio — saved"
+        # Its Undo would take back a save the refusal says nothing about.
+        assert after == "" and undone == -1
+
     def test_leaving_the_pane_saves_what_was_waiting(self, run_in_page):
         (ops,) = self._run(
             run_in_page,

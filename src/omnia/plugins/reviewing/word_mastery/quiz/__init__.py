@@ -8,8 +8,6 @@ from three of its fields, so everything here works on the PLAIN text of a field
   it, which other spellings count as "the answer", and its letter hint (``g___ u_``).
 * :class:`CueMasker` — hides the answer inside a hint field that happens to contain it, in any
   inflection ("gave up" in a hint for "give up", "l'homme" in a hint for "homme").
-* :class:`PhraseCue` — hides a list of key phrases inside the answer itself, for a cued card
-  whose answer is a sentence ("I s___ w___ t__ u___ b___, then …").
 * :class:`ChoiceList` — reads a field of wrong options, in the three shapes people write them.
 * :class:`DistractorPool` — when no options are written, picks wrong answers from the other
   notes of the same note type, the most confusable first.
@@ -21,8 +19,7 @@ same order, however often it is redrawn, while the next review changes them.
 
 - ``text``: :class:`AnswerText` and the plain-text helpers every part shares (normalizing,
   word counts, the seeded order).
-- ``cues``: :class:`CueMasker` and :class:`PhraseCue`, hiding the answer inside a hint or key
-  phrases inside the answer.
+- ``cues``: :class:`CueMasker`, hiding the answer inside a hint.
 - ``choices``: :class:`ChoiceList`, a field of written wrong options.
 - ``distractors``: :class:`DistractorPool` and :class:`ScopedPool`, wrong options picked from
   the other notes.
@@ -38,7 +35,6 @@ from omnia.plugins.reviewing.word_mastery.quiz.choices import (
 )
 from omnia.plugins.reviewing.word_mastery.quiz.cues import (
     CueMasker,
-    PhraseCue,
 )
 from omnia.plugins.reviewing.word_mastery.quiz.distractors import (
     DistractorPool,
@@ -75,7 +71,6 @@ __all__ = [
     "DistractorPool",
     "HintMaker",
     "HintStyle",
-    "PhraseCue",
     "ScopedPool",
     "is_sentence",
     "normalize",

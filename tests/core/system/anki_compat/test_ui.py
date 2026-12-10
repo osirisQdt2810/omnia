@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import types
 
+from omnia.core.system import anki_compat
+
 
 class TestTheToolsMenuSeam:
     """What the main window still holds after a plugin has been torn down.
@@ -179,3 +181,22 @@ class TestShortcutAlreadyTaken:
 
         monkeypatch.setattr(aqt, "mw", None, raising=False)
         assert shortcut_already_taken("]") == []
+
+
+class TestThePreviewersCard:
+    def test_showing_the_same_card_again_renders_it_again(self):
+        # Anki skips a render whose card id and note are unchanged; the plan changed instead.
+        rendered = []
+        previewer = types.SimpleNamespace(
+            shown=None,
+            changed=False,
+            _last_state=("question", 7, 1),
+            render_card=lambda: rendered.append(previewer._last_state),
+            activateWindow=lambda: None,
+        )
+        card = types.SimpleNamespace(id=7)
+
+        anki_compat.previewer_show_card(previewer, card)
+
+        assert previewer.shown is card and previewer.changed is True
+        assert rendered == [None]

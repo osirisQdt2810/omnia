@@ -29,8 +29,8 @@ once Card 1 is known well.
    what an answer said at a choice, instead of clicked, loses.
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
-3. **Set Card 2.** Set **Answer field** to *Front*; leave **Answer by** at *Typing*, and
-   **Choices from** and **Hint** at their defaults. Under **At the type level**, press **+ Add**
+3. **Set Card 2.** Set **Answer field** to *Front*; leave **Choices from** and **Hint** at their
+   defaults. Under **At the type level**, press **+ Add**
    beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and
    **hide the answer**. Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
 
@@ -39,8 +39,10 @@ once Card 1 is known well.
    reads *🔒 opens when Card 1 is secure*; Card 1's reads *● always open*.
 
    ![The badges: Card 1 always open, Card 2 opens when Card 1 is secure](images/04-unlock-chain.png)
-5. **Read the check.** The line under the note type's name says *✓ no problems*. A setup that cannot
-   work is shown in red and not saved: asking Card 2 from *Front*, its own answer, is one.
+5. **Read the check.** The line under the note type's name says *✓ no problems*. A problem with one
+   pair is shown in small text right under that pair; the others stay under the name. A setup
+   that cannot work is shown in red and not saved: asking Card 2 from *Front*, its own answer, is
+   one.
 
    ![The check in red: the type form cannot ask from Front, the answer field itself](images/05-check-blocking.png)
 6. **A new card: pick from four.** When Card 2 opens, its first reviews show four words under the
@@ -49,10 +51,10 @@ once Card 1 is known well.
 
    ![Card 2 as a choice: four words, the typing box hidden](images/06-choice.png)
 7. **A few reviews later: a cue.** The word is shown with letters hidden, such as `r e _ i _ _ e _ t`
-   (fill blanks). Type the whole word in the box; Answer Grading grades it, less the cue's
-   [penalty](terms.md#cue-penalty) (its help deduction).
+   (fill blanks), the box beside it. Type the whole word there; Answer Grading grades it, less the
+   cue's [penalty](terms.md#cue-penalty) (its help deduction).
 
-   ![Card 2 as a cue: the hint below the typing box](images/07-cue.png)
+   ![Card 2 as a cue: the box beside the letters](images/07-cue.png)
 8. **Once you know it: type it.** No hint; type the word.
 
    ![Card 2 in the type form: only the typing box](images/08-type.png)
@@ -69,10 +71,16 @@ once Card 1 is known well.
     cue's cost: *Graded by Answer Grading (a typed answer)* and *Help deduction: 5%*.
 
     ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
-12. **Preview a note.** Under a row that asks, **Preview** shows how one of your notes is asked in
-    each form: choice, cue, type and type with the swap.
+12. **Preview a card.** At the end of the note type's block, press **Preview**. Choose the
+    **Card**, the **Form** (a card that asks nothing has none), and on each side what to show:
+    **as is**, or **→** one of its pairs. **Open in Anki's preview** opens
+    a random card of yours in Anki's own Preview window, asked that way, and names it by its
+    answer; each press shows another. Turn it over with the arrows. A pick there only shows right
+    or wrong: nothing is graded or reviewed.
 
-    ![The preview strip: a sample note's choice](images/12-preview-strip.png)
+    ![The preview: Card 2, cue, the front asked from Example](images/12-preview-strip.png)
+
+    ![Anki's preview: the example with the word hidden, and the cue with its box](images/13-preview-anki.png)
 
 How your answers are graded:
 
@@ -87,8 +95,8 @@ How your answers are graded:
 
 - **Memory Stages grades nothing.** It asks; Answer Grading grades what you click or type, and
   Overdue Guard comes last: see the [grading order](../glossary/README.md#grading-order).
-- **Your templates are never changed.** Only Omnia's reviewer shows the copy Memory Stages
-  draws. AnkiMobile, AnkiDroid, AnkiWeb, the Browser's preview, Card Layout and the Previewer show
+- **Your templates are never changed.** Only Omnia's reviewer (and the preview you open from
+  Memory Stages) shows the copy Memory Stages draws. AnkiMobile, AnkiDroid, AnkiWeb, the Browser's preview, Card Layout and the Previewer show
   your template as written.
 - **Button labels do not change.** When the back plays Example 1's audio, a button labelled
   *Definition* plays it.

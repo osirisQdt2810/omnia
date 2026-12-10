@@ -163,7 +163,7 @@ class AnswerOverlay:
             )
 
         anki_compat.run_in_background(
-            lambda: _read_pool(note_type, fields), on_success=store, on_failure=failed
+            lambda: read_pool(note_type, fields), on_success=store, on_failure=failed
         )
 
     def _build(self, card: Any) -> Optional[OverlayQuestion]:
@@ -202,7 +202,7 @@ class AnswerOverlay:
         """
         key = (note_type, fields)
         if key not in self._pools:
-            self._pools[key] = _read_pool(note_type, fields)
+            self._pools[key] = read_pool(note_type, fields)
         return self._pools[key]
 
 
@@ -217,7 +217,7 @@ def _plain(value: str) -> str:
     return " ".join(value.split())
 
 
-def _read_pool(note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
+def read_pool(note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
     """Read and index ``note_type``'s answers with their group and distinct values.
 
     Any thread the collection allows. ``fields`` is ``(answer, group, distinct)``; an unnamed

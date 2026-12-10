@@ -8,7 +8,9 @@ answers the page's ops:
 
 * ``note_type`` — one note type's editor, when the page first shows it;
 * ``checks`` — its setup check, on the page's edit of it, as the learner changes it;
-* ``preview`` — how a sample note's card of a template is asked in each form, on the edit;
+* ``preview`` — a random card of a template opened in Anki's previewer, asked by the form and
+  the swap pairs the page chose, on the edit
+  (:class:`~omnia.plugins.reviewing.word_mastery.overlay.preview.PreviewSession`);
 * ``help`` — a setting's explanation, read in the page;
 * ``guide-link`` — a term's link, or the Terms button: its terms page or the shared glossary,
   read in the guide viewer at the term, with the way back (over this pane in the settings window, in a guide
@@ -30,7 +32,9 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
+from omnia.core.language.i18n import t
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
 from omnia.gui.reviewing.word_mastery.help import HELP_PAGE
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
@@ -45,6 +49,9 @@ from omnia.gui.shell.kit.assets import (
 )
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.shell.settings.categories import feature_style
+from omnia.plugins.reviewing.word_mastery.overlay.preview import PreviewSession
+
+logger = get_logger("word_mastery")
 
 
 class MemoryStagesPage(EmbeddedPage):
@@ -74,12 +81,15 @@ class MemoryStagesPage(EmbeddedPage):
         self._host = host
         self._on_saved = on_saved or (lambda: None)
         self._before_write = before_write
+        self._inspector: NoteTypeInspector
         self._form = self._read()
+        # The card the preview shows in Anki's previewer, until that window closes.
+        self._preview = PreviewSession()
+        self._previewed = 0
 
     def _read(self) -> MemoryStagesForm:
-        return MemoryStagesForm(
-            self._repo, NoteTypeInspector(self._repo, self._answers_graded)
-        )
+        self._inspector = NoteTypeInspector(self._answers_graded)
+        return MemoryStagesForm(self._repo, self._inspector)
 
     def html(self) -> str:
         """The page, as stored now, in Omnia's language and Anki's theme."""
@@ -123,13 +133,42 @@ class MemoryStagesPage(EmbeddedPage):
         )
 
     def _on_preview(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Open a random card of the chosen template in Anki's previewer, asked as chosen.
+
+        Returns:
+            ``{"answer": <its answer field's text>}``, or ``{"error": message}``.
+        """
+        name, template = str(data.get("name", "")), str(data.get("template", ""))
         state = data.get("state")
-        return self._form.preview(
-            str(data.get("name", "")),
-            str(data.get("template", "")),
-            data.get("note"),
+        plan = self._form.preview_plan(
+            name,
+            template,
             state if isinstance(state, dict) else None,
+            form=data.get("form"),
+            front=data.get("front"),
+            back=data.get("back"),
         )
+        card = self._inspector.preview_card(name, template, avoid=self._previewed)
+        if plan is None or card is None:
+            return {
+                "error": t(
+                    "No card of {template} to preview yet.",
+                    "Chưa có thẻ {template} nào để xem trước.",
+                    template=template,
+                )
+            }
+        try:
+            answer = self._preview.show(card, plan)
+        except (AttributeError, TypeError):
+            logger.exception("word_mastery: could not open Anki's previewer")
+            return {
+                "error": t(
+                    "Anki's previewer could not be opened.",
+                    "Không mở được Preview của Anki.",
+                )
+            }
+        self._previewed = int(card.id)
+        return {"answer": answer}
 
     def _on_help(self, data: dict[str, Any]) -> dict[str, Any]:
         return self._form.help(

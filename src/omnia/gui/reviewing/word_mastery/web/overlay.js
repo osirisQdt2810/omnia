@@ -18,6 +18,15 @@
 // panel drawn), which checks it against the question it drew and publishes it as a core answer
 // event; Memory Stages grades nothing. While the options show, the card's own typing box is
 // hidden (the body gets a class); a pick is typed into it, so the back still compares it.
+//
+// A cue draws the answer's box right in the hint: an input in place of the hint's blank, or at
+// the end of the hint line. The card's one box (its own {{type:}} box, or the one Memory Stages
+// adds) stays in the page, hidden, and gets every keystroke (its value and an input event), so
+// Anki's comparison, Answer Grading and Voice Answer keep reading it; Enter turns the card over
+// as Enter in that box does. At a choice and in the type form nothing of this applies.
+//
+// In Anki's previewer (the settings page's preview, payload.preview) nothing is sent to be
+// graded: a pick only shows right or wrong, and turning over is asked of the previewer.
 (function () {
   if (window.omniaOverlay) {
     return;
@@ -28,6 +37,18 @@
   var PADDING_GAP = 16;
   var HIDE_BOX = "omw-hide-typeans";
   var savedPadding = null;
+  // The real box hidden by hand: Anki's previewer sets the body's classes after the card's own
+  // scripts run, wiping the body class, so the box carries the hiding itself too.
+  var hiddenBox = null;
+
+  function hideBox() {
+    document.body.classList.add(HIDE_BOX);
+    var real = document.getElementById("typeans");
+    if (real && real.style.display !== "none") {
+      hiddenBox = { node: real, display: real.style.display };
+      real.style.display = "none";
+    }
+  }
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -46,7 +67,7 @@
   }
 
   function flip(p) {
-    send("omnia:" + PLUGIN + ":flip:" + p.card_id);
+    send(p.preview ? "omnia_preview:flip" : "omnia:" + PLUGIN + ":flip:" + p.card_id);
   }
 
   function flipAfter(root, p) {
@@ -66,6 +87,10 @@
 
   function clear() {
     document.body.classList.remove(HIDE_BOX);
+    if (hiddenBox) {
+      hiddenBox.node.style.display = hiddenBox.display;
+      hiddenBox = null;
+    }
     var node = document.getElementById(ID);
     if (node && node.parentNode) {
       node.parentNode.removeChild(node);
@@ -111,8 +136,10 @@
       if (typed && p.hide_type_box && chosen >= 0) {
         typed.value = p.options[chosen];
       }
-      var elapsed = Math.max(0, Date.now() - started);
-      send("omnia:" + PLUGIN + ":pick:" + chosen + ":" + p.card_id + ":" + elapsed);
+      if (!p.preview) {
+        var elapsed = Math.max(0, Date.now() - started);
+        send("omnia:" + PLUGIN + ":pick:" + chosen + ":" + p.card_id + ":" + elapsed);
+      }
       flipAfter(root, p);
     }
     p.options.forEach(function (option, index) {
@@ -124,30 +151,65 @@
     });
     root.appendChild(row);
     if (p.hide_type_box) {
-      document.body.classList.add(HIDE_BOX);
+      hideBox();
     }
+  }
+
+  // The card's real box, as an input inside the hint: each keystroke goes on to the real one.
+  function inlineBox(real, p) {
+    var input = el("input", "omw-ov__type");
+    input.type = "text";
+    input.value = real.value || "";
+    input.setAttribute("aria-label", p.labels.type_here);
+    input.setAttribute("autocomplete", "off");
+    input.addEventListener("input", function () {
+      if (real.value !== input.value) {
+        real.value = input.value;
+        real.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+    // What fills the real box (Voice Answer) shows here too.
+    real.addEventListener("input", function () {
+      if (input.value !== real.value) {
+        input.value = real.value;
+      }
+    });
+    input.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === "NumpadEnter") {
+        if (ev.preventDefault) { ev.preventDefault(); }
+        // Exactly what Enter in the real box does (Anki's _typeAnsPress): turn over, compare.
+        if (p.preview) { flip(p); } else { send("ans"); }
+      }
+    });
+    return input;
   }
 
   function hint(root, p) {
     var row = el("div", "omw-ov__row");
     row.appendChild(el("span", "omw-ov__label", p.labels.hint));
-    row.appendChild(el("span", "omw-ov__cue", p.cue));
+    var line = el("span", "omw-ov__cue");
+    var real = document.getElementById("typeans");
+    var input = real ? inlineBox(real, p) : null;
+    var blank = /_{2,}/.exec(p.cue);
+    if (input && blank) {
+      line.appendChild(document.createTextNode(p.cue.slice(0, blank.index)));
+      line.appendChild(input);
+      line.appendChild(document.createTextNode(p.cue.slice(blank.index + blank[0].length)));
+    } else {
+      line.appendChild(document.createTextNode(p.cue));
+      if (input) { line.appendChild(input); }
+    }
+    row.appendChild(line);
     var button = el("button", "omw-ov__button", p.labels.show_answer);
     button.type = "button";
     button.addEventListener("click", function () { flip(p); });
     row.appendChild(button);
     root.appendChild(row);
-  }
-
-  // A spoken produce: no box, nothing measured. Say it, then turn the card over.
-  function say(root, p) {
-    var row = el("div", "omw-ov__row");
-    row.appendChild(el("span", "omw-ov__cue omw-ov__say", p.labels.say));
-    var button = el("button", "omw-ov__button", p.labels.show_answer);
-    button.type = "button";
-    button.addEventListener("click", function () { flip(p); });
-    row.appendChild(button);
-    root.appendChild(row);
+    if (input) {
+      hideBox();
+      // After Anki's own focus on its box, which this one stands in for.
+      setTimeout(function () { input.focus(); }, 0);
+    }
   }
 
   function render(p) {
@@ -162,7 +224,7 @@
     makeRoom(root);
   }
 
-  var PANELS = { choice: choice, hint: hint, say: say };
+  var PANELS = { choice: choice, hint: hint };
 
   function remove() {
     clear();

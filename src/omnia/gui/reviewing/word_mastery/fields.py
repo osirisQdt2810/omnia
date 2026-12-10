@@ -197,10 +197,8 @@ PENALTIES_KEY = "cue_penalties"
 #: Per-template settings (keys of a template's table), each with a help page.
 TEMPLATE_SETTINGS = (
     "answer_field",
-    "answer_mode",
     "choices_field",
     "cue_style",
-    "cue_phrases_field",
     "group_field",
     "distinct_field",
     "front_swaps",

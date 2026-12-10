@@ -1,4 +1,4 @@
-"""Main-window UI: tooltips, file pickers, external links, the browser and the Tools menu."""
+"""Main-window UI: tooltips, file pickers, external links, the browser, the previewer, Tools menu."""
 
 from __future__ import annotations
 
@@ -31,6 +31,60 @@ def open_browser(search: str) -> None:
     from aqt import dialogs
 
     dialogs.open("Browser", anki_compat.main_window(), search=(search,))
+
+
+def open_card_previewer(card: Any, on_close: Callable[[], None]) -> Any:
+    """Open Anki's card previewer (Browse → Preview's window) on ``card`` alone; return it.
+
+    Its arrows turn the card over and back; it shows no other card until
+    :func:`previewer_show_card` gives it one. ``on_close`` runs when it closes. Anki's previewer
+    never answers a card: nothing is reviewed or scheduled.
+
+    Raises:
+        AttributeError, TypeError: The running Anki's previewer has another shape.
+    """
+    from aqt.browser.previewer import MultiCardPreviewer
+
+    class _OneCardPreviewer(MultiCardPreviewer):  # type: ignore[misc]
+        """A previewer of the card it is given, with its sides behind the arrows."""
+
+        shown: Any = None
+        changed = True
+
+        def card(self) -> Any:
+            return self.shown
+
+        def card_changed(self) -> bool:
+            changed, self.changed = self.changed, False
+            return changed
+
+        def _render_scheduled(self) -> None:
+            super()._render_scheduled()
+            self._updateButtons()
+
+    previewer = _OneCardPreviewer(
+        parent=None, mw=anki_compat.main_window(), on_close=on_close
+    )
+    previewer.shown = card
+    previewer.open()
+    return previewer
+
+
+def previewer_show_card(previewer: Any, card: Any) -> None:
+    """Show ``card`` in a previewer :func:`open_card_previewer` opened, question first."""
+    previewer.shown = card
+    previewer.changed = True
+    # Anki skips a render whose card id and note are unchanged; what changed is Omnia's plan for
+    # the card (a form, a pair), so the last render is forgotten as its own open() does.
+    previewer._last_state = None
+    previewer.render_card()
+    previewer.activateWindow()
+
+
+def previewer_turn_over(previewer: Any) -> None:
+    """Turn a previewer's card to its answer side (what its right arrow does)."""
+    if previewer.state() == "question":
+        previewer._on_next()
 
 
 def pick_file(

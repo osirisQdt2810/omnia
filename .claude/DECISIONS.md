@@ -3563,7 +3563,7 @@ keeps working (ADR-010).
 ## ADR-043: A per-note-type setting resolves entry → stored global → the card → the old default
 
 **Date**: 2026-12-04
-**Status**: Accepted (written after #190; Voice Answer is the first user)
+**Status**: Accepted (written after #190; Voice Answer is the first user). Amended by ADR-095.
 
 ### Context
 Voice Answer compares what the learner said with a card's model answer. Its settings named the
@@ -5044,7 +5044,7 @@ ADR-091 gave each card template one front swap (`swap_from`/`swap_to`) and three
 
 ## ADR-094: The ease pipeline folds the first measured grade; Memory Stages grades nothing; answers arrive as core events; a number-only help penalty; Typing Accuracy becomes Answer Grading; Overdue Guard trusts by source (supersedes ADR-033; amends ADR-084, ADR-091, ADR-092; one exception to ADR-010)
 **Date:** 2026-12-10
-**Status:** Accepted
+**Status:** Accepted. Amended by ADR-095 and ADR-096.
 
 ### Context
 Four plugins chose a `priority` (Typing Accuracy 100, Voice Answer 105, Memory Stages 110, Overdue Guard 200) and each overwrote the running ease, so a later grader silently replaced an earlier measured grade. Memory Stages graded clicks, self-marks and template quizzes on its own scale and lowered other graders' scores through ADR-092's free-form `add_score_adjuster`. Overdue Guard trusted any measured grade at one score mark, whatever measured it.
@@ -5099,3 +5099,22 @@ Voice Answer's "Fields per note type" (ADR-043) named one answer and one key phr
 - (+) Each card says what it is graded on; a vocabulary card can demand the exact word; speech is measured on every shape and the learner chooses whether spelling or speech decides.
 - (−) A note type with an entry and no ticked card is silent for Voice Answer. An older build reads a per-card entry as its defaults.
 - (−) The multilingual Tier 2 needs an endpoint that serves such a model; omnia-infer does not yet.
+
+## ADR-096: Memory Stages asks in one box; the preview runs in Anki's previewer; each swap pair is rendered on trial before it is saved (amends ADR-091, ADR-093, ADR-094)
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+A card template with an answer field could be answered by typing or by saying (`answer_mode`), which split one card into two answer paths: a spoken cue hid only the key phrases, a spoken type form drew a "say it" panel, and its own checks (the back must show the answer, Auto Flip in Auto mode) existed for that path alone. The settings page's preview printed sentences instead of the card. A swap pair whose rewritten template broke the card, or left the front blank, was only found at review.
+
+### Decision
+- **One answer box.** `answer_mode` and `cue_phrases_field` are gone from the page, the spec and the samples; stored values are read and ignored (ADR-010). With an answer field set, a card asks as choice, cue or type, always in ONE box: the template's own `{{type:}}` box, else the one the renderer adds (ADR-091). Voice Answer fills that box for a spoken answer.
+- **The cue's inline box.** A cue draws an input inside its hint (in place of the blank, else at the line's end). The real `#typeans` stays in the DOM, hidden, and receives every keystroke (value plus an input event); Enter submits as the real box does. Anki's comparison, Answer Grading and Voice Answer keep reading the real box. Choice and type are unchanged.
+- **Trial render at setup.** The setup check renders each front and back pair on up to 20 sampled notes that fill its target, through `CardRenderer.copy` (the reviewer's in-memory template copy). Anki's template-error page (`errors.html#template-syntax-error`) or a blank front blocks the save; the answer still showing on the front warns. At review, a showing whose swapped render breaks or blanks the front is drawn again without its swaps. A template's own script errors cannot be detected.
+- **Preview through Anki's previewer.** The page's preview is one box per note type (card, form, front pair, back pair). It opens a random card of the chosen template in Anki's own previewer (through `anki_compat`), and `PreviewSession` applies a forced plan to that card object only: the renderer (given a `shows` predicate) and the answer panel (`preview: true`: a pick shows right or wrong and is never published). The plan and its hooks end when the previewer closes. Nothing is reviewed, logged or scheduled, and the stored template is never written.
+
+### Consequences
+- Interview Speaking 1.9.0 drops the removed keys; its Ask card is answered in the box.
+- `PhraseCue`, the spoken checks (`back_without_answer`, `spoken_auto_flip`, `cue_phrases_unmatched`) and the inline HTML preview are removed.
+- New finding codes: `render_failed`, `front_empty`, `back_render_failed` (blocking), `front_unmasked` (warning); each is tied to its swap pair on the page.
+

@@ -288,9 +288,14 @@
       },
       "steps": [
         {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-pair-checks li')"
+        },
+        {
           "do": "js",
           "in": "frame",
-          "code": "document.querySelector('.ms-editor-head').scrollIntoView({block:'start'})"
+          "code": "document.querySelector('.ms-pair-checks li').scrollIntoView({block:'center'})"
         },
         {
           "do": "wait",
@@ -547,18 +552,95 @@
         {
           "do": "wait_for",
           "in": "frame",
-          "js": "!!document.querySelector('.ms-preview-view') && document.querySelector('.ms-preview-view').textContent.length > 3"
+          "js": "!!document.querySelector('.ms-preview-toggle')"
         },
         {
           "do": "js",
           "in": "frame",
-          "code": "document.querySelector('.ms-preview').scrollIntoView({block:'center'})"
+          "code": "(function(){document.querySelector('.ms-preview-toggle').click();return true;})()"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-preview-open')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var s=document.querySelector('.ms-preview select');s.value='Card 2';s.dispatchEvent(new Event('change'));var t=document.querySelectorAll('.ms-preview .ms-tab');t[1].click();var p=document.querySelectorAll('.ms-preview select');p[1].value='0';p[1].dispatchEvent(new Event('change'));return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.querySelector('.ms-preview-area').scrollIntoView({block:'center'})"
         },
         {
           "do": "wait",
           "ms": 300
         }
-      ]
+      ],
+      "crop": {
+        "selector": ".ms-preview-area",
+        "in": "frame",
+        "pad": 8
+      }
+    },
+    {
+      "id": "13-preview-anki",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "cards": [
+        "resilient",
+        "curious",
+        "fragile",
+        "stubborn",
+        "bounce_back"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-preview-toggle')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.querySelector('.ms-preview-toggle').click();return true;})()"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-preview-open')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var s=document.querySelector('.ms-preview select');s.value='Card 2';s.dispatchEvent(new Event('change'));var t=document.querySelectorAll('.ms-preview .ms-tab');t[1].click();var p=document.querySelectorAll('.ms-preview select');p[1].value='0';p[1].dispatchEvent(new Event('change'));return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.querySelector('.ms-preview-open').click();return true;})()"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "document.querySelector('.ms-preview-said').textContent.length > 0"
+        },
+        {
+          "do": "wait",
+          "ms": 1500
+        }
+      ],
+      "crop": "opened"
     }
   ]
 }

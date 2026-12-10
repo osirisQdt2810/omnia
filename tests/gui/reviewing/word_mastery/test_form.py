@@ -16,7 +16,9 @@ import pytest
 
 from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import SwapPair
 
 _ENTRY = {
     "enabled": True,
@@ -38,6 +40,8 @@ class _Inspector:
     ) -> None:
         self.collection = collection
         self.found = dict(found or {})
+        # Findings a test writes out in full, by note type.
+        self.warnings: dict[str, list[SetupWarning]] = {}
         self.checked: list[tuple[str, Any]] = []
 
     def note_types(self) -> list[str]:
@@ -71,6 +75,8 @@ class _Inspector:
 
     def check(self, name: str, setup: Any) -> list[SetupWarning]:
         self.checked.append((name, setup))
+        if name in self.warnings:
+            return list(self.warnings[name])
         # Every value any sentence quotes: a sentence takes the ones it names.
         quoted = {"template": "T", "field": "F", "after": "A", "source": "S"}
         return [
@@ -345,25 +351,76 @@ class TestSaving:
         assert section["choice_spoken_penalty"] == 0.3
 
 
-class TestThePreview:
-    def test_a_sample_notes_forms_on_the_edit(self, repo):
+class TestThePreviewsPlan:
+    def test_the_chosen_form_and_pairs_on_the_edit(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
         state = _state(form, "Vocab")
         state["templates"]["Typing"]["front_swaps"] = [
             {"from": "Back", "to": "Example"}
         ]
 
-        out = form.preview("Vocab", "Typing", 0, state)
+        plan = form.preview_plan(
+            "Vocab",
+            "Typing",
+            state,
+            form="cue",
+            front={"from": "Back", "to": "Example"},
+            back={"from": "Back", "to": "Nope"},
+        )
 
-        assert form.note_type("Vocab", "en")["samples"][0] == "resilient"
-        assert out["choice"]["options"][out["choice"]["correct"]] == "resilient"
-        assert out["swap"] == "Example: I am _________ today."
+        assert plan.spec.answer_field == "Front" and plan.form is AnswerForm.CUE
+        assert plan.front_swap == SwapPair("Back", "Example")
+        assert plan.back_swap is None  # not one of its back pairs
 
-    def test_nothing_for_an_unknown_note_template_or_sample(self, repo):
+    def test_a_template_that_asks_nothing_has_no_form(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
-        assert form.preview("Nope", "Typing", 0, None) == {}
-        assert form.preview("Vocab", "Nope", 0, None) == {}
-        assert form.preview("Vocab", "Typing", 99, None) == {}
+        plan = form.preview_plan("Vocab", "Synonyms", None, form="type")
+        assert plan.form is None and plan.front_swap is None
+
+    def test_an_unknown_form_is_a_choice(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        plan = form.preview_plan("Vocab", "Typing", None, form="sing")
+        assert plan.form is AnswerForm.CHOICE
+
+    def test_nothing_for_an_unknown_note_type_or_template(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        assert form.preview_plan("Nope", "Typing", None) is None
+        assert form.preview_plan("Vocab", "Nope", None) is None
+
+
+class TestFindingsAboutOnePair:
+    def test_a_finding_about_a_pair_names_it_and_the_rest_name_none(self, repo):
+        stored = {
+            "Vocab": {
+                "enabled": True,
+                "templates": {
+                    "Typing": {
+                        "answer_field": "Front",
+                        "back_audio_swaps": [{"from": "Back", "to": "Example"}],
+                    }
+                },
+            }
+        }
+        form, inspector = _form(repo, stored, ["Vocab"])
+        inspector.warnings["Vocab"] = [
+            SetupWarning.of("field_empty_all", template="Typing", field="Example"),
+            SetupWarning.of("field_empty_all", template="Typing", field="Front"),
+            SetupWarning.of("overlay_cloze"),
+        ]
+
+        lines = form.checks("Vocab", None, "en")
+
+        assert [line["pair"] for line in lines] == [
+            {
+                "template": "Typing",
+                "side": "back_audio_swaps",
+                "from": "Back",
+                "to": "Example",
+            },
+            None,  # the answer field is no pair's
+            None,
+        ]
+        assert lines == form.note_type("Vocab", "en")["checks"]
 
 
 class TestHelp:

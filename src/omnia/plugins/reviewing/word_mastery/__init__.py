@@ -16,7 +16,7 @@ Works for any note type, set up per card template (ADR-091):
    every other screen shows it as written.
 
 3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice,
-   the hint of a cue, a prompt to say a spoken answer. Memory Stages GRADES NOTHING (ADR-094): a
+   the hint of a cue with the card's box on its line. Memory Stages GRADES NOTHING (ADR-094): a
    click is published as a core answer event (``ctx.answers``) with the time it took, and a
    hint drawn is declared as a help penalty on the pipeline (the cue style's, or at a choice the
    spoken-answer penalty); whoever grades answers reads them.

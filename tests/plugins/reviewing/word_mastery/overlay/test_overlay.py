@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     PANEL_CHOICE,
     PANEL_HINT,
-    PANEL_SAY,
     OverlayBuilder,
 )
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle, ScopedPool
 from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
-    SwapPair,
     TemplateSpec,
 )
 
@@ -73,32 +72,23 @@ class TestCue:
     def test_a_short_answer_gets_no_panel(self):
         assert _build(_plan(AnswerForm.CUE, hint=None), {"Phrasal": "up"}) is None
 
-    def test_a_spoken_cue_hides_the_key_phrases_in_a_plain_hint(self):
-        fields = {
-            "Answer": "We rolled back the release and found the root cause.",
-            "Phrases": "rolled back || root cause",
-        }
-        plan = _plan(
-            AnswerForm.CUE,
-            hint=HintStyle.FIRST_LAST,
-            answer_field="Answer",
-            answer_mode="say",
-            cue_phrases_field="Phrases",
-        )
+    def test_a_sentence_answer_gets_its_hint_too(self):
+        # No spoken mode (and no key phrases) any more: a sentence is hinted like a word.
+        fields = {"Answer": "We rolled back the release."}
+        plan = _plan(AnswerForm.CUE, hint=HintStyle.FIRST_LAST, answer_field="Answer")
         question = _build(plan, fields)
-        # ADR-094: no self-mark; a hint asks, and nothing waits on the panel.
-        assert question.panel == PANEL_HINT and not question.reports_score
-        assert question.phrases == ("rolled back", "root cause")
-        assert "rolled" not in question.cue and "r _ _ _ _ d" in question.cue
-        payload = question.payload()
-        assert "phrases" not in payload and payload["cue"] == question.cue
+        assert question.panel == PANEL_HINT and question.cue
+        assert "rolled" not in question.cue
 
 
 class TestType:
-    def test_typed_has_no_panel_and_spoken_is_asked_to_say_it(self):
+    def test_the_type_form_has_no_panel_whatever_was_stored(self):
         assert _build(_plan(AnswerForm.TYPE)) is None
-        spoken = _build(_plan(AnswerForm.TYPE, answer_mode="say"))
-        assert spoken.panel == PANEL_SAY and not spoken.reports_score
+        # An older Omnia's "say" is read and ignored.
+        spec = TemplateSpec.of(
+            "Typed", {"answer_field": "Phrasal", "answer_mode": "say"}
+        )
+        assert _build(ShowPlan(7, 2, spec, AnswerForm.TYPE)) is None
 
 
 class TestNothingToAsk:
@@ -116,40 +106,8 @@ class TestTheScript:
         assert payload["panel"] == "choice" and payload["card_id"] == 7
 
 
-class TestPreview:
-    SPEC = TemplateSpec(
-        "mean2word",
-        answer_field="Word",
-        front_swaps=(
-            SwapPair("Definition", "Example"),
-            SwapPair("Definition", "Example 2"),
-            SwapPair("Definition", "Empty"),
-        ),
-        cue_style="first_last",
-    )
-    FIELDS = {
-        "Word": "resilient",
-        "Definition": "able to recover",
-        "Example": "She was resilient after the loss.",
-        "Example 2": "A resilient city.",
-        "Empty": "",
-    }
-
-    def test_every_form_and_the_swap(self):
-        pool = ScopedPool(
-            (w, "", "") for w in ("resilient", "reside", "resist", "recover", "result")
-        )
-        out = _BUILDER.preview(self.SPEC, self.FIELDS, "preview:0", pool)
-
-        assert out["asks"] and out["answer"] == "resilient"
-        assert out["choice"]["panel"] == "choice" and len(out["choice"]["options"]) == 4
-        assert out["cue"]["cue"] == "r _ _ _ _ _ _ _ t"
-        assert out["type"] is None  # the card's own box asks
-        assert out["swap"] == (
-            "Example: She was _________ after the loss.\nExample 2: A _________ city."
-        )
-
-    def test_a_template_that_asks_nothing(self):
-        assert _BUILDER.preview(TemplateSpec("word2mean"), self.FIELDS, "s") == {
-            "asks": False
-        }
+class TestAPreviewsPanel:
+    def test_it_says_it_is_a_preview(self):
+        question = _build(_plan(AnswerForm.CHOICE))
+        assert question.payload()["preview"] is False
+        assert replace(question, preview=True).payload()["preview"] is True
