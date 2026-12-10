@@ -203,3 +203,99 @@ class TestAPostedForm:
         )
 
         assert merged == {"x": 1}
+
+
+_BY_CARD = ConfigField(
+    "note_types", "Note types", "note_type_map", entry_fields=_ENTRY, by_card=True
+)
+_TEMPLATES = CollectionChoices(
+    note_types=("Basic", "Vocab"),
+    fields_by_note_type={"Basic": ("Front", "Back"), "Vocab": ("Word", "KeyPhrases")},
+    templates_by_note_type={"Basic": ("Card 1",), "Vocab": ("w2m", "m2w")},
+)
+
+
+def _card_rows(stored):
+    payload = NoteTypeMap(_BY_CARD).payload(stored, _TEMPLATES, _form)
+    return {row["name"]: row for row in payload["noteTypes"]}
+
+
+def _ticked(row):
+    return [card["key"] for card in row["cards"] if card["ticked"]]
+
+
+class TestTheRowsOfAMapKeptPerCard:
+    def test_every_card_can_be_ticked_all_cards_first(self):
+        row = _card_rows({"Vocab": {"cards": {"m2w": {"key_phrases_field": "Word"}}}})[
+            "Vocab"
+        ]
+
+        assert [(c["key"], c["label"], c["all"]) for c in row["cards"]] == [
+            ("*", "All cards", True),
+            ("w2m", "w2m", False),
+            ("m2w", "m2w", False),
+        ]
+        assert _ticked(row) == ["m2w"]
+        assert "fields" not in row
+
+    def test_a_ticked_card_shows_its_setup_and_the_others_start_fresh(self):
+        row = _card_rows({"Vocab": {"cards": {"m2w": {"key_phrases_field": "Word"}}}})[
+            "Vocab"
+        ]
+        forms = {card["key"]: card["fields"][0]["values"] for card in row["cards"]}
+
+        assert forms["m2w"]["key_phrases_field"] == "Word"
+        assert forms["w2m"]["key_phrases_field"] == "KeyPhrases"  # Vocab has it
+
+    def test_an_entry_from_before_cards_is_all_cards(self):
+        row = _card_rows({"Basic": {"answer_fields": "Back"}})["Basic"]
+
+        assert _ticked(row) == ["*"]
+        assert row["cards"][0]["fields"][0]["values"]["answer_fields"] == "Back"
+
+    def test_a_card_the_note_type_no_longer_has_is_kept_and_marked(self):
+        row = _card_rows({"Basic": {"cards": {"Old card": {}}}})["Basic"]
+
+        assert [(c["key"], c["stale"], c["ticked"]) for c in row["cards"]][-1] == (
+            "Old card",
+            True,
+            True,
+        )
+
+    def test_a_note_type_not_stored_has_nothing_ticked(self):
+        assert _ticked(_card_rows({})["Vocab"]) == []
+
+
+class TestASaveOfAMapKeptPerCard:
+    def test_cards_are_written_onto_their_setups_and_unticked_ones_go(self):
+        stored = {
+            "Vocab": {
+                "cards": {
+                    "m2w": {"key_phrases_field": "Word", "later": 1},
+                    "w2m": {"key_phrases_field": "KeyPhrases"},
+                    "odd": "a newer shape",
+                }
+            }
+        }
+        posted = {
+            "entries": {
+                "Vocab": {
+                    "cards": {"m2w": {"language": "en"}},
+                    "unticked": ["w2m", "*"],
+                }
+            }
+        }
+
+        merged = NoteTypeMap(_BY_CARD).merged(stored, posted)
+
+        assert merged["Vocab"]["cards"] == {
+            "odd": "a newer shape",
+            "m2w": {"key_phrases_field": "Word", "later": 1, "language": "en"},
+        }
+
+    def test_a_new_entry_holds_only_what_was_ticked(self):
+        posted = {"entries": {"Basic": {"cards": {"*": {"answer_fields": "Back"}}}}}
+
+        merged = NoteTypeMap(_BY_CARD).merged({}, posted)
+
+        assert merged == {"Basic": {"cards": {"*": {"answer_fields": "Back"}}}}

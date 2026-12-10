@@ -66,6 +66,7 @@ FORM_JS_PARTS = [
     "03-controls.js",
     "04-bands.js",
     "04-map.js",
+    "04-cards.js",
     "05-form.js",
     "05-apply.js",
     "05-preview.js",

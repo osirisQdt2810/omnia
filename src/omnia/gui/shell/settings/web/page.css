@@ -1000,6 +1000,25 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-chip:focus-visible, .omnia-map-item:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
+/* An entry kept per card (04-cards.js): the name opens the tick list; the ticked cards are
+   chips under it, the selected one highlighted; its form below. */
+.omnia-ticks-pick { flex: 1; min-width: 0; width: auto; }
+.omnia-ticks-title {
+  width: auto; max-width: 100%; height: 28px; padding: 0 8px; gap: 6px;
+  font-size: var(--t-body); font-weight: 650;
+}
+.omnia-ticks-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-ticks-caret { color: var(--fg-muted); font-size: 10px; }
+.omnia-ticks-mark { width: 1.2em; color: var(--accent); }
+.omnia-ticks-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.omnia-ticks-chip[aria-selected="true"] {
+  background: var(--selected); border-color: var(--accent); font-weight: 600;
+}
+.omnia-ticks-chip[data-state="incomplete"] { border-color: var(--warn); }
+.omnia-ticks-chip[data-state="incomplete"] .omnia-chip-label::before { content: "⚠ "; color: var(--warn); }
+.omnia-ticks-note { margin-top: 6px; font-size: var(--t-help); color: var(--warn); }
+.omnia-ticks-note[hidden], .omnia-ticks-form[hidden] { display: none; }
+.omnia-ticks-form { display: flex; flex-direction: column; margin-top: 8px; }
 
 /* -- slider (a number with both ends) ------------------------------------------------- */
 .omnia-slide-row { display: flex; align-items: center; gap: 14px; }

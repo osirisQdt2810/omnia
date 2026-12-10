@@ -26,7 +26,9 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
 * ``Field(..., per_note_type=True)`` -> a value a note type may have its own of (ADR-090),
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
-  ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema,
+  ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
+  (``by_card=True``: each entry kept per card template, ADR-095; ``required=True`` on an entry
+  field: a blank leaves the entry incomplete),
 * ``ge``/``le`` -> ``minimum``/``maximum``,
 * the field's default -> ``default``.
 
@@ -155,6 +157,10 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         offers_default=field_info.extra.get("offers_default") is True,
         # Metadata, like the extras above: only a literal True offers the field per note type.
         per_note_type=field_info.extra.get("per_note_type") is True,
+        # How a map's entries are drawn and merged, and what marks one incomplete: only a
+        # literal True turns either on.
+        by_card=field_info.extra.get("by_card") is True,
+        required=field_info.extra.get("required") is True,
     )
 
 
