@@ -390,3 +390,16 @@ class TestCoverageSettings:
         assert main(["review_shards", str(changed), str(out)]) == 0
         listed = (out / "all.txt").read_text(encoding="utf-8").splitlines()
         assert sorted(listed) == ["README.md", "docs/caf\u00e9 notes.md"]
+
+
+class TestShardIdsAndScope:
+    def test_a_chunk_style_shard_id_is_refused(self):
+        with pytest.raises(ValueError):
+            review_shards.ReviewShards.configure(
+                json.dumps({"api": ["a/"], "api-1": ["b/"]})
+            )
+
+    def test_the_scope_changes_the_digest(self):
+        digest = review_shards.ReviewShards.config_digest
+        assert digest(True, "rules|base1") != digest(True, "rules|base2")
+        assert digest(True, "rules|base1") == digest(True, "rules|base1")

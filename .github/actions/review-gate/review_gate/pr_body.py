@@ -30,7 +30,9 @@ class PullRequestBody:
         for raw in self._text.replace("\r", "").splitlines():
             line = raw.rstrip()
             stripped = line.lstrip()
-            run = self._fence_run(stripped)
+            indent = len(line) - len(line.lstrip(" "))
+            # Four or more spaces is an indented code block: never a fence or a heading.
+            run = self._fence_run(stripped) if indent <= 3 else ""
             if fence:
                 # Only the same character, at least as long, closes the block.
                 if (
@@ -50,8 +52,8 @@ class PullRequestBody:
             if stripped.startswith("<!--") and "-->" not in stripped:
                 comment = True
                 continue
-            if line.startswith("#"):
-                found.add(line)
+            if indent <= 3 and stripped.startswith("#"):
+                found.add(stripped)
         return found
 
     @classmethod

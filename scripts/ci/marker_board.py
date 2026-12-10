@@ -163,7 +163,10 @@ def main(argv: list[str]) -> int:
     reviewed = MarkerBoard.read_verdicts(
         Path(argv[3]),
         argv[2],
-        ReviewShards.config_digest(ReviewShards.skips_mechanical(os.environ)),
+        ReviewShards.config_digest(
+            ReviewShards.skips_mechanical(os.environ),
+            os.environ.get("REVIEW_SCOPE", ""),
+        ),
     )
     if not reviewed:
         return 0

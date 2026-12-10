@@ -113,10 +113,26 @@ class TestThePoller:
         )()
         assert time.now == 50
 
-    def test_an_api_error_falls_through(self):
+    def test_unreadable_threads_keep_the_gate_blocking(self):
         class Broken(RecordedPullRequest):
             def review_threads(self):
                 raise ApiError("HTTP 502")
 
         outcome = poll(Broken("no_activity"), FakeTime())
+        assert outcome.verdict == BLOCKING and "HTTP 502" in outcome.reason
+
+    def test_an_api_error_falls_through_when_no_thread_is_open(self):
+        class Broken(RecordedPullRequest):
+            def check_runs(self, head):
+                raise ApiError("HTTP 502")
+
+        outcome = poll(Broken("no_activity"), FakeTime())
         assert not outcome.decided and "HTTP 502" in outcome.reason
+
+    def test_an_api_error_never_approves_over_an_open_major(self):
+        class Broken(RecordedPullRequest):
+            def check_runs(self, head):
+                raise ApiError("HTTP 502")
+
+        outcome = poll(Broken("outdated_major"), FakeTime())
+        assert outcome.verdict == BLOCKING

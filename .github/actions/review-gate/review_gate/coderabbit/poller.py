@@ -75,7 +75,7 @@ class CodeRabbitPoller:
                     since,
                 )
             except ApiError as error:
-                return Outcome.fall_through(f"no review: GitHub API error: {error}")
+                return self._outage(f"GitHub API error: {error}")
             outcome = reading.judge()
             if outcome is not None:
                 return outcome
@@ -106,3 +106,21 @@ class CodeRabbitPoller:
             else:
                 deadline = min(self.idle, self.cap)
             self._sleep(max(0.0, min(self.interval, deadline - waited)))
+
+    def _outage(self, why: str) -> Outcome:
+        """Fall through on an outage only when no blocking thread can be open.
+
+        The threads are read on their own: an open Critical/Major/Minor thread still blocks,
+        and threads that cannot be read keep the gate blocking (fail closed).
+        """
+        try:
+            threads = self._api.review_threads()
+        except ApiError as error:
+            return Outcome(
+                BLOCKING,
+                f"{why}; open CodeRabbit findings could not be checked ({error}),"
+                " so the gate stays blocking",
+            )
+        return CodeRabbitReading(
+            self._head, [], [], [], threads, self._now()
+        ).unavailable(f"no review: {why}")

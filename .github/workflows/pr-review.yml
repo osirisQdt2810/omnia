@@ -196,6 +196,8 @@ jobs:
           # Mechanical files are left out of the review only where the caller's tests verify
           # them (Omnia's import-path checks).
           REVIEW_SKIP_MECHANICAL: ${{ inputs.skip-mechanical }}
+          # House rules and base: a change to either re-reviews instead of carrying approvals.
+          REVIEW_SCOPE: ${{ format('{0}|{1}', inputs.house-rules, github.event.pull_request.base.sha) }}
           # The tools run from the shared checkout, against the caller's history in the cwd;
           # `-P` keeps a caller's own scripts/ package from shadowing them.
           PYTHONPATH: ${{ github.workspace }}/.omnia-ci
@@ -466,6 +468,8 @@ jobs:
           # The areas the review ran under: the marker records their digest.
           REVIEW_SHARD_AREAS: ${{ inputs.shards }}
           REVIEW_SKIP_MECHANICAL: ${{ inputs.skip-mechanical }}
+          # House rules and base: a change to either re-reviews instead of carrying approvals.
+          REVIEW_SCOPE: ${{ format('{0}|{1}', inputs.house-rules, github.event.pull_request.base.sha) }}
         run: |
           set -euo pipefail
           gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"

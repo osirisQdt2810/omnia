@@ -31,3 +31,17 @@ class TestPullRequestBody:
             "## Test Plan",
             "## Omnia checklist",
         ]
+
+
+class TestIndentation:
+    """CommonMark: up to three spaces still make a heading or a fence; four make code."""
+
+    def test_a_heading_indented_three_spaces_counts(self):
+        assert "## Context" in PullRequestBody("   ## Context\n").headings()
+
+    def test_four_spaces_is_code_not_a_heading(self):
+        assert PullRequestBody("    ## Context\n").headings() == set()
+
+    def test_an_indented_code_block_never_opens_a_fence(self):
+        body = "    ```\n\n## Context\n"
+        assert "## Context" in PullRequestBody(body).headings()

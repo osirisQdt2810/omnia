@@ -169,7 +169,12 @@ class ReviewShards:
         Without it, these areas are Omnia's own. A shard id must match :attr:`SHARD_ID`.
         """
         parsed = json.loads(areas)
-        bad = [name for name in parsed if not cls.SHARD_ID.fullmatch(name)]
+        # "<shard>-<n>" names belong to generated chunks: a configured one could replace a chunk.
+        bad = [
+            name
+            for name in parsed
+            if not cls.SHARD_ID.fullmatch(name) or re.search(r"-\d+$", name)
+        ]
         if bad or cls.REST in parsed or cls.SINGLE in parsed:
             raise ValueError(f"invalid shard ids: {bad or [cls.REST, cls.SINGLE]}")
         cls.AREAS = tuple((name, tuple(prefixes)) for name, prefixes in parsed.items())
@@ -187,11 +192,13 @@ class ReviewShards:
         return environ.get("REVIEW_SKIP_MECHANICAL", "true").strip().lower() != "false"
 
     @classmethod
-    def config_digest(cls, skip_mechanical: bool = True) -> str:
-        """Return a short digest of the coverage settings (the areas and whether mechanical
-        files are skipped): a marker records the settings it was reviewed under."""
+    def config_digest(cls, skip_mechanical: bool = True, scope: str = "") -> str:
+        """Return a short digest of the coverage settings (the areas, whether mechanical
+        files are skipped, and ``scope``: the house rules and the reviewed base, from
+        ``REVIEW_SCOPE``): a marker records the settings it was reviewed under, so new
+        rules or another base never carry an earlier approval."""
         areas = [list(a) for a in cls.AREAS]
-        text = json.dumps([cls.THRESHOLD, cls.CHUNK, areas, skip_mechanical])
+        text = json.dumps([cls.THRESHOLD, cls.CHUNK, areas, skip_mechanical, scope])
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
     @classmethod
@@ -275,9 +282,10 @@ def main(argv: list[str]) -> int:
         markers = MarkerBoard.from_text(
             Path(argv[3]).read_text(encoding="utf-8")
         ).markers()
-    reviews = ReviewPlan(GitHistory(Path.cwd()), ReviewShards.config_digest(skip)).plan(
-        {name: list(files.review) for name, files in shards.items()}, markers
-    )
+    reviews = ReviewPlan(
+        GitHistory(Path.cwd()),
+        ReviewShards.config_digest(skip, os.environ.get("REVIEW_SCOPE", "")),
+    ).plan({name: list(files.review) for name, files in shards.items()}, markers)
     for name, review in reviews.items():
         review.write(directory)
         files = shards[name]
