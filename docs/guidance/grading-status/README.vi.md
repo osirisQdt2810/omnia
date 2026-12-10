@@ -37,7 +37,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    gõ là một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó. Sau một cú bấm vào lựa chọn, nó ghi
    *Hard: 31 ngày → 12 ngày* (*một lựa chọn hoặc bài kiểm tra không thuộc loại câu trả lời đáng tin*). Một
    tính năng bị làm mờ là không tác động lên thẻ này: rê chuột lên nó để xem. Ở mặt đáp án, bảng
-   kết thúc bằng *Chấm bởi Answer Grading (câu trả lời gõ)*, hoặc *Chấm bởi nút bạn nhấn*, và
+   kết thúc bằng *Chấm bởi Answer Grading (câu trả lời gõ)*, hoặc *Chấm theo nút bạn nhấn*, và
    *Trừ điểm trợ giúp: 5%* khi một gợi ý làm giảm điểm số.
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.
 

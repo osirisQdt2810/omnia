@@ -198,7 +198,35 @@ class TestWhatGradedAndTheHelp:
         )
 
         assert report.graded_line() == "Graded by Answer Grading (a choice or quiz)"
+        # A choice never pays the help deduction declared for its card: none is said.
+        assert report.penalty_line() == ""
+
+    def test_a_typed_grade_says_the_help_it_paid(self):
+        preview = EaseDecision(
+            1,
+            3,
+            3,
+            (EaseStep("answer_grading", 3, 3, True, 0.92, GradeSource.TYPED),),
+            penalty=0.08,
+        )
+        report = GradingReport(
+            ANSWER, (_TYPING,), {"answer_grading": "Answer Grading"}, preview=preview
+        )
+
+        assert report.graded_line() == "Graded by Answer Grading (a typed answer)"
         assert report.penalty_line() == "Help deduction: 8%"
+
+    def test_a_spoken_coverage_grade_says_no_help(self):
+        preview = EaseDecision(
+            1,
+            3,
+            3,
+            (EaseStep("voice_answer", 3, 3, True, 0.8, GradeSource.SPOKEN),),
+            penalty=0.05,
+        )
+        report = GradingReport(ANSWER, (), preview=preview)
+
+        assert report.penalty_line() == ""
 
     def test_a_press_is_said_and_no_help_says_nothing(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))

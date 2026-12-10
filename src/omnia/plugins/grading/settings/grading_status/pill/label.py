@@ -173,8 +173,15 @@ class GradingReport:
         )
 
     def penalty_line(self) -> str:
-        """Answer side: the help deduction declared for the card, when there is one."""
+        """Answer side: the help deduction the grade paid, when there was one.
+
+        Only a typed answer pays it (a click, a quiz and a spoken coverage grade never do), so
+        a penalty declared for a card graded any other way is not shown.
+        """
         if self.side != ANSWER or self.preview is None or self.preview.penalty <= 0:
+            return ""
+        graded = self.preview.graded
+        if graded is None or graded.source is not GradeSource.TYPED:
             return ""
         return tr(_HELP_DEDUCTION.format(percent=f"{self.preview.penalty * 100:g}"))
 

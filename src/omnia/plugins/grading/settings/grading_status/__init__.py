@@ -300,14 +300,6 @@ class GradingStatusSetting(SectionSetting):
             if row.rule and later:
                 return order.warnings([row.plugin_id, *later])[0], row.plugin_id
         return "", ""
-        order = GraderOrder(self._ctx.ease.grader_order(card), self._names)
-        rows = order.rows()
-        for index, row in enumerate(rows):
-            later = [r.plugin_id for r in rows[index + 1 :] if not r.rule]
-            if row.rule and later:
-                warning = order.warnings([row.plugin_id, *later])[0]
-                return {"order_warning": warning, "order_warning_after": row.plugin_id}
-        return {}
 
     def _last_reason(self, last: Optional[EaseDecision]) -> str:
         """The deciding grader's reason as drawn on the previous card's answer side."""

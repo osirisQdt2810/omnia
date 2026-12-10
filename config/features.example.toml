@@ -193,7 +193,6 @@ level_thresholds = [0, 1500, 2500, 3250, 3750, 4500, 8000, 14000, 17000]
 [word_mastery]
 release_to_front = true          # an unlocked card jumps to the front of the new-card queue
 hold_below = 0.80                # an unlocked card whose prerequisite reads below this: buried today
-slow_answer_ms = 60000           # a template's all-correct quiz score slower than this grades Hard
 help_language = "en"             # legacy: read once as Omnia's first [ui] language; no longer written
 
 # Voice Answer — say the answer instead of typing it. Provider keys/addresses live in [stt] of

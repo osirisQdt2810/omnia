@@ -41,7 +41,7 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 ## Lưu ý
 
 - **Các tính năng chấm điểm khác:** Good của nó là một lần bấm nút, không phải một phép đo. Answer
-  Grading, Voice Answer và Memory Stages thay nó, còn Overdue Guard có thể hạ nó xuống Hard. Thứ tự
+  Grading và Voice Answer thay nó, còn Overdue Guard có thể hạ nó xuống Hard. Thứ tự
   chấm điểm: xem [Grading Status](../grading-status/README.md).
 - **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động*, hoặc
   bỏ chọn **Tự lật trong deck này** cho deck đó.
