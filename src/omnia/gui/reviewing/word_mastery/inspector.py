@@ -153,13 +153,8 @@ class NoteTypeInspector:
         cannot be read.
         """
         try:
-            mid = anki_compat.note_type_id(name)
-            if mid is None:
-                return {}
             counts: dict[str, tuple[int, int]] = {}
-            for template in anki_compat.note_type_template_names(name):
-                term = anki_compat.escape_search_term(template)
-                search = f'mid:{mid} "card:{term}"'
+            for template, search in NoteTypeInspector._searches(name).items():
                 total = len(anki_compat.find_card_ids(search))
                 closed = len(anki_compat.find_card_ids(f"{search} is:suspended"))
                 counts[template] = (total - closed, total)
@@ -175,11 +170,10 @@ class NoteTypeInspector:
         Another card than ``avoid`` (the one the preview showed last) whenever there is one.
         """
         try:
-            mid = anki_compat.note_type_id(name)
-            if mid is None:
+            search = NoteTypeInspector._searches(name).get(template)
+            if search is None:
                 return None
-            term = anki_compat.escape_search_term(template)
-            ids = anki_compat.find_card_ids(f'mid:{mid} "card:{term}"')
+            ids = anki_compat.find_card_ids(search)
             choices = [cid for cid in ids if cid != avoid] or ids
             return anki_compat.get_card(random.choice(choices)) if choices else None
         except Exception:
@@ -187,6 +181,25 @@ class NoteTypeInspector:
                 "word_mastery: could not pick a card of %r to preview", name
             )
             return None
+
+    @staticmethod
+    def _searches(name: str) -> dict[str, str]:
+        """Per card template of ``name``, the search finding its cards (empty: no such type).
+
+        A template is found by its number, never its name: ``card:1`` means the first template
+        even when another one is named "1". A cloze note type has one template, and every
+        card of the note type is its card (``card:N`` would be cloze number N).
+        """
+        mid = anki_compat.note_type_id(name)
+        if mid is None:
+            return {}
+        templates = anki_compat.note_type_template_names(name)
+        if anki_compat.note_type_is_cloze(name):
+            return {template: f"mid:{mid}" for template in templates[:1]}
+        return {
+            template: f"mid:{mid} card:{number}"
+            for number, template in enumerate(templates, start=1)
+        }
 
     def _trial(
         self,

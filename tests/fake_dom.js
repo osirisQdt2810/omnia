@@ -114,17 +114,37 @@ function hitTarget(target) {
 }
 function fire(target, type, extra) {
   target = hitTarget(target) || target;
+  dispatch(target, Object.assign({type: type, bubbles: true}, extra || {}));
+}
+// As a browser does, the path an event bubbles along is fixed before any handler runs: a
+// handler that moves a node (a dropdown's list put back in its control) does not change who
+// hears this event.
+function dispatch(target, ev) {
   var stopped = false;
-  var ev = Object.assign({ type: type, target: target,
-    stopPropagation: function () { stopped = true; }, preventDefault: function () {} }, extra || {});
-  docListeners.filter(function (l) { return l.type === type && l.capture; }).forEach(function (l) { l.fn(ev); });
-  for (var n = target; n && !stopped; n = n.parentNode) {
-    (n.handlers[type] || []).forEach(function (fn) { fn(ev); });
+  var type = ev.type;
+  ev.target = target;
+  var own = ev.stopPropagation;
+  ev.stopPropagation = function () { stopped = true; if (own) { own(); } };
+  ev.preventDefault = ev.preventDefault || function () {};
+  var path = [];
+  for (var n = target; n; n = n.parentNode) {
+    path.push(n);
+    if (!ev.bubbles) { break; }
   }
-  if (!stopped) {
+  docListeners.filter(function (l) { return l.type === type && l.capture; }).forEach(function (l) { l.fn(ev); });
+  for (var i = 0; i < path.length && !stopped; i++) {
+    (path[i].handlers[type] || []).forEach(function (fn) { fn(ev); });
+  }
+  if (!stopped && ev.bubbles) {
     docListeners.filter(function (l) { return l.type === type && !l.capture; }).forEach(function (l) { l.fn(ev); });
   }
 }
+// What a page script makes with `new Event(type, {bubbles})` and hands to dispatchEvent.
+function Event(type, init) {
+  this.type = type;
+  this.bubbles = !!(init && init.bubbles);
+}
+Node.prototype.dispatchEvent = function (ev) { dispatch(this, ev); return true; };
 var documentElement = new Node("html");
 var document = {
   head: new Node("head"),

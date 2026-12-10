@@ -32,9 +32,10 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    **Lựa chọn lấy từ** và **Gợi ý** như mặc định. Ở **Đổi ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
    trước: hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. **Nâng
    cao** (đang thu gọn) chứa cách chọn các phương án sai của choice. Card 1 tự nó không hỏi gì:
-   để **Field câu trả lời** là *(không)*.
+   để **Field câu trả lời** là *(không)*. Ảnh chụp Card 2 khi đã làm xong cả bước sau (**Mở
+   sau** *Card 1*).
 
-   ![Thẻ chọn Card 2: Cách hỏi, Đổi ở mức gõ, Mở khóa, Nâng cao](images/03-template-tabs.vi.png)
+   ![Thẻ chọn Card 2 đã thiết lập: Cách hỏi, Đổi ở mức gõ, Mở khóa (Mở sau Card 1), Nâng cao](images/03-template-tabs.vi.png)
 4. **Mở Card 2 sau Card 1.** Trong thẻ chọn Card 2, ở **Mở khóa**, đặt **Mở sau** là *Card 1*.
    Thẻ chọn của nó giờ hiện 🔒, và dòng dưới các thẻ chọn ghi *🔒 Mở khi Card 1 vững*, kèm chuỗi
    *Card 1 → Card 2*; thẻ chọn Card 1 hiện ● (luôn mở). Khi một số note đã mở Card 2, thẻ chọn
@@ -76,8 +77,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     ![Grading Status ở một cue: chấm bởi Answer Grading, trừ điểm trợ giúp 5%](images/11-grading-status.vi.png)
 12. **Xem trước lộ trình.** Trong thẻ chọn Card 2, bấm **Xem trước**. Một trang phủ lên phần cài
     đặt và hiện một thẻ ngẫu nhiên của bạn đúng như khi ôn, bắt đầu như thẻ mới. Đáp án của nó ở
-    trên cùng; thanh bên dưới ghi lượt ôn, ngày, S và R, dạng hỏi và mỗi mặt hiện gì, và dòng dưới
-    nữa ghi vì sao (*Thẻ mới → choice*).
+    trên cùng; thanh bên dưới ghi lượt ôn, ngày, S và R (*thẻ mới* ở lượt ôn đầu, khi chưa có cả
+    hai), dạng hỏi và mỗi mặt hiện gì, và dòng dưới nữa ghi vì sao (*Thẻ mới → choice*).
 
     ![Lượt ôn đầu của lộ trình: thẻ mới, hỏi dạng choice](images/12-journey-choice.vi.png)
 13. **Bấm Tiếp.** Mỗi lần **Tiếp** là lượt ôn kế của thẻ, như thể lần nào bạn cũng trả lời
@@ -86,7 +87,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
     ![Lượt ôn 3, sau hai ngày: cue, vì S dưới 7 ngày](images/13-journey-cue.vi.png)
 14. **Lượt cuối, rồi note khác.** Lộ trình dừng ở dạng gõ có đổi field (hoặc dạng gõ, khi note
-    không thể đổi); **Note khác** bắt đầu lộ trình của một note ngẫu nhiên khác. **Lật thẻ** lật
+    không thể đổi), và chậm nhất sau 12 lượt ôn; **Note khác** bắt đầu lộ trình của một note ngẫu
+    nhiên khác (**Bắt đầu lại** xem lại note này khi nó là thẻ duy nhất của template). **Lật thẻ** lật
     mặt: lựa chọn hay chữ bạn gõ hiện đúng hay sai, và không có gì được chấm hay ôn. **← Quay
     lại** (hoặc Esc) đưa phần cài đặt về như lúc bạn rời đi.
 

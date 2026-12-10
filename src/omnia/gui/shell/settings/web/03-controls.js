@@ -55,6 +55,17 @@
     window.addEventListener("resize", placeDropList);
   }
 
+  /**
+   * Tell the control a pick was made in its list. The list is on <body> while it is open, so
+   * the pick's own click never reaches the control or anything around it (a browser fixes an
+   * event's path before it is dispatched: putting the list back does not change it). What
+   * follows a control's value listens for this `change` instead.
+   * @param {!Element} control The dropdown, or a picker's box.
+   */
+  function notifyPicked(control) {
+    control.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+
   /** Place the open list beside its dropdown, flipped up when there is no room below. */
   function placeDropList() {
     if (!floating) { return; }
@@ -264,6 +275,7 @@
           other.setAttribute("aria-selected", String(other === item));
         });
         closeOpenDropdown();
+        notifyPicked(wrap);
       });
       list.appendChild(item);
     });
@@ -508,6 +520,7 @@
       input.value = name;
       describe();
       close();
+      notifyPicked(input);
     };
 
     const fill = function () {
@@ -534,13 +547,16 @@
       }
     };
 
+    // Filled before it is placed: an empty list measures as fitting anywhere.
     const open = function () {
+      fill();
       if (!drop.classList.contains("omnia-open")) {
         closeOpenDropdown(true);
         showDropList(drop, list);
         input.setAttribute("aria-expanded", "true");
+      } else {
+        placeDropList();
       }
-      fill();
     };
 
     input.addEventListener("focus", open);

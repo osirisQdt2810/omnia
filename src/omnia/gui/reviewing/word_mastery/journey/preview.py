@@ -9,7 +9,8 @@ review is applied to that card alone by the plugin's
 
 * **Flip** turns the card over and back. On its back, what was typed or picked is compared with
   the answer as Anki compares it: right or wrong is shown, nothing is graded or logged.
-* **Next** is the next review; after the journey's last one, a new random note's journey.
+* **Next** is the next review; after the journey's last one, a new random note's journey (the
+  same note's again, as **Restart**, when the template has no other card).
 * **Back** (or Esc) puts the settings back as they were left.
 
 The card's memory is simulated from its options preset (its FSRS parameters, desired retention,
@@ -23,6 +24,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.language.i18n import t
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
 from omnia.gui.reviewing.word_mastery.journey.caption import StepCaption
@@ -83,6 +85,11 @@ class JourneyPreview:
         self._steps: list[JourneyStep] = []
         self._at = 0
         self._back_shown = False
+        # Bumped whenever the review shown changes: a typed-answer read started for one review
+        # is dropped when it answers after Next or Back.
+        self._turn = 0
+        # Where Next goes after the journey's last review (picked when that review shows).
+        self._following: Any = None
 
     def open(self, cover: Callable[[Any], None], parent: Any) -> bool:
         """Cover the window with the page, on a random card's first review.
@@ -114,35 +121,70 @@ class JourneyPreview:
         if self._back_shown:
             self._show_side(answer=False)
         elif self._spec.asks:
-            anki_compat.read_typed_answer(self._view.web, self._show_back)
+            turn = self._turn
+            anki_compat.read_typed_answer(
+                self._view.web, lambda typed: self._typed_read(turn, typed)
+            )
         else:
             self._show_back(None)
 
     def next(self) -> None:
-        """The next review; after the journey's last, another note's journey."""
+        """The next review; after the journey's last, another note's journey.
+
+        A review that cannot be drawn closes the preview with a word: the page must never show
+        one review's card under another's caption.
+        """
         if self._view is None:
             return
-        if self._at + 1 < len(self._steps):
-            self._at += 1
-            self._show_step()
-            return
-        card = self._pick_card(int(self._card.id)) if self._card is not None else None
-        if card is not None:
-            self._start(card)
+        try:
+            if self._at + 1 < len(self._steps):
+                self._at += 1
+                self._show_step()
+                return
+            # Picked again when the pick at the last review found none (or could not read).
+            following = self._following or self._pick_card(int(self._card.id))
+            if following is not None:
+                self._start(following)
+                return
+            anki_compat.show_tooltip(
+                t(
+                    "No card of this template to preview.",
+                    "Template này chưa có thẻ nào để xem trước.",
+                )
+            )
+        # Broad at the UI boundary: the card view is Anki's, and its hooks may raise anything.
+        except Exception:
+            logger.exception("word_mastery: could not show the preview's next review")
+            self.close()
+            anki_compat.show_tooltip(
+                t(
+                    "The preview could not be shown (see the log).",
+                    "Không hiện được bản xem trước (xem log).",
+                )
+            )
 
     def close(self) -> None:
-        """Back to the settings: the audio stops, the plan ends, the page goes."""
+        """Back to the settings: the audio stops, the plan ends, the page goes.
+
+        Each step is tried whatever the one before it raised, and the settings always come
+        back: a page that cannot be let go must not stay over them.
+        """
         if self._view is None:
             return
         view, cover = self._view, self._cover
-        self._view = self._cover = self._card = None
-        try:
-            anki_compat.stop_card_audio()
-        # Broad at this boundary: a player that cannot stop must not keep the page up.
-        except Exception:
-            logger.exception("word_mastery: could not stop the preview's audio")
-        self._session.end()
-        view.cleanup()
+        self._view = self._cover = self._card = self._following = None
+        self._turn += 1
+        steps = (
+            ("stop the preview's audio", anki_compat.stop_card_audio),
+            ("end the preview's plan", self._session.end),
+            ("let the preview's page go", view.cleanup),
+        )
+        for what, step in steps:
+            try:
+                step()
+            # Broad at this boundary: whatever one step raises, the rest still run.
+            except Exception:
+                logger.exception("word_mastery: could not %s", what)
         if cover is not None:
             cover(None)
 
@@ -157,14 +199,25 @@ class JourneyPreview:
 
     def _show_step(self) -> None:
         step = self._steps[self._at]
+        self._turn += 1
+        self._following = self._pick_card(int(self._card.id)) if step.last else None
+        replay = self._following is not None and int(self._following.id) == int(
+            self._card.id
+        )
         self._session.show(self._card, step.plan)
         self._view.show_step(
             title=self._title(),
             info=self._caption.line(step),
             why=self._caption.why(step),
             last=step.last,
+            replay=replay,
         )
         self._show_side(answer=False)
+
+    def _typed_read(self, turn: int, typed: Optional[str]) -> None:
+        """The back, if the review the typed answer was read for is still the one shown."""
+        if turn == self._turn:
+            self._show_back(typed)
 
     def _show_back(self, typed: Optional[str]) -> None:
         """The back, with what was typed (or picked) compared with the answer."""

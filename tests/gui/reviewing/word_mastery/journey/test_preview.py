@@ -41,24 +41,30 @@ class _View:
         self.web = "the card view"
         self.shown: list[dict[str, Any]] = []
         self.cleaned = False
+        self.fails: Any = None
 
     def show_step(self, **words: Any) -> None:
         self.shown.append(words)
 
     def cleanup(self) -> None:
         self.cleaned = True
+        if self.fails is not None:
+            raise self.fails
 
 
 class _Session:
     def __init__(self) -> None:
         self.plans: list = []
         self.ended = 0
+        self.fails: Any = None
 
     def show(self, card: Any, plan: Any) -> None:
         self.plans.append((card.id, plan))
 
     def end(self) -> None:
         self.ended += 1
+        if self.fails is not None:
+            raise self.fails
 
 
 class _Anki:
@@ -68,6 +74,8 @@ class _Anki:
         self.sides: list[tuple[int, bool, Any]] = []
         self.typed: Any = "resilent"
         self.stopped = 0
+        self.side_fails: Any = None
+        self.tips: list[str] = []
         self.basics: Any = {
             "desired_retention": 0.9,
             "maximum_interval": 36500,
@@ -82,8 +90,11 @@ class _Anki:
         monkeypatch.setattr(anki_compat, "effective_deck_id", lambda card: 1)
         monkeypatch.setattr(anki_compat, "deck_option_basics", self._basics)
         monkeypatch.setattr(anki_compat, "card_fsrs_params", lambda card: [])
+        monkeypatch.setattr(anki_compat, "show_tooltip", self.tips.append)
 
     def _side(self, web, card, *, answer, typed=None) -> None:
+        if self.side_fails is not None:
+            raise self.side_fails
         self.sides.append((card.id, answer, typed))
 
     def _stop(self) -> None:
@@ -163,6 +174,68 @@ class TestNext:
         assert session.plans[reviews][0] == 9 and session.plans[reviews][1].reps == 0
         assert avoided == [0, 5]  # the next note is never the one just shown
         assert view.shown[reviews]["info"].startswith("Review 1 ")
+        assert view.shown[reviews - 1]["replay"] is False
+
+    def test_the_templates_only_card_is_offered_again_as_a_replay(self, anki):
+        only = types.SimpleNamespace(id=5)
+        preview = JourneyPreview(
+            policy=FormPolicy(),
+            spec=_ASKING,
+            pick_card=lambda _avoid: only,
+            styles={},
+            session=_Session(),
+            view_factory=_View,
+        )
+        covered: list = []
+        preview.open(covered.append, "window")
+        view = covered[0]
+
+        while not view.shown[-1]["last"]:
+            preview.next()
+
+        assert view.shown[-1]["replay"] is True
+        preview.next()
+        assert view.shown[-1]["info"].startswith("Review 1 ")
+
+    def test_after_the_last_review_a_card_not_found_then_is_picked_again(self, anki):
+        found = [None, None, types.SimpleNamespace(id=9)]
+        preview = JourneyPreview(
+            policy=FormPolicy(),
+            spec=_ASKING,
+            pick_card=lambda avoid: (
+                types.SimpleNamespace(id=5) if avoid == 0 else found.pop(0)
+            ),
+            styles={},
+            session=_Session(),
+            view_factory=_View,
+        )
+        covered: list = []
+        preview.open(covered.append, "window")
+        view = covered[0]
+        while not view.shown[-1]["last"]:
+            preview.next()
+
+        preview.next()  # the pick at the last review and this one find none
+        said = list(anki.tips)
+        preview.next()  # found now
+
+        assert said == ["No card of this template to preview."]
+        assert view.shown[-1]["info"].startswith("Review 1 ")
+        assert anki.sides[-1][0] == 9
+
+    def test_a_review_that_cannot_be_drawn_closes_the_preview_with_a_word(self, anki):
+        preview, session, _ = _preview()
+        covered: list = []
+        preview.open(covered.append, "window")
+        view = covered[0]
+        anki.side_fails = RuntimeError("a card_will_show hook failed")
+
+        preview.next()
+
+        assert covered == [view, None] and view.cleaned and session.ended == 1
+        assert anki.tips == ["The preview could not be shown (see the log)."]
+        preview.next()  # closed: nothing more happens
+        assert len(view.shown) == 2
 
     def test_the_presets_learning_steps_are_simulated(self, anki):
         preview, session, _ = _preview()
@@ -221,6 +294,22 @@ class TestFlip:
 
         assert anki.sides[-1] == (5, True, None)
 
+    def test_a_typed_answer_read_for_an_earlier_review_is_dropped(
+        self, anki, monkeypatch
+    ):
+        pending: list = []
+        monkeypatch.setattr(
+            anki_compat, "read_typed_answer", lambda web, then: pending.append(then)
+        )
+        preview, _, _ = _preview()
+        preview.open(lambda _v: None, "window")
+
+        preview.flip()
+        preview.next()
+        pending[0]("resilent")
+
+        assert [answer for _cid, answer, _typed in anki.sides] == [False, False]
+
     @pytest.mark.parametrize("message", [FLIP_MESSAGE, "ans"])
     def test_the_cards_own_turn_over_turns_it_once(self, anki, message):
         preview, _, _ = _preview()
@@ -246,3 +335,16 @@ class TestBack:
 
         assert covered == [view, None]
         assert view.cleaned and session.ended == 1 and anki.stopped == 1
+
+    def test_the_settings_come_back_whatever_the_cleanup_raises(self, anki):
+        preview, session, _ = _preview()
+        covered: list = []
+        preview.open(covered.append, "window")
+        view = covered[0]
+        session.fails = RuntimeError("the plan would not end")
+        view.fails = RuntimeError("the webview would not go")
+
+        preview.close()
+
+        assert covered == [view, None]
+        assert view.cleaned and session.ended == 1

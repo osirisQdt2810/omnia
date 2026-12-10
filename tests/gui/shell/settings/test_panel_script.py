@@ -685,6 +685,44 @@ class TestADropdownsListIsDrawnOverEverything:
 
         assert picked == "c"
 
+    def test_a_pick_is_a_change_heard_around_its_dropdown(self, run_in_page):
+        # The pick's own click happens on <body>, beyond the dropdown's ancestors.
+        clicks, changes = run_in_page(
+            _PAGE,
+            _script(),
+            _open(_dropdown_and_picker()),
+            _PLACED,
+            "const heard = {click: 0, change: 0};"
+            "fields.addEventListener('click', function () { heard.click += 1; });"
+            "fields.addEventListener('change', function (ev) {"
+            " heard.change += ev.target === fields.querySelector('.omnia-drop') ? 1 : 0; });"
+            "placeDrop(100); fire(fields.querySelector('.omnia-drop-btn'), 'click');"
+            "heard.click = 0;"
+            "fire(document.querySelectorAll('.omnia-drop-item')[2], 'click');"
+            "out.push(heard.click); out.push(heard.change);",
+        )
+
+        assert (clicks, changes) == (0, 1)
+
+    def test_a_pickers_list_is_placed_with_its_names_in_it(self, run_in_page):
+        # Near the foot of the window: the filled list only fits above, an empty one below.
+        bottom, height = run_in_page(
+            _PAGE,
+            _script(),
+            _PICKER,
+            _open(_picker_payload("Words", allow_new=False)),
+            "window.innerHeight = 800;"
+            "Object.defineProperty(Node.prototype, 'scrollHeight', {configurable: true,"
+            " get: function () { return 8 + 30 * this.children.length; }});"
+            "fields.querySelector('.omnia-pick').querySelector('.omnia-drop').getBoundingClientRect ="
+            " function () { return {top: 720, bottom: 750, left: 600, right: 820, width: 220}; };"
+            "fire(box(), 'focus');"
+            "const list = document.querySelector('.omnia-drop-floating');"
+            "out.push(list.style.bottom); out.push(list.style.maxHeight);",
+        )
+
+        assert (bottom, height) == ("84px", "232px")
+
 
 def _one_form_per_note_type(fields: list[ConfigField]) -> list[ConfigField]:
     """Voice Answer's fields with its map drawn as one form per note type (not per card)."""
@@ -852,6 +890,34 @@ class TestThePerNoteTypeMap:
             "language": "",
             "mode": "",
         }
+
+    def test_the_arrow_keys_reach_the_adders_options_and_come_back(
+        self, run_in_page, map_payload
+    ):
+        # Its list is drawn on <body>: Tab from the box would go on to the rest of the page.
+        walked = """
+        let focused = null;
+        Node.prototype.focus = function () { focused = this; };
+        const box = map().querySelector(".omnia-map-add-input");
+        box.value = "";
+        fire(box, "focus");
+        const name = () => focused === box ? "box" : focused.textContent;
+        const walk = [];
+        fire(box, "keydown", {key: "ArrowDown"}); walk.push(name());
+        fire(focused, "keydown", {key: "ArrowDown"}); walk.push(name());
+        fire(focused, "keydown", {key: "ArrowDown"}); walk.push(name());
+        fire(focused, "keydown", {key: "ArrowUp"}); walk.push(name());
+        fire(focused, "keydown", {key: "ArrowUp"}); walk.push(name());
+        fire(box, "keydown", {key: "ArrowDown"});
+        fire(focused, "click");
+        walk.push(listed().map(function (row) { return row.name; }));
+        out.push(walk);
+        """
+
+        walk = self._run(run_in_page, map_payload, walked)
+
+        assert walk[:5] == ["Basic", "Cloze", "Cloze", "Basic", "box"]
+        assert walk[5] == ["Interview", "Gone", "Basic"]
 
     def test_a_removed_note_type_is_sent_as_removed(self, run_in_page, map_payload):
         removed = """

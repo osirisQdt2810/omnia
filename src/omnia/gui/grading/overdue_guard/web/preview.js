@@ -158,8 +158,10 @@
         }, draw);
       }
 
-      // A pick in the example is a change to the example only: no setting moved.
+      // A pick in the example is a change to the example only: no setting moved. A dropdown's
+      // pick is a `change` from it (its list is drawn on <body>, beyond this click's reach).
       inputs.addEventListener("click", function () { ask(); });
+      inputs.addEventListener("change", function () { ask(); });
       return {
         update: function (next) {
           values = next;

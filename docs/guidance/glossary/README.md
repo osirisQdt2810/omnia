@@ -57,7 +57,7 @@ where its template names it.
 
 The page Anki draws for a card, front and back: HTML with field names in double braces. Each
 template of a note type makes one card per note. On Memory Stages' page each template gets its
-own row: its [answer field](../memory-stages/terms.md#answer-field) and the card it opens after.
+own tab: its [answer field](../memory-stages/terms.md#answer-field) and the card it opens after.
 
 ![Anki's Cards window: the front template {{Front}}, and its preview, reluctant](images/12-card-template.png)
 

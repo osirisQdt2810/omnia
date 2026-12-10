@@ -133,8 +133,9 @@ class ShotDirector:
             # camera composes every tooltip: it goes first.
             hide_tooltips()
             # What Omnia draws at random (the note Memory Stages' journey preview shows) is the
-            # same on every run of this picture, so a re-run changes no unchanged picture.
-            random.seed(f"{shots.guide}/{shot.id}")
+            # same on every run of this picture, so a re-run changes no unchanged picture;
+            # pictures sharing a seed draw the same.
+            random.seed(f"{shots.guide}/{shot.seed or shot.id}")
             # The deck first: a feature reads the collection as it starts (Memory Stages
             # indexes the answers its choices are drawn from). The language before the
             # features: a feature builds its Tools-menu entries and other enable-time words

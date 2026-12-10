@@ -175,8 +175,7 @@
       return;
     }
     if (editors[name]) {
-      editors[name].globalSlot.appendChild(sharedUnlock);
-      editorArea.appendChild(editors[name].node);
+      attach(editors[name]);
       return;
     }
     send("note_type", {name: name}, function (data) {
@@ -184,11 +183,24 @@
       editors[name] = buildEditor(data);
       if (noteTypes.selected() === name) {
         editorArea.textContent = "";
-        editors[name].globalSlot.appendChild(sharedUnlock);
-        editorArea.appendChild(editors[name].node);
+        attach(editors[name]);
       }
     });
   }
+
+  /**
+   * Put a note type's block on screen; its selected tab is scrolled into view only then (a
+   * block not yet on the page has no layout to scroll or measure).
+   * @param {!Object} editor
+   */
+  function attach(editor) {
+    editor.globalSlot.appendChild(sharedUnlock);
+    editorArea.appendChild(editor.node);
+    editor.shown();
+  }
+
+  // Each tab and its panel name each other by id; the count keeps every id on the page unique.
+  let tabIds = 0;
 
   // The card template on screen, per note type: kept across its block's redraws and handed
   // back after an Undo or a language switch draws the page anew.
@@ -315,6 +327,8 @@
       const tab = el("button", "ms-tab-chip");
       tab.type = "button";
       tab.setAttribute("role", "tab");
+      tabIds += 1;
+      tab.id = "ms-tab-" + tabIds;
       tab.appendChild(el("span", "ms-tab-icon"));
       tab.appendChild(el("span", "ms-template-name",
         template.stale ? template.name + ui.stale_suffix : template.name));
@@ -327,6 +341,9 @@
       scroller.appendChild(tab);
       const panel = el("div", "ms-template");
       panel.setAttribute("role", "tabpanel");
+      panel.id = "ms-tabpanel-" + tabIds;
+      panel.setAttribute("aria-labelledby", tab.id);
+      tab.setAttribute("aria-controls", panel.id);
       panel.hidden = true;
       panels[template.name] = panel;
       templatesArea.appendChild(panel);
@@ -601,11 +618,17 @@
         tabs[n].tabIndex = n === name ? 0 : -1;
         panels[n].hidden = n !== name;
       });
-      if (tabs[name].scrollIntoView) {
-        tabs[name].scrollIntoView({block: "nearest", inline: "nearest"});
-      }
+      reveal();
       said.hidden = true;
       drawStatus();
+    }
+
+    /** Scroll the selected tab into the strip's view, and fade the edges with more beyond. */
+    function reveal() {
+      if (selected && tabs[selected].scrollIntoView) {
+        tabs[selected].scrollIntoView({block: "nearest", inline: "nearest"});
+      }
+      drawFades();
     }
 
     // The strip scrolls sideways when its tabs do not fit; an edge with more beyond it fades.
@@ -639,7 +662,6 @@
 
     if (names.length) {
       selectTab(names.indexOf(chosenTabs[data.name]) >= 0 ? chosenTabs[data.name] : names[0]);
-      drawFades();
     }
 
     /**
@@ -670,7 +692,7 @@
 
     const editor = {node: node, state: state, initial: JSON.stringify(state),
       drawChecks: drawChecks, timer: null, saved: false, globalSlot: globalSlot,
-      select: selectTab};
+      select: selectTab, shown: reveal};
     function edited(now) {
       if (now) { saver.now(); } else { saver.later(); }
       window.clearTimeout(editor.timer);

@@ -286,6 +286,18 @@ class TestACardDrawnAsThePreviewerDrawsIt:
         assert "compared resilent with resilient" in js and "[[type:" not in js
         assert "previewAnswer" in js and viewer.played == [["a.mp3"]]
 
+    def test_the_answer_rule_moves_above_the_comparison(self, viewer):
+        # _showAnswer scrolls to the rule: below the comparison, a long card hides it.
+        web = _Web()
+
+        anki_compat.show_card_side(
+            web, _Card(), answer=True, typed=("resilient", "resilent")
+        )
+
+        (js,) = web.evaluated
+        assert js.count("<hr id=answer>") == 1
+        assert js.index("<hr id=answer>") < js.index("compared resilent")
+
     def test_a_deck_that_plays_no_audio_by_itself_plays_none(self, viewer):
         web = _Web()
 

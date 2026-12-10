@@ -34,9 +34,10 @@ once Card 1 is known well.
    from** and **Hint** at their defaults. Under **Swaps at the Type level**, press **+ Add**
    beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and
    **hide the answer**. **Advanced** (folded) holds how the wrong options of a choice are picked.
-   Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
+   Card 1 asks nothing itself: leave its **Answer field** at *(none)*. The picture shows Card 2
+   once the next step is done too (**Opens after** *Card 1*).
 
-   ![Card 2's tab: Asking, Swaps at the Type level, Unlocking, Advanced](images/03-template-tabs.png)
+   ![Card 2's tab, set up: Asking, Swaps at the Type level, Unlocking (Opens after Card 1), Advanced](images/03-template-tabs.png)
 4. **Open Card 2 after Card 1.** In Card 2's tab, under **Unlocking**, set **Opens after** to
    *Card 1*. Its tab now shows 🔒, and the line under the tabs reads *🔒 Opens when Card 1 is
    secure*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open). Once some notes
@@ -78,8 +79,9 @@ once Card 1 is known well.
     ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
 12. **Preview its journey.** In Card 2's tab, press **Preview**. A page covers the settings and
     shows a random card of yours exactly as reviewing shows it, starting as a new card. Its
-    answer is at the top; the bar under it says the review, the day, S and R, the form and what
-    each side shows, and the line under that why (*A new card → choice*).
+    answer is at the top; the bar under it says the review, the day, S and R (*a new card* at the
+    first review, which has neither yet), the form and what each side shows, and the line under
+    that why (*A new card → choice*).
 
     ![The journey's first review: a new card, asked as a choice](images/12-journey-choice.png)
 13. **Press Next.** Each **Next** is the card's next review, as if you had answered **Good**
@@ -89,7 +91,8 @@ once Card 1 is known well.
 
     ![Review 3, two days in: a cue, because S is under 7 days](images/13-journey-cue.png)
 14. **The last review, then another note.** The journey ends at the type form with a swap (or the
-    type form, when the note cannot swap); **Next note** then starts another random note's.
+    type form, when the note cannot swap), and after 12 reviews at most; **Next note** then starts
+    another random note's (**Restart** replays this one when it is the template's only card).
     **Flip** turns the card over: what you picked or typed is shown right or wrong, and nothing is
     graded or reviewed. **← Back** (or Esc) brings the settings back as you left them.
 
