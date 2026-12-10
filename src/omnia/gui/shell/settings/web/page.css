@@ -730,11 +730,13 @@ body[data-kind="embedded"] .omnia-content {
 }
 .omnia-field-help, .omnia-field-reason { grid-column: 1; }
 /* Controls that need the width sit under the label, full width. */
-.omnia-field[data-control="slider"] .omnia-field-control,
-.omnia-field[data-control="bands"] .omnia-field-control,
-.omnia-field[data-control="text"] .omnia-field-control,
-.omnia-field[data-control="secret"] .omnia-field-control,
-.omnia-field[data-variant="cards"] .omnia-field-control {
+/* Child combinators: a row nested in a wide row (a card's form inside a per-note-type map)
+   keeps its own control on the right. */
+.omnia-field[data-control="slider"] > .omnia-field-control,
+.omnia-field[data-control="bands"] > .omnia-field-control,
+.omnia-field[data-control="text"] > .omnia-field-control,
+.omnia-field[data-control="secret"] > .omnia-field-control,
+.omnia-field[data-variant="cards"] > .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
 /* A wide window: a slider or a text box would stretch across the whole view, so it moves to the
@@ -742,12 +744,12 @@ body[data-kind="embedded"] .omnia-content {
    choice cards and the per-note-type list keep the full width: their layout is the point. Only
    on the settings page's own rows, not inside a note type's entry, which is narrower. */
 @media (min-width: 1200px) {
-  .omnia-content .omnia-config-fields > .omnia-field[data-control="slider"] .omnia-field-control,
-  .omnia-content .omnia-section > .omnia-field[data-control="slider"] .omnia-field-control,
-  .omnia-content .omnia-config-fields > .omnia-field[data-control="text"] .omnia-field-control,
-  .omnia-content .omnia-section > .omnia-field[data-control="text"] .omnia-field-control,
-  .omnia-content .omnia-config-fields > .omnia-field[data-control="secret"] .omnia-field-control,
-  .omnia-content .omnia-section > .omnia-field[data-control="secret"] .omnia-field-control {
+  .omnia-content .omnia-config-fields > .omnia-field[data-control="slider"] > .omnia-field-control,
+  .omnia-content .omnia-section > .omnia-field[data-control="slider"] > .omnia-field-control,
+  .omnia-content .omnia-config-fields > .omnia-field[data-control="text"] > .omnia-field-control,
+  .omnia-content .omnia-section > .omnia-field[data-control="text"] > .omnia-field-control,
+  .omnia-content .omnia-config-fields > .omnia-field[data-control="secret"] > .omnia-field-control,
+  .omnia-content .omnia-section > .omnia-field[data-control="secret"] > .omnia-field-control {
     grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; width: 380px;
     margin: 0;
   }
@@ -935,11 +937,26 @@ body[data-kind="embedded"] .omnia-content {
 /* A field the note type no longer has, kept and marked rather than dropped. */
 .omnia-ctl--field_picker[data-state="stale"] .omnia-drop-value { color: var(--warn); }
 /* Chips and a master–detail list need the row's width: under the label, like a slider. */
-.omnia-field[data-control="fields_picker"] .omnia-field-control,
-.omnia-field[data-control="note_type_map"] .omnia-field-control {
+.omnia-field[data-control="fields_picker"] > .omnia-field-control,
+.omnia-field[data-control="note_type_map"] > .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
 .omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* In a card's form (a per-card map) the row is narrower and holds few fields: its picker sits
+   at the right like every other control, its chips wrapping there; under the label only where
+   the window is narrow. */
+@media (min-width: 761px) {
+  .omnia-ticks-form .omnia-field[data-control="fields_picker"] > .omnia-field-control {
+    grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; margin: 0;
+    max-width: 420px;
+  }
+  .omnia-ticks-form .omnia-fields { justify-content: flex-end; }
+}
+/* A card's form is narrow: a segmented choice wider than its half (Mode's three options) goes
+   under its label and help rather than squeezing them to a word a line. */
+.omnia-ticks-form .omnia-field[data-control="segmented"] > .omnia-field-control {
+  grid-column: 1 / -1; grid-row: auto; justify-self: start; margin: 8px 0 2px;
+}
 
 /* -- a model choice (gui/shell/kit/web/model-menu.js): its button on the row's line, at the right like
    every other control; under the label and its help only where the window is too narrow. The

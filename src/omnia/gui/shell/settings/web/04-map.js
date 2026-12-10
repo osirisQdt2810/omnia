@@ -250,6 +250,8 @@
         item.type = "button";
         item.setAttribute("role", "option");
         item.setAttribute("aria-selected", String(entry.name === selected));
+        // So a tool (the guide pictures) can pick a note type by its name.
+        item.setAttribute("data-name", entry.name);
         item.appendChild(el("span", "omnia-map-name", entry.name));
         if (!entry.inCollection) {
           item.setAttribute("data-state", "missing");

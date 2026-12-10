@@ -65,7 +65,7 @@
       "surface": "settings",
       "pane": "voice_answer",
       "steps": [
-        {"do": "click", "selector": ".omnia-map-item", "index": 1},
+        {"do": "click", "selector": ".omnia-map-item[data-name=\"Vocabulary (demo)\"]"},
         {"do": "click", "selector": ".omnia-ticks-chip[data-card='Word']"},
         {"do": "js", "code": "document.querySelector('.omnia-ctl--note_type_map').scrollIntoView({block: 'center'})"},
         {"do": "wait", "ms": 300}

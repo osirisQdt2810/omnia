@@ -76,6 +76,10 @@
         how.save(values, function (reason) {
           inFlight = false;
           if (reason) {
+            // Nothing of this change was kept: its toast words must not name a later save,
+            // and an earlier save's toast must not offer its Undo over the refusal.
+            nextSaveText = "";
+            hideToast();
             how.refused(reason);
             const done = waiting;
             waiting = [];
