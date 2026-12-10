@@ -3,6 +3,7 @@ name: planner
 description: Creates a detailed implementation plan before any code is written. Use proactively for any feature implementation, refactor, or non-trivial bug fix. Outputs files to change, function/class signatures, edge cases, and dependencies.
 tools: Read, Grep, Glob
 model: opus
+effort: high
 ---
 
 You are a senior software architect for **Omnia**, an all-in-one, *pluginized* Anki
