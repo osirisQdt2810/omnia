@@ -73,8 +73,6 @@ from omnia.plugins.reviewing.auto_flip.timing.delays import (
 )
 
 _EASE_GOOD = 3
-# Listed before every ease transformer: the Good it presses is what they then rewrite.
-_DESCRIBER_PRIORITY = 0
 
 # Its line on the settings overview (``status_summary``).
 _SUMMARY_TIMING = Text(
@@ -249,7 +247,8 @@ class AutoFlipPlugin(FeaturePlugin):
                 self._release_answer,
             ),
         )
-        ctx.ease.add_describer(self.id, self._status, priority=_DESCRIBER_PRIORITY)
+        # Listed first (a presser's default place): the Good it presses is what is then graded.
+        ctx.ease.add_describer(self.id, self._status)
 
     def on_disable(self, ctx: PluginContext) -> None:
         services.revoke(RUNTIME_SERVICE)

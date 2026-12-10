@@ -1,37 +1,37 @@
-"""The reviewer ease pipeline (ADR-003).
+"""The reviewer ease pipeline (ADR-003, ADR-094).
 
 ``Reviewer._answerCard`` is wrapped **exactly once**. Features that change the graded ease
-register an ordered *ease transformer* ``(card, ease) -> ease | None`` (return None to leave
-the ease unchanged). When a card is answered, the requested ease is folded through every
-registered transformer in ascending ``priority`` order, so features compose deterministically
-instead of fighting over the monkeypatch.
+register a *transformer* ``(card, ease, *, apply) -> MeasuredEase | int | None`` at a priority,
+and the requested ease is folded through them in priority order, so features compose
+deterministically instead of fighting over the monkeypatch.
 
-Transformers come in two kinds. Some *measure* the recall — answer_grading reads the grade
-off how much of the typed answer was right — and return a :class:`MeasuredEase` carrying that
-score. Others apply a rule of thumb — overdue_guard lowers a late card because lateness suggests
-a weaker memory — and weigh the measured score they are handed against their own trust mark:
-evidence of recall beats a guess from the calendar. FSRS learns from the grades it is given, so
-a rule overriding a measurement teaches it something false. That is also the grading order:
-the measuring graders run first (lower priority), the rules of thumb after them.
+Transformers come in two kinds. A **grader** measures the answer (a typed answer, a choice, a
+spoken one) and returns a :class:`MeasuredEase` carrying its score and its
+:class:`GradeSource`; it declares what it can measure when it registers. A **rule** of thumb
+lowers a grade it has reason to doubt (an overdue card) and weighs a measured grade by its
+source: evidence of recall beats a guess from the calendar. When the answer is folded, the
+first measured grade wins and later graders are not called; rules always fold, at their own
+position (:mod:`.fold`). The learner may reorder them (:meth:`EasePipeline.set_order_overrides`,
+per note type too); the pipeline never reads where that order is kept.
+
+A feature that HELPED the answer (a hint) does not touch a grade: it declares a help penalty,
+0..1, for the showing on screen (:meth:`EasePipeline.declare_penalty`), and a grader that wants
+it reads one number (:meth:`EasePipeline.penalty`). Neither learns who the other is.
 
 The pipeline also EXPLAINS itself, because a learner running several graders cannot tell
 which of them changed a card's grade. A feature may register a *describer*
 ``(card) -> GraderStatus | None`` saying what it will do to the card on screen;
-:meth:`EasePipeline.describe_all` lists them in priority order, and every fold is traced
-(:func:`trace_ease`) into an :class:`EaseDecision` naming the transformers that spoke, so the
-last real answer can be reported as "graded Hard by Overdue Guard". A feature whose description
-changes after the card is drawn (a grade measured late) calls
-:meth:`EasePipeline.announce_status_change`; whoever displays the descriptions listens. The
-pipeline never learns who describes or who listens.
-
-A measuring grader may also let other features ADJUST its score before it maps the score to a
-band (ADR-092): a *score adjuster* ``(card, score) -> score | None`` is registered with
-:meth:`EasePipeline.add_score_adjuster`, and the grader folds every one through
-:meth:`EasePipeline.adjust_score`. Memory Stages lowers a score answered with a hint this way;
-the graders never learn who adjusts, or why.
+:meth:`EasePipeline.describe_all` lists them in the order the grade is decided, and every fold
+is traced (:func:`trace_ease`) into an :class:`EaseDecision` naming the entries that spoke, its
+source and its penalty, so the last real answer can be reported as "graded Hard by Overdue
+Guard". A feature whose description changes after the card is drawn calls
+:meth:`EasePipeline.announce_status_change`; whoever displays the descriptions listens.
 
 Modules:
 
+- ``sources``: Pure: :class:`GradeSource`, what a grade was read off.
+- ``showing``: Pure: :class:`Showing`, one showing of a card.
+- ``penalties``: Pure: :class:`AnswerPenalties`, the help declared per showing, combined.
 - ``fold``: Pure: the fold (:func:`trace_ease`), its trace and :class:`MeasuredEase`.
 - ``status``: Pure: what a grader says about a card (:class:`GraderStatus`) and its place.
 - ``seam``: :class:`EasePipeline`, the thin Anki glue that owns the single patch.
@@ -48,7 +48,10 @@ from omnia.core.reviewer.ease_pipeline.fold import (
     fold_ease,
     trace_ease,
 )
-from omnia.core.reviewer.ease_pipeline.seam import EasePipeline, ScoreAdjuster
+from omnia.core.reviewer.ease_pipeline.penalties import AnswerPenalties
+from omnia.core.reviewer.ease_pipeline.seam import EasePipeline
+from omnia.core.reviewer.ease_pipeline.showing import Showing
+from omnia.core.reviewer.ease_pipeline.sources import GradeSource
 from omnia.core.reviewer.ease_pipeline.status import (
     GraderDescriber,
     GraderSlot,
@@ -59,15 +62,17 @@ __all__ = [
     "EASE_MAX",
     "EASE_MIN",
     "EASE_NAMES",
+    "AnswerPenalties",
     "EaseDecision",
     "EasePipeline",
     "EaseStep",
     "EaseTransformer",
+    "GradeSource",
     "GraderDescriber",
     "GraderSlot",
     "GraderStatus",
     "MeasuredEase",
-    "ScoreAdjuster",
+    "Showing",
     "fold_ease",
     "trace_ease",
 ]

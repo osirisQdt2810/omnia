@@ -48,7 +48,12 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import (
+    EASE_NAMES,
+    GraderStatus,
+    GradeSource,
+    MeasuredEase,
+)
 from omnia.core.reviewer.side import ANSWER
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.bridges.auto_flip import (
@@ -201,15 +206,18 @@ class WordMasteryPlugin(FeaturePlugin):
         ctx.web.add_handler(self.id, "score", self._on_score)
         if self._overlay is not None:
             self._overlay.install(ctx, self.id)
-        ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
-        ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
-        ctx.ease.add_score_adjuster(self.id, self._adjust, priority=_PRIORITY)
+        ctx.ease.add_transformer(
+            self.id,
+            self._transform,
+            _PRIORITY,
+            measures=frozenset({GradeSource.CHOICE}),
+            describer=self._status,
+        )
         self._sweeps.arm_first_sweep()
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
-        ctx.ease.remove_describer(self.id)
-        ctx.ease.remove_score_adjuster(self.id)
+        ctx.ease.withdraw_penalty(self.id)
         ctx.web.remove(self.id)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
@@ -282,6 +290,7 @@ class WordMasteryPlugin(FeaturePlugin):
     def _on_question(self, card: Any) -> None:
         # A new card is on screen: a grade staged for the previous one must not grade this one.
         self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
+        self._declare_penalty(card)
         if self._scores or self._picks or self._overlay_scores(card):
             self._scores.clear()
             self._picks.clear()
@@ -383,17 +392,27 @@ class WordMasteryPlugin(FeaturePlugin):
         if isinstance(ease, MeasuredEase) and self._overlay_self_marks(card):
             return None
         graded = self._grader.ease_for(score)
-        return None if graded is None else MeasuredEase(graded, score.share)
+        if graded is None:
+            return None
+        return MeasuredEase(graded, score.share, GradeSource.CHOICE)
 
-    def _adjust(self, card: Any, score: float) -> Optional[float]:
-        """A score answered with a cue loses the cue style's penalty (ADR-092 adjuster)."""
+    def _declare_penalty(self, card: Any) -> None:
+        """A cue drawn with a hint helps the answer: declare the cue style's penalty."""
+        if self._ctx is None or card is None:
+            return
         plan = self._plan_for(card)
-        if plan is None or plan.form is not AnswerForm.CUE or plan.hint is None:
-            return None
         setup = self._setups.get(anki_compat.card_note_type_name(card))
-        if setup is None:
-            return None
-        return score * (1.0 - setup.penalties.for_style(plan.hint))
+        if (
+            plan is None
+            or plan.form is not AnswerForm.CUE
+            or plan.hint is None
+            or setup is None
+        ):
+            self._ctx.ease.withdraw_penalty(self.id)
+            return
+        self._ctx.ease.declare_penalty(
+            self.id, card, setup.penalties.for_style(plan.hint)
+        )
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a choice's pick, a cue's penalty, or a template quiz's score."""

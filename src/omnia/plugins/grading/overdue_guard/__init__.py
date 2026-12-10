@@ -164,12 +164,12 @@ class OverdueGuardPlugin(FeaturePlugin):
             rule, cap = per_type.derived(card, self._rules_of)
             return self._status(rule, cap, pipeline, card)
 
-        ctx.ease.add_transformer(self.id, transform, priority=_PRIORITY)
-        ctx.ease.add_describer(self.id, describe, priority=_PRIORITY)
+        ctx.ease.add_transformer(
+            self.id, transform, _PRIORITY, rule=True, describer=describe
+        )
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.remove_transformer(self.id)
-        ctx.ease.remove_describer(self.id)
         if self._rescheduler is not None:
             self._rescheduler.uninstall()
             self._rescheduler = None

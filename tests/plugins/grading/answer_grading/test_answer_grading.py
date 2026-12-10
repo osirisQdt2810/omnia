@@ -12,8 +12,9 @@ import pytest
 
 from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.plugin import AddonPaths, PluginContext
+from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
-from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector, build_message
 from omnia.plugins.grading.answer_grading import AnswerGradingPlugin
@@ -482,6 +483,7 @@ def _context(settings, user_files: Path | None = None):
         web=WebInjector(),
         bar=BottomBar(WebInjector()),
         voice=VoiceInput(WebInjector()),
+        answers=AnswerEvents(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(uf, _WEB_DIR, uf),
         config=None,  # not exercised by these seam tests
@@ -1023,15 +1025,15 @@ class TestTheBandsReachTheGrader:
     def test_a_miss_still_gets_the_fail_band(self, fake_mw):
         assert self._graded(fake_mw, 0.4, **self._bands()) == EASE_AGAIN
 
-    def test_another_features_adjuster_weighs_the_score_first(self, fake_mw):
-        # ADR-092: a hint shown costs a share of the score before it meets the bands; the
-        # adjusted score is graded and carried by the measured ease.
+    def test_the_help_penalty_lowers_the_score_first(self, fake_mw):
+        # ADR-094: a hint shown costs its share of the score before it meets the bands; the
+        # lowered score is graded and carried by the measured ease.
         from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         ctx = _context(AnswerGradingSettings(**self._bands()))
         plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
-        ctx.ease.add_score_adjuster("hint", lambda card, score: score * 0.9)
+        ctx.ease.declare_penalty("hint", fake_mw.card, 0.1)
         ctx.web._router.dispatch(
             build_message(
                 "answer_grading",
@@ -1043,6 +1045,7 @@ class TestTheBandsReachTheGrader:
 
         measured = plugin._transform(fake_mw.card, 3, apply=False)
         assert measured == EASE_GOOD and measured.score == 0.9
+        assert measured.source is GradeSource.TYPED
 
     def test_a_profile_without_the_second_cutoff_is_unchanged(self, fake_mw):
         # The stored shape of every existing profile: the two new keys are simply absent.

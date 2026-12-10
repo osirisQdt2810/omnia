@@ -41,7 +41,7 @@ class TestPluginManager:
         class On(FeaturePlugin):
             def on_enable(self, ctx):
                 events.append(("enable", "on_plugin"))
-                ctx.ease.add_transformer(self.id, lambda c, e: 2)
+                ctx.ease.add_transformer(self.id, lambda c, e, **_: 2)
 
             def on_disable(self, ctx):
                 ctx.ease.remove_transformer(self.id)
@@ -99,7 +99,7 @@ class TestPluginManager:
         @registry.register("toggle")
         class Toggle(FeaturePlugin):
             def on_enable(self, ctx):
-                ctx.ease.add_transformer(self.id, lambda c, e: 2)
+                ctx.ease.add_transformer(self.id, lambda c, e, **_: 2)
 
             def on_disable(self, ctx):
                 ctx.ease.remove_transformer(self.id)
@@ -136,8 +136,8 @@ class TestPluginManager:
         try:
             assert seen["bar_user"] is mgr._bar
             assert mgr._bar._web is mgr._web  # its messages ride the one pycmd router
-            # web + bar + voice input
-            assert gui_hooks.reviewer_did_show_question.count() == 3
+            # web + bar + voice input + answer events + the ease pipeline's penalties
+            assert gui_hooks.reviewer_did_show_question.count() == 5
         finally:
             mgr.teardown()
         assert gui_hooks.reviewer_did_show_question.count() == 0

@@ -64,7 +64,7 @@ from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
-from omnia.core.reviewer.ease_pipeline import GraderStatus, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import GraderStatus, GradeSource, MeasuredEase
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
@@ -110,8 +110,9 @@ from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
 
 logger = get_logger("voice_answer")
 
-#: After answer_grading (100), which grades the typing cards; before word_mastery (110), which
-#: yields its self-marked cue to this grade, and overdue_guard (200), which weighs its score.
+#: Its place in the grading order (ADR-094): after Answer Grading (100), which grades the typing
+#: cards, and before Overdue Guard (200), which weighs the grade by its source. The learner may
+#: move it in Grading Status.
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`)
@@ -240,7 +241,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._controller: Optional[HandsFreeController] = None
-        self._adjust: Callable[[Any, float], float] = lambda _card, score: score
         self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
@@ -338,7 +338,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
             play_audio=anki_compat.play_audio,
             on_available=check_button.show,
         )
-        self._adjust = ctx.ease.adjust_score  # weighed by others first (ADR-092)
         self._controller = HandsFreeController(
             settings,
             bridge=self._bridge,
@@ -377,8 +376,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         for op, handler in self._check_ops().items():
             ctx.web.add_handler(self.id, op, handler)
         if grading:
-            ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
-            ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
+            ctx.ease.add_transformer(
+                self.id,
+                self._transform,
+                _PRIORITY,
+                measures=frozenset({GradeSource.SPOKEN}),
+                describer=self._status,
+            )
         self._hooks = [
             ("reviewer_did_show_question", self._on_question),
             ("reviewer_did_show_answer", self._on_answer),
@@ -419,13 +423,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.remove(self.id)
         ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)
-        ctx.ease.remove_describer(self.id)
         for hook, callback in self._hooks:
             anki_compat.unsubscribe_hook(hook, callback)
         self._hooks = []
         if self._controller is not None:
             self._controller.on_review_end()
-        self._controller, self._adjust = None, lambda _card, score: score
+        self._controller = None
         if self._check is not None:
             # The take is the learner's voice: it goes with the feature (and the profile).
             self._check.forget()
@@ -573,11 +576,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return None
         if result.empty:
             # Nothing was said: whatever the note lists, the card was not answered.
-            return MeasuredEase(EASE_AGAIN, 0.0)
+            return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
         if result.report is None or (score := result.report.grade_score) is None:
             return None
-        score = self._adjust(card, score)
-        return MeasuredEase(marks.ease_for(score), score)
+        return MeasuredEase(marks.ease_for(score), score, GradeSource.SPOKEN)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: speaking cards whose note lists key phrases (the only thing graded)."""
@@ -593,8 +595,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # language the check cannot split into words) grades nothing.
             if result.report is None or result.report.grade_score is None:
                 return None
-            score = self._adjust(card, result.report.grade_score)
-            return marks.status(self.id, self.name, result.report, score)
+            return marks.status(self.id, self.name, result.report)
         if not controller.model_answer(card).key_phrases:
             return None
         return marks.status(self.id, self.name, None)

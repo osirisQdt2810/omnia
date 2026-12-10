@@ -74,14 +74,8 @@ class CoverageGrader:
         plugin_id: str,
         name: str,
         report: Optional[CoverageReport],
-        score: Optional[float] = None,
     ) -> GraderStatus:
-        """What grading will do to the card on screen (waiting, or the measured grade).
-
-        Args:
-            score: The score the grade is read from, when it is not the report's own (another
-                feature adjusted it); None: the report's.
-        """
+        """What grading will do to the card on screen (waiting, or the measured grade)."""
         # The grader's tag beside Typing → "Gõ": a spoken answer, not a TTS "Voice" ("Giọng").
         label = t("Voice", "Nói")  # i18n: keep
         if report is None or report.grade_score is None:
@@ -95,7 +89,7 @@ class CoverageGrader:
                     "Hãy nói câu trả lời; độ bao phủ cụm từ khóa sẽ quyết định điểm.",
                 ),
             )
-        ease = self.ease_for(report.grade_score if score is None else score)
+        ease = self.ease_for(report.grade_score)
         return GraderStatus(
             plugin_id,
             name,

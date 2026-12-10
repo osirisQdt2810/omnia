@@ -411,13 +411,15 @@ class TestGradingStatusPlugin:
         assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"
         assert payload["note"].startswith("No grading feature is on")
 
-    def test_a_failing_report_costs_the_label_not_the_other_scripts(self, seams):
-        def broken(card, ease):
+    def test_a_failing_report_costs_the_label_not_the_other_scripts(
+        self, seams, monkeypatch
+    ):
+        def broken(*_args, **_kwargs):
             raise RuntimeError("boom")
 
-        # A transformer that raises during the preview fold (describers are isolated by the
-        # pipeline; this is the path that is not).
-        seams.ease.add_transformer("broken", broken, priority=1)
+        # The pipeline isolates its graders and describers; a fault in the preview itself is
+        # the path that is not.
+        monkeypatch.setattr(seams.ease, "decide", broken)
         seams.web.add_dynamic("other", on_answer=lambda card: "other();")
         assert seams.web._dynamic_js("answer", _card()) == "other();"
 
@@ -596,14 +598,14 @@ class TestAQuestionSidePress:
     def test_it_leaves_the_staged_score_and_the_last_card_alone(self, seams):
         from aqt.reviewer import Reviewer
 
-        from omnia.core.reviewer.ease_pipeline import MeasuredEase
+        from omnia.core.reviewer.ease_pipeline import GradeSource, MeasuredEase
 
         staged: dict = {}
 
         def quiz(card, ease, *, apply=True):
             return staged.pop(card.id, None) if apply else staged.get(card.id)
 
-        seams.ease.add_transformer("word_mastery", quiz, priority=110)
+        seams.ease.add_transformer("answer_grading", quiz, priority=100)
         first, second = _card(cid=1), _card(cid=2)
         _drawn(seams.web, "answer", first)
         seams.ease.install()
@@ -611,14 +613,13 @@ class TestAQuestionSidePress:
             Reviewer(card=first)._answerCard(3)  # graded Hard by Overdue Guard
             last = seams.ease.last_decision
 
-            staged[2] = MeasuredEase(
-                1, 0.0
-            )  # the template scored before the card flipped
+            # The template scored before the card flipped.
+            staged[2] = MeasuredEase(1, 0.0, GradeSource.CHOICE)
             reviewer = Reviewer(card=second)
             reviewer.state = "question"
             reviewer._answerCard(3)
 
-            assert staged == {2: MeasuredEase(1, 0.0)}
+            assert staged == {2: MeasuredEase(1, 0.0, GradeSource.CHOICE)}
             assert seams.ease.last_decision is last
             payload = _drawn(seams.web, "question", second)
             assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"

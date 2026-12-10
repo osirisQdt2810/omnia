@@ -113,8 +113,10 @@ class SyntheticCollection:
         from omnia.core.reviewer.ease_pipeline import EasePipeline
 
         pipeline = EasePipeline()
-        pipeline.add_transformer("answer_grading", lambda _card, ease: ease, 100)
-        pipeline.add_transformer("overdue_guard", lambda _card, ease: ease, 200)
+        pipeline.add_transformer("answer_grading", lambda _card, ease, **_: ease, 100)
+        pipeline.add_transformer(
+            "overdue_guard", lambda _card, ease, **_: ease, 200, rule=True
+        )
         return pipeline.grader_order
 
 

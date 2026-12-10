@@ -22,6 +22,7 @@ from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.intelligence.providers.presets import AIConsumer
 from omnia.core.plugin import AddonPaths, Component, FeaturePlugin, PluginContext
 from omnia.core.registry import get_registered
+from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot
 from omnia.core.reviewer.voice_input import VoiceInput
@@ -43,6 +44,7 @@ class PluginManager:
         web: Optional[WebInjector] = None,
         bar: Optional[BottomBar] = None,
         voice: Optional[VoiceInput] = None,
+        answers: Optional[AnswerEvents] = None,
     ) -> None:
         self._config = config
         self._paths = paths
@@ -53,6 +55,7 @@ class PluginManager:
         self._web = web or WebInjector()
         self._bar = bar or BottomBar(self._web)
         self._voice = voice or VoiceInput(self._web)
+        self._answers = answers or AnswerEvents(self._web)
         self._components: dict[str, Component] = {}
         self._contexts: dict[str, PluginContext] = {}
         self._active: set[str] = set()
@@ -64,6 +67,7 @@ class PluginManager:
         self._web.install()
         self._bar.install()
         self._voice.install()
+        self._answers.install()
         self._adopt_renamed_sections()
         for plugin_id, cls in get_registered().items():
             self._components[plugin_id] = cls()
@@ -101,6 +105,7 @@ class PluginManager:
                 web=self._web,
                 bar=self._bar,
                 voice=self._voice,
+                answers=self._answers,
                 # The plugin's own view of the one hub: its unpinned calls follow its AI preset
                 # (ADR-034), and every view shares the hub's built providers.
                 providers=self._providers.for_plugin(plugin_id),
@@ -226,6 +231,7 @@ class PluginManager:
         self._web.uninstall()
         self._bar.uninstall()
         self._voice.uninstall()
+        self._answers.uninstall()
 
 
 def group_plugins(

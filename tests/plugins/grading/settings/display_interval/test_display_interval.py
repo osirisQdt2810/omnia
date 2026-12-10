@@ -12,7 +12,12 @@ import json
 import re
 import types
 
-from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import (
+    EasePipeline,
+    GraderStatus,
+    GradeSource,
+    MeasuredEase,
+)
 from omnia.core.system import anki_compat
 from omnia.plugins.grading.settings.display_interval import DisplayIntervalSetting
 from omnia.plugins.grading.settings.display_interval.formatting.interval_text import (
@@ -77,9 +82,11 @@ class TestTheAnswerButtons:
     def _late_card_pipeline(self, *, measured=None) -> EasePipeline:
         ease = EasePipeline()
         if measured is not None:
-            ease.add_transformer("typed", lambda c, e: measured, priority=100)
+            ease.add_transformer("typed", lambda c, e, **_: measured, priority=100)
         # Overdue Guard's shape: Good/Easy pressed become Hard, and Hard waits 12 days.
-        ease.add_transformer("guard", lambda c, e: 2 if e >= 3 else None, priority=200)
+        ease.add_transformer(
+            "guard", lambda c, e, **_: 2 if e >= 3 else None, priority=200, rule=True
+        )
         ease.add_describer(
             "guard",
             lambda c: GraderStatus(
@@ -119,7 +126,8 @@ class TestTheAnswerButtons:
 
     def test_a_measured_grade_leaves_the_buttons_to_the_status_line(self, monkeypatch):
         js = self._drawn(
-            self._late_card_pipeline(measured=MeasuredEase(3, 1.0)), monkeypatch
+            self._late_card_pipeline(measured=MeasuredEase(3, 1.0, GradeSource.TYPED)),
+            monkeypatch,
         )
 
         assert _bar_buttons(js) == {}
@@ -174,7 +182,9 @@ class TestARedrawForAGradeThatLandsLate:
 
         ease = EasePipeline()
         # A transformer that stages LATE, the way answer_grading's pycmd result does.
-        ease.add_transformer("typed", lambda card, e: staged.get("ease"), priority=100)
+        ease.add_transformer(
+            "typed", lambda card, e, **_: staged.get("ease"), priority=100
+        )
         plugin = _plugin_with_ctx(ease)
 
         plugin._on_answer(FakeCard(id=1))
@@ -229,7 +239,9 @@ class TestAnswerLabel:
         monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", evals.append)
 
         ease = EasePipeline()
-        ease.add_transformer("guard", lambda card, e: 2, priority=200)  # force Hard
+        ease.add_transformer(
+            "guard", lambda card, e, **_: 2, priority=200, rule=True
+        )  # force Hard
         _plugin_with_ctx(ease)._on_answer(FakeCard(id=1))
 
         assert captured["ease"] == 2  # used the pipeline-effective ease, not raw Good
@@ -371,7 +383,9 @@ class TestTemplatesHearTheCorrection:
         monkeypatch.setattr(anki_compat, "reviewer_side", lambda: "answer")
         monkeypatch.setattr(anki_compat, "current_card", lambda: FakeCard(id=1, ivl=6))
         monkeypatch.setattr(anki_compat, "reviewer_bottom_eval", lambda _js: None)
-        ease.add_transformer("typed", lambda card, e: staged.get("ease"), priority=100)
+        ease.add_transformer(
+            "typed", lambda card, e, **_: staged.get("ease"), priority=100
+        )
         plugin = DisplayIntervalSetting()
         plugin._ctx = _t.SimpleNamespace(
             ease=ease,
@@ -491,7 +505,7 @@ class TestTemplateExpose:
     def _active_pipeline():
         """A pipeline with a passthrough transformer — exposure requires >=1 active."""
         ease = EasePipeline()
-        ease.add_transformer("noop", lambda card, e: e, priority=100)
+        ease.add_transformer("noop", lambda card, e, **_: e, priority=100)
         return ease
 
     def test_answer_prepends_intervals_script(self, monkeypatch):
@@ -525,7 +539,9 @@ class TestTemplateExpose:
 
         monkeypatch.setattr(anki_compat, "next_interval_seconds", fake_next)
         ease = EasePipeline()
-        ease.add_transformer("guard", lambda card, e: 2, priority=200)  # force Hard
+        ease.add_transformer(
+            "guard", lambda card, e, **_: 2, priority=200, rule=True
+        )  # force Hard
         plugin = self._plugin(ease)
         plugin._on_card_will_show("x", FakeCard(id=1), "reviewAnswer")
         assert captured["ease"] == 2  # overdue_guard-style transform reflected

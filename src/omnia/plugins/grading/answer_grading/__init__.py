@@ -38,7 +38,12 @@ from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import (
+    EasePipeline,
+    GraderStatus,
+    GradeSource,
+    MeasuredEase,
+)
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.gui.grading.answer_grading.stats_injector import StatsInjector
@@ -55,7 +60,9 @@ from omnia.plugins.grading.answer_grading.stats.store import (
 
 logger = get_logger()
 
-_PRIORITY = 100  # before overdue_guard (200), which weighs this measured grade's score
+# Its place in the grading order (ADR-094): first by default; the learner may move it in Grading
+# Status. Overdue Guard (200) weighs the grade by its source.
+_PRIORITY = 100
 
 # The panel's web assets now live in the feature GUI package's ``web/`` folder
 # (``gui/grading/answer_grading/web/``) and are read directly off disk (module-relative paths, not
@@ -203,8 +210,13 @@ class AnswerGradingPlugin(FeaturePlugin):
             self.id, "get_session_open_ms", self._on_get_session_open_ms
         )
         ctx.web.add_handler(self.id, "dbg", self._on_dbg)
-        ctx.ease.add_transformer(self.id, self._transform, priority=_PRIORITY)
-        ctx.ease.add_describer(self.id, self._status, priority=_PRIORITY)
+        ctx.ease.add_transformer(
+            self.id,
+            self._transform,
+            _PRIORITY,
+            measures=frozenset({GradeSource.TYPED}),
+            describer=self._status,
+        )
         self._ease = ctx.ease
 
         # Clear any stale pending ease when a card's question is shown, so a score from a
@@ -222,7 +234,6 @@ class AnswerGradingPlugin(FeaturePlugin):
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.web.remove(self.id)
         ctx.ease.remove_transformer(self.id)
-        ctx.ease.remove_describer(self.id)
         self._ease = None
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
@@ -251,7 +262,7 @@ class AnswerGradingPlugin(FeaturePlugin):
         ratio = self._ratios.pop(cid, None) if apply else self._ratios.get(cid)
         if ease is None:
             return None
-        return MeasuredEase(ease, 0.0 if ratio is None else ratio)
+        return MeasuredEase(ease, 0.0 if ratio is None else ratio, GradeSource.TYPED)
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: applies to cards with a typing box; says the band result once measured."""
@@ -279,9 +290,9 @@ class AnswerGradingPlugin(FeaturePlugin):
         ratio = float(data.get("ratio", 0.0))
         card = anki_compat.current_card()
         if self._ease is not None:
-            # Another feature may weigh the score first (a hint shown: ADR-092); the adjusted
-            # score is the one graded, explained and carried by the measured ease.
-            ratio = self._ease.adjust_score(card, ratio)
+            # An answer given with help (a hint shown) loses the help it was given (ADR-094):
+            # the lowered score is the one graded, explained and carried by the measured ease.
+            ratio *= 1.0 - self._ease.penalty(card)
         ease = self._bands_for(card).ease_for(ratio)
         self._ratios[cid] = ratio
         if ease is not None:

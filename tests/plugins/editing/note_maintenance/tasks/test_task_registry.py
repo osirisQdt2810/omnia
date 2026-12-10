@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from omnia.core.reviewer.answer_events import AnswerEvents
 from tests.conftest import REPO_ROOT
 
 try:  # stdlib on Python 3.11+; the vendored tomli covers 3.10 (same fallback as loader.py)
@@ -57,6 +58,7 @@ def _context(settings: NoteMaintenanceSettings) -> PluginContext:
         web=WebInjector(),
         bar=BottomBar(WebInjector()),
         voice=VoiceInput(WebInjector()),
+        answers=AnswerEvents(WebInjector()),
         providers=ProviderHub(),
         paths=AddonPaths(user_files, user_files, user_files),
         config=None,  # this plugin reads config only through ctx.settings

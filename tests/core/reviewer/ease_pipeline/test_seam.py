@@ -9,6 +9,7 @@ from omnia.core.reviewer.ease_pipeline import (
     EasePipeline,
     EaseStep,
     GraderStatus,
+    GradeSource,
     MeasuredEase,
 )
 
@@ -21,7 +22,7 @@ class TestEasePipeline:
     def test_add_remove_transformer(self):
         p = EasePipeline()
         assert p.has_transformers() is False
-        p.add_transformer("x", lambda c, e: 2)
+        p.add_transformer("x", lambda c, e, **_: 2)
         assert p.has_transformers() is True
         assert p.compute_ease(object(), 4) == 2
         p.remove_transformer("x")
@@ -32,7 +33,7 @@ class TestEasePipeline:
         from aqt.reviewer import Reviewer
 
         p = EasePipeline()
-        p.add_transformer("force_hard", lambda c, e: 2, priority=10)
+        p.add_transformer("force_hard", lambda c, e, **_: 2, priority=10)
         p.install()
         try:
             r = Reviewer(card=object())
@@ -50,7 +51,7 @@ class TestEasePipeline:
         from aqt.reviewer import Reviewer
 
         p = EasePipeline()
-        p.add_transformer("force_easy", lambda c, e: 4, priority=10)
+        p.add_transformer("force_easy", lambda c, e, **_: 4, priority=10)
         # A (re)learning card exposes only 3 answer buttons; the pipeline asks the scheduler
         # through anki_compat's one shim, which reads mw.
         monkeypatch.setattr(
@@ -78,7 +79,7 @@ class TestEasePipeline:
         # must not use up the score: the real answer after the flip is the one it grades.
         from aqt.reviewer import Reviewer
 
-        staged = {"score": MeasuredEase(1, 0.0)}
+        staged = {"score": MeasuredEase(1, 0.0, GradeSource.CHOICE)}
 
         def consume(card, ease, *, apply=True):
             return staged.pop("score", None) if apply else staged.get("score")
@@ -195,7 +196,7 @@ class TestLastDecision:
         from aqt.reviewer import Reviewer
 
         p = EasePipeline()
-        p.add_transformer("guard", lambda c, e: 2, priority=200)
+        p.add_transformer("guard", lambda c, e, **_: 2, priority=200)
         seen: list = []
         original = Reviewer._answerCard
 
@@ -216,7 +217,7 @@ class TestLastDecision:
 
     def test_a_preview_is_never_recorded(self):
         p = EasePipeline()
-        p.add_transformer("guard", lambda c, e: 2)
+        p.add_transformer("guard", lambda c, e, **_: 2)
         p.decide(object(), 3, apply=False)
         p.compute_ease(object(), 3, apply=False)
         assert p.last_decision is None
@@ -251,7 +252,7 @@ class TestLastDecision:
         from aqt.reviewer import Reviewer
 
         p = EasePipeline()
-        p.add_transformer("guard", lambda c, e: 2)
+        p.add_transformer("guard", lambda c, e, **_: 2)
         p.install()
         try:
             Reviewer(card=types.SimpleNamespace(id=1))._answerCard(3)
@@ -277,47 +278,120 @@ class TestLastDecision:
         assert gui_hooks.reviewer_will_end.count() == 0  # uninstall unhooks
 
 
-class TestScoreAdjusters:
-    """ADR-092: a measuring grader folds every adjuster before it maps a score to a band."""
+class TestPenalties:
+    """A feature that helped declares a penalty for the showing; a grader reads one number."""
 
-    def test_no_adjuster_leaves_the_score(self):
-        assert EasePipeline().adjust_score(object(), 0.8) == 0.8
+    def test_declared_for_the_card_on_screen_and_read_back(self):
+        p = EasePipeline()
+        card = types.SimpleNamespace(id=1, reps=4)
 
-    def test_adjusters_fold_in_priority_order_and_clamp(self):
-        pipeline = EasePipeline()
-        pipeline.add_score_adjuster(
-            "late", lambda card, score: score + 0.5, priority=200
+        p.declare_penalty("stages", card, 0.2)
+
+        assert p.penalty(card) == 0.2
+        assert p.penalty(types.SimpleNamespace(id=1, reps=5)) == 0.0  # the next showing
+
+    def test_two_declarers_combine_and_a_withdrawal_drops_one(self):
+        p = EasePipeline()
+        card = types.SimpleNamespace(id=1, reps=0)
+        p.declare_penalty("a", card, 0.1)
+        p.declare_penalty("b", card, 0.1)
+
+        assert abs(p.penalty(card) - 0.19) < 1e-9
+        p.withdraw_penalty("a")
+        assert abs(p.penalty(card) - 0.1) < 1e-9
+
+    def test_the_decision_records_the_penalty(self):
+        p = EasePipeline()
+        card = types.SimpleNamespace(id=1, reps=0)
+        p.declare_penalty("stages", card, 0.25)
+
+        assert p.decide(card, 3, apply=False, ease_max=4).penalty == 0.25
+
+    def test_a_question_shown_keeps_only_its_own_showing(self, gui_hooks):
+        p = EasePipeline()
+        old = types.SimpleNamespace(id=1, reps=0)
+        new = types.SimpleNamespace(id=2, reps=0)
+        p.declare_penalty("stages", old, 0.2)
+        p.declare_penalty("other", new, 0.3)
+        p.install()
+        try:
+            gui_hooks.reviewer_did_show_question.fire(new)
+
+            assert p.penalty(old) == 0.0
+            assert p.penalty(new) == 0.3
+            gui_hooks.reviewer_will_end.fire()
+            assert p.penalty(new) == 0.0
+        finally:
+            p.uninstall()
+
+
+class TestOrderOverrides:
+    """The learner's order (Grading Status writes it; the pipeline never reads where)."""
+
+    @staticmethod
+    def _graders() -> EasePipeline:
+        p = EasePipeline()
+        p.add_transformer(
+            "typed",
+            lambda c, e, **_: MeasuredEase(4, 1.0, GradeSource.TYPED),
+            100,
+            measures=frozenset({GradeSource.TYPED}),
+            describer=lambda c: _status("typed"),
         )
-        pipeline.add_score_adjuster(
-            "early", lambda card, score: score * 0.5, priority=100
+        p.add_transformer(
+            "spoken",
+            lambda c, e, **_: MeasuredEase(2, 0.5, GradeSource.SPOKEN),
+            105,
+            measures=frozenset({GradeSource.SPOKEN}),
+            describer=lambda c: _status("spoken"),
         )
+        return p
 
-        # 0.8 * 0.5 = 0.4, then + 0.5 = 0.9; a sum past 1 would clamp to 1.
-        assert pipeline.adjust_score(object(), 0.8) == 0.9
-        assert pipeline.adjust_score(object(), 1.4) == 1.0
+    def test_by_default_the_registered_priorities_decide(self):
+        assert self._graders().compute_ease(object(), 3) == 4
 
-    def test_none_leaves_the_score_and_a_raising_adjuster_is_skipped(self):
-        pipeline = EasePipeline()
-        pipeline.add_score_adjuster("quiet", lambda card, score: None, priority=1)
-        pipeline.add_score_adjuster("broken", lambda card, score: 1 / 0, priority=2)
-        pipeline.add_score_adjuster("half", lambda card, score: score / 2, priority=3)
+    def test_an_override_changes_the_order_and_the_describers(self):
+        p = self._graders()
+        p.set_order_overrides({"spoken": 90})
 
-        assert pipeline.adjust_score(object(), 0.6) == 0.3
+        assert p.compute_ease(object(), 3) == 2
+        assert [s.plugin_id for s in p.describe_all(object())] == ["spoken", "typed"]
+        assert p.order_overrides() == {"spoken": 90}
 
-    def test_the_card_reaches_the_adjuster(self):
-        pipeline = EasePipeline()
-        seen = []
-        pipeline.add_score_adjuster("spy", lambda card, score: seen.append(card))
-        card = object()
+    def test_an_id_not_registered_yet_is_used_once_it_registers(self):
+        p = EasePipeline()
+        p.set_order_overrides({"late": 1})
+        p.add_transformer("early", lambda c, e, **_: MeasuredEase(4, 1.0, "typed"), 10)
+        p.add_transformer("late", lambda c, e, **_: MeasuredEase(1, 0.0, "typed"), 200)
 
-        pipeline.adjust_score(card, 0.5)
+        assert p.compute_ease(object(), 3) == 1
 
-        assert seen == [card]
+    def test_an_empty_map_restores_the_defaults(self):
+        p = self._graders()
+        p.set_order_overrides({"spoken": 90})
+        p.set_order_overrides({})
 
-    def test_remove_takes_it_out(self):
-        pipeline = EasePipeline()
-        pipeline.add_score_adjuster("half", lambda card, score: score / 2)
-        pipeline.remove_score_adjuster("half")
-        pipeline.remove_score_adjuster("absent")  # safe
+        assert p.compute_ease(object(), 3) == 4
 
-        assert pipeline.adjust_score(object(), 0.6) == 0.6
+    def test_entries_that_are_not_whole_numbers_are_ignored(self):
+        p = self._graders()
+        p.set_order_overrides({"spoken": "first", "typed": True})
+
+        assert p.compute_ease(object(), 3) == 4
+        assert p.order_overrides() == {}
+
+    def test_a_note_type_with_its_own_order_flips_only_its_cards(self, monkeypatch):
+        from omnia.core.system import anki_compat
+
+        p = self._graders()
+        p.set_order_overrides({}, {"77": {"spoken": 90}})
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
+
+        assert p.compute_ease(types.SimpleNamespace(ntid=77), 3) == 2
+        assert p.compute_ease(types.SimpleNamespace(ntid=5), 3) == 4
+        assert [
+            s.plugin_id for s in p.grader_order(types.SimpleNamespace(ntid=77))
+        ] == ["spoken", "typed"]
+
+        p.set_order_overrides({})
+        assert p.compute_ease(types.SimpleNamespace(ntid=77), 3) == 4
