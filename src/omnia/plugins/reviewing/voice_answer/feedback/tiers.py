@@ -17,8 +17,10 @@ from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 logger = get_logger("voice_answer")
 
 MEANING_ENGLISH_ONLY = Text(
-    "The meaning check reads English only, so it was skipped.",
-    "Phần kiểm tra nghĩa chỉ đọc được tiếng Anh, nên đã được bỏ qua.",
+    "The meaning check's model reads English only, so it was skipped. Pick a multilingual "
+    "Sentence embedding model to check other languages.",
+    "Model của phần kiểm tra nghĩa chỉ đọc được tiếng Anh, nên đã được bỏ qua. Hãy chọn một "
+    "model nhúng câu (sentence embedding) đa ngôn ngữ để kiểm tra các ngôn ngữ khác.",
 )
 #: What the panel says when a slower check fails, by tier.
 _TIER_FAILED = {
@@ -60,9 +62,18 @@ class CheckTiers:
         self._refresh = refresh
 
     def start(
-        self, card: Any, result: VoiceResult, take: int, card_id: Optional[int]
+        self,
+        card: Any,
+        result: VoiceResult,
+        take: int,
+        card_id: Optional[int],
+        *,
+        feedback: bool = True,
     ) -> None:
-        """Start every slow tier ``result`` wants, for ``take`` on the take's ``card_id``."""
+        """Start every slow tier ``result`` wants, for ``take`` on the take's ``card_id``.
+
+        ``feedback`` False skips the AI feedback (a typed take draws no panel to show it in).
+        """
         report = result.report
         if report is None:
             return
@@ -78,7 +89,7 @@ class CheckTiers:
                 "meaning",
                 lambda: self._checker.meaning(report, result.transcript, result.answer),
             )
-        if self._checker.wants_feedback:
+        if feedback and self._checker.wants_feedback:
             question = self._bridge.question_text(card)
             result.pending.add("feedback")
             self._run(

@@ -237,16 +237,37 @@ class Component:
                     f"{field.key}: no entry for this note type (defaults apply)"
                 )
                 continue
-            values = [
-                f"{inner.key}={str(entry[inner.key])[:60]}"
-                for inner in field.entry_fields
-                if inner.kind in _TARGET_KINDS and inner.key in entry
-            ]
+            values = (
+                self._card_values(field, entry)
+                if field.by_card
+                else self._entry_values(field, entry)
+            )
             parts.append(
                 f"{field.key}: its own entry for this note type"
                 + (f" ({'; '.join(values)})" if values else "")
             )
         return "; ".join(parts)
+
+    @staticmethod
+    def _entry_values(field: ConfigField, entry: Mapping[str, Any]) -> list[str]:
+        """``key=value`` for the picked (never typed) values of one map entry."""
+        return [
+            f"{inner.key}={str(entry[inner.key])[:60]}"
+            for inner in field.entry_fields
+            if inner.kind in _TARGET_KINDS and inner.key in entry
+        ]
+
+    @classmethod
+    def _card_values(cls, field: ConfigField, entry: Mapping[str, Any]) -> list[str]:
+        """Each ticked card of a per-card entry, with its values (ADR-095)."""
+        from omnia.core.components.config.note_types import ALL_CARDS, CardSetups
+
+        lines = []
+        for card, setup in CardSetups.of(entry).setups.items():
+            name = "all cards" if card == ALL_CARDS else f"card {card}"
+            values = cls._entry_values(field, setup)
+            lines.append(f"{name}: {', '.join(values)}" if values else name)
+        return lines or ["no card ticked"]
 
     def form_values(
         self, values: dict[str, Any], providers: Optional[ProviderHub] = None

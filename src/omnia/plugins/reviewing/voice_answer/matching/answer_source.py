@@ -1,12 +1,13 @@
-"""Which fields a spoken answer is compared with, on any note type (pure).
+"""Which fields a spoken answer is compared with, on any note type and card (pure).
 
 Voice Answer reads a card's model answer, transcribes what the learner says, and compares the
-two. Which field holds that answer is a question about one note type, so it is answered in this
-order, the first that names a field this note has winning:
+two. Which field holds that answer is a question about one note type and card template, so it
+is answered in this order, the first that names a field this note has winning:
 
-1. **The note type's own entry** (``note_types[<note type>]``, set in the settings). Its blank
-   answer fields mean "detect from the card", which is what the settings offer it as, so a note
-   type in the list skips the older global setting below.
+1. **The card's own setup** (``note_types[<note type>].cards[<card template>]``, or its "All
+   cards" setup, set in the settings; ADR-095). Its blank answer fields mean "detect from the
+   card", which is what the settings offer it as, so a configured note type skips the older
+   global setting below. An entry written before entries had cards reads as "All cards".
 2. **The older global setting**, for a note type with no entry, and only when the learner's
    section actually STORES it: anyone who saved Voice Answer's form before keeps what it said,
    wherever the note type has one of those fields.
@@ -16,21 +17,27 @@ order, the first that names a field this note has winning:
    with, and a picture's field (a diagram, its caption) is not the answer, so the next is taken.
 4. **The older default**, ``Back, Say``, when the card shows nothing to go by.
 
-The key phrases follow the same idea: the entry's field (an explicit "(none)" means none), else
-the older global field when stored, else a field whose name reads "key phrases". The language
-is the entry's, else the default one.
+A note type with an entry runs Voice Answer only on its ticked cards: a card whose template has
+no setup there (and no All cards setup) is not answered by voice at all (:meth:`runs_on`).
 
-A field a note type does not have never stops the search: it is skipped, as it always was, and
-the next step answers. Nothing here writes a setting.
+The key phrases are what a spoken answer is GRADED on, so a ticked card names its field and
+nothing stands in for it: a field the note lacks, or "(none)", is no key phrases (the card is
+heard and shown, never graded). Only a note type with no entry looks further: the older global
+field when stored, else a field whose name reads "key phrases". The language, the mode and
+"Reduce words to their stem" are the card's setup's, else the defaults.
+
+A field a note type does not have never stops the answer's search: it is skipped, as it always
+was, and the next step answers. Nothing here writes a setting.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Optional
 
+from omnia.core.components.config.note_types import CardSetups
 from omnia.core.language.notes.card_template import (
     answer_only_fields,
     cloze_answers,
@@ -50,6 +57,8 @@ if TYPE_CHECKING:
 
 #: The answer fields Voice Answer always read before it could tell them from the card.
 LEGACY_ANSWER_FIELDS = ("Back", "Say")
+#: The key phrases field a card's setup names when it names none (the form's default).
+DEFAULT_KEY_PHRASES_FIELD = "KeyPhrases"
 #: How a recording starts and stops (``mode``, globally and per note type): a press each way,
 #: or hands-free.
 MANUAL = "manual"
@@ -69,6 +78,7 @@ class CardView:
         back: The back template's source.
         fields: ``{field name: HTML}`` of the card's note.
         ordinal: The card's ``ord`` (0 for the first card; cloze ``c1`` is 0).
+        template: The card template's name (``""`` when it cannot be read).
     """
 
     note_type: str
@@ -76,6 +86,7 @@ class CardView:
     back: str = ""
     fields: Mapping[str, str] = field(default_factory=dict)
     ordinal: int = 0
+    template: str = ""
 
     @property
     def cloze_fields(self) -> list[str]:
@@ -108,11 +119,17 @@ class ModelAnswerResolver:
         self._mode = str(settings.mode)
 
     def answer(self, card: CardView) -> ModelAnswer:
-        """What a spoken answer to ``card`` is compared with (see the module docstring)."""
+        """What a spoken answer to ``card`` is compared with (see the module docstring).
+
+        Empty on a card Voice Answer does not run on (:meth:`runs_on`).
+        """
+        if not self.runs_on(card.note_type, card.template):
+            return ModelAnswer()
         phrases_field = self.key_phrases_field(card)
         phrases = (
             split_phrases(card.fields.get(phrases_field, "")) if phrases_field else []
         )
+        stem = self.stems(card.note_type, card.template)
         named = self._named_answer_fields(card)
         if named is None and card.cloze_fields:
             texts = [
@@ -120,57 +137,79 @@ class ModelAnswerResolver:
                 for name in card.cloze_fields
                 for answer in cloze_answers(card.fields[name], card.ordinal + 1)
             ]
-            return ModelAnswer("\n".join(t for t in texts if t), tuple(phrases))
+            return ModelAnswer("\n".join(t for t in texts if t), tuple(phrases), stem)
         fields = named or self._shown_answer_fields(card) or LEGACY_ANSWER_FIELDS
-        return AnswerFields(fields, phrases_field).read(card.fields)
+        return replace(AnswerFields(fields, phrases_field).read(card.fields), stem=stem)
+
+    def runs_on(self, note_type: str, template: str = "") -> bool:
+        """Whether Voice Answer answers a card of ``note_type`` / ``template`` at all.
+
+        Every card of a note type with no entry; on a note type with one, only a ticked card
+        (its template's own setup, or All cards).
+        """
+        entry = self._entry(note_type)
+        return entry is None or CardSetups.of(entry).for_template(template) is not None
 
     def key_phrases_field(self, card: CardView) -> str:
-        """The field listing ``card``'s key phrases, or ``""`` for none."""
-        entry = self._entry(card.note_type)
-        if entry is not None:
-            chosen = entry.get("key_phrases_field")
-            if isinstance(chosen, str):
-                chosen = chosen.strip()
-                if not chosen or chosen in card.fields:
-                    return chosen
-        elif self._legacy_phrases is not None:
-            if not self._legacy_phrases or self._legacy_phrases in card.fields:
-                return self._legacy_phrases
+        """The field listing ``card``'s key phrases, or ``""`` for none.
+
+        A ticked card's own choice, a field the note has or none (no fallback: it is what the
+        card is graded on). A note type with no entry: the stored global, else the field whose
+        name reads "key phrases".
+        """
+        if self._entry(card.note_type) is not None:
+            setup = self._setup(card.note_type, card.template) or {}
+            chosen = setup.get("key_phrases_field", DEFAULT_KEY_PHRASES_FIELD)
+            chosen = chosen.strip() if isinstance(chosen, str) else ""
+            return chosen if chosen in card.fields else ""
+        legacy = self._legacy_phrases
+        if legacy is not None and (not legacy or legacy in card.fields):
+            return legacy
         return next((name for name in card.fields if _plain(name) == "keyphrases"), "")
 
-    def language_for(self, note_type: str) -> str:
-        """The language answers on ``note_type`` are in: its entry's, else the default."""
-        entry = self._entry(note_type)
-        chosen = entry.get("language") if entry is not None else None
+    def language_for(self, note_type: str, template: str = "") -> str:
+        """The language answers on the card are in: its setup's, else the default."""
+        setup = self._setup(note_type, template)
+        chosen = setup.get("language") if setup is not None else None
         if isinstance(chosen, str) and chosen.strip():
             return chosen.strip()
         return self._language
 
-    def hands_free(self, note_type: str) -> bool:
-        """Whether ``note_type``'s cards listen hands-free: its entry's mode, else the global.
+    def stems(self, note_type: str, template: str = "") -> bool:
+        """Whether the card's words are reduced to their stem: its setup's switch, else on."""
+        setup = self._setup(note_type, template)
+        chosen = setup.get("stem") if setup is not None else None
+        return chosen if isinstance(chosen, bool) else True
+
+    def hands_free(self, note_type: str, template: str = "") -> bool:
+        """Whether the card listens hands-free: its setup's mode, else the global.
 
         A mode this build does not know (a newer build's, or a typo) is no choice at all: a
-        blank or unknown entry follows the global mode, and an unknown global mode is Manual.
+        blank or unknown setting follows the global mode, and an unknown global mode is Manual.
+        A card Voice Answer does not run on never listens.
         """
-        entry = self._entry(note_type)
-        chosen = entry.get("mode") if entry is not None else None
+        if not self.runs_on(note_type, template):
+            return False
+        setup = self._setup(note_type, template)
+        chosen = setup.get("mode") if setup is not None else None
         if chosen in MODES:
             return bool(chosen == AUTO)
         return self._mode == AUTO
 
     def hands_free_anywhere(self) -> bool:
-        """Whether any card can be answered hands-free (the mode, or one note type's)."""
+        """Whether any card can be answered hands-free (the mode, or one card's setup)."""
         return self._mode == AUTO or any(
-            isinstance(entry, Mapping) and entry.get("mode") == AUTO
+            setup.get("mode") == AUTO
             for entry in self._entries.values()
+            for setup in CardSetups.of(entry).values()
         )
 
     # --- the steps ----------------------------------------------------------------------
     def _named_answer_fields(self, card: CardView) -> Optional[tuple[str, ...]]:
         """The answer fields a setting names for ``card`` (steps 1 and 2), or None to detect."""
-        entry = self._entry(card.note_type)
-        if entry is not None:
-            chosen = entry.get("answer_fields")
+        if self._entry(card.note_type) is not None:
+            setup = self._setup(card.note_type, card.template) or {}
+            chosen = setup.get("answer_fields")
             named = parse_field_list(chosen) if isinstance(chosen, str) else ()
         else:
             named = self._legacy_answer or ()
@@ -188,6 +227,13 @@ class ModelAnswerResolver:
     def _entry(self, note_type: str) -> Optional[Mapping[str, Any]]:
         entry = self._entries.get(note_type) if note_type else None
         return entry if isinstance(entry, Mapping) else None
+
+    def _setup(self, note_type: str, template: str) -> Optional[Mapping[str, Any]]:
+        """The card's own setup: its template's, else All cards; None without one."""
+        entry = self._entry(note_type)
+        if entry is None:
+            return None
+        return CardSetups.of(entry).for_template(template)
 
 
 def _held(names: Sequence[str], fields: Mapping[str, str]) -> tuple[str, ...]:

@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.4.0",
+  "version": "1.5.0",
   "changes": [
+    {
+      "version": "1.5.0",
+      "en": [
+        "Voice Answer comes set up for mean2word: say the word, and it is checked against Word exactly (no word stems, so a near form does not count).",
+        "Voice Answer now runs on mean2word only for this note type; to answer word2mean or wordweb by voice again, tick them under Voice Answer → Fields per note type → AnkiVocabulary.",
+        "With Voice Answer's Grade spoken answers on, a spoken mean2word is graded by the word you said, at a choice too; Grading Status › Grading order decides whether Answer Grading or Voice Answer counts."
+      ],
+      "vi": [
+        "Voice Answer được thiết lập sẵn cho mean2word: hãy nói từ đó, và nó được so đúng với Word (không đưa về từ gốc, nên một dạng gần giống không được tính).",
+        "Với note type này, Voice Answer giờ chỉ chạy trên mean2word; muốn trả lời word2mean hoặc wordweb bằng giọng nói, hãy tick chúng trong Voice Answer → Field theo từng note type → AnkiVocabulary.",
+        "Khi bật Chấm câu trả lời nói của Voice Answer, mean2word nói ra được chấm theo từ bạn đã nói, kể cả ở choice; Grading Status › Thứ tự chấm quyết định Answer Grading hay Voice Answer được tính."
+      ]
+    },
     {
       "version": "1.4.0",
       "en": [
@@ -164,6 +177,15 @@
       }
     }
   },
+  "voice_answer": {
+    "cards": {
+      "mean2word": {
+        "answer_fields": "Word",
+        "key_phrases_field": "Word",
+        "stem": false
+      }
+    }
+  },
   "recommended": [
     {
       "card": "word2mean",
@@ -182,6 +204,12 @@
       "feature": "Answer Grading",
       "setting": "On (Choice section)",
       "why": "It grades the card from the quiz's score."
+    },
+    {
+      "card": "mean2word",
+      "feature": "Voice Answer",
+      "setting": "Key phrases field Word, stemming off (set up by Install); Grade spoken answers on",
+      "why": "Say the word instead of typing it; only the exact word counts."
     },
     {
       "card": "All cards",

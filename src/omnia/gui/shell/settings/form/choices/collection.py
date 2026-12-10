@@ -28,11 +28,14 @@ class CollectionChoices:
         note_types: Every note type's name.
         fields_by_note_type: Each note type's field names, in the note type's own order (the
             order a field picker offers them in).
+        templates_by_note_type: Each note type's card template names, in its own order (what
+            a per-card map offers to tick).
     """
 
     decks: tuple[str, ...] = ()
     note_types: tuple[str, ...] = ()
     fields_by_note_type: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    templates_by_note_type: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     @classmethod
     def read(cls) -> CollectionChoices:
@@ -50,13 +53,20 @@ class CollectionChoices:
                 name: tuple(anki_compat.note_type_field_names(name))
                 for name in note_types
             }
+            templates = {
+                name: tuple(anki_compat.note_type_template_names(name))
+                for name in note_types
+            }
         except Exception:
             logger.exception(
                 "settings: could not read the collection's decks/note types"
             )
             return cls()
         return cls(
-            decks=_sorted(decks), note_types=note_types, fields_by_note_type=fields
+            decks=_sorted(decks),
+            note_types=note_types,
+            fields_by_note_type=fields,
+            templates_by_note_type=templates,
         )
 
     def names_for(self, kind: str) -> tuple[str, ...]:
@@ -66,6 +76,10 @@ class CollectionChoices:
     def fields_of(self, note_type: str) -> tuple[str, ...]:
         """``note_type``'s field names; none for a note type this collection does not have."""
         return tuple(self.fields_by_note_type.get(note_type, ()))
+
+    def templates_of(self, note_type: str) -> tuple[str, ...]:
+        """``note_type``'s card template names; none for one this collection does not have."""
+        return tuple(self.templates_by_note_type.get(note_type, ()))
 
 
 def _sorted(names: list[str]) -> tuple[str, ...]:

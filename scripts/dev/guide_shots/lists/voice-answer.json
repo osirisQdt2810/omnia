@@ -12,6 +12,14 @@
         }
       ],
       "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    },
+    {
+      "name": "Vocabulary (demo)",
+      "fields": ["Word", "Meaning"],
+      "templates": [
+        {"name": "Meaning", "front": "{{Word}}", "back": "{{FrontSide}}<hr id=answer>{{Meaning}}"},
+        {"name": "Word", "front": "{{Meaning}}", "back": "{{FrontSide}}<hr id=answer>{{Word}}"}
+      ]
     }
   ],
   "notes": [
@@ -40,12 +48,30 @@
       "language": "en",
       "grade_from_coverage": true,
       "note_types": {
-        "Speaking (demo)": {"answer_fields": "Back", "key_phrases_field": "KeyPhrases"}
+        "Vocabulary (demo)": {
+          "cards": {
+            "Meaning": {"key_phrases_field": ""},
+            "Word": {"answer_fields": "Word", "key_phrases_field": "Word", "stem": false}
+          }
+        },
+        "Speaking (demo)": {"cards": {"*": {"answer_fields": "Back", "key_phrases_field": "KeyPhrases"}}}
       }
     }
   },
   "shots": [
     {"id": "02-pane", "surface": "settings", "pane": "voice_answer"},
+    {
+      "id": "03-cards",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "steps": [
+        {"do": "click", "selector": ".omnia-map-item", "index": 1},
+        {"do": "click", "selector": ".omnia-ticks-chip[data-card='Word']"},
+        {"do": "js", "code": "document.querySelector('.omnia-ctl--note_type_map').scrollIntoView({block: 'center'})"},
+        {"do": "wait", "ms": 300}
+      ],
+      "crop": {"selector": ".omnia-ctl--note_type_map", "pad": 8}
+    },
     {"id": "03-question", "surface": "reviewer", "cards": ["routine"]},
     {"id": "04-recording", "surface": "reviewer", "cards": ["routine"], "steps": [{"do": "record"}]},
     {

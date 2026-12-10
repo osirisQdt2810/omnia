@@ -18,10 +18,12 @@ class VoiceResult:
         card_id: The card.
         transcript: The cleaned transcript.
         confidence: The provider's confidence, when it reports one.
-        typed: True once delivered into the typing box (Answer Grading owns the grade).
+        typed: True once delivered into the typing box (Answer Grading measures the box too;
+            the grading order decides whose grade counts). No panel is drawn for it.
         language: The answer's language (its note type's, else the default one, else what
             the provider detected).
-        answer: What the transcript is compared with (empty for a typed answer).
+        answer: What the transcript is compared with (for a typed one: the box's answer and
+            the card's key phrases).
         report: The check's verdict so far (Tier 1, then extended), or None.
         notes: Lines for the panel about a tier that could not run (resolved in
             :meth:`payload`).

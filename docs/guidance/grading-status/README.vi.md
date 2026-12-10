@@ -60,7 +60,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
   |---|---|---|---|
   | 0 | **Nút bạn bấm** | Mọi thẻ: nút bạn nhấn, hoặc Good của Auto Flip | Điểm ban đầu |
   | 1 | **Answer Grading** | Thẻ có [ô gõ](../glossary/README.vi.md#ô-gõ), một lựa chọn được bấm, hoặc [điểm bài kiểm tra](../glossary/README.vi.md#điểm-bài-kiểm-tra) của template | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
-  | 2 | **Voice Answer** | [Thẻ nói](../voice-answer/terms.vi.md#thẻ-nói) có liệt kê [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa), khi bật **Chấm thẻ nói theo độ bao phủ** | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
+  | 2 | **Voice Answer** | Mọi thẻ mà nó nghe được câu trả lời và thẻ có [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa), khi bật **Chấm câu trả lời nói** | [Đo được](../glossary/README.vi.md#điểm-đã-đo) |
   | 3 | **Overdue Guard** | Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn), trừ khi điểm đến từ một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó | Quy tắc ước lượng |
 
   Hai quy tắc giải quyết mọi trường hợp:

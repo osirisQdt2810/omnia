@@ -198,50 +198,83 @@ def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, str]]:
 
 #: Voice Answer's per-note-type keys a sample may preset, restated from its ``NoteTypeFields``
 #: (never imported, ADR-019; pinned by a test, ADR-027). ``answer_fields`` names fields of the
-#: sample's note type comma-joined, in order; ``key_phrases_field`` names one.
+#: sample's note type comma-joined, in order; ``key_phrases_field`` names one. A preset written
+#: this way is for every card of the note type.
 VOICE_ANSWER_KEYS = ("answer_fields", "key_phrases_field")
+#: What a preset may set for one card instead (``cards``: ``{card template or "*": {…}}``, "*"
+#: being every card, ADR-095): the keys above plus the language, the mode and stemming.
+VOICE_CARD_KEYS = (*VOICE_ANSWER_KEYS, "language", "mode", "stem")
+#: Voice Answer's key for an entry's per-card setups, and its "every card" setup (restated).
+_CARDS = "cards"
+_ALL_CARDS = "*"
 
 
 @dataclass(frozen=True)
 class VoiceAnswerFields:
-    """The sample's Voice Answer entry: which of its fields a spoken answer is compared with.
+    """The sample's Voice Answer entry: which cards it runs on, and what each is compared with.
 
     Voice Answer reads a card's model answer and key phrases from fields; which ones is a
-    property of the note type, so the sample presets them for its own (the manifest's
-    ``voice_answer`` object). The learner can still change them in Voice Answer's settings: an
-    install only fills in what the stored entry lacks.
+    property of the note type and its cards, so the sample presets them for its own (the
+    manifest's ``voice_answer`` object): either the older keys, for every card, or ``cards``,
+    one setup per card template it ticks. The learner can still change them in Voice
+    Answer's settings: an install only fills in what the stored entry lacks.
 
     Attributes:
         values: ``{key: value}`` for the keys of :data:`VOICE_ANSWER_KEYS` the manifest sets.
+        cards: ``{card template or "*": {key: value}}`` (keys of :data:`VOICE_CARD_KEYS`).
     """
 
     values: Mapping[str, str] = field(default_factory=dict)
+    cards: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     @property
     def is_empty(self) -> bool:
         """True when the sample presets nothing for Voice Answer."""
-        return not self.values
+        return not self.values and not self.cards
 
     def field_names(self) -> set[str]:
         """Every field the preset names."""
-        names = {
-            name.strip()
-            for name in self.values.get("answer_fields", "").split(",")
-            if name.strip()
-        }
-        key_phrases = self.values.get("key_phrases_field", "")
-        return names | ({key_phrases} if key_phrases else set())
+        names: set[str] = set()
+        for setup in (self.values, *self.cards.values()):
+            names |= {
+                name.strip()
+                for name in str(setup.get("answer_fields", "")).split(",")
+                if name.strip()
+            }
+            key_phrases = setup.get("key_phrases_field", "")
+            names |= {key_phrases} if key_phrases else set()
+        return names
+
+    def template_names(self) -> set[str]:
+        """Every card template the preset ticks by name ("*", every card, is none)."""
+        return {name for name in self.cards if name != _ALL_CARDS}
 
     def merged_into(self, stored: Any) -> dict[str, Any]:
-        """Return ``stored`` (one stored entry) with only the keys it LACKS filled in.
+        """Return ``stored`` (one stored entry) with only what it LACKS filled in.
 
         A key the entry already has is the learner's decision, an empty one included
-        ("(none)" is a choice), and so is every key this build does not know. An entry that is
+        ("(none)" is a choice), and so is every key this build does not know, and which cards
+        they ticked: a stored entry keeps its cards, and only a card the preset also names is
+        filled in (an entry from before cards is the learner's All cards). An entry that is
         not a table is read by Voice Answer as none, so it is replaced by the preset.
         """
         entry = dict(stored) if isinstance(stored, Mapping) else {}
-        for key, value in self.values.items():
-            entry.setdefault(key, value)
+        if not self.cards:
+            for key, value in self.values.items():
+                entry.setdefault(key, value)
+            return entry
+        stored_cards = entry.get(_CARDS)
+        if isinstance(stored_cards, Mapping):
+            cards = dict(stored_cards)
+            for name, preset in self.cards.items():
+                if isinstance(cards.get(name), Mapping):
+                    cards[name] = {**preset, **cards[name]}
+            entry[_CARDS] = cards
+        elif entry:
+            for key, value in self.cards.get(_ALL_CARDS, {}).items():
+                entry.setdefault(key, value)
+        else:
+            entry[_CARDS] = {name: dict(setup) for name, setup in self.cards.items()}
         return entry
 
     @classmethod
@@ -251,10 +284,49 @@ class VoiceAnswerFields:
             return cls()
         if not isinstance(data, Mapping):
             raise ManifestError("'voice_answer' must be an object")
-        unknown = sorted(set(data) - set(VOICE_ANSWER_KEYS))
+        unknown = sorted(set(data) - {*VOICE_ANSWER_KEYS, _CARDS})
         if unknown:
             raise ManifestError(f"voice_answer has unknown keys: {unknown}")
-        return cls({key: string_value(data, key, required=False) for key in data})
+        if _CARDS in data and set(data) != {_CARDS}:
+            raise ManifestError("voice_answer: 'cards' stands alone")
+        values = {
+            key: string_value(data, key, required=False)
+            for key in data
+            if key != _CARDS
+        }
+        return cls(values, _cards(data.get(_CARDS)))
+
+
+def _cards(value: Any) -> dict[str, dict[str, Any]]:
+    """The manifest's per-card setups, type-checked (absent: none)."""
+    if value is None:
+        return {}
+    if not isinstance(value, Mapping) or not value:
+        raise ManifestError("voice_answer: 'cards' must map card templates to objects")
+    cards: dict[str, dict[str, Any]] = {}
+    for name, setup in value.items():
+        if not isinstance(setup, Mapping):
+            raise ManifestError(f"voice_answer card {name!r} must be an object")
+        unknown = sorted(set(setup) - set(VOICE_CARD_KEYS))
+        if unknown:
+            raise ManifestError(
+                f"voice_answer card {name!r} has unknown keys: {unknown}"
+            )
+        if "stem" in setup and not isinstance(setup["stem"], bool):
+            raise ManifestError(
+                f"voice_answer card {name!r}: 'stem' must be true or false"
+            )
+        cards[str(name)] = {
+            key: (
+                setup[key]
+                if key == "stem"
+                else string_value(setup, key, required=False)
+            )
+            for key in setup
+        }
+    if _ALL_CARDS in cards and len(cards) > 1:
+        raise ManifestError("voice_answer: '*' (every card) stands alone in 'cards'")
+    return cards
 
 
 @dataclass(frozen=True)

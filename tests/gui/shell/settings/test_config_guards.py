@@ -210,12 +210,17 @@ class TestASavedNoteTypeMap:
         )
 
     def test_the_edit_lands_and_nothing_it_did_not_draw_is_lost(self, repo):
+        # Kept is from before cards: its keys stay for an older build, and its All cards
+        # setup (ADR-095) takes the edit with the key this build does not know.
         answer = self._save(
             repo,
             {
                 "entries": {
-                    "Kept": {"answer_fields": "Say"},
-                    "New": {"answer_fields": "Text", "key_phrases_field": ""},
+                    "Kept": {"cards": {"*": {"answer_fields": "Say"}}},
+                    "New": {
+                        "cards": {"Card 2": {"answer_fields": "Text"}},
+                        "unticked": ["*", "Card 1"],
+                    },
                 },
                 "removed": ["Gone"],
             },
@@ -223,9 +228,13 @@ class TestASavedNoteTypeMap:
 
         assert answer == {}
         assert repo.raw_section("voice_answer")["note_types"] == {
-            "Kept": {"answer_fields": "Say", "future_key": 1},
+            "Kept": {
+                "answer_fields": "Back",
+                "future_key": 1,
+                "cards": {"*": {"answer_fields": "Say", "future_key": 1}},
+            },
             "Odd": "a newer build's shape",
-            "New": {"answer_fields": "Text", "key_phrases_field": ""},
+            "New": {"cards": {"Card 2": {"answer_fields": "Text"}}},
         }
 
     def test_the_section_still_reads_with_the_entry_it_cannot_parse(self, repo):

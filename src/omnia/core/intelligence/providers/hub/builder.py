@@ -387,6 +387,15 @@ class ProviderHub:
         config = self._configs.embeddings_config(self.preset_choice("embeddings"))
         return InferEmbedder(config, http=self._http)
 
+    def embedding_model(self) -> str:
+        """The id of the sentence-embedding model :meth:`embedder` reaches now (``""``: none).
+
+        For a feature whose check depends on the model (one that reads English only, or many
+        languages) and must know before it asks: the same choice :meth:`embedder` resolves.
+        """
+        config = self._configs.embeddings_config(self.preset_choice("embeddings"))
+        return str(config.get("model", "") or "")
+
     def endpoints(self) -> list[str]:
         """The provider ids of the user's own endpoints (``custom:<label>``), in their order.
 

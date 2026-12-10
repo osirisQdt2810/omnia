@@ -27,7 +27,12 @@ You learn the word *resilient*:
    - **Auto Flip:** *Auto* for word2mean, *Semi-auto* for mean2word and wordweb, **Answer shown
      for** 1 second or more.
    - **Overdue Guard:** on. **Grading Status:** **Show the label**, to see who graded a card.
-   - **Voice Answer:** not as a grader. On mean2word it can type what you say into the box.
+   - **Voice Answer:** optional. Install ticks mean2word for it, with **Key phrases field** Word
+     and **Reduce words to their stem** off: say the word, and only the word itself counts. It
+     then runs on mean2word only; tick word2mean or wordweb under Voice Answer → **Fields per
+     note type** → the note type's name to answer them by voice too. With
+     its **Grade spoken answers** on, Grading Status › **Grading order** decides whether Answer
+     Grading (spelling) or Voice Answer (the word you said) grades it.
 
    ![The AnkiVocabulary pane in Samples, with Install](images/01-install.png)
 2. **Add the word.** In Anki's Add window, choose **AnkiVocabulary**, fill in only **Word** and

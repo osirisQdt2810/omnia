@@ -185,3 +185,8 @@ def _require_known_fields(voice: VoiceAnswerFields, note_type: NoteTypeSpec) -> 
     missing = sorted(voice.field_names() - set(note_type.fields))
     if missing:
         raise ManifestError(f"voice_answer names fields that do not exist: {missing}")
+    unknown = sorted(voice.template_names() - {t.name for t in note_type.templates})
+    if unknown:
+        raise ManifestError(
+            f"voice_answer names templates that do not exist: {unknown}"
+        )
