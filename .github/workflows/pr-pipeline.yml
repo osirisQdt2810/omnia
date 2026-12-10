@@ -566,9 +566,10 @@ jobs:
     timeout-minutes: 25 # CodeRabbit is waited for up to 20 minutes
     permissions:
       contents: read
-      pull-requests: read
       # Write, not read: the gate's report and its `@coderabbitai full review` request are
-      # issue comments.
+      # comments on the PR, and the API refuses a PR comment without pull-requests: write
+      # (issues: write alone is a 403).
+      pull-requests: write
       issues: write
     outputs:
       verdict: ${{ steps.gate.outputs.verdict }}
