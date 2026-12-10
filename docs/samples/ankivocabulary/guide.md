@@ -28,7 +28,9 @@ You learn the word *resilient*:
      for** 1 second or more.
    - **Overdue Guard:** on. **Grading Status:** **Show the label**, to see who graded a card.
    - **Voice Answer:** optional. Install ticks mean2word for it, with **Key phrases field** Word
-     and **Reduce words to their stem** off: say the word, and only the word itself counts. With
+     and **Reduce words to their stem** off: say the word, and only the word itself counts. It
+     then runs on mean2word only; tick word2mean or wordweb under Voice Answer → **Fields per
+     note type** → the note type's name to answer them by voice too. With
      its **Grade spoken answers** on, Grading Status › **Grading order** decides whether Answer
      Grading (spelling) or Voice Answer (the word you said) grades it.
 

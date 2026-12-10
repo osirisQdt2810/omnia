@@ -977,7 +977,10 @@ class TestAMapKeptPerCard:
             """
             fire(item("Vocab"), "click");
             fire(chip("wordweb").querySelector(".omnia-chip-x"), "click");
-            const sent = saved().entries.Vocab;
+            tick();  // the save the click asks for, without Ctrl+S
+            const sent = JSON.parse(
+              saves()[saves().length - 1].slice("omnia:".length)
+            ).data.values.note_types.entries.Vocab;
             const toast = document.getElementById("omnia-toast");
             out.push({
               chips: cardChips().map(function (c) { return c.card; }),

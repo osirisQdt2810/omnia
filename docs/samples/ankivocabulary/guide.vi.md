@@ -28,7 +28,9 @@ Bạn học từ *resilient*:
      trong** từ 1 giây trở lên.
    - **Overdue Guard:** bật. **Grading Status:** **Hiện nhãn**, để biết ai chấm thẻ.
    - **Voice Answer:** tùy chọn. Khi cài, mean2word được tick cho nó, với **Field cụm từ khóa** Word
-     và **Đưa về từ gốc** tắt: hãy nói từ đó, và chỉ đúng từ đó mới được tính. Khi bật **Chấm câu
+     và **Đưa về từ gốc** tắt: hãy nói từ đó, và chỉ đúng từ đó mới được tính. Khi đó nó chỉ chạy
+     trên mean2word; tick word2mean hoặc wordweb trong Voice Answer → **Field theo từng note
+     type** → tên note type để trả lời chúng bằng giọng nói. Khi bật **Chấm câu
      trả lời nói** của nó, Grading Status › **Thứ tự chấm** quyết định Answer Grading (chính tả)
      hay Voice Answer (từ bạn đã nói) chấm thẻ.
 

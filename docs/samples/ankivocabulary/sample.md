@@ -17,10 +17,12 @@
       "version": "1.5.0",
       "en": [
         "Voice Answer comes set up for mean2word: say the word, and it is checked against Word exactly (no word stems, so a near form does not count).",
+        "Voice Answer now runs on mean2word only for this note type; to answer word2mean or wordweb by voice again, tick them under Voice Answer → Fields per note type → AnkiVocabulary.",
         "With Voice Answer's Grade spoken answers on, a spoken mean2word is graded by the word you said, at a choice too; Grading Status › Grading order decides whether Answer Grading or Voice Answer counts."
       ],
       "vi": [
         "Voice Answer được thiết lập sẵn cho mean2word: hãy nói từ đó, và nó được so đúng với Word (không đưa về từ gốc, nên một dạng gần giống không được tính).",
+        "Với note type này, Voice Answer giờ chỉ chạy trên mean2word; muốn trả lời word2mean hoặc wordweb bằng giọng nói, hãy tick chúng trong Voice Answer → Field theo từng note type → AnkiVocabulary.",
         "Khi bật Chấm câu trả lời nói của Voice Answer, mean2word nói ra được chấm theo từ bạn đã nói, kể cả ở choice; Grading Status › Thứ tự chấm quyết định Answer Grading hay Voice Answer được tính."
       ]
     },

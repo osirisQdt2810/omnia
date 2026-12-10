@@ -102,8 +102,11 @@
         cross.setAttribute("role", "button");
         cross.setAttribute("aria-label", t("Remove {name}", "Gỡ {name}", {name: card.label}));
         cross.addEventListener("click", function (ev) {
+          // Not the chip's own click (it would select the card just unticked); the click
+          // then never reaches the document, so the save is asked for here.
           ev.stopPropagation();
           untick(key);
+          pokeAll();
         });
         chip.appendChild(cross);
         chip.addEventListener("click", function () { select(key, true); });
