@@ -25,16 +25,42 @@ class PullRequestBody:
     def headings(self) -> set[str]:
         """Return every ``#`` line outside fenced code, normalised."""
         found: set[str] = set()
-        fence = ""
+        fence = ""  # the opening fence run, e.g. "````"; empty outside a code block
+        comment = False  # inside a multi-line <!-- ... --> (GitHub renders none of it)
         for raw in self._text.replace("\r", "").splitlines():
             line = raw.rstrip()
-            marker = line.lstrip()[:3]
-            if marker in self.FENCES:
-                fence = "" if fence == marker else (fence or marker)
+            stripped = line.lstrip()
+            run = self._fence_run(stripped)
+            if fence:
+                # Only the same character, at least as long, closes the block.
+                if (
+                    run
+                    and run[0] == fence[0]
+                    and len(run) >= len(fence)
+                    and run == stripped
+                ):
+                    fence = ""
                 continue
-            if not fence and line.startswith("#"):
+            if comment:
+                comment = "-->" not in line
+                continue
+            if run:
+                fence = run
+                continue
+            if stripped.startswith("<!--") and "-->" not in stripped:
+                comment = True
+                continue
+            if line.startswith("#"):
                 found.add(line)
         return found
+
+    @classmethod
+    def _fence_run(cls, line: str) -> str:
+        """Return the line's leading fence run (three or more ` or ~), or empty."""
+        for char in ("`", "~"):
+            if line.startswith(char * 3):
+                return line[: len(line) - len(line.lstrip(char))]
+        return ""
 
     def missing(self, required: list[str]) -> list[str]:
         """Return the required headings the description lacks, in order."""

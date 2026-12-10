@@ -31,7 +31,8 @@
 # (.github/actions/review-gate/review_gate.py has the rules):
 #   claude      the Claude review jobs below decide (they run only when the chain names claude),
 #   coderabbit  CodeRabbit's review of the head: BLOCKING at once when it skipped or paused the
-#               head (config); once its check is SUCCESS for the head, BLOCKING while a thread it
+#               head by configuration (a check SKIPPED as "No files to review" is not that: it
+#               counts as reviewed); once its check is SUCCESS for the head, BLOCKING while a thread it
 #               opened labelled Critical, Major or Minor is unresolved (outdated ones included),
 #               APPROVE once none is (Trivial/Nitpick never block). It falls through ONLY when
 #               CodeRabbit is unavailable: a rate/usage-limit notice, an API error, or no
@@ -204,8 +205,9 @@ jobs:
           set -euo pipefail
           # The files of THIS run's revision (base...head), not the live PR: a later push must
           # not change what this run reviews and records a marker for.
-          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
-          echo "$(grep -c . "$RUNNER_TEMP/changed-files.txt" || true) changed files"
+          # NUL-delimited: exact paths, never Git's quoted display form.
+          git diff --name-only -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
+          echo "$(tr -cd '\0' < "$RUNNER_TEMP/changed-files.txt" | wc -c) changed files"
           # Every comment on the PR: each shard's newest review marker decides its mode. The
           # shards themselves are always split from the WHOLE file list, so they stay stable.
           gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"
@@ -463,6 +465,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           # The areas the review ran under: the marker records their digest.
           REVIEW_SHARD_AREAS: ${{ inputs.shards }}
+          REVIEW_SKIP_MECHANICAL: ${{ inputs.skip-mechanical }}
         run: |
           set -euo pipefail
           gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"

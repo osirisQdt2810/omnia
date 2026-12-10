@@ -142,6 +142,10 @@ class MarkerBoard:
                 id_file.read_text(encoding="utf-8").strip() if id_file.is_file() else ""
             )
             comment = int(raw) if raw.isdigit() else None
+            if verdict == "BLOCKING" and comment is None:
+                # A block whose findings cannot be read back is no baseline: the next run
+                # builds on the last usable marker instead of an empty delta.
+                continue
             reviewed[shard] = ReviewMarker(shard, sha, verdict, comment, config=config)
         return reviewed
 
@@ -157,7 +161,9 @@ def main(argv: list[str]) -> int:
     ReviewShards.configure_from(os.environ)
     board = MarkerBoard.from_text(Path(argv[1]).read_text(encoding="utf-8"))
     reviewed = MarkerBoard.read_verdicts(
-        Path(argv[3]), argv[2], ReviewShards.config_digest()
+        Path(argv[3]),
+        argv[2],
+        ReviewShards.config_digest(ReviewShards.skips_mechanical(os.environ)),
     )
     if not reviewed:
         return 0

@@ -112,10 +112,13 @@ class TestUpdating:
         (tmp_path / "review-verdict-plugins" / "verdict").write_text(
             "garbled", encoding="utf-8"
         )
+        (tmp_path / "review-verdict-plugins" / "comment").write_text(
+            "13", encoding="utf-8"
+        )
         # core finished no review (no verdict file): it gets no marker.
         assert MarkerBoard.read_verdicts(tmp_path, NEW) == {
             "gui": ReviewMarker("gui", NEW, "APPROVE", 12),
-            "plugins": ReviewMarker("plugins", NEW, "BLOCKING"),
+            "plugins": ReviewMarker("plugins", NEW, "BLOCKING", 13),
         }
         assert MarkerBoard.read_verdicts(tmp_path / "missing", NEW) == {}
 
@@ -154,6 +157,7 @@ class TestTheCommandLine:
         (verdicts / "review-verdict-all" / "verdict").write_text(
             "BLOCKING", encoding="utf-8"
         )
+        (verdicts / "review-verdict-all" / "comment").write_text("14", encoding="utf-8")
 
         assert main(["marker_board", str(comments), NEW, str(verdicts)]) == 0
 
@@ -168,3 +172,12 @@ class TestTheCommandLine:
     def test_wrong_arguments_print_usage(self, capsys):
         assert main(["marker_board"]) == 2
         assert "Usage" in capsys.readouterr().err
+
+
+class TestUnusableBaselines:
+    def test_a_block_without_its_comment_records_no_marker(self, tmp_path):
+        (tmp_path / "review-verdict-gui").mkdir()
+        (tmp_path / "review-verdict-gui" / "verdict").write_text(
+            "BLOCKING", encoding="utf-8"
+        )
+        assert MarkerBoard.read_verdicts(tmp_path, NEW) == {}

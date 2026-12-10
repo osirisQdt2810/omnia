@@ -101,5 +101,8 @@ class CodeRabbitPoller:
                     f"CodeRabbit is still reviewing {self._head[:7]}; re-run the gate once its"
                     " check finishes (toggle the automerge label)",
                 )
-            deadline = self.cap if active is not None else min(self.idle, self.cap)
+            if active is not None:
+                deadline = min(active + self.busy, self.cap)
+            else:
+                deadline = min(self.idle, self.cap)
             self._sleep(max(0.0, min(self.interval, deadline - waited)))

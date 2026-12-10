@@ -101,6 +101,18 @@ class TestThePoller:
         assert outcome.verdict == BLOCKING
         assert time.now == 60
 
+    def test_no_sleep_runs_past_the_busy_deadline(self):
+        time, api = FakeTime(), RecordedPullRequest("in_progress")
+        CodeRabbitPoller(
+            api,
+            api.head,
+            busy=50,
+            clock=time.clock,
+            sleep=time.sleep,
+            now=lambda: SINCE,
+        )()
+        assert time.now == 50
+
     def test_an_api_error_falls_through(self):
         class Broken(RecordedPullRequest):
             def review_threads(self):

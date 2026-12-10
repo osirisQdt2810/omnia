@@ -125,7 +125,9 @@ jobs:
       actions: read
     with:
       review-chain: ${{ vars.REVIEW_CHAIN }}
-      tools-ref: ${{ github.event.pull_request.head.sha }}
+      # The revision that supplies this workflow (the PR's merge commit), so the tools always
+      # match it; the head stays the revision reviewed and matched at merge.
+      tools-ref: ${{ github.sha }}
       # Omnia's import-path tests verify mechanical edits, so the review may skip them.
       skip-mechanical: true
       required-headings: |

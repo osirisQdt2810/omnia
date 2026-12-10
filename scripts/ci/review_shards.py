@@ -181,10 +181,17 @@ class ReviewShards:
         if areas:
             cls.configure(areas)
 
+    @staticmethod
+    def skips_mechanical(environ: Mapping[str, str]) -> bool:
+        """Whether ``REVIEW_SKIP_MECHANICAL`` (default true) leaves mechanical files unreviewed."""
+        return environ.get("REVIEW_SKIP_MECHANICAL", "true").strip().lower() != "false"
+
     @classmethod
-    def config_digest(cls) -> str:
-        """Return a short digest of the areas: a marker records the areas it was reviewed under."""
-        text = json.dumps([cls.THRESHOLD, cls.CHUNK, [list(a) for a in cls.AREAS]])
+    def config_digest(cls, skip_mechanical: bool = True) -> str:
+        """Return a short digest of the coverage settings (the areas and whether mechanical
+        files are skipped): a marker records the settings it was reviewed under."""
+        areas = [list(a) for a in cls.AREAS]
+        text = json.dumps([cls.THRESHOLD, cls.CHUNK, areas, skip_mechanical])
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
     @classmethod
@@ -253,10 +260,12 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     ReviewShards.configure_from(os.environ)
-    paths = Path(argv[1]).read_text(encoding="utf-8").splitlines()
+    text = Path(argv[1]).read_text(encoding="utf-8")
+    # `git diff --name-only -z` separates paths with NUL; a plain list, with newlines.
+    paths = text.split("\0") if "\0" in text else text.splitlines()
     # Mechanical files are listed but not reviewed only where tests verify them (Omnia's
     # import-path checks); the shared review turns it off for other repos.
-    skip = os.environ.get("REVIEW_SKIP_MECHANICAL", "true").strip().lower() != "false"
+    skip = ReviewShards.skips_mechanical(os.environ)
     mechanical = PullRequestChanges(Path.cwd()).mechanical() if skip else set()
     shards = ReviewShards.chunked(ReviewShards.partition(paths), mechanical)
     directory = Path(argv[2])
@@ -266,7 +275,7 @@ def main(argv: list[str]) -> int:
         markers = MarkerBoard.from_text(
             Path(argv[3]).read_text(encoding="utf-8")
         ).markers()
-    reviews = ReviewPlan(GitHistory(Path.cwd()), ReviewShards.config_digest()).plan(
+    reviews = ReviewPlan(GitHistory(Path.cwd()), ReviewShards.config_digest(skip)).plan(
         {name: list(files.review) for name, files in shards.items()}, markers
     )
     for name, review in reviews.items():

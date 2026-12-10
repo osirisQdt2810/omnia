@@ -376,3 +376,17 @@ class TestShardIds:
         before = ReviewShards.config_digest()
         ReviewShards.configure('{"api": ["src/api/"]}')
         assert ReviewShards.config_digest() != before
+
+
+class TestCoverageSettings:
+    def test_the_mechanical_setting_changes_the_digest(self):
+        assert ReviewShards.config_digest(True) != ReviewShards.config_digest(False)
+
+    def test_nul_separated_paths_are_read_exactly(self, tmp_path, capsys, monkeypatch):
+        monkeypatch.setenv("REVIEW_SKIP_MECHANICAL", "false")
+        changed = tmp_path / "changed.txt"
+        changed.write_text("docs/caf\u00e9 notes.md\0README.md\0", encoding="utf-8")
+        out = tmp_path / "s"
+        assert main(["review_shards", str(changed), str(out)]) == 0
+        listed = (out / "all.txt").read_text(encoding="utf-8").splitlines()
+        assert sorted(listed) == ["README.md", "docs/caf\u00e9 notes.md"]
