@@ -1,9 +1,9 @@
-"""Hiding the answer inside a hint (:class:`CueMasker`), or key phrases inside the answer (:class:`PhraseCue`)."""
+"""Hiding the answer inside a hint (:class:`CueMasker`)."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -118,55 +118,3 @@ class CueMasker:
         ):
             return len(head) + 1
         return None
-
-
-@dataclass(frozen=True)
-class PhraseCue:
-    """Hides an answer's key phrases inside the answer itself.
-
-    For an answer that is a sentence the first letters of every word are no hint at all, and
-    a separate hint field rarely exists. A list of key phrases does (the words a good answer
-    must contain): showing the answer with exactly those phrases masked asks the learner to
-    say the whole answer and to recall what is missing. Each phrase is found as
-    :class:`CueMasker` finds an answer in a hint, in any inflection; a phrase the answer does
-    not contain is skipped. The longest phrases are masked first, so a short phrase inside a
-    longer one ("cause" in "root cause") cannot take its words and leave the longer one unfound.
-    A one-character word is masked whole: "5" or the "5" of "5 %" would otherwise show as itself.
-    """
-
-    masker: CueMasker = field(default_factory=lambda: CueMasker(hide_single=True))
-
-    @classmethod
-    def hinted(cls, hinter: Callable[[str], str]) -> PhraseCue:
-        """A phrase cue that hides each phrase with ``hinter`` (a cue style)."""
-        return cls(CueMasker(hide_single=True, hinter=hinter))
-
-    def mask(
-        self, answer: AnswerText, phrases: Iterable[str]
-    ) -> tuple[str, tuple[str, ...]]:
-        """The answer with every phrase found in it masked, and those phrases in answer order.
-
-        Returns:
-            The masked answer and the phrases that were found (as listed), ordered by where
-            they first occur in the answer. Nothing found: the answer as shown and ``()``.
-        """
-        shown = answer.shown
-        masked = shown.translate(APOSTROPHES)
-        found: list[tuple[int, str]] = []
-        for phrase in sorted(phrases, key=lambda p: len(normalize(p)), reverse=True):
-            before = masked
-            masked = self.masker.mask(before, AnswerText(phrase)).translate(APOSTROPHES)
-            if masked != before:
-                # A cue style's hint may be longer than the words it hides (spaced letters).
-                first = next(
-                    (
-                        i
-                        for i, (a, b) in enumerate(zip(before, masked, strict=False))
-                        if a != b
-                    ),
-                    min(len(before), len(masked)),
-                )
-                found.append((first, phrase))
-        if not found:
-            return shown, ()
-        return masked, tuple(phrase for _pos, phrase in sorted(found))

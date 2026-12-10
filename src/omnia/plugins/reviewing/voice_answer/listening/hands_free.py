@@ -50,10 +50,6 @@ from omnia.plugins.reviewing.voice_answer.panel.view import (
 
 logger = get_logger("voice_answer")
 
-#: The least wait between the card's own audio ending and listening: the room's echo dies
-#: down, and a template that starts its own audio a moment late has time to say so. The
-#: learner's "Start listening after" (``listen_after_seconds``, 1 s by default) is the wait.
-MIN_SETTLE_MS = 400
 #: How far past the start timeout (by the clock) a listen may go undecided. Audio arrives in
 #: chunks, a little behind; past this the microphone is taken to have sent nothing.
 LISTEN_GRACE_MS = 2000
@@ -162,9 +158,12 @@ class HandsFreeController(VoiceController):
 
     @property
     def settle_ms(self) -> int:
-        """How long after the card's audio ends listening starts ("Start listening after")."""
-        seconds = float(getattr(self._settings, "listen_after_seconds", 0.0) or 0.0)
-        return max(MIN_SETTLE_MS, round(seconds * 1000))
+        """How long after the card's audio ends listening starts ("Start listening after").
+
+        The settings model keeps it at 1 s or more, long enough for the room's echo to die down
+        and for a template that starts its audio a moment late to say so.
+        """
+        return round(float(self._settings.listen_after_seconds) * 1000)
 
     def _listen_after_audio(self, take: int) -> None:
         # Busy again since (a template's audio started late): the gate says when it ends.

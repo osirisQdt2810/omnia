@@ -9,10 +9,8 @@ per card template (ADR-091)::
     choice_below = 0.70               # FormPolicy's keys, the cue penalties, the daily cap
     [templates.mean2word]
     answer_field = "Word"             # what the card asks to recall; absent: a self-asking card
-    answer_mode = "type"              # or "say"
     choices_field = "Word (quiz)"     # wrong options; absent: other notes' answers
     cue_style = "random"              # or a HintStyle value
-    cue_phrases_field = ""            # key phrases a spoken cue hides in the answer
     group_field = ""                  # wrong options from the same group first
     distinct_field = ""               # never a wrong option sharing this value
     front_swaps = [{from = "Definition", to = "Example 1"}]  # at the type level, the
@@ -24,7 +22,9 @@ per card template (ADR-091)::
     unlocks_after = "word2mean"       # locked until that card of the note is secure
 
 Everything is optional; anything unreadable reads as its default and stays stored as written
-(ADR-010, ADR-024). An entry in the shape before ADR-091 is translated on read
+(ADR-010, ADR-024). ``answer_mode`` and ``cue_phrases_field``, written by an older Omnia (a
+spoken answer and its key phrases), stay stored and are ignored: a card with an answer field is
+always answered in one box, which Voice Answer may fill. An entry in the shape before ADR-091 is translated on read
 (:class:`~.legacy_entry.LegacyEntry`), one way only, and so are a table's swap keys before
 ADR-093 (``swap_from``/``swap_to``, ``back_audio``; :class:`~.legacy_entry.LegacySwaps`).
 """
@@ -43,9 +43,6 @@ from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import (
 )
 
 TEMPLATES = "templates"
-MODE_TYPE = "type"
-MODE_SAY = "say"
-ANSWER_MODES = (MODE_TYPE, MODE_SAY)
 #: Notes a day whose next card may unlock, per note type.
 DEFAULT_DAILY_UNLOCK_CAP = 10
 _MAX_DAILY_UNLOCK_CAP = 10_000
@@ -106,12 +103,10 @@ class TemplateSpec:
 
     name: str
     answer_field: str = ""
-    answer_mode: str = MODE_TYPE
     choices_field: str = ""
     group_field: str = ""
     distinct_field: str = ""
     cue_style: str = RANDOM
-    cue_phrases_field: str = ""
     front_swaps: tuple[SwapPair, ...] = ()
     back_audio_swaps: tuple[SwapPair, ...] = ()
     swap_share: float = 0.70
@@ -123,17 +118,14 @@ class TemplateSpec:
         """Read a stored template table leniently; anything unreadable is the default."""
         if not isinstance(entry, Mapping):
             return cls(name)
-        mode = _text(entry.get("answer_mode"))
         mask = entry.get("swap_mask")
         return cls(
             name=name,
             answer_field=_text(entry.get("answer_field")),
-            answer_mode=mode if mode in ANSWER_MODES else MODE_TYPE,
             choices_field=_text(entry.get("choices_field")),
             group_field=_text(entry.get("group_field")),
             distinct_field=_text(entry.get("distinct_field")),
             cue_style=_text(entry.get("cue_style")) or RANDOM,
-            cue_phrases_field=_text(entry.get("cue_phrases_field")),
             front_swaps=SwapPair.read_list(
                 entry["front_swaps"]
                 if "front_swaps" in entry
@@ -155,11 +147,6 @@ class TemplateSpec:
         return bool(self.answer_field)
 
     @property
-    def spoken(self) -> bool:
-        """Answers are said aloud: no typing box; a cue is marked by the learner."""
-        return self.answer_mode == MODE_SAY
-
-    @property
     def swaps(self) -> bool:
         """At the type level the card may ask from another field or play other audio."""
         return bool(self.front_swaps or self.back_audio_swaps)
@@ -178,7 +165,6 @@ class TemplateSpec:
         named = (
             self.answer_field,
             self.choices_field,
-            self.cue_phrases_field,
             self.group_field,
             self.distinct_field,
         )

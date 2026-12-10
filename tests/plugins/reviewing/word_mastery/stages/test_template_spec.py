@@ -31,7 +31,9 @@ class TestTemplateSpec:
                 "unlocks_after": "word2mean",
             },
         )
-        assert spec.answer_field == "Word" and spec.spoken and spec.asks
+        # An older Omnia's answer_mode is read and ignored: there is one box.
+        assert spec.answer_field == "Word" and spec.asks
+        assert not hasattr(spec, "answer_mode")
         assert spec.cue_style == "scramble" and spec.swaps
         assert (spec.swap_share, spec.swap_mask) == (0.5, False)
         assert spec.front_swaps == (SwapPair("Definition", "Example 1"),)

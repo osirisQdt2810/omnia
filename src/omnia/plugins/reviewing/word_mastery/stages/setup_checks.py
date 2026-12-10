@@ -1,8 +1,7 @@
 """Pure checks of one note type's Memory Stages setup, run as the settings are changed.
 
-No ``aqt``/``anki`` imports: the page reads the note type (its fields and card templates), a
-sample of its notes and which card types Auto Flip grades, and :class:`SetupChecks` says what
-looks wrong. Each check is its own method returning its findings, so each is tested alone.
+No ``aqt``/``anki`` imports: the page reads the note type (its fields and card templates) and
+a sample of its notes, and :class:`SetupChecks` says what looks wrong. Each check is its own method returning its findings, so each is tested alone.
 
 A finding is a code plus the values its sentence quotes; the sentence itself is in the page's
 language files (``ui["warn_<code>"]``), so a check never carries display text. Most findings
@@ -13,14 +12,15 @@ The rules for the swaps (ADR-093): a pair's ``from`` is a field its side of the 
 shows; its ``to`` is never the answer field, holds the same kind of content (text, audio, image;
 audio on the back) and has data in the notes (a note that leaves it empty keeps the original
 field); on the front the answer is hidden in it, and a note where it cannot be found is counted;
-the back always still shows the answer.
+the back always still shows the answer. The page also renders each pair on a few notes
+(:class:`~.render_trial.RenderTrial`): a pair that breaks the card or blanks its front blocks.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.language.notes.card_template import asks_typing
@@ -30,7 +30,6 @@ from omnia.core.reviewer.answer_events import reports_quiz
 from omnia.plugins.reviewing.word_mastery.quiz import (
     AnswerText,
     ChoiceList,
-    PhraseCue,
 )
 from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
@@ -51,13 +50,31 @@ BLOCKING = frozenset(
         "field_missing",
         "template_missing",
         "swap_to_answer",
-        "back_without_answer",
         "kind_mismatch",
         "not_audio",
         "field_empty_all",
         "unlock_cycle",
+        "render_failed",
+        "front_empty",
+        "back_render_failed",
     }
 )
+
+#: The findings about one swap pair, by the lists they look in: the page shows each beside
+#: its pair. A field empty or missing is a pair's only when it is not the answer field.
+_FRONT_PAIR = frozenset(
+    {
+        "swap_not_on_front",
+        "kind_mismatch",
+        "mask_unmatched",
+        "render_failed",
+        "front_empty",
+        "front_unmasked",
+    }
+)
+_BACK_PAIR = frozenset({"audio_not_on_back", "not_audio", "back_render_failed"})
+_EITHER_PAIR = frozenset({"field_empty_all", "field_empty_some", "field_missing"})
+_SWAP_LISTS = ("front_swaps", "back_audio_swaps")
 
 # One template tag: ``{{Field}}``, ``{{type:Field}}``, ``{{edit:hint:Field}}``, ``{{#Field}}``.
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
@@ -89,6 +106,35 @@ class SetupWarning:
     def blocks(self) -> bool:
         """The setup cannot work as written: a change that brings this about is not saved."""
         return self.code in BLOCKING
+
+    def pair(self, setup: NoteTypeSetup) -> dict[str, str] | None:
+        """The swap pair this finding is about, or None for a finding about no one pair.
+
+        Returns:
+            ``{"template", "side", "from", "to"}``: the card template, its list
+            (``front_swaps`` or ``back_audio_swaps``) and the first pair there naming the
+            field the finding quotes, on either side of the arrow.
+        """
+        params = dict(self.params)
+        spec = setup.spec(str(params.get("template", "")))
+        name = params.get("field")
+        if spec is None or not name:
+            return None
+        if self.code in _FRONT_PAIR:
+            sides: tuple[str, ...] = _SWAP_LISTS[:1]
+        elif self.code in _BACK_PAIR:
+            sides = _SWAP_LISTS[1:]
+        elif self.code == "swap_to_answer" or (
+            self.code in _EITHER_PAIR and name != spec.answer_field
+        ):
+            sides = _SWAP_LISTS
+        else:
+            return None
+        for side in sides:
+            for pair in getattr(spec, side):
+                if name in (pair.source, pair.target):
+                    return {"template": spec.name, "side": side, **pair.stored()}
+        return None
 
 
 @dataclass(frozen=True)
@@ -141,48 +187,6 @@ class NoteTypeModel:
 
 
 @dataclass(frozen=True)
-class AutoFlipDecks:
-    """Which decks Auto Flip grades by timer, read from its stored section as raw JSON.
-
-    Restates Auto Flip's deck gate (``plugins/reviewing/auto_flip/timing/delays.effective_delays``) instead of
-    importing it (ADR-019/027); a test pins the two together. With the plugin on, a deck is
-    graded unless its override row switches it off (``use_global`` false and ``enabled``
-    false).
-    """
-
-    enabled: bool = False
-    per_deck: Mapping[str, Any] = field(default_factory=dict)
-    #: The question side is turned over by timer too (every mode but ``semi_auto``, as
-    #: ``AutoFlipSettings.flips_question`` reads it).
-    flips_question: bool = True
-
-    @classmethod
-    def from_section(cls, enabled: bool, section: Mapping[str, Any]) -> AutoFlipDecks:
-        """Read Auto Flip's enable flag and its raw section."""
-        per_deck = section.get("per_deck")
-        return cls(
-            enabled,
-            per_deck if isinstance(per_deck, Mapping) else {},
-            flips_question=section.get("mode") != "semi_auto",
-        )
-
-    def flips(self, deck_id: int) -> bool:
-        """Auto Flip grades the cards of ``deck_id``."""
-        if not self.enabled:
-            return False
-        row = self.per_deck.get(str(deck_id))
-        if not isinstance(row, Mapping) or row.get("use_global") is True:
-            return True
-        return row.get("enabled", True) is not False
-
-    def templates(self, decks: Mapping[str, Iterable[int]]) -> frozenset[str]:
-        """The card types (of ``{card type: its cards' decks}``) with a card Auto Flip grades."""
-        return frozenset(
-            name for name, ids in decks.items() if any(self.flips(d) for d in ids)
-        )
-
-
-@dataclass(frozen=True)
 class SetupChecks:
     """Everything that looks wrong in one note type's setup.
 
@@ -190,9 +194,6 @@ class SetupChecks:
         model: The note type.
         setup: Its setup as the page shows it.
         notes: A sample of its notes: field name -> stored value.
-        auto_flipped: Its card types with cards in a deck Auto Flip grades.
-        auto_flips_question: Auto Flip turns those cards' questions over too (Auto mode);
-            False in Semi-auto, where the learner flips the question.
         answers_graded: Something grades typed and chosen answers (a grader measuring typed
             answers is on, ADR-094); False: a choice clicked or an answer typed changes
             nothing.
@@ -201,8 +202,6 @@ class SetupChecks:
     model: NoteTypeModel
     setup: NoteTypeSetup
     notes: Sequence[Mapping[str, str]] = ()
-    auto_flipped: frozenset[str] = frozenset()
-    auto_flips_question: bool = True
     answers_graded: bool = True
 
     def run(self) -> list[SetupWarning]:
@@ -213,13 +212,10 @@ class SetupChecks:
                 *self.missing_fields(spec),
                 *self.swap(spec),
                 *self.back_audio(spec),
-                *self.back_answer(spec),
                 *self.kinds(spec),
                 *self.empty_fields(spec),
                 *self.choices(spec),
-                *self.cue_phrases(spec),
                 *self.template_reports(spec),
-                *self.spoken_auto_flip(spec),
                 *self.answer_grader(spec),
             ]
         found += self.cloze()
@@ -305,27 +301,6 @@ class SetupChecks:
                     )
         return found
 
-    def back_answer(self, spec: TemplateSpec) -> list[SetupWarning]:
-        """Rule 3: a spoken answer's back must show the answer field.
-
-        A typed answer's back always does: the comparison under the typing box shows it.
-        """
-        front = self.model.front(spec.name)
-        if not spec.asks or not spec.spoken or front is None or not front.back:
-            return []
-        back = TemplateFront.fields_in(front.back)
-        if spec.answer_field in back:
-            return []
-        if "FrontSide" in back and spec.answer_field in TemplateFront.fields_in(
-            front.source
-        ):
-            return []
-        return [
-            SetupWarning.of(
-                "back_without_answer", template=spec.name, field=spec.answer_field
-            )
-        ]
-
     def kinds(self, spec: TemplateSpec) -> list[SetupWarning]:
         """A field swapped in on the front holds another kind of content than its source."""
         found = []
@@ -372,29 +347,6 @@ class SetupChecks:
             "choices_unreadable", spec, name, bad, len(filled), PROBLEM_SHARE
         )
 
-    def cue_phrases(self, spec: TemplateSpec) -> list[SetupWarning]:
-        """None of a note's key phrases is found in its answer, in too many notes."""
-        name = spec.cue_phrases_field
-        if not spec.asks or not name or name not in self.model.fields:
-            return []
-        cue = PhraseCue()
-        filled = [
-            (self._plain(note, spec.answer_field), self._plain(note, name))
-            for note in self.notes
-        ]
-        filled = [(answer, phrases) for answer, phrases in filled if answer and phrases]
-        bad = sum(
-            1
-            for answer, phrases in filled
-            if not cue.mask(
-                AnswerText(answer, split_long=not spec.spoken),
-                ChoiceList.parse(phrases) or [],
-            )[1]
-        )
-        return self._share(
-            "cue_phrases_unmatched", spec, name, bad, len(filled), PROBLEM_SHARE
-        )
-
     def template_reports(self, spec: TemplateSpec) -> list[SetupWarning]:
         """An asking template that runs its own quiz: the panel is not drawn on it."""
         front = self.model.front(spec.name)
@@ -402,20 +354,9 @@ class SetupChecks:
             return []
         return [SetupWarning.of("template_reports", template=spec.name)]
 
-    def spoken_auto_flip(self, spec: TemplateSpec) -> list[SetupWarning]:
-        """Spoken answers on a card type whose questions Auto Flip turns over by timer."""
-        if (
-            not spec.asks
-            or not spec.spoken
-            or not self.auto_flips_question
-            or spec.name not in self.auto_flipped
-        ):
-            return []
-        return [SetupWarning.of("spoken_auto_flip", template=spec.name)]
-
     def answer_grader(self, spec: TemplateSpec) -> list[SetupWarning]:
         """A typed or chosen answer on a card type nothing grades (Answer Grading is off)."""
-        if not spec.asks or spec.spoken or self.answers_graded:
+        if not spec.asks or self.answers_graded:
             return []
         return [SetupWarning.of("answers_not_graded", template=spec.name)]
 

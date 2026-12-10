@@ -104,7 +104,19 @@
   letter-spacing: 0.06em;
 }
 #omnia-mastery-overlay .omw-ov__button { flex: none; }
-#omnia-mastery-overlay .omw-ov__say { letter-spacing: 0; font-size: 15px; }
+/* The answer's box inside the hint, in place of its blank or at the end of the line. */
+#omnia-mastery-overlay .omw-ov__type {
+  display: inline-block;
+  width: 11em;
+  max-width: 100%;
+  margin: 0 4px;
+  padding: 3px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 6px;
+  background: #fff;
+  letter-spacing: 0;
+  vertical-align: baseline;
+}
 #omnia-mastery-overlay .omw-ov__result {
   margin: 8px 0 0;
   font-size: 14px;
@@ -153,6 +165,12 @@
   background: #3b1717;
   color: #fecaca;
 }
+.nightMode #omnia-mastery-overlay .omw-ov__type,
+.night_mode #omnia-mastery-overlay .omw-ov__type,
+.night-mode #omnia-mastery-overlay .omw-ov__type {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: #1b1c20;
+}
 .nightMode #omnia-mastery-overlay .omw-ov__label,
 .night_mode #omnia-mastery-overlay .omw-ov__label,
 .night-mode #omnia-mastery-overlay .omw-ov__label {
@@ -169,5 +187,6 @@
   color: #f87171;
 }
 
-/* A choice on a card with its own typing box: the box waits, hidden, for the pick. */
+/* A choice, or a cue with its box inside the hint: the card's real box waits, hidden, for the
+ * pick or the keystrokes. */
 body.omw-hide-typeans #typeans { display: none !important; }

@@ -38,8 +38,8 @@ class WordMasterySettings(PersistedModel):
         title="Note types",
         description=(
             "``{note type: {enabled, <thresholds>, cue_penalties, daily_unlock_cap, "
-            "templates: {card template: {answer_field, answer_mode, choices_field, cue_style, "
-            "cue_phrases_field, group_field, distinct_field, front_swaps, back_audio_swaps, "
+            "templates: {card template: {answer_field, choices_field, cue_style, "
+            "group_field, distinct_field, front_swaps, back_audio_swaps, "
             "swap_share, swap_mask, unlocks_after}}}}`` (see ``stages/template_spec.py``). "
             "Empty: Memory Stages asks nothing and locks nothing."
         ),

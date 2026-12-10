@@ -6,9 +6,12 @@
  * Each note type is one block, asked for with `note_type` the first time it is shown: its
  * thresholds one line per kind (S and R side by side), its cue penalties, an Unlocking group
  * (its own Secure and notes-per-day lines, and the unlock settings every note type shares,
- * moved into whichever block is on screen), one row per card template (its answer field, how
- * it is answered, its options, its hint, its front and back swap lists, the template it opens
- * after), and its check line. The check is asked for as the block is changed (`checks`). A setting's name
+ * moved into whichever block is on screen), one row per card template (its answer field, its
+ * options, its hint, its front and back swap lists, the template it opens after), its check line,
+ * and its preview: a card template, a form and each side's pair chosen, then a random card of it
+ * opened in Anki's own previewer, asked that way (`preview`). The check is asked for as the block
+ * is changed (`checks`); a finding about one swap pair is shown under that pair, the rest at the
+ * top of the block. A setting's name
  * opens its explanation in a panel of the page (`help`); the Terms button and the terms in an
  * explanation open guide pages (`guide-link`).
  *
@@ -187,6 +190,9 @@
     });
   }
 
+  // The preview's form, remembered across presses and redraws (this viewer's alone).
+  let previewForm = "choice";
+
   // --- one note type's block -------------------------------------------------------------
   /**
    * @param {!Object} data What Python sent (form.MemoryStagesForm.note_type).
@@ -194,8 +200,9 @@
    */
   function buildEditor(data) {
     const state = {thresholds: {}, penalties: {}, templates: {}};
-    // Each template's preview strip refresh, by template: run again after a change.
-    const previews = {};
+    // The check's findings about one swap pair, and each pair list's drawing of them.
+    let pairFindings = [];
+    const pairDrawers = {};
     const node = el("div", "ms-card ms-editor");
     const top = el("div", "ms-editor-head");
     top.appendChild(el("h2", "ms-card-title", data.name));
@@ -357,8 +364,25 @@
           }
           return out;
         }
+        // Under each pair, what the check found about it.
+        let slots = [];
+        function drawFindings() {
+          slots.forEach(function (slot) {
+            slot.node.textContent = "";
+            pairFindings.forEach(function (item) {
+              const p = item.pair;
+              if (p.template === template.name && p.side === key && p.from === slot.pair.from &&
+                  p.to === slot.pair.to) {
+                slot.node.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
+              }
+            });
+            slot.node.hidden = !slot.node.children.length;
+          });
+        }
+        pairDrawers[template.name + "\u001f" + key] = drawFindings;
         function draw() {
           list.textContent = "";
+          slots = [];
           if (!pairs.length) { list.appendChild(el("p", "ms-empty ms-pairs-empty", ui.no_pairs)); }
           pairs.forEach(function (pair, i) {
             const row = el("div", "ms-pair");
@@ -386,7 +410,11 @@
             });
             row.appendChild(drop);
             list.appendChild(row);
+            const found = el("ul", "ms-checks ms-pair-checks");
+            list.appendChild(found);
+            slots.push({pair: pair, node: found});
           });
+          drawFindings();
         }
         add.disabled = !Object.keys(choices).some(usable);
         add.addEventListener("click", function () {
@@ -406,19 +434,12 @@
           }),
         ]));
         if (values.answer_field) {
-          body.appendChild(line(helpLink(t("Answer by", "Trả lời bằng"), "answer_mode"), [
-            select(P.modes, values.answer_mode, template.name, function (v) { set("answer_mode", v); }),
-          ]));
           const choices = [{value: "", label: ui.choices_auto}].concat(fieldOptions.slice(1));
           body.appendChild(line(helpLink(t("Choices from", "Lựa chọn lấy từ"), "choices_field"), [
             select(choices, values.choices_field, template.name, function (v) { set("choices_field", v); }),
           ]));
           body.appendChild(line(helpLink(t("Hint", "Gợi ý"), "cue_style"), [
             select(P.styles, values.cue_style, template.name, function (v) { set("cue_style", v); }),
-          ]));
-          body.appendChild(line(helpLink(t("Key phrases", "Cụm từ khóa"), "cue_phrases_field"), [
-            select(fieldOptions, values.cue_phrases_field, template.name,
-              function (v) { set("cue_phrases_field", v); }),
           ]));
           const advanced = el("details", "ms-advanced");
           advanced.appendChild(el("summary", null, ui.advanced));
@@ -431,10 +452,6 @@
           body.appendChild(advanced);
         }
         body.appendChild(swapsBlock());
-        delete previews[template.name];
-        if (values.answer_field && data.samples.length) {
-          body.appendChild(previewStrip(template.name));
-        }
         const after = [{value: "", label: "(" + ui.always_open.replace(/^●\s*/, "") + ")"}]
           .concat(names.filter(function (n) { return n !== template.name; })
             .map(function (n) { return {value: n, label: n}; }));
@@ -452,63 +469,101 @@
     node.appendChild(rows);
 
     /**
-     * The preview strip of one asking template: a sample note, then how its card is asked in
-     * each form, on the block's current edit.
-     * @param {string} name The card template.
-     * @return {!Element}
+     * The preview, at the end of the block, opened by its button: a card template, a form
+     * (choice, cue, type; none for a template that asks nothing) and each side's pair, or the
+     * side as written. Each press of its Open button shows another random card of that template
+     * in Anki's own previewer, asked that way on the block's current edit, and names it here by
+     * its answer.
+     * @return {{node: !Element, redraw: function()}}
      */
-    function previewStrip(name) {
-      const strip = el("div", "ms-preview");
-      const notes = select(data.samples.map(function (label, i) {
-        return {value: String(i), label: label || "#" + (i + 1)};
-      }), "0", t("Sample note", "Note mẫu"), function () { refresh(); });
-      const forms = [["choice", "choice"], ["cue", "cue"], ["type", t("type", "gõ")],
-        ["swap", t("type + swap", "gõ + đổi field")]];
-      let shown = "choice";
-      const tabs = el("span", "ms-preview-tabs");
-      const tabButtons = forms.map(function (pair) {
-        const button = el("button", "ms-tab", pair[1]);
-        button.type = "button";
-        button.addEventListener("click", function () { shown = pair[0]; paint(); });
-        tabs.appendChild(button);
-        return [pair[0], button];
-      });
-      const view = el("div", "ms-preview-view");
-      strip.appendChild(line(el("span", "ms-label", t("Preview", "Xem trước")), [notes, tabs]));
-      strip.appendChild(view);
-      let last = null;
-      function paint() {
-        tabButtons.forEach(function (pair) { pair[1].classList.toggle("on", pair[0] === shown); });
-        view.textContent = "";
-        if (!last) { return; }
-        const panel = last[shown];
-        if (shown === "swap") {
-          view.textContent = last.swap || t("(no swap set)", "(chưa đặt đổi field)");
-        } else if (!panel) {
-          view.textContent = shown === "type" ?  // i18n: keep (a form id)
-            t("The card's own typing box asks; no hint.", "Ô gõ của thẻ tự hỏi; không gợi ý.") :
-            t("Nothing to show for this note.", "Note này không có gì để hiện.");
-        } else if (panel.panel === "choice") {
-          view.textContent = panel.options.map(function (o, i) {
-            return (i === panel.correct ? "✓ " : "") + o;  // i18n: keep (a symbol)
-          }).join("   ·   ");  // i18n: keep (a separator)
-        } else if (panel.panel === "say") {
-          view.textContent = panel.labels.say;
-        } else {
-          view.textContent = panel.cue;
+    function previewBox() {
+      const wrap = el("div", "ms-preview-area");
+      const toggle = el("button", "ms-btn ms-preview-toggle", t("Preview", "Xem trước"));
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", "false");
+      const box = el("div", "ms-preview");
+      box.hidden = true;
+      wrap.appendChild(toggle);
+      wrap.appendChild(box);
+      const asking = names.filter(function (n) { return !!state.templates[n].answer_field; });
+      let chosen = asking.length ? asking[0] : names[0];
+      // Each side's pair: its index among the template's complete pairs; "" as written.
+      let front = "";
+      let back = "";
+      // What the last Open showed, or why it could not: kept across redraws of the box.
+      const said = el("p", "ms-preview-said");
+      said.setAttribute("role", "status");
+      box.appendChild(said);
+      const pickers = el("div", "ms-preview-rows");
+      box.insertBefore(pickers, said);
+
+      function complete(pairs) {
+        return pairs.filter(function (p) { return p.from && p.to; });
+      }
+
+      function sidePicker(words, pairs, value, onChange) {
+        const options = [{value: "", label: t("as is", "giữ nguyên")}].concat(
+          complete(pairs).map(function (p, i) { return {value: String(i), label: "→ " + p.to}; }));  // i18n: keep (an arrow)
+        return line(el("span", "ms-label", words), [select(options, value, words, onChange)]);
+      }
+
+      function draw() {
+        pickers.textContent = "";
+        if (!chosen) {
+          pickers.appendChild(el("p", "ms-empty", ui.no_templates));
+          return;
         }
-      }
-      function refresh() {
-        send("preview", {name: data.name, template: name, note: parseInt(notes.value, 10),
-          state: state}, function (out) {
-          last = out && out.asks ? out : null;
-          paint();
+        const values = state.templates[chosen];
+        pickers.appendChild(line(el("span", "ms-label", t("Card", "Thẻ")), [
+          select(names.map(function (n) { return {value: n, label: n}; }), chosen,
+            t("Card", "Thẻ"), function (v) { chosen = v; front = ""; back = ""; draw(); }),
+        ]));
+        if (values.answer_field) {
+          const forms = el("span", "ms-preview-tabs");
+          [["choice", "choice"], ["cue", "cue"], ["type", t("type", "gõ")]].forEach(function (pair) {  // i18n: keep (form names)
+            const b = el("button", "ms-tab" + (pair[0] === previewForm ? " on" : ""), pair[1]);
+            b.type = "button";
+            b.setAttribute("aria-pressed", String(pair[0] === previewForm));
+            b.addEventListener("click", function () { previewForm = pair[0]; draw(); });
+            forms.appendChild(b);
+          });
+          pickers.appendChild(line(el("span", "ms-label", t("Form", "Dạng")), [forms]));
+        }
+        pickers.appendChild(sidePicker(t("Front side", "Mặt trước"), values.front_swaps, front,
+          function (v) { front = v; }));
+        pickers.appendChild(sidePicker(t("Back side", "Mặt sau"), values.back_audio_swaps, back,
+          function (v) { back = v; }));
+        const open = el("button", "ms-btn ms-preview-open",
+          t("Open in Anki's preview", "Mở trong Preview của Anki"));
+        open.type = "button";
+        open.addEventListener("click", function () {
+          const f = complete(values.front_swaps)[parseInt(front, 10)] || null;
+          const b = complete(values.back_audio_swaps)[parseInt(back, 10)] || null;
+          send("preview", {name: data.name, template: chosen, form: previewForm, front: f, back: b,
+            state: state}, function (out) {
+            const failed = !out || !!out.error;
+            said.className = "ms-preview-said" + (failed ? " ms-preview-error" : "");
+            if (failed) {
+              said.textContent = out && out.error ? out.error : "";
+            } else if (out.answer) {
+              said.textContent = t("Showing: {answer}", "Đang xem: {answer}", {answer: out.answer});
+            } else {
+              said.textContent = t("Showing a random card.", "Đang xem một thẻ ngẫu nhiên.");
+            }
+          });
         });
+        pickers.appendChild(line(el("span", "ms-label", ""), [open]));
       }
-      previews[name] = refresh;
-      refresh();
-      return strip;
+
+      toggle.addEventListener("click", function () {
+        box.hidden = !box.hidden;
+        toggle.setAttribute("aria-expanded", String(!box.hidden));
+        if (!box.hidden) { draw(); }
+      });
+      return {node: wrap, redraw: function () { if (!box.hidden) { draw(); } }};
     }
+    const preview = previewBox();
+    node.appendChild(preview.node);
 
     function drawBadges() {
       Object.keys(badges).forEach(function (name) {
@@ -519,15 +574,21 @@
     }
     drawBadges();
 
-    /** @param {!Array<{text: string, blocks: boolean}>} found */
+    /**
+     * The check: a finding about one swap pair under that pair, the rest at the top.
+     * @param {!Array<{text: string, blocks: boolean, pair: ?Object}>} found
+     */
     function drawChecks(found) {
       checks.textContent = "";
+      pairFindings = found.filter(function (item) { return !!item.pair; });
+      Object.keys(pairDrawers).forEach(function (key) { pairDrawers[key](); });
       if (!found.length) {
         checks.appendChild(el("li", "ms-ok", ui.checks_none));
-        return;
       }
       found.forEach(function (item) {
-        checks.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
+        if (!item.pair) {
+          checks.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
+        }
       });
     }
     drawChecks(data.checks || []);
@@ -541,7 +602,7 @@
         send("checks", {name: data.name, state: state}, function (found) {
           if (Array.isArray(found)) { drawChecks(found); }
         });
-        Object.keys(previews).forEach(function (name) { previews[name](); });
+        preview.redraw();
       }, 250);
     }
     return editor;

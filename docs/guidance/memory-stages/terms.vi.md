@@ -35,11 +35,12 @@ Một từ mới hiện *resilient*, *reside*, *resist* và *recover*; bạn b�
 **Là gì**
 
 Dạng hỏi ở giữa choice và dạng gõ: đáp án hiện ra với một số chữ bị che, theo
-[kiểu gợi ý](#kiểu-gợi-ý) của card template. Bạn gõ (hoặc nói) cả đáp án.
+[kiểu gợi ý](#kiểu-gợi-ý) của card template, kèm ô để trả lời ngay trên dòng gợi ý. Bạn gõ (hoặc
+nói) cả đáp án vào đó.
 
 **Ví dụ**
 
-`r e _ i _ _ e _ t` phía dưới ô gõ.
+`r e _ i _ _ e _ t` và ô ngay bên cạnh.
 
 ### Kiểu gợi ý
 

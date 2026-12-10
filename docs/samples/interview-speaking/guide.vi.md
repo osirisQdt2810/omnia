@@ -8,7 +8,7 @@ chứa một câu hỏi và tạo tối đa bốn [thẻ](../../guidance/glossar
 
 | Thẻ | Hỏi gì | Bạn làm gì | Được tạo khi note có |
 |---|---|---|---|
-| **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, điền các cụm bị che, hoặc nói cả câu | **Answer**; **KeyPhrases** và **Options** tạo gợi ý và các lựa chọn |
+| **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, rồi trả lời theo gợi ý, rồi cả câu, gõ hoặc nói | **Answer**; **Options** tạo các lựa chọn |
 | **Order** | các phần của câu trả lời, đã bị xáo | chạm theo thứ tự bạn sẽ nói | **Parts** (các phần theo đúng thứ tự, ngăn bằng \|\|) |
 | **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu | **Answer audio** |
 | **Run** | câu hỏi, mỗi phần một cue | kể cả câu trả lời trong 60 đến 120 giây | **RunCues**; **KeyPhrases** (các con số phải nói), **FollowUps** |
@@ -17,10 +17,10 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
 1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Speaking** rồi
    bấm **Cài**. Thêm câu hỏi và câu trả lời của bạn, hoặc nhập một deck. Khi cài, Omnia thiết lập:
-   - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field câu trả lời** Answer, **Cụm
-     từ khóa** KeyPhrases, **Lựa chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách
-     lựa chọn theo** Topic), và **Mở sau** (Order sau Ask, Shadow sau Order, Run sau Shadow).
-     Không có nó, thẻ Ask chỉ hiện câu hỏi.
+   - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field câu trả lời** Answer, **Lựa
+     chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách lựa chọn theo** Topic), và **Mở
+     sau** (Order sau Ask, Shadow sau Order, Run sau Shadow). Không có nó, thẻ Ask chỉ hiện câu
+     hỏi.
    - **Voice Answer:** **Tất cả thẻ**: **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
@@ -37,19 +37,18 @@ Bạn làm buổi phỏng vấn thử hôm nay:
      `deck:Interview card:Ask (is:due OR is:new) -is:suspended`, giới hạn **17**, thứ tự **Order due**; mỗi ngày bấm **Rebuild**.
 
    ![Một thẻ Ask được hỏi dạng chọn một trong bốn câu trả lời](images/02-ask-choice.vi.png)
-3. **Ask, nhớ một nửa: điền chỗ trống.** Từ 70%, từng
-   [cụm từ khóa](../../guidance/glossary/README.vi.md#cụm-từ-khóa) của câu trả lời bị che:
-   *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
-   role gives me that* (ở đây theo kiểu chữ đầu và cuối).
-   Nói cả câu, rồi bấm **Xem đáp án**. Voice Answer chấm theo các cụm từ khóa bạn đã nói, khi bật
-   **Chấm câu trả lời nói**; nếu không, hãy tự chấm bằng các nút.
+3. **Ask, nhớ một nửa: trả lời theo gợi ý.** Từ 70%, khung gợi ý cả câu trả lời, ở đây theo kiểu
+   chữ đầu và cuối: *I e _ _ _ y m y c _ _ _ _ _ t t _ _ m, b _ t I w _ _ t …*, kèm một ô để trả
+   lời ngay trên dòng gợi ý. Gõ câu trả lời vào đó, hoặc nói và Voice Answer gõ giúp; Enter lật
+   thẻ. Voice Answer chấm theo các cụm từ khóa bạn đã nói, khi bật **Chấm câu trả lời
+   nói**; nếu không, Answer Grading chấm những gì có trong ô.
 
-   ![Gợi ý của một thẻ Ask, các cụm từ khóa bị che](images/03-ask-cued.vi.png)
-4. **Ask, đã nhớ: nói cả câu.** Từ **Gõ từ stability** (mặc định 7 ngày) và **Gõ từ khả năng nhớ**
-   (mặc định 85%), khung ghi *Nói to câu trả lời, rồi xem đáp án*. Trả lời, bấm **Xem đáp án**, rồi
-   tự chấm, hoặc để Voice Answer chấm theo các cụm từ khóa bạn đã nói.
+   ![Gợi ý của một thẻ Ask, kèm ô để trả lời](images/03-ask-cued.vi.png)
+4. **Ask, đã nhớ: cả câu.** Từ **Gõ từ stability** (mặc định 7 ngày) và **Gõ từ khả năng nhớ**
+   (mặc định 85%), không còn gợi ý: chỉ ô của thẻ hỏi. Gõ hoặc nói cả câu trả lời, rồi bấm Enter
+   hoặc **Xem đáp án**.
 
-   ![Một thẻ Ask đã chắc: nói to câu trả lời, rồi xem đáp án](images/04-ask-say.vi.png)
+   ![Một thẻ Ask đã chắc: chỉ còn ô hỏi](images/04-ask-say.vi.png)
 5. **Order: chạm các phần.** Khi Ask đã vững, các phần của câu trả lời, đã bị xáo và đánh chữ. Nói
    to thứ tự trong lúc chạm: xanh là đúng chỗ, đỏ là sai; **reset** làm lại từ đầu. Chạm hết thì thẻ
    tự lật và hiện thứ tự đúng. Answer Grading chấm theo các cú chạm: đúng chỗ từ 80 % là Good, từ
@@ -78,13 +77,13 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
 | Thẻ | Khi nào đến | Ai chấm |
 |---|---|---|
-| **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: Memory Stages hỏi bốn câu trả lời khi còn yếu, che cụm từ khi nhớ dần, cả câu khi đã chắc | Answer Grading, theo lựa chọn của bạn; Voice Answer, theo những gì bạn nói; còn lại là bạn |
+| **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: Memory Stages hỏi bốn câu trả lời khi còn yếu, gợi ý kèm ô khi nhớ dần, cả câu khi đã chắc | Answer Grading, theo lựa chọn của bạn hoặc những gì có trong ô; Voice Answer, theo những gì bạn nói |
 | **Order** | khi thẻ Ask của nó đã vững, rồi vào các ngày đến hạn, luôn là chạm | Answer Grading, theo các cú chạm |
 | **Shadow** | khi thẻ Order của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 | **Run** | khi thẻ Shadow của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 
-Thẻ Ask hỏi cả câu từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng nhớ** (0.85), che các cụm từ
-khóa khi dưới mức đó, và đưa ra bốn câu trả lời dưới **Choice khi khả năng nhớ dưới** (0.70) hoặc sau
+Thẻ Ask hỏi cả câu từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng nhớ** (0.85), gợi ý câu trả
+lời khi dưới mức đó, và đưa ra bốn câu trả lời dưới **Choice khi khả năng nhớ dưới** (0.70) hoặc sau
 Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bộ chấm đầu tiên đo được câu trả lời
 quyết định, và Overdue Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 

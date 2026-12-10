@@ -6,4 +6,5 @@ Modules:
 - ``builder``: Pure: what the panel asks, from the card's plan of this showing.
 - ``ops``: The panel wired into the web injector: drawn on the question, its ops answered.
 - ``pick``: Pure: :class:`ChoicePick`, an option clicked, right or wrong, and its time.
+- ``preview``: The settings page's preview: a card in Anki's previewer, asked by a forced plan.
 """

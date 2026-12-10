@@ -294,6 +294,18 @@ def sibling_cards(card: Any) -> list[Any]:
     return list(card.note().cards())
 
 
+def note_template_card(
+    note_id: int, template: str, col: Optional[Any] = None
+) -> Optional[Any]:
+    """The card of note ``note_id`` made from the card template named ``template``, or None."""
+    if col is None:
+        col = anki_compat.main_window().col
+    for card in col.get_note(note_id).cards():
+        if str(card.template()["name"]) == template:
+            return card
+    return None
+
+
 def card_custom_data(card: Any) -> dict[str, Any]:
     """The card's custom data as a dict (``{}`` when empty or unreadable).
 
