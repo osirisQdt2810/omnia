@@ -77,6 +77,16 @@ class TestThePoller:
         assert poll(api, time, sleep).verdict == APPROVE
         assert time.now == 200
 
+    def test_no_activity_with_older_open_threads_blocks(self):
+        api = RecordedPullRequest("no_activity")
+        api.data = dict(
+            api.data,
+            review_threads=RecordedPullRequest("outdated_major").review_threads(),
+        )
+        outcome = poll(api, FakeTime())
+        assert outcome.verdict == BLOCKING
+        assert "no CodeRabbit activity" in outcome.reason
+
     def test_an_api_error_falls_through(self):
         class Broken(RecordedPullRequest):
             def review_threads(self):

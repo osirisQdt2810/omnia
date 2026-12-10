@@ -84,8 +84,8 @@ class CodeRabbitPoller:
                 active = waited
             if active is None and waited >= self.idle:
                 minutes = round(self.idle / 60)
-                return Outcome.fall_through(
-                    f"no review: no CodeRabbit activity on {self._head[:7]} in {minutes} min"
+                return reading.unavailable(
+                    f"no CodeRabbit activity on {self._head[:7]} in {minutes} min"
                 )
             if active is not None and waited >= min(active + self.busy, self.cap):
                 # Reviewing is not an outage: never merge a head CodeRabbit is still reading.

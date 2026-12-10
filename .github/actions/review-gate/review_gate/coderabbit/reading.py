@@ -3,7 +3,7 @@
 Three questions, in order:
 
 1. **Did CodeRabbit skip the head?** Its ``CodeRabbit`` check run on the head concluded
-   ``skipped``, or its walkthrough says "Review skipped" or "Reviews paused" for the head: a
+   ``skipped`` (unless it found "No files to review": then the head counts as reviewed), or its walkthrough says "Review skipped" or "Reviews paused" for the head: a
    configuration problem, BLOCKING at once (never a reason to merge unreviewed).
 2. **Has CodeRabbit finished reviewing the head?** Its check run on the head concluded
    ``success``; where it has no check run, a review of the head (``commit_id``) with a body, or
@@ -14,7 +14,8 @@ Three questions, in order:
 
 Until the head is reviewed there is no verdict, unless CodeRabbit is unavailable: a rate/usage
 limit notice, or its check run ending in failure, cancelled or timed out. Then the gate falls
-through to the chain's next entry.
+through to the chain's next entry, unless threads from an earlier review are still open: those
+block, reviewed head or not.
 
 Pure: stdlib only, no I/O.
 """
@@ -26,7 +27,7 @@ from datetime import datetime
 from typing import Any
 
 from review_gate.coderabbit.thread import ReviewThread
-from review_gate.outcome import APPROVE, BLOCKING, Outcome
+from review_gate.outcome import APPROVE, BLOCKING, Finding, Outcome
 
 Item = dict[str, Any]
 
@@ -45,6 +46,7 @@ class CodeRabbitReading:
         r"^>\s*#+\s*(?:Review skipped|Reviews? paused)", re.IGNORECASE | re.MULTILINE
     )
     PROCESSING = "Currently processing new changes"
+    NOTHING_NEW = "no files to review"
     CONFIG = (
         "config: CodeRabbit skipped this commit (or paused its reviews); fix"
         " .coderabbit.yaml or comment `@coderabbitai review`"
@@ -75,8 +77,8 @@ class CodeRabbitReading:
         """Return the verdict for the head, a fall-through, or ``None`` while it is pending."""
         if self._skipped():
             return Outcome(BLOCKING, self.CONFIG)
+        findings = self.open_findings()
         if self._reviewed():
-            findings = tuple(f for f in (t.blocking() for t in self._threads) if f)
             if findings:
                 reason = f"{len(findings)} unresolved Critical/Major/Minor CodeRabbit thread(s)"
                 return Outcome(BLOCKING, reason, findings)
@@ -85,8 +87,27 @@ class CodeRabbitReading:
             )
         outage = self._outage()
         if outage:
-            return Outcome.fall_through(f"no review: {outage}")
+            return self.unavailable(outage)
         return None
+
+    def open_findings(self) -> tuple[Finding, ...]:
+        """Return the open Critical/Major/Minor threads CodeRabbit raised, on any commit."""
+        return tuple(f for f in (t.blocking() for t in self._threads) if f)
+
+    def unavailable(self, why: str) -> Outcome:
+        """Return the answer when CodeRabbit cannot review the head.
+
+        Unavailable is a fall-through, unless findings from an earlier review are still open:
+        those block whether or not the head was reviewed.
+        """
+        findings = self.open_findings()
+        if findings:
+            reason = (
+                f"CodeRabbit has not reviewed this head ({why}), and {len(findings)}"
+                " Critical/Major/Minor thread(s) from earlier reviews are still open"
+            )
+            return Outcome(BLOCKING, reason, findings)
+        return Outcome.fall_through(f"no review: {why}")
 
     def in_progress(self) -> bool:
         """Whether CodeRabbit is reviewing the head right now."""
@@ -98,7 +119,10 @@ class CodeRabbitReading:
         )
 
     def _skipped(self) -> bool:
-        if any(self._concluded(run, "skipped") for run in self._checks):
+        if any(
+            self._concluded(run, "skipped") and not self._nothing_new(run)
+            for run in self._checks
+        ):
             return True
         return any(
             self.SKIPPED.search(c.get("body") or "") and self._about_head(c)
@@ -107,7 +131,10 @@ class CodeRabbitReading:
 
     def _reviewed(self) -> bool:
         if self._checks:
-            return any(self._concluded(run, "success") for run in self._checks)
+            return any(
+                self._concluded(run, "success") or self._nothing_new(run)
+                for run in self._checks
+            )
         if any(
             r.get("commit_id") == self._head and (r.get("body") or "").strip()
             for r in self._reviews
@@ -146,6 +173,14 @@ class CodeRabbitReading:
 
     def _bodies(self) -> list[str]:
         return [c.get("body") or "" for c in self._comments]
+
+    @classmethod
+    def _nothing_new(cls, run: Item) -> bool:
+        """A check SKIPPED because the push changed no reviewable file ("No files to review",
+        e.g. a merge of main): the head is as reviewed as before, not skipped by config.
+        """
+        title = ((run.get("output") or {}).get("title") or "").lower()
+        return cls._concluded(run, "skipped") and cls.NOTHING_NEW in title
 
     @staticmethod
     def _concluded(run: Item, conclusion: str) -> bool:

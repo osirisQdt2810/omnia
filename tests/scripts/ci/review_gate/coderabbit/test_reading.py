@@ -50,6 +50,20 @@ class TestTheVerdict:
         args[3] = [notice]
         assert CodeRabbitReading(*args, SINCE).judge() is None
 
+    def test_an_outage_with_older_open_threads_blocks(self):
+        # Unavailable falls through only when nothing known is still open.
+        outcome = reading("rate_limit_open_major").judge()
+        assert outcome.verdict == BLOCKING
+        assert "Rate limit exceeded" in outcome.reason
+        assert [f.severity for f in outcome.findings] == ["Major"]
+
+    def test_no_files_to_review_counts_as_reviewed_not_skipped(self):
+        # A push with nothing reviewable (a merge of main): the open threads still decide.
+        outcome = reading("nothing_new_open_critical").judge()
+        assert outcome.verdict == BLOCKING
+        assert not outcome.reason.startswith("config:")
+        assert [f.severity for f in outcome.findings] == ["Critical"]
+
     def test_an_open_minor_thread_blocks_and_is_listed(self):
         # Resolved threads and Trivial ones do not count.
         outcome = reading("reviewed_unresolved_minor").judge()

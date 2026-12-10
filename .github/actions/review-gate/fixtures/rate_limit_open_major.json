@@ -1,0 +1,40 @@
+{
+ "head": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+ "check_runs": [],
+ "reviews": [],
+ "issue_comments": [
+  {
+   "id": 2,
+   "user": {
+    "login": "coderabbitai[bot]",
+    "type": "Bot"
+   },
+   "created_at": "2026-12-10T15:18:02Z",
+   "updated_at": "2026-12-10T15:21:00Z",
+   "body": "> [!WARNING]\n> ## Rate limit exceeded\n> \n> `@contributor` has exceeded the limit for the number of commits that can be reviewed per hour. Please wait **12 minutes** before requesting another review.\n"
+  }
+ ],
+ "review_threads": [
+  {
+   "isResolved": false,
+   "isOutdated": true,
+   "path": "scripts/ci/review_gate/coderabbit/reading.py",
+   "line": null,
+   "originalLine": 40,
+   "comments": {
+    "nodes": [
+     {
+      "author": {
+       "login": "coderabbitai"
+      },
+      "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Major** · **Functional Correctness** · **Quick win**\n\n**The retry loop never gives up.**\n\nDetails of the finding.\n",
+      "url": "https://github.com/example/repo/pull/7#discussion_r104",
+      "originalCommit": {
+       "abbreviatedOid": "0a1b2c3"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}
