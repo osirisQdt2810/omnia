@@ -1,0 +1,97 @@
+"""Waiting for CodeRabbit's review of the head commit, for a bounded time (:class:`CodeRabbitPoller`).
+
+Every :attr:`~CodeRabbitPoller.interval` seconds the poller reads the head's check runs, the PR's
+reviews, issue comments and review threads until :class:`CodeRabbitReading` decides. It never
+posts anything. With no CodeRabbit activity on the head for :attr:`~CodeRabbitPoller.idle`
+seconds, or on an API error, CodeRabbit is unavailable: the gate falls through. Once CodeRabbit
+is seen reviewing, it gets :attr:`~CodeRabbitPoller.busy` seconds from then (never past
+:attr:`~CodeRabbitPoller.cap`); a review still running then is BLOCKING, never a reason to
+merge unreviewed.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from datetime import datetime, timezone
+from typing import Protocol
+
+from scripts.ci.review_gate.coderabbit.reading import CodeRabbitReading, Item
+from scripts.ci.review_gate.outcome import BLOCKING, Outcome
+from scripts.ci.review_gate.pull_request import ApiError
+
+
+class PullRequestReader(Protocol):
+    """What the poller reads of one PR; each call may raise :class:`ApiError`."""
+
+    def check_runs(self, sha: str) -> list[Item]: ...
+
+    def reviews(self) -> list[Item]: ...
+
+    def issue_comments(self) -> list[Item]: ...
+
+    def review_threads(self) -> list[Item]: ...
+
+
+class CodeRabbitPoller:
+    """Polls one PR until CodeRabbit answers for ``head``, or gives up."""
+
+    def __init__(
+        self,
+        api: PullRequestReader,
+        head: str,
+        idle: float = 8 * 60,
+        busy: float = 12 * 60,
+        cap: float = 13 * 60,
+        interval: float = 20,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        now: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+    ) -> None:
+        self._api = api
+        self._head = head
+        self.idle = idle
+        self.busy = busy
+        #: The whole wait never runs past this, so the job (20 minutes) can always report.
+        self.cap = cap
+        self.interval = interval
+        self._clock = clock
+        self._sleep = sleep
+        self._now = now
+
+    def __call__(self) -> Outcome:
+        """Return CodeRabbit's verdict for the head, or a fall-through."""
+        since = self._now()
+        start = self._clock()
+        active: float | None = None
+        while True:
+            try:
+                reading = CodeRabbitReading(
+                    self._head,
+                    self._api.check_runs(self._head),
+                    self._api.reviews(),
+                    self._api.issue_comments(),
+                    self._api.review_threads(),
+                    since,
+                )
+            except ApiError as error:
+                return Outcome.fall_through(f"no review: GitHub API error: {error}")
+            outcome = reading.judge()
+            if outcome is not None:
+                return outcome
+            waited = self._clock() - start
+            if active is None and reading.in_progress():
+                active = waited
+            if active is None and waited >= self.idle:
+                minutes = round(self.idle / 60)
+                return Outcome.fall_through(
+                    f"no review: no CodeRabbit activity on {self._head[:7]} in {minutes} min"
+                )
+            if active is not None and waited >= min(active + self.busy, self.cap):
+                # Reviewing is not an outage: never merge a head CodeRabbit is still reading.
+                return Outcome(
+                    BLOCKING,
+                    f"CodeRabbit is still reviewing {self._head[:7]}; re-run the gate once its"
+                    " check finishes (toggle the automerge label)",
+                )
+            self._sleep(self.interval)

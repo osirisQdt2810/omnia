@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit's review of every PR. Its verdict feeds the PR pipeline's review gate
+# (.github/workflows/pr-pipeline.yml, REVIEW_CHAIN): while a thread CodeRabbit opened and
+# labelled Critical, Major or Minor is unresolved, auto-merge is blocked; Nitpick and Trivial
+# never block. A skipped review blocks too, so keep every push reviewed.
+language: en-US
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    # Every push is reviewed: the review gate needs a review of the head, and CodeRabbit
+    # resolves the threads a push fixes.
+    auto_incremental_review: true
+    # Never pause after N reviewed commits (the default is 5): a paused review blocks the gate.
+    auto_pause_after_reviewed_commits: 0
+  path_filters:
+    - "!**/*.png"
+    - "!vendor/**"
+    - "!docs/**/images/**"
+    - "!dist/**"
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Review against the project's conventions: .claude/CLAUDE.md (architecture: plugins
+        import core, core never imports plugins, pure logic never imports aqt/anki at top
+        level, vendored dependencies are pure-Python and cross-platform, the Qt main thread
+        never blocks on network work) and .claude/CONVENTIONS.md (code style, package
+        structure, tests mirroring the source tree).
+        This repository is PUBLIC. Mark as Critical any personal or private data: a real
+        person's name, an e-mail address other than a GitHub noreply one, a home folder path
+        naming a real user, an IP address or host name of a real machine, a token or secret,
+        or an employer's name, domain or internal project. Neutral stand-ins
+        (/Users/learner, work.example.com, documentation address ranges) are fine.
+        Critical, Major and Minor block the merge: use them only for something that must be
+        fixed first. Style and optional improvements are Nitpick or Trivial.

@@ -1,0 +1,36 @@
+{
+ "head": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+ "check_runs": [
+  {
+   "name": "CodeRabbit",
+   "head_sha": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "status": "completed",
+   "conclusion": "success",
+   "app": {
+    "slug": "coderabbitai"
+   }
+  }
+ ],
+ "reviews": [],
+ "issue_comments": [],
+ "review_threads": [
+  {
+   "isResolved": false,
+   "isOutdated": true,
+   "path": "scripts/ci/review_gate/coderabbit/reading.py",
+   "line": null,
+   "originalLine": 40,
+   "comments": {
+    "nodes": [
+     {
+      "author": {
+       "login": "coderabbitai"
+      },
+      "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Major** · **Functional Correctness** · **Quick win**\n\n**The retry loop never gives up.**\n\nDetails of the finding.\n",
+      "url": "https://github.com/example/repo/pull/7#discussion_r104"
+     }
+    ]
+   }
+  }
+ ]
+}

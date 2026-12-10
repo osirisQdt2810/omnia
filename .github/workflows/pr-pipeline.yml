@@ -1,10 +1,11 @@
-# PR pipeline: tests + lint -> Claude review -> gated auto-merge.
+# PR pipeline: tests + lint -> review gate (REVIEW_CHAIN) -> gated auto-merge.
 #
 # Merge gate — a PR auto-merges ONLY when ALL of these hold:
 #   1. tests + lint are green on the PR's head commit,
 #   1b. the PR description carries every section of the PR template,
-#   2. the Claude review job produced an explicit APPROVE verdict for this run, which
-#      it does only when EVERY review shard approved (a missing/garbled/failed shard
+#   2. the review gate ("Review gate" job, REVIEW_CHAIN below) said APPROVE for this head;
+#      when the chain reached `claude`, the Claude review job's explicit APPROVE instead,
+#      which it gives only when EVERY review shard approved (a missing/garbled/failed shard
 #      verdict counts as BLOCKING — the gate fails closed; a shard "carried" from an
 #      earlier APPROVE with none of its files changed since counts as that APPROVE),
 #   3. the PR carries the `automerge` label at merge time (the human/author
@@ -13,6 +14,28 @@
 #      (--match-head-commit blocks TOCTOU pushes mid-run).
 # Fork PRs cannot read the review secret, so the review shards fail closed and
 # `needs` blocks the merge job; fork runs also get a read-only GITHUB_TOKEN.
+#
+# The repo variable REVIEW_CHAIN (default "coderabbit,off") picks who reviews: a comma list
+# tried in order until an entry decides (scripts/ci/review_gate):
+#   claude      the Claude review jobs decide. They run only when `claude` is in the chain and
+#               CLAUDE_REVIEW is not "off"; with CLAUDE_REVIEW = "off" the entry falls through,
+#   coderabbit  CodeRabbit's review of THIS head commit (.coderabbit.yaml: a review on every
+#               push). The gate never posts commands; it reads the head's "CodeRabbit" check
+#               run and the PR's review threads (GraphQL), polling every 20 s:
+#               - CodeRabbit skipped the head ("Review skipped", "Reviews paused", check
+#                 SKIPPED): BLOCKING at once, a config problem, never a reason to merge
+#                 unreviewed;
+#               - reviewed (check SUCCESS): BLOCKING while a thread CodeRabbit opened and
+#                 labelled Critical, Major or Minor is unresolved (outdated ones included),
+#                 APPROVE once none is. CodeRabbit resolves the threads a later push fixes;
+#                 Nitpick/Trivial never block;
+#               - not reviewed yet: it falls through ONLY when CodeRabbit is unavailable: a
+#                 rate/usage-limit notice, an API error, or no activity on the head in 8
+#                 minutes. A review still running 12 minutes after it started (13 at most) is
+#                 BLOCKING: toggle the automerge label to re-run the gate once it finishes,
+#   gemini      not wired yet: always falls through,
+#   off         APPROVE without a review.
+# An unknown or empty entry falls through; when every entry falls through the gate is BLOCKING.
 #
 # One-time repo setup (see the PR that introduced this file):
 #   - install the Claude GitHub App on the repo,
@@ -186,9 +209,12 @@ jobs:
     name: Review scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The repo variable CLAUDE_REVIEW = "off" switches the Claude review off (no token spent):
-    # every review job is skipped and Auto-merge needs only the tests and the PR body.
-    if: github.event.pull_request.draft == false && vars.CLAUDE_REVIEW != 'off'
+    # Only when `claude` is in REVIEW_CHAIN, and the repo variable CLAUDE_REVIEW is not "off"
+    # (that switches the Claude review off, no token spent). Otherwise every Claude review job
+    # is skipped and the review gate's next chain entry decides.
+    if: >-
+      github.event.pull_request.draft == false && vars.CLAUDE_REVIEW != 'off'
+      && contains(vars.REVIEW_CHAIN, 'claude')
     permissions:
       contents: read
       pull-requests: read
@@ -428,7 +454,9 @@ jobs:
     needs: [review-scope, review-shard]
     # Runs even when a shard failed, so the failure becomes an explicit BLOCKING here rather
     # than a skipped job. Draft PRs are not reviewed at all, as before.
-    if: ${{ !cancelled() && github.event.pull_request.draft == false && vars.CLAUDE_REVIEW != 'off' }}
+    if: >-
+      ${{ !cancelled() && github.event.pull_request.draft == false
+          && vars.CLAUDE_REVIEW != 'off' && contains(vars.REVIEW_CHAIN, 'claude') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -533,16 +561,53 @@ jobs:
             exit 1
           fi
 
+  # The review gate: runs REVIEW_CHAIN (see the top of this file) beside the tests, since it
+  # needs no test result, and outputs `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain
+  # reached `claude`) and `source` (the entry that decided; `none` when none could). It posts
+  # ONE PR comment, edited in place, with the verdict and its source, and fails on BLOCKING.
+  review-gate:
+    name: Review gate
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # the wait stops at 13 minutes; in-flight reads and the report fit
+    permissions:
+      contents: read
+      # Write, not read: the gate's report is a comment on the PR, and the API refuses a PR
+      # comment without pull-requests: write (issues: write alone is a 403).
+      pull-requests: write
+      issues: write
+      # The head's "CodeRabbit" check run.
+      checks: read
+    outputs:
+      verdict: ${{ steps.gate.outputs.verdict }}
+      source: ${{ steps.gate.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Run the review chain
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REVIEW_CHAIN: ${{ vars.REVIEW_CHAIN }}
+          CLAUDE_REVIEW: ${{ vars.CLAUDE_REVIEW }}
+        run: python3 -m scripts.ci.review_gate
+
   merge:
     name: Auto-merge
-    needs: [test, pr-body, review]
+    needs: [test, pr-body, review, review-gate]
     # Explicit results, not the implicit success(): a review carried from an earlier run skips
     # the shard job, and a skipped ancestor would otherwise skip this job despite an APPROVE.
     if: >-
       ${{ !cancelled()
           && needs.test.result == 'success'
           && needs.pr-body.result == 'success'
-          && (needs.review.outputs.verdict == 'APPROVE' || vars.CLAUDE_REVIEW == 'off')
+          && (needs.review-gate.outputs.verdict == 'APPROVE'
+              || (needs.review-gate.outputs.source == 'claude'
+                  && needs.review.outputs.verdict == 'APPROVE'))
           && github.event.pull_request.draft == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -565,5 +630,5 @@ jobs:
             gh pr merge "$PR" --repo "$REPO" --merge --match-head-commit "$HEAD_SHA"
             echo "PR #$PR merged at $HEAD_SHA."
           else
-            echo "No automerge label — review is APPROVE but merging is left to a human."
+            echo "No automerge label — review approved but merging is left to a human."
           fi
