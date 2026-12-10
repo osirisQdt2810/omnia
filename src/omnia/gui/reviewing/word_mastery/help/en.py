@@ -178,27 +178,12 @@ _SETTINGS = {
             """),
         effect=_md("""
             With one set, the card is asked as a [choice](terms.md#choice), a
-            [cue](terms.md#cue) or typed, by its memory. A typing box is added when the template
-            has none; your card templates are never changed.
+            [cue](terms.md#cue) or typed, by its memory, always in one box: the template's own
+            typing box, else one added to the card (your card templates are never changed). At a
+            cue the box sits on the hint line. Say the answer and Voice Answer types it in.
             """),
         example=_md("""
             mean2word with Word: a new word shows four words to pick from.
-            """),
-    ),
-    "answer_mode": SettingHelp(
-        label="Answer by",
-        what=_md("""
-            How the [answer field](terms.md#answer-field) is answered at the
-            [type level](terms.md#type-form): typed or said. It shows once an answer field is
-            set, on the same line.
-            """),
-        effect=_md("""
-            Typing: a typing box asks (one is added when the template has none) and Answer
-            Grading measures it. Saying: no box; you say the answer and Voice Answer grades it
-            (a [cue](terms.md#cue) hides its key phrases).
-            """),
-        example=_md("""
-            An interview answer is said: Saying.
             """),
     ),
     "choices_field": SettingHelp(
@@ -226,19 +211,6 @@ _SETTINGS = {
             """),
         example=_md("""
             resilient: fill blanks r e _ i _ _ e _ t; first half r e s i _ _ _ _ _.
-            """),
-    ),
-    "cue_phrases_field": SettingHelp(
-        label="Key phrases",
-        what=_md("""
-            For a spoken answer: a field listing the phrases a [cue](terms.md#cue) hides in the
-            answer.
-            """),
-        effect=_md("""
-            You say the whole answer, then tick the phrases you got.
-            """),
-        example=_md("""
-            “root cause || rolled back”: those words are hidden in the answer shown.
             """),
     ),
     "group_field": SettingHelp(
@@ -280,7 +252,10 @@ _SETTINGS = {
             With several pairs, each review that swaps picks one of the pairs whose second
             field the note fills, at random, each with the same chance. Fields that belong to
             it go along (Definition (audio) → Example 1 (audio)). Add as many pairs as you
-            like; the answer field is never offered.
+            like; the answer field is never offered. Before a change is saved, each pair is
+            tried on up to 20 of your notes: one that breaks the card or leaves its front blank
+            is refused, and one where the answer still shows is a warning. An error in the
+            template's own script cannot be seen this way.
             """),
         example=_md("""
             Definition → Example 1 and Definition → Example 2: a swapping review shows one of
@@ -298,6 +273,8 @@ _SETTINGS = {
         effect=_md("""
             Each review that swaps picks one of the pairs whose second field the note fills,
             at random, each with the same chance; a note that leaves it empty plays the first.
+            Before a change is saved, each pair is tried on up to 20 of your notes: one that
+            breaks the card is refused.
             """),
         example=_md("""
             Definition (audio filename) → Example 1 (audio filename) and → Example 2 (audio
@@ -413,8 +390,6 @@ TEXT = HelpText(
         "remove_pair": "Remove this pair",
         "no_pairs": "none",
         "advanced": "Advanced",
-        "mode_type": "Typing",
-        "mode_say": "Saying",
         "style_random": "Random",
         "style_fill_blanks": "Fill blanks",
         "style_first_last": "First and last letter",
@@ -435,9 +410,6 @@ TEXT = HelpText(
             "{template}: the type form cannot ask from “{field}”, the answer "
             "field itself."
         ),
-        "warn_back_without_answer": (
-            "{template}: the back does not show the answer field “{field}”."
-        ),
         "warn_kind_mismatch": (
             "{template}: “{field}” holds another kind of content (text, audio, "
             "image) than “{source}”."
@@ -452,6 +424,22 @@ TEXT = HelpText(
         "warn_mask_unmatched": (
             "{template}: the answer is not found in “{field}” in {percent} % of "
             "the notes checked ({count} of {total}), so it cannot be hidden there."
+        ),
+        "warn_render_failed": (
+            "{template}: asking from “{field}” breaks the card's front in {count} of "
+            "{total} notes tried."
+        ),
+        "warn_front_empty": (
+            "{template}: asking from “{field}” leaves the card's front blank in {count} of "
+            "{total} notes tried."
+        ),
+        "warn_front_unmasked": (
+            "{template}: the answer still shows on the front when it asks from “{field}”, "
+            "in {count} of {total} notes tried."
+        ),
+        "warn_back_render_failed": (
+            "{template}: playing “{field}” on the back breaks the card in {count} of "
+            "{total} notes tried."
         ),
         "warn_swap_not_on_front": (
             "{template}: “{field}” is not shown on the front (or only in a typing box, a "
@@ -469,10 +457,6 @@ TEXT = HelpText(
             "of the notes that fill it ({count} of {total}). Write the options as "
             "a || b || c, one per line, or JSON with an options list."
         ),
-        "warn_cue_phrases_unmatched": (
-            "{template}: none of the phrases in “{field}” is found in the answer in "
-            "{percent} % of the notes that fill it ({count} of {total})."
-        ),
         "warn_template_reports": (
             "{template} runs its own quiz and reports it, so Memory Stages does not ask on it "
             "(two quizzes would ask twice)."
@@ -484,11 +468,6 @@ TEXT = HelpText(
         "warn_overlay_cloze": (
             "This is a cloze note type: each card hides a different part of one field, which "
             "one answer field cannot hold."
-        ),
-        "warn_spoken_auto_flip": (
-            "{template}: answers are said aloud and Auto Flip, in its Auto mode, turns the "
-            "question over by itself, so nothing measures them. Switch Auto Flip to "
-            "Semi-auto mode, or pause it (Ctrl+J)."
         ),
     },
 )

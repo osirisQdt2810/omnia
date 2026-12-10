@@ -104,10 +104,7 @@ function tick() { timers.splice(0, timers.length).forEach(function (cb) { if (cb
 make(document.body, "div", {id: "ms-page"});
 window.__MS = %(page)s;
 const replies = {note_type: %(vocab)s, checks: [{text: "Checked again.", blocks: true}],
-  preview: {asks: true, answer: "resilient", type: null, cue: {panel: "hint", cue: "r _ _ t"},
-    choice: {panel: "choice", options: ["reside", "resilient"], correct: 1},
-    fronts: [{tab: "type", target: "", filled: true, html: "<html>as written</html>"},
-      {tab: "swap:0", target: "Example", filled: true, html: "<html>from Example</html>"}]},
+  preview: {answer: "resilient"},
   save: {saved: true, warning: ""}, help: {html: "<h2>Help</h2>"}};
 // The settings window around the page (the frame's bridge gives it): what it was told.
 const told = [];
@@ -171,8 +168,8 @@ class TestWhatItDraws:
         )
 
         assert listed == ["Vocab"]
-        # Looking at a note type is not a change: nothing is saved, and no preview is asked
-        # for until its button is pressed.
+        # Looking at a note type is not a change: nothing is saved, and nothing is previewed
+        # until asked.
         assert [op for op, _data in asked] == ["note_type"]
         assert templates == ["Typing", "Synonyms", "Recall"]
         assert marks == [
@@ -433,129 +430,116 @@ _ANSWER_LINE = (
 
 
 class TestTheAnswerLine:
-    def test_answer_field_answer_by_and_preview_share_one_line(
-        self, run_in_page, payloads
-    ):
-        typing, recall = _run(
+    def test_the_answer_field_alone_and_no_key_phrases(self, run_in_page, payloads):
+        typing, keys = _run(
             run_in_page,
             payloads,
-            _ANSWER_LINE
-            + "out.push(describe(rows()[0])); out.push(describe(rows()[2]));",
+            _ANSWER_LINE + "out.push(describe(rows()[0]));"
+            "out.push(rows()[0].querySelectorAll('.ms-link').map("
+            " function (l) { return l.getAttribute('data-href'); }));",
         )
 
-        assert typing == [
-            ["setting:answer_field", "setting:answer_mode"],
-            2,
-            ["Preview"],
-        ]
-        # No answer field: no Answer by, and nothing to preview.
-        assert recall == [["setting:answer_field"], 1, []]
+        assert typing == [["setting:answer_field"], 1, []]
+        assert "setting:answer_mode" not in keys
+        assert "setting:cue_phrases_field" not in keys
 
 
-# Preview's button on the first template's row, the view under it, and its tabs' words.
+# The preview box at the end of the block: its button, its rows and what it sent.
 _PREVIEW = (
-    "function preview() { return rows()[0].querySelectorAll('.ms-preview-open')[0]; }"
-    "function strip() { return rows()[0].querySelectorAll('.ms-preview')[0]; }"
-    "function tabs() { return strip().querySelectorAll('.ms-tab'); }"
-    "function tabWords() { return tabs().map(function (b) { return b.textContent; }); }"
-    "function onTab() { return tabs().filter(function (b) {"
+    "function toggle() { return q('.ms-preview-toggle'); }"
+    "function box() { return q('.ms-preview'); }"
+    "function labels() { return box().querySelectorAll('.ms-label').map("
+    " function (l) { return l.textContent; }).filter(function (t) { return t; }); }"
+    "function pickers() { return box().querySelectorAll('select'); }"
+    "function forms() { return box().querySelectorAll('.ms-tab'); }"
+    "function onForm() { return forms().filter(function (b) {"
     " return b.classList.contains('on'); })[0].textContent; }"
-    "function frame() { return strip().querySelectorAll('iframe')[0]; }"
-    "function view() { return strip().querySelectorAll('.ms-preview-view')[0]; }"
+    "function openIt() { fire(q('.ms-preview-open'), 'click'); }"
 )
 
 
 class TestThePreview:
-    def test_it_is_hidden_until_preview_is_pressed(self, run_in_page, payloads):
-        before, asked, after, word, selects = _run(
-            run_in_page,
-            payloads,
-            _PREVIEW + "out.push(strip().hidden); out.push(ops().indexOf('preview'));"
-            "fire(preview(), 'click');"
-            "out.push(strip().hidden);"
-            "out.push(strip().querySelectorAll('.ms-preview-word')[0].textContent);"
-            "out.push(strip().querySelectorAll('select').length);",
-        )
-
-        assert before is True and asked == -1
-        assert after is False
-        # Named by its answer, never by a note id; no note picker.
-        assert word == "resilient" and selects == 0
-
-    def test_each_press_shows_another_sample_note(self, run_in_page, payloads):
-        (notes,) = _run(
-            run_in_page,
-            payloads,
-            _PREVIEW + "const draws = [0, 0, 0.99, 0.2]; let at = 0;"
-            "Math.random = function () { return draws[at++]; };"
-            "const seen = [];"
-            "for (let i = 0; i < 4; i++) {"
-            " fire(preview(), 'click'); seen.push(last('preview').data.note); }"
-            "out.push(seen);",
-        )
-
-        # Three sample notes: never the one just shown.
-        assert notes == [0, 1, 2, 0]
-
-    def test_it_opens_on_choice_with_one_tab_per_front_pair(
+    def test_it_is_one_box_at_the_end_of_the_block_hidden_until_pressed(
         self, run_in_page, payloads
     ):
-        words, on, shown = _run(
+        last_child, hidden, shown, rows, asked = _run(
             run_in_page,
             payloads,
-            _PREVIEW + "fire(preview(), 'click');"
-            "out.push(tabWords()); out.push(onTab()); out.push(view().textContent);",
+            _PREVIEW + "const kids = q('.ms-editor').children;"
+            "out.push(kids[kids.length - 1].className);"
+            "out.push(box().hidden); fire(toggle(), 'click'); out.push(box().hidden);"
+            "out.push(labels()); out.push(ops().indexOf('preview'));",
         )
 
-        assert words == ["choice", "cue", "type", "type · asked from Example"]
-        assert on == "choice"
-        assert shown == "reside   ·   ✓ resilient"
+        assert last_child == "ms-preview-area"
+        assert (hidden, shown) == (True, False)
+        assert rows == ["Card", "Form", "Front side", "Back side"]
+        assert asked == -1  # nothing opens before its button
 
-    def test_the_type_tabs_show_the_rendered_front_in_a_frame_where_nothing_runs(
+    def test_its_selectors_and_what_open_sends(self, run_in_page, payloads):
+        cards, sides, sent, said = _run(
+            run_in_page,
+            payloads,
+            # Typing gets a front pair to choose.
+            "const list = rows()[0].querySelectorAll('.ms-pairs')[0];"
+            "fire(list.querySelectorAll('.ms-add')[0], 'click');"
+            "const p = () => list.querySelectorAll('select');"
+            "p()[0].value = 'Back'; fire(p()[0], 'change');"
+            "p()[1].value = 'Example'; fire(p()[1], 'change');"
+            + _PREVIEW
+            + "fire(toggle(), 'click');"
+            "out.push(pickers()[0].children.map(function (o) { return o.value; }));"
+            "out.push(pickers()[1].children.map(function (o) { return o.textContent; }));"
+            "fire(forms()[1], 'click');"
+            "pickers()[1].value = '0'; fire(pickers()[1], 'change');"
+            "replies.preview = {answer: 'resilient'}; openIt();"
+            "const d = last('preview').data;"
+            "out.push([d.template, d.form, d.front, d.back]);"
+            "out.push(q('.ms-preview-said').textContent);",
+        )
+
+        assert cards == ["Typing", "Synonyms", "Recall"]
+        assert sides == ["as is", "→ Example"]
+        assert sent == ["Typing", "cue", {"from": "Back", "to": "Example"}, None]
+        assert said == "Showing: resilient"
+
+    def test_the_form_is_hidden_for_a_template_that_asks_nothing(
         self, run_in_page, payloads
     ):
-        typed, sandbox, swapped, words = _run(
+        (rows,) = _run(
             run_in_page,
             payloads,
-            _PREVIEW + "fire(preview(), 'click');"
-            "fire(tabs()[2], 'click'); out.push(frame().getAttribute('srcdoc'));"
-            "out.push(frame().getAttribute('sandbox'));"
-            "fire(tabs()[3], 'click'); out.push(frame().getAttribute('srcdoc'));"
-            "out.push(view().textContent);",
+            _PREVIEW + "fire(toggle(), 'click');"
+            "pickers()[0].value = 'Recall'; fire(pickers()[0], 'change');"
+            "out.push(labels());",
         )
 
-        assert typed == "<html>as written</html>"
-        assert sandbox == "allow-same-origin"
-        assert swapped == "<html>from Example</html>"
-        assert "typing box asks" not in words
+        assert rows == ["Card", "Front side", "Back side"]
 
-    def test_no_front_pair_no_swap_tab(self, run_in_page, payloads):
-        (words,) = _run(
-            run_in_page,
-            payloads,
-            _PREVIEW + "replies.preview = Object.assign({}, replies.preview,"
-            " {fronts: replies.preview.fronts.slice(0, 1)});"
-            "fire(preview(), 'click'); out.push(tabWords());",
-        )
-
-        assert words == ["choice", "cue", "type"]
-
-    def test_the_chosen_tab_is_kept_across_presses_and_redraws(
+    def test_the_form_is_remembered_across_presses_and_redraws(
         self, run_in_page, payloads
     ):
         again, redrawn = _run(
             run_in_page,
             payloads,
-            _ANSWER_LINE
-            + _PREVIEW
-            + "fire(preview(), 'click'); fire(tabs()[3], 'click');"
-            "fire(preview(), 'click'); out.push(onTab());"
-            "const field = answerLine(rows()[0]).querySelectorAll('select')[0];"
-            "field.value = 'Back'; fire(field, 'change'); out.push(onTab());",
+            _PREVIEW + "fire(toggle(), 'click'); fire(forms()[2], 'click');"
+            "openIt(); out.push(onForm());"
+            "fire(toggle(), 'click'); fire(toggle(), 'click'); out.push(onForm());",
         )
 
-        assert again == "type · asked from Example"
-        assert redrawn == "type · asked from Example"
+        assert again == "type" and redrawn == "type"
+
+    def test_a_refusal_is_said(self, run_in_page, payloads):
+        (said,) = _run(
+            run_in_page,
+            payloads,
+            _PREVIEW + "replies.preview = {error: 'No card of Typing to preview yet.'};"
+            "fire(toggle(), 'click'); openIt();"
+            "out.push([q('.ms-preview-said').textContent,"
+            " q('.ms-preview-said').classList.contains('ms-preview-error')]);",
+        )
+
+        assert said == ["No card of Typing to preview yet.", True]
 
 
 class TestFindingsUnderTheirPair:

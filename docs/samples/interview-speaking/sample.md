@@ -7,12 +7,25 @@
   "manifest_version": 1,
   "id": "interview-speaking",
   "title": "Interview Speaking",
-  "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with its key phrases hidden as it gets stronger, and a full spoken answer once it is secure; then, on the same note, Order, Shadow and Run cards that open one after another. Add your own questions and answers, or import a deck.",
+  "summary": "A speaking note type for job-interview practice, run by Memory Stages: an Ask card that is a multiple choice while an answer is weak, a hint with a box to answer in as it gets stronger, and the whole answer in that box, typed or said, once it is secure; then, on the same note, Order, Shadow and Run cards that open one after another. Add your own questions and answers, or import a deck.",
   "summaries": {
-    "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
+    "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.7.0",
+  "version": "1.8.0",
   "changes": [
+    {
+      "version": "1.8.0",
+      "en": [
+        "An Ask card is answered in one box: a hint shows the box right inside it, and once you know the answer the box alone asks.",
+        "Say your answer and Voice Answer types it into that box; there is no separate say-it-aloud panel any more.",
+        "The hint no longer hides only the key phrases: it hints the whole answer in its style."
+      ],
+      "vi": [
+        "Thẻ Ask được trả lời trong một ô: gợi ý hiện ô ngay bên trong nó, và khi bạn đã nhớ thì chỉ còn ô hỏi.",
+        "Hãy nói câu trả lời và Voice Answer gõ nó vào ô đó; không còn bảng riêng bảo bạn nói to nữa.",
+        "Gợi ý không còn chỉ che các cụm từ khóa: nó gợi ý cả câu trả lời theo kiểu của nó."
+      ]
+    },
     {
       "version": "1.7.0",
       "en": [
@@ -111,9 +124,7 @@
     "templates": {
       "Ask": {
         "answer_field": "Answer",
-        "answer_mode": "say",
         "choices_field": "Options",
-        "cue_phrases_field": "KeyPhrases",
         "group_field": "Section",
         "distinct_field": "Topic"
       },

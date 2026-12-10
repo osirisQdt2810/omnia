@@ -9,7 +9,6 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     ChoiceList,
     CueMasker,
     DistractorPool,
-    PhraseCue,
     ScopedPool,
     is_sentence,
     normalize,
@@ -177,62 +176,6 @@ class TestCueMasking:
     def test_every_accepted_spelling_is_masked(self):
         masked = CueMasker().mask("colour or color", AnswerText("colour; color"))
         assert masked == "c_____ or c____"
-
-
-class TestPhraseCue:
-    _ANSWER = AnswerText("We shipped it in two weeks by cutting the scope early")
-
-    def test_the_phrases_are_masked_in_the_answer_in_answer_order(self):
-        masked, phrases = PhraseCue().mask(
-            self._ANSWER, ["cutting the scope", "two weeks"]
-        )
-        assert masked == "We shipped it in t__ w____ by c______ t__ s____ early"
-        assert phrases == ("two weeks", "cutting the scope")
-
-    def test_a_phrase_is_found_in_any_inflection(self):
-        masked, phrases = PhraseCue().mask(
-            AnswerText("In the end she gave up smoking"), ["give up"]
-        )
-        assert masked == "In the end she g___ u_ smoking"
-        assert phrases == ("give up",)
-
-    def test_phrases_not_in_the_answer_are_skipped(self):
-        masked, phrases = PhraseCue().mask(self._ANSWER, ["two weeks", "on budget"])
-        assert phrases == ("two weeks",)
-        assert "t__ w____" in masked
-
-    def test_nothing_found_leaves_the_answer_as_shown(self):
-        answer = AnswerText("  We   shipped it ")
-        assert PhraseCue().mask(answer, ["on budget"]) == ("We shipped it", ())
-        assert PhraseCue().mask(answer, []) == ("We shipped it", ())
-
-    def test_a_phrase_inside_an_already_masked_one_is_not_found_twice(self):
-        _masked, phrases = PhraseCue().mask(self._ANSWER, ["two weeks", "weeks"])
-        assert phrases == ("two weeks",)
-
-    @pytest.mark.parametrize(
-        "phrases", [["cause", "root cause"], ["root cause", "cause"]]
-    )
-    def test_a_longer_phrase_wins_over_one_inside_it_in_any_order(self, phrases):
-        answer = AnswerText("We found the root cause in a day")
-        masked, found = PhraseCue().mask(answer, phrases)
-        assert masked == "We found the r___ c____ in a day"
-        assert found == ("root cause",)
-
-    def test_a_one_character_word_is_masked_whole(self):
-        masked, found = PhraseCue().mask(
-            AnswerText("Latency fell by 5 x in a week"), ["5 x", "a week"]
-        )
-        assert masked == "Latency fell by _ _ in _ w___"
-        assert found == ("5 x", "a week")
-        # The letter cue and a cue field keep a one-letter word as it is.
-        assert CueMasker().mask("give a hand", AnswerText("a hand")) == "give a h___"
-
-    def test_typographic_apostrophes_do_not_hide_a_phrase(self):
-        masked, phrases = PhraseCue().mask(
-            AnswerText("I’d rather ask early"), ["ask early"]
-        )
-        assert masked == "I'd rather a__ e____" and phrases == ("ask early",)
 
 
 class TestChoiceParsing:

@@ -8,7 +8,7 @@ its own [fields](../../guidance/glossary/README.md#field). Every card needs the 
 
 | Card | What it asks | What you do | Made when the note has |
 |---|---|---|---|
-| **Ask** | an interviewer's question | pick the answer, fill its hidden phrases, or say all of it | **Answer**; **KeyPhrases** and **Options** make the hint and the choices |
+| **Ask** | an interviewer's question | pick the answer, then answer it from a hint, then all of it, typed or said | **Answer**; **Options** make the choices |
 | **Order** | the parts of the answer, shuffled | tap them in the order you would say them | **Parts** (the parts in the right order, split by \|\|) |
 | **Shadow** | the answer, played aloud | repeat it with the same rhythm | **Answer audio** |
 | **Run** | the question, with one cue per part | tell the whole answer in 60 to 120 seconds | **RunCues**; **KeyPhrases** (numbers to say), **FollowUps** |
@@ -17,10 +17,10 @@ You take today's mock interview:
 
 1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Interview Speaking** and press
    **Install**. Add your questions and answers, or import a deck. Install sets up:
-   - **Memory Stages:** asks the Ask card in a panel under it (**Answer field** Answer, **Key
-     phrases** KeyPhrases, **Choices from** Options, **Group options by** Section, **Keep options
-     apart by** Topic), and **Opens after** (Order after Ask, Shadow after Order, Run after Shadow).
-     Without it, an Ask card shows only its question.
+   - **Memory Stages:** asks the Ask card in a panel under it (**Answer field** Answer, **Choices
+     from** Options, **Group options by** Section, **Keep options apart by** Topic), and **Opens
+     after** (Order after Ask, Shadow after Order, Run after Shadow). Without it, an Ask card shows
+     only its question.
    - **Voice Answer:** **Model answer fields** Back, Say and **Key phrases field** KeyPhrases.
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 
@@ -37,19 +37,19 @@ You take today's mock interview:
      `deck:Interview card:Ask (is:due OR is:new) -is:suspended`, limit **17**, order **Order due**; **Rebuild** it each day.
 
    ![An Ask card asked as a choice of four answers](images/02-ask-choice.png)
-3. **Ask, half known: fill the gaps.** From 70%, each
-   [key phrase](../../guidance/glossary/README.md#key-phrases) of the answer is hidden:
-   *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
-   role gives me that* (here in the first and last letter style).
-   Say all of it, then press **Show answer**. Voice Answer grades the key phrases you said, with
-   **Grade speaking cards from coverage** on; otherwise grade yourself with the buttons.
+3. **Ask, half known: answer from a hint.** From 70%, the panel hints the whole answer, here in
+   the first and last letter style: *I e _ _ _ y m y c _ _ _ _ _ t t _ _ m, b _ t I w _ _ t …*,
+   with a box to answer in right on the hint line. Type the answer there, or say it and Voice
+   Answer types it in; Enter turns the card over. Voice Answer grades the key phrases you said,
+   with **Grade speaking cards from coverage** on; otherwise Answer Grading grades what is in the
+   box.
 
-   ![An Ask card's hint, its key phrases hidden](images/03-ask-cued.png)
-4. **Ask, known: say all of it.** From **Type from stability** (7 days by default) and **Type from
-   recall** (85% by default), the panel reads *Say the answer out loud, then show it*. Answer,
-   press **Show answer**, and grade yourself, or let Voice Answer grade the key phrases you said.
+   ![An Ask card's hint, with the box to answer in](images/03-ask-cued.png)
+4. **Ask, known: all of it.** From **Type from stability** (7 days by default) and **Type from
+   recall** (85% by default), no hint: only the card's box asks. Type or say the whole answer,
+   then press Enter or **Show answer**.
 
-   ![A strong Ask card: say the answer out loud, then show it](images/04-ask-say.png)
+   ![A strong Ask card: only the box asks](images/04-ask-say.png)
 5. **Order: tap the parts.** Once Ask is secure, the parts of its answer, shuffled and lettered.
    Say the order aloud as you tap: green is the right place, red is not; **reset** starts over.
    Once all are tapped, the card turns over and shows the right order. Answer Grading grades your
@@ -78,13 +78,13 @@ You take today's mock interview:
 
 | Card | When it comes | Who grades it |
 |---|---|---|
-| **Ask** | new in ▶ Mock interview, then on its due days: Memory Stages asks four answers while weak, hidden phrases as it grows, all of it once strong | Answer Grading, from your pick; Voice Answer, from what you said; else you |
+| **Ask** | new in ▶ Mock interview, then on its due days: Memory Stages asks four answers while weak, a hint with a box as it grows, all of it once strong | Answer Grading, from your pick or what is in the box; Voice Answer, from what you said |
 | **Order** | once its Ask card is secure, then on its due days, always as taps | Answer Grading, from your taps |
 | **Shadow** | once its Order card is secure, then on its due days | you, or Voice Answer |
 | **Run** | once its Shadow card is secure, then on its due days | you, or Voice Answer |
 
 An Ask card asks for all of it from **Type from stability** (7 days) and **Type from recall** (0.85),
-hides the key phrases below, and offers four answers under **Choice when recall is below** (0.70) or
+hints the answer below, and offers four answers under **Choice when recall is below** (0.70) or
 after an Again. **Grading Status** (after Edit) says who graded; the first that measured your answer
 decides, and Overdue Guard comes last (Grading Status' **Grading order**):
 

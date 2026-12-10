@@ -124,9 +124,13 @@ class TestWhatIsRendered:
         env = _Env(monkeypatch, _plan(), qfmt="{{Back}}{{type:Front}}")
         assert env.render().question_text == "Q" and env.renders == []
 
-    def test_a_spoken_answer_gets_no_box(self, monkeypatch):
-        env = _Env(monkeypatch, _plan(answer_mode="say"))
-        assert env.render().question_text == "Q"
+    def test_an_older_say_mode_still_gets_its_box(self, monkeypatch):
+        # answer_mode is gone: every card with an answer field is answered in one box.
+        spec = TemplateSpec.of(
+            "Card 2", {"answer_field": "Front", "answer_mode": "say"}
+        )
+        env = _Env(monkeypatch, ShowPlan(1, 0, spec, AnswerForm.TYPE))
+        assert "[[type:Front]]" in env.render().question_text
 
     @pytest.mark.parametrize(
         ("picked", "played"),
@@ -201,8 +205,14 @@ class TestInstall:
         assert (hooks.card_did_render.count(), hooks.field_filter.count()) == before
 
 
-class TestThePreviewsFront:
-    def test_it_renders_the_plans_front_with_the_answer_masked_and_no_hook_left(
+_BROKEN = (
+    "Front template has a problem:<br><a href='https://docs.ankiweb.net/templates/"
+    "errors.html#template-syntax-error'>More information</a>"
+)
+
+
+class TestTheTrialRender:
+    def test_it_renders_the_plans_copy_with_the_answer_masked_and_no_hook_left(
         self, monkeypatch
     ):
         env = _Env(monkeypatch, None)
@@ -216,30 +226,78 @@ class TestThePreviewsFront:
             masked = env.renderer._on_filter(
                 "She was resilient.", "Example", MASK_FILTER, None
             )
-            out = _output("<div>" + masked + "</div>[[type:Front]]")
-            out.css = ".card {}"
-            return out
+            return _output("<div>" + masked + "</div>[[type:Front]]", "[[type:Front]]")
 
         monkeypatch.setattr(anki_compat, "render_card_with", render)
 
-        question, css = env.renderer.front(env.card, _plan(swap=True))
+        outcome = env.renderer.copy(env.card, _plan(swap=True))
 
-        assert question == "<div>She was _________.</div>[[type:Front]]"
-        assert css == ".card {}"
+        assert outcome.question == "<div>She was _________.</div>[[type:Front]]"
+        assert not outcome.broken and not outcome.blank_front
         assert f"{{{{{MASK_FILTER}:Example}}}}" in env.renders[0][0]
-        assert "{{type:Front}}" in env.renders[0][0]
         # Its mask filter is hooked for the render only.
         assert hooked == [before + 1] and hooks.field_filter.count() == before
 
-    def test_as_written_it_only_adds_the_typing_box(self, monkeypatch):
+    def test_a_render_that_raises_is_a_broken_outcome(self, monkeypatch):
         env = _Env(monkeypatch, None)
 
-        question, _css = env.renderer.front(env.card, _plan(swap=False))
+        def render(card, qfmt, afmt):
+            raise RuntimeError("backend gone")
 
-        assert question == "NEW {{Back}}\n{{type:Front}}[[type:Front]]"
+        monkeypatch.setattr(anki_compat, "render_card_with", render)
 
-    def test_a_card_with_no_front_template_renders_nothing(self, monkeypatch):
+        outcome = env.renderer.copy(env.card, _plan(swap=True))
+
+        assert outcome.raised and outcome.broken
+
+    def test_a_card_with_no_front_template_is_not_tried(self, monkeypatch):
         env = _Env(monkeypatch, None, qfmt="")
 
-        assert env.renderer.front(env.card, _plan()) == ("", "")
+        assert env.renderer.copy(env.card, _plan()) is None
         assert env.renders == []
+
+
+class TestAPairThatBreaksTheCard:
+    def test_the_showing_is_drawn_again_without_its_swaps(self, monkeypatch):
+        env = _Env(monkeypatch, _plan(swap=True))
+
+        def render(card, qfmt, afmt):
+            env.renders.append((qfmt, afmt))
+            if "Example" in qfmt:
+                return _output(_BROKEN, _BROKEN)
+            return _output("NEW " + qfmt, "NEW " + afmt + "[[type:Front]]")
+
+        monkeypatch.setattr(anki_compat, "render_card_with", render)
+
+        output = env.render()
+
+        assert "Example" in env.renders[0][0] and "Example" not in env.renders[-1][0]
+        assert output.question_text == "NEW {{Back}}\n{{type:Front}}"
+
+    def test_a_blank_front_is_skipped_too(self, monkeypatch):
+        env = _Env(monkeypatch, _plan(swap=True))
+
+        def render(card, qfmt, afmt):
+            env.renders.append((qfmt, afmt))
+            question = "[[type:Front]]" if "Example" in qfmt else "the meaning"
+            return _output(question, "[[type:Front]]")
+
+        monkeypatch.setattr(anki_compat, "render_card_with", render)
+
+        assert env.render().question_text == "the meaning"
+
+
+class TestWhichCardsItRewrites:
+    def test_a_renderer_given_its_own_card_leaves_the_reviewers_alone(
+        self, monkeypatch
+    ):
+        env = _Env(monkeypatch, None)
+        mine = types.SimpleNamespace(id=2, reps=0)
+        renderer = CardRenderer(lambda card: _plan(), shows=lambda card: card is mine)
+        reviewers, previewed = _output(), _output()
+
+        renderer._on_render(reviewers, env.ctx)
+        renderer._on_render(previewed, types.SimpleNamespace(card=lambda: mine))
+
+        assert reviewers.question_text == "Q"
+        assert previewed.question_text.startswith("NEW ")

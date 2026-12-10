@@ -9,19 +9,16 @@ from typing import Any
 from omnia.gui.reviewing.word_mastery.fields import NOTE_TYPE_ROWS, ShownValue, Unit
 from omnia.plugins.reviewing.word_mastery.quiz import CuePenalties, HintStyle
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
-    ANSWER_MODES,
     SwapPair,
     TemplateSpec,
 )
 
-#: A template's text settings: each stores the string the page shows (a field, a mode, a style,
-#: a template), ``""`` for none.
+#: A template's text settings: each stores the string the page shows (a field, a style, a
+#: template), ``""`` for none.
 TEXT_KEYS = (
     "answer_field",
-    "answer_mode",
     "choices_field",
     "cue_style",
-    "cue_phrases_field",
     "group_field",
     "distinct_field",
     "unlocks_after",
@@ -128,8 +125,6 @@ class NoteTypeEdit:
         for key in TEXT_KEYS:
             value = values.get(key)
             if not isinstance(value, str) or value == getattr(spec, key):
-                continue
-            if key == "answer_mode" and value not in ANSWER_MODES:
                 continue
             out[key] = value
         share = _number(values.get("swap_share"))

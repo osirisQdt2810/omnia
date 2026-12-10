@@ -27,8 +27,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    vì bấm.
 
    ![Các ngưỡng, mỗi loại một dòng, và nhóm Mở khóa](images/02-thresholds.vi.png)
-3. **Thiết lập Card 2.** Đặt **Field câu trả lời** là *Front*; **Trả lời bằng** hiện ngay cạnh:
-   giữ *Gõ*, **Lựa chọn lấy từ** và **Gợi ý** như mặc định. Ở **Ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
+3. **Thiết lập Card 2.** Đặt **Field câu trả lời** là *Front*; giữ **Lựa chọn lấy từ** và **Gợi ý**
+   như mặc định. Ở **Ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
    trước: hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. Card 1 tự
    nó không hỏi gì: để **Field câu trả lời** là *(không)*.
 
@@ -48,17 +48,17 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
    ![Card 2 dạng choice: bốn từ, ô gõ bị ẩn](images/06-choice.vi.png)
 7. **Vài lượt sau: cue.** Từ hiện ra với vài chữ bị che, chẳng hạn `r e _ i _ _ e _ t` (điền chỗ
-   trống). Gõ cả từ vào ô; Answer Grading chấm, trừ [phạt cue](terms.vi.md#phạt-cue) (phần trừ
-   điểm trợ giúp của nó).
+   trống), kèm ô để trả lời ngay trên dòng gợi ý. Gõ cả từ vào đó rồi bấm Enter; Answer Grading
+   chấm, trừ [phạt cue](terms.vi.md#phạt-cue) (phần trừ điểm trợ giúp của nó).
 
-   ![Card 2 dạng cue: gợi ý phía dưới ô gõ](images/07-cue.vi.png)
+   ![Card 2 dạng cue: ô nằm trên dòng gợi ý](images/07-cue.vi.png)
 8. **Khi đã nhớ: tự gõ.** Không gợi ý; gõ từ ra.
 
    ![Card 2 ở dạng gõ: chỉ có ô gõ](images/08-type.vi.png)
 9. **Thỉnh thoảng từ câu ví dụ.** Khoảng 7/10 lượt, dạng gõ hỏi từ *Example* với từ bị che:
    *She was _________ after the loss.*
 
-   ![Card 2 hỏi từ câu ví dụ, từ bị che](images/09-type-swap.vi.png)
+   ![Card 2 hỏi từ Example, từ bị che](images/09-type-swap.vi.png)
 10. **Bị khóa tới lúc đó.** Tới khi Card 1 của một note vững, Card 2 của note đó vẫn
     [tạm hoãn](../glossary/README.vi.md#tạm-hoãn) trong Browser. Mỗi ngày mở tối đa **Số note mở
     mỗi ngày** (mặc định 10), mạnh nhất trước.
@@ -68,13 +68,15 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *Trừ điểm trợ giúp: 5%*.
 
     ![Grading Status ở một cue: chấm bởi Answer Grading, trừ điểm trợ giúp 5%](images/11-grading-status.vi.png)
-12. **Xem trước một note.** Bấm **Xem trước** ở dòng **Field câu trả lời**: một note của bạn, chọn
-    ngẫu nhiên và gọi theo đáp án của nó, mở ra dưới dòng đó; mỗi lần bấm hiện một note khác. Các
-    tab cho thấy thẻ được hỏi thế nào: **choice**, **cue**, **gõ** (mặt trước như ở mức gõ, có ô
-    gõ), và một tab **gõ · hỏi bằng …** cho mỗi cặp ở mặt trước (mặt trước hỏi từ field đó, đáp án
-    bị che). Tab bạn chọn được giữ; **×** để đóng.
+12. **Xem trước thẻ.** Ở cuối khối của note type, bấm **Xem trước**. Chọn **Thẻ**, **Dạng** (thẻ
+    không tự hỏi thì không có), và mỗi mặt hiện gì: **giữ nguyên**, hoặc **→** cặp của mặt đó.
+    **Mở trong Preview của Anki** mở thẻ ngẫu nhiên của bạn trong cửa sổ Preview của Anki, hỏi
+    theo cách đã chọn, kèm đáp án của thẻ; mỗi lần bấm là thẻ khác. Lật thẻ bằng các mũi tên. Chọn
+    đáp án ở đó chỉ hiện đúng hay sai: không có gì được chấm hay ôn.
 
-    ![Xem trước: mặt trước của một note mẫu hỏi bằng Example, từ bị che](images/12-preview-strip.vi.png)
+    ![Xem trước: Card 2, cue, mặt trước hỏi từ Example](images/12-preview-strip.vi.png)
+
+    ![Preview của Anki: câu Example với từ bị che, và cue kèm ô](images/13-preview-anki.vi.png)
 
 Câu trả lời được chấm thế nào:
 
@@ -89,7 +91,8 @@ Câu trả lời được chấm thế nào:
 
 - **Memory Stages không chấm gì.** Nó hỏi; Answer Grading chấm những gì bạn bấm hay gõ, và Overdue
   Guard chạy cuối cùng: xem [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm).
-- **Template của bạn không bao giờ bị sửa.** Chỉ trình ôn của Omnia hiện bản Memory Stages vẽ ra.
+- **Template của bạn không bao giờ bị sửa.** Chỉ trình ôn của Omnia (và bản xem trước bạn mở từ
+  Memory Stages) hiện bản Memory Stages vẽ ra.
   AnkiMobile, AnkiDroid, AnkiWeb, phần xem trước trong Browser, Card Layout và Previewer hiện
   template đúng như bạn viết.
 - **Nhãn nút không đổi.** Khi mặt sau phát audio của Example 1, nút có nhãn *Definition* sẽ phát

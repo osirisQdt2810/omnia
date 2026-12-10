@@ -35,11 +35,12 @@ A new word shows *resilient*, *reside*, *resist* and *recover*; you click *resil
 **What it is**
 
 The answer form between a choice and the type form: the answer shown with some letters hidden, in
-the card template's [cue style](#cue-style). You type (or say) the whole answer.
+the card template's [cue style](#cue-style), with the box to answer in right on the hint line. You
+type (or say) the whole answer there.
 
 **Example**
 
-`r e _ i _ _ e _ t` below the typing box.
+`r e _ i _ _ e _ t` and the box beside it.
 
 ### Cue style
 

@@ -16,7 +16,9 @@ import pytest
 
 from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import SwapPair
 
 _ENTRY = {
     "enabled": True,
@@ -70,18 +72,6 @@ class _Inspector:
             "Typing": {"front": {"Back": ["Example"]}, "back": {}},
             "Synonyms": {"front": {}, "back": {}},
         }
-
-    @staticmethod
-    def fronts(_name: str, index: int, template: str, plans: list) -> list:
-        """Each plan's front: the field it asks from, a typing box, and a script."""
-        return [
-            (
-                f"<div>{p.front_swap.target if p.front_swap else 'Back'} #{index}</div>"
-                f"[[type:Front]]<script>steal()</script>",
-                ".card { color: red }",
-            )
-            for p in plans
-        ]
 
     def check(self, name: str, setup: Any) -> list[SetupWarning]:
         self.checked.append((name, setup))
@@ -361,52 +351,41 @@ class TestSaving:
         assert section["choice_spoken_penalty"] == 0.3
 
 
-class TestThePreview:
-    def test_a_sample_notes_forms_on_the_edit(self, repo):
+class TestThePreviewsPlan:
+    def test_the_chosen_form_and_pairs_on_the_edit(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
         state = _state(form, "Vocab")
         state["templates"]["Typing"]["front_swaps"] = [
             {"from": "Back", "to": "Example"}
         ]
 
-        out = form.preview("Vocab", "Typing", 1, state)
+        plan = form.preview_plan(
+            "Vocab",
+            "Typing",
+            state,
+            form="cue",
+            front={"from": "Back", "to": "Example"},
+            back={"from": "Back", "to": "Nope"},
+        )
 
-        # The page picks among every sample note; the header names the note by its answer.
-        assert form.note_type("Vocab", "en")["sample_count"] == 4
-        assert out["answer"] == "curious"
-        assert out["choice"]["options"][out["choice"]["correct"]] == "curious"
-        assert [(f["tab"], f["target"], f["filled"]) for f in out["fronts"]] == [
-            ("type", "", True),
-            ("swap:0", "Example", True),
-        ]
+        assert plan.spec.answer_field == "Front" and plan.form is AnswerForm.CUE
+        assert plan.front_swap == SwapPair("Back", "Example")
+        assert plan.back_swap is None  # not one of its back pairs
 
-    def test_each_front_is_a_static_document_with_a_drawn_typing_box(self, repo):
+    def test_a_template_that_asks_nothing_has_no_form(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
-        state = _state(form, "Vocab")
-        state["templates"]["Typing"]["front_swaps"] = [
-            {"from": "Back", "to": "Example"}
-        ]
+        plan = form.preview_plan("Vocab", "Synonyms", None, form="type")
+        assert plan.form is None and plan.front_swap is None
 
-        typed, swapped = form.preview("Vocab", "Typing", 0, state)["fronts"]
-
-        assert "<div>Back #0</div>" in typed["html"]
-        assert "<div>Example #0</div>" in swapped["html"]
-        for front in (typed, swapped):
-            assert "<script" not in front["html"] and "[[type:" not in front["html"]
-            assert "id='typeans'" in front["html"] and "color: red" in front["html"]
-
-    def test_no_fronts_when_the_note_has_no_card_of_the_template(self, repo):
-        form, inspector = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
-        inspector.fronts = lambda *_args: []
-
-        assert form.preview("Vocab", "Typing", 0, None)["fronts"] == []
-
-    def test_nothing_for_an_unknown_note_template_or_sample(self, repo):
+    def test_an_unknown_form_is_a_choice(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
-        assert form.preview("Nope", "Typing", 0, None) == {}
-        assert form.preview("Vocab", "Nope", 0, None) == {}
-        assert form.preview("Vocab", "Typing", 99, None) == {}
-        assert form.preview("Vocab", "Typing", True, None) == {}
+        plan = form.preview_plan("Vocab", "Typing", None, form="sing")
+        assert plan.form is AnswerForm.CHOICE
+
+    def test_nothing_for_an_unknown_note_type_or_template(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        assert form.preview_plan("Nope", "Typing", None) is None
+        assert form.preview_plan("Vocab", "Nope", None) is None
 
 
 class TestFindingsAboutOnePair:

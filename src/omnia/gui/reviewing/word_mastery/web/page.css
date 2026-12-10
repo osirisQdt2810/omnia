@@ -161,22 +161,14 @@ details.ms-template { border-top: 1px solid var(--hairline); padding: 4px 0; }
 /* A finding about one swap pair, in small text under that pair. */
 .ms-pair-checks { margin: 0 0 2px; padding-left: 18px; }
 .ms-pair-checks[hidden] { display: none; }
-/* The preview, under the answer field's line: hidden until Preview is pressed. */
-.ms-preview { margin: 2px 0 6px; padding: 6px 8px; border-radius: var(--r-ctl); background: var(--surface-2); }
+/* The preview, at the end of the note type's block: hidden until its button is pressed. */
+.ms-preview-area { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.ms-preview { margin-top: 6px; padding: 4px 10px 8px; border-radius: var(--r-ctl); background: var(--surface-2); }
 .ms-preview[hidden] { display: none; }
-.ms-preview-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.ms-preview-word { font-weight: 650; overflow-wrap: anywhere; }
-.ms-preview-close { height: 24px; padding: 0 8px; margin-left: 4px; }
-.ms-preview-open { height: 24px; padding: 0 10px; }
-.ms-preview-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.ms-preview .ms-row:first-child { border-top: 0; }
+.ms-preview-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .ms-tab { height: 24px; padding: 0 8px; font: inherit; font-size: var(--t-help); color: var(--fg);
   background: var(--control-bg); border: 1px solid var(--control-border); border-radius: var(--r-ctl); cursor: pointer; }
 .ms-tab.on { border-color: var(--accent); color: var(--accent-text); }
-.ms-preview-view { padding: 6px 2px 2px; }
-.ms-preview-text { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
-.ms-preview-view .ms-hint { margin: 0 0 4px; }
-/* The card's front, drawn in a frame where nothing runs, on the card's own background. */
-.ms-preview-frame {
-  display: block; width: 100%; height: 160px; border: 1px solid var(--hairline);
-  border-radius: var(--r-ctl); background: #fff;
-}
+.ms-preview-said { margin: 4px 0 0; font-size: var(--t-help); color: var(--fg-muted); }
+.ms-preview-said.ms-preview-error { color: var(--danger, #c0392b); }

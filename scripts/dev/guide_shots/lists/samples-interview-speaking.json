@@ -130,9 +130,8 @@
           "templates": {
             "Ask": {
               "answer_field": "Answer",
-              "answer_mode": "say",
               "choices_field": "Options",
-              "cue_phrases_field": "KeyPhrases",
+              "cue_style": "first_last",
               "group_field": "Section",
               "distinct_field": "Topic"
             },
@@ -160,10 +159,7 @@
       "surface": "reviewer",
       "cards": ["known"],
       "steps": [
-        {"do": "click", "selector": ".omw-ov__button"},
-        {"do": "wait", "ms": 300},
-        {"do": "click", "selector": ".omw-ov__phrase", "index": 0},
-        {"do": "wait", "ms": 300}
+        {"do": "wait", "ms": 500}
       ]
     },
     {"id": "04-ask-say", "surface": "reviewer", "cards": ["strong"]},

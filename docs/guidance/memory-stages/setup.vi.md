@@ -29,11 +29,9 @@ Trong **Mở khóa**:
 
 | Cài đặt | Làm gì | Để mặc định |
 |---|---|---|
-| **Field câu trả lời** | [field](../glossary/README.vi.md#field) mà thẻ hỏi bạn nhớ ra | *(không)*: thẻ tự nó không hỏi gì; chỉ các cặp đổi field có tác dụng |
-| **Trả lời bằng** | cạnh field câu trả lời, khi đã chọn field: cách trả lời ở mức gõ. *Gõ*: ô gõ hỏi (được thêm nếu template chưa có). *Nói*: không có ô; Voice Answer chấm những gì bạn nói (cue che các cụm từ khóa) | *Gõ* |
+| **Field câu trả lời** | [field](../glossary/README.vi.md#field) mà thẻ hỏi bạn nhớ ra, trong một ô: ô gõ riêng của template, nếu không có thì ô Memory Stages thêm vào. Gõ đáp án, hoặc nói và Voice Answer gõ giúp | *(không)*: thẻ tự nó không hỏi gì; chỉ các cặp đổi field có tác dụng |
 | **Lựa chọn lấy từ** | field chứa các phương án sai: a \|\| b \|\| c, mỗi dòng một phương án, hoặc một danh sách | đáp án của các note khác |
 | **Gợi ý** | cue che đáp án thế nào: điền chỗ trống, chữ đầu và cuối, nửa đầu, xáo chữ, hoặc **Ngẫu nhiên** (mỗi lượt một kiểu, trong các kiểu hợp với đáp án) | *Ngẫu nhiên* |
-| **Cụm từ khóa** | với câu trả lời nói: các cụm mà cue che | không |
 | **Nâng cao: Nhóm lựa chọn theo / Tách lựa chọn theo** | phương án sai lấy trước từ các note cùng nhóm, không bao giờ từ note có cùng giá trị "tách" | không |
 | **Ở mức gõ: Tỉ lệ đổi** | tỉ lệ lượt ôn ở **Gõ** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; dưới **Gõ** luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
 | **Mặt trước: hỏi từ** | các cặp *field hiện ở mặt trước* → *field khác cùng loại nội dung* (chữ, audio, ảnh); lượt ôn có đổi hỏi từ một cặp, chọn ngẫu nhiên với cơ hội như nhau trong các cặp mà note có điền, có che đáp án (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. **+ Thêm** một cặp, ✕ để gỡ | không |
@@ -50,13 +48,13 @@ một trong những điều sau hiện màu đỏ và không được lưu:
 - field được đổi sang chứa loại nội dung khác (chữ thay audio, audio thay ảnh), hoặc một cặp ở mặt
   sau không phải audio;
 - field được đổi sang trống ở mọi note;
-- câu trả lời nói mà mặt sau không hiện field câu trả lời;
+- một cặp làm hỏng thẻ, hoặc làm mặt trước trống, khi được thử trên tối đa 20 note của bạn (lỗi
+  trong script riêng của template không phát hiện được theo cách này);
 - các thẻ chờ nhau thành vòng.
 
 Hiện màu vàng, và vẫn được lưu: field trống ở một số note (các note đó giữ field cũ), câu ví dụ
-không tìm thấy đáp án, field thứ nhất của một cặp mà mặt của nó không hiện, lựa chọn không đọc được, cụm từ
-khóa không có trong đáp án, template có bài kiểm tra riêng, note type cloze, và câu trả lời nói khi
-Auto Flip ở chế độ Auto.
+không tìm thấy đáp án hoặc đáp án vẫn hiện trên thẻ đã thử, field thứ nhất của một cặp mà mặt của nó
+không hiện, lựa chọn không đọc được, template có bài kiểm tra riêng, và note type cloze.
 
 ### Note type nhỏ nhất dùng được
 

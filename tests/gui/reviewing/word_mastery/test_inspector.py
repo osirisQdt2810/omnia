@@ -6,15 +6,14 @@ read finds nothing — it must never stand between the learner and Save.
 
 from __future__ import annotations
 
-import types
-
 import pytest
 
 from omnia.core.system import anki_compat
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
-from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
+from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer, RenderOutcome
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
+    SwapPair,
     TemplateSpec,
 )
 
@@ -23,15 +22,8 @@ def _fail(*_args, **_kwargs):
     raise RuntimeError("no collection")
 
 
-@pytest.fixture
-def repo():
-    return types.SimpleNamespace(
-        is_enabled=lambda _id: False, raw_section=lambda _s: {}
-    )
-
-
 class TestReading:
-    def test_what_cannot_be_read_reads_as_nothing(self, monkeypatch, repo):
+    def test_what_cannot_be_read_reads_as_nothing(self, monkeypatch):
         for name in (
             "note_type_names",
             "note_type_template_names",
@@ -39,20 +31,20 @@ class TestReading:
             "note_type_field_names",
         ):
             monkeypatch.setattr(anki_compat, name, _fail)
-        inspector = NoteTypeInspector(repo)
+        inspector = NoteTypeInspector()
 
         assert inspector.note_types() == []
         assert inspector.templates("Vocab") == []
         assert inspector.typed_templates("Vocab") == []
         assert inspector.fields("Vocab") == []
 
-    def test_what_can_be_read_is_read(self, monkeypatch, repo):
+    def test_what_can_be_read_is_read(self, monkeypatch):
         monkeypatch.setattr(anki_compat, "note_type_names", lambda: ["Vocab"])
         monkeypatch.setattr(
             anki_compat, "note_type_template_names", lambda _n: ["Typing"]
         )
 
-        inspector = NoteTypeInspector(repo)
+        inspector = NoteTypeInspector()
 
         assert inspector.note_types() == ["Vocab"] and inspector.templates("x") == [
             "Typing"
@@ -61,7 +53,7 @@ class TestReading:
 
 class TestTheCheck:
     def test_a_note_type_that_cannot_be_read_finds_nothing_and_is_read_once(
-        self, monkeypatch, repo
+        self, monkeypatch
     ):
         reads: list[str] = []
 
@@ -70,15 +62,13 @@ class TestTheCheck:
             raise RuntimeError("gone")
 
         monkeypatch.setattr(anki_compat, "note_type_field_names", fields)
-        inspector = NoteTypeInspector(repo)
+        inspector = NoteTypeInspector()
 
         for _ in range(2):
             assert inspector.check("Vocab", NoteTypeSetup("Vocab")) == []
         assert reads == ["Vocab"]
 
-    def test_a_chain_naming_a_missing_template_is_found_wanting(
-        self, monkeypatch, repo
-    ):
+    def test_a_chain_naming_a_missing_template_is_found_wanting(self, monkeypatch):
         monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _n: ["Front"])
         monkeypatch.setattr(
             anki_compat,
@@ -94,13 +84,13 @@ class TestTheCheck:
             templates={"Card 1": TemplateSpec("Card 1", unlocks_after="Card 9")},
         )
 
-        found = NoteTypeInspector(repo).check("Vocab", setup)
+        found = NoteTypeInspector().check("Vocab", setup)
 
         assert [w.code for w in found] == ["template_missing"]
 
 
 class TestTheSwapChoices:
-    def test_each_template_offers_its_own_sides(self, monkeypatch, repo):
+    def test_each_template_offers_its_own_sides(self, monkeypatch):
         fields = ["Word", "Definition", "Example", "Def audio", "Ex audio"]
         monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _n: fields)
         monkeypatch.setattr(
@@ -124,61 +114,112 @@ class TestTheSwapChoices:
         )
         monkeypatch.setattr(anki_compat, "note_type_template_deck_ids", lambda _n: {})
 
-        choices = NoteTypeInspector(repo).swap_choices("Vocab")
+        choices = NoteTypeInspector().swap_choices("Vocab")
 
         assert choices["Card 1"]["back"] == {"Def audio": ["Ex audio"]}
         assert choices["Card 2"]["front"] == {"Definition": ["Word", "Example"]}
         assert choices["Card 2"]["back"] == {}
 
-    def test_a_note_type_that_cannot_be_read_offers_nothing(self, monkeypatch, repo):
+    def test_a_note_type_that_cannot_be_read_offers_nothing(self, monkeypatch):
         monkeypatch.setattr(anki_compat, "note_type_field_names", _fail)
-        assert NoteTypeInspector(repo).swap_choices("Vocab") == {}
+        assert NoteTypeInspector().swap_choices("Vocab") == {}
 
 
-class TestThePreviewsFronts:
+class TestTheTrialRender:
     @pytest.fixture
     def read(self, monkeypatch):
-        monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _n: ["Front"])
+        fields = ["Word", "Definition", "Example"]
+        monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _n: fields)
         monkeypatch.setattr(
             anki_compat,
             "note_type_template_sources",
-            lambda _n: [("Card 1", "{{Front}}", "{{FrontSide}}")],
+            lambda _n: [("mean2word", "{{Definition}}", "{{FrontSide}}{{Word}}")],
         )
         monkeypatch.setattr(anki_compat, "note_type_is_cloze", lambda _n: False)
+        note = {
+            "Word": "resilient",
+            "Definition": "able",
+            "Example": "She is resilient.",
+        }
         monkeypatch.setattr(
             anki_compat,
             "note_type_field_values",
-            lambda *_a, **_k: [(11, {"Front": "a"}), (22, {"Front": "b"})],
+            lambda *_a, **_k: [(11, dict(note)), (22, dict(note))],
         )
-        monkeypatch.setattr(anki_compat, "note_type_template_deck_ids", lambda _n: {})
 
-    def test_the_sampled_notes_card_is_rendered_once_per_plan(
-        self, monkeypatch, repo, read
+    @staticmethod
+    def _setup(**values) -> NoteTypeSetup:
+        spec = TemplateSpec(
+            "mean2word",
+            answer_field="Word",
+            front_swaps=(SwapPair("Definition", "Example"),),
+            **values,
+        )
+        return NoteTypeSetup("Vocab", templates={"mean2word": spec})
+
+    def test_each_pair_is_rendered_on_the_sampled_cards_once_per_setup(
+        self, monkeypatch, read
     ):
-        asked = []
-        card = object()
+        tried: list[int] = []
 
         def note_card(nid, template):
-            asked.append((nid, template))
-            return card
+            tried.append(nid)
+            return f"card {nid}"
 
         monkeypatch.setattr(anki_compat, "note_template_card", note_card)
         monkeypatch.setattr(
-            CardRenderer, "front", lambda _self, c, plan: (f"front {plan}", "css")
+            CardRenderer, "copy", lambda _self, _card, _plan: RenderOutcome(raised=True)
         )
+        inspector = NoteTypeInspector()
 
-        fronts = NoteTypeInspector(repo).fronts("Vocab", 1, "Card 1", ["p1", "p2"])
+        for _ in range(2):
+            found = inspector.check("Vocab", self._setup())
+            assert [w.code for w in found] == ["render_failed"]
+        assert tried == [11, 22]  # the second check reused the first's renders
 
-        assert asked == [(22, "Card 1")]
-        assert fronts == [("front p1", "css"), ("front p2", "css")]
+    def test_the_answer_shown_is_said_once(self, monkeypatch, read):
+        monkeypatch.setattr(anki_compat, "note_template_card", lambda *_a: "card")
+        monkeypatch.setattr(
+            CardRenderer,
+            "copy",
+            lambda _self, _card, _plan: RenderOutcome("She is resilient.", "x"),
+        )
+        found = NoteTypeInspector().check("Vocab", self._setup())
+        assert [w.code for w in found] == ["front_unmasked"]
 
-    def test_no_card_no_note_or_a_failed_render_is_nothing(
-        self, monkeypatch, repo, read
-    ):
-        inspector = NoteTypeInspector(repo)
-        monkeypatch.setattr(anki_compat, "note_template_card", lambda *_a: None)
-        assert inspector.fronts("Vocab", 0, "Card 1", ["p"]) == []
-        assert inspector.fronts("Vocab", 5, "Card 1", ["p"]) == []
+        # The field check already says the answer is not in the example: said once.
+        note = {"Word": "resilient", "Definition": "able", "Example": "She is strong."}
+        monkeypatch.setattr(
+            anki_compat, "note_type_field_values", lambda *_a, **_k: [(11, note)]
+        )
+        found = NoteTypeInspector().check("Vocab", self._setup())
+        assert [w.code for w in found] == ["mask_unmatched"]
 
+    def test_a_note_that_cannot_be_read_is_not_tried(self, monkeypatch, read):
         monkeypatch.setattr(anki_compat, "note_template_card", _fail)
-        assert inspector.fronts("Vocab", 0, "Card 1", ["p"]) == []
+        assert NoteTypeInspector().check("Vocab", self._setup()) == []
+
+
+class TestThePreviewsCard:
+    def test_a_random_card_of_the_template_never_the_one_just_shown(self, monkeypatch):
+        asked = []
+        monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: 42)
+
+        def find(query):
+            asked.append(query)
+            return [1, 2]
+
+        monkeypatch.setattr(anki_compat, "find_card_ids", find)
+        monkeypatch.setattr(anki_compat, "get_card", lambda cid: f"card {cid}")
+
+        card = NoteTypeInspector.preview_card("Vocab", 'Card "2"', avoid=1)
+
+        assert card == "card 2"
+        assert asked == ['mid:42 "card:Card \\"2\\""']
+
+    def test_none_when_there_is_no_such_card(self, monkeypatch):
+        monkeypatch.setattr(anki_compat, "note_type_id", lambda _n: 42)
+        monkeypatch.setattr(anki_compat, "find_card_ids", lambda _q: [])
+        assert NoteTypeInspector.preview_card("Vocab", "Card 2") is None
+        monkeypatch.setattr(anki_compat, "find_card_ids", _fail)
+        assert NoteTypeInspector.preview_card("Vocab", "Card 2") is None

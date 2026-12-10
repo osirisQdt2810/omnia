@@ -29,8 +29,8 @@ once Card 1 is known well.
    what an answer said at a choice, instead of clicked, loses.
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
-3. **Set Card 2.** Set **Answer field** to *Front*; **Answer by** appears beside it: leave it at
-   *Typing*, and **Choices from** and **Hint** at their defaults. Under **At the type level**, press **+ Add**
+3. **Set Card 2.** Set **Answer field** to *Front*; leave **Choices from** and **Hint** at their
+   defaults. Under **At the type level**, press **+ Add**
    beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and
    **hide the answer**. Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
 
@@ -51,10 +51,10 @@ once Card 1 is known well.
 
    ![Card 2 as a choice: four words, the typing box hidden](images/06-choice.png)
 7. **A few reviews later: a cue.** The word is shown with letters hidden, such as `r e _ i _ _ e _ t`
-   (fill blanks). Type the whole word in the box; Answer Grading grades it, less the cue's
-   [penalty](terms.md#cue-penalty) (its help deduction).
+   (fill blanks), the box beside it. Type the whole word there; Answer Grading grades it, less the
+   cue's [penalty](terms.md#cue-penalty) (its help deduction).
 
-   ![Card 2 as a cue: the hint below the typing box](images/07-cue.png)
+   ![Card 2 as a cue: the box beside the letters](images/07-cue.png)
 8. **Once you know it: type it.** No hint; type the word.
 
    ![Card 2 in the type form: only the typing box](images/08-type.png)
@@ -71,13 +71,16 @@ once Card 1 is known well.
     cue's cost: *Graded by Answer Grading (a typed answer)* and *Help deduction: 5%*.
 
     ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
-12. **Preview a note.** Press **Preview** on the **Answer field** line: one of your notes, picked at
-    random and named by its answer, opens under the line, and each press shows another. Its tabs
-    show how the card is asked: **choice**, **cue**, **type** (the front as it shows at the type
-    level, with its typing box), and one **type · asked from …** tab per front pair (the front
-    asked from that field, the answer hidden). The tab you pick stays chosen; **×** closes it.
+12. **Preview a card.** At the end of the note type's block, press **Preview**. Choose the
+    **Card**, the **Form** (a card that asks nothing has none), and on each side what to show:
+    **as is**, or **→** one of its pairs. **Open in Anki's preview** opens
+    a random card of yours in Anki's own Preview window, asked that way, and names it by its
+    answer; each press shows another. Turn it over with the arrows. A pick there only shows right
+    or wrong: nothing is graded or reviewed.
 
-    ![The preview: a sample note's front asked from Example, the word hidden](images/12-preview-strip.png)
+    ![The preview: Card 2, cue, the front asked from Example](images/12-preview-strip.png)
+
+    ![Anki's preview: the example with the word hidden, and the cue with its box](images/13-preview-anki.png)
 
 How your answers are graded:
 
@@ -92,8 +95,8 @@ How your answers are graded:
 
 - **Memory Stages grades nothing.** It asks; Answer Grading grades what you click or type, and
   Overdue Guard comes last: see the [grading order](../glossary/README.md#grading-order).
-- **Your templates are never changed.** Only Omnia's reviewer shows the copy Memory Stages
-  draws. AnkiMobile, AnkiDroid, AnkiWeb, the Browser's preview, Card Layout and the Previewer show
+- **Your templates are never changed.** Only Omnia's reviewer (and the preview you open from
+  Memory Stages) shows the copy Memory Stages draws. AnkiMobile, AnkiDroid, AnkiWeb, the Browser's preview, Card Layout and the Previewer show
   your template as written.
 - **Button labels do not change.** When the back plays Example 1's audio, a button labelled
   *Definition* plays it.

@@ -2,8 +2,9 @@
 
 Anki renders a card once per showing and fires ``card_did_render`` with the output; the card
 caches that output object, and the reviewer reads both sides from it. :class:`CardRenderer`
-hooks there: for the card the REVIEWER shows (never the Previewer, Card Layout or the Browser),
-it rewrites the template in memory (:mod:`.rewrite`) as the card's :class:`~..stages.forms.ShowPlan`
+hooks there: for the card the REVIEWER shows (never the Previewer, Card Layout or the Browser,
+unless a renderer is given its own card to watch: the settings page's preview,
+:mod:`..overlay.preview`), it rewrites the template in memory (:mod:`.rewrite`) as the card's :class:`~..stages.forms.ShowPlan`
 says, renders that copy with Anki's card-layout renderer, and copies the result into the output
 in place. The stored note type is never written, so mobile, AnkiWeb and every other screen show
 the template as written.
@@ -12,8 +13,9 @@ the template as written.
 * a card that asks to type its answer and has no box for it: a ``{{type:…}}`` box is added;
 * a back audio swap: the back plays the pair's other audio.
 
-The settings page's preview renders a sample note's front through the same path
-(:meth:`CardRenderer.front`), on a plan it makes up, so what it shows is what the reviewer would.
+A copy whose render breaks (Anki's template-error message) or blanks the front
+(:class:`~.outcome.RenderOutcome`) is drawn again without its swaps: the pair is skipped for that
+showing. The setup check tries each pair the same way before it is saved (:meth:`CardRenderer.copy`).
 
 Imports Anki only through :mod:`omnia.core.system.anki_compat`. Any failure is logged and the
 card shows as Anki rendered it.
@@ -22,6 +24,7 @@ card shows as Anki rendered it.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -30,6 +33,7 @@ from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
 from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
+from omnia.plugins.reviewing.word_mastery.rendering.outcome import RenderOutcome
 from omnia.plugins.reviewing.word_mastery.rendering.rewrite import (
     MASK_FILTER,
     FieldSwap,
@@ -43,23 +47,28 @@ _OUTPUT_FIELDS = ("question_text", "answer_text", "question_av_tags", "answer_av
 
 
 class CardRenderer:
-    """Swaps the reviewer card's rendered output for one made from its template's copy.
-
-    Args:
-        plan_for: The plan of a card's showing; None for a card Memory Stages leaves alone.
-        rewriter: Rewrites the template (injected in tests).
-        mask: Hides the answer in a swapped-in field (injected in tests).
-    """
+    """Swaps the reviewer card's rendered output for one made from its template's copy."""
 
     def __init__(
         self,
         plan_for: Callable[[Any], Optional[ShowPlan]],
         rewriter: Optional[TemplateRewriter] = None,
         mask: Optional[AnswerMask] = None,
+        shows: Optional[Callable[[Any], bool]] = None,
     ) -> None:
+        """Set up.
+
+        Args:
+            plan_for: The plan of a card's showing; None for a card left alone.
+            rewriter: Rewrites the template (injected in tests).
+            mask: Hides the answer in a swapped-in field (injected in tests).
+            shows: Whether a rendered card is one this renderer rewrites; by default, the very
+                card the reviewer shows.
+        """
         self._plan_for = plan_for
         self._rewriter = rewriter or TemplateRewriter()
         self._mask = mask or AnswerMask()
+        self._shows = shows or anki_compat.reviewer_shows
         # Set while this renderer renders: its own render fires the hook again.
         self._busy = False
         # The answer hidden by ``omnia_mask`` during this renderer's render.
@@ -78,38 +87,37 @@ class CardRenderer:
         anki_compat.unsubscribe_anki_hook("field_filter", self._on_filter)
         self._installed = False
 
-    def front(self, card: Any, plan: ShowPlan) -> tuple[str, str]:
-        """``card``'s question as the reviewer draws it for ``plan``, and its note type's CSS.
+    def copy(self, card: Any, plan: ShowPlan) -> Optional[RenderOutcome]:
+        """``card`` rendered from its template copy for ``plan``, as the reviewer would draw it.
 
-        Rendered from the template copy, never stored, with the answer hidden in a swapped-in
-        field even while this renderer is not installed (its mask filter is hooked for the
-        render). ``("", "")`` for a card with no front template.
+        Never stored and never shown: the setup check's trial. The answer is hidden in a
+        swapped-in field even while this renderer is not installed (its mask filter is hooked
+        for the render). A render that raises is an outcome that ``raised``; None for a card
+        with no front template.
         """
         qfmt, afmt = anki_compat.card_template_sources(card)
         if not qfmt:
-            return "", ""
-        fields = anki_compat.card_note_fields(card)
-        question, answer, _boxed = self.rewrite(plan, qfmt, afmt, fields)
+            return None
         hooked = not self._installed
         if hooked:
             anki_compat.subscribe_anki_hook("field_filter", self._on_filter)
-        self._busy = True
-        self._answer = self._answer_of(plan, fields)
         try:
-            out = anki_compat.render_card_with(card, question, answer)
+            out = self._copy(card, plan, qfmt, afmt, anki_compat.card_note_fields(card))
+        # Broad at this boundary: whatever a render raises is what the trial reports.
+        except Exception:
+            logger.exception("word_mastery: a trial render of the template copy failed")
+            return RenderOutcome(raised=True)
         finally:
-            self._busy = False
-            self._answer = None
             if hooked:
                 anki_compat.unsubscribe_anki_hook("field_filter", self._on_filter)
-        return str(out.question_text), str(getattr(out, "css", "") or "")
+        return RenderOutcome(str(out.question_text), str(out.answer_text))
 
     def _on_render(self, output: Any, ctx: Any) -> None:
         if self._busy:
             return
         try:
             card = ctx.card()
-            if not anki_compat.reviewer_shows(card):
+            if not self._shows(card):
                 return
             plan = self._plan_for(card)
             if plan is not None:
@@ -128,23 +136,36 @@ class CardRenderer:
         if not qfmt:
             return
         fields = anki_compat.card_note_fields(card)
-        question, answer, boxed = self.rewrite(plan, qfmt, afmt, fields)
+        question, answer, _boxed = self.rewrite(plan, qfmt, afmt, fields)
         if (question, answer) == (qfmt, afmt):
             return
-        spec = plan.spec
+        out = self._copy(card, plan, qfmt, afmt, fields)
+        swapped = plan.front_swap is not None or plan.back_swap is not None
+        outcome = RenderOutcome(str(out.question_text), str(out.answer_text))
+        if swapped and (outcome.broken or outcome.blank_front):
+            # The pair breaks this card: it is skipped, and the card asks as written.
+            plan = replace(plan, front_swap=None, back_swap=None)
+            out = self._copy(card, plan, qfmt, afmt, fields)
+        for name in _OUTPUT_FIELDS:
+            setattr(output, name, getattr(out, name))
+
+    def _copy(
+        self, card: Any, plan: ShowPlan, qfmt: str, afmt: str, fields: dict[str, str]
+    ) -> Any:
+        """Anki's render of the template copy for ``plan`` (its output object)."""
+        question, answer, boxed = self.rewrite(plan, qfmt, afmt, fields)
         self._busy = True
         self._answer = self._answer_of(plan, fields)
         try:
             out = anki_compat.render_card_with(card, question, answer)
             if boxed and "[[type:" not in str(out.answer_text):
                 # A back without {{FrontSide}}: the comparison needs a box of its own.
-                answer = self._rewriter.add_type_box(answer, spec.answer_field)
+                answer = self._rewriter.add_type_box(answer, plan.spec.answer_field)
                 out = anki_compat.render_card_with(card, question, answer)
         finally:
             self._busy = False
             self._answer = None
-        for name in _OUTPUT_FIELDS:
-            setattr(output, name, getattr(out, name))
+        return out
 
     @staticmethod
     def _answer_of(plan: ShowPlan, fields: dict[str, str]) -> AnswerText:
@@ -165,7 +186,7 @@ class CardRenderer:
                 names, pair.source, pair.target, kinds=kinds, mask=spec.swap_mask
             ).held_by(fields)
             question = self._rewriter.swap(question, swap)
-        if spec.asks and not spec.spoken:
+        if spec.asks:
             boxed = not self._rewriter.has_type_box(question, spec.answer_field)
             question = self._rewriter.add_type_box(question, spec.answer_field)
         if plan.back_swap is not None:

@@ -169,27 +169,12 @@ _SETTINGS = {
             """),
         effect=_md("""
             Khi có, thẻ được hỏi dạng [choice](terms.md#choice), [cue](terms.md#cue) hoặc gõ,
-            theo mức nhớ. Ô gõ được thêm khi template chưa có; card template của bạn không bao
-            giờ bị sửa.
+            theo mức nhớ, luôn trong một ô: ô gõ riêng của template, nếu không có thì một ô được
+            thêm vào thẻ (card template của bạn không bao giờ bị sửa). Ở cue, ô nằm trên dòng gợi
+            ý. Nói đáp án thì Voice Answer gõ giúp.
             """),
         example=_md("""
             mean2word với Word: một từ mới hiện bốn từ để chọn.
-            """),
-    ),
-    "answer_mode": SettingHelp(
-        label="Trả lời bằng",
-        what=_md("""
-            Cách trả lời [field câu trả lời](terms.md#answer-field) ở
-            [mức gõ](terms.md#type-form): gõ hay nói. Hiện khi đã chọn field câu trả lời, cùng
-            dòng với nó.
-            """),
-        effect=_md("""
-            Gõ: ô gõ hỏi (được thêm khi template chưa có) và Answer Grading đo. Nói: không có
-            ô; bạn nói câu trả lời và Voice Answer chấm ([cue](terms.md#cue) che các cụm từ
-            khóa).
-            """),
-        example=_md("""
-            Câu trả lời phỏng vấn được nói ra: Nói.
             """),
     ),
     "choices_field": SettingHelp(
@@ -217,19 +202,6 @@ _SETTINGS = {
             """),
         example=_md("""
             resilient: điền chỗ trống r e _ i _ _ e _ t; nửa đầu r e s i _ _ _ _ _.
-            """),
-    ),
-    "cue_phrases_field": SettingHelp(
-        label="Cụm từ khóa",
-        what=_md("""
-            Với câu trả lời nói: field liệt kê các cụm mà [cue](terms.md#cue) che trong đáp
-            án.
-            """),
-        effect=_md("""
-            Bạn nói cả câu, rồi đánh dấu các cụm đã nói được.
-            """),
-        example=_md("""
-            “root cause || rolled back”: các từ đó bị che trong đáp án hiện ra.
             """),
     ),
     "group_field": SettingHelp(
@@ -271,7 +243,10 @@ _SETTINGS = {
             Khi có nhiều cặp, mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có
             điền field thứ hai, cặp nào cũng có cơ hội như nhau. Các field đi kèm đổi theo
             (Definition (audio) → Example 1 (audio)). Thêm bao nhiêu cặp tùy ý; field câu trả
-            lời không bao giờ được đưa ra để chọn.
+            lời không bao giờ được đưa ra để chọn. Trước khi lưu một thay đổi, mỗi cặp được thử
+            trên tối đa 20 note của bạn: cặp làm hỏng thẻ hoặc làm mặt trước trống bị từ chối,
+            cặp mà đáp án vẫn hiện thì có cảnh báo. Lỗi trong script riêng của template không
+            phát hiện được theo cách này.
             """),
         example=_md("""
             Definition → Example 1 và Definition → Example 2: lượt ôn có đổi hiện một trong hai
@@ -289,6 +264,8 @@ _SETTINGS = {
         effect=_md("""
             Mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có điền field thứ hai,
             cặp nào cũng có cơ hội như nhau; note để trống field đó thì phát field thứ nhất.
+            Trước khi lưu một thay đổi, mỗi cặp được thử trên tối đa 20 note của bạn: cặp làm
+            hỏng thẻ bị từ chối.
             """),
         example=_md("""
             Definition (audio filename) → Example 1 (audio filename) và → Example 2 (audio
@@ -403,8 +380,6 @@ TEXT = HelpText(
         "remove_pair": "Gỡ cặp này",
         "no_pairs": "không có",
         "advanced": "Nâng cao",
-        "mode_type": "Gõ",
-        "mode_say": "Nói",
         "style_random": "Ngẫu nhiên",
         "style_fill_blanks": "Điền chỗ trống",
         "style_first_last": "Chữ đầu và cuối",
@@ -424,9 +399,6 @@ TEXT = HelpText(
         "warn_swap_to_answer": (
             "{template}: dạng gõ không thể hỏi từ “{field}”, chính là field đáp " "án."
         ),
-        "warn_back_without_answer": (
-            "{template}: mặt sau không hiện field đáp án “{field}”."
-        ),
         "warn_kind_mismatch": (
             "{template}: “{field}” chứa loại nội dung (chữ, audio, ảnh) khác với "
             "“{source}”."
@@ -439,6 +411,22 @@ TEXT = HelpText(
         "warn_mask_unmatched": (
             "{template}: không tìm thấy đáp án trong “{field}” ở {percent} % số "
             "note đã kiểm tra ({count}/{total}), nên không che được ở đó."
+        ),
+        "warn_render_failed": (
+            "{template}: hỏi từ “{field}” làm hỏng mặt trước của thẻ ở {count}/{total} note "
+            "đã thử."
+        ),
+        "warn_front_empty": (
+            "{template}: hỏi từ “{field}” làm mặt trước của thẻ trống ở {count}/{total} "
+            "note đã thử."
+        ),
+        "warn_front_unmasked": (
+            "{template}: đáp án vẫn hiện ở mặt trước khi hỏi từ “{field}”, ở "
+            "{count}/{total} note đã thử."
+        ),
+        "warn_back_render_failed": (
+            "{template}: phát “{field}” ở mặt sau làm hỏng thẻ ở {count}/{total} note đã "
+            "thử."
         ),
         "warn_swap_not_on_front": (
             "{template}: “{field}” không hiện ở mặt trước (hoặc chỉ trong ô gõ, cloze hay "
@@ -456,10 +444,6 @@ TEXT = HelpText(
             "note có điền ({count}/{total}). Viết các phương án dạng a || b || c, mỗi dòng "
             "một phương án, hoặc JSON có danh sách options."
         ),
-        "warn_cue_phrases_unmatched": (
-            "{template}: không cụm nào trong “{field}” có trong đáp án ở {percent} "
-            "% số note có điền ({count}/{total})."
-        ),
         "warn_template_reports": (
             "{template} tự chạy bài kiểm tra và báo kết quả, nên Memory Stages không hỏi "
             "trên nó (hai bài kiểm tra sẽ hỏi hai lần)."
@@ -471,11 +455,6 @@ TEXT = HelpText(
         "warn_overlay_cloze": (
             "Đây là note type cloze: mỗi thẻ che một phần khác của cùng một field, điều mà "
             "một field đáp án không chứa được."
-        ),
-        "warn_spoken_auto_flip": (
-            "{template}: câu trả lời được nói ra và Auto Flip, ở chế độ Auto, tự lật câu "
-            "hỏi, nên không gì đo được chúng. Chuyển Auto Flip sang chế độ Semi-auto, hoặc "
-            "tạm dừng nó (Ctrl+J)."
         ),
     },
 )

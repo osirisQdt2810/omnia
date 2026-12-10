@@ -180,7 +180,7 @@ class TestTheShippedLibrary:
         from omnia.plugins.reviewing.word_mastery.overlay.builder import LABELS
 
         guide = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
-        for key in ("say", "show_answer"):
+        for key in ("show_answer",):
             label = LABELS[key].vi if language == "vi" else str(LABELS[key])
             assert label in guide, (name, key)
 
@@ -190,22 +190,19 @@ class TestTheShippedLibrary:
             AnswerText,
             HintMaker,
             HintStyle,
-            PhraseCue,
         )
 
         answer = (
             "I enjoy my current team, but I want to own a product end to end, and this "
             "role gives me that."
         )
-        hints = HintMaker()  # the guide shows the first-and-last-letter style
-        masked, phrases = PhraseCue.hinted(
-            lambda text: hints.hint(HintStyle.FIRST_LAST, text, "seed")
-        ).mask(AnswerText(answer, split_long=False), ["own a product", "end to end"])
+        # The guide shows the first-and-last-letter style, the whole answer hinted.
+        cue = HintMaker().hint(
+            HintStyle.FIRST_LAST, AnswerText(answer).first_spelling, "seed"
+        )
         guide_text = (SHIPPED / "interview-speaking" / name).read_text(encoding="utf-8")
         guide = " ".join(guide_text.split())
-        masked = " ".join(masked.split())
-        assert masked.split(", and")[0] in guide
-        assert phrases == ("own a product", "end to end")
+        assert " ".join(cue.split()).split(" ,")[0] in guide
 
     def test_the_interview_grading_order_is_the_ease_pipelines(self):
         # The guide numbers the graders; the pipeline orders them by their priorities.
@@ -658,10 +655,10 @@ class TestInterviewSpeakingSetsUpMemoryStages:
         )
         ask = setup.templates["Ask"]
 
-        assert ask.asks and ask.spoken
+        assert ask.asks
         assert ask.pool_fields() == ("Answer", "Section", "Topic")
         assert "Figure" not in ask.fields()  # never an answer, a cue or a distractor
-        assert (ask.cue_phrases_field, ask.choices_field) == ("KeyPhrases", "Options")
+        assert ask.choices_field == "Options"
         assert [t for t, spec in setup.templates.items() if spec.asks] == ["Ask"]
         assert dict(UnlockChain.of(setup.templates).after) == {
             "Order": "Ask",

@@ -9,17 +9,18 @@ outside the card's own HTML:
   are sentences). A click is marked right or wrong on the spot and published as a core answer
   event, with the time it took; Memory Stages grades nothing (ADR-094). When the card has a
   typing box, the box is hidden and the pick is typed into it, so the back still compares it.
-* **cue** — a hint in the card template's cue style (``r e _ i _ _ e _ t``). Typed answers go
-  in the card's own box. A spoken answer's hint hides its key phrases instead, and the learner
-  says the whole answer.
-* **type** — nothing for a typed answer (the card's own box asks); a spoken answer gets a
-  prompt to say it, then to show it.
+* **cue** — a hint in the card template's cue style (``r e _ i _ _ e _ t``); the answer goes in
+  the card's one box (its own ``{{type:}}`` box, else the one Memory Stages adds), typed or
+  filled by Voice Answer.
+* **type** — no panel: the box alone asks.
+
+Drawn in Anki's previewer too, for the settings page's preview (:mod:`.preview`): there a pick
+only shows right or wrong, and nothing is graded or reviewed.
 """
 
 from __future__ import annotations
 
 import json
-import zlib
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
@@ -31,13 +32,11 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     ChoiceList,
     HintMaker,
     HintStyle,
-    PhraseCue,
     ScopedPool,
     is_sentence,
     seeded_order,
 )
 from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
-from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
 
 #: How long the result stays on screen before the card flips (milliseconds).
 FLIP_DELAY_MS = 1000
@@ -48,15 +47,12 @@ LABELS = {
     "right": Text("Right", "Đúng"),
     "wrong": Text("Not quite — the answer is", "Chưa đúng — đáp án là"),
     "hint": Text("Hint", "Gợi ý"),
-    "say": Text(
-        "Say the answer out loud, then show it", "Nói to câu trả lời, rồi xem đáp án"
-    ),
+    "type_here": Text("Type the answer", "Gõ câu trả lời"),
 }
 
 #: What the panel draws (``OverlayQuestion.panel``): the one value the page switches on.
 PANEL_CHOICE = "choice"
 PANEL_HINT = "hint"
-PANEL_SAY = "say"
 #: The panels that wait for an answer given on them (and so hold Auto Flip's question timer).
 SCORED_PANELS = frozenset({PANEL_CHOICE})
 
@@ -73,10 +69,10 @@ class OverlayQuestion:
         cue: Cue only: the hint.
         hide_type_box: Choice only: the card has a typing box, hidden while the options show
             and filled with the pick.
-        phrases: Cue only: the key phrases masked in ``cue``, in answer order.
-        spoken: The answer is said aloud (a type form draws a prompt to say it).
         stack: Choice only: the options are sentences, shown one per line.
         hint: Cue only: the style the hint is drawn in.
+        preview: Drawn in Anki's previewer: a pick only shows right or wrong, and is never
+            sent to be published or graded.
     """
 
     kind: AnswerForm
@@ -85,19 +81,16 @@ class OverlayQuestion:
     options: tuple[str, ...] = ()
     cue: str = ""
     hide_type_box: bool = False
-    phrases: tuple[str, ...] = ()
-    spoken: bool = False
     stack: bool = False
     hint: Optional[HintStyle] = None
+    preview: bool = False
 
     @property
     def panel(self) -> str:
-        """What is drawn: a ``PANEL_*`` value, derived once from the form and the mode."""
+        """What is drawn: a ``PANEL_*`` value, derived once from the form."""
         if self.kind is AnswerForm.CHOICE:
             return PANEL_CHOICE
-        if self.kind is AnswerForm.CUE:
-            return PANEL_HINT
-        return PANEL_SAY
+        return PANEL_HINT
 
     @property
     def reports_score(self) -> bool:
@@ -124,6 +117,7 @@ class OverlayQuestion:
             "card_id": self.card_id,
             "flip_ms": FLIP_DELAY_MS,
             "hide_type_box": self.hide_type_box,
+            "preview": self.preview,
             "labels": {key: tr(label) for key, label in LABELS.items()},
         }
         if panel == PANEL_CHOICE:
@@ -168,12 +162,10 @@ class OverlayBuilder:
         spec = plan.spec
         if plan.form is None:
             return None
-        answer = AnswerText(
-            fields.get(spec.answer_field, ""), split_long=not spec.spoken
-        )
+        answer = AnswerText(fields.get(spec.answer_field, ""))
         if answer.is_empty:
             return None
-        question = OverlayQuestion(plan.form, plan.card_id, answer, spoken=spec.spoken)
+        question = OverlayQuestion(plan.form, plan.card_id, answer)
         hint = plan.hint
         if plan.form is AnswerForm.CHOICE:
             wrong = self._distractors(plan, answer, fields, pool)
@@ -190,66 +182,19 @@ class OverlayBuilder:
             question = replace(question, kind=AnswerForm.CUE)
             hint = self.hints.choose(spec.cue_style, answer.first_spelling, plan.seed)
         if question.kind is AnswerForm.TYPE:
-            return question if spec.spoken else None
-        return self._cue(question, plan, fields, hint)
-
-    def preview(
-        self,
-        spec: TemplateSpec,
-        fields: Mapping[str, str],
-        seed: str,
-        pool: Optional[ScopedPool] = None,
-    ) -> dict[str, Any]:
-        """How one note's card of ``spec`` is asked in each form, for the settings page.
-
-        Args:
-            spec: The card template's setup as the page shows it.
-            fields: The note's fields as plain text, by name.
-            seed: Varies the options, the hint and its style (the page's sample note).
-            pool: Other notes' answers, for automatic distractors.
-
-        Returns:
-            ``{"asks": bool, "answer", "choice", "cue", "type"}``: the answer as shown, and
-            each form's panel payload (None for no panel: a typed answer's type form has only
-            the card's own box). ``asks`` False for a card template that asks nothing. The
-            card's front itself is rendered by the page's glue, the way the reviewer renders it.
-        """
-        if not spec.asks:
-            return {"asks": False}
-        answer = AnswerText(
-            fields.get(spec.answer_field, ""), split_long=not spec.spoken
-        )
-        out: dict[str, Any] = {"asks": True, "answer": answer.shown}
-        hint = self.hints.choose(spec.cue_style, answer.first_spelling, seed)
-        number = zlib.crc32(seed.encode("utf-8"))  # the same sample, the same options
-        for form in AnswerForm:
-            plan = ShowPlan(number, 0, spec, form, hint=hint)
-            question = self.build(plan, fields, pool=pool, typed_box=not spec.spoken)
-            out[form.value] = question.payload() if question is not None else None
-        return out
+            return None
+        return self._cue(question, plan, hint)
 
     def _cue(
         self,
         question: OverlayQuestion,
         plan: ShowPlan,
-        fields: Mapping[str, str],
         hint: Optional[HintStyle],
     ) -> Optional[OverlayQuestion]:
-        """A cue: the answer hinted in ``hint``'s style, or its key phrases hidden in it."""
-        spec = plan.spec
-        answer = question.answer
-        if spec.spoken:
-            style = hint or HintStyle.FIRST_LAST
-            listed = ChoiceList.parse(_value(fields, spec.cue_phrases_field)) or []
-            cue, phrases = PhraseCue.hinted(
-                lambda text: self.hints.hint(style, text, plan.seed)
-            ).mask(answer, listed)
-            if not phrases:
-                cue = answer.letter_cue()
-            return replace(question, cue=cue, phrases=phrases, hint=style)
+        """A cue: the answer hinted in ``hint``'s style."""
         if hint is None:
             return None  # too short for a hint: the box alone asks for it
-        cue = self.hints.hint(hint, answer.first_spelling, plan.seed)
+        cue = self.hints.hint(hint, question.answer.first_spelling, plan.seed)
         return replace(question, cue=cue, hint=hint)
 
     @staticmethod
