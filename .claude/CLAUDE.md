@@ -64,7 +64,7 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   │   ├── assistant/      #   the Omnia Assistant: agent/ (tool-calling loop, ADR-070), answering/, knowledge/, guard/,
 │   │   │                   #   collection/, tools/, service.py (ADR-047, ADR-058)
 │   │   └── speech/         #   audio/ (PCM/WAV, recorder), listening/ (one spoken turn, ADR-055), pronunciation/
-│   ├── reviewer/           # ease_pipeline.py (ONE wrap of _answerCard), web_injector.py (JS/CSS + pycmd router),
+│   ├── reviewer/           # ease_pipeline/ (ONE wrap of _answerCard), web_injector.py (JS/CSS + pycmd router),
 │   │                       #   bottom_bar/, placement/, voice_input/
 │   └── sync/               # pulling part of one machine's Omnia setup onto another (ADR-020)
 ├── plugins/                # plugins/<section>/<plugin>/ (ADR-062, ADR-063); every plugin root = __init__.py + config.py
@@ -110,7 +110,7 @@ deploy/Dockerfile           # CI/test image only
    register with `@register("<id>")` into ONE `COMPONENT_REGISTRY` (one id namespace, one
    activation order). `PluginManager.plugins()` returns features only;
    `components()` / `component(id)` return every kind.
-2. **Reviewer ease pipeline** (`core/reviewer/ease_pipeline.py`): `Reviewer._answerCard` is
+2. **Reviewer ease pipeline** (`core/reviewer/ease_pipeline/`): `Reviewer._answerCard` is
    wrapped **exactly once**. Features that want to change the graded ease register an
    ordered *ease transformer* `(card, requested_ease) -> new_ease`. typed-accuracy and
    overdue-guard both use this — they cooperate instead of fighting over the monkeypatch.

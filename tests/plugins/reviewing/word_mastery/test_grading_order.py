@@ -78,7 +78,7 @@ class _Graders:
         return self.rule.forced_ease(int(ease), 10.0, late, 12.0, score)
 
     def grade(self, press: int = 3) -> int:
-        from omnia.core.reviewer.ease_pipeline import _Entry
+        from omnia.core.reviewer.ease_pipeline.fold import _Entry
 
         entries = sorted(
             [

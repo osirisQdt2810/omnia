@@ -10,7 +10,7 @@ decks they describe). A ``[ANKI]`` paragraph gets its label, "General Anki knowl
 Omnia's guides".
 
 A source that is not a guide page (ADR-069) says what it is on its chip — a code location
-(``core/reviewer/ease_pipeline.py:trace_ease``), a card template (``Basic › Card 1 › Front``), a
+(``core/reviewer/ease_pipeline/fold.py:trace_ease``), a card template (``Basic › Card 1 › Front``), a
 note, or a deck's numbers as the agent's tools read them (ADR-070) — and opens, in the reader,
 exactly what the model read (:meth:`AnswerView.source_page`); a note's page offers to open it in
 Anki's Browse window, a deck's to browse the deck.

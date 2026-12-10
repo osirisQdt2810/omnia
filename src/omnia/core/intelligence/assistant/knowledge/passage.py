@@ -48,7 +48,7 @@ class SourceRef:
     @property
     def label(self) -> str:
         """How a source chip names it: "Auto Flip › Watch out", a code location
-        ("core/reviewer/ease_pipeline.py:trace_ease"), "Basic › Card 1 › Front", or a note
+        ("core/reviewer/ease_pipeline/fold.py:trace_ease"), "Basic › Card 1 › Front", or a note
         ("Note: bonjour (Basic)")."""
         if self.kind == "code":
             return f"{self.path}:{self.title}" if self.title else self.path

@@ -109,7 +109,9 @@ class TestTheGradingOrder:
     def test_each_grader_s_code_and_the_ease_pipeline(self, question, language):
         paths = _code_paths(_passages(question, language))
 
-        assert "core/reviewer/ease_pipeline.py" in paths, paths
+        assert any(
+            path.startswith("core/reviewer/ease_pipeline/") for path in paths
+        ), paths
         for package in _GRADERS:
             assert any(path.startswith(package) for path in paths), (package, paths)
 
