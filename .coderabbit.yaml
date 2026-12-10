@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit's review of every PR. Its verdict feeds the PR pipeline's review gate
+# (.github/workflows/pr-pipeline.yml, REVIEW_CHAIN): a Critical, Major or Minor comment in the
+# full review of the head commit blocks auto-merge; Nitpick and Trivial do not.
+language: en-US
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    # A push gets no incremental review (it would not raise an unfixed finding again): the
+    # review gate asks for a FULL review of every new head instead.
+    auto_incremental_review: false
+  path_filters:
+    - "!**/*.png"
+    - "!vendor/**"
+    - "!docs/**/images/**"
+    - "!dist/**"
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Review against the project's conventions: .claude/CLAUDE.md (architecture: plugins
+        import core, core never imports plugins, pure logic never imports aqt/anki at top
+        level, vendored dependencies are pure-Python and cross-platform, the Qt main thread
+        never blocks on network work) and .claude/CONVENTIONS.md (code style, package
+        structure, tests mirroring the source tree).
+        This repository is PUBLIC. Mark as Critical any personal or private data: a real
+        person's name, an e-mail address other than a GitHub noreply one, a home folder path
+        naming a real user, an IP address or host name of a real machine, a token or secret,
+        or an employer's name, domain or internal project. Neutral stand-ins
+        (/Users/learner, work.example.com, documentation address ranges) are fine.
+        Critical, Major and Minor block the merge: use them only for something that must be
+        fixed first. Style and optional improvements are Nitpick or Trivial.

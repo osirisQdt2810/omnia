@@ -1,0 +1,64 @@
+{
+ "head": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+ "reviews": [
+  {
+   "id": 9101,
+   "user": {
+    "login": "coderabbitai[bot]",
+    "type": "Bot"
+   },
+   "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "state": "COMMENTED",
+   "html_url": "https://github.com/example/repo/pull/7#pullrequestreview-9101",
+   "submitted_at": "2026-12-10T15:20:30Z",
+   "body": "**Actionable comments posted: 1**\n\n<details>\n<summary>🧹 Nitpick comments (1)</summary><blockquote>\n\n<details>\n<summary>scripts/ci/review_gate/coderabbit/poller.py (1)</summary><blockquote>\n\n`30-31`: **Name the magic number.**\n\n</blockquote></details>\n\n</blockquote></details>\n\n<details>\n<summary>📜 Review details</summary>\n\n**Configuration used**: Path: .coderabbit.yaml\n\n**Review profile**: CHILL\n\n</details>\n"
+  }
+ ],
+ "review_comments": [
+  {
+   "id": 8101,
+   "pull_request_review_id": 9101,
+   "user": {
+    "login": "coderabbitai[bot]",
+    "type": "Bot"
+   },
+   "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "original_commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "path": "scripts/ci/review_gate/coderabbit/reading.py",
+   "line": 58,
+   "original_line": 58,
+   "html_url": "https://github.com/example/repo/pull/7#discussion_r8101",
+   "created_at": "2026-12-10T15:20:30Z",
+   "body": "_⚠️ Potential issue_ | _🟠 Major_ | _⚡ Quick win_\n\n**An API error approves the PR instead of falling through.**\n\n`judge()` returns APPROVE when the reviews list is empty because the request failed.\n\n<details>\n<summary>Proposed fix</summary>\n\n```diff\n-    return APPROVE\n+    return None\n```\n</details>\n\n<!-- fingerprinting:phantom:poseidon:hawk -->\n"
+  },
+  {
+   "id": 8102,
+   "pull_request_review_id": 9101,
+   "user": {
+    "login": "coderabbitai[bot]",
+    "type": "Bot"
+   },
+   "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "original_commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+   "path": "scripts/ci/review_gate/coderabbit/poller.py",
+   "line": 30,
+   "original_line": 30,
+   "html_url": "https://github.com/example/repo/pull/7#discussion_r8102",
+   "created_at": "2026-12-10T15:20:30Z",
+   "body": "_🧹 Nitpick_ | _🔵 Trivial_\n\n**Minor: name the magic number.**\n\nThe 30-second interval would read better as a named constant; a major refactor is not needed.\n"
+  }
+ ],
+ "issue_comments": [
+  {
+   "id": 5001,
+   "user": {
+    "login": "coderabbitai[bot]",
+    "type": "Bot"
+   },
+   "html_url": "https://github.com/example/repo/pull/7#issuecomment-5001",
+   "created_at": "2026-12-10T15:18:02Z",
+   "updated_at": "2026-12-10T15:20:41Z",
+   "body": "<!-- coderabbit-ai-generated:v1 -->\n\n<!-- This is an auto-generated comment: summarize by coderabbit.ai -->\n<!-- recent_review_start -->\n\n**Actionable comments posted: 1**\n\n<!-- recent_review_end -->\n<!-- walkthrough_start -->\n\n<details>\n<summary><strong>Summary</strong></summary>\n\n## Summary by CodeRabbit\n\n* **Chores**\n  * Adds a rate limiter to the provider client.\n\n</details>\n\n<!-- walkthrough_end -->\n<!-- change_assessment_start -->\n<!-- change_assessment_commit:\"4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39\" -->\n<!-- change_assessment_end -->\n<!-- final_review_risk_coverage:{\"sourceCommitId\":\"4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39\",\"coveredCommitId\":\"4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39\",\"kind\":\"reviewed\"} -->\n"
+  }
+ ]
+}
