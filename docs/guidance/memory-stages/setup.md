@@ -8,8 +8,6 @@ field your notes need.
 
 ### The thresholds
 
-| Setting | What it decides | Default |
-|---|---|---|
 One line per kind; S is the card's stability, R its [chance of recall](../glossary/README.md#fsrs-stability-and-retrievability).
 
 | Setting | What it decides | Default |

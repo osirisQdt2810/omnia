@@ -8,8 +8,6 @@ không cài đặt nào là field mà note của bạn cần có.
 
 ### Các ngưỡng
 
-| Cài đặt | Quyết định điều gì | Mặc định |
-|---|---|---|
 Mỗi loại một dòng; S là stability của thẻ, R là [khả năng nhớ](../glossary/README.vi.md#fsrs-stability-và-retrievability) của nó.
 
 | Cài đặt | Quyết định điều gì | Mặc định |
