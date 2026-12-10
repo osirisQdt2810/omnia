@@ -624,6 +624,7 @@
     {
       "id": "13-journey-cue",
       "surface": "settings",
+      "seed": "12-journey-choice",
       "pane": "word_mastery",
       "cards": [
         "resilient",
@@ -669,6 +670,7 @@
     {
       "id": "14-journey-swap",
       "surface": "settings",
+      "seed": "12-journey-choice",
       "pane": "word_mastery",
       "cards": [
         "resilient",

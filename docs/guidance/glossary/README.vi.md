@@ -56,7 +56,7 @@ template của nó gọi tên.
 
 Trang mà Anki vẽ cho một thẻ, cả mặt trước và mặt sau: HTML với tên field trong cặp ngoặc nhọn kép.
 Mỗi template của một note type tạo một thẻ cho mỗi note. Trên trang Memory Stages mỗi template có
-dòng riêng: [field câu trả lời](../memory-stages/terms.vi.md#field-câu-trả-lời) và thẻ mà nó mở sau.
+tab riêng: [field câu trả lời](../memory-stages/terms.vi.md#field-câu-trả-lời) và thẻ mà nó mở sau.
 
 ![Cửa sổ Cards của Anki: template mặt trước {{Front}}, và bản xem trước, reluctant](images/12-card-template.png)
 

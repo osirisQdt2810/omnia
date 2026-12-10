@@ -14,6 +14,7 @@ from typing import Any
 from scripts.dev.guide_shots.shot_list.naming import ShotFile
 from scripts.dev.guide_shots.shot_list.schema import (
     DIALOGS,
+    JOURNEY_PRESSES,
     LANGS,
     OMNIA_INFER_STATES,
     PAGE,
@@ -73,6 +74,7 @@ _SHOT_KEYS = {
     "enable",
     "config",
     "fakes",
+    "seed",
 }
 #: The keys of a canned speech (a ``speak`` step's ``recheck`` / ``voice``).
 _SPEECH_KEYS = {"transcript", "words"}
@@ -184,6 +186,7 @@ class ShotListParser:
             enable=self._texts(item.get("enable", []), f"{where}.enable"),
             config=self._config(item.get("config", {}), f"{where}.config"),
             fakes=self._fakes(item.get("fakes", {}), f"{where}.fakes"),
+            seed=self._text(item.get("seed", ""), f"{where}.seed", empty=True),
         )
 
     @staticmethod
@@ -255,6 +258,14 @@ class ShotListParser:
             self._texts(args.get("cards", []), f"{where}.cards")
             if not isinstance(args.get("current", False), bool):
                 raise ShotListError(f"{where}.current: true or false")
+        elif action == "journey":
+            if args["press"] not in JOURNEY_PRESSES:
+                raise ShotListError(
+                    f"{where}.press: {args['press']!r} is not one of {JOURNEY_PRESSES}"
+                )
+            times = args.get("times", 1)
+            if not isinstance(times, int) or isinstance(times, bool) or times < 1:
+                raise ShotListError(f"{where}.times: a number of presses from 1")
         elif action == "table_width":
             px = args["px"]
             if not isinstance(px, int) or isinstance(px, bool) or px <= 0:

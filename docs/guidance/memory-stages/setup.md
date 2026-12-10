@@ -47,7 +47,8 @@ are in four groups: **Asking**, **Swaps at the Type level**, **Unlocking**, and 
 ### What the check blocks
 
 A problem with one pair is shown in small text under that pair, in its template's tab; the rest
-under the note type's name. A tab with a problem that blocks has a red dot. A change that brings one of these about is shown in red and not saved:
+under the note type's name. A tab with a problem that blocks has a red dot. A change that brings
+one of these about is shown in red and not saved:
 
 - a field or card template that the note type does not have;
 - a pair whose second field is the **Answer field**;

@@ -31,6 +31,8 @@ SCREENS = ("decks", "overview")
 TAILSCALE_STATES = ("not_installed", "not_connected", "connected")
 #: The omnia-infer row's states a list may fake (its ``SetupState`` values).
 OMNIA_INFER_STATES = ("not_installed", "idle", "running", "stopped")
+#: The journey preview's buttons a ``journey`` step presses (``omnia-journey-<press>``).
+JOURNEY_PRESSES = ("next", "flip", "back")
 #: What a canned omnia-infer server's job is doing (a download under its card's model rows, or
 #: a runtime preparing in Local models → Models).
 SERVER_JOBS = ("idle", "fetching", "done", "preparing")
@@ -297,6 +299,8 @@ class Shot:
         enable: Features switched on for this shot on top of the list's.
         config: Settings sections written for this shot on top of the list's.
         fakes: What it pretends on top of the list's.
+        seed: What Omnia's random draws are seeded with (the shot's own id when empty):
+            pictures sharing one follow the same note through Memory Stages' journey.
     """
 
     id: str
@@ -315,6 +319,7 @@ class Shot:
     enable: tuple[str, ...] = ()
     config: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     fakes: Fakes = Fakes()
+    seed: str = ""
 
 
 @dataclass(frozen=True)

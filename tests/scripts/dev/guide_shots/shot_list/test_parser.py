@@ -229,6 +229,25 @@ class TestAShotIsStrict:
             "unknown step", id="01-a", surface="settings", pane="x", steps=steps
         )
 
+    @pytest.mark.parametrize(
+        ("step", "match"),
+        [
+            ({"do": "journey", "press": "nxt"}, "is not one of"),
+            ({"do": "journey", "press": "next", "times": 0}, "a number of presses"),
+        ],
+    )
+    def test_a_journey_press_is_one_of_its_buttons(self, step, match):
+        _refused_shot(match, id="01-a", surface="settings", pane="x", steps=[step])
+
+    def test_shots_may_share_a_seed_and_by_default_have_none(self):
+        steps = [{"do": "journey", "press": "next", "times": 2}]
+        seeded = _shot(
+            id="01-a", surface="settings", pane="x", seed="journey", steps=steps
+        )
+
+        assert seeded.seed == "journey"
+        assert _shot(id="01-a", surface="settings", pane="x").seed == ""
+
     def test_a_reviewer_step_is_refused_elsewhere(self):
         steps = [{"do": "show_answer"}]
         _refused_shot(
