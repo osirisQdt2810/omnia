@@ -22,6 +22,7 @@ from omnia.plugins.grading.answer_grading.scoring.comparison import BAND_OFF
 
 _TYPING = Text("Typing", "Gõ")
 _CHOICE = Text("Choice", "Chọn")
+_STATS = Text("Statistics", "Thống kê")
 
 # Omitted from the serialized form while never set — see AnswerGradingSettings.dict. Listed
 # once so the prune cannot drift from the set it covers.
@@ -197,23 +198,6 @@ class AnswerGradingSettings(PersistedModel):
         ),
     )
 
-    show_stats: bool = Field(
-        True,
-        title=Text("Show stats", "Hiện thống kê"),
-        section=_TYPING,
-        description=Text(
-            "Add an Answer Grading panel to Anki's Statistics screen, with a tab for each "
-            "section.\n"
-            "• Typing: an interactive donut plus a Good/Bad/Miss/Empty breakdown.\n"
-            "• Choice: how often you picked right, how long it took, by note type.\n"
-            "• Off: the grader still runs; only the stats panel is hidden.",
-            "Thêm bảng Answer Grading vào màn hình Statistics của Anki, mỗi phần một thẻ.\n"
-            "• Gõ: một biểu đồ tròn tương tác cùng bảng chia Good/Sai/Thiếu/Trống.\n"
-            "• Chọn: bạn chọn đúng thường tới đâu, mất bao lâu, theo từng note type.\n"
-            "• Tắt: bộ chấm vẫn chạy; chỉ bảng thống kê bị ẩn.",
-        ),
-    )
-
     # --- Choice: an option picked, or a template's own quiz (ADR-094) ---------------------
     choice_hard_from: float = Field(
         0.5,
@@ -285,6 +269,24 @@ class AnswerGradingSettings(PersistedModel):
             "• At 25%, a slow right pick scores 75%: Hard with the default marks.",
             "Câu trả lời chậm bị trừ: điểm × (1 − mức này).\n"
             "• Ở 25%, chọn đúng nhưng chậm được 75%: Hard với các mốc mặc định.",
+        ),
+    )
+
+    # --- Statistics: one switch for both stats tabs (Typing and Choice) --------------------
+    show_stats: bool = Field(
+        True,
+        title=Text("Show stats", "Hiện thống kê"),
+        section=_STATS,
+        description=Text(
+            "Add an Answer Grading panel to Anki's Statistics screen, with a tab for each "
+            "section.\n"
+            "• Typing: an interactive donut plus a Good/Bad/Miss/Empty breakdown.\n"
+            "• Choice: how often you picked right, how long it took, by note type.\n"
+            "• Off: the grader still runs; only the stats panel is hidden.",
+            "Thêm bảng Answer Grading vào màn hình Statistics của Anki, mỗi phần một thẻ.\n"
+            "• Gõ: một biểu đồ tròn tương tác cùng bảng chia Good/Sai/Thiếu/Trống.\n"
+            "• Chọn: bạn chọn đúng thường tới đâu, mất bao lâu, theo từng note type.\n"
+            "• Tắt: bộ chấm vẫn chạy; chỉ bảng thống kê bị ẩn.",
         ),
     )
 

@@ -1000,6 +1000,7 @@ class TestTheChoiceSectionDrawsATrackWithoutToggles:
             "choice_hard_from",
             "choice_slow_seconds",
             "choice_slow_penalty",
+            "show_stats",  # its own Statistics section, after Choice: it covers both
         ]
         (track,) = [row for row in rows if row["key"] == "choice_hard_from"]
         assert track["control"] == "bands"
