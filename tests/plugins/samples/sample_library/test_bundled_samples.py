@@ -253,9 +253,8 @@ class TestTheShippedLibrary:
         )
 
         for quoted in (
-            f"**Middle audio from stability** and **Middle audio from recall** "
-            f"({policy.audio_mid_stability_days:g} days and "
-            f"{policy.audio_mid_retrievability:.0%} by default)",
+            f"from {policy.type_stability_days:g} days' stability and "
+            f"{policy.type_retrievability:.0%} recall",
             f"secure ({policy.secure_stability_days:g} days and "
             f"{policy.secure_retrievability:.0%})",
             f"**Notes unlocked per day** ({DEFAULT_DAILY_UNLOCK_CAP} by default)",
@@ -431,14 +430,22 @@ class TestTheShippedLibrary:
         tables = catalog.get("ankivocabulary").manifest.word_mastery.templates
 
         assert tables["word2mean"] == {
-            "back_audio": ["Definition", "Example 1", "Example 2"]
+            "back_audio_swaps": [
+                {
+                    "from": "Definition (audio filename)",
+                    "to": "Example 1 (audio filename)",
+                },
+                {
+                    "from": "Definition (audio filename)",
+                    "to": "Example 2 (audio filename)",
+                },
+            ]
         }
         assert tables["mean2word"]["answer_field"] == "Word"
         assert tables["mean2word"]["choices_field"] == "Word (quiz)"
-        assert (tables["mean2word"]["swap_from"], tables["mean2word"]["swap_to"]) == (
-            "Definition",
-            "Example 1",
-        )
+        assert tables["mean2word"]["front_swaps"] == [
+            {"from": "Definition", "to": "Example 1"}
+        ]
         assert tables["mean2word"]["unlocks_after"] == "word2mean"
         assert tables["wordweb"] == {"unlocks_after": "mean2word"}
 
@@ -619,7 +626,8 @@ class TestTheRolesParseWithWordMasterysOwnModel:
             "wordweb": "mean2word",
         }
         assert [t for t, spec in setup.templates.items() if spec.asks] == ["mean2word"]
-        assert setup.templates["word2mean"].switches_audio
+        assert setup.templates["word2mean"].back_audio_swaps
+        assert not setup.templates["word2mean"].front_swaps
 
 
 class TestInterviewSpeakingSetsUpMemoryStages:

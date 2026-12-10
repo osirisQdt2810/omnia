@@ -12,7 +12,8 @@ interval, note type…) are in the shared [glossary](../glossary/README.md).
 
 The field a card template asks you to recall, set per card template on Memory Stages' page. A
 template with one is asked as a [choice](#choice), a [cue](#cue) or in the [type form](#type-form);
-one without asks nothing itself, and only its [back audio](#back-audio) can change.
+one without asks nothing itself, and only its [swaps](#swap) and [back audio](#back-audio) can
+change it.
 
 **Example**
 
@@ -70,7 +71,8 @@ Good.
 
 The answer form for a card whose memory has lasted (7 days' stability) and still holds (85 %
 recall): no hint, the answer typed or said from memory. Some of the time it is asked from another
-field (a [swap](#swap)).
+field (a [swap](#swap)) and its back plays other audio ([back audio](#back-audio)). A card that
+asks nothing itself reaches this level by the same test, for its swaps.
 
 **Example**
 
@@ -80,24 +82,29 @@ Two weeks after learning *resilient* you type it from its definition.
 
 **What it is**
 
-In the type form, asking from another field than the template's own, a share of the reviews, with
-the answer hidden in it. Its companion fields go along, and a note that leaves the other field
-empty keeps the original. Your card template is never changed.
+Once a card reaches the type form, asking from another field than the template's own, a share of
+the reviews (**Swap share**, 70 % by default), with the answer hidden in it. You list pairs of
+fields per card template under **Front: ask from**; a review that swaps picks one pair at random
+among those whose second field the note fills. Its companion fields go along. Your card template
+is never changed.
 
 **Example**
 
-Definition → Example 1 at 70 %: *She was ______ after the loss* instead of the definition.
+Definition → Example 1 and Definition → Example 2 at 70 %: *She was ______ after the loss*, or the
+second example, instead of the definition.
 
 ### Back audio
 
 **What it is**
 
-For a card template with no answer field: the audio its back plays as the card gets stronger, from
-three fields: weak, middle, strong.
+Other audio a card's back plays instead of its own, once the card reaches the
+[type form](#type-form), a share of the reviews: pairs of audio fields you list per card template
+under **Back: play audio**, one picked at random. Any card template can have them.
 
 **Example**
 
-Definition while the word is new, Example 1 from 4 days' stability and 80 % recall, Example 2 once it is secure.
+Definition (audio) → Example 1 (audio) and → Example 2 (audio): a word you can type plays one of
+its examples about 7 times in 10, the definition otherwise.
 
 ## The unlock chain
 
@@ -106,7 +113,7 @@ Definition while the word is new, Example 1 from 4 days' stability and 80 % reca
 **What it is**
 
 A card known well enough to open the cards that wait for it: 21 days' stability and an 85 % chance
-of recall by default. A secure card also plays the strong [back audio](#back-audio).
+of recall by default.
 
 **Example**
 

@@ -1,10 +1,11 @@
 """Memory Stages' settings as its page edits them: what the page draws, checks and saves (pure).
 
 The page (:mod:`.page`) shows the note types Memory Stages manages, each as one block: its shared
-thresholds (when a card is asked as a choice or typed, when it is secure, its daily unlock cap,
-its back audio's middle mark, the cue penalties) and one row per card template (its answer
-field, how it is answered, its options, its cue style, the swap, its back audio, the template it
-opens after). Below them, the settings that apply everywhere. This module decides all of it:
+thresholds (when a card is asked as a choice or typed, the cue penalties; then, under Unlocking,
+when it is secure and its daily unlock cap, beside the unlock settings every note type shares)
+and one row per card template (its answer field, how it is answered, its options, its cue style,
+its front and back swap lists, the template it opens after). Below them, the settings that apply
+everywhere else. This module decides all of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
@@ -36,6 +37,7 @@ from omnia.core.language.notes.text import strip_markup
 from omnia.gui.reviewing.word_mastery.fields import (
     GLOBAL_ROWS,
     NOTE_TYPE_ROWS,
+    THRESHOLD_LINES,
     SettingRow,
     ShownValue,
     Unit,
@@ -119,10 +121,11 @@ class MemoryStagesForm:
         """Everything the page draws when it opens, in ``language``.
 
         Returns:
-            ``{"language", "ui", "modes", "styles", "noteTypes", "global", "terms"}``: the
-            page's words; the answer modes and cue styles offered; the note types (the
-            collection's, the chosen ones, those it lacks); the settings that apply
-            everywhere, in the learner's units; and the Terms button's link.
+            ``{"language", "ui", "modes", "styles", "noteTypes", "global", "lines",
+            "terms"}``: the page's words; the answer modes and cue styles offered; the note
+            types (the collection's, the chosen ones, those it lacks); the settings that apply
+            everywhere, in the learner's units, each with its ``group``; how a note type's
+            thresholds are laid out, one line per kind; and the Terms button's link.
         """
         text = self._book.text(language)
         ui = text.ui
@@ -139,6 +142,18 @@ class MemoryStagesForm:
             "global": [
                 self._row(text, row, self._section.get(row.key)) for row in GLOBAL_ROWS
             ],
+            "lines": [
+                {
+                    "label": ui[line.label],
+                    "hint": ui[line.hint] if line.hint else "",
+                    "group": line.group,
+                    "parts": [
+                        {"prefix": ui[prefix] if prefix else "", "key": key}
+                        for prefix, key in line.parts
+                    ],
+                }
+                for line in THRESHOLD_LINES
+            ],
             "terms": {"page": TERMS_PAGE},
         }
 
@@ -151,14 +166,16 @@ class MemoryStagesForm:
 
         Returns:
             ``{"name", "missing", "fields", "thresholds", "penalties", "templates": [{"name",
-            "stale", "values"}], "checks"}``: its fields (for the pickers), its shared
+            "stale", "values", "swaps"}], "checks"}``: its fields (for the pickers), its shared
             thresholds in the learner's units, its cue penalties in %, each template's values
-            as the page edits them, and its setup check.
+            as the page edits them and the pairs its swap lists may hold (``{"front": {from:
+            [to]}, "back": {from: [to]}}``), and its setup check.
         """
         text = self._book.text(language)
         entry = self._map.entry(name)
         setup = self._setup(name)
         templates = self._inspector.templates(name)
+        choices = self._inspector.swap_choices(name)
         penalties = CuePenalties.of(entry.get("cue_penalties"))
         return {
             "name": name,
@@ -180,6 +197,7 @@ class MemoryStagesForm:
                     "name": spec.name,
                     "stale": spec.name not in templates,
                     "values": self._values(spec),
+                    "swaps": choices.get(spec.name, {"front": {}, "back": {}}),
                 }
                 for spec in setup.templates.values()
             ],
@@ -249,11 +267,10 @@ class MemoryStagesForm:
             "cue_phrases_field": spec.cue_phrases_field,
             "group_field": spec.group_field,
             "distinct_field": spec.distinct_field,
-            "swap_from": spec.swap_from,
-            "swap_to": spec.swap_to,
+            "front_swaps": [pair.stored() for pair in spec.front_swaps],
+            "back_audio_swaps": [pair.stored() for pair in spec.back_audio_swaps],
             "swap_share": Unit.PERCENT.shown(spec.swap_share),
             "swap_mask": spec.swap_mask,
-            "back_audio": list(spec.back_audio),
             "unlocks_after": spec.unlocks_after,
         }
 
@@ -529,6 +546,7 @@ class MemoryStagesForm:
             "key": row.key,
             "label": text.settings[row.key].label,
             "unit": row.unit.value,
+            "group": row.group,
         }
         if row.unit is Unit.SWITCH:
             entry["value"] = bool(value.original)

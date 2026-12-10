@@ -5,6 +5,7 @@ from __future__ import annotations
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
+    SwapPair,
     TemplateSpec,
 )
 
@@ -20,18 +21,22 @@ class TestTemplateSpec:
                 "answer_mode": "say",
                 "choices_field": "Word (quiz)",
                 "cue_style": "scramble",
-                "swap_from": "Definition",
-                "swap_to": "Example 1",
+                "front_swaps": [{"from": "Definition", "to": "Example 1"}],
+                "back_audio_swaps": [
+                    {"from": "A", "to": "B"},
+                    {"from": "A", "to": "C"},
+                ],
                 "swap_share": 0.5,
                 "swap_mask": False,
-                "back_audio": ["A", "B"],
                 "unlocks_after": "word2mean",
             },
         )
         assert spec.answer_field == "Word" and spec.spoken and spec.asks
         assert spec.cue_style == "scramble" and spec.swaps
         assert (spec.swap_share, spec.swap_mask) == (0.5, False)
-        assert spec.back_audio == ("A", "B", "")
+        assert spec.front_swaps == (SwapPair("Definition", "Example 1"),)
+        assert spec.back_audio_swaps == (SwapPair("A", "B"), SwapPair("A", "C"))
+        assert spec.swap_fields() == ["Definition", "Example 1", "A", "B", "C"]
         assert spec.unlocks_after == "word2mean"
 
     def test_unreadable_values_are_defaults(self):
@@ -41,7 +46,12 @@ class TestTemplateSpec:
                 "answer_mode": "sing",
                 "swap_share": "lots",
                 "swap_mask": "yes",
-                "back_audio": "Definition",
+                "front_swaps": "Definition",
+                "back_audio_swaps": [
+                    ["A", "B"],
+                    {"from": "A"},
+                    {"from": "A", "to": "A"},
+                ],
                 "answer_field": 3,
             },
         )
@@ -54,11 +64,48 @@ class TestTemplateSpec:
         assert spec.fields() == ["A", "C", "G"]
         assert spec.pool_fields() == ("A", "G", "")
 
-    def test_back_audio_only_on_a_self_asking_card(self):
-        assert TemplateSpec("t", back_audio=("A", "B", "C")).switches_audio
-        assert not TemplateSpec(
-            "t", answer_field="W", back_audio=("A", "B", "C")
-        ).switches_audio
+    def test_a_pair_is_listed_once(self):
+        pairs = [{"from": "A", "to": "B"}, {"from": " A ", "to": "B"}]
+        assert SwapPair.read_list(pairs) == (SwapPair("A", "B"),)
+        assert SwapPair("A", "B").stored() == {"from": "A", "to": "B"}
+
+    def test_any_card_may_swap_on_either_side(self):
+        assert TemplateSpec("t", back_audio_swaps=(SwapPair("A", "B"),)).swaps
+        assert TemplateSpec(
+            "t", answer_field="W", front_swaps=(SwapPair("A", "B"),)
+        ).swaps
+        assert not TemplateSpec("t", answer_field="W").swaps
+
+
+class TestTheOldSwapKeys:
+    def test_swap_from_and_to_are_one_front_pair(self):
+        spec = TemplateSpec.of("t", {"swap_from": "Definition", "swap_to": "Example 1"})
+        assert spec.front_swaps == (SwapPair("Definition", "Example 1"),)
+        assert TemplateSpec.of("t", {"swap_from": "Definition"}).front_swaps == ()
+
+    def test_back_audio_reads_as_weak_to_strong_then_middle(self):
+        spec = TemplateSpec.of("t", {"back_audio": ["Def", "Ex 1", "Ex 2"]})
+        assert spec.back_audio_swaps == (
+            SwapPair("Def", "Ex 2"),
+            SwapPair("Def", "Ex 1"),
+        )
+        only_strong = TemplateSpec.of("t", {"back_audio": ["Def", "", "Ex 2"]})
+        assert only_strong.back_audio_swaps == (SwapPair("Def", "Ex 2"),)
+        assert TemplateSpec.of("t", {"back_audio": ["", "Ex 1", "Ex 2"]}).swaps is False
+
+    def test_a_list_of_its_own_wins_even_when_empty(self):
+        spec = TemplateSpec.of(
+            "t",
+            {
+                "swap_from": "Definition",
+                "swap_to": "Example 1",
+                "front_swaps": [],
+                "back_audio": ["Def", "", "Ex 2"],
+                "back_audio_swaps": [{"from": "A", "to": "B"}],
+            },
+        )
+        assert spec.front_swaps == ()
+        assert spec.back_audio_swaps == (SwapPair("A", "B"),)
 
 
 class TestNoteTypeSetup:

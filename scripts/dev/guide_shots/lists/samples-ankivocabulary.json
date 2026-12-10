@@ -293,18 +293,27 @@
               "enabled": true,
               "templates": {
                 "word2mean": {
-                  "back_audio": [
-                    "Definition",
-                    "Example 1",
-                    "Example 2"
+                  "back_audio_swaps": [
+                    {
+                      "from": "Definition (audio filename)",
+                      "to": "Example 1 (audio filename)"
+                    },
+                    {
+                      "from": "Definition (audio filename)",
+                      "to": "Example 2 (audio filename)"
+                    }
                   ]
                 },
                 "mean2word": {
                   "answer_field": "Word",
                   "choices_field": "Word (quiz)",
                   "cue_style": "fill_blanks",
-                  "swap_from": "Definition",
-                  "swap_to": "Example 1",
+                  "front_swaps": [
+                    {
+                      "from": "Definition",
+                      "to": "Example 1"
+                    }
+                  ],
                   "swap_share": 1.0,
                   "swap_mask": true
                 }
@@ -349,18 +358,27 @@
               "enabled": true,
               "templates": {
                 "word2mean": {
-                  "back_audio": [
-                    "Definition",
-                    "Example 1",
-                    "Example 2"
+                  "back_audio_swaps": [
+                    {
+                      "from": "Definition (audio filename)",
+                      "to": "Example 1 (audio filename)"
+                    },
+                    {
+                      "from": "Definition (audio filename)",
+                      "to": "Example 2 (audio filename)"
+                    }
                   ]
                 },
                 "mean2word": {
                   "answer_field": "Word",
                   "choices_field": "Word (quiz)",
                   "cue_style": "fill_blanks",
-                  "swap_from": "Definition",
-                  "swap_to": "Example 1",
+                  "front_swaps": [
+                    {
+                      "from": "Definition",
+                      "to": "Example 1"
+                    }
+                  ],
                   "swap_share": 0.0,
                   "swap_mask": true,
                   "unlocks_after": "word2mean"
@@ -392,18 +410,27 @@
           "enabled": true,
           "templates": {
             "word2mean": {
-              "back_audio": [
-                "Definition",
-                "Example 1",
-                "Example 2"
+              "back_audio_swaps": [
+                {
+                  "from": "Definition (audio filename)",
+                  "to": "Example 1 (audio filename)"
+                },
+                {
+                  "from": "Definition (audio filename)",
+                  "to": "Example 2 (audio filename)"
+                }
               ]
             },
             "mean2word": {
               "answer_field": "Word",
               "choices_field": "Word (quiz)",
               "cue_style": "fill_blanks",
-              "swap_from": "Definition",
-              "swap_to": "Example 1",
+              "front_swaps": [
+                {
+                  "from": "Definition",
+                  "to": "Example 1"
+                }
+              ],
               "swap_share": 0.0,
               "swap_mask": true
             }

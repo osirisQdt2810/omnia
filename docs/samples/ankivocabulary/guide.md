@@ -21,7 +21,8 @@ You learn the word *resilient*:
    **Install**. Then set Omnia's graders:
    - **Typing Accuracy:** on. It grades mean2word from how much of the word you typed right.
    - **Memory Stages:** on. Install sets AnkiVocabulary up in it: mean2word asks for **Word**,
-     word2mean's back plays stronger audio as you learn, and each card opens after the one before.
+     word2mean's back sometimes plays an example once you know the word, and each card opens after
+     the one before.
    - **Auto Flip:** *Auto* for word2mean, *Semi-auto* for mean2word and wordweb, **Answer shown
      for** 1 second or more.
    - **Overdue Guard:** on. **Grading Status:** **Show the label**, to see who graded a card.
@@ -33,14 +34,15 @@ You learn the word *resilient*:
 
    ![Anki's Add window: an AnkiVocabulary note with only Word filled in, and ✨](images/02-add-word.png)
 3. **word2mean: hear it, recall the meaning.** The front shows *resilient* and plays it. Recall its
-   meaning; Auto Flip turns the card over. The back plays the **Definition** at first;
-   [Memory Stages](../../guidance/memory-stages/README.md) has it play **Example 1** from
-   **Middle audio from stability** and **Middle audio from recall** (4 days and 80% by default),
-   then **Example 2** once the card is secure (21 days and 85%). Nothing measures this card: Auto Flip's Good, or your button, is its grade.
+   meaning; Auto Flip turns the card over. The back plays the **Definition**. Once you know the
+   word well enough to type it (from 7 days' stability and 85% recall),
+   [Memory Stages](../../guidance/memory-stages/README.md) has it play **Example 1** or
+   **Example 2** instead, one at random, about 7 times in 10 (**Swap share**). Nothing measures
+   this card: Auto Flip's Good, or your button, is its grade.
 
    ![word2mean's back: the definition, its audio buttons and the examples](images/03-word2mean.png)
-4. **mean2word, while weak: pick the word.** It opens once word2mean is secure, at most **Notes
-   unlocked per day** (10 by default) a day. The front shows the definition and the Vietnamese
+4. **mean2word, while weak: pick the word.** It opens once word2mean is secure (21 days and
+   85%), at most **Notes unlocked per day** (10 by default) a day. The front shows the definition and the Vietnamese
    meaning; while the card is new or shaky, four words from **Word (quiz)** show under it and the
    box is hidden. Click one: right is Good, wrong is Again, and the card turns over.
 
@@ -75,9 +77,9 @@ You learn the word *resilient*:
 | When (Good each time) | word2mean | mean2word | wordweb |
 |---|---|---|---|
 | Day 1, new | Definition | locked | locked |
-| About day 30 (word2mean secure) | Example 2 | opens: four words | locked |
-| A few reviews later | Example 2 | a hint, then type it | locked |
-| About two months on (mean2word secure) | Example 2 | type it, often from Example 1 | opens: hints |
+| About day 30 (word2mean secure) | often Example 1 or 2 | opens: four words | locked |
+| A few reviews later | often Example 1 or 2 | a hint, then type it | locked |
+| About two months on (mean2word secure) | often Example 1 or 2 | type it, often from Example 1 | opens: hints |
 | After a long break (a weak recall) | Definition | four words | held back each day mean2word is under **Hold back below** (0.80 by default)<!-- setting: word_mastery.hold_below --> |
 
 The days follow your answers. An Again puts that card back on the first row until it is relearned.

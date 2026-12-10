@@ -73,8 +73,7 @@ _SETTINGS = {
         what=_md(f"""
             The [stability]({_SR}) that makes a card [secure](terms.md#secure), together with
             [Secure from recall](setting:unlock_retrievability). A secure card opens the
-            cards that wait for it in its note, and its back plays the strong
-            [back audio](terms.md#back-audio).
+            cards that wait for it in its note.
             """),
         effect=_md("""
             A higher value keeps the next card of the [unlock chain](terms.md#unlock-chain)
@@ -109,35 +108,6 @@ _SETTINGS = {
             """),
         example=_md("""
             With 10: 40 notes are ready today; 10 open now, the rest over the next days.
-            """),
-    ),
-    "audio_mid_stability_days": SettingHelp(
-        label="Middle audio from stability",
-        what=_md(f"""
-            The [stability]({_SR}) a card needs before its back plays the middle
-            [back audio](terms.md#back-audio), together with
-            [Middle audio from recall](setting:audio_mid_retrievability).
-            """),
-        effect=_md("""
-            Below it the back plays the first (weak) slot.
-            """),
-        example=_md("""
-            With 4 days: a word you have reviewed twice plays Example 1 instead of the
-            definition.
-            """),
-    ),
-    "audio_mid_retrievability": SettingHelp(
-        label="Middle audio from recall",
-        what=_md(f"""
-            The chance of recall right now ([retrievability]({_SR})) a card needs for the
-            middle [back audio](terms.md#back-audio).
-            """),
-        effect=_md("""
-            After a break the back goes back to the first slot by itself.
-            """),
-        example=_md("""
-            With 80 %: two weeks away from a card with S = 4 days, it plays the definition
-            again.
             """),
     ),
     "cue_penalties": SettingHelp(
@@ -201,7 +171,7 @@ _SETTINGS = {
         label="Answer field",
         what=_md("""
             The field this card asks you to recall ([answer field](terms.md#answer-field)).
-            None: the card asks nothing itself, and only its back audio can change.
+            None: the card asks nothing itself, and only its swaps can change it.
             """),
         effect=_md("""
             With one set, the card is asked as a [choice](terms.md#choice), a
@@ -291,32 +261,54 @@ _SETTINGS = {
             Topic: two answers about the same project are never offered together.
             """),
     ),
-    "swap": SettingHelp(
-        label="At type, ask from",
+    "front_swaps": SettingHelp(
+        label="Front: ask from",
         what=_md("""
-            In the [type form](terms.md#type-form), ask from another field some of the time
-            ([swap](terms.md#swap)), with the answer hidden in it.
+            Pairs of fields: at the [type level](terms.md#type-form), the front sometimes asks
+            from the second field of one pair instead of the first ([swap](terms.md#swap)),
+            with the answer hidden in it. Only fields the front shows can be picked first, and
+            only a field holding the same kind of content (text, audio, image) second.
             """),
         effect=_md("""
-            Fields that belong to it go along (Definition (audio) → Example 1 (audio)). A note
-            whose other field is empty keeps the original.
+            Each review that swaps picks one pair at random among those whose second field
+            the note fills. Fields that belong to it go along (Definition (audio) → Example 1
+            (audio)). Add as many pairs as you like; the answer field is never offered.
             """),
         example=_md("""
-            Definition → Example 1 at 70 %: about 7 reviews in 10 show the example sentence
-            with the word hidden.
+            Definition → Example 1 and Definition → Example 2: a swapping review shows one of
+            the two example sentences, the word hidden.
             """),
     ),
-    "back_audio": SettingHelp(
-        label="Back audio",
+    "back_audio_swaps": SettingHelp(
+        label="Back: play audio",
         what=_md("""
-            For a card with no answer field: the audio its back plays, by how well the card is
-            known ([back audio](terms.md#back-audio)): weak, middle, strong.
+            Pairs of audio fields: at the [type level](terms.md#type-form), the back sometimes
+            plays the second field of one pair instead of the first
+            ([back audio](terms.md#back-audio)). Only audio the back plays can be picked
+            first, and only another audio field second.
             """),
         effect=_md("""
-            The audio fields of the chosen field play instead of the first one's.
+            Each review that swaps picks one pair at random among those whose second field the
+            note fills; a note that leaves it empty plays the first.
             """),
         example=_md("""
-            Definition, Example 1, Example 2: a secure word plays its second example.
+            Definition (audio filename) → Example 1 (audio filename) and → Example 2 (audio
+            filename): a word you can type plays one of its examples about 7 times in 10.
+            """),
+    ),
+    "swap_share": SettingHelp(
+        label="Swap share",
+        what=_md("""
+            How many reviews swap, once the card reaches the
+            [type level](terms.md#type-form): the front and the back each decide on their own
+            ([swap](terms.md#swap)).
+            """),
+        effect=_md("""
+            0 % never swaps; 100 % always does, when a pair's second field is filled. The
+            pick is fixed per review, so the question and the answer agree.
+            """),
+        example=_md("""
+            70 %: about 7 reviews in 10 ask from Example 1 instead of the definition.
             """),
     ),
     "unlocks_after": SettingHelp(
@@ -340,8 +332,7 @@ TEXT = HelpText(
     sections={
         "thresholds": (
             "Thresholds",
-            "When a card is asked as a choice, a cue or typed, when it is secure, and its "
-            "back audio.",
+            "When a card is asked as a choice, a cue or typed, and when it is secure.",
         ),
         "templates": (
             "Card templates",
@@ -395,11 +386,23 @@ TEXT = HelpText(
         "choices_auto": "(other notes' answers)",
         "always_open": "● always open",
         "opens_when": "🔒 opens when {template} is secure",
-        "audio_weak": "weak",
-        "audio_mid": "middle",
-        "audio_strong": "strong",
         "share": "of reviews",
         "mask": "hide the answer",
+        "line_choice": "Choice",
+        "line_type": "Type",
+        "line_secure": "Secure",
+        "line_secure_hint": "A secure card unlocks the next card of its note.",
+        "line_daily_cap": "Notes unlocked per day",
+        "when_r_below": "when R <",
+        "from_s": "from S ≥",
+        "and_r": "R ≥",
+        "group_unlocking": "Unlocking",
+        "all_note_types": "all note types",
+        "swaps_title": "At the type level",
+        "swaps_note": "when the card reaches Type",
+        "add_pair": "+ Add",
+        "remove_pair": "Remove this pair",
+        "no_pairs": "none",
         "advanced": "Advanced",
         "mode_type": "Typing",
         "mode_say": "Saying",
@@ -441,9 +444,16 @@ TEXT = HelpText(
             "{template}: the answer is not found in “{field}” in {percent} % of "
             "the notes checked ({count} of {total}), so it cannot be hidden there."
         ),
-        "warn_swap_unswappable": (
-            "{template}: “{field}” is only used in a typing box, a cloze or a "
-            "condition on the front, which the swap leaves as it is."
+        "warn_swap_not_on_front": (
+            "{template}: “{field}” is not shown on the front (or only in a typing box, a "
+            "cloze or a condition), so asking from another field changes nothing."
+        ),
+        "warn_audio_not_on_back": (
+            "{template}: “{field}” is not played on the back, so swapping its audio changes "
+            "nothing."
+        ),
+        "warn_not_audio": (
+            "{template}: “{field}” does not hold audio; the back swaps audio fields only."
         ),
         "warn_choices_unreadable": (
             "{template}: the choices field “{field}” cannot be read in {percent} % "

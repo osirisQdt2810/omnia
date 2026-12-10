@@ -1,7 +1,9 @@
 """What Memory Stages' page reads from the collection about a note type, and its setup check.
 
 :class:`NoteTypeInspector` reads the note types, a note type's card templates (and which of them
-ask to type the answer) and its fields, and runs the setup check
+ask to type the answer) and its fields, offers each template's swap pairs
+(:class:`~omnia.plugins.reviewing.word_mastery.stages.swap_choices.SwapChoices`), and runs the
+setup check
 (:class:`~omnia.plugins.reviewing.word_mastery.stages.setup_checks.SetupChecks`) on what the check needs:
 the note type's fronts, a sample of its notes, and which card types Auto Flip grades — read once
 per note type.
@@ -25,6 +27,7 @@ from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
     SetupWarning,
     TemplateFront,
 )
+from omnia.plugins.reviewing.word_mastery.stages.swap_choices import SwapChoices
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger("word_mastery")
@@ -101,6 +104,27 @@ class NoteTypeInspector:
         return SetupChecks(
             model, setup, notes, flipped, auto_flips_question=flips_question
         ).run()
+
+    def swap_choices(self, name: str) -> dict[str, dict[str, dict[str, list[str]]]]:
+        """Per card template, the pairs its swap lists may hold.
+
+        ``{template: {"front": {from: [to, ...]}, "back": {from: [to, ...]}}}``; empty when
+        the note type cannot be read.
+        """
+        if name not in self._cache:
+            self._cache[name] = self._read(name)
+        loaded = self._cache[name]
+        if loaded is None:
+            return {}
+        model, notes = loaded[0], loaded[1]
+        choices = SwapChoices.of(model.fields, notes)
+        return {
+            front.name: {
+                "front": choices.front(front.source),
+                "back": choices.back(front.back),
+            }
+            for front in model.fronts
+        }
 
     def sample_notes(self, name: str) -> list[dict[str, str]]:
         """The sample of ``name``'s notes the check reads (none when it cannot be read)."""

@@ -12,8 +12,8 @@ khi hình giúp hiểu rõ hơn, và một **Ví dụ**. Những từ Anki và c
 
 Field mà một card template hỏi bạn nhớ ra, chọn cho từng card template trên trang của Memory
 Stages. Template có field đáp án được hỏi dạng [choice](#choice), [cue](#cue) hoặc
-[dạng gõ](#dạng-gõ); template không có thì tự nó không hỏi gì, chỉ [audio mặt sau](#audio-mặt-sau)
-có thể đổi.
+[dạng gõ](#dạng-gõ); template không có thì tự nó không hỏi gì, chỉ [đổi field](#đổi-field) và
+[audio mặt sau](#audio-mặt-sau) có thể thay đổi nó.
 
 **Ví dụ**
 
@@ -70,7 +70,9 @@ Gõ đúng hoàn toàn với điền chỗ trống: 95 %. Nếu Easy bắt đầ
 **Là gì**
 
 Dạng hỏi cho thẻ đã nhớ lâu (stability 7 ngày) và vẫn còn nhớ (khả năng nhớ 85 %): không gợi ý,
-gõ hoặc nói đáp án từ trí nhớ. Thỉnh thoảng câu hỏi lấy từ một field khác ([đổi field](#đổi-field)).
+gõ hoặc nói đáp án từ trí nhớ. Thỉnh thoảng câu hỏi lấy từ một field khác ([đổi field](#đổi-field))
+và mặt sau phát audio khác ([audio mặt sau](#audio-mặt-sau)). Thẻ tự nó không hỏi gì cũng tới mức
+này theo cùng phép thử, cho các cặp đổi của nó.
 
 **Ví dụ**
 
@@ -80,24 +82,28 @@ Hai tuần sau khi học *resilient* bạn gõ nó từ định nghĩa.
 
 **Là gì**
 
-Ở dạng gõ, hỏi từ một field khác field của template, trong một phần số lượt ôn, có che đáp án. Các
-field đi kèm đổi theo, và note để trống field mới thì giữ field cũ. Card template của bạn không bao
-giờ bị sửa.
+Khi thẻ tới dạng gõ, hỏi từ một field khác field của template, trong một phần số lượt ôn (**Tỉ lệ
+đổi**, mặc định 70 %), có che đáp án. Bạn liệt kê các cặp field cho từng card template ở **Mặt
+trước: hỏi từ**; lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
+hai. Các field đi kèm đổi theo. Card template của bạn không bao giờ bị sửa.
 
 **Ví dụ**
 
-Definition → Example 1 ở 70 %: *She was ______ after the loss* thay cho định nghĩa.
+Definition → Example 1 và Definition → Example 2 ở 70 %: *She was ______ after the loss*, hoặc câu
+ví dụ thứ hai, thay cho định nghĩa.
 
 ### Audio mặt sau
 
 **Là gì**
 
-Với card template không có field câu trả lời: audio mặt sau phát khi thẻ ngày càng vững, từ ba field:
-chưa chắc, vừa, chắc.
+Audio khác mà mặt sau phát thay cho audio của nó, khi thẻ đã tới [dạng gõ](#dạng-gõ), trong một
+phần số lượt ôn: các cặp field audio bạn liệt kê cho từng card template ở **Mặt sau: phát audio**,
+chọn ngẫu nhiên một cặp. Card template nào cũng có thể có.
 
 **Ví dụ**
 
-Definition khi từ còn mới, Example 1 từ stability 4 ngày và khả năng nhớ 80 %, Example 2 khi đã vững.
+Definition (audio) → Example 1 (audio) và → Example 2 (audio): một từ bạn gõ được phát một trong
+các ví dụ của nó khoảng 7/10 lần, còn lại phát định nghĩa.
 
 ## Chuỗi mở khóa
 
@@ -106,7 +112,6 @@ Definition khi từ còn mới, Example 1 từ stability 4 ngày và khả năng
 **Là gì**
 
 Thẻ đã nhớ đủ chắc để mở các thẻ đang chờ nó: mặc định stability 21 ngày và 85 % khả năng nhớ.
-Thẻ vững cũng phát [audio mặt sau](#audio-mặt-sau) mức chắc.
 
 **Ví dụ**
 

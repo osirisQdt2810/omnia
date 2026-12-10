@@ -5022,3 +5022,22 @@ A feature that changes how much a measured answer counts (a hint shown) had no s
 ### Consequences
 - (+) Penalties and similar weights compose without graders knowing features; templates get neutral facts.
 - (−) Each measured answer runs the adjusters once more; a slow adjuster slows grading.
+
+---
+
+## ADR-093: Memory Stages swaps become per-side lists; the middle back-audio tier goes (amends ADR-091)
+**Date:** 2026-12-10
+**Status:** Accepted
+
+### Context
+ADR-091 gave each card template one front swap (`swap_from`/`swap_to`) and three back-audio slots (weak/middle/strong, with `audio_mid_*` thresholds). Learners want several fields to ask from, any audio on the back, and one rule for both.
+
+### Decision
+- A template table holds `front_swaps` and `back_audio_swaps`: lists of `{from, to}`. A front `from` is a field its front shows; its `to` is another field of the same kind (`FieldKind`), never the answer field. A back pair is audio → audio, and its `from` is played on the back.
+- One rule for both: at the Type level (S ≥ `type_stability_days`, R ≥ `type_retrievability`; self-asking cards by the same test), with probability `swap_share` the side picks one pair at random among those whose target the note fills; seeded by card id + reps + side. Masking (`swap_mask`) and companion fields are unchanged.
+- The middle tier is removed (`Strength`, `audio_mid_*`). Old keys are read one way: `swap_from/swap_to` → one front pair; `back_audio` → weak→strong, weak→mid. A stored list wins even when empty; old keys stay stored.
+- The settings page offers only valid pairs (`SwapChoices`); the setup check flags a `from` not on its side, a non-audio back pair (blocking), a target equal to the answer field, an empty-everywhere target.
+
+### Consequences
+- (+) Any number of pairs per side, any audio, one rule; asking and self-asking cards behave alike.
+- (−) Back audio no longer steps up with strength: it swaps from the Type level only. An old `back_audio` naming text fields reads as text pairs, which the check flags until re-picked.

@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-10 — Memory Stages: swap lists per side, thresholds one line per kind, an Unlocking group (ADR-093)
+
+**What:** each card template has two add-able swap lists at the Type level: **Front: ask from** (`front_swaps`, a field the front shows → a field of the same kind, never the answer field) and **Back: play audio** (`back_audio_swaps`, audio on the back → another audio field), one shared **Swap share** (70 %). At the Type level each side picks one pair whose target the note fills, seeded by card id + reps + side. The weak/middle/strong back-audio tier and its thresholds are gone. Thresholds are one line per kind (Choice; Type S·R; Secure S·R); an **Unlocking** group holds Secure, notes per day, Hold back below and Unlocked cards go first. The vertical "Back audio" label is fixed. AnkiVocabulary 1.3.0 uses the lists.
+**Why:** the maintainer asked for any number of swaps on any field or audio the card actually shows, one rule for both sides, and a tidier settings page.
+**Files:** `plugins/reviewing/word_mastery/stages/{swap_choices,template_spec,legacy_entry,forms,setup_checks}.py`, `rendering/{renderer,rewrite}.py`, `overlay/builder.py`, `gui/reviewing/word_mastery/{fields,form,note_type_edit,inspector}.py`, `web/page.{js,css}`, `help/{en,vi}.py`, `plugins/samples/sample_library/catalog/declarations.py`, `docs/samples/ankivocabulary/*`, `docs/guidance/memory-stages/*`.
+**How to verify:** `pytest tests/plugins/reviewing/word_mastery tests/gui/reviewing/word_mastery tests/plugins/samples`; open Memory Stages on a scratch profile: + Add offers only fields the side shows.
+**Notes / rollback:** old `swap_from/swap_to` and `back_audio` are read one way into the lists; an old `back_audio` that named text fields is flagged by the check until re-picked.
+
+---
+
 ## 2026-12-10 — Interview Speaking 1.6.0: one note per question, and a merge for old notes
 
 **What:** an Interview Speaking note holds one question and makes up to four cards from its content: Ask (Prompt + Answer), Order (the new **Parts** field), Shadow (Answer audio), Run (RunCues), opening one after another through Memory Stages' chain (Order after Ask, Shadow after Order, Run after Shadow). A note made before 1.6.0 (one marker field filled: AskCard, OrderCard, ShadowCard or RunCard) keeps making exactly its one card. Each front holds its body twice, once per branch of its gate: `{{#XCard}}…{{/XCard}}` (the old path, exactly as before) and "no marker AND the content"; only real note fields decide card generation (a `{{#Card}}` section counts from Anki 26.9 on, so it is not used). Checked on Anki 25.09 and 26.11. A sample-library tool, `interview_merge` (`InterviewMergePlan` pure, `InterviewMerge` glue), folds an old Order/Shadow/Run note into the Ask note of its question (same Prompt, else Topic plus StoryID/Beat): dry run first; applying fills Parts/Answer audio/RunCues, clears the target's AskCard, suspends and tags the old notes `omnia::merged` (never deletes), as one undo step.

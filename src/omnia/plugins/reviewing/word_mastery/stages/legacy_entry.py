@@ -1,6 +1,10 @@
-"""A note-type entry stored before ADR-091 (roles and one overlay per note type), read as today's.
+"""Old shapes of a Memory Stages setup, read as today's (one way only, ADR-010, ADR-024).
 
 Pure: no ``aqt``/``anki`` imports.
+
+:class:`LegacyEntry`: a note-type entry stored before ADR-091 (roles and one overlay per note
+type). :class:`LegacySwaps`: a template table's swap keys before ADR-093 (one front swap, three
+back audio slots).
 
 The old entry gave each card template a role (Core, Truth, Relation) and set one answer overlay
 for the whole note type. It is translated on read, one way only (ADR-010, ADR-024): nothing is
@@ -108,3 +112,28 @@ class LegacyEntry:
                 tables.setdefault(template, {})["unlocks_after"] = anchor
         out["templates"] = tables
         return out
+
+
+class LegacySwaps:
+    """A template table's swap keys before ADR-093, read as today's swap lists.
+
+    ``swap_from``/``swap_to`` become one front pair. ``back_audio = [weak, middle, strong]``
+    becomes the back pairs weak -> strong and weak -> middle (each when set): the middle tier is
+    gone, and at the type level one of them is picked. The old keys stay stored; they are only
+    read while the table has no list of its own.
+    """
+
+    @staticmethod
+    def front(table: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """The front pairs the old keys stand for (none when a side is missing)."""
+        return [{"from": table.get("swap_from"), "to": table.get("swap_to")}]
+
+    @staticmethod
+    def back(table: Mapping[str, Any]) -> list[dict[str, Any]]:
+        """The back pairs the old three slots stand for."""
+        slots = table.get("back_audio")
+        if not isinstance(slots, list) or not slots:
+            return []
+        names = [*slots[:3], "", ""]
+        weak, middle, strong = names[0], names[1], names[2]
+        return [{"from": weak, "to": strong}, {"from": weak, "to": middle}]

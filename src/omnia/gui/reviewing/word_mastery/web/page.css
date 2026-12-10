@@ -36,7 +36,6 @@
 }
 .ms-roles-head { font-size: var(--t-help); }
 .ms-roles-row > :last-child { justify-self: center; }
-.ms-template { overflow-wrap: anywhere; }
 .ms-formats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 12px; }
 .ms-format { display: inline-flex; align-items: center; gap: 5px; }
 
@@ -55,12 +54,18 @@
 /* The thresholds: two columns of sections, one from narrow widths down. */
 .ms-thresholds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .ms-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* A setting's line: its name, then its controls on the right. The name keeps its own width
+   (never squeezed to one letter a line); at a narrow width the controls wrap below it. */
 .ms-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 34px; border-top: 1px solid var(--hairline);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 12px; min-height: 34px; padding: 3px 0; border-top: 1px solid var(--hairline);
 }
+.ms-row > :first-child { flex: 0 0 auto; max-width: 100%; }
 .ms-section .ms-hint { margin: 0 0 6px; }
-.ms-control { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.ms-control {
+  flex: 0 1 auto; min-width: 0; margin-left: auto; display: inline-flex; align-items: center;
+  justify-content: flex-end; gap: 6px;
+}
 .ms-number { width: 92px; text-align: right; }
 .ms-suffix { min-width: 34px; font-size: var(--t-help); color: var(--fg-muted); }
 
@@ -125,16 +130,34 @@ select:disabled { opacity: .5; }
 .ms-templates { display: flex; flex-direction: column; gap: 6px; }
 details.ms-template { border-top: 1px solid var(--hairline); padding: 4px 0; }
 .ms-template-head { display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 6px 0; }
-.ms-template-name { font-weight: 650; }
+.ms-template-name { font-weight: 650; overflow-wrap: anywhere; }
 .ms-badge { font-size: var(--t-help); color: var(--fg-muted); }
 .ms-badge--locked { color: var(--warn); }
 .ms-template-body { padding-left: 14px; }
-.ms-slot { display: inline-flex; align-items: center; gap: 4px; }
-.ms-slot-name { font-size: var(--t-help); color: var(--fg-muted); }
+/* A threshold line: "from S ≥ [7] days · R ≥ [85] %". */
+.ms-prefix, .ms-sep { font-size: var(--t-help); color: var(--fg-muted); white-space: nowrap; }
+.ms-section .ms-line-hint { margin: 0 0 6px; }
+/* The Unlocking group, and the shared settings moved into it. */
+.ms-group { margin-top: 4px; }
+.ms-group-title { margin: 10px 0 4px; font-size: var(--t-body); font-weight: 650; }
+.ms-group .ms-line-hint { margin: 0 0 6px; }
+.ms-label-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.ms-shared-tag { font-size: var(--t-help); color: var(--fg-muted); }
+/* A template's swaps at the type level: the share, then a list per side. */
+.ms-swaps { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--hairline); }
+.ms-swaps-title { margin: 6px 0 2px; font-size: var(--t-help); font-weight: 650; }
+.ms-note { font-size: var(--t-help); color: var(--fg-muted); }
+.ms-pairs .ms-row { border-top: 0; }
+.ms-pair-list { display: flex; flex-direction: column; gap: 4px; padding: 0 0 6px 14px; }
+.ms-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ms-pairs-empty { margin: 0; font-size: var(--t-help); }
+.ms-remove { height: 24px; padding: 0 8px; }
+.ms-add { height: 24px; padding: 0 10px; }
 .ms-mask { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-help); }
 .ms-arrow { color: var(--fg-muted); }
 .ms-control { flex-wrap: wrap; }
 .ms-global { display: flex; flex-direction: column; }
+.ms-global > .ms-row:first-child { border-top: 0; }
 .ms-preview { margin-top: 6px; padding: 6px 8px; border-radius: var(--r-ctl); background: var(--surface-2); }
 .ms-preview-tabs { display: inline-flex; gap: 4px; }
 .ms-tab { height: 24px; padding: 0 8px; font: inherit; font-size: var(--t-help); color: var(--fg);

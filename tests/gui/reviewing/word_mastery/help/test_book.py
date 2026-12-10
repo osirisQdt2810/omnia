@@ -139,7 +139,6 @@ class TestTermsAreTheSharedGlossarys:
         assert terms == [
             "../glossary/README.md#fsrs-stability-and-retrievability",
             "terms.md#secure",
-            "terms.md#back-audio",
             "terms.md#unlock-chain",
         ]
 

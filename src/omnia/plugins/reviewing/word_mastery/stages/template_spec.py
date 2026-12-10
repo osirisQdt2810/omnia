@@ -15,16 +15,18 @@ per card template (ADR-091)::
     cue_phrases_field = ""            # key phrases a spoken cue hides in the answer
     group_field = ""                  # wrong options from the same group first
     distinct_field = ""               # never a wrong option sharing this value
-    swap_from = "Definition"          # at the type form, ask from another field ...
-    swap_to = "Example 1"
-    swap_share = 0.70                 # ... this share of the reviews
-    swap_mask = true                  # with the answer hidden in it
-    back_audio = ["Definition", "Example 1", "Example 2"]   # weak, middle, strong
+    front_swaps = [{from = "Definition", to = "Example 1"}]  # at the type level, the
+                                      # front asks from another field (one pair, at random) ...
+    back_audio_swaps = [{from = "Definition (audio)", to = "Example 1 (audio)"}]  # ... and
+                                      # the back plays other audio
+    swap_share = 0.70                 # ... this share of the reviews, each side on its own
+    swap_mask = true                  # the answer hidden in a front pair's text
     unlocks_after = "word2mean"       # locked until that card of the note is secure
 
 Everything is optional; anything unreadable reads as its default and stays stored as written
 (ADR-010, ADR-024). An entry in the shape before ADR-091 is translated on read
-(:class:`~.legacy_entry.LegacyEntry`), one way only.
+(:class:`~.legacy_entry.LegacyEntry`), one way only, and so are a table's swap keys before
+ADR-093 (``swap_from``/``swap_to``, ``back_audio``; :class:`~.legacy_entry.LegacySwaps`).
 """
 
 from __future__ import annotations
@@ -35,7 +37,10 @@ from typing import Any, Optional
 
 from omnia.plugins.reviewing.word_mastery.quiz import RANDOM, CuePenalties
 from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
-from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
+from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import (
+    LegacyEntry,
+    LegacySwaps,
+)
 
 TEMPLATES = "templates"
 MODE_TYPE = "type"
@@ -56,12 +61,43 @@ def _share(value: Any, default: float) -> float:
     return max(0.0, min(1.0, float(value)))
 
 
-def _back_audio(value: Any) -> tuple[str, str, str]:
-    if not isinstance(value, Sequence) or isinstance(value, str):
-        return ("", "", "")
-    slots = [_text(item) for item in list(value)[:3]]
-    slots += [""] * (3 - len(slots))
-    return (slots[0], slots[1], slots[2])
+@dataclass(frozen=True)
+class SwapPair:
+    """One field that may stand in for another on a card's side: ``source -> target``.
+
+    Stored as ``{from = "<source>", to = "<target>"}`` in a template's ``front_swaps`` or
+    ``back_audio_swaps`` list.
+    """
+
+    source: str
+    target: str
+
+    @classmethod
+    def read_list(cls, value: Any) -> tuple[SwapPair, ...]:
+        """The complete pairs of a stored list, in order, once each.
+
+        A pair missing a side, naming one field twice, or that is not a table is skipped; a
+        value that is not a list reads as no pairs.
+        """
+        if not isinstance(value, Sequence) or isinstance(value, str):
+            return ()
+        pairs: list[SwapPair] = []
+        for item in value:
+            if not isinstance(item, Mapping):
+                continue
+            pair = cls(_text(item.get("from")), _text(item.get("to")))
+            if pair.is_complete and pair not in pairs:
+                pairs.append(pair)
+        return tuple(pairs)
+
+    @property
+    def is_complete(self) -> bool:
+        """Both fields named, and not the same one."""
+        return bool(self.source and self.target and self.source != self.target)
+
+    def stored(self) -> dict[str, str]:
+        """The pair as a stored table."""
+        return {"from": self.source, "to": self.target}
 
 
 @dataclass(frozen=True)
@@ -76,11 +112,10 @@ class TemplateSpec:
     distinct_field: str = ""
     cue_style: str = RANDOM
     cue_phrases_field: str = ""
-    swap_from: str = ""
-    swap_to: str = ""
+    front_swaps: tuple[SwapPair, ...] = ()
+    back_audio_swaps: tuple[SwapPair, ...] = ()
     swap_share: float = 0.70
     swap_mask: bool = True
-    back_audio: tuple[str, str, str] = ("", "", "")
     unlocks_after: str = ""
 
     @classmethod
@@ -99,11 +134,18 @@ class TemplateSpec:
             distinct_field=_text(entry.get("distinct_field")),
             cue_style=_text(entry.get("cue_style")) or RANDOM,
             cue_phrases_field=_text(entry.get("cue_phrases_field")),
-            swap_from=_text(entry.get("swap_from")),
-            swap_to=_text(entry.get("swap_to")),
+            front_swaps=SwapPair.read_list(
+                entry["front_swaps"]
+                if "front_swaps" in entry
+                else LegacySwaps.front(entry)
+            ),
+            back_audio_swaps=SwapPair.read_list(
+                entry["back_audio_swaps"]
+                if "back_audio_swaps" in entry
+                else LegacySwaps.back(entry)
+            ),
             swap_share=_share(entry.get("swap_share"), 0.70),
             swap_mask=mask if isinstance(mask, bool) else True,
-            back_audio=_back_audio(entry.get("back_audio")),
             unlocks_after=_text(entry.get("unlocks_after")),
         )
 
@@ -119,13 +161,17 @@ class TemplateSpec:
 
     @property
     def swaps(self) -> bool:
-        """The type form asks from another field some of the time."""
-        return bool(self.asks and self.swap_from and self.swap_to)
+        """At the type level the card may ask from another field or play other audio."""
+        return bool(self.front_swaps or self.back_audio_swaps)
 
-    @property
-    def switches_audio(self) -> bool:
-        """A self-asking card whose back plays other audio as the card gets stronger."""
-        return not self.asks and any(self.back_audio)
+    def swap_fields(self) -> list[str]:
+        """Every field the swap lists name, in order, once each."""
+        names = [
+            name
+            for pair in (*self.front_swaps, *self.back_audio_swaps)
+            for name in (pair.source, pair.target)
+        ]
+        return list(dict.fromkeys(names))
 
     def fields(self) -> list[str]:
         """The fields the answer panel reads, the answer first (unnamed ones left out)."""

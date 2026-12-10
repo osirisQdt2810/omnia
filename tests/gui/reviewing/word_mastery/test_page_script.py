@@ -55,6 +55,14 @@ class _Inspector:
         return [{"Front": "resilient", "Back": "able to recover"}]
 
     @staticmethod
+    def swap_choices(_name):
+        return {
+            "Typing": {"front": {"Back": ["Front", "Example"]}, "back": {}},
+            "Synonyms": {"front": {}, "back": {}},
+            "Recall": {"front": {}, "back": {"Audio": ["Audio 2"]}},
+        }
+
+    @staticmethod
     def check(_name, _setup):
         return [SetupWarning.of("overlay_cloze")]
 
@@ -191,9 +199,30 @@ class TestWhatItDraws:
             "out.push(keys(rows()[0])); out.push(keys(rows()[2]));",
         )
 
-        assert "setting:cue_style" in typing and "setting:swap" in typing
-        assert "setting:back_audio" not in typing
-        assert "setting:back_audio" in recall and "setting:cue_style" not in recall
+        for swaps in ("front_swaps", "back_audio_swaps", "swap_share"):
+            assert f"setting:{swaps}" in typing and f"setting:{swaps}" in recall
+        assert "setting:cue_style" in typing and "setting:cue_style" not in recall
+
+    def test_each_threshold_kind_is_one_line(self, run_in_page, payloads):
+        lines, unlocking = _run(
+            run_in_page,
+            payloads,
+            "const shared = q('.ms-section').querySelectorAll('.ms-row')"
+            ".filter(function (r) { return !r.parentNode.classList.contains('ms-penalties'); });"
+            "out.push(shared.map(function (r) {"
+            " return r.querySelectorAll('.ms-number').length; }));"
+            "out.push(q('.ms-group').querySelectorAll('.ms-link').map(function (l) {"
+            " return l.getAttribute('data-href'); }));",
+        )
+
+        assert lines == [1, 2]  # Choice; Type with S and R side by side
+        assert unlocking == [
+            "setting:unlock_stability_days",
+            "setting:unlock_retrievability",
+            "setting:daily_unlock_cap",
+            "setting:hold_below",
+            "setting:release_to_front",
+        ]
 
     def test_the_check_line_marks_a_warning_amber(self, run_in_page, payloads):
         (classes,) = _run(
@@ -254,7 +283,7 @@ class TestSaving:
             " function (l) { return l.getAttribute('data-href'); }));",
         )
 
-        assert "setting:cue_style" in keys and "setting:back_audio" not in keys
+        assert "setting:cue_style" in keys and "setting:front_swaps" in keys
 
     def test_the_toast_names_what_was_saved(self, run_in_page, payloads):
         (said,) = _run(
@@ -265,6 +294,49 @@ class TestSaving:
         )
 
         assert said == [["saved", "Vocab — saved", ""]]
+
+
+class TestTheSwapLists:
+    def test_a_pair_is_added_picked_and_saved(self, run_in_page, payloads):
+        froms, tos, saved = _run(
+            run_in_page,
+            payloads,
+            "const list = rows()[0].querySelectorAll('.ms-pairs')[0];"
+            "fire(list.querySelectorAll('.ms-add')[0], 'click');"
+            "const pickers = () => list.querySelectorAll('select');"
+            "out.push(pickers()[0].children.map(function (o) { return o.value; }));"
+            "pickers()[0].value = 'Back'; fire(pickers()[0], 'change');"
+            "out.push(pickers()[1].children.map(function (o) { return o.value; }));"
+            "pickers()[1].value = 'Example'; fire(pickers()[1], 'change');"
+            "out.push(saves().pop().data.edit.noteTypes.Vocab.templates.Typing.front_swaps);",
+        )
+
+        assert froms == ["", "Back"]
+        # The answer field (Front) is never offered.
+        assert tos == ["", "Example"]
+        assert saved == [{"from": "Back", "to": "Example"}]
+
+    def test_a_pair_is_removed(self, run_in_page, payloads):
+        (saved,) = _run(
+            run_in_page,
+            payloads,
+            "const list = rows()[2].querySelectorAll('.ms-pairs')[1];"
+            "fire(list.querySelectorAll('.ms-add')[0], 'click');"
+            "fire(list.querySelectorAll('.ms-remove')[0], 'click');"
+            "out.push(list.querySelectorAll('.ms-pair').length);",
+        )
+
+        assert saved == 0
+
+    def test_a_side_with_nothing_to_offer_cannot_add(self, run_in_page, payloads):
+        (disabled,) = _run(
+            run_in_page,
+            payloads,
+            "out.push(rows()[1].querySelectorAll('.ms-add').map(function (b) {"
+            " return !!b.disabled; }));",
+        )
+
+        assert disabled == [True, True]
 
 
 class TestTheWindowsUndo:
@@ -297,15 +369,18 @@ class TestTheExplanations:
         assert asked == {"kind": "setting", "target": "choice_below", "shown": 30}
 
     def test_a_settings_name_opens_its_page(self, run_in_page, payloads):
-        asked, shown = _run(
+        asked, shown, shared = _run(
             run_in_page,
             payloads,
             "fire(q('.ms-global').querySelectorAll('.ms-link')[0], 'click');"
-            "out.push(last('help').data); out.push(!q('.ms-help').hidden);",
+            "out.push(last('help').data); out.push(!q('.ms-help').hidden);"
+            "fire(q('.ms-shared-rows').querySelectorAll('.ms-link')[0], 'click');"
+            "out.push(last('help').data);",
         )
 
-        assert asked == {"kind": "setting", "target": "hold_below", "shown": 80}
+        assert asked == {"kind": "setting", "target": "slow_answer_ms", "shown": 60}
         assert shown is True
+        assert shared == {"kind": "setting", "target": "hold_below", "shown": 80}
 
     def test_the_terms_button_opens_memory_stages_terms_page(
         self, run_in_page, payloads

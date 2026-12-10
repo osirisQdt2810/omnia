@@ -29,24 +29,25 @@ class RecommendedSetting:
 
 #: The keys a sample may set in one card template's table of its Memory Stages entry, restated
 #: from that plugin's ``stages/template_spec.py`` (never imported, ADR-019; pinned by a test,
-#: ADR-027). The ``*_field`` and ``swap_*`` text keys name fields of the sample's note type;
-#: ``unlocks_after`` names one of its card templates.
+#: ADR-027). The ``*_field`` text keys and both sides of each swap pair name fields of the
+#: sample's note type; ``unlocks_after`` names one of its card templates.
 TEMPLATE_FIELD_KEYS = (
     "answer_field",
     "choices_field",
     "cue_phrases_field",
     "group_field",
     "distinct_field",
-    "swap_from",
-    "swap_to",
 )
 
 
 TEMPLATE_TEXT_KEYS = (*TEMPLATE_FIELD_KEYS, "answer_mode", "cue_style", "unlocks_after")
 
+#: The swap lists: each a list of ``{"from": field, "to": field}`` (ADR-093).
+TEMPLATE_SWAP_KEYS = ("front_swaps", "back_audio_swaps")
 
-#: Every key of a template's table: the text ones, the swap's share and mask, the back audio.
-TEMPLATE_KEYS = (*TEMPLATE_TEXT_KEYS, "swap_share", "swap_mask", "back_audio")
+
+#: Every key of a template's table: the text ones, the swap lists, the swaps' share and mask.
+TEMPLATE_KEYS = (*TEMPLATE_TEXT_KEYS, *TEMPLATE_SWAP_KEYS, "swap_share", "swap_mask")
 
 
 @dataclass(frozen=True)
@@ -86,7 +87,9 @@ class WordMasteryEntry:
                 for key, value in table.items()
                 if key in TEMPLATE_FIELD_KEYS and value
             )
-            names.update(name for name in table.get("back_audio", ()) if name)
+            for key in TEMPLATE_SWAP_KEYS:
+                for pair in table.get(key, ()):
+                    names.update((pair["from"], pair["to"]))
         return names
 
     def merged_into(self, stored: Any) -> dict[str, Any]:
@@ -111,7 +114,9 @@ class WordMasteryEntry:
             for key, value in keys.items():
                 if key not in merged:
                     merged[key] = (
-                        list(value) if isinstance(value, (list, tuple)) else value
+                        [dict(v) if isinstance(v, Mapping) else v for v in value]
+                        if isinstance(value, (list, tuple))
+                        else value
                     )
             tables[name] = merged
         entry["templates"] = tables
@@ -165,18 +170,30 @@ def _template_keys(name: str, table: Any) -> dict[str, Any]:
                 f"word_mastery template {name!r}: swap_mask must be true or false"
             )
         keys["swap_mask"] = table["swap_mask"]
-    if "back_audio" in table:
-        audio = table["back_audio"]
+    for key in TEMPLATE_SWAP_KEYS:
+        if key in table:
+            keys[key] = _swap_pairs(name, key, table[key])
+    return keys
+
+
+def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, str]]:
+    """A swap list of a manifest's template table, type-checked."""
+    if not isinstance(value, list):
+        raise ManifestError(f"word_mastery template {name!r}: {key} must be a list")
+    pairs = []
+    for pair in value:
         if (
-            not isinstance(audio, list)
-            or len(audio) != 3
-            or not all(isinstance(item, str) for item in audio)
+            not isinstance(pair, Mapping)
+            or set(pair) != {"from", "to"}
+            or not all(isinstance(pair[side], str) and pair[side] for side in pair)
+            or pair["from"] == pair["to"]
         ):
             raise ManifestError(
-                f"word_mastery template {name!r}: back_audio must list three field names"
+                f"word_mastery template {name!r}: each {key} entry must be "
+                '{"from": field, "to": another field}'
             )
-        keys["back_audio"] = list(audio)
-    return keys
+        pairs.append({"from": pair["from"], "to": pair["to"]})
+    return pairs
 
 
 #: Voice Answer's per-note-type keys a sample may preset, restated from its ``NoteTypeFields``

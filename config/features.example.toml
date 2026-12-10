@@ -171,22 +171,23 @@ level_thresholds = [0, 1500, 2500, 3250, 3750, 4500, 8000, 14000, 17000]
 #   choice_below = 0.70                 # choice below this recall (and while new / shaky)
 #   type_stability_days = 7.0           # type from this stability…
 #   type_retrievability = 0.85          # …and this recall; a cue in between
-#   unlock_stability_days = 21.0        # "secure": opens the next card, strong back audio…
+#   unlock_stability_days = 21.0        # "secure": opens the next card…
 #   unlock_retrievability = 0.85        # …and this recall
 #   daily_unlock_cap = 10               # notes opening a card per collection day
-#   audio_mid_stability_days = 4.0      # middle back audio from this stability…
-#   audio_mid_retrievability = 0.80     # …and this recall
 #   cue_penalties = { first_last = 0.03, fill_blanks = 0.05, first_half = 0.08, scramble = 0.10 }
 #   [word_mastery.note_types."AnkiVocabulary".templates.word2mean]
-#   back_audio = ["Definition", "Example 1", "Example 2"]   # weak, middle, strong
+#   # at the type level, the back plays one of these instead (a pair picked at random)
+#   back_audio_swaps = [
+#     { from = "Definition (audio filename)", to = "Example 1 (audio filename)" },
+#     { from = "Definition (audio filename)", to = "Example 2 (audio filename)" },
+#   ]
 #   [word_mastery.note_types."AnkiVocabulary".templates.mean2word]
 #   answer_field = "Word"               # what to recall; absent = the card asks nothing itself
 #   answer_mode = "type"                # or "say"
 #   choices_field = "Word (quiz)"       # wrong options; absent = other notes' answers
 #   cue_style = "random"                # fill_blanks / first_last / first_half / scramble
-#   swap_from = "Definition"            # at the type form, ask from Example 1…
-#   swap_to = "Example 1"
-#   swap_share = 0.70                   # …this share of the reviews
+#   front_swaps = [{ from = "Definition", to = "Example 1" }]   # at the type level, ask from Example 1…
+#   swap_share = 0.70                   # …this share of the reviews (each side on its own)
 #   swap_mask = true                    # with the answer hidden in it
 #   unlocks_after = "word2mean"         # locked until the note's word2mean card is secure
 [word_mastery]

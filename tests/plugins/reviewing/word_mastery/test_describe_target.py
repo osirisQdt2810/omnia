@@ -25,7 +25,9 @@ class TestANoteType:
         entry = {
             "templates": {
                 "mean2word": {"answer_field": "Word", "unlocks_after": "word2mean"},
-                "word2mean": {"back_audio": ["Definition", "Example 1", ""]},
+                "word2mean": {
+                    "back_audio_swaps": [{"from": "Definition", "to": "Example 1"}]
+                },
             }
         }
 

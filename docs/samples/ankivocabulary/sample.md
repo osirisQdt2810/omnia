@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.2.1",
+  "version": "1.3.0",
   "changes": [
+    {
+      "version": "1.3.0",
+      "en": [
+        "mean2word, once you can type the word, still asks from Example 1 instead of the definition about 7 times in 10; you can now add more fields to ask from in Memory Stages.",
+        "word2mean's back no longer has a middle step: once you know the word well enough to type it, about 7 times in 10 it plays Example 1 or Example 2 (one at random) instead of the definition."
+      ],
+      "vi": [
+        "mean2word, khi bạn đã gõ được từ, vẫn hỏi từ Example 1 thay cho định nghĩa khoảng 7/10 lần; giờ bạn có thể thêm các field khác để hỏi trong Memory Stages.",
+        "Mặt sau word2mean không còn bước giữa: khi bạn nhớ từ đủ để gõ ra, khoảng 7/10 lần nó phát Example 1 hoặc Example 2 (chọn ngẫu nhiên) thay cho định nghĩa."
+      ]
+    },
     {
       "version": "1.2.1",
       "en": [
@@ -112,18 +123,27 @@
   "word_mastery": {
     "templates": {
       "word2mean": {
-        "back_audio": [
-          "Definition",
-          "Example 1",
-          "Example 2"
+        "back_audio_swaps": [
+          {
+            "from": "Definition (audio filename)",
+            "to": "Example 1 (audio filename)"
+          },
+          {
+            "from": "Definition (audio filename)",
+            "to": "Example 2 (audio filename)"
+          }
         ]
       },
       "mean2word": {
         "answer_field": "Word",
         "choices_field": "Word (quiz)",
         "cue_style": "random",
-        "swap_from": "Definition",
-        "swap_to": "Example 1",
+        "front_swaps": [
+          {
+            "from": "Definition",
+            "to": "Example 1"
+          }
+        ],
         "swap_share": 0.7,
         "swap_mask": true,
         "unlocks_after": "word2mean"
