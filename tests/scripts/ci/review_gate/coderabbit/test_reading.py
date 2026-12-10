@@ -28,6 +28,27 @@ class TestTheVerdict:
         outcome = CodeRabbitReading(*args).judge()
         assert outcome.verdict == BLOCKING and outcome.reason.startswith("config:")
 
+    def test_a_pause_naming_the_head_by_its_short_sha_blocks(self):
+        pr = RecordedPullRequest("no_activity")
+        notice = {
+            "user": {"login": "coderabbitai[bot]"},
+            "body": f"> ## Reviews paused\n> \n> - **Commit**: [{pr.head[:7]}](<link>)\n",
+        }
+        args = list(pr.reading_args())
+        args[3] = [notice]
+        assert CodeRabbitReading(*args).judge().verdict == BLOCKING
+
+    def test_a_pause_about_another_commit_is_ignored(self):
+        pr = RecordedPullRequest("no_activity")
+        notice = {
+            "user": {"login": "coderabbitai[bot]"},
+            "updated_at": "2026-12-10T14:00:00Z",
+            "body": "> ## Reviews paused\n> \n> - **Commit**: [0a1b2c3](<link>)\n",
+        }
+        args = list(pr.reading_args())
+        args[3] = [notice]
+        assert CodeRabbitReading(*args, SINCE).judge() is None
+
     def test_an_open_minor_thread_blocks_and_is_listed(self):
         # Resolved threads and Trivial ones do not count.
         outcome = reading("reviewed_unresolved_minor").judge()

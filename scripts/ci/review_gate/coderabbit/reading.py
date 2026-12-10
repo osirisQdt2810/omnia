@@ -93,14 +93,16 @@ class CodeRabbitReading:
         if any(run.get("status") in ("queued", "in_progress") for run in self._checks):
             return True
         return any(
-            self.PROCESSING in body and self._head in body for body in self._bodies()
+            self.PROCESSING in c.get("body", "") and self._about_head(c)
+            for c in self._comments
         )
 
     def _skipped(self) -> bool:
         if any(self._concluded(run, "skipped") for run in self._checks):
             return True
         return any(
-            self.SKIPPED.search(body) and self._head in body for body in self._bodies()
+            self.SKIPPED.search(c.get("body") or "") and self._about_head(c)
+            for c in self._comments
         )
 
     def _reviewed(self) -> bool:
@@ -124,7 +126,7 @@ class CodeRabbitReading:
                 return f"the CodeRabbit check ended {run['conclusion']}"
         for comment in self._comments:
             body = comment.get("body") or ""
-            if not (self._head in body or self._recent(comment)):
+            if not self._about_head(comment):
                 continue
             for line in body.splitlines():
                 text = line.strip()
@@ -134,6 +136,13 @@ class CodeRabbitReading:
                         + text.lstrip("#> ").strip()[:200]
                     )
         return ""
+
+    def _about_head(self, comment: Item) -> bool:
+        """Whether a notice is about the head: it names the head (full or short SHA) or was
+        written after the gate started (a notice edited in place may name no commit)."""
+        body = comment.get("body") or ""
+        short = re.compile(rf"\b{self._head[:7]}[0-9a-f]*\b")
+        return self._head in body or bool(short.search(body)) or self._recent(comment)
 
     def _bodies(self) -> list[str]:
         return [c.get("body") or "" for c in self._comments]
