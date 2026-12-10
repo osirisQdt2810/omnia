@@ -150,7 +150,7 @@ function offered() {
   const box = map().querySelector(".omnia-map-add-input");
   box.value = "";
   fire(box, "focus");
-  return map().querySelector(".omnia-map-add").querySelectorAll(".omnia-drop-item")
+  return document.querySelector(".omnia-drop-floating").querySelectorAll(".omnia-drop-item")
     .map(function (item) { return item.textContent; });
 }
 function add(typed) {

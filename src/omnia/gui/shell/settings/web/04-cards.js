@@ -179,10 +179,7 @@
       if (isOpen) {
         return;
       }
-      drop.classList.add("omnia-open");
-      const row = drop.closest(".omnia-field");
-      if (row) { row.classList.add("omnia-raised"); }
-      list.hidden = false;
+      showDropList(drop, list);
       title.setAttribute("aria-expanded", "true");
     });
     // A field picked or typed in a card's form may complete it, or leave it incomplete.

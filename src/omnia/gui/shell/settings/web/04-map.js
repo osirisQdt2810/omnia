@@ -122,10 +122,7 @@
       if (isOpen) {
         return;
       }
-      drop.classList.add("omnia-open");
-      const row = drop.closest(".omnia-field");
-      if (row) { row.classList.add("omnia-raised"); }
-      list.hidden = false;
+      showDropList(drop, list);
       add.setAttribute("aria-expanded", "true");
     });
     drop.appendChild(add);
@@ -364,10 +361,7 @@
     const openList = function () {
       if (!drop.classList.contains("omnia-open")) {
         closeOpenDropdown(true);
-        drop.classList.add("omnia-open");
-        const row = drop.closest(".omnia-field");
-        if (row) { row.classList.add("omnia-raised"); }
-        list.hidden = false;
+        showDropList(drop, list);
         input.setAttribute("aria-expanded", "true");
       }
       fill();

@@ -472,7 +472,8 @@ function seen() {
     typed: box().value,
     state: root.getAttribute("data-state"),
     note: note.hidden ? "" : note.textContent,
-    listed: root.querySelectorAll(".omnia-drop-item").map(function (item) {
+    // An open list is drawn on <body>; a closed one waits in its dropdown.
+    listed: (document.querySelector(".omnia-drop-floating") || root).querySelectorAll(".omnia-drop-item").map(function (item) {
       return item.textContent.slice(1);
     }),
   };
@@ -508,7 +509,7 @@ class TestThePicker:
             _PICKER,
             _open(_picker_payload("Words", allow_new=False)),
             "fire(box(), 'focus');"
-            "fire(fields.querySelectorAll('.omnia-drop-item')[0], 'click');"
+            "fire(document.querySelector('.omnia-drop-floating').querySelectorAll('.omnia-drop-item')[0], 'click');"
             "out.push(saved());",
         )
 
@@ -622,6 +623,67 @@ class TestClosingADropdownLeavesTheFocus:
         )
 
         assert returned is True
+
+
+#: The dropdown's button at a place in a window 800 px tall, and its list as the page drew it.
+_PLACED = """
+window.innerHeight = 800;
+function placeDrop(top) {
+  fields.querySelector(".omnia-drop").getBoundingClientRect = function () {
+    return {top: top, bottom: top + 30, left: 600, right: 820, width: 220};
+  };
+}
+const openList = () => document.querySelector(".omnia-drop-floating");
+"""
+
+
+class TestADropdownsListIsDrawnOverEverything:
+    """Open, a list lives on <body> (nothing paints over it or clips it), placed by its button."""
+
+    def test_it_opens_on_the_body_under_its_button_and_goes_back_when_closed(
+        self, run_in_page
+    ):
+        on_body, top, bottom, in_drop, hidden = run_in_page(
+            _PAGE,
+            _script(),
+            _open(_dropdown_and_picker()),
+            _PLACED,
+            "placeDrop(100); fire(fields.querySelector('.omnia-drop-btn'), 'click');"
+            "out.push(openList().parentNode === document.body);"
+            "out.push(openList().style.top); out.push(openList().style.bottom);"
+            "fire(document.querySelectorAll('.omnia-drop-item')[1], 'click');"
+            "const list = fields.querySelector('.omnia-drop').querySelector('.omnia-drop-list');"
+            "out.push(!!list && !openList()); out.push(list.hidden);",
+        )
+
+        assert on_body is True
+        assert (top, bottom) == ("134px", "auto")
+        assert (in_drop, hidden) == (True, True)
+
+    def test_it_flips_up_near_the_foot_of_the_window(self, run_in_page):
+        top, bottom = run_in_page(
+            _PAGE,
+            _script(),
+            _open(_dropdown_and_picker()),
+            _PLACED,
+            "placeDrop(720); fire(fields.querySelector('.omnia-drop-btn'), 'click');"
+            "out.push(openList().style.top); out.push(openList().style.bottom);",
+        )
+
+        assert (top, bottom) == ("auto", "84px")
+
+    def test_a_click_in_the_open_list_is_not_a_click_outside(self, run_in_page):
+        (picked,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(_dropdown_and_picker()),
+            _PLACED,
+            "placeDrop(100); fire(fields.querySelector('.omnia-drop-btn'), 'click');"
+            "fire(document.querySelectorAll('.omnia-drop-item')[2], 'click');"
+            "out.push(fields.querySelector('.omnia-drop-value').textContent);",
+        )
+
+        assert picked == "c"
 
 
 def _one_form_per_note_type(fields: list[ConfigField]) -> list[ConfigField]:
@@ -762,7 +824,7 @@ class TestThePerNoteTypeMap:
         fire(pane().querySelectorAll(".omnia-chip")[0], "click");
         const button = pane().querySelector(".omnia-fields-add-btn");
         fire(button, "click");
-        const back = pane().querySelectorAll(".omnia-drop-item").filter(function (i) {
+        const back = document.querySelector(".omnia-drop-floating").querySelectorAll(".omnia-drop-item").filter(function (i) {
           return i.textContent === "Back";
         })[0];
         fire(back, "click");
@@ -893,7 +955,7 @@ function chip(label) {
 }
 function tickList(label) {
   fire(pane().querySelector(".omnia-ticks-title"), "click");
-  const item = pane().querySelectorAll(".omnia-ticks-item").filter(function (i) {
+  const item = document.querySelector(".omnia-drop-floating").querySelectorAll(".omnia-ticks-item").filter(function (i) {
     return i.textContent.indexOf(label) >= 0;
   })[0];
   fire(item, "click");

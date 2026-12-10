@@ -710,12 +710,11 @@ body[data-kind="embedded"] .omnia-content {
 }
 .omnia-field + .omnia-field { border-top-color: var(--hairline); }
 .omnia-field:not(:last-child):not(.omnia-field-end) { border-bottom: 0; }
-/* The row holding an open dropdown lifts above the rows after it. Each field isolates, so
-   without this the list is painted over by whatever comes next in the column. Each overlay
-   that can open in a row (a dropdown, an ⓘ) owns its own class, so one closing never lowers
-   the row under another that is still open. The model menu needs none: its levels are drawn in
-   a layer on <body> (web/model-menu.css). */
-.omnia-field.omnia-raised, .omnia-field.omnia-raised-info {
+/* The row holding an open ⓘ lifts above the rows after it. Each field isolates, so without
+   this the popover is painted over by whatever comes next in the column. A dropdown's list
+   and the model menu need none: they are drawn on <body> while open (03-controls.js
+   showDropList, web/model-menu.css). */
+.omnia-field.omnia-raised-info {
   z-index: 40;
 }
 /* Kept in the markup, drawn by nothing: rows do not light up on hover. */
@@ -918,6 +917,9 @@ body[data-kind="embedded"] .omnia-content {
   animation: omnia-fade var(--dur) var(--ease);
 }
 .omnia-drop-list[hidden] { display: none; }
+/* Open, the list is drawn on <body> (03-controls.js showDropList), placed in the window's
+   coordinates beside its dropdown: over every row, inside no container that clips it. */
+.omnia-drop-list.omnia-drop-floating { position: fixed; z-index: var(--z-menu); }
 .omnia-drop-item {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px;
   padding: 4px 8px; font: inherit; text-align: left;
