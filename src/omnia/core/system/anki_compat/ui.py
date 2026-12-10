@@ -74,6 +74,9 @@ def previewer_show_card(previewer: Any, card: Any) -> None:
     """Show ``card`` in a previewer :func:`open_card_previewer` opened, question first."""
     previewer.shown = card
     previewer.changed = True
+    # Anki skips a render whose card id and note are unchanged; what changed is Omnia's plan for
+    # the card (a form, a pair), so the last render is forgotten as its own open() does.
+    previewer._last_state = None
     previewer.render_card()
     previewer.activateWindow()
 
