@@ -15,7 +15,12 @@ from typing import Any, Optional
 
 from omnia.core.language.i18n import Text, t, tr
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, ButtonLook
-from omnia.core.reviewer.ease_pipeline import EASE_NAMES, EaseDecision, GraderStatus
+from omnia.core.reviewer.ease_pipeline import (
+    EASE_NAMES,
+    EaseDecision,
+    GraderStatus,
+    GradeSource,
+)
 from omnia.core.reviewer.side import ANSWER, QUESTION
 
 #: Where the label may sit: Anki's bottom bar after Edit (the default), or a corner of the card.
@@ -35,6 +40,13 @@ _NO_GRADERS = Text(
 _NOT_ACTING = Text("Not acting on this card.", "Không tác động lên thẻ này.")
 _VERDICT = Text("→ {grade} by {name}", "→ {grade} do {name}")
 _LAST_CARD = Text("Last card: {grade} by {name}", "Thẻ trước: {grade} do {name}")
+_LAST_CARD_FROM = Text(
+    "Last card: {grade} by {name}, from {source}",
+    "Thẻ trước: {grade} do {name}, từ {source}",
+)
+_GRADED_BY = Text("Graded by {name} ({source})", "Chấm bởi {name} ({source})")
+_GRADED_BY_PRESS = Text("Graded by your press", "Chấm theo nút bạn nhấn")
+_HELP_DEDUCTION = Text("Help deduction: {percent}%", "Trừ điểm trợ giúp: {percent}%")
 
 
 def normalize_position(value: Any) -> str:
@@ -58,6 +70,9 @@ class GradingReport:
         preview: Answer side only — a non-destructive fold of the ease the card would get.
         last: Question side only — the trace of the previous card's real answer.
         last_reason: The deciding grader's reason as it was shown for that previous card.
+        order_warning: What looks wrong in the order the grade is decided in (a rule moved
+            before a grader), or ``""``.
+        order_warning_after: The rule the warning is about: drawn under its row.
     """
 
     side: str
@@ -66,6 +81,8 @@ class GradingReport:
     preview: Optional[EaseDecision] = None
     last: Optional[EaseDecision] = None
     last_reason: str = ""
+    order_warning: str = ""
+    order_warning_after: str = ""
 
     def payload(self, *, position: Any, compact: bool) -> dict[str, Any]:
         """The JSON-ready object the reviewer script renders, in the interface language.
@@ -87,6 +104,7 @@ class GradingReport:
             ),
             "graders": [
                 {
+                    "id": s.plugin_id,
                     "name": tr(s.name),
                     "state": tr(s.state),
                     "reason": tr(s.reason),
@@ -97,6 +115,13 @@ class GradingReport:
             ],
             "note": "" if self.statuses else tr(_NO_GRADERS),
             "last": self.last_line(),
+            "graded": self.graded_line(),
+            "penalty": self.penalty_line(),
+            "orderWarning": (
+                {"after": self.order_warning_after, "text": tr(self.order_warning)}
+                if self.order_warning
+                else None
+            ),
         }
 
     def bar_look(self, *, compact: bool) -> ButtonLook:
@@ -133,6 +158,26 @@ class GradingReport:
             return tr(_VERDICT.format(grade=grade, name=presser.name))
         return f"→ {tr(_NOTHING_APPLIES)}"
 
+    def graded_line(self) -> str:
+        """Answer side: what measured the answer (``"Graded by Answer Grading (a typed
+        answer)"``), or the press; ``""`` on the question side."""
+        if self.side != ANSWER or self.preview is None:
+            return ""
+        graded = self.preview.graded
+        if graded is None or graded.source is None:
+            return tr(_GRADED_BY_PRESS)
+        return tr(
+            _GRADED_BY.format(
+                name=self._name(graded.plugin_id), source=graded.source.label
+            )
+        )
+
+    def penalty_line(self) -> str:
+        """Answer side: the help deduction declared for the card, when there is one."""
+        if self.side != ANSWER or self.preview is None or self.preview.penalty <= 0:
+            return ""
+        return tr(_HELP_DEDUCTION.format(percent=f"{self.preview.penalty * 100:g}"))
+
     def presser(self) -> Optional[GraderStatus]:
         """The active grader that presses a button for the learner (Auto Flip), if any."""
         return self.presser_of(self.statuses)
@@ -150,10 +195,14 @@ class GradingReport:
         if step is None:
             return None
         grade = EASE_NAMES.get(self.last.final, str(self.last.final))
-        return {
-            "text": tr(_LAST_CARD.format(grade=grade, name=self._name(step.plugin_id))),
-            "reason": tr(self.last_reason),
-        }
+        name = self._name(step.plugin_id)
+        source = self.last.source
+        text = (
+            _LAST_CARD.format(grade=grade, name=name)
+            if source is GradeSource.BUTTON
+            else _LAST_CARD_FROM.format(grade=grade, name=name, source=source.label)
+        )
+        return {"text": tr(text), "reason": tr(self.last_reason)}
 
     def _name(self, plugin_id: str) -> str:
         for status in self.statuses:

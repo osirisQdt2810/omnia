@@ -70,10 +70,10 @@ def dialog(repo, monkeypatch):
 
 
 class TestOpeningThePane:
-    def test_phrase_check_is_the_feature_with_a_page_under_its_form(self):
+    def test_phrase_check_and_grading_status_have_a_page_under_their_form(self):
         pages = PanePages(types.SimpleNamespace())
 
-        assert set(pages.under_forms()) == {"phrase_check"}
+        assert set(pages.under_forms()) == {"phrase_check", "grading_status"}
         assert not set(pages.under_forms()) & set(pages.features())
 
     def test_it_answers_the_form_and_the_page_beneath(self, dialog):
@@ -116,3 +116,47 @@ class TestTheMarkup:
 
         assert body.index("omnia-config-fields") < body.index("omnia-embed-fit")
         assert 'data-embed="phrase_check"' in body
+
+
+class TestAPageUnderASettingsTab:
+    """Grading Status' order page: drawn under its tab, sent with the tabs, once (ADR-094)."""
+
+    @staticmethod
+    def _window(opened: list):
+        from omnia.gui.shell.settings.ops.panes import PaneOps
+
+        tab = types.SimpleNamespace(id="grading_status")
+        other = types.SimpleNamespace(id="display_interval")
+        pages = {"grading_status": "<html>order</html>"}
+
+        def open_page(pane_id):
+            opened.append(pane_id)
+            return pages.pop(pane_id, None)
+
+        window = types.SimpleNamespace(
+            _frames=types.SimpleNamespace(
+                has=lambda pane_id: pane_id == "grading_status",
+                open=open_page,
+                run=lambda *_a: None,
+            ),
+            _pane_scripts={},
+            _sections=lambda: types.SimpleNamespace(tabs=lambda _c: (other, tab)),
+            _sections_ops=types.SimpleNamespace(
+                tab_payload=lambda plugin: {"id": plugin.id}
+            ),
+        )
+        return PaneOps(window)
+
+    def test_the_tabs_come_with_the_page_beneath_one_of_them(self):
+        opened: list = []
+        ops = self._window(opened)
+
+        first = ops.settings_payload("Grading")
+        again = ops.settings_payload("Grading")
+
+        assert first == {
+            "tabs": [{"id": "display_interval"}, {"id": "grading_status"}],
+            "embeds": {"grading_status": "<html>order</html>"},
+        }
+        assert "embeds" not in again  # its frame keeps it
+        assert opened == ["grading_status", "grading_status"]

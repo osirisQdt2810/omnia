@@ -1,0 +1,96 @@
+/* Grading Status' Grading order page (gui/grading/settings/grading_status/page.py). */
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--t-body);
+  color: var(--fg);
+  background: transparent;
+}
+.go-page {
+  padding: 4px 0 8px;
+}
+.go-card {
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.go-title {
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.go-caption,
+.go-own,
+.go-msg {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+.go-row-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.go-warning {
+  margin: 8px 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(var(--warn-rgb), 0.12);
+  color: var(--warn);
+  font-size: 13px;
+}
+.go-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.go-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  margin: 4px 0;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  cursor: grab;
+}
+.go-item[data-rule="true"] {
+  border-style: dashed;
+}
+.go-item.go-dragging {
+  opacity: 0.5;
+}
+.go-item-text {
+  flex: 1;
+  min-width: 0;
+}
+.go-name {
+  font-weight: 600;
+}
+.go-what {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.go-item-warn {
+  font-size: 12px;
+  color: var(--warn);
+}
+.go-button {
+  font: inherit;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.go-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.go-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}

@@ -1,9 +1,9 @@
 """What Overdue Guard does to one example card, step by step: its settings page's grade path.
 
 The preview on Overdue Guard's page walks an example card — an interval, how late it is, the
-button pressed, and whether that grade was measured — through the rule as the reviewer applies
-it: the measured grade, the lowering to Hard, Force Again, the cap on Hard's wait, then what
-Anki receives. It is the real :class:`OverdueRule` and :class:`HardCap`, so the page can never
+button pressed, and where the answer came from (a press, or a typed, spoken or chosen answer
+that was measured) — through the rule as the reviewer applies it: the measured grade, the
+lowering to Hard, Force Again, the cap on Hard's wait, then what Anki receives. It is the real :class:`OverdueRule` and :class:`HardCap`, so the page can never
 say something the reviewer would not do.
 
 The one thing the rule does not know is the interval each grade gives: that is Anki's
@@ -20,14 +20,13 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.language.i18n import t
-from omnia.core.reviewer.ease_pipeline import EASE_NAMES
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GradeSource
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.grading.overdue_guard.detection.rule import (
     EASE_AGAIN,
     EASE_HARD,
     OverdueRule,
     day_count,
-    percent,
 )
 from omnia.plugins.grading.overdue_guard.scheduling.hard_cap import HardCap
 
@@ -42,36 +41,37 @@ _EASE_EASY = 4
 
 @dataclass(frozen=True)
 class ExampleCard:
-    """The example the preview offers: an interval, how late it is, the grade and its score.
+    """The example the preview offers: an interval, how late it is, the grade and its source.
 
     Attributes:
         interval: The card's interval, in days (at least 1).
         late: Days past its due date (0 = on time).
-        pressed: The ease pressed, 1-4 — or, when ``measured``, the grade measured.
-        measured: The measured score, 0..1, when a grader measured this answer; None for a
+        pressed: The ease pressed, 1-4 — or, when ``source`` is set, the grade measured.
+        source: What the grade was measured off (typed, spoken, a choice); None for a
             button press.
     """
 
     interval: float = 10.0
     late: float = 9.0
     pressed: int = 3
-    measured: Optional[float] = None
+    source: Optional[GradeSource] = None
 
     @classmethod
     def of(cls, example: Mapping[str, Any]) -> ExampleCard:
         """The example the page sent; a missing or unreadable value keeps its default.
 
-        ``measured`` arrives as a percentage; anything outside 0..100 means "a press".
+        ``source`` is a measured source's value (``"typed"``); anything else is "a press".
         """
         default = cls()
-        measured = _number(example.get("measured"), -1.0)
+        named = str(example.get("source", ""))
+        measured = {s.value: s for s in GradeSource if s is not GradeSource.BUTTON}
         return cls(
             interval=max(1.0, _number(example.get("interval"), default.interval)),
             late=max(0.0, _number(example.get("late"), default.late)),
             pressed=min(
                 _EASE_EASY, max(EASE_AGAIN, int(_number(example.get("pressed"), 3)))
             ),
-            measured=measured / 100 if 0 <= measured <= 100 else None,
+            source=measured.get(named),
         )
 
     def hard_days(self) -> float:
@@ -104,7 +104,7 @@ class GradePath:
             ratio=settings.ratio,
             min_days=settings.min_days,
             force_again_after_days=settings.force_again_after_days,
-            trust_measured_from=settings.trust_measured_from,
+            trusted=settings.trusted_sources(),
         )
         self._cap = HardCap(settings.hard_cap_factor, settings.hard_cap_days)
 
@@ -117,7 +117,7 @@ class GradePath:
         """
         card = self._card
         forced = self._rule.forced_ease(
-            card.pressed, card.interval, card.late, card.hard_days(), card.measured
+            card.pressed, card.interval, card.late, card.hard_days(), card.source
         )
         final = card.pressed if forced is None else forced
         lowered = forced is not None
@@ -128,7 +128,7 @@ class GradePath:
             "pressed": _grade(card.pressed),
             "measure": {
                 **_grade(card.pressed),
-                "applies": card.measured is not None,
+                "applies": card.source is not None,
                 "note": self._measure_note(),
             },
             "cap": {**_grade(cap_ease), "applies": lowered, "note": self._cap_note()},
@@ -157,16 +157,16 @@ class GradePath:
         return self._cap.shortened(self._card.interval, self._card.hard_days())
 
     def _measure_note(self) -> str:
-        score = self._card.measured
-        if score is None:
+        source = self._card.source
+        if source is None:
             return t(
                 "Nothing measured this answer: your press is the grade.",
                 "Lượt trả lời này không được đo: nút bạn nhấn là điểm.",
             )
         return t(
-            "Typing, speaking or a quiz measured {score}.",
-            "Phần gõ, phần nói hoặc bài kiểm tra đo được {score}.",
-            score=percent(score),
+            "The grade was measured off {source}.",
+            "Điểm được đo từ {source}.",
+            source=source.label,
         )
 
     def _cap_note(self) -> str:
@@ -184,8 +184,8 @@ class GradePath:
                 share=share,
                 needed=needed,
             )
-        score = card.measured
-        if score is None:
+        source = card.source
+        if source is None:
             return t(
                 "{late} late is {share}× the interval: overdue from {needed}.",
                 "Trễ {late} là {share}× interval: quá hạn từ {needed}.",
@@ -193,28 +193,25 @@ class GradePath:
                 share=share,
                 needed=needed,
             )
-        trust = percent(self._settings.trust_measured_from)
         if card.pressed == EASE_HARD:
             return t(
                 "{late} late: overdue, and a measured Hard stays Hard.",
                 "Trễ {late}: quá hạn, và Hard đo được vẫn là Hard.",
                 late=late,
             )
-        if self._rule.trusts(score):
+        if self._rule.trusts(source):
             return t(
-                "{late} late: overdue, but measured {score}, at least {trust}: the grade "
-                "stands.",
-                "Trễ {late}: quá hạn, nhưng đo được {score}, đạt {trust}: điểm được giữ.",
+                "{late} late: overdue, but {source} is a trusted answer: the grade stands.",
+                "Trễ {late}: quá hạn, nhưng {source} là câu trả lời đáng tin: điểm được "
+                "giữ.",
                 late=late,
-                score=percent(score),
-                trust=trust,
+                source=source.label,
             )
         return t(
-            "{late} late: overdue, and measured {score} < {trust}: Hard.",
-            "Trễ {late}: quá hạn, và đo được {score} < {trust}: Hard.",
+            "{late} late: overdue, and {source} is not a trusted answer: Hard.",
+            "Trễ {late}: quá hạn, và {source} không phải câu trả lời đáng tin: Hard.",
             late=late,
-            score=percent(score),
-            trust=trust,
+            source=source.label,
         )
 
     def _escalate_note(self, lowered: bool, escalated: bool, final: int) -> str:
@@ -230,7 +227,7 @@ class GradePath:
                 "Force Again off: Hard is never turned into Again.",
                 "Force Again tắt: Hard không bao giờ thành Again.",
             )
-        if self._card.measured is not None:
+        if self._card.source is not None:
             return t(
                 "Only for a grade nothing measured: a measured grade never becomes Again.",
                 "Chỉ với điểm không do đo đạc: điểm đo được không bao giờ thành Again.",
@@ -288,7 +285,7 @@ class GradePath:
                 days=pressed_days,
             )
         if final == card.pressed and capped is None:
-            if card.measured is not None:
+            if card.source is not None:
                 return t(
                     "The measured grade stands: the card waits about {days}.",
                     "Điểm đo được được giữ: thẻ chờ khoảng {days}.",

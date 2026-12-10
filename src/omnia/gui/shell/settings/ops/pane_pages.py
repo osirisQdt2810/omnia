@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from omnia.core.components.logs import get_logger
+from omnia.core.language.i18n import t
 from omnia.gui.shell.kit.embedded import Declined, EmbeddedPage, FrameHost
 from omnia.gui.shell.settings.page import AI_FEATURES_PANE, ASSISTANT, SYNC
 
@@ -71,9 +72,49 @@ class PanePages:
         """Each feature whose pane draws a page of its own UNDER its settings form, and how to
         build it.
 
-        Keyed by plugin id, like :meth:`features`; the form is drawn as for any feature.
+        Keyed by plugin id, like :meth:`features`; the form is drawn as for any feature. A
+        settings tab of a category (Grading Status) draws its page under the tab's form.
         """
-        return {"phrase_check": self.phrase_check}
+        return {"phrase_check": self.phrase_check, "grading_status": self.grading_order}
+
+    def grading_order(self, host: FrameHost) -> EmbeddedPage:
+        """Grading Status' Grading order page, under its tab (ADR-094).
+
+        Each change is remembered for the window's Undo, and Grading Status is re-applied, so
+        the pipeline takes the new order at once.
+        """
+        from omnia.gui.grading.settings.grading_status.page import GradingOrderPage
+
+        window = self._window
+        manager = window._manager
+
+        def write(
+            values: Mapping[str, Any], before: Mapping[str, Any] | None
+        ) -> dict[str, Any]:
+            plugin = manager.component("grading_status")
+            if plugin is None:
+                return {
+                    "error": t(
+                        "That feature is no longer available.",
+                        "Tính năng này không còn nữa.",
+                    )
+                }
+            if before is None:
+                window._undo.remember(manager.config, {plugin.id: dict(values)})
+            else:
+                window._undo.remember_before({plugin.id: before})
+            return window._config_ops.write(plugin, dict(values))
+
+        return GradingOrderPage(
+            manager.config,
+            host,
+            slots=manager.grader_order,
+            names=lambda: {
+                component.id: component.name or component.id
+                for component in manager.components()
+            },
+            write=write,
+        )
 
     def phrase_check(self, host: FrameHost) -> EmbeddedPage:
         """Phrase Check's test panel and rules, under its form.

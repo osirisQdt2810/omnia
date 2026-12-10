@@ -583,7 +583,12 @@ class Panes:
                 f'<p class="omnia-tab-desc">{html.escape(tr(tab.description))}</p>'
                 f"{guide}</div>"
                 f'<div class="omnia-config-fields" data-fields="{tab_id}"></div>'
-                "</section>"
+                + (
+                    Panes._frame_html(tab.id, tr(tab.name), fit=True)
+                    if tab.page_below
+                    else ""
+                )
+                + "</section>"
             )
         return (
             '<div class="omnia-callout omnia-callout-error omnia-pane-refused" role="alert" '

@@ -19,6 +19,7 @@ from omnia.core.reviewer.ease_pipeline import (
     EasePipeline,
     EaseStep,
     GraderStatus,
+    GradeSource,
 )
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.core.system import anki_compat
@@ -181,6 +182,67 @@ class TestAnswerSide:
         assert report.last_line() is None
 
 
+class TestWhatGradedAndTheHelp:
+    """ADR-094: the answer side says what measured the answer, and the help deduction."""
+
+    def test_a_measured_grade_names_its_grader_and_source(self):
+        preview = EaseDecision(
+            1,
+            3,
+            3,
+            (EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.CHOICE),),
+            penalty=0.08,
+        )
+        report = GradingReport(
+            ANSWER, (_TYPING,), {"answer_grading": "Answer Grading"}, preview=preview
+        )
+
+        assert report.graded_line() == "Graded by Answer Grading (a choice or quiz)"
+        assert report.penalty_line() == "Help deduction: 8%"
+
+    def test_a_press_is_said_and_no_help_says_nothing(self):
+        report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
+
+        assert report.graded_line() == "Graded by your press"
+        assert report.penalty_line() == ""
+
+    def test_the_question_side_says_neither(self):
+        report = GradingReport(QUESTION, (_FLIP,))
+
+        assert report.graded_line() == "" and report.penalty_line() == ""
+
+    def test_the_last_card_says_its_source(self):
+        last = EaseDecision(
+            7,
+            3,
+            2,
+            (
+                EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.TYPED),
+                EaseStep("overdue_guard", 3, 2, False),
+            ),
+        )
+        report = GradingReport(
+            QUESTION, (), names={"overdue_guard": "Overdue Guard"}, last=last
+        )
+
+        assert report.last_line()["text"] == (
+            "Last card: Hard by Overdue Guard, from a typed answer"
+        )
+
+    def test_in_vietnamese(self):
+        from omnia.core.language import i18n
+
+        i18n.set_language("vi")
+        preview = EaseDecision(
+            1, 3, 3, (EaseStep("voice_answer", 3, 3, True, 1.0, GradeSource.SPOKEN),)
+        )
+        report = GradingReport(
+            ANSWER, (), {"voice_answer": "Voice Answer"}, preview=preview
+        )
+
+        assert report.graded_line() == "Chấm bởi Voice Answer (câu trả lời nói)"
+
+
 class TestPayloadAndScript:
     def _payload(self, **kw):
         report = GradingReport(QUESTION, (_FLIP, _NOT_TYPED))
@@ -199,8 +261,12 @@ class TestPayloadAndScript:
             "graders",
             "note",
             "last",
+            "graded",
+            "penalty",
+            "orderWarning",
         }
         assert payload["graders"][0] == {
+            "id": "auto_flip",
             "name": "Auto Flip",
             "state": "will grade Good",
             "reason": "timer",
@@ -592,13 +658,89 @@ class TestTheScriptInTheBar:
         )
 
 
+class TestTheOrderIsHandedToThePipeline:
+    """Grading Status owns the learner's order; the pipeline never reads its section."""
+
+    class _Config:
+        def __init__(self, section: dict) -> None:
+            self.section = section
+
+        def raw_section(self, _plugin_id: str) -> dict:
+            return dict(self.section)
+
+    def _enabled(self, section: dict, **settings):
+        ease, web = EasePipeline(), WebInjector()
+        ease.add_transformer("a", lambda c, e, **_: None, 100)
+        ease.add_transformer("b", lambda c, e, **_: None, 105)
+        ctx = _ctx(
+            "grading_status",
+            GradingStatusSettings(**settings),
+            ease,
+            web,
+        )
+        ctx.config = self._Config(section)
+        plugin = GradingStatusSetting()
+        plugin.on_enable(ctx)
+        return plugin, ctx, ease
+
+    def test_even_with_the_label_hidden(self):
+        _plugin, _ctx, ease = self._enabled(
+            {}, show_label=False, grader_order={"b": 50}
+        )
+
+        assert ease.order_overrides() == {"b": 50}
+        assert [slot.plugin_id for slot in ease.grader_order()] == ["b", "a"]
+
+    def test_a_note_types_own_order_is_handed_over_too(self, monkeypatch):
+        section = {
+            "note_type_overrides": {
+                "77": {"name": "Vocab", "values": {"grader_order": {"b": 50}}},
+                "78": {"name": "Other", "values": {"compact": True}},
+            }
+        }
+        _plugin, _ctx, ease = self._enabled(section)
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
+
+        own = ease.grader_order(types.SimpleNamespace(ntid=77))
+        other = ease.grader_order(types.SimpleNamespace(ntid=78))
+
+        assert [slot.plugin_id for slot in own] == ["b", "a"]
+        assert [slot.plugin_id for slot in other] == ["a", "b"]
+
+    def test_disabling_clears_it(self):
+        plugin, ctx, ease = self._enabled({}, grader_order={"b": 50})
+
+        plugin.on_disable(ctx)
+
+        assert ease.order_overrides() == {}
+
+    def test_a_rule_moved_first_is_warned_of_under_its_row(self, seams):
+        seams.ease.add_transformer(
+            "answer_grading",
+            lambda c, e, **_: None,
+            100,
+            describer=lambda card: _TYPING,
+        )
+        seams.ease.set_order_overrides({"overdue_guard": 10})
+
+        payload = _drawn(seams.web, "answer", _card())
+
+        assert payload["orderWarning"]["after"] == "overdue_guard"
+        assert payload["orderWarning"]["text"].startswith(
+            "Overdue Guard runs before Answer Grading"
+        )
+        assert _drawn(seams.web, "question", _card())["orderWarning"] is not None
+        seams.ease.set_order_overrides({})
+        assert _drawn(seams.web, "answer", _card())["orderWarning"] is None
+
+
 class TestAQuestionSidePress:
     """An answer key pressed before the card flips grades nothing (Anki ignores it)."""
 
     def test_it_leaves_the_staged_score_and_the_last_card_alone(self, seams):
         from aqt.reviewer import Reviewer
 
-        from omnia.core.reviewer.ease_pipeline import GradeSource, MeasuredEase
+        from omnia.core.reviewer.ease_pipeline import MeasuredEase
 
         staged: dict = {}
 
@@ -629,7 +771,7 @@ class TestAQuestionSidePress:
         finally:
             seams.ease.uninstall()
         assert reviewer.answered_with == [3, 1]
-        assert seams.ease.last_decision.decided_by.plugin_id == "word_mastery"
+        assert seams.ease.last_decision.decided_by.plugin_id == "answer_grading"
 
 
 # --- the switch it used to have -----------------------------------------------------------

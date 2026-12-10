@@ -6,7 +6,7 @@ import types
 
 import pytest
 
-from omnia.core.reviewer.ease_pipeline import EasePipeline, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource, MeasuredEase
 from omnia.core.system import anki_compat
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
@@ -234,45 +234,59 @@ def _enabled(*, measured=None, **settings):
     """Overdue Guard on a real pipeline, behind a grader staging ``measured`` (or nothing)."""
     ease = EasePipeline()
     if measured is not None:
-        ease.add_transformer("typed", lambda card, e: measured, priority=100)
+        ease.add_transformer("typed", lambda card, e, **_: measured, priority=100)
     ctx = types.SimpleNamespace(settings=OverdueGuardSettings(**settings), ease=ease)
     plugin = OverdueGuardPlugin()
     plugin.on_enable(ctx)
     return plugin, ctx, ease
 
 
+TYPED, SPOKEN, CHOICE = GradeSource.TYPED, GradeSource.SPOKEN, GradeSource.CHOICE
+
+
 class TestMeasuredGradesOnALateCard:
-    """It no longer steps aside for every measurement: it weighs the score against its mark."""
+    """It weighs a measured grade by its source (ADR-094): trusted ones stand."""
 
     @pytest.mark.parametrize(
         ("measured", "graded"),
         [
-            (MeasuredEase(3, 1.0), 3),  # at the default mark (100%): Good stands
-            (MeasuredEase(4, 1.0), 4),  # Easy too
-            (MeasuredEase(3, 0.85), 2),  # below it: Hard
-            (MeasuredEase(2, 1.0), 2),  # a measured Hard stays Hard
-            (MeasuredEase(1, 0.0), 1),  # a measured Again is left alone
+            (
+                MeasuredEase(3, 0.7, TYPED),
+                3,
+            ),  # typed is trusted by default: Good stands
+            (MeasuredEase(4, 1.0, SPOKEN), 4),  # spoken too, Easy included
+            (MeasuredEase(3, 1.0, CHOICE), 2),  # a choice is not: Hard
+            (MeasuredEase(2, 1.0, CHOICE), 2),  # a measured Hard stays Hard
+            (MeasuredEase(1, 0.0, CHOICE), 1),  # a measured Again is left alone
         ],
     )
-    def test_the_trust_mark_decides(self, monkeypatch, measured, graded):
+    def test_the_source_decides(self, monkeypatch, measured, graded):
         card = _late(monkeypatch)
         _plugin, _ctx, ease = _enabled(measured=measured)
 
         assert ease.compute_ease(card, 3) == graded
 
-    def test_a_lower_mark_keeps_a_lower_score(self, monkeypatch):
+    def test_ticking_choices_keeps_a_choice(self, monkeypatch):
         card = _late(monkeypatch)
         _plugin, _ctx, ease = _enabled(
-            measured=MeasuredEase(3, 0.85), trust_measured_from=0.85
+            measured=MeasuredEase(3, 1.0, CHOICE), trust_choice=True
         )
 
         assert ease.compute_ease(card, 3) == 3
+
+    def test_unticking_typed_lowers_a_typed_good(self, monkeypatch):
+        card = _late(monkeypatch)
+        _plugin, _ctx, ease = _enabled(
+            measured=MeasuredEase(3, 1.0, TYPED), trust_typed=False
+        )
+
+        assert ease.compute_ease(card, 3) == 2
 
     def test_a_measured_grade_never_becomes_again(self, monkeypatch):
         # Force Again on, and Hard would wait far past it: still Hard, never a lapse.
         card = _late(monkeypatch, hard_days=30)
         _plugin, _ctx, ease = _enabled(
-            measured=MeasuredEase(3, 0.5), force_again_after_days=7
+            measured=MeasuredEase(3, 0.5, CHOICE), force_again_after_days=7
         )
 
         assert ease.compute_ease(card, 3) == 2
@@ -292,7 +306,7 @@ class TestMeasuredGradesOnALateCard:
 
     def test_a_card_on_time_keeps_any_grade(self, monkeypatch):
         card = _late(monkeypatch, late=0)
-        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 0.5))
+        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 0.5, CHOICE))
 
         assert ease.compute_ease(card, 3) == 3
 
@@ -350,24 +364,27 @@ class TestTheDescriberSaysTheCap:
             "Hard, and Hard waits 12 days instead of 30 days."
         )
 
-    def test_a_measured_grade_under_the_mark_says_its_score(self, monkeypatch):
+    def test_an_untrusted_measurement_says_its_source(self, monkeypatch):
         card = _late(monkeypatch, hard_days=30)
-        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 0.85))
+        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 1.0, CHOICE))
 
         status = ease.describe_all(card)[-1]
 
         assert status.state == "Hard: 30 days → 12 days"
-        assert "measured 85% < 100%: Good is lowered to Hard" in status.reason
+        assert (
+            "a choice or quiz is not a trusted answer: Good is lowered to Hard"
+            in status.reason
+        )
 
     def test_a_trusted_measurement_is_kept_and_not_acted_on(self, monkeypatch):
         card = _late(monkeypatch, hard_days=30)
-        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 1.0))
+        _plugin, _ctx, ease = _enabled(measured=MeasuredEase(3, 0.8, TYPED))
 
         status = ease.describe_all(card)[-1]
 
         assert status.applies is False
         assert status.state == "keeps measured Good"
-        assert "measured 100%, at least 100%" in status.reason
+        assert "measured off a typed answer, a trusted answer" in status.reason
         # Still says what a Hard would wait: another button may give Hard.
         assert status.intervals_by_ease() == {2: 12 * _DAY}
 
@@ -420,3 +437,28 @@ class TestPerNoteType:
         assert plugin._rescheduler._expected[2].limit(10) == 20
         ease.compute_ease(self._on(card, 7), 3)
         assert plugin._rescheduler._expected[2].limit(10) == 12
+
+
+class TestTrustedAnswersSettings:
+    """ADR-094: three ticks per note type replace the trust mark."""
+
+    def test_typed_and_spoken_are_trusted_by_default_choices_are_not(self):
+        assert OverdueGuardSettings().trusted_sources() == frozenset({TYPED, SPOKEN})
+
+    def test_the_ticks_say_the_trusted_sources(self):
+        settings = OverdueGuardSettings(
+            trust_typed=False, trust_spoken=False, trust_choice=True
+        )
+
+        assert settings.trusted_sources() == frozenset({CHOICE})
+
+    def test_the_retired_trust_mark_is_dropped_on_load(self):
+        loaded = OverdueGuardSettings.parse_obj({"trust_measured_from": 0.85})
+
+        assert "trust_measured_from" not in loaded.dict()
+
+    def test_every_tick_is_per_note_type(self):
+        from omnia.core.components.config.note_types import NoteTypeSettings
+
+        keys = NoteTypeSettings.overridable_keys(OverdueGuardSettings)
+        assert {"trust_typed", "trust_spoken", "trust_choice"} <= keys

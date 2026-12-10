@@ -78,7 +78,18 @@
       row.appendChild(el("div", "omnia-gs__reason", grader.reason));
     }
     panel.appendChild(row);
+    // A rule moved before a grader protects nothing: said under the rule's own row.
+    if (payload.orderWarning && payload.orderWarning.after === grader.id) {
+      panel.appendChild(el("div", "omnia-gs__warn", payload.orderWarning.text));
+    }
   });
+  // Answer side: what measured the answer, and the help it was given.
+  if (payload.graded) {
+    panel.appendChild(el("div", "omnia-gs__graded", payload.graded));
+  }
+  if (payload.penalty) {
+    panel.appendChild(el("div", "omnia-gs__graded", payload.penalty));
+  }
   if (payload.note) {
     panel.appendChild(el("div", "omnia-gs__note", payload.note));
   }

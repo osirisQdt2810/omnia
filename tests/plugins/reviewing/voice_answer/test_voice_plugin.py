@@ -456,6 +456,18 @@ class TestGrading:
         self._speak(env)
         assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
 
+    def test_it_registers_as_a_grader_of_spoken_answers(self, env):
+        env.enable(grade_from_coverage=True)
+
+        [slot] = env.ctx.ease.grader_order()
+
+        assert (slot.plugin_id, slot.priority, slot.rule) == (
+            "voice_answer",
+            105,
+            False,
+        )
+        assert slot.measures == frozenset({GradeSource.SPOKEN})
+
     def test_transformer_returns_a_measured_ease(self, env):
         plugin = env.enable(grade_from_coverage=True)
         self._speak(env)

@@ -1252,13 +1252,19 @@ class TestOverdueGuardWeighsATypedGrade:
         ctx = self._both(fake_mw, monkeypatch)
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
 
-    def test_an_answer_under_the_trust_mark_is_lowered_to_hard(
+    def test_a_typed_answer_stands_even_under_a_perfect_score(
         self, fake_mw, monkeypatch
     ):
-        # 96% is Easy for Answer Grading, but under Overdue Guard's 100% on a late card.
+        # ADR-094: a typed answer is a trusted source by default, whatever its score.
         ctx = self._both(fake_mw, monkeypatch)
         self._rate(ctx, 0.96)
-        assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == EASE_EASY
+
+    def test_a_late_choice_is_lowered_to_hard(self, fake_mw, monkeypatch):
+        # A choice is not trusted by default: its Good becomes Hard on a late card.
+        ctx = self._both(fake_mw, monkeypatch)
+        ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
+        assert ctx.ease.compute_ease(fake_mw.card, 3) == EASE_HARD
 
     def test_the_measured_grade_carries_the_accuracy(self, fake_mw):
         from omnia.core.reviewer.ease_pipeline import MeasuredEase

@@ -74,6 +74,37 @@ class TestWhichComponentsAreTabs:
             ("late", "Late", True),
         ]
 
+    def test_a_tab_with_a_page_under_its_form_says_so(self):
+        settings = CategorySettings.of(
+            {"Grading": _section("Grading", ("early", "late"))},
+            {
+                "late": _setting("late", "Grading"),
+                "early": _setting("early", "Grading"),
+            },
+        )
+
+        tabs = settings.section_tabs(page_below=lambda plugin: plugin.id == "late")
+
+        assert [tab.page_below for tab in tabs["Grading"]] == [False, True]
+
+    def test_its_frame_follows_its_form(self):
+        from omnia.gui.shell.settings.categories import feature_style
+        from omnia.gui.shell.settings.page.entries import SectionTab
+        from omnia.gui.shell.settings.page.panes import Panes
+
+        style = feature_style("late", "Grading")
+        html = Panes._tabs_html(
+            (
+                SectionTab("early", "Early", "", style),
+                SectionTab("late", "Late", "", style, page_below=True),
+            )
+        )
+
+        fields = html.index('data-fields="late"')
+        frame = html.index('data-embed="late"')
+        assert fields < frame and "omnia-embed-fit" in html[frame - 80 : frame]
+        assert 'data-embed="early"' not in html
+
     def test_a_category_without_sections_has_no_tabs(self):
         assert CategorySettings.of({}, {}).tabs("Grading") == ()
 
