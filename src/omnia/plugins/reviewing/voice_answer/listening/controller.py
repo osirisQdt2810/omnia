@@ -9,10 +9,15 @@ One toggle drives it, from the shortcut or the 🎤 button:
 3. **delivered**, one of two ways:
 
    * a card with a typing box, still on its question: the transcript is typed into the box and
-     (by default) submitted exactly as Enter would — so Answer Grading measures it as typed;
+     (by default) submitted exactly as Enter would — so Answer Grading measures it as typed —
+     and it is checked against the box's answer and the card's key phrases too, so Voice
+     Answer measures it as well (the grading order decides which counts, ADR-095);
    * any other card: the transcript is kept for the answer side, where it is published to the
      template (``window.omniaVoice`` + an ``omnia:voice`` event) and shown in a small panel
      with the key-phrase check, unless the template draws it itself.
+
+Only a card Voice Answer runs on is recorded (:meth:`VoiceController.runs_on`): on a note type
+with its own entry, the ticked cards.
 
 An answer may be empty: a hands-free take (:mod:`.hands_free`, which extends this controller)
 that heard nothing in time is delivered like any other, with "No answer" for a transcript. Esc
@@ -27,6 +32,7 @@ the same card never stops or fails the recording made after it.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -160,6 +166,12 @@ class VoiceController:
             logger.exception("voice_answer: could not read the note's answer fields")
             return ModelAnswer()
 
+    def runs_on(self, card: Any) -> bool:
+        """Whether Voice Answer answers ``card`` (a ticked card, or any on an unset note type)."""
+        return self._answers.runs_on(
+            self._bridge.note_type(card), self._bridge.template_name(card)
+        )
+
     def take_result(self, card: Any) -> Optional[VoiceResult]:
         """Remove and return ``card``'s result (the real answer consumes it)."""
         return self._results.pop(getattr(card, "id", None), None)  # type: ignore[arg-type]
@@ -240,6 +252,16 @@ class VoiceController:
     def _start(self) -> None:
         card = self._bridge.current_card()
         if card is None:
+            return
+        if not self.runs_on(card):
+            self._bridge.tooltip(
+                t(
+                    "Voice Answer is not set up for this card: tick it under Voice Answer → "
+                    "Fields per note type.",
+                    "Voice Answer chưa được thiết lập cho thẻ này: hãy tick nó trong Voice "
+                    "Answer → Field theo từng note type.",
+                )
+            )
             return
         try:
             self._recorder.start()
@@ -391,21 +413,49 @@ class VoiceController:
                 self._answered_by_page(int(card.id), text, resolution)
                 return
         if on_question and self._bridge.has_typing_box(card):
-            self._results[int(card.id)] = VoiceResult(
-                int(card.id), text, confidence, typed=True, language=language
-            )
-            if text:
-                self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
-            else:
-                self._feedback.no_answer()
-            typed = SpokenTyping(self._language or language).text_for(
-                text, self._bridge.typed_answer(card)
-            )
-            self._bridge.eval(
-                self._view.fill_js(typed, self._settings.submit_after_transcribing)
-            )
+            self._deliver_typed(card, text, confidence, language)
             return
         self._deliver_display(card, text, confidence, language)
+
+    def _deliver_typed(
+        self, card: Any, text: str, confidence: Optional[float], language: str
+    ) -> None:
+        """Type the answer into the box, and check it against the box's own answer.
+
+        Answer Grading measures what lands in the box; Voice Answer keeps its own check of the
+        same take (the card's key phrases), so either can grade and the order decides. No
+        panel is drawn for it, so only the meaning tier (which can change the grade) runs.
+        """
+        answer = self._box_answer(card)
+        checked_in = self._language_of(card) or language
+        result = VoiceResult(
+            int(card.id),
+            text,
+            confidence,
+            typed=True,
+            language=checked_in,
+            answer=answer,
+            report=self._checker.first(text, answer, checked_in),
+        )
+        self._results[result.card_id] = result
+        self._on_change()
+        if text:
+            self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
+            self._tiers.start(card, result, self._take, self._card_id, feedback=False)
+        else:
+            self._feedback.no_answer()
+        typed = SpokenTyping(self._language or language).text_for(
+            text, self._bridge.typed_answer(card)
+        )
+        self._bridge.eval(
+            self._view.fill_js(typed, self._settings.submit_after_transcribing)
+        )
+
+    def _box_answer(self, card: Any) -> ModelAnswer:
+        """What a take typed into the box is checked against: the box's expected text, with
+        the card's key phrases and stemming (at a Memory Stages choice the hidden box expects
+        the correct option; the key phrases are still the card's own field)."""
+        return replace(self.model_answer(card), text=self._bridge.typed_answer(card))
 
     def _answered_by_page(
         self, card_id: int, text: str, resolution: Resolution
@@ -457,7 +507,9 @@ class VoiceController:
 
     def _language_of(self, card: Any) -> str:
         """The language answers on ``card`` are given in (``""``: let the provider detect)."""
-        return self._answers.language_for(self._bridge.note_type(card))
+        return self._answers.language_for(
+            self._bridge.note_type(card), self._bridge.template_name(card)
+        )
 
     def _live_result(self, take: int, card_id: Optional[int]) -> Optional[VoiceResult]:
         if take != self._take or card_id is None:
@@ -466,7 +518,8 @@ class VoiceController:
 
     def _refresh(self, result: VoiceResult) -> None:
         self._on_change()
-        if self._bridge.side() == "answer":
+        # A typed take has no panel: the box's own comparison is what its back shows.
+        if self._bridge.side() == "answer" and not result.typed:
             self._bridge.eval(self._view.render_js(result.payload()))
 
     # --- state helpers --------------------------------------------------------------------

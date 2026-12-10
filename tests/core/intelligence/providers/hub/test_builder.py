@@ -751,6 +751,21 @@ class TestASentenceEmbeddingChoice:
 
         assert (config["model"], config["mode"]) == ("bge-m3", "")
 
+    def test_the_model_it_reaches_is_named_before_asking(self, repo):
+        hub = ProviderHub(config=repo)
+        other = self._endpoint(repo, "gpu")
+        repo.set_ai_choice(
+            "voice_answer",
+            "embeddings",
+            AIChoice(other, "paraphrase-multilingual-minilm-l12-v2"),
+        )
+
+        assert hub.embedding_model() == "minilm"
+        assert (
+            hub.for_plugin("voice_answer").embedding_model()
+            == "paraphrase-multilingual-minilm-l12-v2"
+        )
+
     def test_another_feature_and_the_unscoped_hub_keep_omnias_default(self, repo):
         other = self._endpoint(repo, "gpu")
         repo.set_ai_choice("voice_answer", "embeddings", AIChoice(other, "bge-m3"))

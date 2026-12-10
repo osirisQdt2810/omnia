@@ -27,6 +27,7 @@ from omnia.plugins.reviewing.voice_answer.matching.llm_feedback import (
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.matching.semantic import (
     SemanticSimilarity,
+    reads_every_language,
 )
 
 if TYPE_CHECKING:
@@ -41,6 +42,8 @@ class AnswerChecker:
         settings: Which tiers are on, and their thresholds.
         embedder: Builds Tier 2's vector source (only called when Tier 2 runs).
         llm: Builds Tier 3's text generator (only called when Tier 3 runs).
+        embedding_model: The id of the sentence-embedding model Tier 2 would reach now
+            (``""``: not known), which decides the languages it reads.
     """
 
     def __init__(
@@ -49,10 +52,12 @@ class AnswerChecker:
         *,
         embedder: Callable[[], Embedder],
         llm: Callable[[], TextGenerator],
+        embedding_model: Callable[[], str] = lambda: "",
     ) -> None:
         self._settings = settings
         self._embedder = embedder
         self._llm = llm
+        self._embedding_model = embedding_model
 
     @property
     def wants_feedback(self) -> bool:
@@ -60,8 +65,11 @@ class AnswerChecker:
         return self._settings.llm_feedback
 
     def wants_meaning(self, language: str) -> bool:
-        """Whether Tier 2 runs for an answer in ``language`` (switched on, and English)."""
-        return self._settings.semantic_check and meaning_supported(language)
+        """Whether Tier 2 runs for an answer in ``language``: switched on, and its model reads
+        that language (English, or any with a multilingual model)."""
+        if not self._settings.semantic_check:
+            return False
+        return meaning_supported(language, self._embedding_model())
 
     def first(
         self, transcript: str, answer: ModelAnswer, language: str = ""
@@ -69,7 +77,9 @@ class AnswerChecker:
         """Tier 1's report, or None when the note has nothing to compare with."""
         if answer.is_empty():
             return None
-        coverage = KeyPhraseCoverage(self._settings.phrase_threshold, language)
+        coverage = KeyPhraseCoverage(
+            self._settings.phrase_threshold, language, stem=answer.stem
+        )
         return coverage.check(transcript, answer)
 
     def meaning(
@@ -102,6 +112,11 @@ class AnswerChecker:
         return replace(report, feedback=verdict)
 
 
-def meaning_supported(language: str) -> bool:
-    """Whether Tier 2's model reads ``language`` (all-MiniLM-L6-v2 is English)."""
-    return primary_language(language) in ("", "en")
+def meaning_supported(language: str, model: str = "") -> bool:
+    """Whether Tier 2's ``model`` reads ``language``.
+
+    English always; any language once the chosen model is a multilingual one
+    (:func:`.semantic.reads_every_language`). Omnia's English MiniLM (all-MiniLM-L6-v2), or a
+    model it does not know, reads English only.
+    """
+    return primary_language(language) in ("", "en") or reads_every_language(model)

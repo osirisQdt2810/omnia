@@ -7,6 +7,8 @@ never stops the search.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -14,6 +16,7 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     CardView,
     ModelAnswerResolver,
 )
+from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.samples.sample_library.catalog.document import SampleDocument
 from tests.conftest import REPO_ROOT
 
@@ -178,10 +181,83 @@ class TestKeyPhrases:
 
         assert resolver.answer(_card(fields=self._FIELDS)).key_phrases == ()
 
-    def test_a_field_the_note_lacks_falls_back_to_the_name(self):
+    def test_a_field_the_note_lacks_is_no_key_phrases(self):
+        # A ticked card names its key phrases; nothing stands in for them (ADR-095).
         resolver = _resolver(note_types={"Basic": {"key_phrases_field": "Gone"}})
 
-        assert resolver.answer(_card(fields=self._FIELDS)).key_phrases == ("c",)
+        assert resolver.answer(_card(fields=self._FIELDS)).key_phrases == ()
+
+    def test_a_card_that_names_none_reads_the_forms_default(self):
+        resolver = _resolver(note_types={"Basic": {"answer_fields": "Back"}})
+        fields = {**self._FIELDS, "KeyPhrases": "d"}
+
+        assert resolver.answer(_card(fields=fields)).key_phrases == ("d",)
+
+
+def _cards(**cards) -> dict:
+    """A per-card entry for Basic (``ALL`` stands for "*", every card)."""
+    return {"Basic": {"cards": {k.replace("ALL", "*"): v for k, v in cards.items()}}}
+
+
+class TestCards:
+    _FIELDS = {"Front": "Q", "Back": "A", "Word": "resilience", "Points": "x"}
+
+    def test_an_entry_from_before_cards_is_every_card(self):
+        resolver = _resolver(note_types={"Basic": {"key_phrases_field": "Points"}})
+
+        assert resolver.runs_on("Basic", "Card 2")
+        card = _card(fields=self._FIELDS)
+        assert resolver.answer(replace(card, template="Card 2")).key_phrases == ("x",)
+
+    def test_a_card_not_ticked_is_not_run_on(self):
+        resolver = _resolver(note_types=_cards(**{"Card 1": {}}))
+
+        assert resolver.runs_on("Basic", "Card 1")
+        assert not resolver.runs_on("Basic", "Card 2")
+        assert resolver.runs_on(
+            "Other", "Card 2"
+        )  # a note type with no entry: every card
+        card = replace(_card(fields=self._FIELDS), template="Card 2")
+        assert resolver.answer(card) == ModelAnswer()
+
+    def test_each_ticked_card_has_its_own_key_phrases_and_stemming(self):
+        resolver = _resolver(
+            note_types=_cards(
+                **{
+                    "Card 1": {"key_phrases_field": "Word", "stem": False},
+                    "Card 2": {"key_phrases_field": "Points"},
+                }
+            )
+        )
+        card = _card(fields=self._FIELDS)
+
+        first = resolver.answer(replace(card, template="Card 1"))
+        second = resolver.answer(replace(card, template="Card 2"))
+
+        assert (first.key_phrases, first.stem) == (("resilience",), False)
+        assert (second.key_phrases, second.stem) == (("x",), True)
+
+    def test_all_cards_serves_every_template(self):
+        resolver = _resolver(note_types=_cards(ALL={"key_phrases_field": "Word"}))
+
+        card = replace(_card(fields=self._FIELDS), template="Anything")
+        assert resolver.answer(card).key_phrases == ("resilience",)
+
+    def test_language_and_mode_are_the_cards_own(self):
+        resolver = _resolver(
+            language="en",
+            note_types=_cards(**{"Card 1": {"language": "vi", "mode": "auto"}}),
+        )
+
+        assert resolver.language_for("Basic", "Card 1") == "vi"
+        assert resolver.hands_free("Basic", "Card 1")
+        assert not resolver.hands_free("Basic", "Card 2")  # not ticked: never listens
+        assert resolver.hands_free_anywhere()
+
+    def test_a_stem_value_that_is_not_true_or_false_is_on(self):
+        resolver = _resolver(note_types=_cards(ALL={"stem": "no"}))
+
+        assert resolver.stems("Basic", "Card 1")
 
 
 class TestLanguage:

@@ -133,12 +133,25 @@ class TestTheNoteTypeMap:
     def test_an_entry_picks_its_fields_and_its_language(self):
         entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
 
+        assert entry.by_card
         assert [(f.key, f.kind) for f in entry.entry_fields] == [
             ("answer_fields", "note_fields"),
             ("key_phrases_field", "note_field"),
+            ("stem", "bool"),
             ("language", "choice"),
             ("mode", "choice"),
         ]
+
+    def test_a_card_must_name_its_key_phrases_and_may_keep_whole_words(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        fields = {f.key: f for f in entry.entry_fields}
+
+        assert fields["key_phrases_field"].required
+        assert (fields["stem"].label, fields["stem"].label.vi) == (
+            "Reduce words to their stem",
+            "Đưa về từ gốc",
+        )
+        assert fields["stem"].default is True
 
     def test_an_entrys_blanks_say_what_they_mean(self):
         entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
@@ -186,32 +199,47 @@ class TestWhatAnOlderBuildReads:
             {},
             {
                 "entries": {
-                    "Basic": {"answer_fields": "Back", "key_phrases_field": ""},
-                    "Cloze": {"answer_fields": "", "language": "fr"},
-                    "IV": {"answer_fields": "Back, Say", "language": ""},
+                    "Basic": {"cards": {"*": {"answer_fields": "Back"}}},
+                    "IV": {"cards": {"Ask": {"key_phrases_field": ""}}},
                 }
             },
         )
 
         old = _OldSettings.parse_obj({"note_types": written})
 
-        assert old.note_types["Basic"].answer_fields == "Back"
-        assert old.note_types["Basic"].key_phrases_field == ""
-        assert old.note_types["IV"].answer_fields == "Back, Say"
+        # An older build reads its own defaults there; this one reads the cards.
+        assert old.note_types["Basic"].answer_fields == "Back, Say"
+        assert written["IV"] == {"cards": {"Ask": {"key_phrases_field": ""}}}
 
-    def test_a_blank_answer_is_left_out_so_an_older_build_reads_its_own_default(self):
+    def test_a_blank_answer_is_left_out_of_a_cards_setup(self):
         field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
         written = NoteTypeMap(field).merged(
-            {}, {"entries": {"Cloze": {"answer_fields": "", "language": ""}}}
+            {},
+            {
+                "entries": {
+                    "Cloze": {"cards": {"*": {"answer_fields": "", "language": ""}}}
+                }
+            },
         )
 
-        assert written == {"Cloze": {}}
-        assert (
-            _OldSettings.parse_obj({"note_types": written})
-            .note_types["Cloze"]
-            .answer_fields
-            == "Back, Say"
+        assert written == {"Cloze": {"cards": {"*": {}}}}
+
+    def test_an_entry_from_before_cards_keeps_its_keys_for_an_older_build(self):
+        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        stored = {"IV": {"answer_fields": "Say", "later": 1}}
+
+        written = NoteTypeMap(field).merged(
+            stored, {"entries": {"IV": {"cards": {"*": {"answer_fields": "Back"}}}}}
         )
+
+        assert written == {
+            "IV": {
+                "answer_fields": "Say",
+                "later": 1,
+                "cards": {"*": {"answer_fields": "Back", "later": 1}},
+            }
+        }
+        assert _OldSettings.parse_obj({"note_types": written}).note_types["IV"]
 
 
 class TestHandsFree:
@@ -327,21 +355,23 @@ class TestHandsFreeAndOlderBuilds:
 
         assert _OldSettings.parse_obj(written).note_types == {}
 
-    def test_a_note_type_s_mode_parses_with_the_old_entry_model(self):
+    def test_a_cards_mode_parses_with_the_old_entry_model(self):
         field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
         written = NoteTypeMap(field).merged(
-            {}, {"entries": {"IV": {"answer_fields": "Say", "mode": "auto"}}}
+            {}, {"entries": {"IV": {"cards": {"*": {"mode": "auto"}}}}}
         )
 
-        assert written == {"IV": {"answer_fields": "Say", "mode": "auto"}}
+        assert written == {"IV": {"cards": {"*": {"mode": "auto"}}}}
         assert _OldSettings.parse_obj({"note_types": written}).note_types["IV"]
 
-    def test_a_note_type_that_follows_the_mode_stores_nothing_for_it(self):
+    def test_a_card_that_follows_the_mode_stores_nothing_for_it(self):
         field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
 
-        written = NoteTypeMap(field).merged({}, {"entries": {"IV": {"mode": ""}}})
+        written = NoteTypeMap(field).merged(
+            {}, {"entries": {"IV": {"cards": {"*": {"mode": ""}}}}}
+        )
 
-        assert written == {"IV": {}}
+        assert written == {"IV": {"cards": {"*": {}}}}
 
 
 class _Hub:
@@ -523,15 +553,15 @@ class TestTheGradeBands:
 
         assert (track["requires"], track["requiresLabel"]) == (
             "grade_from_coverage",
-            "Grade speaking cards from coverage",
+            "Grade spoken answers",
         )
 
     def test_its_line_says_what_the_grade_is_from(self):
         track = _rows()["good_from"]
 
         assert track["help"] == (
-            "Graded from the share of the card's key phrases you said; no AI model "
-            "decides the grade."
+            "Graded from the share of the card's key phrases you said (N of M), on "
+            "speaking, typing-box and choice cards alike; no AI model decides the grade."
         )
         assert "Cards without key phrases are not graded." in track["info"]
 

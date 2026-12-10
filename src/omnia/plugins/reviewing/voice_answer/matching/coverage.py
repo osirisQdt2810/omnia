@@ -6,16 +6,18 @@ verdict can be explained in one line ("3 of 4 key phrases"). It compares WORDS, 
 1. both texts are normalised — Unicode NFC, case-folded, punctuation dropped — into words of
    any script ("tiết kiệm", "économie"). In English (or when no language is set) contractions
    are joined ("don't" -> "dont"), stopwords are dropped and every word is reduced to a crude
-   stem, so "invested" matches "investing"; other languages compare whole words, split at
-   apostrophes ("l'économie" -> "l", "économie");
+   stem, so "invested" matches "investing" (unless the card's "Reduce words to their stem" is
+   off: then "resilience" does not match "resilient"); other languages compare whole words,
+   split at apostrophes ("l'économie" -> "l", "économie");
 2. each key phrase is covered when at least ``threshold`` of its content words appear in the
    transcript (in any order: speech reorders, and a phrase said as "the long run, in" is still
    said);
 3. separately, the share of the model answer's content words the transcript used.
 
-The score shown is the key-phrase coverage when the note lists key phrases, else the word
-overlap. Only the key-phrase coverage is ever GRADED (:attr:`CoverageReport.grade_score`): a
-share of the model answer's words says little about whether the answer was right.
+The score shown is the key-phrase coverage when the card has key phrases, else the word
+overlap. Only the key-phrase coverage is ever GRADED (:attr:`CoverageReport.grade_score`):
+covered phrases out of the card's phrases ("N of M"). A share of the model answer's words says
+little about whether the answer was right, so a card without key phrases is never graded.
 
 Languages written without spaces between words (Japanese, Chinese, Thai …) cannot be split into
 words this way, so for them the report carries no score at all — the transcript is shown, and
@@ -159,11 +161,16 @@ class Stemmer:
 
     Porter's algorithm would be the textbook choice; this keeps only the rules that matter for
     matching spoken answers against written ones — plurals, ``-ed``/``-ing`` with consonant
-    doubling, ``-ly`` — and leaves short words alone. Both sides go through the same rules, so
-    a stem that is not a real word ("compani") still matches its relatives.
+    doubling, ``-ly``, and the ``-ence``/``-ent`` pairs of a long word ("resilience" /
+    "resilient") — and leaves short words alone. Both sides go through the same rules, so a
+    stem that is not a real word ("compani") still matches its relatives.
     """
 
     _MIN_STEM = 3
+    #: A noun/adjective pair's endings, taken only off a word that keeps this many letters
+    #: ("different" -> "differ", but "student" and "patient" stay whole).
+    _PAIRED = ("ence", "ance", "ent", "ant")
+    _MIN_PAIRED_STEM = 5
 
     def stem(self, word: str) -> str:
         """Return ``word``'s stem (lower-case input expected)."""
@@ -171,6 +178,13 @@ class Stemmer:
         if len(word) <= self._MIN_STEM:
             return word
         word = self._strip_suffix(word)
+        for suffix in self._PAIRED:
+            if (
+                word.endswith(suffix)
+                and len(word) - len(suffix) >= self._MIN_PAIRED_STEM
+            ):
+                word = word[: -len(suffix)]
+                break
         # Last, and after the suffix: "time" and "times" must both end as "tim", and
         # "hope"/"hoping"/"hoped" as "hop".
         if word.endswith("e") and len(word) > self._MIN_STEM:
@@ -206,16 +220,24 @@ class Stemmer:
 
 
 class TextNormaliser:
-    """Words of a text, normalised; for English also stemmed and without stopwords.
+    """Words of a text, normalised; for English also without stopwords, and stemmed.
 
     Args:
         language: The answer's language code; ``""`` or ``en`` turns the English rules on.
         stemmer: The English stemmer.
+        stem: Whether English words are reduced to their stem (off: compared whole).
     """
 
-    def __init__(self, language: str = "", stemmer: Optional[Stemmer] = None) -> None:
+    def __init__(
+        self,
+        language: str = "",
+        stemmer: Optional[Stemmer] = None,
+        *,
+        stem: bool = True,
+    ) -> None:
         self.english = primary_language(language) in ("", "en")
         self._stemmer = stemmer or Stemmer()
+        self._stem = stem
 
     def words(self, text: str) -> list[str]:
         """Every word of ``text`` (NFC, case-folded, punctuation dropped)."""
@@ -229,11 +251,14 @@ class TextNormaliser:
         """What ``text`` is compared on: English stems without stopwords, else its words.
 
         A text made only of stopwords keeps them all, so it still has something to match.
+        With stemming off, English words are compared whole (stopwords still dropped).
         """
         words = self.words(text)
         if not self.english:
             return words
         kept = [w for w in words if w not in STOPWORDS] if content_only else words
+        if not self._stem:
+            return kept or words
         return [self._stemmer.stem(word) for word in (kept or words)]
 
 
@@ -284,7 +309,10 @@ class CoverageReport:
 
     @property
     def grade_score(self) -> Optional[float]:
-        """What grading reads: the key-phrase coverage only (None without key phrases)."""
+        """What grading reads: covered key phrases ÷ phrases (None without key phrases).
+
+        Never the word overlap nor Tier 2's whole-answer similarity (ADR-095).
+        """
         return self.phrase_coverage
 
     @property
@@ -365,12 +393,15 @@ class KeyPhraseCoverage:
         threshold: Share of a phrase's content words that must be heard for it to count
             (``0.6``: two of three words, three of four).
         language: The answer's language code (``""``: English rules).
+        stem: Whether English words are reduced to their stem before matching.
     """
 
-    def __init__(self, threshold: float = 0.6, language: str = "") -> None:
+    def __init__(
+        self, threshold: float = 0.6, language: str = "", *, stem: bool = True
+    ) -> None:
         self._threshold = min(1.0, max(0.0, threshold))
         self._language = primary_language(language)
-        self._normaliser = TextNormaliser(language)
+        self._normaliser = TextNormaliser(language, stem=stem)
 
     def check(self, transcript: str, answer: ModelAnswer) -> CoverageReport:
         """Compare ``transcript`` with ``answer`` and return the report."""

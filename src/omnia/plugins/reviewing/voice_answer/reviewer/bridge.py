@@ -112,6 +112,13 @@ class ReviewerBridge:
         except (AttributeError, KeyError, TypeError):
             return ""
 
+    def template_name(self, card: Any) -> str:
+        """The name of ``card``'s card template (``""`` when it cannot be read)."""
+        try:
+            return anki_compat.card_template_name(card)
+        except (AttributeError, KeyError, TypeError):
+            return ""
+
     def note_fields(self, card: Any) -> dict[str, str]:
         """``{field name: HTML}`` of ``card``'s note."""
         return {str(name): str(value) for name, value in card.note().items()}
@@ -125,6 +132,7 @@ class ReviewerBridge:
             back=back,
             fields=self.note_fields(card),
             ordinal=int(getattr(card, "ord", 0) or 0),
+            template=self.template_name(card),
         )
 
     def typed_answer(self, card: Any) -> str:

@@ -13,7 +13,7 @@ class TestTheLine:
             describe_shortcut=lambda keys: "⇧⌘R",
         )
 
-        assert tr(line) == "Record with ⇧⌘R · grades from what you said"
+        assert tr(line) == "Record with ⇧⌘R · grades what you said"
 
     def test_no_shortcut_says_so(self):
         line = VoiceAnswerPlugin().status_summary({"shortcut": ""})
@@ -25,4 +25,4 @@ class TestTheLine:
             {"shortcut": "F9", "mode": "auto", "grade_from_coverage": True}
         )
 
-        assert tr(line) == "Record with F9 · hands-free · grades from what you said"
+        assert tr(line) == "Record with F9 · hands-free · grades what you said"

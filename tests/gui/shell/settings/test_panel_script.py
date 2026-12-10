@@ -8,6 +8,7 @@ or the greying would pass while the shipped code was broken.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 
 import pytest
@@ -622,13 +623,25 @@ class TestClosingADropdownLeavesTheFocus:
         assert returned is True
 
 
+def _one_form_per_note_type(fields: list[ConfigField]) -> list[ConfigField]:
+    """Voice Answer's fields with its map drawn as one form per note type (not per card)."""
+    return [
+        (
+            dataclasses.replace(field, by_card=False)
+            if field.key == "note_types"
+            else field
+        )
+        for field in fields
+    ]
+
+
 @pytest.fixture
 def map_payload() -> dict:
     plugin = VoiceAnswerPlugin()
     return panel_payload(
         plugin_id="va",
         name="Voice Answer",
-        fields=plugin.config_schema(),
+        fields=_one_form_per_note_type(plugin.config_schema()),
         values={
             "note_types": {
                 "Interview": {"answer_fields": "Back, Say"},
@@ -719,12 +732,14 @@ class TestThePerNoteTypeMap:
                 "Interview": {
                     "answer_fields": "Back, Say",
                     "key_phrases_field": "KeyPhrases",
+                    "stem": True,
                     "language": "",
                     "mode": "",
                 },
                 "Gone": {
                     "answer_fields": "Back",
                     "key_phrases_field": "KeyPhrases",
+                    "stem": True,
                     "language": "",
                     "mode": "",
                 },
@@ -770,6 +785,7 @@ class TestThePerNoteTypeMap:
         assert drawn["sent"]["entries"]["Cloze"] == {
             "answer_fields": "",
             "key_phrases_field": "",
+            "stem": True,
             "language": "",
             "mode": "",
         }
@@ -822,6 +838,190 @@ class TestThePerNoteTypeMap:
             "note": "Not in this collection: kept as it is.",
             "sent": "Back",
         }
+
+
+@pytest.fixture
+def cards_payload() -> dict:
+    """Voice Answer's map as it ships: kept per card (ADR-095)."""
+    return panel_payload(
+        plugin_id="va",
+        name="Voice Answer",
+        fields=VoiceAnswerPlugin().config_schema(),
+        values={
+            "note_types": {
+                "Vocab": {
+                    "cards": {
+                        "mean2word": {"key_phrases_field": "Word", "stem": False},
+                        "wordweb": {"key_phrases_field": ""},
+                    }
+                },
+                "Interview": {"answer_fields": "Back, Say"},
+            }
+        },
+        choices=CollectionChoices(
+            note_types=("Basic", "Interview", "Vocab"),
+            fields_by_note_type={
+                "Basic": ("Front", "Back"),
+                "Interview": ("Prompt", "Back", "Say", "KeyPhrases"),
+                "Vocab": ("Word", "Definition"),
+            },
+            templates_by_note_type={
+                "Basic": ("Card 1",),
+                "Interview": ("Ask", "Run"),
+                "Vocab": ("word2mean", "mean2word", "wordweb"),
+            },
+        ),
+    )
+
+
+#: The open note type's cards as the test reads them.
+_CARDS = """
+function cardChips() {
+  return pane().querySelectorAll(".omnia-ticks-chip").map(function (chip) {
+    return {
+      card: chip.querySelector(".omnia-chip-label").textContent,
+      selected: chip.getAttribute("aria-selected") === "true",
+      state: chip.getAttribute("data-state"),
+    };
+  });
+}
+function chip(label) {
+  return pane().querySelectorAll(".omnia-ticks-chip").filter(function (c) {
+    return c.querySelector(".omnia-chip-label").textContent === label;
+  })[0];
+}
+function tickList(label) {
+  fire(pane().querySelector(".omnia-ticks-title"), "click");
+  const item = pane().querySelectorAll(".omnia-ticks-item").filter(function (i) {
+    return i.textContent.indexOf(label) >= 0;
+  })[0];
+  fire(item, "click");
+}
+function shownForm() {
+  return pane().querySelectorAll(".omnia-ticks-form").filter(function (f) {
+    return !f.hidden;
+  });
+}
+function incomplete() {
+  const note = pane().querySelector(".omnia-ticks-note");
+  return note.hidden ? "" : note.textContent;
+}
+"""
+
+
+class TestAMapKeptPerCard:
+    def _run(self, run_in_page, payload, check: str):
+        return run_in_page(_PAGE, _script(), _MAP, _CARDS, _open(payload), check)[0]
+
+    def test_the_ticked_cards_are_chips_and_the_first_is_selected(
+        self, run_in_page, cards_payload
+    ):
+        drawn = self._run(
+            run_in_page,
+            cards_payload,
+            'fire(item("Vocab"), "click"); out.push(cardChips());',
+        )
+
+        assert drawn == [
+            {"card": "mean2word", "selected": True, "state": ""},
+            {"card": "wordweb", "selected": False, "state": "incomplete"},
+        ]
+
+    def test_an_entry_from_before_cards_is_one_all_cards_chip(
+        self, run_in_page, cards_payload
+    ):
+        drawn = self._run(
+            run_in_page,
+            cards_payload,
+            'fire(item("Interview"), "click"); out.push(cardChips());',
+        )
+
+        assert drawn == [{"card": "All cards", "selected": True, "state": ""}]
+
+    def test_a_chip_selects_its_cards_form_and_says_what_is_missing(
+        self, run_in_page, cards_payload
+    ):
+        drawn = self._run(
+            run_in_page,
+            cards_payload,
+            """
+            fire(item("Vocab"), "click");
+            fire(chip("wordweb"), "click");
+            out.push({chips: cardChips(), forms: shownForm().length, note: incomplete()});
+            """,
+        )
+
+        assert [c["selected"] for c in drawn["chips"]] == [False, True]
+        assert drawn["forms"] == 1
+        assert drawn["note"] == "Incomplete: choose a Key phrases field."
+
+    def test_a_save_sends_the_ticked_cards_and_the_rest_as_unticked(
+        self, run_in_page, cards_payload
+    ):
+        sent = self._run(
+            run_in_page, cards_payload, "touch(); out.push(saved().entries.Vocab);"
+        )
+
+        assert set(sent["cards"]) == {"mean2word", "wordweb"}
+        assert sent["cards"]["mean2word"]["key_phrases_field"] == "Word"
+        assert sent["cards"]["mean2word"]["stem"] is False
+        assert sent["unticked"] == ["*", "word2mean"]
+
+    def test_the_cross_unticks_a_card_and_the_toast_says_so(
+        self, run_in_page, cards_payload
+    ):
+        drawn = self._run(
+            run_in_page,
+            cards_payload,
+            """
+            fire(item("Vocab"), "click");
+            fire(chip("wordweb").querySelector(".omnia-chip-x"), "click");
+            const sent = saved().entries.Vocab;
+            const toast = document.getElementById("omnia-toast");
+            out.push({
+              chips: cardChips().map(function (c) { return c.card; }),
+              unticked: sent.unticked,
+              toast: toast.querySelector(".omnia-toast-text").textContent,
+              undo: !toast.querySelector(".omnia-toast-undo").hidden,
+            });
+            """,
+        )
+
+        assert drawn == {
+            "chips": ["mean2word"],
+            "unticked": ["*", "word2mean", "wordweb"],
+            "toast": "wordweb removed from Vocab",
+            "undo": True,
+        }
+
+    def test_all_cards_stands_alone(self, run_in_page, cards_payload):
+        drawn = self._run(
+            run_in_page,
+            cards_payload,
+            """
+            fire(item("Vocab"), "click");
+            tickList("All cards");
+            const first = cardChips().map(function (c) { return c.card; });
+            tickList("word2mean");
+            out.push({first: first, then: cardChips().map(function (c) { return c.card; })});
+            """,
+        )
+
+        assert drawn == {"first": ["All cards"], "then": ["word2mean"]}
+
+    def test_a_note_type_added_starts_with_all_cards(self, run_in_page, cards_payload):
+        drawn = self._run(
+            run_in_page,
+            cards_payload,
+            'add("bas"); out.push({chips: cardChips(), sent: saved().entries.Basic});',
+        )
+
+        # Basic has no KeyPhrases field: the card is incomplete until one is chosen.
+        assert drawn["chips"] == [
+            {"card": "All cards", "selected": True, "state": "incomplete"}
+        ]
+        assert list(drawn["sent"]["cards"]) == ["*"]
+        assert drawn["sent"]["unticked"] == ["Card 1"]
 
 
 #: A pane with one switch, and Python's answers as the test sets them.

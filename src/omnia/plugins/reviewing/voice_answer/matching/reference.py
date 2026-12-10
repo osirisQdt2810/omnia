@@ -42,10 +42,14 @@ class ModelAnswer:
     Attributes:
         text: The model answer (the answer fields joined), or ``""`` when the note has none.
         key_phrases: The phrases a good answer covers, in the order the note lists them.
+        stem: Whether words are reduced to their stem before they are compared (the card's
+            "Reduce words to their stem"): on, "resilient" covers "resilience"; off, only the
+            word itself does.
     """
 
     text: str = ""
     key_phrases: tuple[str, ...] = ()
+    stem: bool = True
 
     def is_empty(self) -> bool:
         """Whether there is nothing to check a spoken answer against."""

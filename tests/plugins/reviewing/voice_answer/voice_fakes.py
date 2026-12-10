@@ -63,6 +63,7 @@ class FakeBridge:
         self.holds: list[int] = []
         self.answer_holds: list[tuple[str, int]] = []
         self.note_type_name = "Interview"
+        self.template = "Card 1"
         self.expected_typed = ""
 
     # --- the ReviewerBridge surface ---
@@ -113,6 +114,9 @@ class FakeBridge:
     def note_type(self, card) -> str:
         return self.note_type_name
 
+    def template_name(self, card) -> str:
+        return self.template
+
     def note_fields(self, card) -> dict[str, str]:
         return dict(card.note().items())
 
@@ -123,6 +127,7 @@ class FakeBridge:
             back=card.back,
             fields=self.note_fields(card),
             ordinal=card.ord,
+            template=self.template_name(card),
         )
 
     def question_text(self, card) -> str:

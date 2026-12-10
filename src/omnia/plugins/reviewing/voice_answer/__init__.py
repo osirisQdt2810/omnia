@@ -6,11 +6,15 @@ recording is transcribed off the main thread by a speech-to-text provider (``cor
 stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
 
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
-  answered as Enter would — Answer Grading grades it exactly as if it had been typed;
+  answered as Enter would — Answer Grading measures it exactly as if it had been typed, and
+  Voice Answer checks the same take against the card's key phrases;
 * **a speaking card**: the answer side shows what was said next to the model answer, with a
   check of the key phrases it covered (:mod:`.matching.coverage`, offline), optionally a
   meaning check (:mod:`.matching.semantic`, the hub's sentence-vectors model) and AI feedback
   (:mod:`.matching.llm_feedback`, the Smart Notes LLM).
+
+A note type with its own entry runs it only on its ticked cards, each naming its key phrases
+field (ADR-095).
 
 In **Auto mode** (hands-free) nothing is pressed: on the note types it applies to, the
 question's own audio is waited for (the signals Auto Flip waits on, and the shared HTML5 media
@@ -25,11 +29,10 @@ me or the model?" probe. Its button sits in the card under what was heard; the �
 bar (Voice Answer's second bar button) and a shortcut open it from anywhere. Diagnostic only: it
 never touches a grade, and the grading transcription is never biased with the expected answer.
 
-Grading stays the learner's unless they switch on "grade speaking cards from coverage": then
-the key-phrase score is a MEASURED ease in the shared pipeline (ADR-023), with a describer so
-Grading Status can say why (ADR-028). An empty answer is graded Again there. It does not route through Word Mastery's template-score
-message: that seam belongs to another plugin, is only listened to while that plugin is on, and
-grades a quiz (any miss is Hard, slow is Hard) — a spoken answer's coverage needs its own marks.
+Grading stays the learner's unless they switch on "Grade spoken answers": then covered key
+phrases ÷ phrases is a MEASURED ease (ADR-023, ADR-095) on every card it heard an answer on,
+described for Grading Status (ADR-028); the grading order decides against Answer Grading
+(ADR-094); no help penalty is read.
 
 The template contract (ADR-026): on the answer side ``window.omniaVoice`` holds the result and
 an ``omnia:voice`` event (cancelable) carries it; a template that draws it itself calls
@@ -64,7 +67,7 @@ from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import FeaturePlugin, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
-from omnia.core.reviewer.ease_pipeline import GraderStatus, GradeSource, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import GraderStatus, GradeSource
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
@@ -85,10 +88,7 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     ModelAnswerResolver,
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
-from omnia.plugins.reviewing.voice_answer.matching.grading import (
-    EASE_AGAIN,
-    CoverageGrader,
-)
+from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
 from omnia.plugins.reviewing.voice_answer.panel import (
     DEFAULT_CORNER,
     BarRecordButton,
@@ -127,7 +127,7 @@ _BAR_ORDER = 10
 #: Its line on the settings overview (``status_summary``).
 _SUMMARY_RECORD = Text("Record with {keys}", "Ghi âm bằng {keys}")
 _SUMMARY_NO_RECORD = Text("No record shortcut", "Chưa có phím ghi âm")
-_SUMMARY_GRADES = Text("grades from what you said", "chấm theo những gì bạn nói")
+_SUMMARY_GRADES = Text("grades what you said", "chấm những gì bạn nói")
 _SUMMARY_HANDS_FREE = Text("hands-free", "rảnh tay")
 
 
@@ -158,14 +158,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "covered ✓ or missed ✗.\n"
         "- Optional: a meaning check that counts paraphrases, and AI feedback with one "
         "tip.\n"
-        "- Your own key press grades a speaking card, unless you turn on grading from "
-        "coverage.\n"
+        "- Your own key press grades the card, unless you turn on Grade spoken answers: "
+        "then N of M key phrases set the grade, on any card.\n"
         "\n"
         "**Example**\n"
         "- Key phrases “pay off || in the long run”. You say “it will pay off over "
         "time”: pay off ✓, in the long run ✗ (✓ with the meaning check on).\n"
         "\n"
         "**Tips**\n"
+        "- Tick the cards it runs on, per note type, and name each card's Key phrases "
+        "field (Fields per note type).\n"
         "- Pick a speech-recognition model once: AI → Settings → Speech (a "
         "cloud key or your own endpoint in 🔑 Keys), or this pane's Model.\n"
         "- Meaning check: pick its Sentence embedding model under its switch.\n"
@@ -189,13 +191,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "hay bỏ sót ✗.\n"
         "- Tùy chọn: kiểm tra nghĩa để tính cả cách nói khác, và nhận xét từ AI kèm một "
         "mẹo.\n"
-        "- Nút bạn nhấn chấm điểm thẻ nói, trừ khi bạn bật chấm điểm theo độ bao phủ.\n"
+        "- Nút bạn nhấn chấm điểm thẻ, trừ khi bạn bật Chấm câu trả lời nói: khi đó N trên M "
+        "cụm từ khóa quyết định điểm, ở mọi thẻ.\n"
         "\n"
         "**Ví dụ**\n"
         "- Cụm từ khóa “pay off || in the long run”. Bạn nói “it will pay off over time”: "
         "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
         "\n"
         "**Mẹo**\n"
+        "- Tick các thẻ mà nó chạy trên đó, theo từng note type, và chọn Field cụm từ khóa "
+        "của mỗi thẻ (Field theo từng note type).\n"
         "- Chọn model nhận dạng giọng nói một lần: AI → Cài đặt → Giọng nói (một "
         "key trên mạng hoặc endpoint của bạn trong 🔑 Key), hoặc mục Model của trang này.\n"
         "- Kiểm tra nghĩa: chọn model nhúng câu (sentence embedding) dưới công tắc của nó.\n"
@@ -348,6 +353,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 settings,
                 embedder=ctx.providers.embedder,
                 llm=lambda: ctx.providers.llm(),
+                embedding_model=lambda: ctx.providers.embedding_model(),
             ),
             on_change=ctx.ease.announce_status_change if grading else lambda: None,
             button=self._record_button(ctx, settings),
@@ -562,39 +568,33 @@ class VoiceAnswerPlugin(FeaturePlugin):
         reviewer = getattr(anki_compat.main_window(), "reviewer", None)
         return context is reviewer or anki_compat.is_reviewer_bottom_bar(context)
 
-    # --- ease pipeline (only while "grade speaking cards from coverage" is on) ---------
+    # --- ease pipeline (only while "Grade spoken answers" is on) ------------------------
     def _transform(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
-        """The coverage grade, measured (the real answer consumes it; a preview peeks)."""
+        """The key-phrase grade, measured (the real answer consumes it; a preview peeks).
+
+        On any card it heard an answer on, a typing box included: Answer Grading measures the
+        box as well, and the grading order decides which counts (ADR-095). No help penalty.
+        """
         marks = self._per_type.derived(card, CoverageGrader.if_enabled)
         if (controller := self._controller) is None or marks is None:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
-        # A typing card is Answer Grading's to grade, even when the answer was spoken on its
-        # answer side (a re-record there is shown, not typed into the already-compared box).
-        if result is None or result.typed or self._bridge.has_typing_box(card):
+        # A card without key phrases (not ticked, or ticked without its field) is not graded.
+        if result is None or not result.answer.key_phrases:
             return None
-        if result.empty:
-            # Nothing was said: whatever the note lists, the card was not answered.
-            return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
-        if result.report is None or (score := result.report.grade_score) is None:
-            return None
-        return MeasuredEase(marks.ease_for(score), score, GradeSource.SPOKEN)
+        return marks.measure(result.report, empty=result.empty)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
-        """Describer: speaking cards whose note lists key phrases (the only thing graded)."""
+        """Describer: a card with key phrases, waiting for an answer or measured."""
         marks = self._per_type.derived(card, CoverageGrader.if_enabled)
-        controller = self._controller
-        if controller is None or marks is None or self._bridge.has_typing_box(card):
+        if (controller := self._controller) is None or marks is None:
             return None
         result = controller.result_for(card)
-        if result is not None and not result.typed and result.empty:
-            return marks.empty_status(self.id, self.name)
-        if result is not None and not result.typed:
-            # Only key-phrase coverage grades: a report without it (no key phrases, or a
-            # language the check cannot split into words) grades nothing.
-            if result.report is None or result.report.grade_score is None:
-                return None
-            return marks.status(self.id, self.name, result.report)
-        if not controller.model_answer(card).key_phrases:
+        answer = result.answer if result is not None else controller.model_answer(card)
+        if not answer.key_phrases:
             return None
-        return marks.status(self.id, self.name, None)
+        if result is None:
+            return marks.status(self.id, self.name, None)
+        return marks.measured_status(
+            self.id, self.name, result.report, empty=result.empty
+        )

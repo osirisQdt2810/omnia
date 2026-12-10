@@ -56,7 +56,9 @@ _KEY = "grader_order"
 _MEASURES = {
     GradeSource.TYPED: Text("typed answers", "câu trả lời gõ"),
     GradeSource.CHOICE: Text("choices and quizzes", "lựa chọn và bài kiểm tra"),
-    GradeSource.SPOKEN: Text("spoken answers", "câu trả lời nói"),
+    GradeSource.SPOKEN: Text(
+        "spoken answers, on any card", "câu trả lời nói, ở mọi thẻ"
+    ),
 }
 
 #: Writes the values into Grading Status' section, remembering what they replace for Undo:

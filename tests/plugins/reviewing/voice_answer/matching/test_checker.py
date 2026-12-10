@@ -332,6 +332,41 @@ class TestAnswerChecker:
         checker.meaning(report, "pay off", _ANSWER)
         assert built == ["embedder"]
 
+    def test_a_multilingual_model_reads_every_language(self):
+        settings = VoiceAnswerSettings(semantic_check=True)
+        multilingual = AnswerChecker(
+            settings,
+            embedder=_unused,
+            llm=_unused,
+            embedding_model=lambda: "paraphrase-multilingual-MiniLM-L12-v2",
+        )
+        english = AnswerChecker(
+            settings,
+            embedder=_unused,
+            llm=_unused,
+            embedding_model=lambda: "all-minilm-l6-v2",
+        )
+
+        assert multilingual.wants_meaning("vi") and multilingual.wants_meaning("en")
+        assert english.wants_meaning("en") and not english.wants_meaning("vi")
+
+    def test_tier_one_follows_the_cards_stemming(self):
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+        stemmed = ModelAnswer("resilience", ("resilience",))
+        exact = ModelAnswer("resilience", ("resilience",), stem=False)
+
+        assert checker.first("resilient", stemmed).grade_score == 1.0
+        assert checker.first("resilient", exact).grade_score == 0.0
+        assert checker.first("Resilience!", exact).grade_score == 1.0
+
+    def test_the_grade_is_covered_phrases_out_of_phrases(self):
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+        said = "It pays off, and skilled staff stay."
+
+        assert checker.first(said, _ANSWER).grade_score == pytest.approx(2 / 3)
+        assert checker.first(said, ModelAnswer(_ANSWER.text)).grade_score is None
+        assert KeyPhraseCoverage(0.6, "ja").check(said, _ANSWER).grade_score is None
+
     def test_feedback_is_attached_to_the_report(self):
         llm = _FakeLLM('{"covered": [], "missed": ["x"], "suggestion": "y"}')
         checker = AnswerChecker(

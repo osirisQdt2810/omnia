@@ -84,8 +84,10 @@ class HandsFreeController(VoiceController):
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     def hands_free(self, card: Any) -> bool:
-        """Whether ``card`` is answered hands-free (Auto mode, for its note type)."""
-        return self._answers.hands_free(self._bridge.note_type(card))
+        """Whether ``card`` is answered hands-free (Auto mode, for its card's setup)."""
+        return self._answers.hands_free(
+            self._bridge.note_type(card), self._bridge.template_name(card)
+        )
 
     # --- what the plugin calls --------------------------------------------------------------
     def question_js(self, card: Any) -> str:
