@@ -198,6 +198,7 @@ class AnswerGradingSettings(PersistedModel):
         ),
     )
 
+    # --- Choice: an option picked, or a template's own quiz (ADR-094) ---------------------
     choice_hard_from: float = Field(
         0.5,
         per_note_type=True,
@@ -271,7 +272,7 @@ class AnswerGradingSettings(PersistedModel):
         ),
     )
 
-    # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
+    # --- Statistics: one switch for both stats tabs (Typing and Choice) --------------------
     show_stats: bool = Field(
         True,
         title=Text("Show stats", "Hiện thống kê"),
@@ -289,7 +290,7 @@ class AnswerGradingSettings(PersistedModel):
         ),
     )
 
-    # --- Choice: an option picked, or a template's own quiz (ADR-094) ---------------------
+    # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
     @root_validator(pre=True)  # type: ignore[misc]
     @classmethod
     def _translate_legacy_grades(cls, values: dict[str, Any]) -> dict[str, Any]:
