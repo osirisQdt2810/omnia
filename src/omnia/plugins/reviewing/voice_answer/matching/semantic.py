@@ -11,8 +11,10 @@ for "pay off". Two numbers come out of one embedding call:
   at or above ``threshold`` the phrase is counted as covered "by meaning".
 
 The embedder is injected (:class:`omnia.core.intelligence.providers.base.Embedder`, handed out by
-the provider hub), so this module never calls the endpoint itself and tests pass a fake. The model
-(all-MiniLM-L6-v2) is English, so the check runs for English answers only.
+the provider hub), so this module never calls the endpoint itself and tests pass a fake. Omnia's
+English MiniLM (all-MiniLM-L6-v2) reads English only, so with it the check runs for English
+answers only; a multilingual model (:func:`reads_every_language`, e.g.
+paraphrase-multilingual-MiniLM-L12-v2, a CPU-friendly MiniLM of 50+ languages) lifts that.
 """
 
 from __future__ import annotations
@@ -26,9 +28,18 @@ from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageRepor
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 
 _SENTENCES = re.compile(r"(?<=[.!?;])\s+")
+#: Sentence-embedding models that read many languages, by what their id says: the multilingual
+#: MiniLM / mpnet / E5 families ("paraphrase-multilingual-MiniLM-L12-v2", "multilingual-e5-small"),
+#: LaBSE and BGE-M3. Any other id (Omnia's English MiniLM among them) reads English only.
+_MULTILINGUAL = re.compile(r"multilingual|labse|bge-m3", re.IGNORECASE)
 #: A transcript is often one long run-on sentence; it is also compared in windows of this many
 #: words (overlapping by half), so a phrase is matched against a stretch its own length.
 _WINDOW = 8
+
+
+def reads_every_language(model: str) -> bool:
+    """Whether the sentence-embedding ``model`` (its id) reads languages beyond English."""
+    return bool(_MULTILINGUAL.search(model or ""))
 
 
 def cosine(a: Sequence[float], b: Sequence[float]) -> float:

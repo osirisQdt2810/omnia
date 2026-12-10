@@ -21,12 +21,12 @@ You take today's mock interview:
      phrases** KeyPhrases, **Choices from** Options, **Group options by** Section, **Keep options
      apart by** Topic), and **Opens after** (Order after Ask, Shadow after Order, Run after Shadow).
      Without it, an Ask card shows only its question.
-   - **Voice Answer:** **Model answer fields** Back, Say and **Key phrases field** KeyPhrases.
+   - **Voice Answer:** **All cards**: **Model answer fields** Back, Say; **Key phrases field** KeyPhrases.
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 
    Then set **Auto Flip** to *Semi-auto*, **Grading Status** to **Show the label**, and turn on
    **Overdue Guard**, **Answer Grading** (it grades a pick and the Order taps) and Voice Answer's
-   **Grade speaking cards from coverage**.
+   **Grade spoken answers**.
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
@@ -42,7 +42,7 @@ You take today's mock interview:
    *I enjoy my current team, but I want to o _ n   a   p _ _ _ _ _ t e _ d   t o   e _ d, and this
    role gives me that* (here in the first and last letter style).
    Say all of it, then press **Show answer**. Voice Answer grades the key phrases you said, with
-   **Grade speaking cards from coverage** on; otherwise grade yourself with the buttons.
+   **Grade spoken answers** on; otherwise grade yourself with the buttons.
 
    ![An Ask card's hint, its key phrases hidden](images/03-ask-cued.png)
 4. **Ask, known: say all of it.** From **Type from stability** (7 days by default) and **Type from
@@ -92,7 +92,7 @@ decides, and Overdue Guard comes last (Grading Status' **Grading order**):
 |---|---|---|
 | 0 | **Your button**, or **Auto Flip** | the starting grade |
 | 1 | **Answer Grading** | your pick at a Memory Stages choice and your Order taps (its **Choice** section) |
-| 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
+| 2 | **Voice Answer** | the share of key phrases you said, with **Grade spoken answers** on |
 | 3 | **Overdue Guard** | lowers a late grade, unless it came from a trusted answer: typed or spoken by default, choices only when you tick them (off by default)<!-- setting: overdue_guard.trust_choice --> |
 
 ## Watch out
@@ -102,7 +102,7 @@ decides, and Overdue Guard comes last (Grading Status' **Grading order**):
 - **Auto Flip's Good on a speaking card** is recorded even when you froze. Press **Again** or
   **Hard** before the ring ends; the first Enter stops the countdown.
 - **Voice Answer on a choice or Order card:** saying your pick is fine: it counts as a tap.
-- **Voice Answer's grade:** with **Grade speaking cards from coverage** on, the key phrases you
+- **Voice Answer's grade:** with **Grade spoken answers** on, the key phrases you
   said grade the card: Good at **Good from** (80% by default)<!-- setting: voice_answer.good_from -->,
   Hard at **Hard from** (50% by default)<!-- setting: voice_answer.hard_from -->, Again below. The
   hint does not lower it.
@@ -138,5 +138,5 @@ decides, and Overdue Guard comes last (Grading Status' **Grading order**):
 
 - *Tools → Omnia* → **Samples** → **Interview Speaking**: install, update, Conversation View.
 - *Tools → Omnia* → **Memory Stages**: this note type's fields, thresholds and **Opens after**.
-- *Tools → Omnia* → **Auto Flip**: **Mode**; **Voice Answer**: **Grade speaking cards from coverage**.
+- *Tools → Omnia* → **Auto Flip**: **Mode**; **Voice Answer**: **Grade spoken answers**.
 - *Tools → Create Filtered Deck*: the ▶ Mock interview deck.

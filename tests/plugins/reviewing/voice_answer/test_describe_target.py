@@ -47,3 +47,36 @@ class TestANoteType:
         assert (
             VoiceAnswerPlugin().describe_target(_Repo({}), FeatureTarget(1, "D")) == ""
         )
+
+
+class TestANoteTypesCards:
+    def test_each_ticked_card_is_said_with_its_fields(self):
+        repo = _Repo(
+            {
+                "note_types": {
+                    "Vocab": {
+                        "cards": {
+                            "mean2word": {"key_phrases_field": "Word", "stem": False}
+                        }
+                    }
+                }
+            }
+        )
+
+        line = VoiceAnswerPlugin().describe_target(
+            repo, FeatureTarget(note_type="Vocab")
+        )
+
+        assert line == (
+            "note_types: its own entry for this note type "
+            "(card mean2word: key_phrases_field=Word, stem=False)"
+        )
+
+    def test_no_card_ticked_says_so(self):
+        repo = _Repo({"note_types": {"Vocab": {"cards": {}}}})
+
+        line = VoiceAnswerPlugin().describe_target(
+            repo, FeatureTarget(note_type="Vocab")
+        )
+
+        assert line.endswith("(no card ticked)")

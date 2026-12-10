@@ -81,6 +81,8 @@ def field_payload(
         "value": as_json(current, field),
         "section": tr(field.section),
     }
+    if field.required:
+        payload["required"] = True
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])
@@ -135,6 +137,7 @@ def field_payload(
     if control == "note_type_map":
         # The table travels as its rows; the page reads back an edit, never the whole table.
         payload["value"] = None
+        payload["byCard"] = field.by_card
 
         def entry_form(
             values: Mapping[str, Any], fields_of_note_type: Sequence[str]

@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý với các cụm từ chính bị ẩn khi bạn nhớ chắc hơn, và thành một câu trả lời nói trọn vẹn khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.7.0",
+  "version": "1.8.0",
   "changes": [
+    {
+      "version": "1.8.0",
+      "en": [
+        "Voice Answer is set up for every card of this note type, with KeyPhrases as the key phrases; you can now tick only some cards in its settings.",
+        "Its grading switch is now called Grade spoken answers, and it grades what you said on any card, a choice included: N of M key phrases."
+      ],
+      "vi": [
+        "Voice Answer được thiết lập cho mọi thẻ của note type này, với KeyPhrases là cụm từ khóa; giờ bạn có thể chỉ tick một vài thẻ trong cài đặt của nó.",
+        "Công tắc chấm điểm của nó giờ tên là Chấm câu trả lời nói, và nó chấm những gì bạn nói ở mọi thẻ, kể cả ở choice: N trên M cụm từ khóa."
+      ]
+    },
     {
       "version": "1.7.0",
       "en": [
@@ -144,7 +155,7 @@
     {
       "card": "Ask (hint, say)",
       "feature": "Voice Answer",
-      "setting": "Grade speaking cards from coverage on",
+      "setting": "Grade spoken answers on",
       "why": "It grades what you said from the answer's key phrases."
     },
     {
@@ -167,8 +178,12 @@
     }
   ],
   "voice_answer": {
-    "answer_fields": "Back, Say",
-    "key_phrases_field": "KeyPhrases"
+    "cards": {
+      "*": {
+        "answer_fields": "Back, Say",
+        "key_phrases_field": "KeyPhrases"
+      }
+    }
   },
   "features": {
     "thread_view": {

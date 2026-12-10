@@ -16,15 +16,15 @@ Voice Answer records what you say and compares it with the model answer on the b
 
 **Example**
 
-*Describe your morning routine.* With **Grade speaking cards from coverage** on, it is graded
-only when its note lists [key phrases](../glossary/README.md#key-phrases); saying nothing is graded Again.
+*Describe your morning routine.* With **Grade spoken answers** on, it is graded only when its
+card has a **Key phrases field** with [key phrases](../glossary/README.md#key-phrases) in it; saying nothing is graded Again.
 
 ### Coverage
 
 **What it is**
 
-The share of a speaking card's [key phrases](../glossary/README.md#key-phrases) you said. With **Grade speaking cards
-from coverage** on, Voice Answer turns it into a grade on its [grade bands](../glossary/README.md#grade-bands).
+The share of a card's [key phrases](../glossary/README.md#key-phrases) you said: N of M. With **Grade spoken answers** on,
+Voice Answer turns it into a grade on its [grade bands](../glossary/README.md#grade-bands), on any card it heard you on.
 
 ![A speaking card's back: what you said, then 3/4 key phrases, each ticked or crossed](../glossary/images/02-key-phrases.png)
 

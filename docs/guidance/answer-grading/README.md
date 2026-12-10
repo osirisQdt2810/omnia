@@ -58,8 +58,12 @@ You study a vocabulary card that asks you to type the word:
 
 ### Who grades a spoken answer
 
-- On a card with a typing box, including a Memory Stages choice, Voice Answer types your words into
-  the box, and the **Typing** section grades them as if you had typed them.
+- On a card with a typing box, including a Memory Stages choice, your words go into the box. The
+  **Typing** section checks them letter by letter; Voice Answer also checks them, by the card's key
+  phrases.
+- The grader higher in Grading Status › **Grading order** decides. Answer Grading is higher by
+  default. Move Voice Answer up to let the spoken score decide, for example when spelling should
+  not count.
 - A click on an option, or a tap in a template's quiz, is graded by the **Choice** section.
 - A card with no box and no options is graded by Voice Answer alone, from the key phrases you said.
 - A hint (a Memory Stages cue) costs its **Help deduction** before a typed answer is graded:

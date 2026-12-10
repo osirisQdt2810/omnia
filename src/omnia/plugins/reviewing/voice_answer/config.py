@@ -7,10 +7,10 @@ a recording are chosen in its "Speech model" row (ADR-034); ``speech_provider`` 
 Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a value saved by a
 newer build still loads (ADR-010).
 
-Which fields a card's answer is read from is set per note type (``note_types``) and otherwise
-worked out from the card (``matching.answer_source``). The global ``answer_fields`` and
-``key_phrases_field`` left the form; a section that stores them is still read, for the note
-types that have no entry of their own.
+Which fields a card's answer is read from is set per note type and card (``note_types``,
+ADR-095), else worked out from the card (``matching.answer_source``). The global
+``answer_fields`` and ``key_phrases_field`` left the form; a section that stores them is still
+read, for the note types that have no entry of their own.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ from pydantic import Field, root_validator
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.components.config.fields import Band, Bands
 from omnia.core.intelligence.providers.stt import available_stt_providers
-from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
@@ -31,6 +30,13 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 )
 from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
+from omnia.plugins.reviewing.voice_answer.cards import (
+    ANSWER_LANGUAGES,
+    DEFAULT_LANGUAGE,
+    LANGUAGE_LABELS,
+    MODE_LABELS,
+    NoteTypeFields,
+)
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
@@ -40,29 +46,12 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
 
-#: The languages an answer can be in, by code; "" first: let the model detect it. Borrowed
-#: from the TTS voice list (codes and names Omnia already translates): the speech-to-text
-#: engines take the same two-letter codes. A code that list drops is still kept and shown,
-#: because ``language`` stays a plain ``str``.
-ANSWER_LANGUAGES = ("", *(language["code"] for language in LANGUAGES))
-_LANGUAGE_LABELS = {
-    "": Text("Detect automatically", "Tự nhận ra"),
-    **{language["code"]: language["label"] for language in LANGUAGES},
-}
-#: A note type's own language: blank is the default language, set below the note types.
-_DEFAULT_LANGUAGE = Text("Default language", "Ngôn ngữ mặc định")
-_ENTRY_LANGUAGE_LABELS = {**_LANGUAGE_LABELS, "": _DEFAULT_LANGUAGE}
-
 # The headings the settings panel groups the fields under, in order.
 _RECORDING = Text("Recording", "Ghi âm")
 _NOTE_TYPES = Text("Note types", "Note type")
 _CHECKING = Text("Checking", "Kiểm tra")
 _GRADING = Text("Grading", "Chấm điểm")
 
-_MODE_LABELS = {
-    MANUAL: Text("Manual", "Thủ công"),
-    AUTO: Text("Auto (hands-free)", "Tự động (rảnh tay)"),
-}
 #: The hands-free settings act only in Auto mode (``requires`` on that choice).
 _IN_AUTO = f"mode={AUTO}"
 _SECONDS = Text("s", "giây")
@@ -82,72 +71,6 @@ _BANDS = Bands(
     # Nothing on this track switches off, so there is no "off" word to show.
     off_label="",
 )
-
-
-#: What an empty field choice means inside a note type's entry: no field at all.
-_NO_FIELD = Text("(none)", "(không có)")
-
-
-class NoteTypeFields(PersistedModel):
-    """One note type's entry in :attr:`VoiceAnswerSettings.note_types`.
-
-    Where its model answer and key phrases are, and the language it is answered in. A blank
-    answer or language means "work it out": from the card, and the default language. The
-    values are ``str`` (the answer fields comma-joined), so an older build, whose entry model
-    has plain ``str`` fields, reads every entry written now; a blank answer is left out of the
-    stored entry, so an older build reads its own default there (ADR-010).
-    """
-
-    answer_fields: str = Field(
-        "",
-        title=Text("Model answer fields", "Field đáp án mẫu"),
-        renders_as="note_fields",
-        blank_label=Text("Detect from the card", "Tự nhận ra từ thẻ"),
-        description=Text(
-            "The fields holding the model answer, in order; their text is joined.\n"
-            "• Detect from the card: on a cloze card, the hidden text; otherwise the first "
-            "field the back of the card shows that its front does not.",
-            "Các field chứa đáp án mẫu, theo thứ tự; nội dung của chúng được nối lại.\n"
-            "• Tự nhận ra từ thẻ: ở thẻ cloze là phần chữ bị che; ở thẻ khác là field đầu "
-            "tiên mà mặt sau hiện còn mặt trước thì không.",
-        ),
-    )
-    key_phrases_field: str = Field(
-        "KeyPhrases",
-        title=Text("Key phrases field", "Field cụm từ khóa"),
-        renders_as="note_field",
-        blank_label=_NO_FIELD,
-        description=Text(
-            "The field listing the phrases a good answer uses, separated by || or one per "
-            "line. (none): compare with the model answer's words only.",
-            "Field liệt kê các cụm từ mà một câu trả lời tốt sẽ dùng, cách nhau bằng || hoặc "
-            "mỗi dòng một cụm. (không có): chỉ so với các từ trong đáp án mẫu.",
-        ),
-    )
-    language: str = Field(
-        "",
-        title=Text("Language", "Ngôn ngữ"),
-        choices=ANSWER_LANGUAGES,
-        choice_labels=_ENTRY_LANGUAGE_LABELS,
-        description=Text(
-            "The language cards of this note type are answered in.",
-            "Ngôn ngữ dùng để trả lời các thẻ của note type này.",
-        ),
-    )
-    # A plain ``str`` with ``choices`` (ADR-010); blank (the default) is left out of the stored
-    # entry, and an unknown value reads as blank.
-    mode: str = Field(
-        "",
-        title=Text("Mode", "Chế độ"),
-        choices=("", *MODES),
-        choice_labels={"": Text("As set above", "Như ở trên"), **_MODE_LABELS},
-        description=Text(
-            "Whether this note type's cards listen hands-free. As set above: the Mode under "
-            "Recording.",
-            "Thẻ của note type này có tự nghe (rảnh tay) hay không. Như ở trên: theo Chế độ "
-            "trong phần Ghi âm.",
-        ),
-    )
 
 
 class VoiceAnswerSettings(PersistedModel):
@@ -174,7 +97,7 @@ class VoiceAnswerSettings(PersistedModel):
         MANUAL,
         title=Text("Mode", "Chế độ"),
         choices=MODES,
-        choice_labels=_MODE_LABELS,
+        choice_labels=MODE_LABELS,
         choice_help={
             MANUAL: Text(
                 "Press to start, press again to stop",
@@ -190,11 +113,29 @@ class VoiceAnswerSettings(PersistedModel):
             "How a recording starts and stops.\n"
             "• Auto waits for the card's own audio to end, listens, and ends your answer after "
             "a pause. Saying nothing in time is an empty answer.\n"
-            "• Use headphones, so the microphone does not hear the card.",
+            "• Listening starts only after the card's audio, so headphones are not needed; "
+            "they help only if you replay audio while it listens.",
             "Bản ghi âm bắt đầu và dừng thế nào.\n"
             "• Tự động chờ audio của thẻ phát xong, lắng nghe, rồi kết thúc câu trả lời khi "
             "bạn ngừng nói. Không nói gì kịp lúc là một câu trả lời trống.\n"
-            "• Hãy dùng tai nghe để micro không nghe thấy tiếng của thẻ.",
+            "• Chỉ bắt đầu nghe sau khi audio của thẻ phát xong, nên không cần tai nghe; tai "
+            "nghe chỉ có ích nếu bạn phát lại audio trong lúc nó đang nghe.",
+        ),
+    )
+    # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
+    listen_after_seconds: float = Field(
+        1.0,
+        ge=1.0,
+        le=10.0,
+        title=Text("Start listening after", "Bắt đầu nghe sau"),
+        unit=_SECONDS,
+        section=_RECORDING,
+        requires=_IN_AUTO,
+        description=Text(
+            "The wait between the end of the card's own audio (or the card appearing, when it "
+            "has none) and listening. Raise it if a template starts its audio late.",
+            "Khoảng chờ từ khi audio của thẻ phát xong (hoặc khi thẻ hiện ra, nếu thẻ không có "
+            "audio) tới khi bắt đầu nghe. Tăng lên nếu template phát audio muộn.",
         ),
     )
     start_timeout_seconds: float = Field(
@@ -341,22 +282,25 @@ class VoiceAnswerSettings(PersistedModel):
         section=_NOTE_TYPES,
         renders_as="note_type_map",
         entry_model=NoteTypeFields,
+        by_card=True,
         description=Text(
-            "Which field each note type's answer is read from, and its key phrases. A note "
-            "type not in this list is worked out from its cards: on a cloze card, the hidden "
-            "text; otherwise the first field the back shows that the front does not.",
-            "Đáp án của mỗi note type được đọc từ field nào, và cụm từ khóa của nó. Note type "
-            "không có trong danh sách này được tự nhận ra từ thẻ: ở thẻ cloze là phần chữ bị "
-            "che; ở thẻ khác là field đầu tiên mà mặt sau hiện còn mặt trước thì không.",
+            "Which cards of a note type Voice Answer runs on, and for each its answer and key "
+            "phrases. Click the note type's name to tick All cards or some cards; click a "
+            "card to edit it. Cards not ticked are not answered by voice. A note type not in "
+            "this list runs on every card, worked out from the card.",
+            "Voice Answer chạy trên những thẻ nào của một note type, và với mỗi thẻ thì đáp "
+            "án và cụm từ khóa của nó. Nhấn tên note type để tick Tất cả thẻ hoặc vài thẻ; "
+            "nhấn một thẻ để sửa nó. Thẻ không được tick thì không trả lời bằng giọng nói. "
+            "Note type không có trong danh sách này chạy trên mọi thẻ, tự nhận ra từ thẻ.",
         ),
     )
     # A plain ``str`` with ``choices`` (ADR-010): a code this list does not offer — one a newer
     # build added, or typed by hand before the dropdown — is kept and shown as itself.
     language: str = Field(
         "en",
-        title=_DEFAULT_LANGUAGE,
+        title=DEFAULT_LANGUAGE,
         choices=ANSWER_LANGUAGES,
-        choice_labels=_LANGUAGE_LABELS,
+        choice_labels=LANGUAGE_LABELS,
         section=_NOTE_TYPES,
         description=Text(
             "The language you answer in, on every note type that does not set its own.\n"
@@ -377,9 +321,9 @@ class VoiceAnswerSettings(PersistedModel):
         section=_CHECKING,
         description=Text(
             "How much of a key phrase you must say for it to count (0.6: two words of "
-            "three). Word forms match: invest / invested / investing.",
+            "three). Word forms match unless a card turns off Reduce words to their stem.",
             "Bạn phải nói được bao nhiêu phần của một cụm từ khóa thì nó mới được tính (0.6: "
-            "hai trên ba từ). Các dạng của từ vẫn khớp: invest / invested / investing.",
+            "hai trên ba từ). Các dạng của từ vẫn khớp, trừ khi thẻ tắt Đưa về từ gốc.",
         ),
     )
     semantic_check: bool = Field(
@@ -392,12 +336,14 @@ class VoiceAnswerSettings(PersistedModel):
             "answer.\n"
             "• Uses Voice Answer's Sentence embedding model, chosen just below once this is on "
             "(Omnia's default until you pick one). It lists the models installed on your "
-            "endpoints, such as omnia-infer on this computer.",
+            "endpoints, such as omnia-infer on this computer.\n"
+            "• MiniLM reads English only; a multilingual model reads every language.",
             "Tính cả cụm từ khóa được nói theo cách khác. Ví dụ “over time” cho “in the long "
             "run”; nó cũng cho thấy nghĩa câu trả lời của bạn gần với đáp án mẫu tới đâu.\n"
             "• Dùng model nhúng câu (sentence embedding) của Voice Answer, chọn ngay bên dưới "
             "khi mục này được bật (mặc định của Omnia cho tới khi bạn chọn). Danh sách gồm các "
-            "model đã cài trên endpoint của bạn, như omnia-infer trên máy tính này.",
+            "model đã cài trên endpoint của bạn, như omnia-infer trên máy tính này.\n"
+            "• MiniLM chỉ đọc tiếng Anh; model đa ngôn ngữ đọc được mọi ngôn ngữ.",
         ),
     )
     semantic_threshold: float = Field(
@@ -480,19 +426,22 @@ class VoiceAnswerSettings(PersistedModel):
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
         ),
     )
+    # The key keeps its first name (ADR-010); only its words changed (ADR-095).
     grade_from_coverage: bool = Field(
         False,
         per_note_type=True,
-        title=Text(
-            "Grade speaking cards from coverage", "Chấm thẻ nói theo độ bao phủ"
-        ),
+        title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
         section=_GRADING,
         description=Text(
-            "On cards without a typing box, the key phrases you said grade the card, not the "
-            "button you press, by the Grade bands below: Again, Hard, Good or Easy.\n"
+            "On any card where an answer was heard, the share of its key phrases you said "
+            "grades the card, not the button you press, by the Grade bands below.\n"
+            "• On a typing-box or choice card, Answer Grading measures it too: the grader "
+            "higher in Grading Status › Grading order decides.\n"
             "• Off: what you said is only shown; your own press grades the card.",
-            "Ở thẻ không có ô gõ, các cụm từ khóa bạn đã nói chấm điểm thẻ, không phải nút bạn "
-            "nhấn, theo Các dải điểm bên dưới: Again, Hard, Good hoặc Easy.\n"
+            "Ở mọi thẻ mà câu trả lời được nghe thấy, tỷ lệ cụm từ khóa bạn đã nói chấm điểm "
+            "thẻ, không phải nút bạn nhấn, theo Các dải điểm bên dưới.\n"
+            "• Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng cao hơn "
+            "trong Grading Status › Thứ tự chấm quyết định.\n"
             "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
         ),
     )
@@ -524,14 +473,16 @@ class VoiceAnswerSettings(PersistedModel):
         requires="grade_from_coverage",
         bands=_BANDS,
         description=Text(
-            "Graded from the share of the card's key phrases you said; no AI model decides "
-            "the grade. Cards without key phrases are not graded.\n"
+            "Graded from the share of the card's key phrases you said (N of M), on speaking, "
+            "typing-box and choice cards alike; no AI model decides the grade. Cards without "
+            "key phrases are not graded.\n"
             "• Three marks split the coverage into four bands: Again, Hard, Good, Easy, low "
             "to high. Every band always grades.\n"
             "• Drag a mark, or click it and use the arrow keys; its value shows above "
             "it.",
-            "Điểm được chấm theo tỷ lệ cụm từ khóa của thẻ mà bạn đã nói; không có model AI "
-            "nào quyết định điểm. Thẻ không có cụm từ khóa thì không được chấm.\n"
+            "Điểm được chấm theo tỷ lệ cụm từ khóa của thẻ mà bạn đã nói (N trên M), ở thẻ nói, "
+            "thẻ có ô gõ và ở choice như nhau; không có model AI nào quyết định điểm. Thẻ "
+            "không có cụm từ khóa thì không được chấm.\n"
             "• Ba mốc chia độ bao phủ thành bốn dải: Again, Hard, Good, Easy, từ thấp đến "
             "cao. Dải nào cũng luôn chấm điểm.\n"
             "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên; giá trị hiện "

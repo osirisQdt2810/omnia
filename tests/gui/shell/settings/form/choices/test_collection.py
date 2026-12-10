@@ -17,6 +17,7 @@ class TestReadingTheCollection:
         )
         monkeypatch.setattr(anki_compat, "note_type_names", lambda: ["cloze", "Basic"])
         monkeypatch.setattr(anki_compat, "note_type_field_names", lambda name: [])
+        monkeypatch.setattr(anki_compat, "note_type_template_names", lambda name: [])
 
         choices = CollectionChoices.read()
 
@@ -28,11 +29,26 @@ class TestReadingTheCollection:
         monkeypatch.setattr(anki_compat, "deck_names", lambda: [])
         monkeypatch.setattr(anki_compat, "note_type_names", lambda: list(fields))
         monkeypatch.setattr(anki_compat, "note_type_field_names", fields.__getitem__)
+        monkeypatch.setattr(anki_compat, "note_type_template_names", lambda name: [])
 
         choices = CollectionChoices.read()
 
         assert choices.fields_of("Basic") == ("Front", "Back")
         assert choices.fields_of("Cloze") == ("Text", "Back Extra")
+
+    def test_each_note_types_card_templates_keep_their_order(self, monkeypatch):
+        templates = {"Basic": ["Card 1"], "Vocab": ["word2mean", "mean2word"]}
+        monkeypatch.setattr(anki_compat, "deck_names", lambda: [])
+        monkeypatch.setattr(anki_compat, "note_type_names", lambda: list(templates))
+        monkeypatch.setattr(anki_compat, "note_type_field_names", lambda name: [])
+        monkeypatch.setattr(
+            anki_compat, "note_type_template_names", templates.__getitem__
+        )
+
+        choices = CollectionChoices.read()
+
+        assert choices.templates_of("Vocab") == ("word2mean", "mean2word")
+        assert choices.templates_of("Missing") == ()
 
     def test_a_collection_that_cannot_be_read_offers_nothing_and_does_not_raise(
         self, monkeypatch

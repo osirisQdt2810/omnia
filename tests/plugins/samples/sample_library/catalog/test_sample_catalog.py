@@ -527,6 +527,13 @@ class TestVoiceAnswerPreset:
         assert dict(voice.values) == preset
         assert voice.field_names() == {"Meaning", "Example", "Word"}
 
+    def test_a_card_the_note_type_lacks_refuses_the_sample(self, tmp_path):
+        folder = write_sample(
+            tmp_path, manifest={"voice_answer": {"cards": {"Nope": {}}}}
+        )
+        with pytest.raises(ManifestError, match="voice_answer names templates"):
+            Sample.load(folder)
+
     def test_a_field_the_note_type_lacks_refuses_the_sample(self, tmp_path):
         folder = write_sample(
             tmp_path, manifest={"voice_answer": {"answer_fields": "Nope"}}
@@ -540,6 +547,11 @@ class TestVoiceAnswerPreset:
             ("Back", "must be an object"),
             ({"language": "en"}, "unknown keys"),
             ({"answer_fields": ["Back"]}, "'answer_fields'"),
+            ({"cards": {"A": {"nope": 1}}}, "unknown keys"),
+            ({"cards": {"A": {"stem": "no"}}}, "'stem' must be true or false"),
+            ({"cards": {"*": {}, "A": {}}}, "stands alone"),
+            ({"cards": {}}, "must map card templates"),
+            ({"cards": {"A": {}}, "answer_fields": "Back"}, "'cards' stands alone"),
         ],
     )
     def test_a_malformed_preset_is_refused(self, data, message):

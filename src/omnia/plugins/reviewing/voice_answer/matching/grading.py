@@ -1,12 +1,13 @@
-"""Grading a speaking card from its key-phrase coverage — only when the learner asks (pure).
+"""Grading a spoken answer from its key-phrase coverage — only when the learner asks (pure).
 
 Off by default: a spoken answer is shown and compared, and the button the learner presses
-stands. With "grade speaking cards from coverage" on, the share of KEY PHRASES covered
+stands. With "Grade spoken answers" on, the share of the card's KEY PHRASES covered
 (paraphrases Tier 2 accepted before the answer included) becomes a MEASURED grade through the
-ease pipeline, like a typed answer's accuracy (ADR-023). A note without key phrases is never
-graded: the overlap with the model answer's words is shown, but it says too little about
-whether the answer was right to teach FSRS anything. Three cutoffs make four bands, and every
-band always grades:
+ease pipeline, like a typed answer's accuracy (ADR-023), on any card it heard an answer on
+(ADR-095). A card without key phrases is never graded: the overlap with the model answer's
+words is shown, but it says too little about whether the answer was right to teach FSRS
+anything. No help penalty is applied: the score is the coverage alone. Three cutoffs make four
+bands, and every band always grades:
 
 * score >= ``easy_from`` (default 0.95) -> Easy;
 * score >= ``good_from`` (default 0.8) -> Good;
@@ -23,7 +24,12 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.language.i18n import t
-from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
+from omnia.core.reviewer.ease_pipeline import (
+    EASE_NAMES,
+    GraderStatus,
+    GradeSource,
+    MeasuredEase,
+)
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
 
 EASE_AGAIN = 1
@@ -68,6 +74,35 @@ class CoverageGrader:
         if score >= min(self.hard_from, self.good_from):
             return EASE_HARD
         return EASE_AGAIN
+
+    def measure(
+        self, report: Optional[CoverageReport], *, empty: bool = False
+    ) -> Optional[MeasuredEase]:
+        """The measured grade of an answer to a card with key phrases (None: not graded).
+
+        An empty answer is Again; a report without a key-phrase score (a language the check
+        cannot split into words) grades nothing.
+        """
+        if empty:
+            return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
+        if report is None or (score := report.grade_score) is None:
+            return None
+        return MeasuredEase(self.ease_for(score), score, GradeSource.SPOKEN)
+
+    def measured_status(
+        self,
+        plugin_id: str,
+        name: str,
+        report: Optional[CoverageReport],
+        *,
+        empty: bool = False,
+    ) -> Optional[GraderStatus]:
+        """What :meth:`measure` will do, said for Grading Status (None: nothing graded)."""
+        if empty:
+            return self.empty_status(plugin_id, name)
+        if report is None or report.grade_score is None:
+            return None
+        return self.status(plugin_id, name, report)
 
     def status(
         self,

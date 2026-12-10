@@ -59,8 +59,11 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
 ### Ai chấm câu trả lời nói
 
-- Ở thẻ có ô gõ, kể cả choice của Memory Stages, Voice Answer gõ lời bạn nói vào ô, và phần **Gõ**
-  chấm nó như khi bạn gõ.
+- Ở thẻ có ô gõ, kể cả choice của Memory Stages, lời bạn nói được điền vào ô. Phần **Gõ** so từng
+  chữ; Voice Answer cũng kiểm tra chúng, theo cụm từ khóa của thẻ.
+- Bộ chấm đứng cao hơn trong Grading Status › **Thứ tự chấm** quyết định. Mặc định Answer Grading
+  đứng cao hơn. Đưa Voice Answer lên trên để điểm nói quyết định, ví dụ khi chính tả không nên
+  bị tính.
 - Một cú bấm vào lựa chọn, hoặc một cú chạm trong bài kiểm tra của template, do phần **Chọn** chấm.
 - Thẻ không có ô gõ và không có lựa chọn chỉ do Voice Answer chấm, theo các cụm từ khóa bạn nói.
 - Một gợi ý (cue của Memory Stages) bị **Trừ điểm trợ giúp** trước khi câu gõ được chấm: gõ đúng

@@ -209,6 +209,12 @@ class ConfigField:
             it per card, through ``core/components/config/note_types``, so the settings page
             offers it when editing for a note type. Opt-in: a field read once at enable (a
             shortcut, a model, a hook) would do nothing there.
+        by_card: For a ``note_type_map``: each note type's entry is kept per card template
+            (``core/components/config/note_types.CardSetups``): the page ticks "All cards" or
+            some of the note type's card templates, each with an entry form of its own
+            (ADR-095).
+        required: For a field of a map entry: a blank value leaves the entry incomplete, which
+            the page marks (the value is still saved; the feature says what it skips).
     """
 
     key: str
@@ -237,6 +243,8 @@ class ConfigField:
     mode_key: str = ""
     offers_default: bool = False
     per_note_type: bool = False
+    by_card: bool = False
+    required: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

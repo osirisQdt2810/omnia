@@ -7,7 +7,11 @@ from typing import Any, Optional
 
 from omnia.core.intelligence.providers.stt import Transcript
 from omnia.core.intelligence.providers.stt.base import DetailedTranscript
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
+
+#: The wait between the card's audio ending and listening, as the default settings set it.
+SETTLE_MS = round(VoiceAnswerSettings().listen_after_seconds * 1000)
 
 
 class FakeNote:
@@ -63,6 +67,7 @@ class FakeBridge:
         self.holds: list[int] = []
         self.answer_holds: list[tuple[str, int]] = []
         self.note_type_name = "Interview"
+        self.template = "Card 1"
         self.expected_typed = ""
 
     # --- the ReviewerBridge surface ---
@@ -113,6 +118,9 @@ class FakeBridge:
     def note_type(self, card) -> str:
         return self.note_type_name
 
+    def template_name(self, card) -> str:
+        return self.template
+
     def note_fields(self, card) -> dict[str, str]:
         return dict(card.note().items())
 
@@ -123,6 +131,7 @@ class FakeBridge:
             back=card.back,
             fields=self.note_fields(card),
             ordinal=card.ord,
+            template=self.template_name(card),
         )
 
     def question_text(self, card) -> str:

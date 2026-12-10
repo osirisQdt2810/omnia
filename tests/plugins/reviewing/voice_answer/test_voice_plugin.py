@@ -43,6 +43,9 @@ class _Providers:
     def embedder(self):
         raise AssertionError("the meaning check is off in these tests")
 
+    def embedding_model(self):
+        return ""
+
     def llm(self):
         raise AssertionError("AI feedback is off in these tests")
 
@@ -428,13 +431,14 @@ class TestGrading:
         )
         assert graded == CoverageGrader(0.4, 0.6, 0.9)
 
-    def test_an_answer_side_re_record_on_a_typing_card_is_never_graded(self, env):
+    def test_an_answer_side_re_record_on_a_typing_card_is_graded_too(self, env):
+        # Every card shape it heard an answer on (ADR-095).
         bridge = FakeBridge(box=True, side="answer")
         env.enable(grade_from_coverage=True, bridge=bridge)
         self._speak(env)
         result = env.plugin._controller.result_for(bridge.card)
         assert result is not None and not result.typed  # shown, not typed
-        assert env.ctx.ease.decide(bridge.card, 3, ease_max=4).steps == ()
+        assert env.ctx.ease.decide(bridge.card, 3, ease_max=4).final == 2
 
     def test_a_note_without_key_phrases_is_shown_but_never_graded(self, env):
         card = FakeCard(fields={"Back": "Training pays off in the long run."})
@@ -451,10 +455,50 @@ class TestGrading:
         self._speak(env)
         assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
 
-    def test_a_typed_answer_is_left_to_typing_accuracy(self, env):
+    def test_a_take_typed_into_the_box_is_measured_as_spoken(self, env):
+        # Answer Grading measures the box too; the grading order decides (ADR-094).
         env.enable(grade_from_coverage=True, bridge=FakeBridge(box=True))
+        self._speak(env)  # 1 of 2 key phrases
+
+        decision = env.ctx.ease.decide(env.bridge.card, 3, ease_max=4)
+        assert decision.final == 2 and decision.source is GradeSource.SPOKEN
+
+    def test_at_a_choice_the_option_said_is_checked_against_the_cards_word(self, env):
+        # Memory Stages' hidden box expects the correct option; the card's key phrases
+        # field is its Word (no stems), so only the word itself is the right answer.
+        section = {
+            "note_types": {
+                "Vocab": {
+                    "cards": {"mean2word": {"key_phrases_field": "Word", "stem": False}}
+                }
+            }
+        }
+        card = FakeCard(fields={"Word": "resilience", "Definition": "bouncing back"})
+        bridge = FakeBridge(card=card, box=True)
+        bridge.note_type_name, bridge.template = "Vocab", "mean2word"
+        bridge.expected_typed = "resilience"
+        plugin = env.enable(grade_from_coverage=True, bridge=bridge, **section)
+
+        env.stt.text = "Resilience."
         self._speak(env)
+        right = plugin._transform(card, 3, apply=True)
+        env.stt.text = "Resilient."
+        self._speak(env)
+        wrong = plugin._transform(card, 3, apply=True)
+
+        assert (right.score, int(right)) == (1.0, 4)
+        assert (wrong.score, int(wrong)) == (0.0, 1)
+
+    def test_a_ticked_card_without_key_phrases_is_heard_but_not_graded(self, env):
+        section = {
+            "note_types": {"Interview": {"cards": {"*": {"key_phrases_field": ""}}}}
+        }
+        env.enable(grade_from_coverage=True, **section)
+        self._speak(env)
+
+        assert env.plugin._controller.result_for(env.bridge.card) is not None
         assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
+        assert env.ctx.ease.describe_all(env.bridge.card) == []
 
     def test_it_registers_as_a_grader_of_spoken_answers(self, env):
         env.enable(grade_from_coverage=True)
@@ -501,10 +545,10 @@ class TestGrading:
         assert measured.state == "measured: Hard"
         assert measured.reason.startswith("1/2 key phrases (50%)")
 
-    def test_describer_is_silent_on_typing_cards_and_notes_without_answers(self, env):
+    def test_describer_waits_on_typing_cards_and_is_silent_without_phrases(self, env):
         env.enable(grade_from_coverage=True, bridge=FakeBridge(box=True))
-        assert env.ctx.ease.describe_all(env.bridge.card) == []
-        env.bridge.box = False
+        (waiting,) = env.ctx.ease.describe_all(env.bridge.card)
+        assert waiting.state == "waiting for a spoken answer"
         env.bridge.card = FakeCard(fields={"Front": "Hi"})
         assert env.ctx.ease.describe_all(env.bridge.card) == []
 
@@ -635,6 +679,7 @@ class TestSettings:
         assert [f.key for f in fields["note_types"].entry_fields] == [
             "answer_fields",
             "key_phrases_field",
+            "stem",
             "language",
             "mode",
         ]
@@ -693,7 +738,7 @@ class TestHandsFreeWiring:
             SPEECH_STARTED,
             TURN_ENDED,
         )
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.enable(mode="auto")
         env.bridge.defer = True
@@ -724,7 +769,7 @@ class TestHandsFreeWiring:
 
     def test_no_answer_is_shown_on_the_bar_button(self, env):
         from omnia.core.intelligence.speech.listening.turn_detector import NO_SPEECH
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.enable(mode="auto")
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
@@ -737,7 +782,7 @@ class TestHandsFreeWiring:
         assert spec["name"].startswith("Nothing was heard, so the answer is empty.")
 
     def test_each_state_says_what_to_do_in_a_tip_above_the_bar(self, env):
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.enable(mode="auto")
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
@@ -786,7 +831,7 @@ class TestHandsFreeWiring:
         assert plugin._gate.quiet is False
 
     def test_showing_the_answer_before_speaking_stands_down(self, env):
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         plugin = env.enable(mode="auto")
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
@@ -834,7 +879,7 @@ class TestGradingPerNoteType:
 class TestGradingAnEmptyAnswer:
     def _say_nothing(self, env):
         from omnia.core.intelligence.speech.listening.turn_detector import NO_SPEECH
-        from omnia.plugins.reviewing.voice_answer.listening.hands_free import SETTLE_MS
+        from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         env.bridge.fire_timers(SETTLE_MS)
@@ -856,12 +901,12 @@ class TestGradingAnEmptyAnswer:
         measured = plugin._transform(env.bridge.card, 3, apply=False)
         assert (int(measured), measured.score) == (1, 0.0)
 
-    def test_it_is_again_even_on_a_note_without_key_phrases(self, env):
+    def test_a_note_without_key_phrases_is_not_graded(self, env):
         card = FakeCard(fields={"Back": "Training pays off in the long run."})
         env.enable(mode="auto", grade_from_coverage=True, bridge=FakeBridge(card=card))
         self._say_nothing(env)
 
-        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 1
+        assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
 
     def test_without_coverage_grading_the_learner_grades(self, env):
         env.enable(mode="auto")
@@ -869,11 +914,11 @@ class TestGradingAnEmptyAnswer:
 
         assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
 
-    def test_a_typing_card_is_left_to_typing_accuracy(self, env):
+    def test_a_typing_card_is_again_too(self, env):
         env.enable(mode="auto", grade_from_coverage=True, bridge=FakeBridge(box=True))
         self._say_nothing(env)
 
-        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).steps == ()
+        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).final == 1
 
 
 class TestPronunciationCheckWiring:

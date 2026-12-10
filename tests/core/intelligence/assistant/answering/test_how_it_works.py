@@ -92,13 +92,13 @@ _FLOW_CLAIMS = (
     ),
     (
         "score >= ``good_from``",
-        "Chỉ khi bật grade speaking cards from coverage, tỷ lệ key phrases đã nói mới thành "
+        "Chỉ khi bật Grade spoken answers, tỷ lệ key phrases đã nói mới thành "
         "điểm qua ease pipeline: từ easy_from (0.95) là Easy, từ good_from (0.8) là Good, từ "
         "hard_from (0.5) là Hard, dưới đó là Again.",
     ),
     (
-        "a note without key phrases is never",
-        "Một note không có key phrases thì không bao giờ được chấm (never graded).",
+        "a card without key phrases is never",
+        "Một thẻ không có key phrases thì không bao giờ được chấm (never graded).",
     ),
 )
 
