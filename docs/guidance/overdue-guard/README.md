@@ -57,13 +57,13 @@ Dec 31, 50 days late.
 5. What Anki receives:
    - **Unmeasured**: you press Good, or Auto Flip does. Hard, and the card comes back in 12 days.
      Only with [Force Again](terms.md#force-again) on would it be Again.
-   - **[Measured](../glossary/README.md#measured-grade)**: you type the answer, with Typing Accuracy on. 100% right keeps Good (back in
+   - **[Measured](../glossary/README.md#measured-grade)**: you type the answer, with Answer Grading on. 100% right keeps Good (back in
      1.4 months). 85% right is under the [trust mark](../glossary/README.md#trust-mark): Hard, back in 12 days. Overdue Guard never
      makes a measured grade Again.
 
 ## Watch out
 
-- **[Measured grades](../glossary/README.md#measured-grade)** from Typing Accuracy, Voice Answer or a Memory Stages quiz stand only at or
+- **[Measured grades](../glossary/README.md#measured-grade)** from Answer Grading, Voice Answer or a Memory Stages quiz stand only at or
   above the [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Auto Flip's Good** is a press: it is lowered like one.
 - **New and learning cards** have no [interval](../glossary/README.md#interval) in days: they are never [overdue](../glossary/README.md#due-and-overdue).

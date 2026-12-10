@@ -77,6 +77,14 @@ GENERIC_PACKAGES = frozenset(
 )
 GENERIC_MODULES = frozenset({"logic", "utils", "helpers"})
 
+#: R8 exemptions, each with its reason: a package that must carry its component's id (R15 in
+#: ``test_gui_tree``), where the id is persisted (ADR-010) and repeats its section's word.
+NAMED_BY_PERSISTED_ID = {
+    # Answer Grading's id (ADR-094), under the Grading section.
+    "omnia.plugins.grading.answer_grading": "answer_grading",
+    "omnia.gui.grading.answer_grading": "answer_grading",
+}
+
 
 @pytest.fixture(scope="module")
 def tree() -> SourceTree:
@@ -110,6 +118,8 @@ def repeated_word_offenders(tree: SourceTree) -> set[str]:
     """R8: names whose last word is a word of their own package path."""
     found = set()
     for module in _named(tree):
+        if module.name in NAMED_BY_PERSISTED_ID:
+            continue
         parts = module.name.split(".")[1:]
         path_words = {fold(w) for part in parts[:-1] for w in part.split("_")}
         if fold(parts[-1].split("_")[-1]) in path_words:

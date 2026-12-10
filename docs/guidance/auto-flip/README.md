@@ -41,7 +41,7 @@ You review a listening deck hands-free:
 
 ## Watch out
 
-- **Other graders:** its Good is a press, not a measurement. Typing Accuracy, Voice Answer and
+- **Other graders:** its Good is a press, not a measurement. Answer Grading, Voice Answer and
   Memory Stages replace it, and Overdue Guard may lower it to Hard. [Grading order](../glossary/README.md#grading-order): see
   [Grading Status](../grading-status/README.md).
 - **Typing cards:** in *Auto* mode the timer turns the card over while you type. Use *Semi-auto*,

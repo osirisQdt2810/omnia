@@ -164,7 +164,7 @@
   ],
   "enable": [
     "word_mastery",
-    "typed_accuracy"
+    "answer_grading"
   ],
   "config": {
     "word_mastery": {

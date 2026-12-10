@@ -23,13 +23,13 @@ from omnia.gui.shell.kit.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E
 from omnia.gui.shell.settings import dialog as settings_dialog  # noqa: E402
 from omnia.gui.shell.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 from omnia.gui.shell.settings.form.undo import SettingsUndo  # noqa: E402
+from omnia.plugins.grading.answer_grading import AnswerGradingPlugin  # noqa: E402
 from omnia.plugins.grading.settings.display_interval import (  # noqa: E402
     DisplayIntervalSetting,
 )
 from omnia.plugins.grading.settings.grading_status import (  # noqa: E402
     GradingStatusSetting,
 )
-from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin  # noqa: E402
 from tests.conftest import FakeHost  # noqa: E402
 
 
@@ -83,7 +83,7 @@ def dialog(repo, profile):
     window = SettingsDialog.__new__(SettingsDialog)
     window._manager = FakeHost(
         lambda: [
-            TypedAccuracyPlugin(),
+            AnswerGradingPlugin(),
             GradingStatusSetting(),
             DisplayIntervalSetting(),
         ],
@@ -186,15 +186,15 @@ class TestSavingATab:
         assert dialog.reloaded == []
 
     def test_a_feature_is_never_written_through_a_tab(self, dialog, repo):
-        before = repo.raw_section("typed_accuracy")
+        before = repo.raw_section("answer_grading")
 
         answer = dialog._on_save_sections(
-            {"sections": {"typed_accuracy": {"threshold": 0.1}}}
+            {"sections": {"answer_grading": {"threshold": 0.1}}}
         )
 
         assert answer == {}
         assert dialog.reloaded == []
-        assert repo.raw_section("typed_accuracy") == before
+        assert repo.raw_section("answer_grading") == before
 
     def test_nothing_sent_writes_nothing(self, dialog):
         assert dialog._on_save_sections({"sections": "nonsense"}) == {}

@@ -8,7 +8,7 @@
       "overdue": [10, 8]
     }
   ],
-  "enable": ["auto_flip", "typed_accuracy", "overdue_guard"],
+  "enable": ["auto_flip", "answer_grading", "overdue_guard"],
   "config": {
     "auto_flip": {"delay_question_seconds": 30.0, "delay_answer_seconds": 30.0},
     "overdue_guard": {"trust_measured_from": 0.85}

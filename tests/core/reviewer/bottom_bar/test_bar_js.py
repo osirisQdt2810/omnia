@@ -56,7 +56,7 @@ def _voice(label: str = "", state: str = "idle", tip: str = "Answer by voice") -
     return BarPage.upsert_js(_VOICE.spec("voice_answer", look))
 
 
-def _status(label: str = "→ Good by Typing Accuracy") -> str:
+def _status(label: str = "→ Good by Answer Grading") -> str:
     return BarPage.upsert_js(_STATUS.spec("grading_status", ButtonLook("⚖", label)))
 
 
@@ -117,7 +117,7 @@ class TestTheRow:
     def test_a_panel_button_says_it_opens_one(self, run_in_page):
         (state,) = run_in_page(_ANKI_BAR, _status(), _snap("drawn"))
         assert state["buttons"][0]["popup"] == "dialog"
-        assert state["buttons"][0]["label"] == "→ Good by Typing Accuracy"
+        assert state["buttons"][0]["label"] == "→ Good by Answer Grading"
 
     def test_the_library_is_defined_once_however_often_it_is_sent(self, run_in_page):
         (state,) = run_in_page(_ANKI_BAR, _voice(), _voice(), _status(), _snap("x"))

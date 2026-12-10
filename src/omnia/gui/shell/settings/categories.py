@@ -186,7 +186,7 @@ FEATURE_STYLES: dict[str, FeatureStyle] = {
         ),
         hue="rose",
     ),
-    "typed_accuracy": FeatureStyle(
+    "answer_grading": FeatureStyle(
         icon=(
             "M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z "
             "M6.5 10h.01 M10 10h.01 M13.5 10h.01 M17 10h.01 M8 14h8"

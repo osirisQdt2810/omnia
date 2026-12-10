@@ -100,7 +100,7 @@ def window(monkeypatch):
         dialog._document = GuideDocument(
             "x/README.md", Path("."), {"en": "# Guide", "vi": "# Hướng dẫn"}
         )
-        dialog._title = "Typing Accuracy"
+        dialog._title = "Answer Grading"
         dialog._usage = Text("Type the answer.", "Gõ câu trả lời.")
         dialog._view = _View()
         dialog._usage_label = _Label()
@@ -124,7 +124,7 @@ class TestTheGuideWindowMirrorsOmniasLanguage:
         dialog.relanguage()
 
         assert dialog._view.shown == ["# Hướng dẫn"]
-        assert dialog.titles == ["Omnia · Hướng dẫn Typing Accuracy"]
+        assert dialog.titles == ["Omnia · Hướng dẫn Answer Grading"]
         assert dialog._usage_label.text == "Cách dùng · Gõ câu trả lời."
         # Qt would label it in Anki's language; Omnia relabels its own Close.
         assert dialog._buttons.close.text == "Đóng"
@@ -199,7 +199,7 @@ class TestTheWayBack:
 
         assert opened._heading.text == title
         assert opened._back.visible is True
-        assert opened._back.text == "← Typing Accuracy"
+        assert opened._back.text == "← Answer Grading"
 
     def test_back_returns_to_the_page_at_its_scroll(self, opened):
         i18n.set_language("en")
@@ -210,7 +210,7 @@ class TestTheWayBack:
         opened._go_back()
 
         assert opened._document.path == "x/README.md"
-        assert opened._heading.text == "Typing Accuracy"
+        assert opened._heading.text == "Answer Grading"
         assert opened._view.scroll == 230
         assert opened._back.visible is False
 
@@ -227,7 +227,7 @@ class TestTheWayBack:
         first = (opened._document.path, opened._view.scroll, opened._heading.text)
         opened._go_back()
 
-        assert labels == ["← Terms", "← Typing Accuracy"]
+        assert labels == ["← Terms", "← Answer Grading"]
         assert first == ("glossary/README.md", 40, "Terms")
         assert (opened._document.path, opened._view.scroll) == ("x/README.md", 10)
 

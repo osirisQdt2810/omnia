@@ -1,14 +1,14 @@
-"""Typing Accuracy's line on the settings overview (``status_summary``)."""
+"""Answer Grading's line on the settings overview (``status_summary``)."""
 
 from __future__ import annotations
 
 from omnia.core.language import i18n
 from omnia.core.language.i18n import tr
-from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
+from omnia.plugins.grading.answer_grading import AnswerGradingPlugin
 
 
 def _line(values: dict) -> str:
-    return tr(TypedAccuracyPlugin().status_summary(values))
+    return tr(AnswerGradingPlugin().status_summary(values))
 
 
 class TestTheLine:

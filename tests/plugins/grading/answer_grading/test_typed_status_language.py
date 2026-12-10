@@ -1,13 +1,13 @@
-"""Typing Accuracy's grader status reads in the interface language."""
+"""Answer Grading's grader status reads in the interface language."""
 
 from __future__ import annotations
 
 from omnia.core.language import i18n
-from omnia.plugins.grading.typed_accuracy.scoring.comparison import GradingBands
+from omnia.plugins.grading.answer_grading.scoring.comparison import GradingBands
 
 
 def _status(**kwargs):
-    return GradingBands().status("typed_accuracy", "Typing Accuracy", **kwargs)
+    return GradingBands().status("answer_grading", "Answer Grading", **kwargs)
 
 
 class TestInVietnamese:

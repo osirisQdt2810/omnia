@@ -1,4 +1,4 @@
-"""The grade through the pipeline, in order: 100 Typing Accuracy, 105 Voice Answer, 110 Memory
+"""The grade through the pipeline, in order: 100 Answer Grading, 105 Voice Answer, 110 Memory
 Stages, 200 Overdue Guard (ADR-028, ADR-084, ADR-091, ADR-092).
 
 The measuring graders are real-shaped stand-ins (each folds the pipeline's score adjusters before
@@ -82,7 +82,7 @@ class _Graders:
 
         entries = sorted(
             [
-                _Entry(100, "typed_accuracy", self._typing),
+                _Entry(100, "answer_grading", self._typing),
                 _Entry(105, "voice_answer", self._voice),
                 _Entry(110, "word_mastery", self.plugin._transform, True),
                 _Entry(200, "overdue_guard", self._overdue),

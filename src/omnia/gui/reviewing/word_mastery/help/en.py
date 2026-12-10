@@ -117,7 +117,7 @@ _SETTINGS = {
             [cue style](terms.md#cue-style) (see [cue penalty](terms.md#cue-penalty)).
             """),
         effect=_md("""
-            A hint that gives more away counts for less: the score Typing Accuracy or Voice
+            A hint that gives more away counts for less: the score Answer Grading or Voice
             Answer measured is lowered before it becomes a grade.
             """),
         example=_md("""
@@ -188,7 +188,7 @@ _SETTINGS = {
             Typing or saying the [answer field](terms.md#answer-field).
             """),
         effect=_md("""
-            Typing: the typing box asks and Typing Accuracy measures it. Saying: no box; a
+            Typing: the typing box asks and Answer Grading measures it. Saying: no box; a
             [cue](terms.md#cue) hides the key phrases and you mark what you said.
             """),
         example=_md("""

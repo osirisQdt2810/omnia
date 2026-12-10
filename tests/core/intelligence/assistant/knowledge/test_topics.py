@@ -12,7 +12,7 @@ def _resolver() -> TopicResolver:
         [
             Topic(("Memory Stages", "word_mastery"), "memory-stages", "plugins/r/wm"),
             Topic(
-                ("Typing Accuracy", "typed_accuracy"), "typed-accuracy", "plugins/g/ta"
+                ("Answer Grading", "answer_grading"), "answer-grading", "plugins/g/ta"
             ),
             Topic(("Overdue Guard", "overdue_guard"), "overdue-guard", "plugins/g/og"),
             Topic(("Interview Speaking",), "interview-speaking"),
@@ -24,14 +24,14 @@ def _resolver() -> TopicResolver:
 class TestNamed:
     def test_every_name_counts_in_the_order_it_is_named(self):
         topics = _resolver().named(
-            "When I use Interview Speaking, what happens if I enable Typing Accuracy "
+            "When I use Interview Speaking, what happens if I enable Answer Grading "
             "and Overdue Guard but not Memory Stages?"
         )
 
         assert topics == Topics(
             guides=(
                 "interview-speaking",
-                "typed-accuracy",
+                "answer-grading",
                 "overdue-guard",
                 "memory-stages",
             ),
@@ -40,13 +40,13 @@ class TestNamed:
 
     def test_names_inside_a_vietnamese_sentence_count(self):
         topics = _resolver().named(
-            "Khi dùng Interview Speaking, bật Typing Accuracy và Overdue Guard nhưng "
+            "Khi dùng Interview Speaking, bật Answer Grading và Overdue Guard nhưng "
             "không bật Memory Stages thì sao?"
         )
 
         assert set(topics.guides) == {
             "interview-speaking",
-            "typed-accuracy",
+            "answer-grading",
             "overdue-guard",
             "memory-stages",
         }
@@ -67,17 +67,17 @@ class TestNamed:
 class TestCreate:
     def test_a_plugin_s_code_is_its_package_under_omnia(self):
         class Plugin:
-            name = "Typing Accuracy"
-            guide = "typed-accuracy"
+            name = "Answer Grading"
+            guide = "answer-grading"
 
-        Plugin.__module__ = "omnia.plugins.grading.typed_accuracy"
+        Plugin.__module__ = "omnia.plugins.grading.answer_grading"
         resolver = TopicResolver.create(
             Tokenizer(),
-            features={"typed_accuracy": Plugin},
+            features={"answer_grading": Plugin},
             samples={"interview-speaking": "Interview Speaking"},
         )
 
-        topics = resolver.named("Interview Speaking with Typing Accuracy")
+        topics = resolver.named("Interview Speaking with Answer Grading")
 
-        assert topics.guides == ("interview-speaking", "typed-accuracy")
-        assert topics.code == ("plugins/grading/typed_accuracy",)
+        assert topics.guides == ("interview-speaking", "answer-grading")
+        assert topics.code == ("plugins/grading/answer_grading",)

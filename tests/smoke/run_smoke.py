@@ -15,7 +15,7 @@ card, it asserts behaviour rather than absence-of-exception:
 * the JS that actually reached the reviewer webview carries each injecting plugin's payload, on
   the side that plugin claims (and not on the other one);
 * a real press of an answer button, routed through the live ``Reviewer._answerCard`` patch, comes
-  out as the ease the rules say — typed_accuracy substitutes its staged grade, overdue_guard then
+  out as the ease the rules say — answer_grading substitutes its staged grade, overdue_guard then
   caps it, in that order;
 * each of the seven plugins has a step of its own, driving its real entry point (bridge message,
   menu hook, planner, loopback endpoint, dialog op) — word_lookup gets three, because its
@@ -109,14 +109,14 @@ _AGAIN, _HARD, _GOOD, _EASY = 1, 2, 3, 4
 #: Per-side proof that a plugin's payload reached the reviewer CARD webview, keyed by the marker
 #: its own asset carries. Only the two plugins that register a ``WebAsset`` appear: the others
 #: reach the reviewer by different routes (display_interval writes the bottom bar; overdue_guard
-#: and typed_accuracy grade through the ease pipeline) or do not touch it at all. Listing only
+#: and answer_grading grade through the ease pipeline) or do not touch it at all. Listing only
 #: what is genuinely injected is the point — claiming more is what made the old docstring wrong.
 #: Auto Flip's payload is the shared media watcher, told to report to it.
 _REVIEWER_JS_MARKERS: dict[str, dict[str, str]] = {
     "question": {"auto_flip": '})("auto_flip");'},
     "answer": {
         "auto_flip": '})("auto_flip");',
-        "typed_accuracy": 'plugin: "typed_accuracy"',
+        "answer_grading": 'plugin: "answer_grading"',
     },
 }
 
@@ -465,15 +465,15 @@ def _check_every_plugin_enables(smoke: OmniaSmoke) -> None:
 
 
 def _check_question_side_injection(smoke: OmniaSmoke) -> None:
-    """The question side carries auto_flip's media watcher — and nothing typed_accuracy owns."""
+    """The question side carries auto_flip's media watcher — and nothing answer_grading owns."""
     js = smoke.show("question")
     _assert_markers(js, "question")
     assert (
         "window.__omniaMediaWatch" in js
     ), "the shared media watcher (auto_flip's) is missing"
     assert (
-        'plugin: "typed_accuracy"' not in js
-    ), "typed_accuracy's ANSWER-side asset leaked onto the question side"
+        'plugin: "answer_grading"' not in js
+    ), "answer_grading's ANSWER-side asset leaked onto the question side"
 
 
 def _check_answer_side_injection(smoke: OmniaSmoke) -> None:
@@ -482,7 +482,7 @@ def _check_answer_side_injection(smoke: OmniaSmoke) -> None:
     _assert_markers(js, "answer")
     assert (
         "typeans" in js
-    ), "typed_accuracy's asset never reads Anki's typed-answer element"
+    ), "answer_grading's asset never reads Anki's typed-answer element"
 
 
 def _check_display_interval_label(smoke: OmniaSmoke) -> None:
@@ -532,20 +532,20 @@ def _check_overdue_guard_caps_a_grade(smoke: OmniaSmoke) -> None:
     assert smoke.grade(_AGAIN) == _AGAIN, "overdue_guard rewrote an explicit Again"
 
 
-def _check_typed_accuracy_composes_with_overdue_guard(smoke: OmniaSmoke) -> None:
+def _check_answer_grading_composes_with_overdue_guard(smoke: OmniaSmoke) -> None:
     """The two grading features cooperate through the pipeline, in priority order.
 
-    typed_accuracy (100) substitutes the ease its staged typing score decided, then overdue_guard
+    answer_grading (100) substitutes the ease its staged typing score decided, then overdue_guard
     (200) caps it. One number proves both ran and ran in the right order — and no unit test can
     prove it against real ``aqt``. The staged ease is consumed exactly once, so the identical
     press afterwards produces a different, equally specified answer.
     """
     handled, result = smoke.bridge(
-        "typed_accuracy", "rated", {"ratio": 0.9, "hasGood": True}
+        "answer_grading", "rated", {"ratio": 0.9, "hasGood": True}
     )
     assert (handled, result) == (True, {"ok": True}), (handled, result)
 
-    # Again(1) -> typed_accuracy substitutes Good(3) -> overdue_guard caps it to Hard(2).
+    # Again(1) -> answer_grading substitutes Good(3) -> overdue_guard caps it to Hard(2).
     assert (
         smoke.grade(_AGAIN) == _HARD
     ), "the staged typing grade never reached the pipeline"
@@ -1334,7 +1334,7 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ("enable EVERY plugin (active set)", _check_every_plugin_enables),
     ("web injector · question side = auto_flip only", _check_question_side_injection),
     (
-        "web injector · answer side = auto_flip + typed_accuracy",
+        "web injector · answer side = auto_flip + answer_grading",
         _check_answer_side_injection,
     ),
     (
@@ -1343,8 +1343,8 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     ),
     ("overdue_guard · caps a real grade", _check_overdue_guard_caps_a_grade),
     (
-        "typed_accuracy + overdue_guard · composed through the pipeline",
-        _check_typed_accuracy_composes_with_overdue_guard,
+        "answer_grading + overdue_guard · composed through the pipeline",
+        _check_answer_grading_composes_with_overdue_guard,
     ),
     ("auto_flip · Tools action, deck gear, media bridge", _check_auto_flip_surfaces),
     (

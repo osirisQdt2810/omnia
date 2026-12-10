@@ -6,7 +6,7 @@ recording is transcribed off the main thread by a speech-to-text provider (``cor
 stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
 
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
-  answered as Enter would — Typing Accuracy grades it exactly as if it had been typed;
+  answered as Enter would — Answer Grading grades it exactly as if it had been typed;
 * **a speaking card**: the answer side shows what was said next to the model answer, with a
   check of the key phrases it covered (:mod:`.matching.coverage`, offline), optionally a
   meaning check (:mod:`.matching.semantic`, the hub's sentence-vectors model) and AI feedback
@@ -110,7 +110,7 @@ from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
 
 logger = get_logger("voice_answer")
 
-#: After typed_accuracy (100), which grades the typing cards; before word_mastery (110), which
+#: After answer_grading (100), which grades the typing cards; before word_mastery (110), which
 #: yields its self-marked cue to this grade, and overdue_guard (200), which weighs its score.
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
@@ -153,7 +153,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "\n"
         "**What it does on your cards**\n"
         "- A card with a typing box: your words go into the box and the card is answered, "
-        "so Typing Accuracy grades it as if you had typed.\n"
+        "so Answer Grading grades it as if you had typed.\n"
         "- A speaking card: the back shows what you said, and which key phrases you "
         "covered ✓ or missed ✗.\n"
         "- Optional: a meaning check that counts paraphrases, and AI feedback with one "
@@ -183,8 +183,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "này.\n"
         "\n"
         "**Tác dụng trên thẻ của bạn**\n"
-        "- Thẻ có ô gõ đáp án: lời bạn được điền vào ô và thẻ được trả lời, nên Typing "
-        "Accuracy chấm nó như thể bạn đã gõ.\n"
+        "- Thẻ có ô gõ đáp án: lời bạn được điền vào ô và thẻ được trả lời, nên Answer "
+        "Grading chấm nó như thể bạn đã gõ.\n"
         "- Thẻ nói: mặt sau hiện những gì bạn đã nói, và cụm từ khóa nào bạn đã nói tới ✓ "
         "hay bỏ sót ✗.\n"
         "- Tùy chọn: kiểm tra nghĩa để tính cả cách nói khác, và nhận xét từ AI kèm một "
@@ -567,7 +567,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if (controller := self._controller) is None or marks is None:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
-        # A typing card is Typing Accuracy's to grade, even when the answer was spoken on its
+        # A typing card is Answer Grading's to grade, even when the answer was spoken on its
         # answer side (a re-record there is shown, not typed into the already-compared box).
         if result is None or result.typed or self._bridge.has_typing_box(card):
             return None

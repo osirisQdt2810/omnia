@@ -48,7 +48,7 @@ once Card 1 is known well.
 
    ![Card 2 as a choice: four words, the typing box hidden](images/06-choice.png)
 7. **A few reviews later: a cue.** The word is shown with letters hidden, such as `r e _ i _ _ e _ t`
-   (fill blanks). Type the whole word in the box; Typing Accuracy grades it, less the hint's
+   (fill blanks). Type the whole word in the box; Answer Grading grades it, less the hint's
    penalty.
 
    ![Card 2 as a cue: the hint below the typing box](images/07-cue.png)
@@ -78,7 +78,7 @@ How your answers are graded:
 | You answer by | Graded |
 |---|---|
 | Clicking an option (choice) | Right: **Good**. Wrong: **Again**. |
-| Typing (cue or type) | By [Typing Accuracy](../typed-accuracy/README.md); at a cue, the score first loses the cue's penalty, so a cue is **Easy** only when **Easy from** is below 100% and you were close to perfect. |
+| Typing (cue or type) | By [Answer Grading](../answer-grading/README.md); at a cue, the score first loses the cue's penalty, so a cue is **Easy** only when **Easy from** is below 100% and you were close to perfect. |
 | Saying it ([Voice Answer](../voice-answer/README.md)) | By what Voice Answer heard, on any form; Easy is possible. |
 | Pressing a button | Your button, as usual. |
 
@@ -92,7 +92,7 @@ How your answers are graded:
 - **Swaps start at the type level.** Before a card reaches **Type**, its front and back are as
   written, whatever its pairs; a card that asks nothing itself reaches that level by the same
   test.
-- **Enter at a choice** with no option picked compares an empty box: Typing Accuracy grades it as
+- **Enter at a choice** with no option picked compares an empty box: Answer Grading grades it as
   "I don't know".
 - **Auto Flip** waits while a choice is on screen. With Auto Flip in its Auto mode, a spoken cue is
   not marked by you; switch it to Semi-auto to mark it.

@@ -1,5 +1,5 @@
 /**
- * @fileoverview Answer-side typed-accuracy probe injected into the reviewer. Measures Anki's
+ * @fileoverview Answer-side answer-grading probe injected into the reviewer. Measures Anki's
  * typed-answer comparison markup (.typeGood/.typeBad/.typeMissed), polling briefly for
  * late-rendered markup, then ALWAYS reports a `rated` result — including the empty/no-markup
  * case (ratio 0). Non-type-answer cards (no #typeans) report nothing.
@@ -13,7 +13,7 @@
    */
   function send(op, data) {
     try {
-      pycmd("omnia:" + JSON.stringify({plugin: "typed_accuracy", op: op, data: data}));
+      pycmd("omnia:" + JSON.stringify({plugin: "answer_grading", op: op, data: data}));
     } catch (e) {}
   }
 

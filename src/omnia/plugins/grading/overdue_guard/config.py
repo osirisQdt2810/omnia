@@ -81,14 +81,14 @@ class OverdueGuardSettings(PersistedModel):
         section=_MEASURED,
         description=Text(
             "A late card's measured grade stands when its score reaches this.\n"
-            "• A measured grade comes from Typing Accuracy (how much you typed right), Voice "
+            "• A measured grade comes from Answer Grading (how much you typed right), Voice "
             "Answer (the key phrases you said) or a Memory Stages quiz.\n"
             "• At or above this score, Good or Easy stands: you proved you still remember "
             "the card after the delay.\n"
             "• Below it, Good or Easy becomes Hard, and Hard's wait is capped.\n"
             "• A measured grade is never turned into Again.",
             "Điểm đo được của thẻ trễ được giữ khi điểm số đạt mức này.\n"
-            "• Điểm đo được đến từ Typing Accuracy (phần bạn gõ đúng), Voice Answer (các cụm "
+            "• Điểm đo được đến từ Answer Grading (phần bạn gõ đúng), Voice Answer (các cụm "
             "từ khóa bạn nói) hoặc bài kiểm tra của Memory Stages.\n"
             "• Từ mức này trở lên, Good hay Easy được giữ: bạn đã chứng tỏ vẫn nhớ thẻ sau "
             "thời gian trễ.\n"

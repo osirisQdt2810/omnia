@@ -54,7 +54,7 @@ class TestDetect:
         "text",
         [
             "Does Auto Flip ignore the card's audio?",
-            "Can Typing Accuracy ignore punctuation?",
+            "Can Answer Grading ignore punctuation?",
             "How do I write a system prompt for Smart Notes?",
             "Can I add new rules to Smart Notes?",
             "Can Auto Flip act as a timer for my reviews?",

@@ -99,7 +99,7 @@ def _install_anki_stubs() -> None:
         browser_will_show_context_menu=FakeHook(),
         browser_menus_did_init=FakeHook(),
         browser_sidebar_will_show_context_menu=FakeHook(),
-        # Bespoke per-feature UIs (smart_notes editor, typed_accuracy stats, auto_flip decks).
+        # Bespoke per-feature UIs (smart_notes editor, answer_grading stats, auto_flip decks).
         editor_did_init_buttons=FakeHook(),
         editor_will_show_context_menu=FakeHook(),
         editor_did_load_note=FakeHook(),

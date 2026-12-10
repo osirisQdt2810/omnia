@@ -13,6 +13,6 @@ class TestTheSyntheticGradingOrder:
         order = read_order()
 
         assert [(slot.plugin_id, slot.priority) for slot in order] == [
-            ("typed_accuracy", 100),
+            ("answer_grading", 100),
             ("overdue_guard", 200),
         ]

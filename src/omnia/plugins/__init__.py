@@ -21,6 +21,7 @@ from __future__ import annotations
 # PINNED_FEATURES): alphabetical by plugin id, as it was before the plugins moved into their
 # sections. isort would sort them by section instead, so it must leave this block alone.
 # isort: off
+from omnia.plugins.grading.answer_grading import AnswerGradingPlugin
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.auto_flip import AutoFlipPlugin
 from omnia.plugins.progress.cultivation import CultivationPlugin
@@ -31,7 +32,6 @@ from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
 from omnia.plugins.samples.sample_library import SampleLibraryFacility
 from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
-from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.general.word_lookup import WordLookupFacility
 from omnia.plugins.reviewing.word_mastery import WordMasteryPlugin

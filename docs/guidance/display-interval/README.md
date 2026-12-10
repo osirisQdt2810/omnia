@@ -36,7 +36,7 @@ You review as usual and want to know when a card returns:
 - **It shows the grade; it never changes it.** Who decides the grade: see
   [Grading Status](../grading-status/README.md).
 - **Expose to card templates** gives [templates](../glossary/README.md#card-template) the [interval](../glossary/README.md#interval), but only while a feature that changes
-  grades (Overdue Guard, Typing Accuracy) is on.
+  grades (Overdue Guard, Answer Grading) is on.
 - **A typed or spoken answer:** the label is drawn again a moment after the answer appears, once the
   answer is scored.
 - **Hidden** on the question side, and with Anki's **Hide bottom bar during review** until you move
@@ -49,8 +49,8 @@ You review as usual and want to know when a card returns:
 | No label | It shows only on the answer side. Check **Show the interval** (⚙ Grading settings → Display Interval), then show the next card. |
 | The label disagrees with the time above Good | Expected when an Omnia feature will change the grade. The label after **Edit** says which. |
 | A button's time reads *1mo → 12d* or *→ Hard 12d* | Overdue Guard will lower that grade, or cap Hard's wait, on this late card. |
-| A button's time goes back to Anki's own a moment after the answer appears | Typing Accuracy, Voice Answer or a quiz measured the answer: every button now gives that grade, and the label after **Edit** says what Overdue Guard does with it. |
-| The label changes a moment after the answer appears | Typing Accuracy or Voice Answer finished scoring, and the label now shows that grade's [interval](../glossary/README.md#interval). |
+| A button's time goes back to Anki's own a moment after the answer appears | Answer Grading, Voice Answer or a quiz measured the answer: every button now gives that grade, and the label after **Edit** says what Overdue Guard does with it. |
+| The label changes a moment after the answer appears | Answer Grading or Voice Answer finished scoring, and the label now shows that grade's [interval](../glossary/README.md#interval). |
 | Hard to read on your theme | Pick another **Text color**: the preview says *readable* for each theme it reads well on. |
 
 ## Where

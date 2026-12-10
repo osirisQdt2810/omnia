@@ -113,7 +113,7 @@ _SETTINGS = {
             [kiểu gợi ý](terms.md#cue-style) (xem [phạt cue](terms.md#cue-penalty)).
             """),
         effect=_md("""
-            Gợi ý lộ càng nhiều thì càng ít giá trị: điểm Typing Accuracy hoặc Voice Answer đo
+            Gợi ý lộ càng nhiều thì càng ít giá trị: điểm Answer Grading hoặc Voice Answer đo
             được bị hạ trước khi thành mức chấm.
             """),
         example=_md("""
@@ -181,7 +181,7 @@ _SETTINGS = {
             Gõ hay nói [field câu trả lời](terms.md#answer-field).
             """),
         effect=_md("""
-            Gõ: ô gõ hỏi và Typing Accuracy đo. Nói: không có ô; [cue](terms.md#cue) che các
+            Gõ: ô gõ hỏi và Answer Grading đo. Nói: không có ô; [cue](terms.md#cue) che các
             cụm từ khóa và bạn tự đánh dấu phần đã nói.
             """),
         example=_md("""

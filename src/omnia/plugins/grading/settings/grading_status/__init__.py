@@ -1,6 +1,6 @@
 """Grading Status feature: a small label in the reviewer saying who will grade the card.
 
-Typing Accuracy, Word Mastery's quiz score, Overdue Guard and Auto Flip can all decide the grade
+Answer Grading, Word Mastery's quiz score, Overdue Guard and Auto Flip can all decide the grade
 a card gets, and with several of them on a learner cannot tell why a card was graded Hard. This
 plugin draws a compact label in Anki's bottom bar, right after Edit (or, by its ``position``
 setting, in a corner of the card area):
@@ -73,13 +73,13 @@ _BAR_ORDER = 20
 # The card its settings preview labels: the answer side of a typed card measured Good. Only an
 # example, drawn by the same report the reviewer's label is.
 _EXAMPLE_GRADER = GraderStatus(
-    "typed_accuracy",
-    "Typing Accuracy",
+    "answer_grading",
+    "Answer Grading",
     Text("Typing", "Gõ"),
     Text("measured: Good", "đã đo: Good"),
 )
 _EXAMPLE_DECISION = EaseDecision(
-    None, _EASE_GOOD, _EASE_GOOD, (EaseStep("typed_accuracy", 3, 3, True),)
+    None, _EASE_GOOD, _EASE_GOOD, (EaseStep("answer_grading", 3, 3, True),)
 )
 
 

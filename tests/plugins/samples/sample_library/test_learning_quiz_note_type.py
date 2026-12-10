@@ -230,7 +230,7 @@ class TestTheGuides:
             "Auto Flip",
             "Overdue Guard",
             "Grading Status",
-            "Typing Accuracy",
+            "Answer Grading",
             "Voice Answer",
         }
         for row in sample.manifest.recommended:

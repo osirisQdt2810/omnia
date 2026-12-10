@@ -19,19 +19,19 @@ from tests.core.intelligence.assistant.collection.stub_view import StubRepo, Stu
 from tests.core.intelligence.assistant.corpus import shipped_service
 
 _INTERVIEW = (
-    "When I use Interview Speaking, what happens if I enable Typing Accuracy and Overdue "
+    "When I use Interview Speaking, what happens if I enable Answer Grading and Overdue "
     "Guard but not Memory Stages?",
-    "Khi tôi dùng Interview Speaking, nếu tôi bật Typing Accuracy và Overdue Guard nhưng "
+    "Khi tôi dùng Interview Speaking, nếu tôi bật Answer Grading và Overdue Guard nhưng "
     "không bật Memory Stages thì chuyện gì xảy ra?",
 )
 _ORDER = (
-    "On a mean2word card with Memory Stages, Typing Accuracy and Overdue Guard all on, in "
+    "On a mean2word card with Memory Stages, Answer Grading and Overdue Guard all on, in "
     "which cases does the grade come from each, and in what order are they applied?",
-    "Với thẻ mean2word, khi bật cả Memory Stages, Typing Accuracy và Overdue Guard thì "
+    "Với thẻ mean2word, khi bật cả Memory Stages, Answer Grading và Overdue Guard thì "
     "trường hợp nào điểm đến từ tính năng nào, và chúng được áp dụng theo thứ tự nào?",
 )
 _GRADERS = (
-    "plugins/grading/typed_accuracy",
+    "plugins/grading/answer_grading",
     "plugins/grading/overdue_guard",
     "plugins/reviewing/word_mastery",
 )
@@ -65,11 +65,11 @@ class TestInterviewSpeakingWithoutMemoryStages:
         ids = _ids(_passages(question, language))
 
         # Each feature it names, the grading order its guides point to, and the sample's
-        # pieces that answer it: its setup step (piece 1) says Typing Accuracy does nothing
+        # pieces that answer it: its setup step (piece 1) says Answer Grading does nothing
         # there and an Ask card shows only its question without Memory Stages; the grading
         # table (piece 6, under the cards' timeline) says who grades what.
         for expected in (
-            "guide:typed-accuracy/README.md#1.0",
+            "guide:answer-grading/README.md#1.0",
             "guide:overdue-guard/README.md#1.0",
             "guide:memory-stages/README.md#1.0",
             "guide:grading-status/README.md#1.0",
@@ -96,7 +96,7 @@ class TestTheGradingOrder:
         ids = _ids(_passages(question, language))
 
         for expected in (
-            "guide:typed-accuracy/README.md#1.0",
+            "guide:answer-grading/README.md#1.0",
             "guide:overdue-guard/README.md#1.0",
             "guide:memory-stages/README.md#1.0",
             "guide:grading-status/README.md#1.0",
@@ -223,7 +223,7 @@ class TestTheLearnersCollection:
 class TestCitable:
     def test_code_a_template_and_a_note_carry_what_the_model_read(self):
         service = shipped_service(code=True)
-        question = "What does the back of my mean2word card show with Typing Accuracy?"
+        question = "What does the back of my mean2word card show with Answer Grading?"
         grounded = service.grounding.ground(
             question,
             verdict=ScopeVerdict(Verdict.IN_SCOPE, 1.0, 1.0, 1, 1, question),

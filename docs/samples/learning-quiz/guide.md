@@ -26,7 +26,7 @@ You study the first module of a Python subject:
      untick **Auto-flip in this deck**.
    - **Overdue Guard:** on. After a break it lowers a grade, unless a quiz measured it all right.
    - **Grading Status:** label shown (**Show the label**). It names who will grade, and who did.
-   - **Typing Accuracy:** no effect. These cards have their own answer box.
+   - **Answer Grading:** no effect. These cards have their own answer box.
    - **Voice Answer:** optional, to answer a Quiz card aloud.
 
    ![The Learning Quiz pane in Samples, installed](images/01-install.png)

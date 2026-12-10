@@ -17,7 +17,7 @@ Works for any note type, set up per card template (ADR-091):
 
 3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice
    (a click grades Good or Again, a plain grade), the hint of a cue, a prompt to say a spoken
-   answer. Typed answers go to the card's own box, which Typing Accuracy measures; the score of
+   answer. Typed answers go to the card's own box, which Answer Grading measures; the score of
    one answered with a hint loses the cue style's penalty, through the pipeline's score adjuster
    (ADR-092).
 
@@ -80,7 +80,7 @@ from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSe
 
 logger = get_logger()
 
-# After typed_accuracy (100) and voice_answer (105), which MEASURE the answer: a choice clicked
+# After answer_grading (100) and voice_answer (105), which MEASURE the answer: a choice clicked
 # replaces their measurement of the pick (it is no recall), a template's quiz score knows more
 # than a character diff, and a self-marked cue yields to a spoken answer Voice Answer measured.
 # Before overdue_guard (200), a rule of thumb that weighs a measured grade's score.

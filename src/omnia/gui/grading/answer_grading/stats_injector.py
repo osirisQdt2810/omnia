@@ -1,4 +1,4 @@
-"""Inject the interactive typed-accuracy panel into Anki's Statistics screen.
+"""Inject the interactive answer-grading panel into Anki's Statistics screen.
 
 Reads the bundled web assets (CSS + HTML template + the ordered JS pieces) and ``eval``s them
 into the stats webview, mirroring the reference's ``stats_injector``: the CSS is installed
@@ -17,12 +17,12 @@ from typing import Any
 from omnia.core.components.logs import get_logger
 from omnia.gui.shell.kit.assets import with_i18n
 
-logger = get_logger("typed_accuracy")
+logger = get_logger("answer_grading")
 
-_CSS_STYLE_ID = "typed-accuracy-stats-css"
+_CSS_STYLE_ID = "answer-grading-stats-css"
 
 # The panel script is split into cohesive pieces; they are read in this exact order and
-# joined with ``"\n"`` to reproduce the original single ``typed_accuracy.js`` byte-for-byte.
+# joined with ``"\n"`` to reproduce the original single ``answer_grading.js`` byte-for-byte.
 _JS_PARTS = (
     "01-bridge.js",
     "02-format.js",
@@ -50,7 +50,7 @@ class StatsInjector:
         """Initialise the injector.
 
         Args:
-            web_dir: Directory holding ``typed_accuracy.{css,html}`` plus the ordered
+            web_dir: Directory holding ``answer_grading.{css,html}`` plus the ordered
                 ``0N-*.js`` script pieces.
         """
         self._web_dir = web_dir
@@ -72,7 +72,7 @@ class StatsInjector:
             html = self._read("stats.html")
             js = _scoped(with_i18n(self._read_js(), page=False))
         except OSError:
-            logger.exception("typed_accuracy: failed to read panel assets")
+            logger.exception("answer_grading: failed to read panel assets")
             return
 
         try:
@@ -99,4 +99,4 @@ class StatsInjector:
 """)
             webview.eval(js)
         except Exception:
-            logger.exception("typed_accuracy: panel injection failed")
+            logger.exception("answer_grading: panel injection failed")

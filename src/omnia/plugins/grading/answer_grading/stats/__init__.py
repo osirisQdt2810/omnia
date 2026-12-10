@@ -1,4 +1,4 @@
-"""Typing Accuracy's stats: the typed-answer log the stats panel reads.
+"""Answer Grading's stats: the typed-answer log the stats panel reads.
 
 Modules:
 

@@ -1,8 +1,9 @@
 """SQLite-backed typed-answer log + a review-session tracker (port of the reference's
 ``typed_stats``).
 
-Each typed-answer outcome is one row in the ``typed_answer_log`` table inside the user's
-collection database; the stats panel queries it for the donut. The store is deliberately
+Each typed-answer outcome is one row in the ``answer_grading_typed_log`` table inside the
+user's collection database (``typed_answer_log`` before ADR-094, renamed once on first use);
+the stats panel queries it for the donut. The store is deliberately
 **DB-handle-injected** so it never reaches for ``mw``: callers pass the object exposing
 ``.execute(sql, *args)`` / ``.scalar(sql, *args)`` (i.e. ``mw.col.db``), and a test can pass a
 ``sqlite3`` connection wrapped in a tiny adapter. Deck-tree lookups go through an injected
@@ -24,8 +25,13 @@ RESULT_BAD = 2
 RESULT_MISS = 3
 
 
+#: The table, and its name before the feature was Answer Grading (ADR-094).
+TABLE = "answer_grading_typed_log"
+FORMER_TABLE = "typed_answer_log"
+_FORMER_INDEX = "ix_typed_answer_log_did_ts"
+
 _TABLE_SQL = """
-CREATE TABLE IF NOT EXISTS typed_answer_log (
+CREATE TABLE IF NOT EXISTS answer_grading_typed_log (
     id INTEGER PRIMARY KEY,
     ts_ms INTEGER NOT NULL,
     cid INTEGER NOT NULL,
@@ -36,8 +42,8 @@ CREATE TABLE IF NOT EXISTS typed_answer_log (
 """
 
 _INDEX_SQL = """
-CREATE INDEX IF NOT EXISTS ix_typed_answer_log_did_ts
-ON typed_answer_log(did, ts_ms);
+CREATE INDEX IF NOT EXISTS ix_answer_grading_typed_log_did_ts
+ON answer_grading_typed_log(did, ts_ms);
 """
 
 
@@ -80,15 +86,31 @@ class TypedAnswerLog:
         self._deck_provider = deck_provider
 
     def ensure(self) -> None:
-        """Create the table + index if they do not exist (idempotent)."""
+        """Create the table + index if they do not exist (idempotent).
+
+        A collection still holding the log under its old name has it renamed, rows and all,
+        the first time; one that has both keeps the new table and leaves the old one alone.
+        Custom tables are not synced, so each machine renames its own copy, and a rename does
+        not touch Anki's schema stamp (no full sync).
+        """
+        if self._has_table(FORMER_TABLE) and not self._has_table(TABLE):
+            self._db.execute(f"ALTER TABLE {FORMER_TABLE} RENAME TO {TABLE}")
+            self._db.execute(f"DROP INDEX IF EXISTS {_FORMER_INDEX}")
         self._db.execute(_TABLE_SQL)
         self._db.execute(_INDEX_SQL)
+
+    def _has_table(self, name: str) -> bool:
+        return bool(
+            self._db.scalar(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", name
+            )
+        )
 
     def insert_log(self, cid: int, did: int, card_did: int, result: int) -> None:
         """Append one outcome row, stamped with the current time."""
         self.ensure()
         self._db.execute(
-            "INSERT INTO typed_answer_log(ts_ms, cid, did, card_did, result) "
+            "INSERT INTO answer_grading_typed_log(ts_ms, cid, did, card_did, result) "
             "VALUES (?,?,?,?,?)",
             now_ms(),
             int(cid),
@@ -130,7 +152,7 @@ class TypedAnswerLog:
         total_a = int(
             self._db.scalar(
                 f"""
-                SELECT COUNT(*) FROM typed_answer_log
+                SELECT COUNT(*) FROM answer_grading_typed_log
                 WHERE did IN ({placeholders}) AND ts_ms >= ? AND ts_ms < ?
                 """,
                 *dids,
@@ -144,7 +166,7 @@ class TypedAnswerLog:
             return int(
                 self._db.scalar(
                     f"""
-                    SELECT COUNT(*) FROM typed_answer_log
+                    SELECT COUNT(*) FROM answer_grading_typed_log
                     WHERE did IN ({placeholders}) AND ts_ms >= ? AND ts_ms < ?
                           AND result = ?
                     """,
@@ -166,7 +188,7 @@ class TypedAnswerLog:
                 f"""
                 WITH filtered AS (
                   SELECT cid, ts_ms, result
-                  FROM typed_answer_log
+                  FROM answer_grading_typed_log
                   WHERE did IN ({placeholders}) AND ts_ms >= ? AND ts_ms < ?
                 ),
                 last AS (
@@ -193,7 +215,7 @@ class TypedAnswerLog:
                     f"""
                     WITH filtered AS (
                       SELECT cid, ts_ms, result
-                      FROM typed_answer_log
+                      FROM answer_grading_typed_log
                       WHERE did IN ({placeholders}) AND ts_ms >= ? AND ts_ms < ?
                     ),
                     last AS (

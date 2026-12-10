@@ -57,7 +57,7 @@ Bạn học một thẻ luyện nói:
 
 - **Auto Flip:** ở chế độ *Thủ công*, đồng hồ của nó vẫn chạy khi bạn ghi âm. Tạm dừng bằng
   `Ctrl+J`, hoặc dùng *Tự động (rảnh tay)*, chế độ này giữ Auto Flip lại tới khi bạn trả lời xong.
-- **Thẻ gõ** không bao giờ được Voice Answer chấm: lời bạn nói được điền vào ô, và Typing Accuracy
+- **Thẻ gõ** không bao giờ được Voice Answer chấm: lời bạn nói được điền vào ô, và Answer Grading
   chấm nó.
 - **Memory Stages** đến sau: câu nói cue bạn tự đánh dấu nhường cho điểm này. Trên thẻ quá
   hạn, Overdue Guard chỉ giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) từ [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).

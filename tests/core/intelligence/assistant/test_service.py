@@ -505,7 +505,7 @@ class TestTheLearnersQuestion:
     """ADR-069: the Interview Speaking question, asked in Vietnamese, answered from Vietnamese."""
 
     _QUESTION = (
-        "Khi tôi dùng Interview Speaking, nếu tôi bật Typing Accuracy và Overdue Guard "
+        "Khi tôi dùng Interview Speaking, nếu tôi bật Answer Grading và Overdue Guard "
         "nhưng không bật Memory Stages thì chuyện gì xảy ra?"
     )
 
@@ -528,7 +528,7 @@ class TestTheLearnersQuestion:
         prompt, _reply = self._ask(lambda _prompt: "NO_ANSWER")
 
         for title in (
-            "Typing Accuracy › Lưu ý",
+            "Answer Grading › Lưu ý",
             "Overdue Guard › Lưu ý",
             "Memory Stages › Lưu ý",
             "Grading Status › Lưu ý",
@@ -543,7 +543,7 @@ class TestTheLearnersQuestion:
             )
             guard = _marker(prompt, "Overdue Guard › Lưu ý", "Overdue Guard")
             return (
-                "Với Interview Speaking, Typing Accuracy không làm gì cả: không thẻ nào "
+                "Với Interview Speaking, Answer Grading không làm gì cả: không thẻ nào "
                 f"có ô gõ. [{table}]\n\n"
                 "Overdue Guard hạ điểm trễ hạn mà không gì đo. Điểm đã được đo thì "
                 f"giữ nguyên, dù thẻ trễ bao lâu. [{table}][{guard}]"
@@ -556,9 +556,9 @@ class TestTheLearnersQuestion:
 
     def test_an_answer_the_sources_do_not_hold_is_unmatched_not_unknown(self):
         def write(prompt: str) -> str:
-            guide = _marker(prompt, "Typing Accuracy › Lưu ý", "Memory Stages")
+            guide = _marker(prompt, "Answer Grading › Lưu ý", "Memory Stages")
             return (
-                "Typing Accuracy ghi lại mọi lần bạn chọn Again hoặc Hard trên thẻ nói "
+                "Answer Grading ghi lại mọi lần bạn chọn Again hoặc Hard trên thẻ nói "
                 f"và gửi báo cáo hằng tuần cho giáo viên của bạn qua thư điện tử. [{guide}]"
             )
 

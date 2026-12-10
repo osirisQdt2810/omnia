@@ -93,6 +93,6 @@ class TestRememberBefore:
         undo = SettingsUndo()
         undo.remember(_repo(), {"auto_flip": {"delay": 8.0}})
 
-        undo.remember_before({"typed_accuracy": {"note_type_overrides": {}}})
+        undo.remember_before({"answer_grading": {"note_type_overrides": {}}})
 
-        assert undo.take() == {"typed_accuracy": {"note_type_overrides": {}}}
+        assert undo.take() == {"answer_grading": {"note_type_overrides": {}}}

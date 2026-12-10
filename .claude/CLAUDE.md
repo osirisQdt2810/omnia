@@ -5,7 +5,7 @@ Guidance for Claude Code when working in this repository.
 ## What this is
 
 **Omnia** is an all-in-one, **pluginized Anki add-on**. One add-on hosts many independent
-"feature plugins" (auto-flip, typed-accuracy, smart-notes, …). A clean settings UI lists
+"feature plugins" (auto-flip, answer-grading, smart-notes, …). A clean settings UI lists
 every plugin with an enable toggle; ticking one activates that feature. New features are
 added by the same "pluginize" method — drop a `FeaturePlugin` subclass into `plugins/`,
 register it, and it shows up in the UI.
@@ -70,7 +70,7 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 ├── plugins/                # plugins/<section>/<plugin>/ (ADR-062, ADR-063); every plugin root = __init__.py + config.py
 │   ├── __init__.py         #   only; the rest are subpackages named for what the code does (no fixed template)
 │   ├── reviewing/          # audio_speed, auto_flip, voice_answer/{listening,matching,feedback,panel,reviewer}, word_mastery
-│   ├── grading/            # typed_accuracy/{scoring,stats}, overdue_guard, settings/{display_interval, grading_status}
+│   ├── grading/            # answer_grading/{scoring,stats}, overdue_guard, settings/{display_interval, grading_status}
 │   ├── editing/            # note_maintenance
 │   ├── intelligence/       # phrase_check, smart_notes/{engine,toolbox,authoring,generation,clippers,transfer}
 │   ├── progress/           # cultivation
@@ -112,11 +112,11 @@ deploy/Dockerfile           # CI/test image only
    `components()` / `component(id)` return every kind.
 2. **Reviewer ease pipeline** (`core/reviewer/ease_pipeline/`): `Reviewer._answerCard` is
    wrapped **exactly once**. Features that want to change the graded ease register an
-   ordered *ease transformer* `(card, requested_ease) -> new_ease`. typed-accuracy and
+   ordered *ease transformer* `(card, requested_ease) -> new_ease`. answer-grading and
    overdue-guard both use this — they cooperate instead of fighting over the monkeypatch.
 3. **Web injector** (`core/reviewer/web_injector.py`): one place to inject JS/CSS into the
    reviewer webview on show-question / show-answer, and one `pycmd` router that dispatches
-   `omnia:<plugin>:<op>` messages to the owning plugin. auto-flip, typed-accuracy, and
+   `omnia:<plugin>:<op>` messages to the owning plugin. auto-flip, answer-grading, and
    display-interval all use this.
 4. **Provider layer** (`core/intelligence/providers/`): `LLMProvider` and `TTSProvider` base classes, so
    smart-notes (and future AI features) work against an interface. Adding a provider = one

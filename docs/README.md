@@ -117,7 +117,7 @@ not count on fewer seconds either way.
 
 ## The other six
 
-### Typing Accuracy
+### Answer Grading
 Grades a typed card Again/Hard/Good/Easy from *how accurately* you typed it, instead of demanding
 a perfect match. A single wrong letter no longer costs you the card. Adds an interactive accuracy
 panel to Anki's Statistics screen.

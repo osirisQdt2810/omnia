@@ -79,7 +79,7 @@ and asks you to save or revert them first, so they are not lost.
 | Category | Features |
 |---|---|
 | Reviewing | Auto Flip, Audio Speed, Memory Stages |
-| Grading | Typing Accuracy, Overdue Guard (and the **Settings** window: Grading Status, Display Interval) |
+| Grading | Answer Grading, Overdue Guard (and the **Settings** window: Grading Status, Display Interval) |
 | AI | Smart Notes, Phrase Check (and **Features**: the **Clippers** page, §5) |
 | Editing | Note Maintenance |
 | Progress | Cultivation |
@@ -130,7 +130,7 @@ state written beside it.
 
 | Feature | Its page holds |
 |---|---|
-| Auto Flip, Typing Accuracy, Overdue Guard, Audio Speed, Voice Answer, Phrase Check | Its options, grouped — each change is saved as you make it |
+| Auto Flip, Answer Grading, Overdue Guard, Audio Speed, Voice Answer, Phrase Check | Its options, grouped — each change is saved as you make it |
 | Smart Notes, Note Maintenance, Memory Stages, Cultivation | A button that opens a window of their own (**Open Smart Notes…**, …) |
 | Word Lookup | No page of its own: its port and what each clipper searches and shows are on the **Clippers** page (§5) |
 
@@ -357,12 +357,12 @@ side's elements is gone by then.
 > reach, so the clip stays at 1× while the tooltip reports the new rate. Audio files are
 > unaffected.
 
-### 4.4 Typing Accuracy
+### 4.4 Answer Grading
 
 For typed cards: grades from **how accurately you typed** rather than from the button you press,
 and adds an interactive accuracy panel to the Statistics screen.
 
-**Turn on:** tick *Typing Accuracy*. Needs a note type with a `{{type:Field}}` on the template.
+**Turn on:** tick *Answer Grading*. Needs a note type with a `{{type:Field}}` on the template.
 
 **Options**
 
@@ -411,9 +411,9 @@ have not seen in months cannot jump straight back to a long interval.
 
 **Try it:** find a badly overdue card and press **Easy**. It is graded down instead.
 
-> Typing Accuracy and Overdue Guard both rewrite the grade. They cooperate rather than fight —
-> both register on one shared pipeline instead of each patching Anki separately. A grade Typing
-> Accuracy read off your typed answer stands when its score reaches `trust_measured_from`: it
+> Answer Grading and Overdue Guard both rewrite the grade. They cooperate rather than fight —
+> both register on one shared pipeline instead of each patching Anki separately. A grade Answer
+> Grading read off your typed answer stands when its score reaches `trust_measured_from`: it
 > measured whether you remembered the card, which a count of days late can only guess. Below
 > that, a measured Good or Easy becomes Hard, as a button press or Auto Flip's Good does.
 
@@ -642,7 +642,7 @@ If you just want to see everything work, in order:
 2. **Grading → Settings → Display Interval**: turn on **Show the interval**. Study
    one card — the interval shows. *(No setup, proves the add-on is live.)*
 3. Tick **Auto Flip**, delays `3`/`3`, timer on. Study one card — it advances itself.
-4. Tick **Typing Accuracy**. Study a typed card, mistype a letter — the grade follows accuracy.
+4. Tick **Answer Grading**. Study a typed card, mistype a letter — the grade follows accuracy.
 5. Import your Vertex service-account JSON (§3.2), tick **Smart Notes**, add one rule, generate
    on **two** notes.
 6. Install the **Desktop Clipper** (§5.1). Select a word in a browser or PDF, press **(+)**.

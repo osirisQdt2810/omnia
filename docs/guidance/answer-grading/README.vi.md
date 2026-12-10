@@ -1,8 +1,8 @@
-# Typing Accuracy
+# Answer Grading
 
 ## Cách dùng
 
-Typing Accuracy chấm câu trả lời bạn gõ theo mức độ đúng. Một câu suýt đúng không bị chấm như câu
+Answer Grading chấm câu trả lời bạn gõ theo mức độ đúng. Một câu suýt đúng không bị chấm như câu
 bỏ trống.
 
 Bạn học một thẻ từ vựng bắt gõ từ:
@@ -12,13 +12,13 @@ Bạn học một thẻ từ vựng bắt gõ từ:
    - Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên. Giá trị của mốc hiện phía trên nó.
    - Nhấn vào một dải để chuyển nó sang **Không**: khi đó nút bạn nhấn được tính trong dải ấy.
 
-   ![Trang của Typing Accuracy: thanh Các dải điểm, Hard dưới 0.7 và Good phía trên](images/01-bands.vi.png)
+   ![Trang của Answer Grading: thanh Các dải điểm, Hard dưới 0.7 và Good phía trên](images/01-bands.vi.png)
 2. **Gõ câu trả lời.** Thẻ hỏi *to make someone extremely interested*. Bạn gõ `fasinate` rồi nhấn
    `Enter`. Chỉ thẻ có [ô gõ](../glossary/README.vi.md#ô-gõ) của chính Anki mới được chấm.
 
    ![Mặt câu hỏi: "fasinate" được gõ vào ô gõ của Anki](images/02-typing.png)
 3. **Xem điểm.** Mặt đáp án hiện phép so sánh của Anki. Nhãn sau nút **Edit** ghi
-   *→ Good do Typing Accuracy*; bảng chi tiết của nó ghi *Gõ đúng 89%*.
+   *→ Good do Answer Grading*; bảng chi tiết của nó ghi *Gõ đúng 89%*.
    - Nhấn nút trả lời nào cũng được: Good được ghi nhận.
 
    ![Mặt đáp án: phép so sánh của Anki, và bảng chi tiết "đã đo: Good, Gõ đúng 89%"](images/03-graded.vi.png)
@@ -62,6 +62,6 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Typing Accuracy**, trong mục **Chấm điểm**: công tắc và **Các dải điểm**.
+- *Tools → Omnia* → **Answer Grading**, trong mục **Chấm điểm**: công tắc và **Các dải điểm**.
 - **Note type** cạnh **Hướng dẫn** trên trang đó: các dải điểm [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
-- **Hiện thống kê** trên cùng trang thêm bảng Typing Accuracy vào màn hình *Statistics* của Anki.
+- **Hiện thống kê** trên cùng trang thêm bảng Answer Grading vào màn hình *Statistics* của Anki.

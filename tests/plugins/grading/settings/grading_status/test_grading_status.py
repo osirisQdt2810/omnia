@@ -37,7 +37,7 @@ from omnia.plugins.grading.settings.grading_status.pill.label import (
     normalize_position,
 )
 
-_TYPING = GraderStatus("typed_accuracy", "Typing Accuracy", "Typing", "on", "typing")
+_TYPING = GraderStatus("answer_grading", "Answer Grading", "Typing", "on", "typing")
 _OVERDUE = GraderStatus(
     "overdue_guard", "Overdue Guard", "Overdue", "overdue → Hard", "12 days late"
 )
@@ -45,7 +45,7 @@ _FLIP = GraderStatus(
     "auto_flip", "Auto Flip", "Auto-flip Good", "will grade Good", "timer", presses=3
 )
 _NOT_TYPED = GraderStatus(
-    "typed_accuracy", "Typing Accuracy", "Typing", "will not apply", applies=False
+    "answer_grading", "Answer Grading", "Typing", "will not apply", applies=False
 )
 
 
@@ -162,10 +162,10 @@ class TestAnswerSide:
         assert report.headline() == "→ Hard by Overdue Guard"
 
     def test_a_measured_grade_decides_the_verdict(self):
-        preview = EaseDecision(1, 3, 3, (EaseStep("typed_accuracy", 3, 3, True),))
+        preview = EaseDecision(1, 3, 3, (EaseStep("answer_grading", 3, 3, True),))
         report = GradingReport(ANSWER, (_TYPING, _OVERDUE), preview=preview)
         payload = report.payload(position="top_right", compact=False)
-        assert payload["headline"] == "→ Good by Typing Accuracy"
+        assert payload["headline"] == "→ Good by Answer Grading"
 
     def test_a_feature_pressing_for_you_is_credited(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
@@ -381,7 +381,7 @@ class TestGradingStatusPlugin:
         def typed(card, ease, *, apply=True):
             return staged.pop(card.id, None) if apply else staged.get(card.id)
 
-        seams.ease.add_transformer("typed_accuracy", typed, priority=100)
+        seams.ease.add_transformer("answer_grading", typed, priority=100)
         _drawn(seams.web, "answer", _card())
         assert staged == {1: 4}
 

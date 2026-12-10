@@ -18,7 +18,7 @@ class VoiceResult:
         card_id: The card.
         transcript: The cleaned transcript.
         confidence: The provider's confidence, when it reports one.
-        typed: True once delivered into the typing box (Typing Accuracy owns the grade).
+        typed: True once delivered into the typing box (Answer Grading owns the grade).
         language: The answer's language (its note type's, else the default one, else what
             the provider detected).
         answer: What the transcript is compared with (empty for a typed answer).

@@ -14,9 +14,9 @@ from pydantic import Field, root_validator
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.components.config.fields import Band, Bands
 from omnia.core.language.i18n import Text
-from omnia.plugins.grading.typed_accuracy.scoring.comparison import BAND_OFF
+from omnia.plugins.grading.answer_grading.scoring.comparison import BAND_OFF
 
-# Omitted from the serialized form while never set — see TypedAccuracySettings.dict. Listed
+# Omitted from the serialized form while never set — see AnswerGradingSettings.dict. Listed
 # once so the prune cannot drift from the set it covers.
 _PRUNE_WHILE_UNSET = ("high_threshold", "high_ease", "again_threshold", "again_ease")
 
@@ -40,12 +40,12 @@ _BANDS = Bands(
 )
 
 
-class TypedAccuracySettings(PersistedModel):
+class AnswerGradingSettings(PersistedModel):
     """Settings for the typing-accuracy grader.
 
     Three cutoffs on the accuracy ratio make four bands — Again, Hard, Good, Easy, low to high
     — and each band can be switched to ``"no"`` (stage nothing; your own press stands). See
-    :class:`omnia.plugins.grading.typed_accuracy.scoring.comparison.GradingBands` for how the cutoffs are read.
+    :class:`omnia.plugins.grading.answer_grading.scoring.comparison.GradingBands` for how the cutoffs are read.
 
     The grade toggles once took a free choice of grade (a fail could be Again, a pass Easy). Those
     values are TRANSLATED on load into the band layout that grades the same, never rejected:
@@ -165,7 +165,7 @@ class TypedAccuracySettings(PersistedModel):
         True,
         title=Text("Show stats", "Hiện thống kê"),
         description=Text(
-            "Add a typed-accuracy panel to Anki's Statistics screen.\n"
+            "Add a answer-grading panel to Anki's Statistics screen.\n"
             "• An interactive donut plus a Good/Bad/Miss/Empty breakdown.\n"
             "• Off: the grader still runs; only the stats panel is hidden.",
             "Thêm bảng độ chính xác khi gõ vào màn hình Statistics của Anki.\n"
@@ -252,7 +252,7 @@ def translate_legacy_grades(values: dict[str, Any]) -> dict[str, Any]:
     if rules[0]:
         out.update(high_ease="easy", high_threshold=0.0)
     try:
-        default = TypedAccuracySettings.__fields__["threshold"].default
+        default = AnswerGradingSettings.__fields__["threshold"].default
         threshold = float(out.get("threshold", default))
     except (TypeError, ValueError):
         return out

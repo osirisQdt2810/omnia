@@ -226,7 +226,7 @@ That is the shape to avoid. When you write or move code:
   component + `@register` and nothing else (pinned by `test_plugin_init`; module-level constants
   that configure it may stay), `config.py` its settings model. Everything else lives in
   subpackages **named for what that plugin's code does** — `voice_answer/{listening, matching,
-  feedback, panel, reviewer}`, `typed_accuracy/{scoring, stats}` — never a shared template
+  feedback, panel, reviewer}`, `answer_grading/{scoring, stats}` — never a shared template
   (`domain/`, `integration/`, `ui/`, `logic`, `utils`, `helpers`, `misc`, `common` are banned
   names). A subpackage or module that loads without `aqt`/`anki` says so with a `Pure:` line in
   its docstring (`test_layering` checks it). Dialogs and web assets sit in `gui/<section>/<name>/`.

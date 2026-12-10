@@ -162,7 +162,7 @@
     },
     {
       "card": "mean2word",
-      "feature": "Auto Flip + Typing Accuracy",
+      "feature": "Auto Flip + Answer Grading",
       "setting": "Semi-auto + typing on",
       "why": "You type the word yourself; how well you typed it becomes the grade."
     },

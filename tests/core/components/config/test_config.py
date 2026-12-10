@@ -19,7 +19,7 @@ from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.core.components.config.models import OmniaConfig
 from omnia.core.components.config.repository import SecretResolver
 from omnia.core.components.config.storage.loader import deep_merge
-from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
 
 @pytest.fixture
@@ -41,8 +41,8 @@ class TestConfigRepository:
         # Per-feature settings now come from each plugin's own model (resolved via the
         # registry), not typed fields on OmniaConfig.
         assert config_repo.feature_settings("auto_flip").delay_question_seconds == 3.0
-        assert config_repo.feature_settings("typed_accuracy").threshold == 0.7
-        assert config_repo.feature_settings("typed_accuracy").pass_ease == "good"
+        assert config_repo.feature_settings("answer_grading").threshold == 0.7
+        assert config_repo.feature_settings("answer_grading").pass_ease == "good"
         assert config_repo.feature_settings("overdue_guard").min_days == 2
         assert cfg.llm.provider == "gemini_vertex"
         assert cfg.tts.provider == "google_translate"
@@ -61,7 +61,7 @@ class TestConfigRepository:
     def test_all_plugins_default_disabled(self, config_repo):
         for pid in (
             "auto_flip",
-            "typed_accuracy",
+            "answer_grading",
             "display_interval",
             "overdue_guard",
             "smart_notes",
@@ -132,13 +132,13 @@ class TestConfigRepository:
 
     def test_feature_settings_returns_typed_model_from_namespace(self, config_dir):
         # The plugin's OWN config_model parses its raw [plugin] namespace from the merged dict.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))
-        repo.update_section("typed_accuracy", {"threshold": 0.42})
-        settings = repo.feature_settings("typed_accuracy")
-        assert isinstance(settings, TypedAccuracySettings)
+        repo.update_section("answer_grading", {"threshold": 0.42})
+        settings = repo.feature_settings("answer_grading")
+        assert isinstance(settings, AnswerGradingSettings)
         assert settings.threshold == 0.42
 
     def test_feature_settings_tolerates_unknown_keys(self, config_dir):
@@ -162,8 +162,8 @@ class TestConfigRepository:
     def test_edited_value_wins_over_default(self, config_dir):
         tmp_cfg = config_dir
         repo = ConfigRepository(ConfigLoader(tmp_cfg))
-        repo.update_section("typed_accuracy", {"threshold": 0.9})
-        assert repo.feature_settings("typed_accuracy").threshold == 0.9
+        repo.update_section("answer_grading", {"threshold": 0.9})
+        assert repo.feature_settings("answer_grading").threshold == 0.9
         # untouched defaults still present
         assert repo.feature_settings("auto_flip").delay_question_seconds == 3.0
 
@@ -177,9 +177,9 @@ class TestRawSection:
 
     def test_returns_the_section_as_stored(self, config_dir):
         repo = ConfigRepository(ConfigLoader(config_dir))
-        repo.update_section("typed_accuracy", {"threshold": 0.42})
+        repo.update_section("answer_grading", {"threshold": 0.42})
 
-        assert repo.raw_section("typed_accuracy")["threshold"] == 0.42
+        assert repo.raw_section("answer_grading")["threshold"] == 0.42
 
     def test_keeps_what_the_typed_read_would_refuse(self, config_dir):
         # A value of the WRONG TYPE makes feature_settings raise for the whole section; the
@@ -264,8 +264,8 @@ class TestASettingThatReplacedASwitch:
         assert repo.raw_section("former_card") == {"corner": "bottom"}
 
     def test_a_plugin_without_one_gets_nothing_added(self, config_repo):
-        # The template stores ``enabled = false`` for Typing Accuracy; nothing may ride along.
-        settings = config_repo.feature_settings("typed_accuracy")
+        # The template stores ``enabled = false`` for Answer Grading; nothing may ride along.
+        settings = config_repo.feature_settings("answer_grading")
 
         assert set(settings.dict()) <= set(type(settings).__fields__)
 
@@ -306,9 +306,9 @@ class TestSectionRejects:
         one already in the file.
         """
         repo = ConfigRepository(ConfigLoader(config_dir))
-        repo.update_section("typed_accuracy", {"threshold": 0.9})
+        repo.update_section("answer_grading", {"threshold": 0.9})
 
-        assert repo.section_rejects("typed_accuracy", {"pass_ease": "easy"}) == ""
+        assert repo.section_rejects("answer_grading", {"pass_ease": "easy"}) == ""
 
     def test_a_plugin_with_no_model_rejects_nothing(self, config_repo):
         # Nothing to validate against is not the same as invalid.
@@ -575,11 +575,11 @@ class TestSecretsOutOfConfig:
 class TestConfigModels:
     def test_model_validation_rejects_bad_pass_ease(self):
         with pytest.raises(ValidationError):
-            TypedAccuracySettings(pass_ease="medium")
+            AnswerGradingSettings(pass_ease="medium")
 
     def test_model_validation_rejects_out_of_range_threshold(self):
         with pytest.raises(ValidationError):
-            TypedAccuracySettings(threshold=1.5)
+            AnswerGradingSettings(threshold=1.5)
 
     def test_omnia_config_keeps_unknown_top_level_key(self):
         cfg = OmniaConfig.parse_obj({"unknown_future_key": 123, "log_level": "DEBUG"})

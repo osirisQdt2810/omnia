@@ -1,8 +1,8 @@
-# Typing Accuracy
+# Answer Grading
 
 ## How to use
 
-Typing Accuracy grades a typed answer by how much of it was right. A near miss is not graded like a
+Answer Grading grades a typed answer by how much of it was right. A near miss is not graded like a
 blank.
 
 You study a vocabulary card that asks you to type the word:
@@ -13,13 +13,13 @@ You study a vocabulary card that asks you to type the word:
    - Drag a mark, or click it and use the arrow keys. Its value shows above it.
    - Click a band to switch it to **No**: your own button then counts in that band.
 
-   ![Typing Accuracy's page: the Grade bands track, Hard below 0.7 and Good above](images/01-bands.png)
+   ![Answer Grading's page: the Grade bands track, Hard below 0.7 and Good above](images/01-bands.png)
 2. **Type your answer.** The card asks for *to make someone extremely interested*. You type
    `fasinate` and press `Enter`. Only a card with Anki's own [typing box](../glossary/README.md#typing-box) is graded.
 
    ![The question side: "fasinate" typed in Anki's typing box](images/02-typing.png)
 3. **Read the grade.** The answer side shows Anki's comparison. The label after **Edit** reads
-   *→ Good by Typing Accuracy*; its panel says *89% typed correctly*.
+   *→ Good by Answer Grading*; its panel says *89% typed correctly*.
    - Press any answer button: Good is recorded.
 
    ![The answer side: Anki's comparison, and the panel "measured: Good, 89% typed correctly"](images/03-graded.png)
@@ -63,6 +63,6 @@ You study a vocabulary card that asks you to type the word:
 
 ## Where
 
-- *Tools → Omnia* → **Typing Accuracy**, under **Grading**: its switch and **Grade bands**.
+- *Tools → Omnia* → **Answer Grading**, under **Grading**: its switch and **Grade bands**.
 - **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) grade bands.
-- **Show stats** on the same page adds a Typing Accuracy panel to Anki's *Statistics* screen.
+- **Show stats** on the same page adds a Answer Grading panel to Anki's *Statistics* screen.

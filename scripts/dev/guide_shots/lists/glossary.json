@@ -232,7 +232,7 @@
       "id": "10-measured",
       "surface": "reviewer",
       "cards": ["typed"],
-      "enable": ["typed_accuracy"],
+      "enable": ["answer_grading"],
       "steps": [
         {"do": "type", "text": "fasinate"},
         {"do": "enter"},

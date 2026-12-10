@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-import omnia.gui.grading.typed_accuracy as _ta_gui
+import omnia.gui.grading.answer_grading as _ta_gui
 from omnia.core.language import i18n
-from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
+from omnia.gui.grading.answer_grading.stats_injector import StatsInjector
 
 _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"
 

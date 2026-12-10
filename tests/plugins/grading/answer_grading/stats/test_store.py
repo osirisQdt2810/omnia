@@ -7,8 +7,8 @@ import sqlite3
 
 import pytest
 
-from omnia.plugins.grading.typed_accuracy.stats import store as store_mod
-from omnia.plugins.grading.typed_accuracy.stats.store import (
+from omnia.plugins.grading.answer_grading.stats import store as store_mod
+from omnia.plugins.grading.answer_grading.stats.store import (
     RESULT_BAD,
     RESULT_EMPTY,
     RESULT_GOOD,
@@ -126,3 +126,86 @@ class TestSessionTracker:
         tracker.mark_review_entered(7)
         tracker.clear()
         assert tracker.get_open_ms(7) == 0
+
+
+def _tables(conn: sqlite3.Connection) -> set[str]:
+    return {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    }
+
+
+def _indexes(conn: sqlite3.Connection) -> set[str]:
+    return {
+        row[0]
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")
+    }
+
+
+class TestTheOldTableIsRenamed:
+    """ADR-094: ``typed_answer_log`` becomes ``answer_grading_typed_log``, rows kept."""
+
+    @staticmethod
+    def _old_collection() -> sqlite3.Connection:
+        conn = sqlite3.connect(":memory:")
+        conn.execute(
+            "CREATE TABLE typed_answer_log (id INTEGER PRIMARY KEY, ts_ms INTEGER NOT "
+            "NULL, cid INTEGER NOT NULL, did INTEGER NOT NULL, card_did INTEGER NOT NULL, "
+            "result INTEGER NOT NULL)"
+        )
+        conn.execute(
+            "CREATE INDEX ix_typed_answer_log_did_ts ON typed_answer_log(did, ts_ms)"
+        )
+        conn.execute(
+            "INSERT INTO typed_answer_log(ts_ms, cid, did, card_did, result) "
+            "VALUES (5, 7, 1, 1, ?)",
+            (RESULT_GOOD,),
+        )
+        return conn
+
+    def test_the_rows_move_to_the_new_table(self):
+        conn = self._old_collection()
+
+        TypedAnswerLog(_DbAdapter(conn)).ensure()
+
+        assert _tables(conn) == {"answer_grading_typed_log"}
+        assert _indexes(conn) == {"ix_answer_grading_typed_log_did_ts"}
+        rows = conn.execute(
+            "SELECT cid, result FROM answer_grading_typed_log"
+        ).fetchall()
+        assert rows == [(7, RESULT_GOOD)]
+
+    def test_a_second_run_changes_nothing(self):
+        conn = self._old_collection()
+        store = TypedAnswerLog(_DbAdapter(conn))
+
+        store.ensure()
+        store.ensure()
+
+        assert _tables(conn) == {"answer_grading_typed_log"}
+        assert (
+            conn.execute("SELECT COUNT(*) FROM answer_grading_typed_log").fetchone()[0]
+            == 1
+        )
+
+    def test_a_fresh_collection_gets_the_new_table_only(self):
+        conn = sqlite3.connect(":memory:")
+
+        TypedAnswerLog(_DbAdapter(conn)).ensure()
+
+        assert _tables(conn) == {"answer_grading_typed_log"}
+
+    def test_with_both_present_the_new_table_stays_and_the_old_is_left(self):
+        conn = self._old_collection()
+        conn.execute(
+            "CREATE TABLE answer_grading_typed_log (id INTEGER PRIMARY KEY, ts_ms INTEGER, "
+            "cid INTEGER, did INTEGER, card_did INTEGER, result INTEGER)"
+        )
+
+        TypedAnswerLog(_DbAdapter(conn)).ensure()
+
+        assert _tables(conn) == {"typed_answer_log", "answer_grading_typed_log"}
+        assert (
+            conn.execute("SELECT COUNT(*) FROM answer_grading_typed_log").fetchone()[0]
+            == 0
+        )

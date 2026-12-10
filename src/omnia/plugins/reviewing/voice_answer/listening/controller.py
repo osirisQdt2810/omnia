@@ -9,7 +9,7 @@ One toggle drives it, from the shortcut or the 🎤 button:
 3. **delivered**, one of two ways:
 
    * a card with a typing box, still on its question: the transcript is typed into the box and
-     (by default) submitted exactly as Enter would — so Typing Accuracy measures it as typed;
+     (by default) submitted exactly as Enter would — so Answer Grading measures it as typed;
    * any other card: the transcript is kept for the answer side, where it is published to the
      template (``window.omniaVoice`` + an ``omnia:voice`` event) and shown in a small panel
      with the key-phrase check, unless the template draws it itself.

@@ -8,7 +8,7 @@ followed on its own, so the paths read the same either way: ``core/reviewer/ease
 
 A passage's reference names its file and symbol (``path:symbol``, the section index being the
 line it starts on), and its key is the file's folder, so a feature named in a question finds the
-code under its package (``plugins/grading/typed_accuracy``). Tests are never indexed, nor are
+code under its package (``plugins/grading/answer_grading``). Tests are never indexed, nor are
 the Assistant's own vocabulary modules (:attr:`CodeSource.OMNIA_SKIPPED`): ``knowledge``,
 ``guard``, ``tools``, ``answering`` and ``collection`` talk ABOUT every feature (the facts
 sheet, the topics, the glossary quote feature names and learners' questions), so they

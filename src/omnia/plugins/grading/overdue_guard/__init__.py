@@ -22,7 +22,7 @@ from omnia.plugins.grading.overdue_guard.detection.rule import (
 )
 from omnia.plugins.grading.overdue_guard.scheduling import HardCap, HardRescheduler
 
-# Runs after the measuring graders (Typing Accuracy 100, Voice Answer 105, Memory Stages 110),
+# Runs after the measuring graders (Answer Grading 100, Voice Answer 105, Memory Stages 110),
 # so it sees their MeasuredEase and its score: lateness only suggests a weaker memory, so a
 # measurement reaching the trust mark stands, and a measured grade is never made Again.
 _PRIORITY = 200
@@ -66,7 +66,7 @@ class OverdueGuardPlugin(FeaturePlugin):
         "Again.\n"
         "- A late Hard waits at most 1.2× the interval the card had (Late Hard waits at "
         "most).\n"
-        "- A measured grade (Typing Accuracy, Voice Answer, a Memory Stages quiz) stands "
+        "- A measured grade (Answer Grading, Voice Answer, a Memory Stages quiz) stands "
         "when its score reaches Trust a measured grade from (100%); below it, Good or Easy "
         "becomes Hard. A measured grade never becomes Again.\n"
         "\n"
@@ -88,7 +88,7 @@ class OverdueGuardPlugin(FeaturePlugin):
         "- Thẻ quá hạn được trả lời Hard, Good hoặc Easy sẽ bị chấm Hard; Again vẫn là "
         "Again.\n"
         "- Hard khi trễ chờ tối đa 1.2× interval thẻ đã có (Hard khi trễ chờ tối đa).\n"
-        "- Điểm đo được (Typing Accuracy, Voice Answer, bài kiểm tra của Memory Stages) được "
+        "- Điểm đo được (Answer Grading, Voice Answer, bài kiểm tra của Memory Stages) được "
         "giữ khi điểm số đạt Tin điểm đo được từ (100%); dưới mức đó, Good hay Easy thành "
         "Hard. Điểm đo được không bao giờ thành Again.\n"
         "\n"

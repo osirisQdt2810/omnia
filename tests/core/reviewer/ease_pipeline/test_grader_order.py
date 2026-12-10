@@ -17,8 +17,8 @@ from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderSlot
 def _pipeline() -> EasePipeline:
     pipe = EasePipeline()
     pipe.add_transformer("overdue_guard", lambda c, e: 2, 200)
-    pipe.add_transformer("typed_accuracy", lambda c, e: 4, 100)
-    pipe.add_describer("typed_accuracy", lambda c: None, 100)
+    pipe.add_transformer("answer_grading", lambda c, e: 4, 100)
+    pipe.add_describer("answer_grading", lambda c: None, 100)
     pipe.add_describer("auto_flip", lambda c: None, 150)
     return pipe
 
@@ -29,7 +29,7 @@ class TestGraderOrder:
 
     def test_graders_are_listed_in_the_order_the_grade_is_decided(self):
         assert _pipeline().grader_order() == (
-            GraderSlot("typed_accuracy", 100, True),
+            GraderSlot("answer_grading", 100, True),
             GraderSlot("auto_flip", 150, False),
             GraderSlot("overdue_guard", 200, True),
         )
@@ -53,7 +53,7 @@ class TestGraderOrder:
         pipe.remove_transformer("overdue_guard")
         pipe.remove_describer("auto_flip")
 
-        assert [slot.plugin_id for slot in pipe.grader_order()] == ["typed_accuracy"]
+        assert [slot.plugin_id for slot in pipe.grader_order()] == ["answer_grading"]
 
     def test_reading_the_order_changes_nothing(self):
         pipe = _pipeline()

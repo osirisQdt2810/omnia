@@ -57,9 +57,9 @@ class DisplayIntervalSettings(PersistedModel):
             "  it is well learned).\n"
             "• The value is the same pipeline preview as the grading-bar label: a Good press\n"
             "  folded through omnia's ease transformers (overdue_guard reflected;\n"
-            "  typed_accuracy is not — its ease arrives async).\n"
+            "  answer_grading is not — its ease arrives async).\n"
             "• Only injected while at least one ease transformer is active (overdue_guard /\n"
-            "  typed_accuracy on) — otherwise, and when this is Off, templates see no omnia\n"
+            "  answer_grading on) — otherwise, and when this is Off, templates see no omnia\n"
             "  variables and their own fallback (the current interval) applies.",
             "Đưa interval tiếp theo dự kiến cho card template qua `window.omniaIntervals`.\n"
             "• Bật: mặt đáp án nhận {next_seconds, next_days, next_label, current_days}\n"
@@ -68,9 +68,9 @@ class DisplayIntervalSettings(PersistedModel):
             "  khi đã thuộc chắc).\n"
             "• Giá trị này giống bản xem trước của nhãn trên thanh chấm điểm: một lần nhấn\n"
             "  Good đi qua các ease transformer của omnia (có tính overdue_guard;\n"
-            "  typed_accuracy thì không — điểm của nó đến sau, bất đồng bộ).\n"
+            "  answer_grading thì không — điểm của nó đến sau, bất đồng bộ).\n"
             "• Chỉ được đưa vào khi có ít nhất một ease transformer đang chạy (overdue_guard /\n"
-            "  typed_accuracy bật) — ngoài ra, và khi tùy chọn này Tắt, template không thấy\n"
+            "  answer_grading bật) — ngoài ra, và khi tùy chọn này Tắt, template không thấy\n"
             "  biến omnia nào và phương án dự phòng của chính nó (interval hiện tại) được dùng.",
         ),
     )

@@ -114,6 +114,6 @@ class TestTheGuidesShip:
             names = set(archive.namelist())
 
         assert "guidance/README.md" in expected
-        assert "guidance/typed-accuracy/README.md" in expected
+        assert "guidance/answer-grading/README.md" in expected
         assert expected <= names
         assert not [name for name in names if name.startswith("docs/")]

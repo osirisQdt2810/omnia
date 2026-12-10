@@ -10,8 +10,8 @@ Open it from **Tools → Omnia**.
 | Plugin | What it does |
 |---|---|
 | **Auto Flip** | Advances question → answer → grade after a delay you choose, waiting for the card's audio to finish first. |
-| **Typing Accuracy** | Grades a typed card Again/Hard/Good/Easy from how accurately you typed it, with a stats panel on the Statistics screen. |
-| **Voice Answer** | Say the answer instead of typing it: speech is recognised on your own computer (offline, free) and goes into the typing box so Typing Accuracy grades it, or is shown on the back with the key phrases you covered. Optional meaning check and AI feedback. |
+| **Answer Grading** | Grades a typed card Again/Hard/Good/Easy from how accurately you typed it, with a stats panel on the Statistics screen. |
+| **Voice Answer** | Say the answer instead of typing it: speech is recognised on your own computer (offline, free) and goes into the typing box so Answer Grading grades it, or is shown on the back with the key phrases you covered. Optional meaning check and AI feedback. |
 | **Display Interval** | Shows the next interval on the answer side — and reflects the grade your typing is about to produce, not an ungraded Good. |
 | **Memory Stages** | Works with any note type: tells your card templates how well each card is remembered right now (meaning, usage or transfer, and how to ask it), so a card you have not seen for weeks goes back to its definition; keeps relation cards (synonyms, related phrases) locked until the note itself is secure; grades a template's own quiz. |
 | **Overdue Guard** | Caps the grade on a card you left sitting for months, so one lucky answer does not send it away for a year. |
@@ -43,7 +43,7 @@ Open it from **Tools → Omnia**.
   endpoint card takes one key.
 - **The Assistant holds a conversation.** It remembers what you said earlier, understands
   follow-up questions, keeps several saved conversations, and shows when it is thinking.
-- **Overdue Guard trusts a perfect measured answer** (from Typing Accuracy or Voice Answer) and
+- **Overdue Guard trusts a perfect measured answer** (from Answer Grading or Voice Answer) and
   caps Hard at a multiple of the old interval.
 - **Voice Answer** grades by bands you can tune, and lets you pick the model that compares
   meanings.

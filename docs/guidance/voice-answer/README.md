@@ -59,8 +59,8 @@ You study a [speaking card](terms.md#speaking-card):
 
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
-- **Typing cards** are never graded by Voice Answer: your words go into the box, and Typing
-  Accuracy grades them.
+- **Typing cards** are never graded by Voice Answer: your words go into the box, and Answer
+  Grading grades them.
 - **Memory Stages** comes later: a spoken cue you mark yourself yields to this grade. On an
   overdue card, Overdue Guard keeps a [coverage](terms.md#coverage) grade only from its [trust mark](../glossary/README.md#trust-mark). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Without key phrases** nothing is graded. Japanese, Chinese or Thai answers get no score.

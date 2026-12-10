@@ -19,7 +19,7 @@ Bạn học từ *resilient*:
 
 1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **AnkiVocabulary** rồi bấm
    **Cài**. Sau đó đặt các tính năng chấm điểm của Omnia:
-   - **Typing Accuracy:** bật. Nó chấm mean2word theo phần từ bạn gõ đúng được bao nhiêu.
+   - **Answer Grading:** bật. Nó chấm mean2word theo phần từ bạn gõ đúng được bao nhiêu.
    - **Memory Stages:** bật. Khi cài, AnkiVocabulary được thiết lập sẵn trong nó: mean2word hỏi
      **Word**, mặt sau word2mean thỉnh thoảng phát một câu ví dụ khi bạn đã nhớ từ, và mỗi thẻ mở
      sau thẻ trước nó.
@@ -47,14 +47,14 @@ Bạn học từ *resilient*:
 
    ![mean2word dạng choice: bốn từ, ô gõ bị ẩn](images/04-mean2word-choice.vi.png)
 5. **mean2word, vài lượt sau: điền theo gợi ý.** Từ hiện ra với vài chữ bị che theo một kiểu
-   Memory Stages chọn mỗi lần, như `r e _ i _ _ e _ t`. Gõ cả từ. **Typing Accuracy** chấm theo
+   Memory Stages chọn mỗi lần, như `r e _ i _ _ e _ t`. Gõ cả từ. **Answer Grading** chấm theo
    phần chữ đúng, trừ phần phạt của gợi ý (5% với điền chỗ trống).
 
    ![mean2word dạng cue: gợi ý phía dưới ô gõ](images/05-mean2word-cue.vi.png)
 6. **mean2word, khi đã nhớ: tự gõ.** Từ stability 7 ngày và khả năng nhớ 85%, không có gợi ý. Gõ từ rồi Enter: Good từ
-   **Mốc đạt** (mặc định 70%)<!-- setting: typed_accuracy.threshold -->, Hard nếu thấp hơn. *resilent* đúng 8 trên 9 chữ: 89%, Good.
+   **Mốc đạt** (mặc định 70%)<!-- setting: answer_grading.threshold -->, Hard nếu thấp hơn. *resilent* đúng 8 trên 9 chữ: 89%, Good.
 
-   ![Mặt sau mean2word: resil-ent so với resilient, Good do Typing Accuracy](images/06-mean2word.vi.png)
+   ![Mặt sau mean2word: resil-ent so với resilient, Good do Answer Grading](images/06-mean2word.vi.png)
 7. **mean2word, từ câu ví dụ.** Khoảng 7/10 lần, dạng gõ hỏi từ **Example 1** với từ bị che:
    *Children are often more r_ _ _ _ _ _ _t to change than adults.* Nút **Definition** lúc đó phát
    Example 1.
@@ -84,18 +84,18 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 
 ## Lưu ý
 
-- **mean2word mà không có Typing Accuracy:** từ gõ không được đo, nên nút bạn bấm quyết định; bấm
+- **mean2word mà không có Answer Grading:** từ gõ không được đo, nên nút bạn bấm quyết định; bấm
   một lựa chọn vẫn được chấm đúng hay sai.
 - **Auto Flip:** **Chế độ** của nó là một cài đặt chung cho mọi deck. Đổi chế độ khi đổi deck,
   hoặc giữ *Tự động* và đặt khoảng chờ dài hơn cho deck mean2word và wordweb (bánh răng của deck →
   **Omnia: Auto-Flip…**). Ở *Tự động* với khoảng chờ ngắn, wordweb lật trước khi bạn làm xong.
-- **Đáp án hiện trong bằng 0 ở mean2word:** Auto Flip chấm trước khi Typing Accuracy kịp đo.
+- **Đáp án hiện trong bằng 0 ở mean2word:** Auto Flip chấm trước khi Answer Grading kịp đo.
 - **Điểm của wordweb:** nó hỏi dạng gợi ý, nên nút bạn bấm (hoặc Good của Auto Flip) chấm nó. Bài
   kiểm tra riêng đã làm xong của template là một [điểm bài kiểm tra](../../guidance/memory-stages/terms.vi.md#điểm-bài-kiểm-tra):
   đúng hết là Good, hoặc Hard sau **Trả lời bài kiểm tra chậm** (mặc định 60 giây)<!-- setting: word_mastery.slow_answer_ms -->.
 - **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu. Cú bấm của bạn vào một
   lựa chọn thay cho nó (Good hoặc Again, không bao giờ là điểm đo), và
-  [điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo) của Typing Accuracy ở mean2word cũng
+  [điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo) của Answer Grading ở mean2word cũng
   vậy. Overdue Guard đứng cuối.
 - **Overdue Guard:** thẻ trễ theo **Và trễ ít nhất** (mặc định 2 ngày)<!-- setting: overdue_guard.min_days --> và
   **Trễ ít nhất** (mặc định 0.8 interval của nó)<!-- setting: overdue_guard.ratio --> bị hạ Hard, Good hoặc Easy không được
@@ -109,8 +109,8 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Một từ sai được chấm Good ở mean2word | Typing Accuracy đang tắt, hoặc **Đáp án hiện trong** bằng 0. |
-| Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. Muốn tự chấm thẻ gõ, đặt các dải của Typing Accuracy (**Dải Good**…) là *Không*. |
+| Một từ sai được chấm Good ở mean2word | Answer Grading đang tắt, hoặc **Đáp án hiện trong** bằng 0. |
+| Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. Muốn tự chấm thẻ gõ, đặt các dải của Answer Grading (**Dải Good**…) là *Không*. |
 | wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động*, hoặc tự bấm Hard hay Again. |
 | Sau kỳ nghỉ, thẻ word2mean bị ghi Again | Đó là Overdue Guard với interval dài. Với FSRS, đặt **Again khi Hard vẫn chờ quá** là *Không bao giờ*. |
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |

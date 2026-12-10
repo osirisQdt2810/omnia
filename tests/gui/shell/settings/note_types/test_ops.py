@@ -15,7 +15,7 @@ from omnia.core.components.config.note_types import OVERRIDES_KEY
 from omnia.core.registry import get_registered
 from omnia.core.system import anki_compat
 
-_ID = "typed_accuracy"
+_ID = "answer_grading"
 
 
 class _Manager:

@@ -17,7 +17,7 @@ from typing import Any, Optional
 
 from omnia.core.language.i18n import t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
-from omnia.plugins.grading.typed_accuracy.stats.store import (
+from omnia.plugins.grading.answer_grading.stats.store import (
     RESULT_BAD,
     RESULT_EMPTY,
     RESULT_GOOD,
@@ -92,13 +92,13 @@ class GradingBands:
         default. A cutoff stored as ``None`` reads as 0, i.e. that band is closed.
 
         ``settings`` is typed ``Any`` because it is read by attribute name only: a
-        ``TypedAccuracySettings``, or one of an older shape missing some of these attributes.
+        ``AnswerGradingSettings``, or one of an older shape missing some of these attributes.
         The fallbacks are the settings model's own defaults, so there is one copy of them.
         """
         # Imported here, not at module level: config imports this module (for BAND_OFF).
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        fields = TypedAccuracySettings.__fields__
+        fields = AnswerGradingSettings.__fields__
 
         def stored(name: str) -> Any:
             return getattr(settings, name, fields[name].default)

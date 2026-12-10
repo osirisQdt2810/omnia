@@ -82,7 +82,7 @@ A note whose note type has two templates, word → meaning and meaning → word,
 
 The `{{type:Back}}` field reference in a card template (any field name can stand in for Back).
 Anki draws it as a text box on the front; on the back it compares what you typed with that field,
-letter by letter. Typing Accuracy grades only cards whose front template has one.
+letter by letter. Answer Grading grades only cards whose front template has one.
 
 ![A card's front: the question, and the typing box under it with a few letters typed](images/01-typing-box.png)
 
@@ -325,7 +325,7 @@ they are back tomorrow, on the same due date.
 **What it is**
 
 Settings a [note type](#note-type) has of its own in one feature. Auto Flip, Audio Speed, Voice
-Answer, Typing Accuracy and Overdue Guard each have a **Note types** button beside **Guide**: pick
+Answer, Answer Grading and Overdue Guard each have a **Note types** button beside **Guide**: pick
 a note type there to give it its own delays, speeds, grade bands or overdue rules. A value that
 differs from the feature's default is marked ●, and only those are kept; the rest follows the
 default. Shortcuts and models stay on the default page. Memory Stages keeps its note types on its
@@ -346,7 +346,7 @@ wait 6 s, the others 3 s. A deck's own delays still win.
 **What it is**
 
 A grade Omnia works out from your actual answer on this card, not from how you feel about it and
-not from a guess. It replaces the button you press. Typing Accuracy (what you typed), Voice Answer
+not from a guess. It replaces the button you press. Answer Grading (what you typed), Voice Answer
 (what you said) and Memory Stages (the card's quiz) measure.
 
 ![A typed answer with one letter missing, and the panel: measured Good, 89% typed correctly](images/10-measured.png)
@@ -393,12 +393,12 @@ Old interval 10 days × 1.2 = 12 days. On Dec 31 Hard would wait *1mo*; the butt
 
 **What it is**
 
-The fixed order the grading features act in: your button, then Typing Accuracy, Voice Answer,
+The fixed order the grading features act in: your button, then Answer Grading, Voice Answer,
 Memory Stages and Overdue Guard. Each acts only on the cards it applies to, starting from the grade
 the one before it left, so the last one that acts decides. The full table is under *Watch out* in
 [Grading Status](../grading-status/README.md#watch-out).
 
-![The panel: Auto Flip will grade Good, Typing Accuracy measured Good at 89%, and Overdue Guard's state](../grading-status/images/04-panel.png)
+![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](../grading-status/images/04-panel.png)
 
 **Example**
 
@@ -422,10 +422,10 @@ default), separated by `||` or one per line. Voice Answer ticks the ones you sai
 **What it is**
 
 The track that turns a measured score into a grade: each band, Again to Easy, covers a range of
-scores, and you drag the mark between two bands to move it. Typing Accuracy and Voice Answer each
+scores, and you drag the mark between two bands to move it. Answer Grading and Voice Answer each
 have one in their pane.
 
-![Typing Accuracy's Grade bands track: Hard below 0.7, Good from 0.7, Easy from 0.95](../typed-accuracy/images/04-easy-band.png)
+![Answer Grading's Grade bands track: Hard below 0.7, Good from 0.7, Easy from 0.95](../answer-grading/images/04-easy-band.png)
 
 **Example**
 

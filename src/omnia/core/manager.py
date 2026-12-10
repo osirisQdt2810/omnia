@@ -64,11 +64,30 @@ class PluginManager:
         self._web.install()
         self._bar.install()
         self._voice.install()
+        self._adopt_renamed_sections()
         for plugin_id, cls in get_registered().items():
             self._components[plugin_id] = cls()
         for plugin_id, component in self._components.items():
             if component.starts_on(self._config):
                 self._activate(plugin_id)
+
+    def _adopt_renamed_sections(self) -> None:
+        """Move a renamed component's stored config to its new id (``former_ids``, ADR-094).
+
+        Before any component is built, so each reads its settings where they are now. A failure
+        is logged and the component starts on what it finds: the old section is left as it
+        was, for the next start to try again.
+        """
+        for plugin_id, cls in get_registered().items():
+            former = tuple(getattr(cls, "former_ids", ()))
+            if not former:
+                continue
+            try:
+                self._config.adopt_section(plugin_id, former)
+            except Exception:  # plugin-isolation boundary — see module docstring
+                logger.exception(
+                    "Could not move %s's settings from %s", plugin_id, ", ".join(former)
+                )
 
     # --- context ---------------------------------------------------------------------
     def _context(self, plugin_id: str) -> PluginContext:

@@ -19,18 +19,18 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 
    ![The bottom bar: "⚖ Auto-flip Good · Typing · Overdue"](images/02-question.png)
 3. **Read the answer side.** You type the word with one letter missing. The label now gives the
-   coming grade: *→ Good by Typing Accuracy*.
+   coming grade: *→ Good by Answer Grading*.
    - In a narrow window the bar cuts it short. **Position** can put it in a corner instead, as in
      the picture.
 
    | The label reads | Meaning |
    |---|---|
-   | *→ Good by Typing Accuracy* | Your typed answer was [measured](../glossary/README.md#measured-grade); it replaces your button. |
+   | *→ Good by Answer Grading* | Your typed answer was [measured](../glossary/README.md#measured-grade); it replaces your button. |
    | *→ Hard by Overdue Guard* | The card is [overdue](../glossary/README.md#due-and-overdue), so Good is lowered to Hard (or Again with [Force Again](../overdue-guard/terms.md#force-again) on). |
    | *→ Good by Auto Flip* | Auto Flip will press Good when its timer runs out. |
    | *→ your press stands* | Nothing will change the button you press. |
 
-   ![The answer side: "→ Good by Typing Accuracy" in the top right corner](images/03-answer.png)
+   ![The answer side: "→ Good by Answer Grading" in the top right corner](images/03-answer.png)
 4. **Open the panel.** Hover the label, or click it to keep the panel open. Each feature shows its
    state and a one-line reason. On a late typed card, Overdue Guard reads *keeps measured Good*
    when the [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark), or *Hard: 31 days → 12 days* with
@@ -38,7 +38,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    it to read so.
    - Click again, press `Esc` or click the card to close it.
 
-   ![The panel: Auto Flip will grade Good, Typing Accuracy measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
+   ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
 
 ## Watch out
 
@@ -49,7 +49,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   | Priority | Feature | Applies to | Kind of grade |
   |---|---|---|---|
   | 0 | **Your button** | Every card: your press, or Auto Flip's Good | The starting grade |
-  | 1 | **Typing Accuracy** | Cards with a [typing box](../glossary/README.md#typing-box) | [Measured](../glossary/README.md#measured-grade) |
+  | 1 | **Answer Grading** | Cards with a [typing box](../glossary/README.md#typing-box) | [Measured](../glossary/README.md#measured-grade) |
   | 2 | **Voice Answer** | [Speaking cards](../voice-answer/terms.md#speaking-card) that list [key phrases](../glossary/README.md#key-phrases), with **Grade speaking cards from coverage** on | [Measured](../glossary/README.md#measured-grade) |
   | 3 | **Memory Stages** | Cards that report a [quiz score](../memory-stages/terms.md#quiz-score) | [Measured](../glossary/README.md#measured-grade) |
   | 4 | **Overdue Guard** | [Overdue](../glossary/README.md#due-and-overdue) cards, unless a [measured grade](../glossary/README.md#measured-grade) reaches its [trust mark](../glossary/README.md#trust-mark) | A rule of thumb |
@@ -57,7 +57,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   Two rules settle every case:
 
   - **A later feature wins over an earlier one.** A Memory Stages quiz on a typed card has the last
-    word over Typing Accuracy.
+    word over Answer Grading.
   - **A [measured grade](../glossary/README.md#measured-grade) reaching Overdue Guard's [trust mark](../glossary/README.md#trust-mark) stands.** Below it, Overdue Guard
     lowers Good or Easy to Hard, never to Again.
 
@@ -68,7 +68,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   | A typed card whose [template](../glossary/README.md#card-template) also reports a quiz score | **The quiz's grade**: the quiz acts last |
   | A card none of these apply to | **Your press** |
 
-  The label shows the result of this order on every card: *→ Good by Typing Accuracy*.
+  The label shows the result of this order on every card: *→ Good by Answer Grading*.
 
 - **A narrow window:** the label shrinks to ⚖, then leaves the bar. Below about 580 pixels Anki
   hides Edit too. Widen the window, or pick a corner.

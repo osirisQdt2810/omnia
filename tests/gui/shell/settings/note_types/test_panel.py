@@ -5,12 +5,12 @@ from __future__ import annotations
 import omnia.plugins  # noqa: F401 — registers plugins so config_model resolves
 from omnia.core.components.config.schema import schema_from_model
 from omnia.gui.shell.settings.note_types import NoteTypePanel
-from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
 
 
 def _typed(override=None) -> NoteTypePanel:
-    fields = NoteTypePanel.overridable(schema_from_model(TypedAccuracySettings))
+    fields = NoteTypePanel.overridable(schema_from_model(AnswerGradingSettings))
     return NoteTypePanel(fields, {"threshold": 0.7}, override or {})
 
 
@@ -51,8 +51,8 @@ class TestValues:
 
     def test_the_payload_marks_the_rows_that_differ(self):
         payload = _typed({"threshold": 0.9}).payload(
-            plugin_id="typed_accuracy",
-            name="Typing Accuracy",
+            plugin_id="answer_grading",
+            name="Answer Grading",
             note_type={"id": "42", "name": "Basic"},
             stored=True,
         )

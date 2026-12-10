@@ -1,4 +1,4 @@
-"""Tests for the typed_accuracy feature (pure logic + the reviewer/bridge seam)."""
+"""Tests for the answer_grading feature (pure logic + the reviewer/bridge seam)."""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector, build_message
-from omnia.plugins.grading.typed_accuracy import TypedAccuracyPlugin
-from omnia.plugins.grading.typed_accuracy.config import (
-    TypedAccuracySettings,
+from omnia.plugins.grading.answer_grading import AnswerGradingPlugin
+from omnia.plugins.grading.answer_grading.config import (
+    AnswerGradingSettings,
     translate_legacy_grades,
 )
-from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
+from omnia.plugins.grading.answer_grading.scoring.comparison import (
     EASE_AGAIN,
     EASE_EASY,
     EASE_GOOD,
@@ -30,7 +30,7 @@ from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
     accuracy_ratio,
     result_code,
 )
-from omnia.plugins.grading.typed_accuracy.stats.store import (
+from omnia.plugins.grading.answer_grading.stats.store import (
     RESULT_BAD,
     RESULT_EMPTY,
     RESULT_GOOD,
@@ -40,7 +40,7 @@ from tests.conftest import SRC_ROOT, FakeCard
 
 # The feature's web assets live in its GUI package's ``web/`` folder; StatsInjector reads from
 # that web_dir.
-_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "grading" / "typed_accuracy" / "web"
+_WEB_DIR = SRC_ROOT / "omnia" / "gui" / "grading" / "answer_grading" / "web"
 
 
 class _DbAdapter:
@@ -177,7 +177,7 @@ class TestGradingBands:
         assert self._ease(0.0, again_threshold=0.4) == EASE_AGAIN
 
     def test_from_settings_reads_every_field(self):
-        settings = TypedAccuracySettings(
+        settings = AnswerGradingSettings(
             threshold=0.9,
             again_threshold=0.4,
             high_threshold=1.0,
@@ -247,7 +247,7 @@ def _ratio_grid(config):
 
 
 def _grid_mismatches(config):
-    bands = GradingBands.from_settings(TypedAccuracySettings(**config))
+    bands = GradingBands.from_settings(AnswerGradingSettings(**config))
     return [
         (ratio, _legacy(ratio, config), bands.ease_for(ratio))
         for ratio in _ratio_grid(config)
@@ -321,7 +321,7 @@ class TestLegacyGradingIsPreserved:
         control could never store it — so it is pinned here by name, not hidden by the grids.
         """
         config = dict(threshold=0.8, high_threshold=0.8)
-        bands = GradingBands.from_settings(TypedAccuracySettings(**config))
+        bands = GradingBands.from_settings(AnswerGradingSettings(**config))
 
         assert _legacy(0.9, config) == EASE_GOOD
         assert bands.ease_for(0.9) == EASE_EASY
@@ -346,20 +346,20 @@ class TestLegacyValuesAreTranslatedOnLoad:
     """
 
     def test_a_fail_graded_again_becomes_an_again_band_up_to_the_pass_mark(self):
-        loaded = TypedAccuracySettings(threshold=0.8, fail_ease="again")
+        loaded = AnswerGradingSettings(threshold=0.8, fail_ease="again")
 
         assert (loaded.fail_ease, loaded.again_threshold) == ("hard", 0.8)
 
     def test_it_overrides_an_again_mark_that_used_to_be_shadowed(self):
         # Under the old rule every fail was Again, whatever the Again mark said.
-        loaded = TypedAccuracySettings(
+        loaded = AnswerGradingSettings(
             threshold=0.8, fail_ease="again", again_threshold=0.4
         )
 
         assert loaded.again_threshold == 0.8
 
     def test_a_pass_graded_easy_becomes_easy_from_the_pass_mark(self):
-        loaded = TypedAccuracySettings(threshold=0.8, pass_ease="easy")
+        loaded = AnswerGradingSettings(threshold=0.8, pass_ease="easy")
 
         assert (loaded.pass_ease, loaded.high_threshold, loaded.high_ease) == (
             "good",
@@ -368,13 +368,13 @@ class TestLegacyValuesAreTranslatedOnLoad:
         )
 
     def test_a_top_band_graded_good_becomes_no_top_band(self):
-        loaded = TypedAccuracySettings(high_threshold=0.95, high_ease="good")
+        loaded = AnswerGradingSettings(high_threshold=0.95, high_ease="good")
 
         assert (loaded.high_ease, loaded.high_threshold) == ("easy", 0.0)
 
     def test_a_pass_of_easy_under_a_top_band_of_good_ends_as_every_pass_easy(self):
         # No fixed layout grades Easy BELOW Good; the top band goes first (R3), then R2.
-        loaded = TypedAccuracySettings(
+        loaded = AnswerGradingSettings(
             threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="good"
         )
         bands = GradingBands.from_settings(loaded)
@@ -389,7 +389,7 @@ class TestLegacyValuesAreTranslatedOnLoad:
 
     def test_a_pass_of_easy_with_a_top_band_of_no_grades_that_band_easy(self):
         # The approved literal reading of R2: the whole pass side becomes Easy.
-        loaded = TypedAccuracySettings(
+        loaded = AnswerGradingSettings(
             threshold=0.8, pass_ease="easy", high_threshold=0.95, high_ease="no"
         )
 
@@ -397,12 +397,12 @@ class TestLegacyValuesAreTranslatedOnLoad:
 
     def test_a_pass_of_easy_at_a_pass_mark_of_zero_grades_good(self):
         # A 0 Easy mark means no Easy band; see the ponytail note in the translation.
-        loaded = TypedAccuracySettings(threshold=0.0, pass_ease="easy")
+        loaded = AnswerGradingSettings(threshold=0.0, pass_ease="easy")
 
         assert GradingBands.from_settings(loaded).ease_for(0.5) == EASE_GOOD
 
     def test_a_newer_devices_again_toggle_is_left_alone(self):
-        loaded = TypedAccuracySettings(
+        loaded = AnswerGradingSettings(
             threshold=0.8, fail_ease="again", again_ease="no"
         )
 
@@ -413,7 +413,7 @@ class TestLegacyValuesAreTranslatedOnLoad:
         from pydantic import ValidationError
 
         with pytest.raises(ValidationError):
-            TypedAccuracySettings(pass_ease="medium")
+            AnswerGradingSettings(pass_ease="medium")
 
     def test_an_unparseable_threshold_is_left_for_validation_to_report(self):
         from pydantic import ValidationError
@@ -423,7 +423,7 @@ class TestLegacyValuesAreTranslatedOnLoad:
             "fail_ease": "again",
         }
         with pytest.raises(ValidationError):
-            TypedAccuracySettings(threshold="soon", fail_ease="again")
+            AnswerGradingSettings(threshold="soon", fail_ease="again")
 
     def test_the_input_is_never_modified(self):
         raw = {"threshold": 0.8, "fail_ease": "again"}
@@ -451,7 +451,7 @@ class TestLegacyValuesAreTranslatedOnLoad:
             "show_stats": True,
         }
 
-        assert TypedAccuracySettings(**blob).dict() == blob
+        assert AnswerGradingSettings(**blob).dict() == blob
 
     @pytest.mark.parametrize("fail", ["again", "hard", "no"])
     @pytest.mark.parametrize("pass_", ["good", "easy", "no"])
@@ -459,7 +459,7 @@ class TestLegacyValuesAreTranslatedOnLoad:
     def test_every_combination_the_old_vocabulary_accepted_still_loads(
         self, fail, pass_, high
     ):
-        loaded = TypedAccuracySettings(
+        loaded = AnswerGradingSettings(
             threshold=0.8,
             fail_ease=fail,
             pass_ease=pass_,
@@ -475,7 +475,7 @@ class TestLegacyValuesAreTranslatedOnLoad:
 def _context(settings, user_files: Path | None = None):
     uf = user_files or Path(tempfile.mkdtemp())
     return PluginContext(
-        plugin_id="typed_accuracy",
+        plugin_id="answer_grading",
         settings=settings,
         log=logging.getLogger("omnia.test"),
         ease=EasePipeline(),
@@ -510,21 +510,21 @@ def fake_mw(monkeypatch):
 
 def _logged_rows(conn: sqlite3.Connection):
     return conn.execute(
-        "SELECT cid, did, card_did, result FROM typed_answer_log ORDER BY id"
+        "SELECT cid, did, card_did, result FROM answer_grading_typed_log ORDER BY id"
     ).fetchall()
 
 
-class TestTypedAccuracyPlugin:
+class TestAnswerGradingPlugin:
     def test_pass_grades_good_via_pipeline_and_logs(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
 
         handled, result = ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
             ),
@@ -540,23 +540,23 @@ class TestTypedAccuracyPlugin:
     def test_show_stats_false_suppresses_injection(self, gui_hooks):
         # Regression (L8): with show_stats off, the stats panel must not be built or wired —
         # no injector and no subscription to the style hook that would inject the donut.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(show_stats=False))
+        ctx = _context(AnswerGradingSettings(show_stats=False))
         style_hook = gui_hooks.webview_did_inject_style_into_page
         before = style_hook.count()
-        plugin = TypedAccuracyPlugin()
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         assert plugin._injector is None
         assert style_hook.count() == before  # style hook not subscribed
 
     def test_show_stats_true_wires_injection(self, gui_hooks):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(show_stats=True))
+        ctx = _context(AnswerGradingSettings(show_stats=True))
         style_hook = gui_hooks.webview_did_inject_style_into_page
         before = style_hook.count()
-        plugin = TypedAccuracyPlugin()
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         assert plugin._injector is not None
         assert style_hook.count() == before + 1
@@ -565,15 +565,15 @@ class TestTypedAccuracyPlugin:
         # The interval label is computed at show-answer, BEFORE this measurement exists, so a
         # mistyped answer left the grading bar showing the interval for an ungraded Good next
         # to a button about to grade the card Hard. It listens on the pipeline's status bus.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         redraws: list[int] = []
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.ease.add_status_listener("display_interval", lambda: redraws.append(1))
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.1, "hasGood": False, "hasBad": True, "hasMiss": False},
             ),
@@ -585,14 +585,14 @@ class TestTypedAccuracyPlugin:
     def test_no_display_interval_is_not_a_failure(self, fake_mw):
         # Nobody listening is the normal state with that plugin switched off: the grade still
         # stages and the answer still comes back ok.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        AnswerGradingPlugin().on_enable(ctx)
 
         handled, result = ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.1, "hasGood": False, "hasBad": True, "hasMiss": False},
             ),
@@ -605,13 +605,13 @@ class TestTypedAccuracyPlugin:
     def test_preview_peeks_without_consuming_staged_ease(self, fake_mw):
         # A preview (display_interval's label) calls compute_ease(apply=False): it must PEEK
         # the staged ease repeatedly without consuming it, so the real grade still gets it.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
             ),
@@ -627,15 +627,15 @@ class TestTypedAccuracyPlugin:
     def test_records_home_deck_for_filtered_card(self, fake_mw):
         # In a filtered/cram deck card.did is the temporary deck; card.odid is the home deck.
         # card_did must record the HOME deck so the include-subdecks rollup isn't missed.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         fake_mw.card.odid = 5
         fake_mw.card.did = 99
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
             ),
@@ -645,13 +645,13 @@ class TestTypedAccuracyPlugin:
         assert _logged_rows(fake_mw.conn) == [(42, 7, 5, RESULT_GOOD)]
 
     def test_fail_grades_hard(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
             ),
@@ -663,18 +663,18 @@ class TestTypedAccuracyPlugin:
     def test_a_fail_grades_what_the_bands_say(self, fake_mw):
         # The wiring, not the rule: `GradingBands` being right means nothing if the plugin never
         # reads the settings into it. This one failed before the field was threaded through.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         for again_threshold, expected in ((0.5, 1), (0.0, 2)):
             ctx = _context(
-                TypedAccuracySettings(
+                AnswerGradingSettings(
                     threshold=0.7, fail_ease="hard", again_threshold=again_threshold
                 )
             )
-            TypedAccuracyPlugin().on_enable(ctx)
+            AnswerGradingPlugin().on_enable(ctx)
             ctx.web._router.dispatch(
                 build_message(
-                    "typed_accuracy",
+                    "answer_grading",
                     "rated",
                     {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
                 ),
@@ -683,17 +683,17 @@ class TestTypedAccuracyPlugin:
             assert ctx.ease.compute_ease(fake_mw.card, 3) == expected, again_threshold
 
     def test_an_again_band_set_to_no_leaves_the_users_own_press_alone(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         ctx = _context(
-            TypedAccuracySettings(
+            AnswerGradingSettings(
                 threshold=0.7, again_threshold=0.5, again_ease="no", fail_ease="hard"
             )
         )
-        TypedAccuracyPlugin().on_enable(ctx)
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
             ),
@@ -703,15 +703,15 @@ class TestTypedAccuracyPlugin:
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 3
 
     def test_a_fail_set_to_no_leaves_the_users_own_press_alone(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         ctx = _context(
-            TypedAccuracySettings(threshold=0.7, pass_ease="good", fail_ease="no")
+            AnswerGradingSettings(threshold=0.7, pass_ease="good", fail_ease="no")
         )
-        TypedAccuracyPlugin().on_enable(ctx)
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
             ),
@@ -725,17 +725,17 @@ class TestTypedAccuracyPlugin:
         # PersistedModel is extra="allow", so a config written before this field exists loads
         # fine — and a plugin that raised on the first review after an upgrade would be a worse
         # bug than a default.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        plugin = AnswerGradingPlugin()
         # Simulate the older shape by removing the attributes the plugin reads with getattr.
         del ctx.settings.__dict__["fail_ease"]
         del ctx.settings.__dict__["again_ease"]
         plugin.on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.4, "hasGood": True, "hasBad": True, "hasMiss": False},
             ),
@@ -745,14 +745,14 @@ class TestTypedAccuracyPlugin:
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2  # the old behaviour: Hard
 
     def test_empty_no_markup_forces_hard_and_logs_empty(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="good"))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="good"))
+        AnswerGradingPlugin().on_enable(ctx)
         # ratio 0 with no markup spans (the JS empty case).
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.0, "hasGood": False, "hasBad": False, "hasMiss": False},
             ),
@@ -762,13 +762,13 @@ class TestTypedAccuracyPlugin:
         assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_EMPTY)]
 
     def test_auto_answer_no_stages_nothing_but_logs(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7, pass_ease="no"))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(threshold=0.7, pass_ease="no"))
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
             ),
@@ -780,40 +780,40 @@ class TestTypedAccuracyPlugin:
         assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_GOOD)]
 
     def test_other_card_not_affected(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
-            build_message("typed_accuracy", "rated", {"ratio": 0.95, "hasGood": True}),
+            build_message("answer_grading", "rated", {"ratio": 0.95, "hasGood": True}),
             None,
         )
         other = FakeCard(id=999)
         assert ctx.ease.compute_ease(other, 3) == 3  # no pending ease for this card
 
     def test_question_clears_stale_pending(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings())
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings())
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         ctx.web._router.dispatch(
-            build_message("typed_accuracy", "rated", {"ratio": 0.95, "hasGood": True}),
+            build_message("answer_grading", "rated", {"ratio": 0.95, "hasGood": True}),
             None,
         )
         plugin._on_question(fake_mw.card)  # showing the question wipes staged ease
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 3
 
     def test_query_op_returns_attempts_and_unique(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         # Log two attempts for the same card; unique_last should collapse to the latest.
         for ratio, good, bad in ((0.4, True, True), (0.95, True, False)):
             ctx.web._router.dispatch(
                 build_message(
-                    "typed_accuracy",
+                    "answer_grading",
                     "rated",
                     {"ratio": ratio, "hasGood": good, "hasBad": bad, "hasMiss": False},
                 ),
@@ -822,7 +822,7 @@ class TestTypedAccuracyPlugin:
 
         _, res = ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "query",
                 {"did": 7, "includeSubdecks": False, "startMs": 0, "endMs": 10**18},
             ),
@@ -834,41 +834,41 @@ class TestTypedAccuracyPlugin:
         assert res["data"]["unique_last"]["good"] == 1  # latest was good
 
     def test_get_current_did_op(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         _, res = ctx.web._router.dispatch(
-            build_message("typed_accuracy", "get_current_did", {}), None
+            build_message("answer_grading", "get_current_did", {}), None
         )
         assert res == {"ok": True, "did": 7}
 
     def test_session_open_ms_recorded_on_state_change(self, fake_mw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings())
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings())
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         # No session yet.
         _, before = ctx.web._router.dispatch(
-            build_message("typed_accuracy", "get_session_open_ms", {"did": 7}), None
+            build_message("answer_grading", "get_session_open_ms", {"did": 7}), None
         )
         assert before == {"ok": True, "openMs": 0}
         # Entering review records the open time.
         plugin._on_state_change("review", "deckBrowser")
         _, after = ctx.web._router.dispatch(
-            build_message("typed_accuracy", "get_session_open_ms", {"did": 7}), None
+            build_message("answer_grading", "get_session_open_ms", {"did": 7}), None
         )
         assert after["ok"] is True and after["openMs"] > 0
 
     def test_disable_fully_tears_down(self, fake_mw, gui_hooks):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings())
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings())
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         ctx.web._router.dispatch(
-            build_message("typed_accuracy", "rated", {"ratio": 0.95, "hasGood": True}),
+            build_message("answer_grading", "rated", {"ratio": 0.95, "hasGood": True}),
             None,
         )
         assert plugin._pending  # staged
@@ -885,7 +885,7 @@ class TestTypedAccuracyPlugin:
             "dbg",
         ):
             handled, _ = ctx.web._router.dispatch(
-                build_message("typed_accuracy", op, {}), None
+                build_message("answer_grading", op, {}), None
             )
             assert handled is False
         assert gui_hooks.reviewer_did_show_question.count() == 0
@@ -895,7 +895,7 @@ class TestTypedAccuracyPlugin:
 
 class TestStatsInjector:
     def test_inject_evals_assets_into_webview(self, tmp_path):
-        from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
+        from omnia.gui.grading.answer_grading.stats_injector import StatsInjector
 
         evals: list[str] = []
         webview = types.SimpleNamespace(eval=evals.append)
@@ -906,7 +906,7 @@ class TestStatsInjector:
         assert "__TA_BOOTED" in joined  # panel JS ran
 
     def test_missing_assets_logged_not_raised(self, tmp_path):
-        from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
+        from omnia.gui.grading.answer_grading.stats_injector import StatsInjector
 
         webview = types.SimpleNamespace(eval=lambda _js: None)
         # tmp_path has no assets: inject must swallow the OSError.
@@ -922,9 +922,9 @@ class TestTheOptionalBandsAreNotWrittenUntilUsed:
     """
 
     def _settings(self, **kw):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        return TypedAccuracySettings(**kw)
+        return AnswerGradingSettings(**kw)
 
     def test_an_untouched_profile_writes_neither_key(self):
         stored = self._settings().dict()
@@ -988,13 +988,13 @@ class TestTheBandsReachTheGrader:
     """
 
     def _graded(self, fake_mw, ratio, **settings):
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(**settings))
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings(**settings))
+        AnswerGradingPlugin().on_enable(ctx)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": ratio, "hasGood": True, "hasBad": False, "hasMiss": False},
             ),
@@ -1026,15 +1026,15 @@ class TestTheBandsReachTheGrader:
     def test_another_features_adjuster_weighs_the_score_first(self, fake_mw):
         # ADR-092: a hint shown costs a share of the score before it meets the bands; the
         # adjusted score is graded and carried by the measured ease.
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(**self._bands()))
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings(**self._bands()))
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         ctx.ease.add_score_adjuster("hint", lambda card, score: score * 0.9)
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": 1.0, "hasGood": True, "hasBad": False, "hasMiss": False},
             ),
@@ -1056,9 +1056,9 @@ class TestOverdueGuardWeighsATypedGrade:
 
     def _both(self, fake_mw, monkeypatch):
         from omnia.core.system import anki_compat
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
         from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
         from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
 
         # A 10-day card reviewed 30 days late: overdue by any setting.
         day_ms = 86_400_000
@@ -1070,14 +1070,14 @@ class TestOverdueGuardWeighsATypedGrade:
         fake_mw.card.ivl = 10
 
         ctx = _context(
-            TypedAccuracySettings(
+            AnswerGradingSettings(
                 threshold=0.7,
                 high_threshold=0.95,
                 high_ease="easy",
                 again_threshold=0.4,
             )
         )
-        TypedAccuracyPlugin().on_enable(ctx)
+        AnswerGradingPlugin().on_enable(ctx)
         guard = types.SimpleNamespace(
             settings=OverdueGuardSettings(force_again_after_days=0), ease=ctx.ease
         )
@@ -1087,7 +1087,7 @@ class TestOverdueGuardWeighsATypedGrade:
     def _rate(self, ctx, ratio):
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": ratio, "hasGood": True, "hasBad": False, "hasMiss": False},
             ),
@@ -1109,17 +1109,17 @@ class TestOverdueGuardWeighsATypedGrade:
     def test_an_answer_under_the_trust_mark_is_lowered_to_hard(
         self, fake_mw, monkeypatch
     ):
-        # 96% is Easy for Typing Accuracy, but under Overdue Guard's 100% on a late card.
+        # 96% is Easy for Answer Grading, but under Overdue Guard's 100% on a late card.
         ctx = self._both(fake_mw, monkeypatch)
         self._rate(ctx, 0.96)
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
 
     def test_the_measured_grade_carries_the_accuracy(self, fake_mw):
         from omnia.core.reviewer.ease_pipeline import MeasuredEase
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
-        ctx = _context(TypedAccuracySettings(threshold=0.7))
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings(threshold=0.7))
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         self._rate(ctx, 0.82)
 
@@ -1134,7 +1134,7 @@ class TestTypingStatus:
 
     def _status(self, *, box=True, ratio=None, **bands):
         return GradingBands(**bands).status(
-            "typed_accuracy", "Typing Accuracy", has_typing_box=box, ratio=ratio
+            "answer_grading", "Answer Grading", has_typing_box=box, ratio=ratio
         )
 
     def test_a_card_without_a_typing_box_is_not_graded(self):
@@ -1166,7 +1166,7 @@ class TestTypedAccuracyDescriber:
     def _rate(self, ctx, ratio):
         ctx.web._router.dispatch(
             build_message(
-                "typed_accuracy",
+                "answer_grading",
                 "rated",
                 {"ratio": ratio, "hasGood": True, "hasBad": True, "hasMiss": False},
             ),
@@ -1174,8 +1174,8 @@ class TestTypedAccuracyDescriber:
         )
 
     def test_the_status_follows_the_measurement(self, fake_mw):
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         card = _typed_card()
 
         assert ctx.ease.describe_all(card)[0].state == "on"
@@ -1183,14 +1183,14 @@ class TestTypedAccuracyDescriber:
         assert ctx.ease.describe_all(card)[0].state == "measured: Hard"
 
     def test_a_card_without_a_typing_box(self, fake_mw):
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         [status] = ctx.ease.describe_all(_typed_card(qfmt="{{Front}}"))
         assert status.applies is False
 
     def test_a_measurement_is_announced(self, fake_mw):
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         heard: list = []
         ctx.ease.add_status_listener("probe", lambda: heard.append(True))
 
@@ -1198,8 +1198,8 @@ class TestTypedAccuracyDescriber:
         assert heard == [True]
 
     def test_the_answer_consumes_the_explanation_with_the_grade(self, fake_mw):
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         card = _typed_card()
         self._rate(ctx, 0.5)
 
@@ -1207,8 +1207,8 @@ class TestTypedAccuracyDescriber:
         assert ctx.ease.describe_all(card)[0].state == "on"
 
     def test_disable_removes_the_describer(self, fake_mw):
-        ctx = _context(TypedAccuracySettings())
-        plugin = TypedAccuracyPlugin()
+        ctx = _context(AnswerGradingSettings())
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         plugin.on_disable(ctx)
         assert ctx.ease.describe_all(_typed_card()) == []
@@ -1218,8 +1218,8 @@ class TestTypedAccuracyDescriber:
     ):
         # The web injector describes the question BEFORE this hook clears, so the clear is
         # announced for a redraw.
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         heard: list = []
         ctx.ease.add_status_listener("probe", lambda: heard.append(True))
         self._rate(ctx, 0.5)  # measured, never answered through the pipeline
@@ -1233,8 +1233,8 @@ class TestTypedAccuracyDescriber:
         assert heard == [True]  # nothing cleared, nothing to say
 
     def test_leaving_the_reviewer_drops_the_measurement(self, fake_mw, gui_hooks):
-        ctx = _context(TypedAccuracySettings())
-        TypedAccuracyPlugin().on_enable(ctx)
+        ctx = _context(AnswerGradingSettings())
+        AnswerGradingPlugin().on_enable(ctx)
         self._rate(ctx, 0.5)
 
         gui_hooks.reviewer_will_end.fire()
@@ -1251,17 +1251,17 @@ class TestPerNoteType:
         import dataclasses
 
         from omnia.core.components.config.note_types import OVERRIDES_KEY
-        from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
         section = {
             "threshold": 0.7,
             OVERRIDES_KEY: {"42": {"name": "Spelling", "values": {"threshold": 0.9}}},
         }
         ctx = dataclasses.replace(
-            _context(TypedAccuracySettings(threshold=0.7)),
+            _context(AnswerGradingSettings(threshold=0.7)),
             config=types.SimpleNamespace(raw_section=lambda _id: section),
         )
-        plugin = TypedAccuracyPlugin()
+        plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
         return plugin, ctx
 
@@ -1280,7 +1280,7 @@ class TestPerNoteType:
         fake_mw.card.note_type = lambda: {"id": 42}
 
         ctx.web._router.dispatch(
-            build_message("typed_accuracy", "rated", {"ratio": 0.8, "hasGood": True}),
+            build_message("answer_grading", "rated", {"ratio": 0.8, "hasGood": True}),
             None,
         )
 

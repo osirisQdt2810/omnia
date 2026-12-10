@@ -25,7 +25,7 @@ class SyntheticCollection:
 
     Decks "Longman Picture" (with "Unit 1") and "Spanish Verbs" (its own preset: 10 new a
     day, steps 1m 10m 1h); a "Longman Picture" note type whose "Spell" template asks to type
-    the answer; FSRS on; Typing Accuracy, Overdue Guard and Auto Flip on, Auto Flip switched
+    the answer; FSRS on; Answer Grading, Overdue Guard and Auto Flip on, Auto Flip switched
     off for Spanish Verbs by a per-deck row.
     """
 
@@ -101,7 +101,7 @@ class SyntheticCollection:
 
         (root / "config").mkdir()
         repo = ConfigRepository(TomlConfigLoader(root / "config"))
-        for plugin_id in ("typed_accuracy", "overdue_guard", "auto_flip"):
+        for plugin_id in ("answer_grading", "overdue_guard", "auto_flip"):
             repo.set_enabled(plugin_id, True)
         repo.update_section(
             "auto_flip", {"per_deck": {str(spanish): {"enabled": False}}}
@@ -113,7 +113,7 @@ class SyntheticCollection:
         from omnia.core.reviewer.ease_pipeline import EasePipeline
 
         pipeline = EasePipeline()
-        pipeline.add_transformer("typed_accuracy", lambda _card, ease: ease, 100)
+        pipeline.add_transformer("answer_grading", lambda _card, ease: ease, 100)
         pipeline.add_transformer("overdue_guard", lambda _card, ease: ease, 200)
         return pipeline.grader_order
 
@@ -124,7 +124,7 @@ class CollectionEval:
     QUESTIONS = (
         (
             "en",
-            "When I study my Longman Picture deck with Typing Accuracy and Overdue Guard both "
+            "When I study my Longman Picture deck with Answer Grading and Overdue Guard both "
             "on, what happens?",
         ),
         ("en", "How many cards are due in my Longman Picture deck today?"),
@@ -138,7 +138,7 @@ class CollectionEval:
         ("vi", "Deck Longman Picture của tôi có bao nhiêu thẻ đến hạn hôm nay?"),
         (
             "vi",
-            "Bật Typing Accuracy và Overdue Guard thì deck Longman Picture của tôi được "
+            "Bật Answer Grading và Overdue Guard thì deck Longman Picture của tôi được "
             "chấm điểm thế nào?",
         ),
     )

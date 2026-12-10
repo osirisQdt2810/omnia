@@ -116,7 +116,7 @@ class TestTokens:
         # guides. Counting every line at the Vietnamese rate read 2,650 tokens as 4,000 and
         # cost the answer three of its four passages.
         english = "Overdue Guard lowers a late card's grade.\n" * 40
-        question = "Bật Typing Accuracy thì chuyện gì xảy ra?\n"
+        question = "Bật Answer Grading thì chuyện gì xảy ra?\n"
 
         mixed = ContextBudget.tokens(english + question)
 

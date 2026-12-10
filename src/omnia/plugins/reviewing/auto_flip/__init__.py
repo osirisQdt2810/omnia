@@ -3,7 +3,7 @@
 A faithful port of the "Automatically flip cards 2" add-on onto Omnia's seams. Each
 reviewer side schedules a one-shot timer; the question side flips to the answer and the
 answer side auto-grades Good (routed through the ease pipeline, so it cooperates with
-typed_accuracy / overdue_guard). On top of the plain delay this feature adds:
+answer_grading / overdue_guard). On top of the plain delay this feature adds:
 
 * **Audio-aware arming** (``wait_for_audio``): the timer only arms once a card's audio has
   finished — it starts immediately only when a side plays no sounds, otherwise it arms when

@@ -10,7 +10,7 @@ outside the card's own HTML:
   never measured by letters); when the card has a typing box, the box is hidden and the pick
   is typed into it, so the back still compares it.
 * **cue** — a hint in the card template's cue style (``r e _ i _ _ e _ t``). Typed answers go
-  in the card's own box, which Typing Accuracy measures. A spoken answer's hint hides its key
+  in the card's own box, which Answer Grading measures. A spoken answer's hint hides its key
   phrases instead; the learner says the whole answer, shows the missing parts, unticks the ones
   they missed, and ticked/total is the grade (unless Auto Flip runs the card hands-free).
 * **type** — nothing for a typed answer (the card's own box asks); a spoken answer gets a

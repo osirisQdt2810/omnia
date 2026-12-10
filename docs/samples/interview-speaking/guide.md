@@ -25,7 +25,7 @@ You take today's mock interview:
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 
    Then set **Auto Flip** to *Semi-auto*, **Overdue Guard** on, **Grading Status** with **Show the
-   label**. **Typing Accuracy** has no effect: no card has a typing box.
+   label**. **Answer Grading** has no effect: no card has a typing box.
 
    ![The Interview Speaking pane: installed, with Conversation View](images/01-install.png)
 2. **Ask, new: pick the answer.** Study the deck's reviews, then **▶ Mock interview**. A new Ask
@@ -89,7 +89,7 @@ after an Again. **Grading Status** (after Edit) says who graded; a later step wi
 | Step | Who | What it does here |
 |---|---|---|
 | 0 | **Your button**, or **Auto Flip** | the starting grade |
-| 1 | **Typing Accuracy** | nothing: no card has a typing box |
+| 1 | **Answer Grading** | nothing: no card has a typing box |
 | 2 | **Voice Answer** | the share of key phrases you said, with **Grade speaking cards from coverage** on |
 | 3 | **Memory Stages** | your pick and your taps; your marks yield to a measured speaking grade |
 | 4 | **Overdue Guard** | lowers a late grade, unless measured at **Trust a measured grade from** (100% by default)<!-- setting: overdue_guard.trust_measured_from --> |

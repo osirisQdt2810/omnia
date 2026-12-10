@@ -32,6 +32,7 @@ from omnia.core.components.config.repository.provider_writer import (
     ProviderSettingsWriter,
 )
 from omnia.core.components.config.repository.secret_resolver import SecretResolver
+from omnia.core.components.config.repository.section_rename import SectionRename
 from omnia.core.components.config.storage.loader import BaseConfigLoader
 from omnia.core.components.config.storage.secrets_store import SecretsStore
 from omnia.core.intelligence.providers.presets import (
@@ -265,6 +266,30 @@ class ConfigRepository:
         data = self._loader.read_file(fname)
         data.setdefault(section, {}).update(values)
         self._loader.write_file(fname, data)
+        self._reload()
+
+    def adopt_section(self, new: str, former: tuple[str, ...]) -> None:
+        """Move what is stored under a renamed component's ``former`` ids to ``new``.
+
+        Its section (with its note types' own settings) and its switch, each written back only
+        when it changed; nothing at all is written once they have moved (ADR-094). Raises what
+        the storage raises: the caller logs it and starts the component on what it finds.
+        """
+        if not former:
+            return
+        features_file = self._file_for(new)
+        features = self._loader.read_file(features_file)
+        omnia = self._loader.read_file("omnia.toml")
+        plugins = omnia.get("plugins")
+        plugins = plugins if isinstance(plugins, dict) else {}
+        before = (deepcopy(features), deepcopy(plugins))
+        if not SectionRename(new, former).apply(features, plugins):
+            return
+        if features != before[0]:
+            self._loader.write_file(features_file, features)
+        if plugins != before[1]:
+            omnia["plugins"] = plugins
+            self._loader.write_file("omnia.toml", omnia)
         self._reload()
 
     # --- provider sections, written by ProviderSettingsWriter -------------------------

@@ -6,7 +6,7 @@ the ease unchanged). When a card is answered, the requested ease is folded throu
 registered transformer in ascending ``priority`` order, so features compose deterministically
 instead of fighting over the monkeypatch.
 
-Transformers come in two kinds. Some *measure* the recall — typed_accuracy reads the grade
+Transformers come in two kinds. Some *measure* the recall — answer_grading reads the grade
 off how much of the typed answer was right — and return a :class:`MeasuredEase` carrying that
 score. Others apply a rule of thumb — overdue_guard lowers a late card because lateness suggests
 a weaker memory — and weigh the measured score they are handed against their own trust mark:

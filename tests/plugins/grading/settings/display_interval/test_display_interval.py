@@ -132,7 +132,7 @@ class TestTheAnswerButtons:
 
 
 class TestARedrawForAGradeThatLandsLate:
-    """The label is drawn at show-answer; typed_accuracy's ease arrives after that.
+    """The label is drawn at show-answer; answer_grading's ease arrives after that.
 
     So the late grader announces its grade on the ease pipeline's status bus and the plugin
     listens there and redraws. Before this, a mistyped
@@ -173,7 +173,7 @@ class TestARedrawForAGradeThatLandsLate:
         monkeypatch.setattr(anki_compat, "current_card", lambda: FakeCard(id=1))
 
         ease = EasePipeline()
-        # A transformer that stages LATE, the way typed_accuracy's pycmd result does.
+        # A transformer that stages LATE, the way answer_grading's pycmd result does.
         ease.add_transformer("typed", lambda card, e: staged.get("ease"), priority=100)
         plugin = _plugin_with_ctx(ease)
 
@@ -238,7 +238,7 @@ class TestAnswerLabel:
 
     def test_answer_uses_nondestructive_preview(self, monkeypatch):
         # The label must PREVIEW (apply=False): an apply-aware, staged transformer (like
-        # typed_accuracy) is peeked, not consumed, so the real grade still receives it.
+        # answer_grading) is peeked, not consumed, so the real grade still receives it.
         monkeypatch.setattr(
             anki_compat, "next_interval_seconds", lambda card, ease: 86_400
         )
@@ -355,7 +355,7 @@ class TestEnableDisable:
 class TestTemplatesHearTheCorrection:
     """``window.omniaIntervals`` is prepended before the typing grade exists — so it is said again.
 
-    The prepend cannot carry a measurement that has not happened: typed_accuracy reports after
+    The prepend cannot carry a measurement that has not happened: answer_grading reports after
     the answer is on screen. A template branching on ``next_seconds`` ("read the definition
     aloud while the answer is still shaky") therefore saw the ungraded Good in exactly the case
     it exists for. A redraw cannot reach a script that already ran, but it can set the global
@@ -546,7 +546,7 @@ class TestTemplateExpose:
         assert plugin._on_card_will_show("a", FakeCard(id=1), "reviewAnswer") == "a"
 
     def test_no_active_transformers_passes_through(self, monkeypatch):
-        # overdue_guard / typed_accuracy off -> the preview adds nothing over the current
+        # overdue_guard / answer_grading off -> the preview adds nothing over the current
         # interval, so nothing is injected and the template's own fallback applies.
         plugin = self._plugin(EasePipeline(), monkeypatch=monkeypatch)
         assert plugin._on_card_will_show("a", FakeCard(id=1), "reviewAnswer") == "a"

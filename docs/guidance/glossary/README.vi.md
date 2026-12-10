@@ -80,7 +80,7 @@ Một note có note type gồm hai template, từ → nghĩa và nghĩa → từ
 **Là gì**
 
 Phần `{{type:Back}}` trong card template (thay Back bằng tên field bất kỳ). Anki vẽ nó thành một ô
-nhập chữ ở mặt trước; ở mặt sau, Anki so từng chữ bạn gõ với field đó. Typing Accuracy chỉ chấm
+nhập chữ ở mặt trước; ở mặt sau, Anki so từng chữ bạn gõ với field đó. Answer Grading chỉ chấm
 những thẻ có ô gõ ở template mặt trước.
 
 ![Mặt trước của thẻ: câu hỏi, và ô gõ bên dưới với vài chữ đã gõ](images/01-typing-box.png)
@@ -323,7 +323,7 @@ Vào ngày lung lay, Memory Stages ẩn các thẻ đã mở đến hạn hôm n
 **Là gì**
 
 Những cài đặt riêng của một [note type](#note-type) trong một tính năng. Auto Flip, Audio Speed,
-Voice Answer, Typing Accuracy và Overdue Guard đều có nút **Note type** cạnh **Hướng dẫn**: chọn một
+Voice Answer, Answer Grading và Overdue Guard đều có nút **Note type** cạnh **Hướng dẫn**: chọn một
 note type ở đó để đặt khoảng chờ, tốc độ, dải điểm hay quy tắc quá hạn riêng cho nó. Giá trị khác
 mặc định của tính năng được đánh dấu ●, và chỉ những giá trị đó được lưu; phần còn lại theo mặc
 định. Phím tắt và model vẫn nằm ở trang mặc định. Memory Stages giữ các note type của nó trên trang
@@ -344,7 +344,7 @@ giây, các thẻ khác 3 giây. Khoảng chờ riêng của deck vẫn được
 **Là gì**
 
 Điểm Omnia tính từ chính câu trả lời của bạn trên thẻ này, không phải từ cảm giác của bạn và không
-phải từ một phỏng đoán. Nó thay cho nút bạn nhấn. Typing Accuracy (những gì bạn gõ), Voice Answer
+phải từ một phỏng đoán. Nó thay cho nút bạn nhấn. Answer Grading (những gì bạn gõ), Voice Answer
 (những gì bạn nói) và Memory Stages (bài kiểm tra của thẻ) đo điểm.
 
 ![Một câu trả lời gõ thiếu một chữ, và bảng chi tiết: đã đo Good, gõ đúng 89%](images/10-measured.vi.png)
@@ -389,12 +389,12 @@ lại sau 12 ngày.
 
 **Là gì**
 
-Thứ tự cố định mà các tính năng chấm điểm chạy: nút của bạn, rồi Typing Accuracy, Voice Answer,
+Thứ tự cố định mà các tính năng chấm điểm chạy: nút của bạn, rồi Answer Grading, Voice Answer,
 Memory Stages và Overdue Guard. Mỗi tính năng chỉ tác động lên những thẻ nó áp dụng, bắt đầu từ điểm
 mà tính năng trước để lại, nên tính năng cuối cùng tác động là tính năng quyết định. Bảng đầy đủ ở
 mục *Lưu ý* của [Grading Status](../grading-status/README.vi.md#lưu-ý).
 
-![Bảng chi tiết: Auto Flip sẽ chấm Good, Typing Accuracy đã đo Good với 89%, và trạng thái của Overdue Guard](../grading-status/images/04-panel.vi.png)
+![Bảng chi tiết: Auto Flip sẽ chấm Good, Answer Grading đã đo Good với 89%, và trạng thái của Overdue Guard](../grading-status/images/04-panel.vi.png)
 
 **Ví dụ**
 
@@ -420,10 +420,10 @@ nói.
 **Là gì**
 
 Thanh đổi một điểm số đã đo thành điểm chấm: mỗi dải, từ Again tới Easy, phủ một khoảng điểm số, và
-bạn kéo mốc giữa hai dải để dời nó. Typing Accuracy và Voice Answer mỗi tính năng có một thanh trong
+bạn kéo mốc giữa hai dải để dời nó. Answer Grading và Voice Answer mỗi tính năng có một thanh trong
 trang của nó.
 
-![Thanh Các dải điểm của Typing Accuracy: Hard dưới 0.7, Good từ 0.7, Easy từ 0.95](../typed-accuracy/images/04-easy-band.vi.png)
+![Thanh Các dải điểm của Answer Grading: Hard dưới 0.7, Good từ 0.7, Easy từ 0.95](../answer-grading/images/04-easy-band.vi.png)
 
 **Ví dụ**
 

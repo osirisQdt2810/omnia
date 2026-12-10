@@ -25,7 +25,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
    Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Overdue Guard**, bật **Hiện nhãn** của
-   **Grading Status**. **Typing Accuracy** không có tác dụng: không thẻ nào có ô gõ.
+   **Grading Status**. **Answer Grading** không có tác dụng: không thẻ nào có ô gõ.
 
    ![Trang Interview Speaking: đã cài, kèm Conversation View](images/01-install.vi.png)
 2. **Ask, thẻ mới: chọn câu trả lời.** Ôn các thẻ đến hạn của deck, rồi học **▶ Mock interview**.
@@ -89,7 +89,7 @@ Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bước sau
 | Bước | Ai | Ở đây làm gì |
 |---|---|---|
 | 0 | **Nút bạn bấm**, hoặc **Auto Flip** | điểm khởi đầu |
-| 1 | **Typing Accuracy** | không gì cả: không thẻ nào có ô gõ |
+| 1 | **Answer Grading** | không gì cả: không thẻ nào có ô gõ |
 | 2 | **Voice Answer** | tỉ lệ cụm từ khóa bạn đã nói, khi bật **Chấm thẻ nói theo độ bao phủ** |
 | 3 | **Memory Stages** | lựa chọn và các cú chạm của bạn; dấu chọn nhường cho điểm nói đã đo |
 | 4 | **Overdue Guard** | hạ điểm trễ hạn, trừ khi được đo từ **Tin điểm đo được từ** (mặc định 100%)<!-- setting: overdue_guard.trust_measured_from --> |

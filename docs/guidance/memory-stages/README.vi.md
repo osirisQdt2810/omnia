@@ -44,7 +44,7 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
    ![Card 2 dạng choice: bốn từ, ô gõ bị ẩn](images/06-choice.vi.png)
 7. **Vài lượt sau: cue.** Từ hiện ra với vài chữ bị che, chẳng hạn `r e _ i _ _ e _ t` (điền chỗ
-   trống). Gõ cả từ vào ô; Typing Accuracy chấm, trừ phần phạt của gợi ý.
+   trống). Gõ cả từ vào ô; Answer Grading chấm, trừ phần phạt của gợi ý.
 
    ![Card 2 dạng cue: gợi ý phía dưới ô gõ](images/07-cue.vi.png)
 8. **Khi đã nhớ: tự gõ.** Không gợi ý; gõ từ ra.
@@ -72,7 +72,7 @@ Câu trả lời được chấm thế nào:
 | Bạn trả lời bằng | Được chấm |
 |---|---|
 | Bấm một lựa chọn (choice) | Đúng: **Good**. Sai: **Again**. |
-| Gõ (cue hoặc gõ) | Theo [Typing Accuracy](../typed-accuracy/README.vi.md); ở cue, điểm bị trừ phần phạt trước, nên cue chỉ được **Easy** khi **Easy từ** dưới 100% và bạn gõ gần như hoàn hảo. |
+| Gõ (cue hoặc gõ) | Theo [Answer Grading](../answer-grading/README.vi.md); ở cue, điểm bị trừ phần phạt trước, nên cue chỉ được **Easy** khi **Easy từ** dưới 100% và bạn gõ gần như hoàn hảo. |
 | Nói ([Voice Answer](../voice-answer/README.vi.md)) | Theo điều Voice Answer nghe được, ở mọi dạng; có thể được Easy. |
 | Bấm nút | Nút bạn bấm, như thường lệ. |
 
@@ -85,7 +85,7 @@ Câu trả lời được chấm thế nào:
   nó.
 - **Đổi field bắt đầu từ mức gõ.** Trước khi thẻ tới mức **Gõ**, mặt trước và mặt sau giữ nguyên
   như template, dù có cặp nào; thẻ tự nó không hỏi gì tới mức đó theo cùng phép thử.
-- **Enter ở dạng choice** mà chưa chọn gì là so một ô trống: Typing Accuracy chấm như "tôi không
+- **Enter ở dạng choice** mà chưa chọn gì là so một ô trống: Answer Grading chấm như "tôi không
   biết".
 - **Auto Flip** chờ khi đang có choice trên màn hình. Khi Auto Flip ở chế độ Auto, cue nói không
   do bạn đánh dấu; chuyển sang Semi-auto để tự đánh dấu.

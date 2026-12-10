@@ -1,4 +1,4 @@
-"""Typing Accuracy feature: grade typed cards from typing accuracy + an interactive stats panel.
+"""Answer Grading feature: grade typed cards from typing accuracy + an interactive stats panel.
 
 On the answer side, injected JS measures Anki's typed-answer markup (``.typeGood`` /
 ``.typeBad`` / ``.typeMissed``), polling briefly for late-rendered markup, then ALWAYS reports
@@ -31,7 +31,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Optional
 
-import omnia.gui.grading.typed_accuracy.stats_injector as _ta_gui
+import omnia.gui.grading.answer_grading.stats_injector as _ta_gui
 from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
@@ -41,14 +41,14 @@ from omnia.core.registry import register
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GraderStatus, MeasuredEase
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
-from omnia.gui.grading.typed_accuracy.stats_injector import StatsInjector
+from omnia.gui.grading.answer_grading.stats_injector import StatsInjector
 from omnia.gui.shell.kit.assets import read_asset
-from omnia.plugins.grading.typed_accuracy.config import TypedAccuracySettings
-from omnia.plugins.grading.typed_accuracy.scoring.comparison import (
+from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
+from omnia.plugins.grading.answer_grading.scoring.comparison import (
     GradingBands,
     result_code,
 )
-from omnia.plugins.grading.typed_accuracy.stats.store import (
+from omnia.plugins.grading.answer_grading.stats.store import (
     SessionTracker,
     TypedAnswerLog,
 )
@@ -58,7 +58,7 @@ logger = get_logger()
 _PRIORITY = 100  # before overdue_guard (200), which weighs this measured grade's score
 
 # The panel's web assets now live in the feature GUI package's ``web/`` folder
-# (``gui/grading/typed_accuracy/web/``) and are read directly off disk (module-relative paths, not
+# (``gui/grading/answer_grading/web/``) and are read directly off disk (module-relative paths, not
 # web-export), so they resolve in both the dev symlink and the packaged zip.
 _WEB_DIR = Path(_ta_gui.__file__).resolve().parent / "web"
 
@@ -76,11 +76,13 @@ _SUMMARY_AGAIN = Text("Again below {cutoff}%", "Again dưới {cutoff}%")
 _SUMMARY_EASY = Text("Easy from {cutoff}%", "Easy từ {cutoff}%")
 
 
-@register("typed_accuracy")
-class TypedAccuracyPlugin(FeaturePlugin):
+@register("answer_grading")
+class AnswerGradingPlugin(FeaturePlugin):
     """Auto-grades typed cards (again/hard/good/easy) and shows an interactive stats panel."""
 
-    name = "Typing Accuracy"
+    name = "Answer Grading"
+    # Typing Accuracy until ADR-094: its section, note types and switch are moved on start.
+    former_ids = ("typed_accuracy",)
     description = Text(
         "Grade typed cards again/hard/good/easy from how accurately you typed, "
         "and show an interactive accuracy panel on the Statistics screen.",
@@ -133,9 +135,9 @@ class TypedAccuracyPlugin(FeaturePlugin):
         "Bật tính năng rồi gõ đáp án trên thẻ có ô gõ; điểm sẽ theo mức bạn gõ chính "
         "xác tới đâu.",
     )
-    guide = "typed-accuracy"
+    guide = "answer-grading"
     order = 20
-    config_model = TypedAccuracySettings
+    config_model = AnswerGradingSettings
 
     def __init__(self) -> None:
         self._pending: dict[int, int] = {}
@@ -146,7 +148,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
         self._sessions = SessionTracker()
         self._injector: Optional[StatsInjector] = None
         # The settings per note type (ADR-090): each card is graded by its note type's bands.
-        self._per_type: Optional[NoteTypeSettings[TypedAccuracySettings]] = None
+        self._per_type: Optional[NoteTypeSettings[AnswerGradingSettings]] = None
 
     def status_summary(
         self,
@@ -158,7 +160,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
 
         A band switched off ("No") or a mark left at 0 is not said: it grades nothing.
         """
-        settings = TypedAccuracySettings.parse_obj(values)
+        settings = AnswerGradingSettings.parse_obj(values)
 
         def percent(value: float) -> str:
             return str(round(value * 100))
@@ -188,7 +190,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings
-        self._per_type = NoteTypeSettings.of(ctx, TypedAccuracySettings)
+        self._per_type = NoteTypeSettings.of(ctx, AnswerGradingSettings)
         # Only build the stats-panel injector when the user wants the donut; leaving it None
         # (and skipping the style hook below) means the panel is never injected.
         self._injector = StatsInjector(_WEB_DIR) if settings.show_stats else None
@@ -345,7 +347,7 @@ class TypedAccuracyPlugin(FeaturePlugin):
         """Forward a JS debug message to the Omnia logger."""
         from omnia.core.components.logs import get_logger
 
-        get_logger().debug("typed_accuracy[JS] %s", data.get("msg", ""))
+        get_logger().debug("answer_grading[JS] %s", data.get("msg", ""))
         return {"ok": True}
 
     # --- hooks ----------------------------------------------------------------------

@@ -1,4 +1,4 @@
-"""Typing Accuracy's scoring: the typed answer's markup turned into a ratio, a band and an ease.
+"""Answer Grading's scoring: the typed answer's markup turned into a ratio, a band and an ease.
 
 Modules:
 

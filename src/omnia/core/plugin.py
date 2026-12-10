@@ -125,7 +125,7 @@ class Component:
     # Plain text, escaped — not the tooltip markup.
     usage: str = ""
     # The folder of this component's user guide under ``docs/guidance`` (shipped as
-    # ``guidance/`` beside the package), e.g. ``"typed-accuracy"``. Its ``README.md`` is the
+    # ``guidance/`` beside the package), e.g. ``"answer-grading"``. Its ``README.md`` is the
     # English guide and ``README.vi.md`` the translation. Empty, or a folder that is not
     # shipped, means no Details button is offered.
     guide: str = ""
@@ -139,6 +139,10 @@ class Component:
     # Whether the learner turns it on and off (a card with a switch, an entry in the enable
     # map). Only :class:`FeaturePlugin` is; the manager never writes an enable flag for the rest.
     switchable: ClassVar[bool] = False
+    # The ids it had before a rename, oldest first (ADR-094). What is stored under them (its
+    # section and its switch) is moved to :attr:`id` once, before any component is built, so a
+    # renamed component starts with the learner's settings. Empty for one never renamed.
+    former_ids: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
     def config_sections(cls) -> tuple[str, ...]:

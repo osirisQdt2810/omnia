@@ -57,13 +57,13 @@ trễ 50 ngày.
 5. Anki nhận:
    - **Không đo**: bạn nhấn Good, hoặc Auto Flip nhấn. Hard, và thẻ quay lại sau 12 ngày. Chỉ khi
      [Force Again](terms.vi.md#force-again) đang bật thì nó mới thành Again.
-   - **[Đã đo](../glossary/README.vi.md#điểm-đã-đo)**: bạn gõ đáp án, với Typing Accuracy đang bật. Đúng 100% giữ Good (quay lại sau
+   - **[Đã đo](../glossary/README.vi.md#điểm-đã-đo)**: bạn gõ đáp án, với Answer Grading đang bật. Đúng 100% giữ Good (quay lại sau
      1.4 tháng). Đúng 85% là dưới [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy): Hard, quay lại sau 12 ngày. Overdue Guard
      không bao giờ đổi điểm đã đo thành Again.
 
 ## Lưu ý
 
-- **[Điểm đã đo](../glossary/README.vi.md#điểm-đã-đo)** của Typing Accuracy, Voice Answer hay bài kiểm tra của Memory Stages chỉ được giữ
+- **[Điểm đã đo](../glossary/README.vi.md#điểm-đã-đo)** của Answer Grading, Voice Answer hay bài kiểm tra của Memory Stages chỉ được giữ
   khi đạt [mức tin cậy](../glossary/README.vi.md#mức-tin-cậy) trở lên. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Good của Auto Flip** là một lần bấm nút: nó bị hạ như một lần bấm.
 - **Thẻ mới và thẻ đang học** không có [interval](../glossary/README.vi.md#interval) tính bằng ngày: chúng không bao giờ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn).

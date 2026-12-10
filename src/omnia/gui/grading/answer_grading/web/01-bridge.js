@@ -1,7 +1,7 @@
 /**
  * @fileoverview Typed-accuracy stats panel — part 1 of 5 of the panel IIFE.
  * This fragment OPENS the IIFE; load order matters (01-bridge, 02-format, 03-donut,
- * 04-table, 05-boot are concatenated with "\n" by gui/grading/typed_accuracy/stats_injector.py). It
+ * 04-table, 05-boot are concatenated with "\n" by gui/grading/answer_grading/stats_injector.py). It
  * holds the boot guard and the Omnia bridge helpers.
  */
 
@@ -25,7 +25,7 @@
    */
   function dbg(msg) {
     try {
-      pycmd("omnia:" + JSON.stringify({plugin: "typed_accuracy", op: "dbg", data: {msg: String(msg)}}));
+      pycmd("omnia:" + JSON.stringify({plugin: "answer_grading", op: "dbg", data: {msg: String(msg)}}));
     } catch (e) {}
   }
 
@@ -38,7 +38,7 @@
   function pycmdAsync(op, data) {
     return new Promise((resolve) => {
       try {
-        pycmd("omnia:" + JSON.stringify({plugin: "typed_accuracy", op: op, data: data || {}}), resolve);
+        pycmd("omnia:" + JSON.stringify({plugin: "answer_grading", op: op, data: data || {}}), resolve);
       } catch (e) {
         resolve({ok: false, error: String(e)});
       }
