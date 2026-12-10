@@ -11,8 +11,8 @@ everywhere else. This module decides all of it:
   in the learner's units (85 %, 12 s) and Omnia's language;
 * what a note type's setup check finds on the page's current edit (:meth:`~MemoryStagesForm.checks`),
   each finding about one swap pair marked with it, so the page shows it beside that pair;
-* the forced plan of the preview, which shows a random card in Anki's previewer asked the way
-  the page chose (:meth:`~MemoryStagesForm.preview_plan`);
+* the setup the journey preview of a card template simulates, on the page's edit
+  (:meth:`~MemoryStagesForm.preview_setup`);
 * what a save writes (:meth:`MemoryStagesForm.save`; the page saves each change as it is made),
   after the same check: a note type the learner added or changed whose setup cannot work is not
   saved, and one that only looks wrong is saved with the warning said.
@@ -62,12 +62,10 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     CuePenalties,
     HintStyle,
 )
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
-    SwapPair,
     TemplateSpec,
 )
 
@@ -152,6 +150,11 @@ class MemoryStagesForm:
             "terms": {"page": TERMS_PAGE},
         }
 
+    def style_names(self, language: str) -> dict[str, str]:
+        """Each hint style's name in ``language``, by its stored value."""
+        ui = self._book.text(language).ui
+        return {style.value: ui[f"style_{style.value}"] for style in HintStyle}
+
     def chosen_on_open(self) -> list[str]:
         """The note types listed when the page opens: every enabled stored entry."""
         return [name for name in self._names if self._map.is_enabled(name)]
@@ -161,16 +164,18 @@ class MemoryStagesForm:
 
         Returns:
             ``{"name", "missing", "fields", "thresholds", "penalties", "templates": [{"name",
-            "stale", "values", "swaps"}], "checks"}``: its fields (for the pickers), its shared
-            thresholds in the learner's units, its cue penalties in %, each template's values
-            as the page edits them and the pairs its swap lists may hold (``{"front": {from:
-            [to]}, "back": {from: [to]}}``), and its setup check.
+            "stale", "values", "swaps", "cards"}], "checks"}``: its fields (for the pickers),
+            its shared thresholds in the learner's units, its cue penalties in %, each
+            template's values as the page edits them, the pairs its swap lists may hold
+            (``{"front": {from: [to]}, "back": {from: [to]}}``) and how many of its cards are
+            open now (``[open, all]``), and its setup check.
         """
         text = self._book.text(language)
         entry = self._map.entry(name)
         setup = self._setup(name)
         templates = self._inspector.templates(name)
         choices = self._inspector.swap_choices(name)
+        cards = self._inspector.open_cards(name)
         penalties = CuePenalties.of(entry.get("cue_penalties"))
         return {
             "name": name,
@@ -193,58 +198,26 @@ class MemoryStagesForm:
                     "stale": spec.name not in templates,
                     "values": self._values(spec),
                     "swaps": choices.get(spec.name, {"front": {}, "back": {}}),
+                    "cards": list(cards.get(spec.name, (0, 0))),
                 }
                 for spec in setup.templates.values()
             ],
             "checks": self._checked(name, None, text),
         }
 
-    def preview_plan(
-        self,
-        name: str,
-        template: str,
-        state: Optional[Mapping[str, Any]],
-        *,
-        form: Any = None,
-        front: Any = None,
-        back: Any = None,
-    ) -> Optional[ShowPlan]:
-        """The forced plan the page's preview asks for, on the page's edit of ``name``.
-
-        Args:
-            form: ``choice``, ``cue`` or ``type`` (anything else: choice); ignored for a
-                template that asks nothing.
-            front: The front pair to ask from (``{"from", "to"}``); anything that is not one
-                of the template's front pairs: as written.
-            back: The back pair to play, read the same way against its back pairs.
+    def preview_setup(
+        self, name: str, state: Optional[Mapping[str, Any]]
+    ) -> Optional[NoteTypeSetup]:
+        """``name``'s setup on the page's edit of it, for the journey preview of a template.
 
         Returns:
-            A plan with no card yet (the preview fills it in), or None for an unknown note type
-            or template.
+            The setup (as stored when the page sent no edit), or None for a note type the page
+            does not list.
         """
         if name not in self._names:
             return None
         edit = self._edit(name, state) if state is not None else None
-        spec = self._setup_of(name, edit).spec(template)
-        if spec is None:
-            return None
-        chosen = next((f for f in AnswerForm if f.value == form), AnswerForm.CHOICE)
-        return ShowPlan(
-            0,
-            0,
-            spec,
-            chosen if spec.asks else None,
-            front_swap=self._pair(front, spec.front_swaps),
-            back_swap=self._pair(back, spec.back_audio_swaps),
-        )
-
-    @staticmethod
-    def _pair(posted: Any, pairs: Sequence[SwapPair]) -> Optional[SwapPair]:
-        """The pair of ``pairs`` the page named (``{"from", "to"}``), or None."""
-        if not isinstance(posted, Mapping):
-            return None
-        named = SwapPair(str(posted.get("from", "")), str(posted.get("to", "")))
-        return named if named in pairs else None
+        return self._setup_of(name, edit)
 
     @staticmethod
     def _values(spec: TemplateSpec) -> dict[str, Any]:
@@ -312,14 +285,21 @@ class MemoryStagesForm:
     def _checked(
         self, name: str, edit: Optional[NoteTypeEdit], text: HelpText
     ) -> list[dict[str, Any]]:
-        """The check's lines: each ``{"text", "blocks", "pair"}``.
+        """The check's lines: each ``{"text", "blocks", "pair", "template"}``.
 
         ``pair`` names the swap pair a finding is about (``{"template", "side", "from",
         "to"}``; None for one about no single pair): the page shows it beside that pair.
+        ``template`` is the card template it is about ("" for the note type): its tab is
+        marked when it blocks.
         """
         setup = self._setup_of(name, edit)
         return [
-            {"text": w.text(text.ui), "blocks": w.blocks, "pair": w.pair(setup)}
+            {
+                "text": w.text(text.ui),
+                "blocks": w.blocks,
+                "pair": w.pair(setup),
+                "template": str(dict(w.params).get("template", "")),
+            }
             for w in self._inspector.check(name, setup)
         ]
 

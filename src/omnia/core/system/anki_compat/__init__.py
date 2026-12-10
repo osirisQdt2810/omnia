@@ -14,7 +14,8 @@ One module per part of Anki it speaks to:
 - ``collection``: note types, notes, decks and searches, read and written.
 - ``media``: the collection's media folder.
 - ``reviewer``: the reviewer on screen: its side, card, webviews, audio, redraws, Enter key.
-- ``ui``: tooltips, file pickers, external links, the browser and the Tools menu.
+- ``ui``: tooltips, file pickers, external links, the browser, a card drawn as the previewer
+  draws it, and the Tools menu.
 
 Callers use the package (``anki_compat.current_card()``), and so do the modules inside it: they
 call one another through the package attribute, never by bare name, so a test that patches a
@@ -31,6 +32,7 @@ from omnia.core.system.anki_compat.cards import (
     card_decay,
     card_due_today,
     card_elapsed_days,
+    card_fsrs_params,
     card_has_typing_box,
     card_is_buried,
     card_is_suspended,
@@ -149,17 +151,18 @@ from omnia.core.system.anki_compat.tasks import (
 )
 from omnia.core.system.anki_compat.ui import (
     add_tools_menu_action,
+    card_webview,
     open_browser,
-    open_card_previewer,
     open_external_url,
     open_local_path,
     pick_file,
-    previewer_show_card,
-    previewer_turn_over,
+    read_typed_answer,
     relabel_tools_menu_actions,
     remove_tools_menu_action,
     shortcut_already_taken,
+    show_card_side,
     show_tooltip,
+    stop_card_audio,
 )
 
 __all__ = [
@@ -179,6 +182,7 @@ __all__ = [
     "card_decay",
     "card_due_today",
     "card_elapsed_days",
+    "card_fsrs_params",
     "card_has_typing_box",
     "card_is_buried",
     "card_is_suspended",
@@ -192,6 +196,7 @@ __all__ = [
     "card_state_counts",
     "card_template_name",
     "card_template_sources",
+    "card_webview",
     "collection_today",
     "current_card",
     "deck_name",
@@ -235,13 +240,10 @@ __all__ = [
     "note_type_templates",
     "note_type_typed_template_names",
     "open_browser",
-    "open_card_previewer",
     "open_external_url",
     "open_local_path",
     "pick_file",
     "play_audio",
-    "previewer_show_card",
-    "previewer_turn_over",
     "progress_finish",
     "progress_label",
     "progress_start",
@@ -249,6 +251,7 @@ __all__ = [
     "progress_was_cancelled",
     "query_collection_and_wait",
     "random_note_of_type",
+    "read_typed_answer",
     "redraw_reviewer_current_card",
     "redraw_reviewer_if_showing",
     "relabel_tools_menu_actions",
@@ -274,9 +277,11 @@ __all__ = [
     "set_card_custom_data",
     "set_mpv_speed",
     "shortcut_already_taken",
+    "show_card_side",
     "show_tooltip",
     "sibling_cards",
     "single_shot",
+    "stop_card_audio",
     "subscribe_anki_hook",
     "subscribe_hook",
     "trash_media_files",

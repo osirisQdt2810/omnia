@@ -207,27 +207,34 @@ _SETTINGS = {
     "group_field": SettingHelp(
         label="Nhóm lựa chọn theo",
         what=_md("""
-            Phương án sai cho [choice](terms.md#choice) lấy trước từ các note có cùng giá trị
-            ở field này.
+            Phương án sai của một [choice](terms.md#choice) được lấy trước từ các note có cùng
+            giá trị ở field này với thẻ đang hỏi, nên các lựa chọn khó phân biệt hơn. Khi nhóm
+            đó không đủ, phần còn lại lấy từ mọi note khác. Note để trống field này không thuộc
+            nhóm nào.
             """),
         effect=_md("""
-            Các lựa chọn giống nhau hơn, nên bạn phải nhớ chứ không đoán.
+            Các lựa chọn cùng nhóm trông giống nhau: bạn phải nhớ ra đáp án chứ không loại trừ
+            những cái lạc loài.
             """),
         example=_md("""
-            Section: lựa chọn lấy từ cùng phần phỏng vấn.
+            `Topic`: một từ có Topic là "Health" nhận phương án sai từ các từ "Health" khác
+            trước, không phải từ "Travel" hay "Work".
             """),
     ),
     "distinct_field": SettingHelp(
         label="Tách lựa chọn theo",
         what=_md("""
-            Phương án sai cho [choice](terms.md#choice) không bao giờ có cùng giá trị field này
-            với thẻ.
+            Phương án sai của một [choice](terms.md#choice) không bao giờ có cùng giá trị field
+            này với thẻ đang hỏi, nên một đáp án gần đúng không bao giờ bị đưa ra như một
+            phương án sai. Note để trống field này không tách gì.
             """),
         effect=_md("""
-            Các note cùng chủ đề thường có đáp án cũng đúng.
+            Các từ cùng họ, hay các note cùng chủ đề, thường có đáp án cũng đúng; cài đặt này
+            giữ chúng khỏi lựa chọn của nhau.
             """),
         example=_md("""
-            Topic: hai câu trả lời về cùng một dự án không bao giờ được đưa ra cùng lúc.
+            `Word (family)`: "resilient" và "resilience" đều ghi "resilient" ở đó, nên
+            "resilience" không bao giờ là phương án sai cho "resilient".
             """),
     ),
     "front_swaps": SettingHelp(
@@ -361,7 +368,13 @@ TEXT = HelpText(
         "field_none": "(không)",
         "choices_auto": "(đáp án của các note khác)",
         "always_open": "● luôn mở",
-        "opens_when": "🔒 mở khi {template} vững",
+        "status_open": "● Luôn mở",
+        "status_waits": "🔒 Mở khi {template} vững",
+        "status_open_count": "{open}/{total} note đã mở",
+        "templates_title": "Các card template",
+        "group_asking": "Cách hỏi",
+        "preview": "Xem trước",
+        "preview_tip": "Xem một thẻ ngẫu nhiên của template này được hỏi qua từng lượt ôn",
         "share": "số lượt ôn",
         "mask": "che đáp án",
         "line_choice": "Choice",
@@ -374,7 +387,7 @@ TEXT = HelpText(
         "and_r": "R ≥",
         "group_unlocking": "Mở khóa",
         "all_note_types": "mọi note type",
-        "swaps_title": "Ở mức gõ",
+        "swaps_title": "Đổi ở mức gõ",
         "swaps_note": "khi thẻ tới mức Gõ",
         "add_pair": "+ Thêm",
         "remove_pair": "Gỡ cặp này",

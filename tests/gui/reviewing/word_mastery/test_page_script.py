@@ -66,6 +66,10 @@ class _Inspector:
         }
 
     @staticmethod
+    def open_cards(_name):
+        return {"Typing": (40, 40), "Synonyms": (0, 40), "Recall": (3, 40)}
+
+    @staticmethod
     def check(_name, _setup):
         return [SetupWarning.of("overlay_cloze")]
 
@@ -104,7 +108,7 @@ function tick() { timers.splice(0, timers.length).forEach(function (cb) { if (cb
 make(document.body, "div", {id: "ms-page"});
 window.__MS = %(page)s;
 const replies = {note_type: %(vocab)s, checks: [{text: "Checked again.", blocks: true}],
-  preview: {answer: "resilient"},
+  journey: {},
   save: {saved: true, warning: ""}, help: {html: "<h2>Help</h2>"}};
 // The settings window around the page (the frame's bridge gives it): what it was told.
 const told = [];
@@ -126,7 +130,14 @@ function q(selector) { return page.querySelector(selector); }
 function qa(selector) { return page.querySelectorAll(selector); }
 function rows() { return qa(".ms-template"); }
 function names() { return qa(".ms-template-name").map(function (n) { return n.textContent; }); }
-function badges() { return qa(".ms-badge").map(function (n) { return n.textContent; }); }
+function icons() { return qa(".ms-tab-icon").map(function (n) { return n.textContent; }); }
+function tabs() { return qa(".ms-tab-chip"); }
+function tab(name) {
+  return tabs().filter(function (t) {
+    return t.querySelector(".ms-template-name").textContent === name;
+  })[0];
+}
+function shownPanels() { return rows().filter(function (r) { return !r.hidden; }); }
 function selectIn(row, key) {
   return row.querySelectorAll(".ms-row").filter(function (r) {
     return r.children[0].getAttribute("data-href") === "setting:" + key;
@@ -159,12 +170,12 @@ class TestWhatItDraws:
     def test_the_chosen_note_types_and_the_first_ones_block(
         self, run_in_page, payloads
     ):
-        listed, asked, templates, marks = _run(
+        listed, asked, templates = _run(
             run_in_page,
             payloads,
             "out.push(qa('.ntl-item-name').map(function (n) { return n.textContent; }));"
             "out.push(sent.map(function (e) { return [e.op, e.data]; }));"
-            "out.push(names()); out.push(badges());",
+            "out.push(names());",
         )
 
         assert listed == ["Vocab"]
@@ -172,11 +183,6 @@ class TestWhatItDraws:
         # until asked.
         assert [op for op, _data in asked] == ["note_type"]
         assert templates == ["Typing", "Synonyms", "Recall"]
-        assert marks == [
-            "● always open",
-            "🔒 opens when Typing is secure",
-            "● always open",
-        ]
 
     def test_every_threshold_and_global_setting_has_its_row(
         self, run_in_page, payloads
@@ -260,18 +266,23 @@ class TestSaving:
             "choice_spoken_penalty",
         }
 
-    def test_an_opens_after_change_redraws_the_badge_and_asks_for_the_check(
+    def test_an_opens_after_change_redraws_the_tab_and_asks_for_the_check(
         self, run_in_page, payloads
     ):
-        marks, checks = _run(
+        icon, title, checks = _run(
             run_in_page,
             payloads,
             "const after = selectIn(rows()[2], 'unlocks_after')[0];"
             "after.value = 'Synonyms'; fire(after, 'change'); tick();"
-            "out.push(badges()); out.push(last('checks').data.state.templates.Recall);",
+            "out.push(icons()[2]); out.push(tab('Recall').title);"
+            "out.push(last('checks').data.state.templates.Recall);",
         )
 
-        assert marks[2] == "🔒 opens when Synonyms is secure"
+        # Recall has 3 of its 40 cards open now: open in some notes.
+        assert icon == "🔓"
+        assert title == (
+            "Recall — 🔒 Opens when Synonyms is secure · 3 of 40 notes open"
+        )
         assert checks["unlocks_after"] == "Synonyms"
 
     def test_choosing_an_answer_field_shows_the_answer_rows(
@@ -352,7 +363,7 @@ class TestTheWindowsUndo:
             "window.omniaRestored(); out.push(last('revert').data);",
         )
 
-        assert asked == {"note_type": "Vocab"}
+        assert asked == {"note_type": "Vocab", "tabs": {"Vocab": "Typing"}}
 
 
 class TestTheExplanations:
@@ -444,102 +455,196 @@ class TestTheAnswerLine:
         assert "setting:cue_phrases_field" not in keys
 
 
-# The preview box at the end of the block: its button, its rows and what it sent.
-_PREVIEW = (
-    "function toggle() { return q('.ms-preview-toggle'); }"
-    "function box() { return q('.ms-preview'); }"
-    "function labels() { return box().querySelectorAll('.ms-label').map("
-    " function (l) { return l.textContent; }).filter(function (t) { return t; }); }"
-    "function pickers() { return box().querySelectorAll('select'); }"
-    "function forms() { return box().querySelectorAll('.ms-tab'); }"
-    "function onForm() { return forms().filter(function (b) {"
-    " return b.classList.contains('on'); })[0].textContent; }"
-    "function openIt() { fire(q('.ms-preview-open'), 'click'); }"
+class TestTheCardTemplatesTabs:
+    def test_one_tab_per_template_with_a_status_icon_and_the_sentence_as_tooltip(
+        self, run_in_page, payloads
+    ):
+        marks, counts, tips = _run(
+            run_in_page,
+            payloads,
+            "out.push(icons());"
+            "out.push(qa('.ms-tab-count').map(function (c) { return c.textContent; }));"
+            "out.push(tabs().map(function (t) { return t.title; }));",
+        )
+
+        # Synonyms waits for Typing, and none of its cards is open yet.
+        assert marks == ["●", "🔒", "●"]
+        assert counts == ["", "", ""]
+        assert tips == [
+            "Typing — ● Always open",
+            "Synonyms — 🔒 Opens when Typing is secure",
+            "Recall — ● Always open",
+        ]
+
+    def test_the_first_is_selected_and_only_its_settings_show(
+        self, run_in_page, payloads
+    ):
+        selected, shown, said = _run(
+            run_in_page,
+            payloads,
+            "out.push(tabs().map(function (t) { return t.getAttribute('aria-selected'); }));"
+            "out.push(rows().map(function (r) { return !r.hidden; }));"
+            "out.push([q('.ms-tab-said').textContent, q('.ms-tab-chain').textContent]);",
+        )
+
+        assert selected == ["true", "false", "false"]
+        assert shown == [True, False, False]
+        # Typing opens nothing itself, but Synonyms waits for it: the chain says so.
+        assert said == ["● Always open", "Typing → Synonyms"]
+
+    def test_a_tab_shows_its_settings_and_its_status_with_the_chain(
+        self, run_in_page, payloads
+    ):
+        shown, said, chain = _run(
+            run_in_page,
+            payloads,
+            "fire(tab('Synonyms'), 'click');"
+            "out.push(rows().map(function (r) { return !r.hidden; }));"
+            "out.push(q('.ms-tab-said').textContent); out.push(q('.ms-tab-chain').textContent);",
+        )
+
+        assert shown == [False, True, False]
+        assert said == "🔒 Opens when Typing is secure"
+        assert chain == "Typing → Synonyms"
+
+    def test_a_template_open_in_some_notes_shows_how_many(self, run_in_page, payloads):
+        icon, count = _run(
+            run_in_page,
+            payloads,
+            "const after = selectIn(rows()[2], 'unlocks_after')[0];"
+            "after.value = 'Typing'; fire(after, 'change');"
+            "out.push(icons()[2]); out.push(qa('.ms-tab-count')[2].textContent);",
+        )
+
+        assert (icon, count) == ("🔓", "3/40")
+
+    def test_a_tab_whose_setup_blocks_is_marked(self, run_in_page, payloads):
+        before, after = _run(
+            run_in_page,
+            payloads,
+            "function marked() { return qa('.ms-tab-alert').map(function (a) {"
+            " return !a.hidden; }); }"
+            "out.push(marked());"
+            "replies.checks = [{text: 'Synonyms: no such field.', blocks: true, pair: null,"
+            " template: 'Synonyms'}, {text: 'Recall: only a warning.', blocks: false,"
+            " pair: null, template: 'Recall'}];"
+            "const style = selectIn(rows()[0], 'cue_style')[0];"
+            "style.value = 'scramble'; fire(style, 'change'); tick(); out.push(marked());",
+        )
+
+        assert before == [False, False, False]
+        assert after == [False, True, False]
+
+    def test_arrow_keys_move_between_tabs(self, run_in_page, payloads):
+        (selected,) = _run(
+            run_in_page,
+            payloads,
+            "fire(tab('Typing'), 'keydown', {key: 'ArrowLeft'});"
+            "out.push(tabs().map(function (t) { return t.getAttribute('aria-selected'); }));",
+        )
+
+        assert selected == ["false", "false", "true"]
+
+    def test_the_tab_on_screen_is_handed_to_a_redraw(self, run_in_page, payloads):
+        place, reverted = _run(
+            run_in_page,
+            payloads,
+            "fire(tab('Recall'), 'click'); out.push(window.omniaPlace());"
+            "window.omniaRestored(); out.push(last('revert').data.tabs);",
+        )
+
+        assert place == {"tabs": {"Vocab": "Recall"}}
+        assert reverted == {"Vocab": "Recall"}
+
+    def test_a_redraw_opens_each_note_type_on_its_tab(self, run_in_page, payloads):
+        redrawn = {
+            **payloads,
+            "page": {**payloads["page"], "tabs": {"Vocab": "Recall"}},
+        }
+
+        (selected,) = _run(
+            run_in_page,
+            redrawn,
+            "out.push(tabs().map(function (t) { return t.getAttribute('aria-selected'); }));",
+        )
+
+        assert selected == ["false", "false", "true"]
+
+
+# A template's groups, each with the settings (their keys) under its title.
+_GROUPS = (
+    "function groups(row) { return row.querySelectorAll('.ms-tgroup').map(function (g) {"
+    " return [g.querySelector('.ms-tgroup-title').textContent,"
+    "  g.querySelectorAll('.ms-link').map(function (l) {"
+    "   return l.getAttribute('data-href').slice('setting:'.length); })]; }); }"
 )
 
 
-class TestThePreview:
-    def test_it_is_one_box_at_the_end_of_the_block_hidden_until_pressed(
+class TestATemplatesGroups:
+    def test_its_settings_are_in_titled_groups_the_advanced_one_collapsed(
         self, run_in_page, payloads
     ):
-        last_child, hidden, shown, rows, asked = _run(
+        drawn, collapsed = _run(
             run_in_page,
             payloads,
-            _PREVIEW + "const kids = q('.ms-editor').children;"
-            "out.push(kids[kids.length - 1].className);"
-            "out.push(box().hidden); fire(toggle(), 'click'); out.push(box().hidden);"
-            "out.push(labels()); out.push(ops().indexOf('preview'));",
+            _GROUPS + "out.push(groups(rows()[0]));"
+            "out.push(!rows()[0].querySelector('.ms-advanced').open);",
         )
 
-        assert last_child == "ms-preview-area"
-        assert (hidden, shown) == (True, False)
-        assert rows == ["Card", "Form", "Front side", "Back side"]
-        assert asked == -1  # nothing opens before its button
+        assert drawn == [
+            ["Asking", ["answer_field", "choices_field", "cue_style"]],
+            [
+                "Swaps at the Type level",
+                ["swap_share", "front_swaps", "back_audio_swaps"],
+            ],
+            ["Unlocking", ["unlocks_after"]],
+            ["Advanced", ["group_field", "distinct_field"]],
+        ]
+        assert collapsed is True
 
-    def test_its_selectors_and_what_open_sends(self, run_in_page, payloads):
-        cards, sides, sent, said = _run(
-            run_in_page,
-            payloads,
-            # Typing gets a front pair to choose.
-            "const list = rows()[0].querySelectorAll('.ms-pairs')[0];"
-            "fire(list.querySelectorAll('.ms-add')[0], 'click');"
-            "const p = () => list.querySelectorAll('select');"
-            "p()[0].value = 'Back'; fire(p()[0], 'change');"
-            "p()[1].value = 'Example'; fire(p()[1], 'change');"
-            + _PREVIEW
-            + "fire(toggle(), 'click');"
-            "out.push(pickers()[0].children.map(function (o) { return o.value; }));"
-            "out.push(pickers()[1].children.map(function (o) { return o.textContent; }));"
-            "fire(forms()[1], 'click');"
-            "pickers()[1].value = '0'; fire(pickers()[1], 'change');"
-            "replies.preview = {answer: 'resilient'}; openIt();"
-            "const d = last('preview').data;"
-            "out.push([d.template, d.form, d.front, d.back]);"
-            "out.push(q('.ms-preview-said').textContent);",
-        )
-
-        assert cards == ["Typing", "Synonyms", "Recall"]
-        assert sides == ["as is", "→ Example"]
-        assert sent == ["Typing", "cue", {"from": "Back", "to": "Example"}, None]
-        assert said == "Showing: resilient"
-
-    def test_the_form_is_hidden_for_a_template_that_asks_nothing(
+    def test_a_self_asking_template_asks_for_its_answer_field_only(
         self, run_in_page, payloads
     ):
-        (rows,) = _run(
-            run_in_page,
-            payloads,
-            _PREVIEW + "fire(toggle(), 'click');"
-            "pickers()[0].value = 'Recall'; fire(pickers()[0], 'change');"
-            "out.push(labels());",
-        )
+        (drawn,) = _run(run_in_page, payloads, _GROUPS + "out.push(groups(rows()[1]));")
 
-        assert rows == ["Card", "Front side", "Back side"]
+        assert [title for title, _keys in drawn] == [
+            "Asking",
+            "Swaps at the Type level",
+            "Unlocking",
+        ]
+        assert drawn[0][1] == ["answer_field"]
 
-    def test_the_form_is_remembered_across_presses_and_redraws(
+
+class TestThePreviewButton:
+    def test_it_asks_for_the_selected_templates_journey_on_the_edit(
         self, run_in_page, payloads
     ):
-        again, redrawn = _run(
+        sent, hidden = _run(
             run_in_page,
             payloads,
-            _PREVIEW + "fire(toggle(), 'click'); fire(forms()[2], 'click');"
-            "openIt(); out.push(onForm());"
-            "fire(toggle(), 'click'); fire(toggle(), 'click'); out.push(onForm());",
+            "fire(tab('Recall'), 'click'); fire(button('Preview'), 'click');"
+            "const d = last('journey').data;"
+            "out.push([d.name, d.template, Object.keys(d.state.templates)]);"
+            "out.push(q('.ms-journey-said').hidden);",
         )
 
-        assert again == "type" and redrawn == "type"
+        assert sent == ["Vocab", "Recall", ["Typing", "Synonyms", "Recall"]]
+        assert hidden is True
 
-    def test_a_refusal_is_said(self, run_in_page, payloads):
-        (said,) = _run(
+    def test_a_refusal_is_said_under_it_until_another_tab_is_chosen(
+        self, run_in_page, payloads
+    ):
+        said, gone = _run(
             run_in_page,
             payloads,
-            _PREVIEW + "replies.preview = {error: 'No card of Typing to preview yet.'};"
-            "fire(toggle(), 'click'); openIt();"
-            "out.push([q('.ms-preview-said').textContent,"
-            " q('.ms-preview-said').classList.contains('ms-preview-error')]);",
+            "replies.journey = {error: 'No card of Typing to preview yet.'};"
+            "fire(button('Preview'), 'click');"
+            "out.push(q('.ms-journey-said').textContent);"
+            "fire(tab('Recall'), 'click'); out.push(q('.ms-journey-said').hidden);",
         )
 
-        assert said == ["No card of Typing to preview yet.", True]
+        assert said == "No card of Typing to preview yet."
+        assert gone is True
 
 
 class TestFindingsUnderTheirPair:

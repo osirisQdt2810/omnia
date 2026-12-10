@@ -104,6 +104,7 @@ class EmbeddedFrames:
         open_pane: Puts another pane on screen, with a script for the page it draws.
         show_guide_link: Reads the guide page a framed page's link leads to over that page's
             pane: ``(pane id, the guide page the link is read from, the link)``.
+        cover: Puts a native widget over the window, or takes it away (``FrameHost.cover``).
     """
 
     def __init__(
@@ -115,6 +116,7 @@ class EmbeddedFrames:
         show_guide: Optional[Callable[[str], None]] = None,
         open_pane: Optional[Callable[[str, str], None]] = None,
         show_guide_link: Optional[Callable[[str, str, str], None]] = None,
+        cover: Optional[Callable[[Any], None]] = None,
     ) -> None:
         self._factories = dict(factories)
         self._eval_js = eval_js
@@ -122,6 +124,7 @@ class EmbeddedFrames:
         self._show_guide = show_guide
         self._open_pane = open_pane
         self._show_guide_link = show_guide_link
+        self._cover = cover
         self._pages: dict[str, EmbeddedPage] = {}
         #: The panes whose page comes and goes with its feature: one that declared it, or one
         #: whose factory declined to build it because its feature was off.
@@ -249,4 +252,5 @@ class EmbeddedFrames:
                 if follow is not None
                 else None
             ),
+            cover=self._cover,
         )

@@ -125,6 +125,28 @@ def card_decay(card: Any) -> Optional[float]:
     return float(decay) if decay else None
 
 
+#: Where an options preset keeps its FSRS parameters, newest first: FSRS-6 (21), FSRS-5 (19),
+#: and the key Anki used before them.
+_FSRS_PARAM_KEYS = ("fsrsParams6", "fsrsParams5", "fsrsWeights")
+
+
+def card_fsrs_params(card: Any, col: Optional[Any] = None) -> list[float]:
+    """The FSRS parameters of the options preset ``card``'s home deck uses; ``[]`` for none.
+
+    The newest set the preset holds (it keeps older ones once it is optimised anew); none in a
+    filtered deck's card is its home deck's, and none at all before the preset was optimised.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    deck_id = anki_compat.effective_deck_id(card)
+    conf = col.decks.config_dict_for_deck_id(deck_id) if deck_id else {}
+    for key in _FSRS_PARAM_KEYS:
+        params = conf.get(key) or []
+        if params:
+            return [float(value) for value in params]
+    return []
+
+
 def card_elapsed_days(
     card: Any, col: Optional[Any] = None, now_secs: Optional[float] = None
 ) -> Optional[float]:

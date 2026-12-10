@@ -190,8 +190,9 @@
     });
   }
 
-  // The preview's form, remembered across presses and redraws (this viewer's alone).
-  let previewForm = "choice";
+  // The card template on screen, per note type: kept across its block's redraws and handed
+  // back after an Undo or a language switch draws the page anew.
+  const chosenTabs = Object.assign({}, P.tabs || {});
 
   // --- one note type's block -------------------------------------------------------------
   /**
@@ -275,27 +276,60 @@
     node.appendChild(shared);
     node.appendChild(unlocking);
 
-    // One row per card template.
-    const rows = el("div", "ms-templates");
+    // The card templates: one tab each (its name and a status icon), the selected tab's status
+    // in words with its Preview button, and the selected template's settings in groups.
+    const templatesArea = el("div", "ms-templates");
     if (!data.templates.length) {
-      rows.appendChild(el("p", "ms-empty", ui.no_templates));
+      templatesArea.appendChild(el("p", "ms-empty", ui.no_templates));
     }
-    const badges = {};
+    const strip = el("div", "ms-tabs");
+    const scroller = el("div", "ms-tabs-scroll");
+    scroller.setAttribute("role", "tablist");
+    scroller.setAttribute("aria-label", ui.templates_title);
+    strip.appendChild(scroller);
+    const tabHead = el("div", "ms-tab-head");
+    const tabStatus = el("p", "ms-tab-status");
+    const previewButton = el("button", "ms-btn ms-journey-open", ui.preview);
+    previewButton.type = "button";
+    previewButton.title = ui.preview_tip;
+    tabHead.appendChild(tabStatus);
+    tabHead.appendChild(previewButton);
+    const said = el("p", "ms-journey-said");
+    said.setAttribute("role", "status");
+    said.hidden = true;
+    if (data.templates.length) {
+      templatesArea.appendChild(strip);
+      templatesArea.appendChild(tabHead);
+      templatesArea.appendChild(said);
+    }
+    const tabs = {};
+    const panels = {};
+    const counts = {};
+    let blocked = {};
+    let selected = null;
+
     data.templates.forEach(function (template) {
       const values = JSON.parse(JSON.stringify(template.values));
       state.templates[template.name] = values;
-      const row = el("details", "ms-template");
-      row.open = !!values.answer_field || !!values.unlocks_after ||
-        values.front_swaps.length > 0 || values.back_audio_swaps.length > 0;
-      const summary = el("summary", "ms-template-head");
-      summary.appendChild(el("span", "ms-template-name",
+      counts[template.name] = template.cards || [0, 0];
+      const tab = el("button", "ms-tab-chip");
+      tab.type = "button";
+      tab.setAttribute("role", "tab");
+      tab.appendChild(el("span", "ms-tab-icon"));
+      tab.appendChild(el("span", "ms-template-name",
         template.stale ? template.name + ui.stale_suffix : template.name));
-      const badge = el("span", "ms-badge");
-      badges[template.name] = badge;
-      summary.appendChild(badge);
-      row.appendChild(summary);
-      const body = el("div", "ms-template-body");
-      row.appendChild(body);
+      tab.appendChild(el("span", "ms-tab-count"));
+      const alert = el("span", "ms-tab-alert");
+      alert.hidden = true;
+      tab.appendChild(alert);
+      tab.addEventListener("click", function () { selectTab(template.name); });
+      tabs[template.name] = tab;
+      scroller.appendChild(tab);
+      const panel = el("div", "ms-template");
+      panel.setAttribute("role", "tabpanel");
+      panel.hidden = true;
+      panels[template.name] = panel;
+      templatesArea.appendChild(panel);
 
       function set(key, value) {
         values[key] = value;
@@ -303,18 +337,31 @@
       }
 
       /**
+       * A titled group of the template's settings, its rows indented under its title.
+       * @param {string} title
+       * @param {string=} cls
+       * @return {{node: !Element, body: !Element}}
+       */
+      function group(title, cls) {
+        const node = el("section", "ms-tgroup" + (cls ? " " + cls : ""));
+        node.appendChild(el("h4", "ms-tgroup-title", title));
+        const body = el("div", "ms-tgroup-body");
+        node.appendChild(body);
+        return {node: node, body: body};
+      }
+
+      /**
        * The swaps at the type level: the share, then the front's and the back's pair lists.
        * @return {!Element}
        */
-      function swapsBlock() {
-        const box = el("div", "ms-swaps");
-        box.appendChild(el("h4", "ms-swaps-title", ui.swaps_title));
+      function swapsGroup() {
+        const box = group(ui.swaps_title, "ms-swaps");
         const share = numberBox({key: "swap_share", label: ui.share, value: values.swap_share,
           min: 0, max: 100, decimals: 0}, function (v, now) {
           values.swap_share = v;
           edited(now);
         });
-        box.appendChild(line(helpLink(t("Swap share", "Tỉ lệ đổi"), "swap_share"), [
+        box.body.appendChild(line(helpLink(t("Swap share", "Tỉ lệ đổi"), "swap_share"), [
           share.node, el("span", "ms-suffix", "%"),  // i18n: keep (a unit)
           el("span", "ms-note", ui.swaps_note),
         ]));
@@ -330,11 +377,11 @@
           maskLabel.appendChild(el("span", null, ui.mask));
           extra.push(maskLabel);
         }
-        box.appendChild(pairList("front_swaps", t("Front: ask from", "Mặt trước: hỏi từ"),
+        box.body.appendChild(pairList("front_swaps", t("Front: ask from", "Mặt trước: hỏi từ"),
           template.swaps.front, extra));
-        box.appendChild(pairList("back_audio_swaps", t("Back: play audio", "Mặt sau: phát audio"),
-          template.swaps.back, []));
-        return box;
+        box.body.appendChild(pairList("back_audio_swaps",
+          t("Back: play audio", "Mặt sau: phát audio"), template.swaps.back, []));
+        return box.node;
       }
 
       /**
@@ -424,164 +471,191 @@
         draw();
         return wrap;
       }
-      function drawBody() {
-        body.textContent = "";
-        body.appendChild(line(helpLink(t("Answer field", "Field câu trả lời"), "answer_field"), [
+
+      // Asking; Swaps at the Type level; Unlocking; Advanced (collapsed), each a titled group.
+      function drawPanel() {
+        panel.textContent = "";
+        const asking = group(ui.group_asking);
+        asking.body.appendChild(line(helpLink(t("Answer field", "Field câu trả lời"),
+          "answer_field"), [
           select(fieldOptions, values.answer_field, template.name, function (v) {
             values.answer_field = v;
-            drawBody();
+            drawPanel();
             edited(true);
           }),
         ]));
         if (values.answer_field) {
           const choices = [{value: "", label: ui.choices_auto}].concat(fieldOptions.slice(1));
-          body.appendChild(line(helpLink(t("Choices from", "Lựa chọn lấy từ"), "choices_field"), [
-            select(choices, values.choices_field, template.name, function (v) { set("choices_field", v); }),
+          asking.body.appendChild(line(helpLink(t("Choices from", "Lựa chọn lấy từ"),
+            "choices_field"), [
+            select(choices, values.choices_field, template.name,
+              function (v) { set("choices_field", v); }),
           ]));
-          body.appendChild(line(helpLink(t("Hint", "Gợi ý"), "cue_style"), [
-            select(P.styles, values.cue_style, template.name, function (v) { set("cue_style", v); }),
+          asking.body.appendChild(line(helpLink(t("Hint", "Gợi ý"), "cue_style"), [
+            select(P.styles, values.cue_style, template.name,
+              function (v) { set("cue_style", v); }),
           ]));
-          const advanced = el("details", "ms-advanced");
-          advanced.appendChild(el("summary", null, ui.advanced));
-          advanced.appendChild(line(helpLink(t("Group options by", "Nhóm lựa chọn theo"),
-            "group_field"), [select(fieldOptions, values.group_field, template.name,
-            function (v) { set("group_field", v); })]));
-          advanced.appendChild(line(helpLink(t("Keep options apart by", "Tách lựa chọn theo"),
-            "distinct_field"), [select(fieldOptions, values.distinct_field, template.name,
-            function (v) { set("distinct_field", v); })]));
-          body.appendChild(advanced);
         }
-        body.appendChild(swapsBlock());
+        panel.appendChild(asking.node);
+        panel.appendChild(swapsGroup());
+        const unlocking = group(ui.group_unlocking);
         const after = [{value: "", label: "(" + ui.always_open.replace(/^●\s*/, "") + ")"}]
           .concat(names.filter(function (n) { return n !== template.name; })
             .map(function (n) { return {value: n, label: n}; }));
-        body.appendChild(line(helpLink(t("Opens after", "Mở sau"), "unlocks_after"), [
+        unlocking.body.appendChild(line(helpLink(t("Opens after", "Mở sau"), "unlocks_after"), [
           select(after, values.unlocks_after, template.name, function (v) {
             values.unlocks_after = v;
-            drawBadges();
+            drawStatus();
             edited(true);
           }),
         ]));
-      }
-      drawBody();
-      rows.appendChild(row);
-    });
-    node.appendChild(rows);
-
-    /**
-     * The preview, at the end of the block, opened by its button: a card template, a form
-     * (choice, cue, type; none for a template that asks nothing) and each side's pair, or the
-     * side as written. Each press of its Open button shows another random card of that template
-     * in Anki's own previewer, asked that way on the block's current edit, and names it here by
-     * its answer.
-     * @return {{node: !Element, redraw: function()}}
-     */
-    function previewBox() {
-      const wrap = el("div", "ms-preview-area");
-      const toggle = el("button", "ms-btn ms-preview-toggle", t("Preview", "Xem trước"));
-      toggle.type = "button";
-      toggle.setAttribute("aria-expanded", "false");
-      const box = el("div", "ms-preview");
-      box.hidden = true;
-      wrap.appendChild(toggle);
-      wrap.appendChild(box);
-      const asking = names.filter(function (n) { return !!state.templates[n].answer_field; });
-      let chosen = asking.length ? asking[0] : names[0];
-      // Each side's pair: its index among the template's complete pairs; "" as written.
-      let front = "";
-      let back = "";
-      // What the last Open showed, or why it could not: kept across redraws of the box.
-      const said = el("p", "ms-preview-said");
-      said.setAttribute("role", "status");
-      box.appendChild(said);
-      const pickers = el("div", "ms-preview-rows");
-      box.insertBefore(pickers, said);
-
-      function complete(pairs) {
-        return pairs.filter(function (p) { return p.from && p.to; });
-      }
-
-      function sidePicker(words, pairs, value, onChange) {
-        const options = [{value: "", label: t("as is", "giữ nguyên")}].concat(
-          complete(pairs).map(function (p, i) { return {value: String(i), label: "→ " + p.to}; }));  // i18n: keep (an arrow)
-        return line(el("span", "ms-label", words), [select(options, value, words, onChange)]);
-      }
-
-      function draw() {
-        pickers.textContent = "";
-        if (!chosen) {
-          pickers.appendChild(el("p", "ms-empty", ui.no_templates));
-          return;
-        }
-        const values = state.templates[chosen];
-        pickers.appendChild(line(el("span", "ms-label", t("Card", "Thẻ")), [
-          select(names.map(function (n) { return {value: n, label: n}; }), chosen,
-            t("Card", "Thẻ"), function (v) { chosen = v; front = ""; back = ""; draw(); }),
-        ]));
+        panel.appendChild(unlocking.node);
         if (values.answer_field) {
-          const forms = el("span", "ms-preview-tabs");
-          [["choice", "choice"], ["cue", "cue"], ["type", t("type", "gõ")]].forEach(function (pair) {  // i18n: keep (form names)
-            const b = el("button", "ms-tab" + (pair[0] === previewForm ? " on" : ""), pair[1]);
-            b.type = "button";
-            b.setAttribute("aria-pressed", String(pair[0] === previewForm));
-            b.addEventListener("click", function () { previewForm = pair[0]; draw(); });
-            forms.appendChild(b);
-          });
-          pickers.appendChild(line(el("span", "ms-label", t("Form", "Dạng")), [forms]));
+          const advanced = el("details", "ms-tgroup ms-advanced");
+          advanced.appendChild(el("summary", "ms-tgroup-title", ui.advanced));
+          const body = el("div", "ms-tgroup-body");
+          body.appendChild(line(helpLink(t("Group options by", "Nhóm lựa chọn theo"),
+            "group_field"), [select(fieldOptions, values.group_field, template.name,
+            function (v) { set("group_field", v); })]));
+          body.appendChild(line(helpLink(t("Keep options apart by", "Tách lựa chọn theo"),
+            "distinct_field"), [select(fieldOptions, values.distinct_field, template.name,
+            function (v) { set("distinct_field", v); })]));
+          advanced.appendChild(body);
+          panel.appendChild(advanced);
         }
-        pickers.appendChild(sidePicker(t("Front side", "Mặt trước"), values.front_swaps, front,
-          function (v) { front = v; }));
-        pickers.appendChild(sidePicker(t("Back side", "Mặt sau"), values.back_audio_swaps, back,
-          function (v) { back = v; }));
-        const open = el("button", "ms-btn ms-preview-open",
-          t("Open in Anki's preview", "Mở trong Preview của Anki"));
-        open.type = "button";
-        open.addEventListener("click", function () {
-          const f = complete(values.front_swaps)[parseInt(front, 10)] || null;
-          const b = complete(values.back_audio_swaps)[parseInt(back, 10)] || null;
-          send("preview", {name: data.name, template: chosen, form: previewForm, front: f, back: b,
-            state: state}, function (out) {
-            const failed = !out || !!out.error;
-            said.className = "ms-preview-said" + (failed ? " ms-preview-error" : "");
-            if (failed) {
-              said.textContent = out && out.error ? out.error : "";
-            } else if (out.answer) {
-              said.textContent = t("Showing: {answer}", "Đang xem: {answer}", {answer: out.answer});
-            } else {
-              said.textContent = t("Showing a random card.", "Đang xem một thẻ ngẫu nhiên.");
-            }
-          });
-        });
-        pickers.appendChild(line(el("span", "ms-label", ""), [open]));
       }
-
-      toggle.addEventListener("click", function () {
-        box.hidden = !box.hidden;
-        toggle.setAttribute("aria-expanded", String(!box.hidden));
-        if (!box.hidden) { draw(); }
-      });
-      return {node: wrap, redraw: function () { if (!box.hidden) { draw(); } }};
-    }
-    const preview = previewBox();
-    node.appendChild(preview.node);
-
-    function drawBadges() {
-      Object.keys(badges).forEach(function (name) {
-        const after = state.templates[name].unlocks_after;
-        badges[name].textContent = after ? ui.opens_when.replace("{template}", after) : ui.always_open;
-        badges[name].className = "ms-badge " + (after ? "ms-badge--locked" : "ms-badge--open");
-      });
-    }
-    drawBadges();
+      drawPanel();
+    });
+    node.appendChild(templatesArea);
 
     /**
-     * The check: a finding about one swap pair under that pair, the rest at the top.
-     * @param {!Array<{text: string, blocks: boolean, pair: ?Object}>} found
+     * A template's status: always open (●), open in some notes (🔓, with how many), or waiting
+     * for the template it opens after (🔒). Its icon on its tab, the whole sentence in the
+     * tab's tooltip and, for the selected tab, on the line under the strip.
+     * @param {string} name
+     * @return {{icon: string, count: string, words: string}}
+     */
+    function statusOf(name) {
+      const after = state.templates[name].unlocks_after;
+      if (!after) { return {icon: "●", count: "", words: ui.status_open}; }  // i18n: keep
+      const open = counts[name][0];
+      const all = counts[name][1];
+      const words = ui.status_waits.replace("{template}", after);
+      if (!open) { return {icon: "🔒", count: "", words: words}; }  // i18n: keep (a symbol)
+      return {
+        icon: "🔓",  // i18n: keep (a symbol)
+        count: open + "/" + all,  // i18n: keep (a count)
+        words: words + " · " + ui.status_open_count.replace("{open}", open)
+          .replace("{total}", all),
+      };
+    }
+
+    /**
+     * The chain the template is in, first to last ("word2mean → mean2word → wordweb"), or ""
+     * when it is in none: back through what it opens after, on through what opens after it.
+     * @param {string} name
+     * @return {string}
+     */
+    function chain(name) {
+      const seen = [name];
+      for (let at = state.templates[name].unlocks_after; at && state.templates[at] &&
+          seen.indexOf(at) < 0; at = state.templates[at].unlocks_after) {
+        seen.unshift(at);
+      }
+      for (let at = name; ;) {
+        const next = names.filter(function (n) {
+          return state.templates[n].unlocks_after === at && seen.indexOf(n) < 0;
+        })[0];
+        if (!next) { break; }
+        seen.push(next);
+        at = next;
+      }
+      return seen.length > 1 ? seen.join(" → ") : "";  // i18n: keep (an arrow)
+    }
+
+    function drawStatus() {
+      names.forEach(function (name) {
+        const shown = statusOf(name);
+        const tab = tabs[name];
+        const icon = tab.querySelector(".ms-tab-icon");
+        icon.textContent = shown.icon;
+        icon.className = "ms-tab-icon" + (shown.icon === "●" ? "" : " ms-tab-icon--gated");
+        tab.querySelector(".ms-tab-count").textContent = shown.count;
+        tab.title = name + " — " + shown.words;  // i18n: keep (a name and its status)
+        tab.querySelector(".ms-tab-alert").hidden = !blocked[name];
+      });
+      tabStatus.textContent = "";
+      if (!selected) { return; }
+      tabStatus.appendChild(el("span", "ms-tab-said", statusOf(selected).words));
+      const links = chain(selected);
+      if (links) { tabStatus.appendChild(el("span", "ms-tab-chain", links)); }
+    }
+
+    /** Show `name`'s settings, its tab selected (remembered for this note type). */
+    function selectTab(name) {
+      if (!tabs[name]) { return; }
+      selected = name;
+      chosenTabs[data.name] = name;
+      names.forEach(function (n) {
+        tabs[n].setAttribute("aria-selected", String(n === name));
+        tabs[n].tabIndex = n === name ? 0 : -1;
+        panels[n].hidden = n !== name;
+      });
+      if (tabs[name].scrollIntoView) {
+        tabs[name].scrollIntoView({block: "nearest", inline: "nearest"});
+      }
+      said.hidden = true;
+      drawStatus();
+    }
+
+    // The strip scrolls sideways when its tabs do not fit; an edge with more beyond it fades.
+    function drawFades() {
+      const left = scroller.scrollLeft > 1;
+      const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1;
+      strip.classList.toggle("ms-fade-left", left);
+      strip.classList.toggle("ms-fade-right", right);
+    }
+    scroller.addEventListener("scroll", drawFades);
+    window.addEventListener("resize", drawFades);
+    scroller.addEventListener("keydown", function (ev) {
+      const step = {ArrowRight: 1, ArrowLeft: -1}[ev.key];
+      if (!step || !selected) { return; }
+      ev.preventDefault();
+      const next = names[(names.indexOf(selected) + step + names.length) % names.length];
+      selectTab(next);
+      if (tabs[next].focus) { tabs[next].focus(); }
+    });
+
+    // Preview: the selected template's journey, over the window, on the block's current edit.
+    previewButton.addEventListener("click", function () {
+      said.hidden = true;
+      send("journey", {name: data.name, template: selected, state: state}, function (out) {
+        if (out && out.error) {
+          said.textContent = out.error;
+          said.hidden = false;
+        }
+      });
+    });
+
+    if (names.length) {
+      selectTab(names.indexOf(chosenTabs[data.name]) >= 0 ? chosenTabs[data.name] : names[0]);
+      drawFades();
+    }
+
+    /**
+     * The check: a finding about one swap pair under that pair, the rest at the top; a tab
+     * whose setup has a blocking finding is marked.
+     * @param {!Array<{text: string, blocks: boolean, pair: ?Object, template: string}>} found
      */
     function drawChecks(found) {
       checks.textContent = "";
       pairFindings = found.filter(function (item) { return !!item.pair; });
       Object.keys(pairDrawers).forEach(function (key) { pairDrawers[key](); });
+      blocked = {};
+      found.forEach(function (item) {
+        const name = item.template || (item.pair && item.pair.template);
+        if (item.blocks && name) { blocked[name] = true; }
+      });
       if (!found.length) {
         checks.appendChild(el("li", "ms-ok", ui.checks_none));
       }
@@ -590,11 +664,13 @@
           checks.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
         }
       });
+      if (names.length) { drawStatus(); }
     }
     drawChecks(data.checks || []);
 
     const editor = {node: node, state: state, initial: JSON.stringify(state),
-      drawChecks: drawChecks, timer: null, saved: false, globalSlot: globalSlot};
+      drawChecks: drawChecks, timer: null, saved: false, globalSlot: globalSlot,
+      select: selectTab};
     function edited(now) {
       if (now) { saver.now(); } else { saver.later(); }
       window.clearTimeout(editor.timer);
@@ -602,7 +678,6 @@
         send("checks", {name: data.name, state: state}, function (found) {
           if (Array.isArray(found)) { drawChecks(found); }
         });
-        preview.redraw();
       }, 250);
     }
     return editor;
@@ -808,6 +883,13 @@
   // The settings window's Undo put back what a save of this page replaced: drawn anew from what
   // is stored, on the note type on screen.
   window.omniaRestored = function () {
-    send("revert", {note_type: noteTypes.selected() || ""}, null);
+    send("revert", {note_type: noteTypes.selected() || "", tabs: chosenTabs}, null);
+  };
+  // A language switch draws the page anew: each note type's card template on screen is kept.
+  window.omniaPlace = function () { return {tabs: chosenTabs}; };
+  window.omniaRestorePlace = function (place) {
+    if (!place || !place.tabs) { return; }
+    Object.assign(chosenTabs, place.tabs);
+    Object.keys(editors).forEach(function (name) { editors[name].select(chosenTabs[name]); });
   };
 })();

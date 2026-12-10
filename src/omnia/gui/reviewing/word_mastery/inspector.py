@@ -8,7 +8,8 @@ setup check
 needs: the note type's fronts and a sample of its notes, read once per note type. The check also
 renders each swap pair on a few of those notes the way the reviewer would
 (:class:`~omnia.plugins.reviewing.word_mastery.stages.render_trial.RenderTrial`), each pair once
-while the page lives. It picks the random card the page's preview opens
+while the page lives. It counts each template's open cards (its tab's status,
+:meth:`~NoteTypeInspector.open_cards`) and picks the random card the journey preview shows
 (:meth:`~NoteTypeInspector.preview_card`).
 
 Nothing read is fatal: the page around it is decoration of the settings, so a collection that
@@ -142,6 +143,30 @@ class NoteTypeInspector:
         """The sample of ``name``'s notes the check reads (none when it cannot be read)."""
         loaded = self._loaded(name)
         return list(loaded[1]) if loaded is not None else []
+
+    @staticmethod
+    def open_cards(name: str) -> dict[str, tuple[int, int]]:
+        """Per card template of ``name``: how many of its cards are open now, of how many.
+
+        A card is open when it is not suspended: a locked card is one Memory Stages
+        suspended (a card the learner suspended is not open either). Empty when the note type
+        cannot be read.
+        """
+        try:
+            mid = anki_compat.note_type_id(name)
+            if mid is None:
+                return {}
+            counts: dict[str, tuple[int, int]] = {}
+            for template in anki_compat.note_type_template_names(name):
+                term = anki_compat.escape_search_term(template)
+                search = f'mid:{mid} "card:{term}"'
+                total = len(anki_compat.find_card_ids(search))
+                closed = len(anki_compat.find_card_ids(f"{search} is:suspended"))
+                counts[template] = (total - closed, total)
+            return counts
+        except Exception:
+            logger.exception("word_mastery: could not count the cards of %r", name)
+            return {}
 
     @staticmethod
     def preview_card(name: str, template: str, avoid: int = 0) -> Optional[Any]:

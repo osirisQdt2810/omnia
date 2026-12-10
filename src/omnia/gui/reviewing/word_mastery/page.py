@@ -8,9 +8,9 @@ answers the page's ops:
 
 * ``note_type`` — one note type's editor, when the page first shows it;
 * ``checks`` — its setup check, on the page's edit of it, as the learner changes it;
-* ``preview`` — a random card of a template opened in Anki's previewer, asked by the form and
-  the swap pairs the page chose, on the edit
-  (:class:`~omnia.plugins.reviewing.word_mastery.overlay.preview.PreviewSession`);
+* ``journey`` — a card template's journey preview over the window: a random card of it, review
+  after simulated review, on the edit
+  (:class:`~omnia.gui.reviewing.word_mastery.journey.JourneyPreview`);
 * ``help`` — a setting's explanation, read in the page;
 * ``guide-link`` — a term's link, or the Terms button: its terms page or the shared glossary,
   read in the guide viewer at the term, with the way back (over this pane in the settings window, in a guide
@@ -38,6 +38,7 @@ from omnia.core.language.i18n import t
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
 from omnia.gui.reviewing.word_mastery.help import HELP_PAGE
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
+from omnia.gui.reviewing.word_mastery.journey import JourneyPreview
 from omnia.gui.shell.kit.assets import (
     auto_save,
     note_type_list,
@@ -49,7 +50,6 @@ from omnia.gui.shell.kit.assets import (
 )
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.shell.settings.categories import feature_style
-from omnia.plugins.reviewing.word_mastery.overlay.preview import PreviewSession
 
 logger = get_logger("word_mastery")
 
@@ -83,9 +83,8 @@ class MemoryStagesPage(EmbeddedPage):
         self._before_write = before_write
         self._inspector: NoteTypeInspector
         self._form = self._read()
-        # The card the preview shows in Anki's previewer, until that window closes.
-        self._preview = PreviewSession()
-        self._previewed = 0
+        # The journey preview covering the window, while it is shown.
+        self._journey: Optional[JourneyPreview] = None
 
     def _read(self) -> MemoryStagesForm:
         self._inspector = NoteTypeInspector(self._answers_graded)
@@ -95,17 +94,25 @@ class MemoryStagesPage(EmbeddedPage):
         """The page, as stored now, in Omnia's language and Anki's theme."""
         return self._document()
 
-    def _document(self, note_type: str = "") -> str:
-        """The page as stored now, on ``note_type``.
+    def _document(self, note_type: str = "", tabs: Any = None) -> str:
+        """The page as stored now, on ``note_type``, each note type on its card template ``tabs``.
 
         A revert draws it on the note type that was on screen; the page selects the first of
         its list instead when that one is not in it (none was sent, or the Undo took out one
-        that was only added).
+        that was only added). ``tabs`` (``{note type: card template}``) is the tab each note
+        type showed; a template it no longer has shows its first.
         """
         from aqt.theme import theme_manager
 
+        shown_tabs = (
+            {str(k): str(v) for k, v in tabs.items()} if isinstance(tabs, dict) else {}
+        )
         return build_memory_stages_html(
-            {**self._form.payload(i18n.language()), "shown": note_type},
+            {
+                **self._form.payload(i18n.language()),
+                "shown": note_type,
+                "tabs": shown_tabs,
+            },
             dark=theme_manager.night_mode,
         )
 
@@ -114,7 +121,7 @@ class MemoryStagesPage(EmbeddedPage):
         return {
             "note_type": self._on_note_type,
             "checks": self._on_checks,
-            "preview": self._on_preview,
+            "journey": self._on_journey,
             "help": self._on_help,
             "guide-link": self._on_guide_link,
             "save": self._on_save,
@@ -132,43 +139,60 @@ class MemoryStagesPage(EmbeddedPage):
             i18n.language(),
         )
 
-    def _on_preview(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Open a random card of the chosen template in Anki's previewer, asked as chosen.
+    def _on_journey(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Cover the window with a card template's journey preview, on the page's edit.
 
         Returns:
-            ``{"answer": <its answer field's text>}``, or ``{"error": message}``.
+            ``{}`` once it is shown, or ``{"error": message}``.
         """
         name, template = str(data.get("name", "")), str(data.get("template", ""))
         state = data.get("state")
-        plan = self._form.preview_plan(
-            name,
-            template,
-            state if isinstance(state, dict) else None,
-            form=data.get("form"),
-            front=data.get("front"),
-            back=data.get("back"),
+        setup = self._form.preview_setup(
+            name, state if isinstance(state, dict) else None
         )
-        card = self._inspector.preview_card(name, template, avoid=self._previewed)
-        if plan is None or card is None:
-            return {
-                "error": t(
-                    "No card of {template} to preview yet.",
-                    "Chưa có thẻ {template} nào để xem trước.",
-                    template=template,
-                )
-            }
+        spec = setup.spec(template) if setup is not None else None
+        if setup is None or spec is None or self._host.cover is None:
+            return {"error": self._no_card(template)}
+        self.close()
+        journey = JourneyPreview(
+            policy=setup.policy,
+            spec=spec,
+            pick_card=lambda avoid: self._inspector.preview_card(
+                name, template, avoid=avoid
+            ),
+            styles=self._form.style_names(i18n.language()),
+        )
         try:
-            answer = self._preview.show(card, plan)
-        except (AttributeError, TypeError):
-            logger.exception("word_mastery: could not open Anki's previewer")
+            shown = journey.open(self._host.cover, self._host.parent_widget())
+        # Broad at the UI boundary: the card view is Anki's, and whatever it raises must
+        # leave the settings on screen with a word, not an error dialog over them.
+        except Exception:
+            logger.exception("word_mastery: could not show the journey preview")
+            journey.close()
             return {
                 "error": t(
-                    "Anki's previewer could not be opened.",
-                    "Không mở được Preview của Anki.",
+                    "The preview could not be shown (see the log).",
+                    "Không hiện được bản xem trước (xem log).",
                 )
             }
-        self._previewed = int(card.id)
-        return {"answer": answer}
+        if not shown:
+            return {"error": self._no_card(template)}
+        self._journey = journey
+        return {}
+
+    @staticmethod
+    def _no_card(template: str) -> str:
+        return t(
+            "No card of {template} to preview yet.",
+            "Chưa có thẻ {template} nào để xem trước.",
+            template=template,
+        )
+
+    def close(self) -> None:
+        """The journey preview goes, if it is shown (the window or the page is going)."""
+        journey, self._journey = self._journey, None
+        if journey is not None:
+            journey.close()
 
     def _on_help(self, data: dict[str, Any]) -> dict[str, Any]:
         return self._form.help(
@@ -216,9 +240,11 @@ class MemoryStagesPage(EmbeddedPage):
         return result
 
     def _on_revert(self, data: dict[str, Any]) -> dict[str, Any]:
-        """The page drawn anew from what is stored, on the same note type."""
+        """The page drawn anew from what is stored, on the same note type and card templates."""
         self._form = self._read()
-        self._host.set_html(self._document(str(data.get("note_type", ""))))
+        self._host.set_html(
+            self._document(str(data.get("note_type", "")), data.get("tabs"))
+        )
         return {}
 
 
