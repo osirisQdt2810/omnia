@@ -540,11 +540,18 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
     outputs:
       verdict: ${{ steps.decide.outputs.verdict }}
       source: ${{ steps.decide.outputs.source }}
     steps:
+      - name: Check out the shared review tools (osirisQdt2810/omnia)
+        uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          sparse-checkout: .github/actions
       - name: Combine the PR description, the gate and the Claude review
         id: decide
         env:
@@ -552,15 +559,5 @@ jobs:
           GATE: ${{ needs.review-gate.outputs.verdict }}
           SOURCE: ${{ needs.review-gate.outputs.source }}
           CLAUDE: ${{ needs.review.outputs.verdict }}
-        run: |
-          verdict=BLOCKING; source=${SOURCE:-none}
-          if [ "$BODY" != success ]; then
-            source=pr-body
-          elif [ "$GATE" = APPROVE ]; then
-            verdict=APPROVE
-          elif [ "$SOURCE" = claude ] && [ "$CLAUDE" = APPROVE ]; then
-            verdict=APPROVE
-          fi
-          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
-          echo "source=$source" >> "$GITHUB_OUTPUT"
-          echo "Review verdict: $verdict ($source)"
+          PYTHONPATH: .github/actions/review-gate
+        run: python3 -m review_gate.decide

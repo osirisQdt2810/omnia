@@ -1,0 +1,86 @@
+"""Tests for the bounded wait on CodeRabbit (:class:`CodeRabbitPoller`)."""
+
+from __future__ import annotations
+
+from review_gate.coderabbit.poller import CodeRabbitPoller
+from review_gate.outcome import APPROVE, BLOCKING
+from review_gate.pull_request import ApiError
+
+from tests.scripts.ci.review_gate.recorded import SINCE, RecordedPullRequest
+
+
+class FakeTime:
+    """A clock that moves only when the poller sleeps."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.sleeps: list[float] = []
+
+    def clock(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def poll(api, time: FakeTime, sleep=None):
+    return CodeRabbitPoller(
+        api, api.head, clock=time.clock, sleep=sleep or time.sleep, now=lambda: SINCE
+    )()
+
+
+class TestThePoller:
+    def test_a_skipped_head_blocks_without_waiting(self):
+        time = FakeTime()
+        assert poll(RecordedPullRequest("skipped_by_config"), time).verdict == BLOCKING
+        assert time.sleeps == []
+
+    def test_no_activity_falls_through_after_8_minutes(self):
+        time, api = FakeTime(), RecordedPullRequest("no_activity")
+        outcome = poll(api, time)
+        assert not outcome.decided
+        assert "no CodeRabbit activity" in outcome.reason and "8 min" in outcome.reason
+        assert set(time.sleeps) == {20}
+        assert api.calls == 25  # at 0 s, every 20 s, and once more at 480 s
+
+    def test_a_review_still_running_after_12_minutes_blocks(self):
+        # Reviewing is not an outage: never fall through to an unreviewed merge.
+        time, api = FakeTime(), RecordedPullRequest("in_progress")
+        outcome = poll(api, time)
+        assert outcome.verdict == BLOCKING
+        assert "still reviewing" in outcome.reason
+        assert time.now == 12 * 60
+
+    def test_the_busy_budget_starts_with_the_activity_but_stops_at_the_cap(self):
+        time, api = FakeTime(), RecordedPullRequest("no_activity")
+        busy = RecordedPullRequest("in_progress")
+
+        def sleep(seconds):
+            time.sleep(seconds)
+            if time.now >= 7 * 60:
+                api.data = busy.data
+
+        outcome = poll(api, time, sleep)
+        assert outcome.verdict == BLOCKING
+        assert time.now == 13 * 60  # 7 + 12 minutes would pass the 13-minute cap
+
+    def test_a_review_arriving_later_decides(self):
+        time, api = FakeTime(), RecordedPullRequest("in_progress")
+        done = RecordedPullRequest("all_resolved")
+
+        def sleep(seconds):
+            time.sleep(seconds)
+            if time.now >= 200:
+                api.data = done.data
+
+        assert poll(api, time, sleep).verdict == APPROVE
+        assert time.now == 200
+
+    def test_an_api_error_falls_through(self):
+        class Broken(RecordedPullRequest):
+            def review_threads(self):
+                raise ApiError("HTTP 502")
+
+        outcome = poll(Broken("no_activity"), FakeTime())
+        assert not outcome.decided and "HTTP 502" in outcome.reason

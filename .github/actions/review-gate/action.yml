@@ -4,8 +4,9 @@
 #
 # It tries the review chain (a comma list, e.g. "coderabbit,off") for the PR's head commit and
 # sets `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source`
-# (the entry that decided; `none` when none could). See review_gate.py for the rules. It posts
-# ONE PR comment, edited in place, with the verdict, its source and the open findings.
+# (the entry that decided; `none` when none could); the review_gate package beside this file
+# has the rules. It posts ONE PR comment, edited in place, with the verdict, its source and the
+# open findings.
 #
 # It never fails on BLOCKING, so its outputs always reach the caller: the caller fails its own
 # job on `verdict`, and its Auto-merge reads `verdict` / `source`.
@@ -56,4 +57,5 @@ runs:
         GATE_BUSY_MINUTES: ${{ inputs.busy-minutes }}
         GATE_CAP_MINUTES: ${{ inputs.cap-minutes }}
         GATE_POLL_SECONDS: ${{ inputs.poll-seconds }}
-      run: python3 "$GITHUB_ACTION_PATH/review_gate.py"
+      # The review_gate package beside this file (stdlib only, the runner's python3).
+      run: PYTHONPATH="$GITHUB_ACTION_PATH" python3 -m review_gate

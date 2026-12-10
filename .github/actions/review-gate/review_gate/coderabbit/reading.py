@@ -1,0 +1,162 @@
+"""CodeRabbit's verdict on one head commit, read from the PR's API snapshots.
+
+Three questions, in order:
+
+1. **Did CodeRabbit skip the head?** Its ``CodeRabbit`` check run on the head concluded
+   ``skipped``, or its walkthrough says "Review skipped" or "Reviews paused" for the head: a
+   configuration problem, BLOCKING at once (never a reason to merge unreviewed).
+2. **Has CodeRabbit finished reviewing the head?** Its check run on the head concluded
+   ``success``; where it has no check run, a review of the head (``commit_id``) with a body, or
+   a walkthrough naming the head as the commit its review covered (``"coveredCommitId"``). A
+   reply in a review thread is filed as an EMPTY review of the head: it reviews nothing.
+3. **Is every Critical, Major and Minor finding fixed?** Each finding is a review thread
+   (:class:`ReviewThread`); one still open, outdated or not, is BLOCKING; none is APPROVE.
+
+Until the head is reviewed there is no verdict, unless CodeRabbit is unavailable: a rate/usage
+limit notice, or its check run ending in failure, cancelled or timed out. Then the gate falls
+through to the chain's next entry.
+
+Pure: stdlib only, no I/O.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime
+from typing import Any
+
+from review_gate.coderabbit.thread import ReviewThread
+from review_gate.outcome import APPROVE, BLOCKING, Outcome
+
+Item = dict[str, Any]
+
+
+class CodeRabbitReading:
+    """CodeRabbit's output for one head commit, judged as APPROVE, BLOCKING or fall-through."""
+
+    BOT = "coderabbitai[bot]"
+    CHECK = "CodeRabbit"
+    COVERED = re.compile(r'"coveredCommitId":"([0-9a-f]{40})"')
+    #: Notices are callouts (``> ## Rate limit exceeded``): only ``>`` lines are read, so a
+    #: walkthrough's summary or a heading about a rate limiter or an upgrade is not one.
+    LIMIT = re.compile(r"rate limit|review limit|usage limit|upgrade", re.IGNORECASE)
+    #: Skipped or paused by configuration: CodeRabbit will not review the head until told.
+    SKIPPED = re.compile(
+        r"^>\s*#+\s*(?:Review skipped|Reviews? paused)", re.IGNORECASE | re.MULTILINE
+    )
+    PROCESSING = "Currently processing new changes"
+    CONFIG = (
+        "config: CodeRabbit skipped this commit (or paused its reviews); fix"
+        " .coderabbit.yaml or comment `@coderabbitai review`"
+    )
+
+    def __init__(
+        self,
+        head: str,
+        check_runs: list[Item],
+        reviews: list[Item],
+        issue_comments: list[Item],
+        threads: list[Item],
+        since: datetime | None = None,
+    ) -> None:
+        self._head = head
+        self._checks = [
+            run
+            for run in check_runs
+            if run.get("name") == self.CHECK and run.get("head_sha", head) == head
+        ]
+        self._reviews = [r for r in reviews if self._by_bot(r)]
+        self._comments = [c for c in issue_comments if self._by_bot(c)]
+        self._threads = [ReviewThread(node) for node in threads]
+        #: A limit notice counts when it names the head or was written after this.
+        self._since = since
+
+    def judge(self) -> Outcome | None:
+        """Return the verdict for the head, a fall-through, or ``None`` while it is pending."""
+        if self._skipped():
+            return Outcome(BLOCKING, self.CONFIG)
+        if self._reviewed():
+            findings = tuple(f for f in (t.blocking() for t in self._threads) if f)
+            if findings:
+                reason = f"{len(findings)} unresolved Critical/Major/Minor CodeRabbit thread(s)"
+                return Outcome(BLOCKING, reason, findings)
+            return Outcome(
+                APPROVE, "reviewed this head; no unresolved Critical/Major/Minor thread"
+            )
+        outage = self._outage()
+        if outage:
+            return Outcome.fall_through(f"no review: {outage}")
+        return None
+
+    def in_progress(self) -> bool:
+        """Whether CodeRabbit is reviewing the head right now."""
+        if any(run.get("status") in ("queued", "in_progress") for run in self._checks):
+            return True
+        return any(
+            self.PROCESSING in c.get("body", "") and self._about_head(c)
+            for c in self._comments
+        )
+
+    def _skipped(self) -> bool:
+        if any(self._concluded(run, "skipped") for run in self._checks):
+            return True
+        return any(
+            self.SKIPPED.search(c.get("body") or "") and self._about_head(c)
+            for c in self._comments
+        )
+
+    def _reviewed(self) -> bool:
+        if self._checks:
+            return any(self._concluded(run, "success") for run in self._checks)
+        if any(
+            r.get("commit_id") == self._head and (r.get("body") or "").strip()
+            for r in self._reviews
+        ):
+            return True
+        return any(self._head in self.COVERED.findall(body) for body in self._bodies())
+
+    def _outage(self) -> str:
+        for run in self._checks:
+            if run.get("status") == "completed" and run.get("conclusion") in (
+                "failure",
+                "cancelled",
+                "timed_out",
+                "action_required",
+            ):
+                return f"the CodeRabbit check ended {run['conclusion']}"
+        for comment in self._comments:
+            body = comment.get("body") or ""
+            if not self._about_head(comment):
+                continue
+            for line in body.splitlines():
+                text = line.strip()
+                if text.startswith(">") and self.LIMIT.search(text):
+                    return (
+                        "CodeRabbit is not reviewing: "
+                        + text.lstrip("#> ").strip()[:200]
+                    )
+        return ""
+
+    def _about_head(self, comment: Item) -> bool:
+        """Whether a notice is about the head: it names the head (full or short SHA) or was
+        written after the gate started (a notice edited in place may name no commit)."""
+        body = comment.get("body") or ""
+        short = re.compile(rf"\b{self._head[:7]}[0-9a-f]*\b")
+        return self._head in body or bool(short.search(body)) or self._recent(comment)
+
+    def _bodies(self) -> list[str]:
+        return [c.get("body") or "" for c in self._comments]
+
+    @staticmethod
+    def _concluded(run: Item, conclusion: str) -> bool:
+        return run.get("status") == "completed" and run.get("conclusion") == conclusion
+
+    def _recent(self, comment: Item) -> bool:
+        stamp = comment.get("updated_at") or comment.get("created_at")
+        if self._since is None or not stamp:
+            return False
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")) >= self._since
+
+    @classmethod
+    def _by_bot(cls, item: Item) -> bool:
+        return (item.get("user") or {}).get("login") == cls.BOT
