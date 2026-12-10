@@ -110,9 +110,15 @@ class SettingsSurface:
         )
 
     def framing(self, crop: Crop) -> Framing:
-        """The window, its open pane, or one element, with the page and its frame."""
+        """The window, its open pane, or one element, with every page and label it shows.
+
+        The page and its frame always; and a native page covering the window (Memory Stages'
+        journey preview, ``WebDialog.cover``) is what the camera photographs then, with the
+        settings page hidden under it: its card's webview is frozen, masked and checked like the
+        settings page, and its labels (the title, the info bar) are checked with the window's.
+        """
         assert self._page is not None
-        pages = [self._page, self._page.in_frame()]
+        pages = [self._page, self._page.in_frame(), *self._cover_pages()]
         web = self._dialog._web
         rect: Optional[QRect] = None
         if crop.region is Region.PANE:
@@ -123,7 +129,22 @@ class SettingsSurface:
             if box is None:
                 raise LookupError(f"nothing matches {crop.selector!r}")
             rect = self._css_rect(box, web, crop.pad)
-        return Framing(widget=self._dialog, rect=rect, pages=pages)
+        return Framing(
+            widget=self._dialog, rect=rect, pages=pages, widgets=[self._dialog]
+        )
+
+    def _cover_pages(self) -> list[PageScript]:
+        """The pages a native page covering the window shows: every visible webview of the
+        window but its own settings page (as ``WindowCatcher.framing`` gathers a window's).
+        """
+        from aqt.qt import QWebEngineView
+
+        assert self._dialog is not None
+        return [
+            PageScript(view)
+            for view in self._dialog.findChildren(QWebEngineView)
+            if view.isVisible() and view is not self._dialog._web
+        ]
 
     def close(self) -> None:
         """Close the window without its save-before-close round trip."""
