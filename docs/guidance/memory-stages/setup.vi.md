@@ -30,19 +30,20 @@ Trong **Mở khóa**:
 | Cài đặt | Làm gì | Để mặc định |
 |---|---|---|
 | **Field câu trả lời** | [field](../glossary/README.vi.md#field) mà thẻ hỏi bạn nhớ ra | *(không)*: thẻ tự nó không hỏi gì; chỉ các cặp đổi field có tác dụng |
-| **Trả lời bằng** | *Gõ*: ô gõ hỏi (được thêm nếu template chưa có). *Nói*: không có ô; cue che các cụm từ khóa, và Voice Answer chấm những gì bạn nói | *Gõ* |
+| **Trả lời bằng** | cạnh field câu trả lời, khi đã chọn field: cách trả lời ở mức gõ. *Gõ*: ô gõ hỏi (được thêm nếu template chưa có). *Nói*: không có ô; Voice Answer chấm những gì bạn nói (cue che các cụm từ khóa) | *Gõ* |
 | **Lựa chọn lấy từ** | field chứa các phương án sai: a \|\| b \|\| c, mỗi dòng một phương án, hoặc một danh sách | đáp án của các note khác |
 | **Gợi ý** | cue che đáp án thế nào: điền chỗ trống, chữ đầu và cuối, nửa đầu, xáo chữ, hoặc **Ngẫu nhiên** (mỗi lượt một kiểu, trong các kiểu hợp với đáp án) | *Ngẫu nhiên* |
 | **Cụm từ khóa** | với câu trả lời nói: các cụm mà cue che | không |
 | **Nâng cao: Nhóm lựa chọn theo / Tách lựa chọn theo** | phương án sai lấy trước từ các note cùng nhóm, không bao giờ từ note có cùng giá trị "tách" | không |
-| **Ở mức gõ: Tỉ lệ đổi** | bao nhiêu lượt ôn có đổi khi thẻ đã tới **Gõ**; mặt trước và mặt sau quyết định riêng | 70% |
-| **Mặt trước: hỏi từ** | các cặp *field hiện ở mặt trước* → *field khác cùng loại nội dung* (chữ, audio, ảnh); lượt ôn có đổi hỏi từ một cặp, chọn ngẫu nhiên trong các cặp mà note có điền, có che đáp án (**che đáp án**). **+ Thêm** một cặp, ✕ để gỡ | không |
+| **Ở mức gõ: Tỉ lệ đổi** | tỉ lệ lượt ôn ở **Gõ** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; dưới **Gõ** luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
+| **Mặt trước: hỏi từ** | các cặp *field hiện ở mặt trước* → *field khác cùng loại nội dung* (chữ, audio, ảnh); lượt ôn có đổi hỏi từ một cặp, chọn ngẫu nhiên với cơ hội như nhau trong các cặp mà note có điền, có che đáp án (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. **+ Thêm** một cặp, ✕ để gỡ | không |
 | **Mặt sau: phát audio** | các cặp *audio phát ở mặt sau* → *field audio khác*; lượt ôn có đổi phát một trong số đó thay vào | không |
 | **Mở sau** | thẻ bị khóa trong mỗi note tới khi thẻ của template được chọn trong note đó vững | *(luôn mở)* |
 
 ### Phần kiểm tra chặn những gì
 
-Thay đổi dẫn tới một trong những điều sau hiện màu đỏ và không được lưu:
+Lỗi của một cặp hiện bằng chữ nhỏ dưới cặp đó; các lỗi khác ở dưới tên note type. Thay đổi dẫn tới
+một trong những điều sau hiện màu đỏ và không được lưu:
 
 - một field hay card template mà note type không có;
 - một cặp có field thứ hai là **Field câu trả lời**;

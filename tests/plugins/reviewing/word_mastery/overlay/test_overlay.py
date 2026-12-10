@@ -135,7 +135,7 @@ class TestPreview:
         "Empty": "",
     }
 
-    def test_every_form_and_the_swap(self):
+    def test_every_form(self):
         pool = ScopedPool(
             (w, "", "") for w in ("resilient", "reside", "resist", "recover", "result")
         )
@@ -145,9 +145,15 @@ class TestPreview:
         assert out["choice"]["panel"] == "choice" and len(out["choice"]["options"]) == 4
         assert out["cue"]["cue"] == "r _ _ _ _ _ _ _ t"
         assert out["type"] is None  # the card's own box asks
-        assert out["swap"] == (
-            "Example: She was _________ after the loss.\nExample 2: A _________ city."
-        )
+        # The front itself, swapped or not, is rendered by the page's glue.
+        assert "swap" not in out
+
+    def test_a_spoken_answers_type_form_asks_to_say_it(self):
+        spoken = TemplateSpec("mean2word", answer_field="Word", answer_mode="say")
+
+        out = _BUILDER.preview(spoken, self.FIELDS, "preview:0")
+
+        assert out["type"]["panel"] == "say"
 
     def test_a_template_that_asks_nothing(self):
         assert _BUILDER.preview(TemplateSpec("word2mean"), self.FIELDS, "s") == {

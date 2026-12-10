@@ -179,11 +179,13 @@ _SETTINGS = {
     "answer_mode": SettingHelp(
         label="Trả lời bằng",
         what=_md("""
-            Gõ hay nói [field câu trả lời](terms.md#answer-field).
+            Cách trả lời [field câu trả lời](terms.md#answer-field) ở
+            [mức gõ](terms.md#type-form): gõ hay nói. Hiện khi đã chọn field câu trả lời, cùng
+            dòng với nó.
             """),
         effect=_md("""
-            Gõ: ô gõ hỏi và Answer Grading đo. Nói: không có ô; [cue](terms.md#cue) che các
-            cụm từ khóa và bạn nói cả câu trả lời (Voice Answer có thể chấm theo các cụm từ
+            Gõ: ô gõ hỏi (được thêm khi template chưa có) và Answer Grading đo. Nói: không có
+            ô; bạn nói câu trả lời và Voice Answer chấm ([cue](terms.md#cue) che các cụm từ
             khóa).
             """),
         example=_md("""
@@ -261,13 +263,15 @@ _SETTINGS = {
         what=_md("""
             Các cặp field: ở [mức gõ](terms.md#type-form), mặt trước thỉnh thoảng hỏi từ field
             thứ hai của một cặp thay cho field thứ nhất ([đổi field](terms.md#swap)), có che
-            đáp án trong đó. Field thứ nhất chỉ chọn được trong các field mặt trước hiện ra;
+            đáp án trong đó. Bạn luôn trả lời field câu trả lời: đổi field chỉ thay manh mối
+            mặt trước hiện ra. Field thứ nhất chỉ chọn được trong các field mặt trước hiện ra;
             field thứ hai phải chứa cùng loại nội dung (chữ, audio, ảnh).
             """),
         effect=_md("""
-            Mỗi lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
-            hai. Các field đi kèm đổi theo (Definition (audio) → Example 1 (audio)). Thêm bao
-            nhiêu cặp tùy ý; field câu trả lời không bao giờ được đưa ra để chọn.
+            Khi có nhiều cặp, mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có
+            điền field thứ hai, cặp nào cũng có cơ hội như nhau. Các field đi kèm đổi theo
+            (Definition (audio) → Example 1 (audio)). Thêm bao nhiêu cặp tùy ý; field câu trả
+            lời không bao giờ được đưa ra để chọn.
             """),
         example=_md("""
             Definition → Example 1 và Definition → Example 2: lượt ôn có đổi hiện một trong hai
@@ -283,8 +287,8 @@ _SETTINGS = {
             field audio khác.
             """),
         effect=_md("""
-            Mỗi lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
-            hai; note để trống field đó thì phát field thứ nhất.
+            Mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có điền field thứ hai,
+            cặp nào cũng có cơ hội như nhau; note để trống field đó thì phát field thứ nhất.
             """),
         example=_md("""
             Definition (audio filename) → Example 1 (audio filename) và → Example 2 (audio
@@ -294,15 +298,16 @@ _SETTINGS = {
     "swap_share": SettingHelp(
         label="Tỉ lệ đổi",
         what=_md("""
-            Bao nhiêu lượt ôn có đổi, khi thẻ đã tới [mức gõ](terms.md#type-form): mặt trước và
-            mặt sau quyết định riêng ([đổi field](terms.md#swap)).
+            Tỉ lệ lượt ôn ở [mức gõ](terms.md#type-form) có đổi: các lượt đó dùng field thứ hai
+            của một cặp, các lượt còn lại giữ field thứ nhất. Dưới mức gõ luôn dùng field thứ
+            nhất. Mặt trước và mặt sau quyết định riêng ([đổi field](terms.md#swap)).
             """),
         effect=_md("""
             0 % không bao giờ đổi; 100 % luôn đổi, khi field thứ hai của một cặp có dữ liệu. Cặp
             được chọn cố định theo từng lượt ôn, nên câu hỏi và đáp án khớp nhau.
             """),
         example=_md("""
-            70 %: khoảng 7/10 lượt ôn hỏi từ Example 1 thay cho định nghĩa.
+            70 %: 70 % lượt ôn ở mức gõ hỏi từ Example 1 và 30 % giữ định nghĩa.
             """),
     ),
     "unlocks_after": SettingHelp(

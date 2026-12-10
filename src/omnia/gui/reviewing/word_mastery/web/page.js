@@ -6,9 +6,11 @@
  * Each note type is one block, asked for with `note_type` the first time it is shown: its
  * thresholds one line per kind (S and R side by side), its cue penalties, an Unlocking group
  * (its own Secure and notes-per-day lines, and the unlock settings every note type shares,
- * moved into whichever block is on screen), one row per card template (its answer field, how
- * it is answered, its options, its hint, its front and back swap lists, the template it opens
- * after), and its check line. The check is asked for as the block is changed (`checks`). A setting's name
+ * moved into whichever block is on screen), one row per card template (its answer field and how
+ * it is answered on one line, with the Preview button that opens the preview under it; its
+ * options, its hint, its front and back swap lists, the template it opens after), and its check
+ * line. The check is asked for as the block is changed (`checks`); a finding about one swap pair
+ * is shown under that pair, the rest at the top of the block. A setting's name
  * opens its explanation in a panel of the page (`help`); the Terms button and the terms in an
  * explanation open guide pages (`guide-link`).
  *
@@ -187,6 +189,9 @@
     });
   }
 
+  // The preview's tab, remembered across Preview clicks and redraws (this viewer's alone).
+  let previewTab = "choice";
+
   // --- one note type's block -------------------------------------------------------------
   /**
    * @param {!Object} data What Python sent (form.MemoryStagesForm.note_type).
@@ -194,8 +199,13 @@
    */
   function buildEditor(data) {
     const state = {thresholds: {}, penalties: {}, templates: {}};
-    // Each template's preview strip refresh, by template: run again after a change.
+    // Each template's open preview's refresh, by template: run again after a change.
     const previews = {};
+    // Each template's preview: open or not, and its sample note (kept while the block lives).
+    const previewSeen = {};
+    // The check's findings about one swap pair, and each pair list's drawing of them.
+    let pairFindings = [];
+    const pairDrawers = {};
     const node = el("div", "ms-card ms-editor");
     const top = el("div", "ms-editor-head");
     top.appendChild(el("h2", "ms-card-title", data.name));
@@ -357,8 +367,25 @@
           }
           return out;
         }
+        // Under each pair, what the check found about it.
+        let slots = [];
+        function drawFindings() {
+          slots.forEach(function (slot) {
+            slot.node.textContent = "";
+            pairFindings.forEach(function (item) {
+              const p = item.pair;
+              if (p.template === template.name && p.side === key && p.from === slot.pair.from &&
+                  p.to === slot.pair.to) {
+                slot.node.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
+              }
+            });
+            slot.node.hidden = !slot.node.children.length;
+          });
+        }
+        pairDrawers[template.name + "\u001f" + key] = drawFindings;
         function draw() {
           list.textContent = "";
+          slots = [];
           if (!pairs.length) { list.appendChild(el("p", "ms-empty ms-pairs-empty", ui.no_pairs)); }
           pairs.forEach(function (pair, i) {
             const row = el("div", "ms-pair");
@@ -386,7 +413,11 @@
             });
             row.appendChild(drop);
             list.appendChild(row);
+            const found = el("ul", "ms-checks ms-pair-checks");
+            list.appendChild(found);
+            slots.push({pair: pair, node: found});
           });
+          drawFindings();
         }
         add.disabled = !Object.keys(choices).some(usable);
         add.addEventListener("click", function () {
@@ -398,17 +429,32 @@
       }
       function drawBody() {
         body.textContent = "";
-        body.appendChild(line(helpLink(t("Answer field", "Field câu trả lời"), "answer_field"), [
+        // The answer field and how it is answered share one line, with the Preview button.
+        const answerControls = [
           select(fieldOptions, values.answer_field, template.name, function (v) {
             values.answer_field = v;
             drawBody();
             edited(true);
           }),
-        ]));
+        ];
+        const previewing = !!values.answer_field && data.sample_count > 0;
+        let previewButton = null;
         if (values.answer_field) {
-          body.appendChild(line(helpLink(t("Answer by", "Trả lời bằng"), "answer_mode"), [
-            select(P.modes, values.answer_mode, template.name, function (v) { set("answer_mode", v); }),
-          ]));
+          answerControls.push(helpLink(t("Answer by", "Trả lời bằng"), "answer_mode"),
+            select(P.modes, values.answer_mode, template.name, function (v) { set("answer_mode", v); }));
+        }
+        if (previewing) {
+          previewButton = el("button", "ms-btn ms-preview-open", t("Preview", "Xem trước"));
+          previewButton.type = "button";
+          answerControls.push(previewButton);
+        }
+        body.appendChild(line(helpLink(t("Answer field", "Field câu trả lời"), "answer_field"),
+          answerControls));
+        delete previews[template.name];
+        if (previewing) {
+          body.appendChild(previewStrip(template.name, previewButton));
+        }
+        if (values.answer_field) {
           const choices = [{value: "", label: ui.choices_auto}].concat(fieldOptions.slice(1));
           body.appendChild(line(helpLink(t("Choices from", "Lựa chọn lấy từ"), "choices_field"), [
             select(choices, values.choices_field, template.name, function (v) { set("choices_field", v); }),
@@ -431,10 +477,6 @@
           body.appendChild(advanced);
         }
         body.appendChild(swapsBlock());
-        delete previews[template.name];
-        if (values.answer_field && data.samples.length) {
-          body.appendChild(previewStrip(template.name));
-        }
         const after = [{value: "", label: "(" + ui.always_open.replace(/^●\s*/, "") + ")"}]
           .concat(names.filter(function (n) { return n !== template.name; })
             .map(function (n) { return {value: n, label: n}; }));
@@ -452,61 +494,141 @@
     node.appendChild(rows);
 
     /**
-     * The preview strip of one asking template: a sample note, then how its card is asked in
-     * each form, on the block's current edit.
+     * The preview of one asking template, hidden until its Preview button is pressed. Each
+     * press shows another sample note, at random, named by its answer; its tabs show how the
+     * card is asked in each form on the block's current edit, and what its front shows at the
+     * type level, as written and asked from each front pair.
      * @param {string} name The card template.
+     * @param {!Element} button The Preview button on the answer field's line.
      * @return {!Element}
      */
-    function previewStrip(name) {
+    function previewStrip(name, button) {
+      const seen = previewSeen[name] || (previewSeen[name] = {open: false, note: -1});
       const strip = el("div", "ms-preview");
-      const notes = select(data.samples.map(function (label, i) {
-        return {value: String(i), label: label || "#" + (i + 1)};
-      }), "0", t("Sample note", "Note mẫu"), function () { refresh(); });
-      const forms = [["choice", "choice"], ["cue", "cue"], ["type", t("type", "gõ")],
-        ["swap", t("type + swap", "gõ + đổi field")]];
-      let shown = "choice";
+      strip.hidden = !seen.open;
+      const head = el("div", "ms-preview-head");
+      head.appendChild(el("span", "ms-label", t("Preview", "Xem trước")));
+      const word = el("span", "ms-preview-word");
+      head.appendChild(word);
       const tabs = el("span", "ms-preview-tabs");
-      const tabButtons = forms.map(function (pair) {
-        const button = el("button", "ms-tab", pair[1]);
-        button.type = "button";
-        button.addEventListener("click", function () { shown = pair[0]; paint(); });
-        tabs.appendChild(button);
-        return [pair[0], button];
+      head.appendChild(tabs);
+      const close = el("button", "ms-btn ms-preview-close", "×");  // i18n: keep (a symbol)
+      close.type = "button";
+      close.setAttribute("aria-label", t("Close", "Đóng"));
+      close.addEventListener("click", function () {
+        seen.open = false;
+        strip.hidden = true;
+        delete previews[name];
       });
+      head.appendChild(close);
       const view = el("div", "ms-preview-view");
-      strip.appendChild(line(el("span", "ms-label", t("Preview", "Xem trước")), [notes, tabs]));
+      strip.appendChild(head);
       strip.appendChild(view);
       let last = null;
+
+      /** Another sample note than the one shown, when there is another. */
+      function another() {
+        const count = data.sample_count;
+        if (count < 2) { return 0; }
+        if (seen.note < 0) { return Math.min(Math.floor(Math.random() * count), count - 1); }
+        const pick = Math.floor(Math.random() * (count - 1));
+        return Math.min(pick >= seen.note ? pick + 1 : pick, count - 1);
+      }
+
+      /** The tabs this note offers: the three forms, then one per front pair. */
+      function offered() {
+        const out = [["choice", "choice"], ["cue", "cue"], ["type", t("type", "gõ")]];  // i18n: keep (form names)
+        ((last && last.fronts) || []).forEach(function (front) {
+          if (front.tab !== "type") {
+            out.push([front.tab, t("type · asked from {field}", "gõ · hỏi bằng {field}",
+              {field: front.target})]);
+          }
+        });
+        return out;
+      }
+
       function paint() {
-        tabButtons.forEach(function (pair) { pair[1].classList.toggle("on", pair[0] === shown); });
+        tabs.textContent = "";
         view.textContent = "";
+        word.textContent = last ? last.answer || "" : "";
         if (!last) { return; }
-        const panel = last[shown];
-        if (shown === "swap") {
-          view.textContent = last.swap || t("(no swap set)", "(chưa đặt đổi field)");
-        } else if (!panel) {
-          view.textContent = shown === "type" ?  // i18n: keep (a form id)
-            t("The card's own typing box asks; no hint.", "Ô gõ của thẻ tự hỏi; không gợi ý.") :
-            t("Nothing to show for this note.", "Note này không có gì để hiện.");
-        } else if (panel.panel === "choice") {
-          view.textContent = panel.options.map(function (o, i) {
-            return (i === panel.correct ? "✓ " : "") + o;  // i18n: keep (a symbol)
-          }).join("   ·   ");  // i18n: keep (a separator)
-        } else if (panel.panel === "say") {
-          view.textContent = panel.labels.say;
+        const shown = offered();
+        const tab = shown.some(function (p) { return p[0] === previewTab; }) ? previewTab : "choice";
+        shown.forEach(function (pair) {
+          const b = el("button", "ms-tab" + (pair[0] === tab ? " on" : ""), pair[1]);
+          b.type = "button";
+          b.addEventListener("click", function () { previewTab = pair[0]; paint(); });
+          tabs.appendChild(b);
+        });
+        if (tab === "choice" || tab === "cue") {
+          paintPanel(last[tab]);
         } else {
-          view.textContent = panel.cue;
+          paintFront(tab);
         }
       }
-      function refresh() {
-        send("preview", {name: data.name, template: name, note: parseInt(notes.value, 10),
-          state: state}, function (out) {
-          last = out && out.asks ? out : null;
-          paint();
-        });
+
+      /** A form's panel, as words: the options (the answer ticked), or the hint. */
+      function paintPanel(panel) {
+        const text = el("div", "ms-preview-text");
+        if (!panel) {
+          text.textContent = t("Nothing to show for this note.", "Note này không có gì để hiện.");
+        } else if (panel.panel === "choice") {
+          text.textContent = panel.options.map(function (o, i) {
+            return (i === panel.correct ? "✓ " : "") + o;  // i18n: keep (a symbol)
+          }).join("   ·   ");  // i18n: keep (a separator)
+        } else {
+          text.textContent = panel.cue;
+        }
+        view.appendChild(text);
       }
-      previews[name] = refresh;
-      refresh();
+
+      /** The card's front at the type level, in a frame where nothing runs. */
+      function paintFront(tab) {
+        const front = ((last.fronts) || []).filter(function (f) { return f.tab === tab; })[0];
+        if (!front) {
+          view.appendChild(el("div", "ms-preview-text", t(
+            "This note has no card of this template.", "Note này không có thẻ của template này.")));
+          return;
+        }
+        if (!front.filled) {
+          view.appendChild(el("p", "ms-hint", t(
+            "This note leaves {field} empty, so its front stays as written.",
+            "Note này để trống {field}, nên mặt trước giữ như cũ.", {field: front.target})));
+        }
+        const frame = el("iframe", "ms-preview-frame");
+        // Scripts never run in it (sandboxed, and the document's own policy refuses them);
+        // the same origin only lets the page read its height.
+        frame.setAttribute("sandbox", "allow-same-origin");
+        frame.setAttribute("title", t("Card front", "Mặt trước của thẻ"));
+        frame.addEventListener("load", function () {
+          const doc = frame.contentDocument;
+          if (doc && doc.body) { frame.style.height = (doc.body.scrollHeight + 4) + "px"; }
+        });
+        frame.setAttribute("srcdoc", front.html);
+        view.appendChild(frame);
+        if (last.type && last.type.panel === "say") {
+          view.appendChild(el("div", "ms-preview-text", last.type.labels.say));
+        }
+      }
+
+      function refresh() {
+        send("preview", {name: data.name, template: name, note: seen.note, state: state},
+          function (out) {
+            last = out && out.asks ? out : null;
+            paint();
+          });
+      }
+      button.addEventListener("click", function () {
+        seen.note = another();
+        seen.open = true;
+        strip.hidden = false;
+        previews[name] = refresh;
+        refresh();
+      });
+      if (seen.open) {
+        previews[name] = refresh;
+        refresh();
+      }
       return strip;
     }
 
@@ -519,15 +641,21 @@
     }
     drawBadges();
 
-    /** @param {!Array<{text: string, blocks: boolean}>} found */
+    /**
+     * The check: a finding about one swap pair under that pair, the rest at the top.
+     * @param {!Array<{text: string, blocks: boolean, pair: ?Object}>} found
+     */
     function drawChecks(found) {
       checks.textContent = "";
+      pairFindings = found.filter(function (item) { return !!item.pair; });
+      Object.keys(pairDrawers).forEach(function (key) { pairDrawers[key](); });
       if (!found.length) {
         checks.appendChild(el("li", "ms-ok", ui.checks_none));
-        return;
       }
       found.forEach(function (item) {
-        checks.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
+        if (!item.pair) {
+          checks.appendChild(el("li", item.blocks ? "ms-block" : "ms-warn", item.text));
+        }
       });
     }
     drawChecks(data.checks || []);

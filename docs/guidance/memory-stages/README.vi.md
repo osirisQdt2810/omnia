@@ -27,8 +27,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    vì bấm.
 
    ![Các ngưỡng, mỗi loại một dòng, và nhóm Mở khóa](images/02-thresholds.vi.png)
-3. **Thiết lập Card 2.** Đặt **Field câu trả lời** là *Front*; giữ **Trả lời bằng** *Gõ*,
-   **Lựa chọn lấy từ** và **Gợi ý** như mặc định. Ở **Ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
+3. **Thiết lập Card 2.** Đặt **Field câu trả lời** là *Front*; **Trả lời bằng** hiện ngay cạnh:
+   giữ *Gõ*, **Lựa chọn lấy từ** và **Gợi ý** như mặc định. Ở **Ở mức gõ**, bấm **+ Thêm** cạnh **Mặt
    trước: hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. Card 1 tự
    nó không hỏi gì: để **Field câu trả lời** là *(không)*.
 
@@ -37,8 +37,9 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    *🔒 mở khi Card 1 vững*; nhãn của Card 1 là *● luôn mở*.
 
    ![Các nhãn: Card 1 luôn mở, Card 2 mở khi Card 1 vững](images/04-unlock-chain.vi.png)
-5. **Đọc phần kiểm tra.** Dòng dưới tên note type ghi *✓ không có lỗi*. Thiết lập không dùng được
-   hiện màu đỏ và không được lưu: cho Card 2 hỏi từ *Front*, chính đáp án của nó, là một ví dụ.
+5. **Đọc phần kiểm tra.** Dòng dưới tên note type ghi *✓ không có lỗi*. Lỗi của một cặp hiện bằng
+   chữ nhỏ ngay dưới cặp đó; các lỗi khác vẫn ở dưới tên. Thiết lập không dùng được hiện màu đỏ và
+   không được lưu: cho Card 2 hỏi từ *Front*, chính đáp án của nó, là một ví dụ.
 
    ![Kiểm tra màu đỏ: dạng gõ không thể hỏi từ Front, chính là field đáp án](images/05-check-blocking.vi.png)
 6. **Thẻ mới: chọn trong bốn.** Khi Card 2 mở, các lượt ôn đầu hiện bốn từ dưới thẻ và ẩn ô gõ.
@@ -67,10 +68,13 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *Trừ điểm trợ giúp: 5%*.
 
     ![Grading Status ở một cue: chấm bởi Answer Grading, trừ điểm trợ giúp 5%](images/11-grading-status.vi.png)
-12. **Xem trước một note.** Dưới dòng có hỏi, **Xem trước** cho thấy một note của bạn được hỏi thế
-    nào ở từng dạng: choice, cue, gõ, và gõ có đổi field.
+12. **Xem trước một note.** Bấm **Xem trước** ở dòng **Field câu trả lời**: một note của bạn, chọn
+    ngẫu nhiên và gọi theo đáp án của nó, mở ra dưới dòng đó; mỗi lần bấm hiện một note khác. Các
+    tab cho thấy thẻ được hỏi thế nào: **choice**, **cue**, **gõ** (mặt trước như ở mức gõ, có ô
+    gõ), và một tab **gõ · hỏi bằng …** cho mỗi cặp ở mặt trước (mặt trước hỏi từ field đó, đáp án
+    bị che). Tab bạn chọn được giữ; **×** để đóng.
 
-    ![Dải xem trước: dạng choice của một note mẫu](images/12-preview-strip.vi.png)
+    ![Xem trước: mặt trước của một note mẫu hỏi bằng Example, từ bị che](images/12-preview-strip.vi.png)
 
 Câu trả lời được chấm thế nào:
 

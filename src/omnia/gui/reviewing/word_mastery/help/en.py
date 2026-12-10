@@ -188,12 +188,14 @@ _SETTINGS = {
     "answer_mode": SettingHelp(
         label="Answer by",
         what=_md("""
-            Typing or saying the [answer field](terms.md#answer-field).
+            How the [answer field](terms.md#answer-field) is answered at the
+            [type level](terms.md#type-form): typed or said. It shows once an answer field is
+            set, on the same line.
             """),
         effect=_md("""
-            Typing: the typing box asks and Answer Grading measures it. Saying: no box; a
-            [cue](terms.md#cue) hides the key phrases and you say the whole answer (Voice
-            Answer can grade it from its key phrases).
+            Typing: a typing box asks (one is added when the template has none) and Answer
+            Grading measures it. Saying: no box; you say the answer and Voice Answer grades it
+            (a [cue](terms.md#cue) hides its key phrases).
             """),
         example=_md("""
             An interview answer is said: Saying.
@@ -270,13 +272,15 @@ _SETTINGS = {
         what=_md("""
             Pairs of fields: at the [type level](terms.md#type-form), the front sometimes asks
             from the second field of one pair instead of the first ([swap](terms.md#swap)),
-            with the answer hidden in it. Only fields the front shows can be picked first, and
-            only a field holding the same kind of content (text, audio, image) second.
+            with the answer hidden in it. You always answer the answer field: a swap only
+            changes the clue the front shows. Only fields the front shows can be picked first,
+            and only a field holding the same kind of content (text, audio, image) second.
             """),
         effect=_md("""
-            Each review that swaps picks one pair at random among those whose second field
-            the note fills. Fields that belong to it go along (Definition (audio) → Example 1
-            (audio)). Add as many pairs as you like; the answer field is never offered.
+            With several pairs, each review that swaps picks one of the pairs whose second
+            field the note fills, at random, each with the same chance. Fields that belong to
+            it go along (Definition (audio) → Example 1 (audio)). Add as many pairs as you
+            like; the answer field is never offered.
             """),
         example=_md("""
             Definition → Example 1 and Definition → Example 2: a swapping review shows one of
@@ -292,8 +296,8 @@ _SETTINGS = {
             first, and only another audio field second.
             """),
         effect=_md("""
-            Each review that swaps picks one pair at random among those whose second field the
-            note fills; a note that leaves it empty plays the first.
+            Each review that swaps picks one of the pairs whose second field the note fills,
+            at random, each with the same chance; a note that leaves it empty plays the first.
             """),
         example=_md("""
             Definition (audio filename) → Example 1 (audio filename) and → Example 2 (audio
@@ -303,8 +307,9 @@ _SETTINGS = {
     "swap_share": SettingHelp(
         label="Swap share",
         what=_md("""
-            How many reviews swap, once the card reaches the
-            [type level](terms.md#type-form): the front and the back each decide on their own
+            The share of reviews at the [type level](terms.md#type-form) that swap: they use a
+            pair's second field, the rest keep the first. Below the type level the first field
+            is always used. The front and the back each decide on their own
             ([swap](terms.md#swap)).
             """),
         effect=_md("""
@@ -312,7 +317,8 @@ _SETTINGS = {
             pick is fixed per review, so the question and the answer agree.
             """),
         example=_md("""
-            70 %: about 7 reviews in 10 ask from Example 1 instead of the definition.
+            70 %: 70 % of the reviews at the type level ask from Example 1 and 30 % keep the
+            definition.
             """),
     ),
     "unlocks_after": SettingHelp(

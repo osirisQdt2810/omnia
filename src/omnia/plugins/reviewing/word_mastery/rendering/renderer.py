@@ -12,6 +12,9 @@ the template as written.
 * a card that asks to type its answer and has no box for it: a ``{{type:…}}`` box is added;
 * a back audio swap: the back plays the pair's other audio.
 
+The settings page's preview renders a sample note's front through the same path
+(:meth:`CardRenderer.front`), on a plan it makes up, so what it shows is what the reviewer would.
+
 Imports Anki only through :mod:`omnia.core.system.anki_compat`. Any failure is logged and the
 card shows as Anki rendered it.
 """
@@ -61,16 +64,45 @@ class CardRenderer:
         self._busy = False
         # The answer hidden by ``omnia_mask`` during this renderer's render.
         self._answer: Optional[AnswerText] = None
+        self._installed = False
 
     def install(self) -> None:
         """Hook Anki's renders."""
         anki_compat.subscribe_anki_hook("card_did_render", self._on_render)
         anki_compat.subscribe_anki_hook("field_filter", self._on_filter)
+        self._installed = True
 
     def remove(self) -> None:
         """Unhook (a card on screen keeps its copy until it is shown again)."""
         anki_compat.unsubscribe_anki_hook("card_did_render", self._on_render)
         anki_compat.unsubscribe_anki_hook("field_filter", self._on_filter)
+        self._installed = False
+
+    def front(self, card: Any, plan: ShowPlan) -> tuple[str, str]:
+        """``card``'s question as the reviewer draws it for ``plan``, and its note type's CSS.
+
+        Rendered from the template copy, never stored, with the answer hidden in a swapped-in
+        field even while this renderer is not installed (its mask filter is hooked for the
+        render). ``("", "")`` for a card with no front template.
+        """
+        qfmt, afmt = anki_compat.card_template_sources(card)
+        if not qfmt:
+            return "", ""
+        fields = anki_compat.card_note_fields(card)
+        question, answer, _boxed = self.rewrite(plan, qfmt, afmt, fields)
+        hooked = not self._installed
+        if hooked:
+            anki_compat.subscribe_anki_hook("field_filter", self._on_filter)
+        self._busy = True
+        self._answer = self._answer_of(plan, fields)
+        try:
+            out = anki_compat.render_card_with(card, question, answer)
+        finally:
+            self._busy = False
+            self._answer = None
+            if hooked:
+                anki_compat.unsubscribe_anki_hook("field_filter", self._on_filter)
+        return str(out.question_text), str(getattr(out, "css", "") or "")
 
     def _on_render(self, output: Any, ctx: Any) -> None:
         if self._busy:
@@ -101,7 +133,7 @@ class CardRenderer:
             return
         spec = plan.spec
         self._busy = True
-        self._answer = AnswerText(strip_markup(fields.get(spec.answer_field, "") or ""))
+        self._answer = self._answer_of(plan, fields)
         try:
             out = anki_compat.render_card_with(card, question, answer)
             if boxed and "[[type:" not in str(out.answer_text):
@@ -113,6 +145,11 @@ class CardRenderer:
             self._answer = None
         for name in _OUTPUT_FIELDS:
             setattr(output, name, getattr(out, name))
+
+    @staticmethod
+    def _answer_of(plan: ShowPlan, fields: dict[str, str]) -> AnswerText:
+        """The answer ``omnia_mask`` hides: the plan's answer field, as plain text."""
+        return AnswerText(strip_markup(fields.get(plan.spec.answer_field, "") or ""))
 
     def rewrite(
         self, plan: ShowPlan, qfmt: str, afmt: str, fields: dict[str, str]

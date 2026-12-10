@@ -36,7 +36,6 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     is_sentence,
     seeded_order,
 )
-from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
 from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
 
@@ -210,10 +209,10 @@ class OverlayBuilder:
             pool: Other notes' answers, for automatic distractors.
 
         Returns:
-            ``{"asks": bool, "choice", "cue", "type", "swap"}``: each form's panel payload (None
-            for no panel), and each front pair's swapped-in field the note fills, one line
-            each as ``<field>: <text>`` with the answer hidden ("" for none). ``asks`` False for
-            a card template that asks nothing.
+            ``{"asks": bool, "answer", "choice", "cue", "type"}``: the answer as shown, and
+            each form's panel payload (None for no panel: a typed answer's type form has only
+            the card's own box). ``asks`` False for a card template that asks nothing. The
+            card's front itself is rendered by the page's glue, the way the reviewer renders it.
         """
         if not spec.asks:
             return {"asks": False}
@@ -227,14 +226,6 @@ class OverlayBuilder:
             plan = ShowPlan(number, 0, spec, form, hint=hint)
             question = self.build(plan, fields, pool=pool, typed_box=not spec.spoken)
             out[form.value] = question.payload() if question is not None else None
-        lines = []
-        for pair in spec.front_swaps:
-            swapped = _value(fields, pair.target)
-            if swapped and spec.swap_mask:
-                swapped = AnswerMask().apply(swapped, answer)
-            if swapped:
-                lines.append(f"{pair.target}: {swapped}")
-        out["swap"] = "\n".join(lines)
         return out
 
     def _cue(

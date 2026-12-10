@@ -199,3 +199,47 @@ class TestInstall:
         assert hooks.card_did_render.count() == before[0] + 1
         renderer.remove()
         assert (hooks.card_did_render.count(), hooks.field_filter.count()) == before
+
+
+class TestThePreviewsFront:
+    def test_it_renders_the_plans_front_with_the_answer_masked_and_no_hook_left(
+        self, monkeypatch
+    ):
+        env = _Env(monkeypatch, None)
+        hooks = anki_compat.anki_hooks()
+        before = hooks.field_filter.count()
+        hooked = []
+
+        def render(card, qfmt, afmt):
+            env.renders.append((qfmt, afmt))
+            hooked.append(hooks.field_filter.count())
+            masked = env.renderer._on_filter(
+                "She was resilient.", "Example", MASK_FILTER, None
+            )
+            out = _output("<div>" + masked + "</div>[[type:Front]]")
+            out.css = ".card {}"
+            return out
+
+        monkeypatch.setattr(anki_compat, "render_card_with", render)
+
+        question, css = env.renderer.front(env.card, _plan(swap=True))
+
+        assert question == "<div>She was _________.</div>[[type:Front]]"
+        assert css == ".card {}"
+        assert f"{{{{{MASK_FILTER}:Example}}}}" in env.renders[0][0]
+        assert "{{type:Front}}" in env.renders[0][0]
+        # Its mask filter is hooked for the render only.
+        assert hooked == [before + 1] and hooks.field_filter.count() == before
+
+    def test_as_written_it_only_adds_the_typing_box(self, monkeypatch):
+        env = _Env(monkeypatch, None)
+
+        question, _css = env.renderer.front(env.card, _plan(swap=False))
+
+        assert question == "NEW {{Back}}\n{{type:Front}}[[type:Front]]"
+
+    def test_a_card_with_no_front_template_renders_nothing(self, monkeypatch):
+        env = _Env(monkeypatch, None, qfmt="")
+
+        assert env.renderer.front(env.card, _plan()) == ("", "")
+        assert env.renders == []

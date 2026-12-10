@@ -29,8 +29,8 @@ once Card 1 is known well.
    what an answer said at a choice, instead of clicked, loses.
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
-3. **Set Card 2.** Set **Answer field** to *Front*; leave **Answer by** at *Typing*, and
-   **Choices from** and **Hint** at their defaults. Under **At the type level**, press **+ Add**
+3. **Set Card 2.** Set **Answer field** to *Front*; **Answer by** appears beside it: leave it at
+   *Typing*, and **Choices from** and **Hint** at their defaults. Under **At the type level**, press **+ Add**
    beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and
    **hide the answer**. Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
 
@@ -39,8 +39,10 @@ once Card 1 is known well.
    reads *🔒 opens when Card 1 is secure*; Card 1's reads *● always open*.
 
    ![The badges: Card 1 always open, Card 2 opens when Card 1 is secure](images/04-unlock-chain.png)
-5. **Read the check.** The line under the note type's name says *✓ no problems*. A setup that cannot
-   work is shown in red and not saved: asking Card 2 from *Front*, its own answer, is one.
+5. **Read the check.** The line under the note type's name says *✓ no problems*. A problem with one
+   pair is shown in small text right under that pair; the others stay under the name. A setup
+   that cannot work is shown in red and not saved: asking Card 2 from *Front*, its own answer, is
+   one.
 
    ![The check in red: the type form cannot ask from Front, the answer field itself](images/05-check-blocking.png)
 6. **A new card: pick from four.** When Card 2 opens, its first reviews show four words under the
@@ -69,10 +71,13 @@ once Card 1 is known well.
     cue's cost: *Graded by Answer Grading (a typed answer)* and *Help deduction: 5%*.
 
     ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
-12. **Preview a note.** Under a row that asks, **Preview** shows how one of your notes is asked in
-    each form: choice, cue, type and type with the swap.
+12. **Preview a note.** Press **Preview** on the **Answer field** line: one of your notes, picked at
+    random and named by its answer, opens under the line, and each press shows another. Its tabs
+    show how the card is asked: **choice**, **cue**, **type** (the front as it shows at the type
+    level, with its typing box), and one **type · asked from …** tab per front pair (the front
+    asked from that field, the answer hidden). The tab you pick stays chosen; **×** closes it.
 
-    ![The preview strip: a sample note's choice](images/12-preview-strip.png)
+    ![The preview: a sample note's front asked from Example, the word hidden](images/12-preview-strip.png)
 
 How your answers are graded:
 

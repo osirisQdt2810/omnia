@@ -59,6 +59,13 @@ BLOCKING = frozenset(
     }
 )
 
+#: The findings about one swap pair, by the lists they look in: the page shows each beside
+#: its pair. A field empty or missing is a pair's only when it is not the answer field.
+_FRONT_PAIR = frozenset({"swap_not_on_front", "kind_mismatch", "mask_unmatched"})
+_BACK_PAIR = frozenset({"audio_not_on_back", "not_audio"})
+_EITHER_PAIR = frozenset({"field_empty_all", "field_empty_some", "field_missing"})
+_SWAP_LISTS = ("front_swaps", "back_audio_swaps")
+
 # One template tag: ``{{Field}}``, ``{{type:Field}}``, ``{{edit:hint:Field}}``, ``{{#Field}}``.
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
 _SECTION_MARKS = "#^/"
@@ -89,6 +96,35 @@ class SetupWarning:
     def blocks(self) -> bool:
         """The setup cannot work as written: a change that brings this about is not saved."""
         return self.code in BLOCKING
+
+    def pair(self, setup: NoteTypeSetup) -> dict[str, str] | None:
+        """The swap pair this finding is about, or None for a finding about no one pair.
+
+        Returns:
+            ``{"template", "side", "from", "to"}``: the card template, its list
+            (``front_swaps`` or ``back_audio_swaps``) and the first pair there naming the
+            field the finding quotes, on either side of the arrow.
+        """
+        params = dict(self.params)
+        spec = setup.spec(str(params.get("template", "")))
+        name = params.get("field")
+        if spec is None or not name:
+            return None
+        if self.code in _FRONT_PAIR:
+            sides: tuple[str, ...] = _SWAP_LISTS[:1]
+        elif self.code in _BACK_PAIR:
+            sides = _SWAP_LISTS[1:]
+        elif self.code == "swap_to_answer" or (
+            self.code in _EITHER_PAIR and name != spec.answer_field
+        ):
+            sides = _SWAP_LISTS
+        else:
+            return None
+        for side in sides:
+            for pair in getattr(spec, side):
+                if name in (pair.source, pair.target):
+                    return {"template": spec.name, "side": side, **pair.stored()}
+        return None
 
 
 @dataclass(frozen=True)

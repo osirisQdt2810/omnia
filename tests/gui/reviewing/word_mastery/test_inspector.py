@@ -12,6 +12,7 @@ import pytest
 
 from omnia.core.system import anki_compat
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
+from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
     TemplateSpec,
@@ -132,3 +133,52 @@ class TestTheSwapChoices:
     def test_a_note_type_that_cannot_be_read_offers_nothing(self, monkeypatch, repo):
         monkeypatch.setattr(anki_compat, "note_type_field_names", _fail)
         assert NoteTypeInspector(repo).swap_choices("Vocab") == {}
+
+
+class TestThePreviewsFronts:
+    @pytest.fixture
+    def read(self, monkeypatch):
+        monkeypatch.setattr(anki_compat, "note_type_field_names", lambda _n: ["Front"])
+        monkeypatch.setattr(
+            anki_compat,
+            "note_type_template_sources",
+            lambda _n: [("Card 1", "{{Front}}", "{{FrontSide}}")],
+        )
+        monkeypatch.setattr(anki_compat, "note_type_is_cloze", lambda _n: False)
+        monkeypatch.setattr(
+            anki_compat,
+            "note_type_field_values",
+            lambda *_a, **_k: [(11, {"Front": "a"}), (22, {"Front": "b"})],
+        )
+        monkeypatch.setattr(anki_compat, "note_type_template_deck_ids", lambda _n: {})
+
+    def test_the_sampled_notes_card_is_rendered_once_per_plan(
+        self, monkeypatch, repo, read
+    ):
+        asked = []
+        card = object()
+
+        def note_card(nid, template):
+            asked.append((nid, template))
+            return card
+
+        monkeypatch.setattr(anki_compat, "note_template_card", note_card)
+        monkeypatch.setattr(
+            CardRenderer, "front", lambda _self, c, plan: (f"front {plan}", "css")
+        )
+
+        fronts = NoteTypeInspector(repo).fronts("Vocab", 1, "Card 1", ["p1", "p2"])
+
+        assert asked == [(22, "Card 1")]
+        assert fronts == [("front p1", "css"), ("front p2", "css")]
+
+    def test_no_card_no_note_or_a_failed_render_is_nothing(
+        self, monkeypatch, repo, read
+    ):
+        inspector = NoteTypeInspector(repo)
+        monkeypatch.setattr(anki_compat, "note_template_card", lambda *_a: None)
+        assert inspector.fronts("Vocab", 0, "Card 1", ["p"]) == []
+        assert inspector.fronts("Vocab", 5, "Card 1", ["p"]) == []
+
+        monkeypatch.setattr(anki_compat, "note_template_card", _fail)
+        assert inspector.fronts("Vocab", 0, "Card 1", ["p"]) == []

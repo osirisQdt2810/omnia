@@ -282,3 +282,51 @@ class TestAutoFlipDecks:
     def test_the_card_templates_with_a_flipped_deck(self):
         decks = AutoFlipDecks.from_section(True, self._SECTION)
         assert decks.templates({"A": {2}, "B": {2, 3}, "C": set()}) == {"B"}
+
+
+class TestTheFindingsPair:
+    SETUP = NoteTypeSetup(
+        "Basic+Example",
+        templates={
+            "Card 1": TemplateSpec(
+                "Card 1", back_audio_swaps=(SwapPair("Audio", "Audio 2"),)
+            ),
+            "Card 2": _card2(
+                front_swaps=(SwapPair("Back", "Example"), SwapPair("Back", "Front"))
+            ),
+        },
+    )
+
+    def _pair(self, code: str, **params) -> dict[str, str] | None:
+        return SetupWarning.of(code, **params).pair(self.SETUP)
+
+    def test_a_front_finding_names_its_front_pair(self):
+        assert self._pair("mask_unmatched", template="Card 2", field="Example") == {
+            "template": "Card 2",
+            "side": "front_swaps",
+            "from": "Back",
+            "to": "Example",
+        }
+
+    def test_a_back_finding_names_its_back_pair(self):
+        assert self._pair("not_audio", template="Card 1", field="Audio 2") == {
+            "template": "Card 1",
+            "side": "back_audio_swaps",
+            "from": "Audio",
+            "to": "Audio 2",
+        }
+
+    def test_a_swap_to_the_answer_names_the_pair_that_does_it(self):
+        pair = self._pair("swap_to_answer", template="Card 2", field="Front")
+        assert pair is not None and pair["to"] == "Front"
+
+    def test_the_answer_field_empty_is_no_pairs(self):
+        assert self._pair("field_empty_all", template="Card 2", field="Front") is None
+        found = self._pair("field_empty_some", template="Card 1", field="Audio 2")
+        assert found is not None and found["side"] == "back_audio_swaps"
+
+    def test_a_finding_about_no_pair_names_none(self):
+        assert self._pair("overlay_cloze") is None
+        assert self._pair("choices_unreadable", template="Card 2", field="Back") is None
+        assert self._pair("kind_mismatch", template="Card 9", field="Example") is None
+        assert self._pair("not_audio", template="Card 2", field="Example") is None

@@ -9,7 +9,10 @@ everywhere else. This module decides all of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
-* what a note type's setup check finds on the page's current edit (:meth:`~MemoryStagesForm.checks`);
+* what a note type's setup check finds on the page's current edit (:meth:`~MemoryStagesForm.checks`),
+  each finding about one swap pair marked with it, so the page shows it beside that pair;
+* how a sample note's card is asked in each form, its front rendered as the reviewer would
+  (:meth:`~MemoryStagesForm.preview`);
 * what a save writes (:meth:`MemoryStagesForm.save`; the page saves each change as it is made),
   after the same check: a note type the learner added or changed whose setup cannot work is not
   saved, and one that only looks wrong is saved with the warning said.
@@ -33,7 +36,6 @@ from typing import Any, Optional
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
-from omnia.core.language.notes.text import strip_markup
 from omnia.gui.reviewing.word_mastery.fields import (
     GLOBAL_ROWS,
     NOTE_TYPE_ROWS,
@@ -50,17 +52,16 @@ from omnia.gui.reviewing.word_mastery.help import (
 )
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
 from omnia.gui.reviewing.word_mastery.note_type_edit import NoteTypeEdit
+from omnia.gui.reviewing.word_mastery.preview import SamplePreview
 from omnia.gui.shell.guides.markdown import GuideMarkdown
 from omnia.plugins.reviewing.word_mastery.config import (
     NoteTypeMap,
     WordMasterySettings,
 )
-from omnia.plugins.reviewing.word_mastery.overlay.builder import OverlayBuilder
 from omnia.plugins.reviewing.word_mastery.quiz import (
     RANDOM,
     CuePenalties,
     HintStyle,
-    ScopedPool,
 )
 from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
@@ -75,8 +76,6 @@ logger = get_logger("word_mastery")
 
 
 PLUGIN_ID = "word_mastery"
-#: How many of a note type's notes the preview strip offers to show.
-PREVIEW_NOTES = 12
 
 
 #: The answer modes a template offers, each with the ui key of its words.
@@ -169,7 +168,8 @@ class MemoryStagesForm:
             "stale", "values", "swaps"}], "checks"}``: its fields (for the pickers), its shared
             thresholds in the learner's units, its cue penalties in %, each template's values
             as the page edits them and the pairs its swap lists may hold (``{"front": {from:
-            [to]}, "back": {from: [to]}}``), and its setup check.
+            [to]}, "back": {from: [to]}}``), its setup check, and how many sample notes the
+            preview picks from (``sample_count``).
         """
         text = self._book.text(language)
         entry = self._map.entry(name)
@@ -201,60 +201,27 @@ class MemoryStagesForm:
                 }
                 for spec in setup.templates.values()
             ],
-            "checks": self._lines(self._found(name, None), text),
-            "samples": self._sample_labels(name),
+            "checks": self._checked(name, None, text),
+            "sample_count": len(self._inspector.sample_notes(name)),
         }
-
-    def _sample_labels(self, name: str) -> list[str]:
-        """The preview strip's notes, each named by its first field's words."""
-        fields = self._inspector.fields(name)
-        first = fields[0] if fields else ""
-        notes = self._inspector.sample_notes(name)[:PREVIEW_NOTES]
-        return [strip_markup(note.get(first, "") or "").strip()[:60] for note in notes]
 
     def preview(
         self, name: str, template: str, index: Any, state: Optional[Mapping[str, Any]]
     ) -> dict[str, Any]:
-        """How sample note ``index``'s card of ``template`` is asked in each form, on the edit.
+        """How sample note ``index``'s card of ``template`` is asked, on the page's edit.
 
-        ``{}`` when there is nothing to show (an unknown note type, template or note).
+        ``{}`` when there is nothing to show (an unknown note type, template or note); else
+        what :meth:`~.preview.SamplePreview.of` builds.
         """
-        if name not in self._names:
+        if name not in self._names or isinstance(index, bool):
             return {}
-        notes = self._inspector.sample_notes(name)[:PREVIEW_NOTES]
-        if not isinstance(index, int) or not 0 <= index < len(notes):
+        if not isinstance(index, int):
             return {}
-        entry = self._map.entry(name)
-        if state is not None:
-            edit = self._edit(name, state)
-            entry = NoteTypeMap(self._map.raw()).with_note_type(
-                name, edit.values(), edit.templates()
-            )[name]
-        setup = NoteTypeSetup.of(
-            name,
-            entry,
-            self._inspector.templates(name),
-            self._inspector.typed_templates(name),
-        )
-        spec = setup.spec(template)
+        edit = self._edit(name, state) if state is not None else None
+        spec = self._setup_of(name, edit).spec(template)
         if spec is None:
             return {}
-
-        def plain(note: Mapping[str, str]) -> dict[str, str]:
-            return {k: strip_markup(v or "").strip() for k, v in note.items()}
-
-        answer, group, distinct = spec.pool_fields()
-        pool = ScopedPool(
-            (
-                plain(n).get(answer, ""),
-                plain(n).get(group, ""),
-                plain(n).get(distinct, ""),
-            )
-            for n in self._inspector.sample_notes(name)
-        )
-        return OverlayBuilder().preview(
-            spec, plain(notes[index]), f"preview:{index}", pool
-        )
+        return SamplePreview(self._inspector).of(name, spec, index)
 
     @staticmethod
     def _values(spec: TemplateSpec) -> dict[str, Any]:
@@ -287,6 +254,20 @@ class MemoryStagesForm:
             name, [*templates, *stale], self._inspector.typed_templates(name)
         )
 
+    def _setup_of(self, name: str, edit: Optional[NoteTypeEdit]) -> NoteTypeSetup:
+        """``name``'s setup on the page's edit of it, as stored without one."""
+        entry = self._map.entry(name)
+        if edit is not None:
+            entry = NoteTypeMap(self._map.raw()).with_note_type(
+                name, edit.values(), edit.templates()
+            )[name]
+        return NoteTypeSetup.of(
+            name,
+            entry,
+            self._inspector.templates(name),
+            self._inspector.typed_templates(name),
+        )
+
     def _edit(self, name: str, state: Mapping[str, Any]) -> NoteTypeEdit:
         """The page's edit of ``name``, read against what is stored."""
         entry = self._map.entry(name)
@@ -305,25 +286,25 @@ class MemoryStagesForm:
         if name not in self._names:
             return []
         edit = self._edit(name, state) if state is not None else None
-        return self._lines(self._found(name, edit), self._book.text(language))
+        return self._checked(name, edit, self._book.text(language))
 
-    @staticmethod
-    def _lines(found: Sequence[SetupWarning], text: HelpText) -> list[dict[str, Any]]:
-        return [{"text": w.text(text.ui), "blocks": w.blocks} for w in found]
+    def _checked(
+        self, name: str, edit: Optional[NoteTypeEdit], text: HelpText
+    ) -> list[dict[str, Any]]:
+        """The check's lines: each ``{"text", "blocks", "pair"}``.
+
+        ``pair`` names the swap pair a finding is about (``{"template", "side", "from",
+        "to"}``; None for one about no single pair): the page shows it beside that pair.
+        """
+        setup = self._setup_of(name, edit)
+        return [
+            {"text": w.text(text.ui), "blocks": w.blocks, "pair": w.pair(setup)}
+            for w in self._inspector.check(name, setup)
+        ]
 
     def _found(self, name: str, edit: Optional[NoteTypeEdit]) -> list[SetupWarning]:
         """``name``'s setup check: on its edit when the page sent one, else as stored."""
-        entry = self._map.entry(name)
-        if edit is not None:
-            merged = NoteTypeMap(self._map.raw()).with_note_type(
-                name, edit.values(), edit.templates()
-            )
-            entry = merged[name]
-        templates = self._inspector.templates(name)
-        setup = NoteTypeSetup.of(
-            name, entry, templates, self._inspector.typed_templates(name)
-        )
-        return self._inspector.check(name, setup)
+        return self._inspector.check(name, self._setup_of(name, edit))
 
     # --- the explanations ----------------------------------------------------------------
     def help(
