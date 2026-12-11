@@ -1,1 +1,1 @@
-"""Tests for the review chain's ``coderabbit`` entry (``scripts/ci/review_gate/coderabbit``)."""
+"""Tests for the gate's ``coderabbit`` entry (``.github/actions/review-gate/review_gate/coderabbit``)."""

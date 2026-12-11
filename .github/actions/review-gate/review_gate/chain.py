@@ -2,10 +2,10 @@
 
 The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as ``coderabbit,off``:
 
-- ``claude``: the Claude review jobs decide (DEFERRED), when ``CLAUDE_REVIEW`` is not ``off``;
-  when it is, the entry is unavailable and falls through;
+- ``claude``: the Claude review jobs decide (DEFERRED); they run only when the chain names
+  ``claude``, the only switch for them;
 - ``coderabbit``: CodeRabbit's review of this head. BLOCKING when it skipped the head (a
-  config problem) or when a thread it opened labelled Critical, Major or Minor is still open;
+  config problem) or when a thread it opened labelled Critical or Major is still open;
   APPROVE once it reviewed the head and none is. It falls through only when CodeRabbit is
   unavailable (a rate/usage-limit notice, an API error, no review in 8 minutes, or 12 once it
   started), never because of findings;
@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
-from scripts.ci.review_gate.outcome import APPROVE, BLOCKING, DEFERRED, Outcome
+from review_gate.outcome import APPROVE, BLOCKING, DEFERRED, Outcome
 
 Reviewer = Callable[[], Outcome]
 
@@ -47,17 +47,15 @@ class ReviewChain:
             entry.strip().lower() for entry in (text or self.DEFAULT).split(",")
         ]
 
+    def names(self, entry: str) -> bool:
+        """Whether ``entry`` is a whole entry of the chain (``not-claude`` does not name claude)."""
+        return entry.strip().lower() in self.entries
+
     @staticmethod
-    def builtin(claude_enabled: bool) -> dict[str, Reviewer]:
+    def builtin() -> dict[str, Reviewer]:
         """Return the reviewers that need nothing from GitHub: ``claude``, ``gemini``, ``off``."""
-
-        def claude() -> Outcome:
-            if not claude_enabled:
-                return Outcome.fall_through("CLAUDE_REVIEW is off")
-            return Outcome(DEFERRED, "the Claude review jobs decide")
-
         return {
-            "claude": claude,
+            "claude": lambda: Outcome(DEFERRED, "the Claude review jobs decide"),
             "gemini": lambda: Outcome.fall_through(
                 "Gemini review is not available yet"
             ),
@@ -79,3 +77,16 @@ class ReviewChain:
                 return GateResult(outcome.verdict, entry, outcome, tuple(trail))
         last = Outcome(BLOCKING, "no entry of the review chain could decide")
         return GateResult(BLOCKING, "none", last, tuple(trail))
+
+
+def main() -> int:
+    """Print ``claude=true|false`` for ``$GITHUB_OUTPUT``: whether ``REVIEW_CHAIN`` names claude."""
+    import os
+
+    chain = ReviewChain(os.environ.get("REVIEW_CHAIN", ""))
+    print(f"claude={'true' if chain.names('claude') else 'false'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

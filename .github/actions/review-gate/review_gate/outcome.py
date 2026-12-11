@@ -15,18 +15,25 @@ DEFERRED = "DEFERRED"
 
 @dataclass(frozen=True)
 class Finding:
-    """One inline review comment marked Critical, Major or Minor."""
+    """One open review thread marked Critical or Major."""
 
     severity: str
     title: str
     url: str
     #: ``path:line`` of the comment.
     where: str = ""
+    #: The short SHA of the commit whose review raised it.
+    commit: str = ""
 
     def render(self) -> str:
-        """Return the finding as one Markdown list item."""
+        """Return the finding as one Markdown list item, saying which review raised it."""
         place = f" `{self.where}`" if self.where else ""
-        return f"- **{self.severity}**{place}: [{self.title}]({self.url})"
+        origin = (
+            f" — from CodeRabbit's review of `{self.commit}`, still unresolved"
+            if self.commit
+            else ""
+        )
+        return f"- **{self.severity}**{place}: [{self.title}]({self.url}){origin}"
 
 
 @dataclass(frozen=True)
@@ -35,7 +42,7 @@ class Outcome:
 
     verdict: str | None
     reason: str
-    #: The Critical/Major/Minor comments behind a BLOCKING verdict.
+    #: The Critical/Major comments behind a BLOCKING verdict.
     findings: tuple[Finding, ...] = ()
 
     @classmethod

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from scripts.ci.review_gate.chain import ReviewChain
-from scripts.ci.review_gate.outcome import APPROVE, BLOCKING, DEFERRED, Outcome
+from review_gate.chain import ReviewChain
+from review_gate.outcome import APPROVE, BLOCKING, DEFERRED, Outcome
 
 
-def reviewers(claude: bool = False, coderabbit: Outcome | None = None):
-    found = ReviewChain.builtin(claude)
+def reviewers(coderabbit: Outcome | None = None):
+    found = ReviewChain.builtin()
     found["coderabbit"] = lambda: coderabbit or Outcome.fall_through("timed out")
     return found
 
@@ -36,13 +36,15 @@ class TestTheChain:
         assert len(result.trail) == 4
 
     def test_claude_defers_to_the_claude_jobs(self):
-        result = ReviewChain("claude,off").run(reviewers(claude=True))
+        result = ReviewChain("claude,off").run(reviewers())
         assert (result.verdict, result.source) == (DEFERRED, "claude")
-
-    def test_claude_falls_through_when_claude_review_is_off(self):
-        result = ReviewChain("claude,off").run(reviewers(claude=False))
-        assert result.source == "off"
 
     def test_nothing_deciding_is_blocking(self):
         result = ReviewChain("coderabbit,gemini").run(reviewers())
         assert (result.verdict, result.source) == (BLOCKING, "none")
+
+
+class TestWholeEntries:
+    def test_only_a_whole_entry_names_claude(self):
+        assert ReviewChain(" Claude ,off").names("claude")
+        assert not ReviewChain("not-claude,off").names("claude")

@@ -5,7 +5,7 @@ Pure: stdlib only, no I/O.
 
 from __future__ import annotations
 
-from scripts.ci.review_gate.chain import GateResult
+from review_gate.chain import GateResult
 
 
 class GateReport:
@@ -27,9 +27,16 @@ class GateReport:
             "",
             result.outcome.reason,
         ]
-        if result.outcome.findings:
-            lines += ["", "### Critical / Major / Minor findings", ""]
-            lines += [finding.render() for finding in result.outcome.findings]
+        findings = result.outcome.findings
+        if findings:
+            lines += ["", "### Critical / Major findings", ""]
+            if not any(f.commit and self._head.startswith(f.commit) for f in findings):
+                lines += [
+                    "None of these was raised on this head: they come from earlier reviews"
+                    " and are still open.",
+                    "",
+                ]
+            lines += [finding.render() for finding in findings]
         lines += ["", "<details><summary>Chain</summary>", ""]
         for entry, outcome in result.trail:
             answer = outcome.verdict or "fell through"

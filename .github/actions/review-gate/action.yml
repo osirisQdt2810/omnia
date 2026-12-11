@@ -1,0 +1,65 @@
+# The review gate, shared by every osirisQdt2810 repo with a PR pipeline (omnia, omnia-infer,
+# omnia-web-clipper, omnia-desktop-clipper). Omnia uses it as ./.github/actions/review-gate;
+# the others pin osirisQdt2810/omnia/.github/actions/review-gate@<commit sha>.
+#
+# It tries the review chain (a comma list, e.g. "coderabbit,off") for the PR's head commit and
+# sets `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source`
+# (the entry that decided; `none` when none could); the review_gate package beside this file
+# has the rules. It posts ONE PR comment, edited in place, with the verdict, its source and the
+# open findings.
+#
+# It never fails on BLOCKING, so its outputs always reach the caller: the caller fails its own
+# job on `verdict`, and its Auto-merge reads `verdict` / `source`.
+#
+# The calling job needs: contents: read, pull-requests: write (the PR comment; issues: write
+# alone is refused), issues: write, checks: read (CodeRabbit's check run). No checkout needed.
+name: Review gate
+description: Decide a PR head's review verdict from the REVIEW_CHAIN (CodeRabbit, Claude, off).
+inputs:
+  chain:
+    description: The review chain, a comma list (claude, coderabbit, gemini, off).
+    default: coderabbit,off
+  github-token:
+    description: The token the gate reads the PR with and posts its comment with.
+    required: true
+  idle-minutes:
+    description: Minutes with no CodeRabbit activity on the head before it counts as unavailable.
+    default: "8"
+  busy-minutes:
+    description: >-
+      Minutes a started CodeRabbit review gets; still running after that, its result is ignored
+      (the chain moves on) unless findings from earlier reviews are still open.
+    default: "20"
+  cap-minutes:
+    description: >-
+      The whole wait never runs past this. Set the job timeout at least 3 minutes above it:
+      each poll makes four GitHub reads (up to 60 s each) and the verdict comment follows.
+    default: "21"
+  poll-seconds:
+    description: Seconds between two reads.
+    default: "20"
+outputs:
+  verdict:
+    description: APPROVE, BLOCKING or DEFERRED.
+    value: ${{ steps.gate.outputs.verdict }}
+  source:
+    description: The chain entry that decided (coderabbit, claude, off, none).
+    value: ${{ steps.gate.outputs.source }}
+runs:
+  using: composite
+  steps:
+    - name: Run the review chain
+      id: gate
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        REVIEW_CHAIN: ${{ inputs.chain }}
+        GATE_IDLE_MINUTES: ${{ inputs.idle-minutes }}
+        GATE_BUSY_MINUTES: ${{ inputs.busy-minutes }}
+        GATE_CAP_MINUTES: ${{ inputs.cap-minutes }}
+        GATE_POLL_SECONDS: ${{ inputs.poll-seconds }}
+      # The review_gate package beside this file (stdlib only, the runner's python3).
+      run: PYTHONPATH="$GITHUB_ACTION_PATH" python3 -m review_gate

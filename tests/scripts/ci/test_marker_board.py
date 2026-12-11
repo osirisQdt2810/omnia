@@ -11,6 +11,7 @@ import json
 
 from scripts.ci.marker_board import MarkerBoard, main
 from scripts.ci.review_marker import ReviewMarker
+from scripts.ci.review_shards import ReviewShards
 
 OLD = "a" * 40
 NEW = "b" * 40
@@ -100,12 +101,24 @@ class TestUpdating:
         }
 
     def test_verdicts_are_read_with_their_comment_ids(self, tmp_path):
-        (tmp_path / "gui").write_text("APPROVE\n", encoding="utf-8")
-        (tmp_path / "gui.comment").write_text("12\n", encoding="utf-8")
-        (tmp_path / "plugins").write_text("garbled", encoding="utf-8")
+        for shard in ("gui", "plugins", "core"):
+            (tmp_path / f"review-verdict-{shard}").mkdir()
+        (tmp_path / "review-verdict-gui" / "verdict").write_text(
+            "APPROVE\n", encoding="utf-8"
+        )
+        (tmp_path / "review-verdict-gui" / "comment").write_text(
+            "12\n", encoding="utf-8"
+        )
+        (tmp_path / "review-verdict-plugins" / "verdict").write_text(
+            "garbled", encoding="utf-8"
+        )
+        (tmp_path / "review-verdict-plugins" / "comment").write_text(
+            "13", encoding="utf-8"
+        )
+        # core finished no review (no verdict file): it gets no marker.
         assert MarkerBoard.read_verdicts(tmp_path, NEW) == {
             "gui": ReviewMarker("gui", NEW, "APPROVE", 12),
-            "plugins": ReviewMarker("plugins", NEW, "BLOCKING"),
+            "plugins": ReviewMarker("plugins", NEW, "BLOCKING", 13),
         }
         assert MarkerBoard.read_verdicts(tmp_path / "missing", NEW) == {}
 
@@ -121,20 +134,30 @@ class TestTheCommandLine:
         )
         verdicts = tmp_path / "verdicts"
         verdicts.mkdir()
-        (verdicts / "gui").write_text("APPROVE", encoding="utf-8")
+        (verdicts / "review-verdict-gui").mkdir()
+        (verdicts / "review-verdict-gui" / "verdict").write_text(
+            "APPROVE", encoding="utf-8"
+        )
 
         assert main(["marker_board", str(comments), NEW, str(verdicts)]) == 0
 
         update = json.loads(capsys.readouterr().out)
         assert update["id"] == 900
-        assert ReviewMarker("gui", NEW, "APPROVE").render() in update["body"]
+        # The marker records the areas the review ran under.
+        digest = ReviewShards.config_digest()
+        expected = ReviewMarker("gui", NEW, "APPROVE", config=digest)
+        assert expected.render() in update["body"]
 
     def test_a_first_run_has_no_comment_to_edit(self, tmp_path, capsys):
         comments = tmp_path / "comments.json"
         comments.write_text("[]", encoding="utf-8")
         verdicts = tmp_path / "verdicts"
         verdicts.mkdir()
-        (verdicts / "all").write_text("BLOCKING", encoding="utf-8")
+        (verdicts / "review-verdict-all").mkdir()
+        (verdicts / "review-verdict-all" / "verdict").write_text(
+            "BLOCKING", encoding="utf-8"
+        )
+        (verdicts / "review-verdict-all" / "comment").write_text("14", encoding="utf-8")
 
         assert main(["marker_board", str(comments), NEW, str(verdicts)]) == 0
 
@@ -149,3 +172,12 @@ class TestTheCommandLine:
     def test_wrong_arguments_print_usage(self, capsys):
         assert main(["marker_board"]) == 2
         assert "Usage" in capsys.readouterr().err
+
+
+class TestUnusableBaselines:
+    def test_a_block_without_its_comment_records_no_marker(self, tmp_path):
+        (tmp_path / "review-verdict-gui").mkdir()
+        (tmp_path / "review-verdict-gui" / "verdict").write_text(
+            "BLOCKING", encoding="utf-8"
+        )
+        assert MarkerBoard.read_verdicts(tmp_path, NEW) == {}

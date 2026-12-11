@@ -17,6 +17,7 @@ Stdlib only: CI runs it straight after checkout, before anything is installed.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -53,15 +54,18 @@ class GitHistory:
         return self._git("merge-base", "--is-ancestor", sha, "HEAD").returncode == 0
 
     def changed_since(self, sha: str) -> set[str]:
-        """Return the paths ``git diff --name-only <sha> HEAD`` lists.
+        """Return the paths ``git diff --name-only -z <sha> HEAD`` lists.
+
+        NUL-delimited and literal, the same format as the PR's file list, so a name git would
+        quote (``café.txt``) still matches.
 
         Raises:
             RuntimeError: git failed, so what changed is unknown.
         """
-        done = self._git("diff", "--name-only", sha, "HEAD")
+        done = self._git("diff", "--name-only", "-z", sha, "HEAD")
         if done.returncode != 0:
             raise RuntimeError(f"git diff {sha} HEAD failed: {done.stderr.strip()}")
-        return {line.strip() for line in done.stdout.splitlines() if line.strip()}
+        return {path for path in done.stdout.split("\0") if path}
 
 
 @dataclass(frozen=True)
@@ -105,10 +109,12 @@ class ReviewPlan:
     CARRIED = "carried"
     DELTA = "delta"
     FULL = "full"
+    CHUNK_ID = re.compile(r"-\d+$")  # "<shard>-<n>": a generated chunk
 
-    def __init__(self, history: History) -> None:
-        """Read what changed from ``history``."""
+    def __init__(self, history: History, config: str = "") -> None:
+        """Read what changed from ``history``; ``config`` digests the current shard areas."""
         self._history = history
+        self._config = config
 
     def review_of(
         self, shard: str, files: list[str], marker: ReviewMarker | None
@@ -116,11 +122,18 @@ class ReviewPlan:
         """Return the review ``shard`` (whose PR files are ``files``) needs after ``marker``."""
         if marker is None or not self._history.is_ancestor(marker.sha):
             return ShardReview(shard, self.FULL, tuple(files))
+        if marker.config != self._config:
+            # Reviewed under other areas: the shard may now hold files that review never read.
+            return ShardReview(shard, self.FULL, tuple(files))
         try:
             changed = self._history.changed_since(marker.sha)
         except RuntimeError:
             return ShardReview(shard, self.FULL, tuple(files))
         delta = tuple(path for path in files if path in changed)
+        if self.CHUNK_ID.search(shard):
+            # A chunk's members shift when another file of its area changes, so an approval
+            # may not cover a file it now holds: chunks are always reviewed in full.
+            return ShardReview(shard, self.FULL, tuple(files))
         if marker.verdict == "APPROVE" and not delta:
             return ShardReview(shard, self.CARRIED, (), marker)
         return ShardReview(shard, self.DELTA, delta, marker)

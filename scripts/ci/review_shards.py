@@ -8,7 +8,8 @@ Usage::
 
     python -m scripts.ci.review_shards changed-files.txt shard-dir/ [comments.json]
 
-Reads one path per line, writes ``shard-dir/<shard>.txt`` for every non-empty shard, and prints
+``REVIEW_SHARD_AREAS`` (a JSON map ``{shard: [path prefixes]}``) replaces Omnia's areas with
+another repo's (:meth:`ReviewShards.configure`). Reads one path per line, writes ``shard-dir/<shard>.txt`` for every non-empty shard, and prints
 on stdout the JSON the workflow reads::
 
     {"shards": [every shard], "review": [the shards Claude reviews], "modes": {shard: mode}}
@@ -40,7 +41,10 @@ Stdlib only: CI runs it straight after checkout, before anything is installed.
 from __future__ import annotations
 
 import bisect
+import hashlib
 import json
+import os
+import re
 import sys
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -152,6 +156,51 @@ class ReviewShards:
         """Return every area's shard name in table order, the catch-all last."""
         return (*(name for name, _ in cls.AREAS), cls.REST)
 
+    #: A shard id the planner, the artifacts and the marker all accept: no dots (``api.delta``
+    #: would collide with ``api``'s delta list), no spaces (the marker cannot read them back).
+    SHARD_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+
+    @classmethod
+    def configure(cls, areas: str) -> None:
+        """Use another repo's areas: ``areas`` is a JSON map, ``{shard: [path prefixes]}``.
+
+        The shared PR review (``.github/workflows/pr-review.yml``) passes a repo's map in
+        ``REVIEW_SHARD_AREAS``; ``{}`` leaves every file of a large PR in the rest shard.
+        Without it, these areas are Omnia's own. A shard id must match :attr:`SHARD_ID`.
+        """
+        parsed = json.loads(areas)
+        # "<shard>-<n>" names belong to generated chunks: a configured one could replace a chunk.
+        bad = [
+            name
+            for name in parsed
+            if not cls.SHARD_ID.fullmatch(name) or re.search(r"-\d+$", name)
+        ]
+        if bad or cls.REST in parsed or cls.SINGLE in parsed:
+            raise ValueError(f"invalid shard ids: {bad or [cls.REST, cls.SINGLE]}")
+        cls.AREAS = tuple((name, tuple(prefixes)) for name, prefixes in parsed.items())
+
+    @classmethod
+    def configure_from(cls, environ: Mapping[str, str]) -> None:
+        """Configure from ``REVIEW_SHARD_AREAS`` when it is set."""
+        areas = environ.get("REVIEW_SHARD_AREAS", "").strip()
+        if areas:
+            cls.configure(areas)
+
+    @staticmethod
+    def skips_mechanical(environ: Mapping[str, str]) -> bool:
+        """Whether ``REVIEW_SKIP_MECHANICAL`` (default true) leaves mechanical files unreviewed."""
+        return environ.get("REVIEW_SKIP_MECHANICAL", "true").strip().lower() != "false"
+
+    @classmethod
+    def config_digest(cls, skip_mechanical: bool = True, scope: str = "") -> str:
+        """Return a short digest of the coverage settings (the areas, whether mechanical
+        files are skipped, and ``scope``: the house rules and the reviewed base, from
+        ``REVIEW_SCOPE``): a marker records the settings it was reviewed under, so new
+        rules or another base never carry an earlier approval."""
+        areas = [list(a) for a in cls.AREAS]
+        text = json.dumps([cls.THRESHOLD, cls.CHUNK, areas, skip_mechanical, scope])
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
     @classmethod
     def area_of(cls, path: str) -> str:
         """Return the shard that owns ``path``: the first area with a matching prefix."""
@@ -217,8 +266,14 @@ def main(argv: list[str]) -> int:
     if len(argv) not in (3, 4):
         print(__doc__, file=sys.stderr)
         return 2
-    paths = Path(argv[1]).read_text(encoding="utf-8").splitlines()
-    mechanical = PullRequestChanges(Path.cwd()).mechanical()
+    ReviewShards.configure_from(os.environ)
+    text = Path(argv[1]).read_text(encoding="utf-8")
+    # `git diff --name-only -z` separates paths with NUL; a plain list, with newlines.
+    paths = text.split("\0") if "\0" in text else text.splitlines()
+    # Mechanical files are listed but not reviewed only where tests verify them (Omnia's
+    # import-path checks); the shared review turns it off for other repos.
+    skip = ReviewShards.skips_mechanical(os.environ)
+    mechanical = PullRequestChanges(Path.cwd()).mechanical() if skip else set()
     shards = ReviewShards.chunked(ReviewShards.partition(paths), mechanical)
     directory = Path(argv[2])
     ReviewShards.write(shards, directory)
@@ -227,9 +282,10 @@ def main(argv: list[str]) -> int:
         markers = MarkerBoard.from_text(
             Path(argv[3]).read_text(encoding="utf-8")
         ).markers()
-    reviews = ReviewPlan(GitHistory(Path.cwd())).plan(
-        {name: list(files.review) for name, files in shards.items()}, markers
-    )
+    reviews = ReviewPlan(
+        GitHistory(Path.cwd()),
+        ReviewShards.config_digest(skip, os.environ.get("REVIEW_SCOPE", "")),
+    ).plan({name: list(files.review) for name, files in shards.items()}, markers)
     for name, review in reviews.items():
         review.write(directory)
         files = shards[name]

@@ -1,12 +1,15 @@
-"""A PR's API answers recorded as JSON beside the tests (:class:`RecordedPullRequest`)."""
+"""A PR's API answers recorded as JSON in the action's fixtures (:class:`RecordedPullRequest`)."""
 
 from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
+from tests.conftest import REPO_ROOT
+
+#: The recorded API answers, beside the action they test.
+FIXTURES = REPO_ROOT / ".github" / "actions" / "review-gate" / "fixtures"
 #: Before every recorded comment: a notice written after this is "recent".
 SINCE = datetime(2026, 12, 10, 15, 0, tzinfo=timezone.utc)
 
@@ -16,7 +19,7 @@ class RecordedPullRequest:
     returned."""
 
     def __init__(self, name: str) -> None:
-        path = Path(__file__).with_name(f"{name}.json")
+        path = FIXTURES / f"{name}.json"
         self.data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
         self.head: str = self.data["head"]
         self.calls = 0

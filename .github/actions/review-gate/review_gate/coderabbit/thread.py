@@ -1,9 +1,9 @@
 """One review thread CodeRabbit opened (:class:`ReviewThread`), from the GraphQL API.
 
 A thread is a GraphQL ``PullRequestReviewThread``: ``isResolved``, ``isOutdated``, ``path``,
-``line`` and its first comment. CodeRabbit resolves a thread itself when a later commit fixes it
+``line`` and its first comment (with the commit whose review raised it). CodeRabbit resolves a thread itself when a later commit fixes it
 ("✅ Addressed in commit …"); a person may resolve one they decline, with a reply saying why. An
-open thread labelled Critical, Major or Minor (:class:`SeverityLabel`) blocks, outdated or not.
+open thread labelled Critical or Major (:class:`SeverityLabel`) blocks, outdated or not.
 
 Pure: stdlib only, no I/O.
 """
@@ -13,8 +13,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from scripts.ci.review_gate.coderabbit.severity import SeverityLabel
-from scripts.ci.review_gate.outcome import Finding
+from review_gate.coderabbit.severity import SeverityLabel
+from review_gate.outcome import Finding
 
 Item = dict[str, Any]
 
@@ -45,7 +45,10 @@ class ReviewThread:
         where = f"{self._node.get('path') or ''}:{line}".rstrip(":")
         if self._node.get("isOutdated"):
             where += " (outdated)"
-        return Finding(severity, self._title(body), self._first.get("url") or "", where)
+        commit = (self._first.get("originalCommit") or {}).get("abbreviatedOid") or ""
+        return Finding(
+            severity, self._title(body), self._first.get("url") or "", where, commit
+        )
 
     @classmethod
     def _title(cls, body: str) -> str:

@@ -36,7 +36,9 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         pageInfo { hasNextPage endCursor }
         nodes {
           isResolved isOutdated path line originalLine
-          comments(first: 1) { nodes { author { login } body url } }
+          comments(first: 1) {
+            nodes { author { login } body url originalCommit { abbreviatedOid } }
+          }
         }
       }
     }

@@ -246,7 +246,8 @@ class TestTheCommandLine:
     ):
         changed = tmp_path / "changed.txt"
         changed.write_text("src/omnia/gui/window.py\n", encoding="utf-8")
-        marker = ReviewMarker("all", "a" * 40, "APPROVE")
+        digest = ReviewShards.config_digest()
+        marker = ReviewMarker("all", "a" * 40, "APPROVE", config=digest)
         comments = tmp_path / "comments.json"
         body = MarkerBoard([]).updated({"all": marker})
         comments.write_text(
@@ -304,18 +305,17 @@ class TestTheCommandLine:
             < text.index("m.py")
         )
 
-    def test_each_chunk_has_its_own_marker_and_mode(
-        self, tmp_path, capsys, monkeypatch
-    ):
+    def test_chunks_are_always_reviewed_in_full(self, tmp_path, capsys, monkeypatch):
         paths = _gui(ReviewShards.CHUNK * 2 + 1)
         changed = tmp_path / "changed.txt"
         changed.write_text("\n".join(paths) + "\n", encoding="utf-8")
         old, delta = "a" * 40, "b" * 40
+        digest = ReviewShards.config_digest()
         markers = {
-            "gui-1": ReviewMarker("gui-1", old, "APPROVE"),
-            "gui-2": ReviewMarker("gui-2", delta, "APPROVE"),
+            "gui-1": ReviewMarker("gui-1", old, "APPROVE", config=digest),
+            "gui-2": ReviewMarker("gui-2", delta, "APPROVE", config=digest),
             # The unchunked shard's marker no longer names any shard.
-            "gui": ReviewMarker("gui", old, "APPROVE"),
+            "gui": ReviewMarker("gui", old, "APPROVE", config=digest),
         }
         comments = tmp_path / "comments.json"
         body = MarkerBoard([]).updated(markers)
@@ -340,7 +340,64 @@ class TestTheCommandLine:
 
         plan = json.loads(capsys.readouterr().out)
         assert plan["shards"] == ["gui-1", "gui-2", "gui-3"]
-        assert plan["review"] == ["gui-2", "gui-3"]
+        # A chunk's membership can shift, so no chunk carries or reviews a delta.
+        assert plan["review"] == ["gui-1", "gui-2", "gui-3"]
         modes = {name: entry["mode"] for name, entry in plan["modes"].items()}
-        assert modes == {"gui-1": "carried", "gui-2": "delta", "gui-3": "full"}
-        assert (out / "gui-2.delta.txt").read_text(encoding="utf-8") == f"{paths[70]}\n"
+        assert modes == {"gui-1": "full", "gui-2": "full", "gui-3": "full"}
+
+
+class TestOtherReposAreas:
+    def test_a_json_map_replaces_the_areas(self, monkeypatch):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        ReviewShards.configure('{"server": ["src/server/"], "docs": ["docs/"]}')
+        assert ReviewShards.names() == ("server", "docs", ReviewShards.REST)
+        assert ReviewShards.area_of("src/server/app.py") == "server"
+        assert ReviewShards.area_of("README.md") == ReviewShards.REST
+
+    def test_an_empty_map_keeps_everything_in_the_rest(self, monkeypatch):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        ReviewShards.configure("{}")
+        assert ReviewShards.names() == (ReviewShards.REST,)
+
+
+class TestShardIds:
+    @pytest.mark.parametrize(
+        "areas", ['{"api.delta": ["a/"]}', '{"web api": ["a/"]}', '{"all": []}']
+    )
+    def test_ids_the_marker_cannot_read_back_are_rejected(self, monkeypatch, areas):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        with pytest.raises(ValueError):
+            ReviewShards.configure(areas)
+
+    def test_the_digest_follows_the_areas(self, monkeypatch):
+        monkeypatch.setattr(ReviewShards, "AREAS", ReviewShards.AREAS)
+        before = ReviewShards.config_digest()
+        ReviewShards.configure('{"api": ["src/api/"]}')
+        assert ReviewShards.config_digest() != before
+
+
+class TestCoverageSettings:
+    def test_the_mechanical_setting_changes_the_digest(self):
+        assert ReviewShards.config_digest(True) != ReviewShards.config_digest(False)
+
+    def test_nul_separated_paths_are_read_exactly(self, tmp_path, capsys, monkeypatch):
+        monkeypatch.setenv("REVIEW_SKIP_MECHANICAL", "false")
+        changed = tmp_path / "changed.txt"
+        changed.write_text("docs/caf\u00e9 notes.md\0README.md\0", encoding="utf-8")
+        out = tmp_path / "s"
+        assert main(["review_shards", str(changed), str(out)]) == 0
+        listed = (out / "all.txt").read_text(encoding="utf-8").splitlines()
+        assert sorted(listed) == ["README.md", "docs/caf\u00e9 notes.md"]
+
+
+class TestShardIdsAndScope:
+    def test_a_chunk_style_shard_id_is_refused(self):
+        with pytest.raises(ValueError):
+            review_shards.ReviewShards.configure(
+                json.dumps({"api": ["a/"], "api-1": ["b/"]})
+            )
+
+    def test_the_scope_changes_the_digest(self):
+        digest = review_shards.ReviewShards.config_digest
+        assert digest(True, "rules|base1") != digest(True, "rules|base2")
+        assert digest(True, "rules|base1") == digest(True, "rules|base1")

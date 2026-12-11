@@ -1,1 +1,1 @@
-"""Tests for the review gate (``scripts/ci/review_gate``), fed recorded GitHub API shapes."""
+"""Tests for the review gate's package (``.github/actions/review-gate/review_gate``)."""

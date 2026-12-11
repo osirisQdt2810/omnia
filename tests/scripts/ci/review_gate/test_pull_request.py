@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import pytest
-
-from scripts.ci.review_gate.pull_request import ApiError, PullRequestApi
+from review_gate.pull_request import ApiError, PullRequestApi
 
 
 class TestPagination:

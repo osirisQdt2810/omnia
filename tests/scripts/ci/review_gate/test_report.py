@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from scripts.ci.review_gate.chain import ReviewChain
-from scripts.ci.review_gate.outcome import BLOCKING, Finding, Outcome
-from scripts.ci.review_gate.report import GateReport
+from review_gate.chain import ReviewChain
+from review_gate.outcome import BLOCKING, Finding, Outcome
+from review_gate.report import GateReport
 
 HEAD = "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39"
 
@@ -27,3 +27,25 @@ class TestGateReport:
             "- **Major** `a.py:3`: [Unbounded retry.](https://example.com/c/1)" in text
         )
         assert "- `coderabbit`: BLOCKING (1 Major)" in text
+
+
+class TestFindingOrigins:
+    def report(self, commit: str) -> str:
+        finding = Finding("Major", "Leak.", "https://example.com/c/2", "b.py:9", commit)
+        chain = ReviewChain("coderabbit,off")
+        result = chain.run(
+            {"coderabbit": lambda: Outcome(BLOCKING, "1 open", (finding,))}
+        )
+        return GateReport(result, HEAD, chain.entries).markdown()
+
+    def test_each_finding_names_the_review_that_raised_it(self) -> None:
+        text = self.report("0a1b2c3")
+        assert "— from CodeRabbit's review of `0a1b2c3`, still unresolved" in text
+
+    def test_older_findings_only_are_announced(self) -> None:
+        note = (
+            "None of these was raised on this head: they come from earlier reviews and are"
+            " still open."
+        )
+        assert note in self.report("0a1b2c3")
+        assert note not in self.report(HEAD[:7])

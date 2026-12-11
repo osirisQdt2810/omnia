@@ -52,8 +52,16 @@ MIRRORED = {
     "gui": REPO_ROOT / "src" / "omnia" / "gui",
     "scripts": REPO_ROOT / "scripts",
 }
-#: Test folders allowed to have no source package at their path (none today).
-UNMIRRORED: frozenset[str] = frozenset()
+#: Test folders allowed to have no source package at their path, each with its reason.
+UNMIRRORED: frozenset[str] = frozenset(
+    {
+        # The review gate's package lives with its composite action in
+        # .github/actions/review-gate/review_gate/ (every repo's pipeline runs it from there);
+        # these folders mirror that package.
+        "tests/scripts/ci/review_gate",
+        "tests/scripts/ci/review_gate/coderabbit",
+    }
+)
 
 
 @pytest.fixture(scope="module")

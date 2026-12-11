@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from scripts.ci.review_gate.coderabbit.poller import CodeRabbitPoller
-from scripts.ci.review_gate.outcome import APPROVE, BLOCKING
-from scripts.ci.review_gate.pull_request import ApiError
+from review_gate.coderabbit.poller import CodeRabbitPoller
+from review_gate.outcome import APPROVE, BLOCKING
+from review_gate.pull_request import ApiError
+
 from tests.scripts.ci.review_gate.recorded import SINCE, RecordedPullRequest
 
 
@@ -43,13 +44,12 @@ class TestThePoller:
         assert set(time.sleeps) == {20}
         assert api.calls == 25  # at 0 s, every 20 s, and once more at 480 s
 
-    def test_a_review_still_running_after_12_minutes_blocks(self):
-        # Reviewing is not an outage: never fall through to an unreviewed merge.
+    def test_a_review_still_running_after_20_minutes_is_ignored(self):
         time, api = FakeTime(), RecordedPullRequest("in_progress")
         outcome = poll(api, time)
-        assert outcome.verdict == BLOCKING
-        assert "still reviewing" in outcome.reason
-        assert time.now == 12 * 60
+        assert not outcome.decided  # falls through to the next chain entry
+        assert "still reviewing" in outcome.reason and "ignored" in outcome.reason
+        assert time.now == 20 * 60
 
     def test_the_busy_budget_starts_with_the_activity_but_stops_at_the_cap(self):
         time, api = FakeTime(), RecordedPullRequest("no_activity")
@@ -61,8 +61,8 @@ class TestThePoller:
                 api.data = busy.data
 
         outcome = poll(api, time, sleep)
-        assert outcome.verdict == BLOCKING
-        assert time.now == 13 * 60  # 7 + 12 minutes would pass the 13-minute cap
+        assert not outcome.decided
+        assert time.now == 21 * 60  # 7 + 20 minutes would pass the 21-minute cap
 
     def test_a_review_arriving_later_decides(self):
         time, api = FakeTime(), RecordedPullRequest("in_progress")
@@ -76,10 +76,62 @@ class TestThePoller:
         assert poll(api, time, sleep).verdict == APPROVE
         assert time.now == 200
 
-    def test_an_api_error_falls_through(self):
+    def test_no_activity_with_older_open_threads_blocks(self):
+        api = RecordedPullRequest("no_activity")
+        api.data = dict(
+            api.data,
+            review_threads=RecordedPullRequest("outdated_major").review_threads(),
+        )
+        outcome = poll(api, FakeTime())
+        assert outcome.verdict == BLOCKING
+        assert "no CodeRabbit activity" in outcome.reason
+
+    def test_the_cap_bounds_an_idle_wait_and_fails_closed(self):
+        time, api = FakeTime(), RecordedPullRequest("no_activity")
+        outcome = CodeRabbitPoller(
+            api,
+            api.head,
+            idle=480,
+            cap=60,
+            clock=time.clock,
+            sleep=time.sleep,
+            now=lambda: SINCE,
+        )()
+        assert outcome.verdict == BLOCKING
+        assert time.now == 60
+
+    def test_no_sleep_runs_past_the_busy_deadline(self):
+        time, api = FakeTime(), RecordedPullRequest("in_progress")
+        CodeRabbitPoller(
+            api,
+            api.head,
+            busy=50,
+            clock=time.clock,
+            sleep=time.sleep,
+            now=lambda: SINCE,
+        )()
+        assert time.now == 50
+
+    def test_unreadable_threads_keep_the_gate_blocking(self):
         class Broken(RecordedPullRequest):
             def review_threads(self):
                 raise ApiError("HTTP 502")
 
         outcome = poll(Broken("no_activity"), FakeTime())
+        assert outcome.verdict == BLOCKING and "HTTP 502" in outcome.reason
+
+    def test_an_api_error_falls_through_when_no_thread_is_open(self):
+        class Broken(RecordedPullRequest):
+            def check_runs(self, head):
+                raise ApiError("HTTP 502")
+
+        outcome = poll(Broken("no_activity"), FakeTime())
         assert not outcome.decided and "HTTP 502" in outcome.reason
+
+    def test_an_api_error_never_approves_over_an_open_major(self):
+        class Broken(RecordedPullRequest):
+            def check_runs(self, head):
+                raise ApiError("HTTP 502")
+
+        outcome = poll(Broken("outdated_major"), FakeTime())
+        assert outcome.verdict == BLOCKING

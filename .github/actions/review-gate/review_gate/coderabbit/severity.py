@@ -3,8 +3,8 @@
 CodeRabbit opens each finding with its labels. The current layout is bold text after a badge
 image, ``**<picture><img src=".../major-16.svg" …></picture> Major** · **Functional
 Correctness** · **Quick win**``; an older one is italic text after an emoji,
-``_⚠️ Potential issue_ | _🟠 Major_``. Critical, Major and Minor block; Trivial, Nitpick and
-Info never do.
+``_⚠️ Potential issue_ | _🟠 Major_``. Critical and Major block; Minor, Trivial, Nitpick and
+Info never do (Minor is fixed when convenient, never a merge blocker).
 
 Pure: stdlib only, no I/O.
 """
@@ -15,7 +15,7 @@ import re
 
 
 class SeverityLabel:
-    """Finds a blocking severity label (Critical, Major, Minor) in a finding's opening lines."""
+    """Finds a blocking severity label (Critical, Major) in a finding's opening lines."""
 
     #: The severity right after its badge image (``</picture> Major**``), its emoji
     #: (``_🟠 Major_``) or a ``|`` label separator, or alone in bold (``** Major**``); never a
@@ -32,10 +32,15 @@ class SeverityLabel:
 
     @classmethod
     def blocking(cls, text: str) -> str:
-        """Return ``Critical``, ``Major`` or ``Minor`` from ``text``'s opening lines; else empty."""
+        """Return ``Critical`` or ``Major`` from ``text``'s opening lines; else empty.
+
+        ``Minor`` is still recognised (so a title that merely starts with "Major" is not
+        misread) but it never blocks.
+        """
         opening = [line for line in text.splitlines() if line.strip()]
         for line in opening[: cls.OPENING_LINES]:
             found = cls.PATTERN.search(line)
             if found:
-                return next(group for group in found.groups() if group).capitalize()
+                label = next(group for group in found.groups() if group).capitalize()
+                return "" if label == "Minor" else label
         return ""

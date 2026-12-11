@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import pytest
-
-from scripts.ci.review_gate.coderabbit.severity import SeverityLabel
+from review_gate.coderabbit.severity import SeverityLabel
 
 BADGE = '**<picture><img src="https://example.com/{0}-16.svg" alt=""></picture> {1}** · **Q**'
 
@@ -15,7 +14,7 @@ class TestSeverityLabel:
         [
             (BADGE.format("major", "Major"), "Major"),
             (BADGE.format("critical", "Critical"), "Critical"),
-            (BADGE.format("amber", "Minor"), "Minor"),
+            (BADGE.format("amber", "Minor"), ""),  # recognised, never blocking
             ("_⚠️ Potential issue_ | _🟠 Major_", "Major"),
             ("_⚠️ Potential issue_ | _🔴 Critical_", "Critical"),
             ("** Major**", "Major"),

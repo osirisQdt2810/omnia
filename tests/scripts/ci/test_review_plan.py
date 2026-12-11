@@ -159,3 +159,12 @@ class TestGitHistory:
         assert not history.is_ancestor("f" * 40)
         with pytest.raises(RuntimeError):
             history.changed_since("f" * 40)
+
+
+class TestTheAreas:
+    def test_a_marker_under_other_areas_is_reviewed_in_full(self):
+        marker = ReviewMarker("gui", OLD, "APPROVE", config="aaaaaaaaaaaa")
+        review = ReviewPlan(_FakeHistory({OLD}), "bbbbbbbbbbbb").review_of(
+            "gui", FILES, marker
+        )
+        assert review.mode == ReviewPlan.FULL

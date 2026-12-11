@@ -9,6 +9,18 @@
 # is public — without this, any stranger could burn the Claude quota), bot
 # events never trigger it, and the tool allowlist grants no raw `git` — commits
 # go through the action's own path, which targets the PR branch, never main.
+#
+# Shared: the other osirisQdt2810 repos call this workflow (`workflow_call`) from a small
+# claude.yml of their own, with the same triggers:
+#   jobs:
+#     claude:
+#       uses: osirisQdt2810/omnia/.github/workflows/claude.yml@<sha>
+#       permissions: {contents: write, pull-requests: write, issues: write, id-token: write,
+#                     actions: read}
+#       with:
+#         allowed-tools: Bash(pytest:*),Bash(pip install:*)   # optional; this is the default
+#       secrets: inherit                                      # CLAUDE_CODE_OAUTH_TOKEN
+# Called, `github.event` is the caller's event and the checkout is the caller's repository.
 
 name: Claude (mention)
 
@@ -21,6 +33,12 @@ on:
     types: [submitted]
   issues:
     types: [opened]
+  workflow_call:
+    inputs:
+      allowed-tools:
+        description: The Bash tools Claude may use, besides its own file tools.
+        type: string
+        default: Bash(pytest:*),Bash(pip install:*)
 
 concurrency:
   group: claude-mention-${{ github.event.issue.number || github.event.pull_request.number }}
@@ -46,6 +64,9 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Direct triggers have no inputs: the default list applies.
+      ALLOWED_TOOLS: ${{ inputs.allowed-tools || 'Bash(pytest:*),Bash(pip install:*)' }}
     permissions:
       contents: write
       pull-requests: write
@@ -62,4 +83,4 @@ jobs:
           # validates every key it is HANDED, not every key it needs, so this repo's unset
           # ANTHROPIC_API_KEY resolves to "" and fails the job before any request is made.
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: '--model claude-opus-5 --allowedTools "Bash(pytest:*),Bash(pip install:*)"'
+          claude_args: '--model claude-opus-5 --allowedTools "${{ env.ALLOWED_TOOLS }}"'

@@ -1,6 +1,6 @@
 """The review chain's ``coderabbit`` entry: CodeRabbit's review of the PR's head commit.
 
-- ``severity``: :class:`SeverityLabel`, which labels block (Critical, Major, Minor).
+- ``severity``: :class:`SeverityLabel`, which labels block (Critical, Major).
 - ``thread``: :class:`ReviewThread`, one GraphQL review thread, blocking while open.
 - ``reading``: :class:`CodeRabbitReading`, whether CodeRabbit skipped, reviewed or has yet to
   review the head, and the open blocking threads.

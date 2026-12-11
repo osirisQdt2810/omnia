@@ -1,0 +1,612 @@
+# The shared PR review of every osirisQdt2810 repo (omnia, omnia-infer, omnia-web-clipper,
+# omnia-desktop-clipper): the PR-description check, the Claude review and the review gate, run
+# beside the caller's own tests. The ONLY copy; Omnia calls it as ./.github/workflows/pr-review.yml,
+# the other repos as osirisQdt2810/omnia/.github/workflows/pr-review.yml@<commit sha>.
+#
+# Caller contract (a reusable workflow can only do what its caller grants):
+#   jobs:
+#     review:
+#       uses: osirisQdt2810/omnia/.github/workflows/pr-review.yml@<sha>
+#       permissions:            # the most the called jobs may use (they ask for less each)
+#         contents: read
+#         pull-requests: write  # PR comments (the gate's report, the review markers)
+#         issues: write
+#         checks: read          # CodeRabbit's check run
+#         id-token: write       # the Claude review action
+#         actions: read         # the review artifacts
+#       with:
+#         review-chain: ${{ vars.REVIEW_CHAIN }}  # the CALLER's variable: vars are not passed
+#         tools-ref: <the same sha>                # this repo's scripts, checked out at that ref
+#         shards: '{"server": ["src/server/"]}'    # optional; empty = Omnia's areas
+#         house-rules: |                           # what the Claude review enforces
+#           - ...
+#       secrets: inherit        # CLAUDE_CODE_OAUTH_TOKEN for the Claude review
+#     merge:                    # stays in the caller, with explicit results:
+#       needs: [test, review]
+#       if: !cancelled() && needs.test.result == 'success'
+#           && needs.review.outputs.verdict == 'APPROVE' && <not draft> (+ the automerge label)
+#
+# The verdict is APPROVE only when the PR description carries every template section AND the
+# review chain approved. REVIEW_CHAIN is a comma list tried in order until an entry decides
+# (.github/actions/review-gate/review_gate.py has the rules):
+#   claude      the Claude review jobs below decide (they run only when the chain names claude),
+#   coderabbit  CodeRabbit's review of the head: BLOCKING at once when it skipped or paused the
+#               head by configuration (a check SKIPPED as "No files to review" is not that: it
+#               counts as reviewed); once its check is SUCCESS for the head, BLOCKING while a thread it
+#               opened labelled Critical or Major is unresolved (outdated ones included),
+#               APPROVE once none is (Trivial/Nitpick never block). It falls through ONLY when
+#               CodeRabbit is unavailable: a rate/usage-limit notice, an API error, or no
+#               activity on the head in 8 minutes; a review still running after 12 minutes
+#               (13 at most) is BLOCKING,
+#   gemini      not wired yet: always falls through,
+#   off         APPROVE without a review.
+# An unknown or empty entry falls through; when every entry falls through the gate is BLOCKING.
+#
+# Nesting: the caller -> this workflow is one level (the limit is four); this workflow calls no
+# other reusable workflow. Concurrency stays the caller's.
+
+name: PR review
+
+on:
+  workflow_call:
+    inputs:
+      review-chain:
+        description: The caller's REVIEW_CHAIN (empty = coderabbit,off).
+        type: string
+        default: ""
+      tools-ref:
+        description: The osirisQdt2810/omnia commit whose scripts and gate action run.
+        type: string
+        required: true
+      shards:
+        description: 'The Claude review shard areas, JSON {shard: [path prefixes]}; empty = Omnia''s.'
+        type: string
+        default: ""
+      required-headings:
+        description: The PR template's headings a description must keep, one per line.
+        type: string
+        default: |
+          ## Context
+          ## Content / Changes
+          ## Test Plan
+          ### Test Details
+          ### Test Output / Feature Demonstration
+      skip-mechanical:
+        description: >-
+          Leave mechanical files (renames, import-only edits) out of the Claude review. Only for
+          a repo whose tests verify them (Omnia's import-path checks).
+        type: boolean
+        default: false
+      house-rules:
+        description: The house rules the Claude review enforces, one per line.
+        type: string
+        default: "- New behavior needs tests; changed behavior needs updated tests."
+    outputs:
+      verdict:
+        description: APPROVE or BLOCKING.
+        value: ${{ jobs.decide.outputs.verdict }}
+      source:
+        description: What decided (coderabbit, claude, off, none, pr-body).
+        value: ${{ jobs.decide.outputs.source }}
+
+jobs:
+  pr-body:
+    name: PR description
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # A template only PRE-FILLS the web UI; `gh pr create --body` bypasses it entirely. So the
+      # format is checked here rather than hoped for: every required heading, as a real line
+      # outside code fences (review_gate.pr_body). What goes under a heading is a judgement call
+      # a check cannot make, but a missing section is unambiguous.
+      - name: Check out the shared review tools (osirisQdt2810/omnia)
+        uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          sparse-checkout: .github/actions
+      - name: Require the template's sections
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          HEADINGS: ${{ inputs.required-headings }}
+          PYTHONPATH: .github/actions/review-gate
+        run: python3 -P -m review_gate.pr_body
+
+  # Whether the caller's chain names `claude` as a whole entry (review_gate.chain): only then
+  # do the Claude review jobs run and spend tokens.
+  chain:
+    name: Review chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      claude: ${{ steps.chain.outputs.claude }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          sparse-checkout: .github/actions
+      - name: Read the chain
+        id: chain
+        env:
+          REVIEW_CHAIN: ${{ inputs.review-chain }}
+          PYTHONPATH: .github/actions/review-gate
+        run: python3 -P -m review_gate.chain >> "$GITHUB_OUTPUT"
+
+  # The Claude review runs in three jobs. ONE reviewer over a very large diff finds a few
+  # blockers and stops: a 297-file PR took seven 20-40 minute rounds, each surfacing 1-3
+  # different blockers. So a large PR is split by area into shards reviewed in parallel, each
+  # told to go through every file of its shard and report every blocker in one comment.
+  #   review-scope  lists the changed files and splits them (scripts/ci/review_shards.py:
+  #                 <= 60 files is ONE shard, "all"; more is split by area),
+  #   review-shard  one Claude review per shard, each writing its verdict to an artifact,
+  #   review        ("Claude review", the check name the merge gate has always read)
+  #                 combines them: APPROVE only when EVERY shard said APPROVE.
+  # The review is INCREMENTAL. ONE marker comment per PR, posted and edited in place by the
+  # "Claude review" job as github-actions[bot] (never by the reviewer), holds a line per shard:
+  # the head commit its last review read and the verdict. On the next push review-scope reads
+  # it (scripts/ci/review_plan.py) and gives each shard a mode:
+  #   carried  the marker APPROVED and none of the shard's files changed since: no Claude run,
+  #            APPROVE carried from that commit (straight from review-scope's outputs),
+  #   delta    files changed since, or the marker was BLOCKING (a blocked shard always reruns):
+  #            Claude reviews the changed files and re-checks the previous findings,
+  #   full     no marker, or its commit is no longer in the branch (force-push, rebase).
+  review-scope:
+    name: Review scope
+    needs: chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only when the caller's review chain names `claude` (no token spent otherwise).
+    if: github.event.pull_request.draft == false && needs.chain.outputs.claude == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # Every shard (the aggregate's list), the ones Claude reviews (the matrix: delta + full),
+      # and {shard: {mode, files, sha, previous, reason}}.
+      shards: ${{ steps.split.outputs.shards }}
+      review: ${{ steps.split.outputs.review }}
+      modes: ${{ steps.split.outputs.modes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The PR head with its whole history, not the merge commit: a marker names the head
+          # commit it reviewed, and what changed since is `git diff <that commit> HEAD`.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Check out the shared review tools (osirisQdt2810/omnia)
+        uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          path: .omnia-ci
+          sparse-checkout: scripts
+      - name: Split the changed files into review shards
+        id: split
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          # The caller's shard areas ({shard: [path prefixes]}); empty = Omnia's own.
+          REVIEW_SHARD_AREAS: ${{ inputs.shards }}
+          # Mechanical files are left out of the review only where the caller's tests verify
+          # them (Omnia's import-path checks).
+          REVIEW_SKIP_MECHANICAL: ${{ inputs.skip-mechanical }}
+          # House rules and base: a change to either re-reviews instead of carrying approvals.
+          REVIEW_SCOPE: ${{ format('{0}|{1}', inputs.house-rules, github.event.pull_request.base.sha) }}
+          # The tools run from the shared checkout, against the caller's history in the cwd;
+          # `-P` keeps a caller's own scripts/ package from shadowing them.
+          PYTHONPATH: ${{ github.workspace }}/.omnia-ci
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # The files of THIS run's revision (base...head), not the live PR: a later push must
+          # not change what this run reviews and records a marker for.
+          # NUL-delimited: exact paths, never Git's quoted display form.
+          git diff --name-only -z "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
+          echo "$(tr -cd '\0' < "$RUNNER_TEMP/changed-files.txt" | wc -c) changed files"
+          # Every comment on the PR: each shard's newest review marker decides its mode. The
+          # shards themselves are always split from the WHOLE file list, so they stay stable.
+          gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"
+          plan=$(python3 -P -m scripts.ci.review_shards "$RUNNER_TEMP/changed-files.txt" review-shards \
+                   "$RUNNER_TEMP/comments.json")
+          {
+            echo "shards=$(jq -c .shards <<< "$plan")"
+            echo "review=$(jq -c .review <<< "$plan")"
+            echo "modes=$(jq -c .modes <<< "$plan")"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-shard-files
+          path: review-shards/
+          overwrite: true
+
+  review-shard:
+    name: Claude review (${{ matrix.shard }})
+    needs: review-scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 75 # a ~60-file shard read file by file ran past 45 min on #276
+    # Only the delta and full shards; when every shard is carried there is nothing to run
+    # (and an empty matrix is an error, so the job is skipped instead).
+    if: github.event.pull_request.draft == false && needs.review-scope.outputs.review != '[]'
+    strategy:
+      # Every shard runs to the end: one shard's failure must not hide another's blockers.
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.review-scope.outputs.review) }}
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    env:
+      # OAuth only: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) is the one credential
+      # the action below receives, so it is the one this check accepts.
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - name: Fail closed when the review credential is missing
+        if: env.HAS_TOKEN != 'true'
+        run: |
+          echo "::error::CLAUDE_CODE_OAUTH_TOKEN is not available (unset, or this is a fork PR). Refusing to skip review while auto-merge is possible."
+          exit 1
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch the shard's file list
+        uses: actions/download-artifact@v4
+        with:
+          name: review-shard-files
+          # Inside the checkout so the reviewer's Read tool can open it; not part of the PR.
+          path: .review-shard
+      - name: Note the shard size, its mode and the review start
+        id: shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          MODES: ${{ needs.review-scope.outputs.modes }}
+        run: |
+          mode() { jq -r --arg s "$SHARD" ".[\$s].$1 // \"$2\"" <<< "$MODES"; }
+          {
+            echo "count=$(grep -c . ".review-shard/$SHARD.txt" || true)"
+            echo "mode=$(mode mode full)"
+            echo "previous_sha=$(mode sha none)"
+            echo "previous=$(mode previous none)"
+            echo "delta_count=$(grep -c . ".review-shard/$SHARD.delta.txt" 2>/dev/null || true)"
+            echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+      - name: Review the shard
+        uses: anthropics/claude-code-action@c3d45e8e941e1b2ad7b278c57482d9c5bf1f35b3 # v1.0.99
+        env:
+          # Explicit gh auth: comments post as github-actions[bot], whose events
+          # can never retrigger workflows — no self-trigger loops.
+          GH_TOKEN: ${{ github.token }}
+        with:
+          # ONE credential, not two. An unset secret renders as an EMPTY STRING, so passing
+          # both made the action set ANTHROPIC_API_KEY="" whenever that secret was absent —
+          # and the SDK treats a present-but-blank api key as the credential to use rather
+          # than falling back to the OAuth token. It then fails to resolve authentication
+          # before making any request at all: 44ms, one turn, $0 spent, and a stack trace
+          # that names neither secret. Pass only the one this repo actually uses.
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # OFF because it authenticates differently from the rest of the action: the
+          # classifier constructs `new Anthropic({ apiKey })` directly, which has no OAuth
+          # path, so with only CLAUDE_CODE_OAUTH_TOKEN set it throws "Could not resolve
+          # authentication" and fails the whole job -- in 88ms, having spent $0, while the
+          # perfectly good OAuth token sits unused. It defaults to true, so it has to be
+          # switched off explicitly by anyone authenticating the way this repo does.
+          classify_inline_comments: false
+          prompt: |
+            Review pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+
+            This run reviews ONE shard of the PR: `${{ matrix.shard }}`
+            (${{ steps.shard.outputs.count }} changed files; the shard `all` is the whole PR).
+            Its files are listed one per line in `.review-shard/${{ matrix.shard }}.txt`
+            (a CI helper file, not part of the PR) — read that list first. You may read ANY
+            file in the checkout and any part of the diff for context, but judge ONLY the
+            files in your shard: the other shards are reviewed in parallel by other runs.
+
+            REVIEW MODE: `${{ steps.shard.outputs.mode }}`.
+            - `full`: no earlier review of this shard can be built on. Review the whole shard
+              as described under "How to review".
+            - `delta`: this shard was already reviewed at commit
+              ${{ steps.shard.outputs.previous_sha }} (verdict: ${{ steps.shard.outputs.previous }}).
+              That review's comment, with its findings, is in
+              `.review-shard/${{ matrix.shard }}.previous.md`. Since then only the shard files
+              listed in `.review-shard/${{ matrix.shard }}.delta.txt`
+              (${{ steps.shard.outputs.delta_count }} files, possibly none) changed. Review
+              EVERY one of those files exhaustively: its change since that commit
+              (`git diff ${{ steps.shard.outputs.previous_sha }} ${{ github.event.pull_request.head.sha }} -- <path>`),
+              its whole change in the PR, and the surrounding code it touches or relies on,
+              including unchanged shard files it affects. If the previous verdict was
+              BLOCKING, go through EVERY previous finding one by one and verify in the current
+              code that it is really fixed; each one that is not is still a blocker: report
+              it again and say so. Unchanged shard files were reviewed at that commit: read
+              them for context, do not re-review them.
+
+            House rules to enforce:
+            ${{ inputs.house-rules }}
+
+            How to review:
+            1. Read the earlier review comments on this PR
+               (`gh pr view ${{ github.event.pull_request.number }} --comments`). Do not
+               re-raise anything that has since been fixed. For every blocker raised earlier
+               against a file in your shard, verify in the current code that it is actually
+               fixed; one that is not is still a blocker — raise it again and say so.
+            2. Review EVERY file in your shard (in `delta` mode: every file in the delta list)
+               systematically, one by one. Per file, read its
+               change (`git diff ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }} -- <path>`,
+               or `gh pr diff ${{ github.event.pull_request.number }}`) and the surrounding
+               code in the checkout. Do not stop after the first findings: report ALL
+               blocking issues you can substantiate, in this one comment — the author fixes
+               them in one round only if they are all here.
+            3. Judge correctness (state a concrete failing scenario for every defect you
+               claim), architectural fit, test coverage, and the house rules above.
+
+            Post your findings as a single `gh pr comment` whose FIRST line is exactly
+              ## Claude review: ${{ matrix.shard }}
+            and whose SECOND line is exactly
+              <!-- review-run ${{ github.run_id }}-${{ github.run_attempt }} -->
+            For a clean shard, a short summary of what you checked; for a defective one, each
+            blocking issue with file:line, the concrete failure scenario, and a suggested fix.
+            Then a "Files reviewed" section listing every file you reviewed (in `delta` mode,
+            the delta files, and say the review was a delta from which commit), then the
+            VERDICT line.
+
+            MANDATORY: the comment's LAST line must be exactly one of
+              VERDICT: APPROVE
+              VERDICT: BLOCKING
+            (the merge gate machine-reads it). Additionally, also write the same word to the
+            verdict file: `echo APPROVE > "$RUNNER_TEMP/verdict"` or
+            `echo BLOCKING > "$RUNNER_TEMP/verdict"`.
+            If neither the marker nor the file exists, the pipeline treats the review as BLOCKING.
+          # Opus 5 explicitly: the action's default tier is weaker than what this
+          # gate needs — the reviewer is the only thing standing between a bad diff
+          # and an automatic merge. Effort is medium, not the default high: the maintainer
+          # chose it to cut tokens per review; the model (and so the gate) stays Opus.
+          claude_args: '--model claude-opus-5 --effort medium --allowedTools "Read,Grep,Glob,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(echo:*)"'
+      - name: Publish the shard verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          SHARD: ${{ matrix.shard }}
+          RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -uo pipefail
+          # This shard's comment from THIS run attempt: its title line AND its run marker, so
+          # another shard's, an earlier run's or an overlapping run's comment never counts.
+          gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json" || true
+          comment=$(TITLE="## Claude review: $SHARD" MARK="<!-- review-run $RUN -->" \
+            jq -sc '[.[][] | select(.user.login == "claude[bot]" or .user.login == "claude" or .user.login == "github-actions[bot]")
+                           | select((.body | split("\n")[0] | rtrimstr("\r") | rtrimstr(" ")) == env.TITLE)
+                           | select(.body | contains(env.MARK))] | last // empty' \
+              "$RUNNER_TEMP/comments.json" 2>/dev/null || true)
+          v=$(cat "$RUNNER_TEMP/verdict" 2>/dev/null || true)
+          if [ -z "$v" ] && [ -n "$comment" ]; then
+            # Only the comment's LAST non-blank line counts, and only an exact verdict there:
+            # a verdict quoted anywhere else in the text is not one.
+            echo "No verdict file: reading the VERDICT line that ends this shard's comment."
+            last=$(jq -r '.body' <<< "$comment" | tr -d '\r' | sed '/^[[:space:]]*$/d' | tail -1 | sed 's/[[:space:]]*$//')
+            case "$last" in
+              "VERDICT: APPROVE") v=APPROVE ;;
+              "VERDICT: BLOCKING") v=BLOCKING ;;
+            esac
+          fi
+          v=$(printf '%s' "$v" | tr -d '[:space:]')
+          mkdir -p "$RUNNER_TEMP/shard-verdict"
+          if [ -z "$v" ]; then
+            # No verdict at all: the review did not complete. No verdict file is uploaded, so
+            # the shard reads as BLOCKING below and no marker records this run as a baseline.
+            echo "Shard $SHARD: no verdict (incomplete review)."
+            exit 0
+          fi
+          if [ "$v" != "APPROVE" ]; then v=BLOCKING; fi
+          echo "$v" > "$RUNNER_TEMP/shard-verdict/verdict"
+          echo "Shard $SHARD verdict: $v"
+          # This run's review comment, so the marker can point a later delta review at its
+          # findings. The "Claude review" job records the marker (scripts/ci/marker_board.py).
+          id=$(jq -r '.id // empty' <<< "$comment" 2>/dev/null || true)
+          if [ -n "$id" ]; then echo "$id" > "$RUNNER_TEMP/shard-verdict/comment"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-verdict-${{ matrix.shard }}
+          # verdict and comment (its review comment's id), in the shard's own artifact.
+          path: ${{ runner.temp }}/shard-verdict/
+          if-no-files-found: ignore
+          overwrite: true
+
+  review:
+    name: Claude review
+    needs: [chain, review-scope, review-shard]
+    # Runs even when a shard failed, so the failure becomes an explicit BLOCKING here rather
+    # than a skipped job. Draft PRs are not reviewed at all, as before.
+    if: >-
+      ${{ !cancelled() && github.event.pull_request.draft == false
+          && needs.chain.outputs.claude == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      # To post and edit the PR's one marker comment (as github-actions[bot]).
+      issues: write
+      pull-requests: write
+    outputs:
+      verdict: ${{ steps.verdict.outputs.value }}
+    steps:
+      # Before the verdicts are fetched: a checkout cleans the workspace.
+      - uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          sparse-checkout: scripts
+      - name: Fetch the shard verdicts
+        # A missing artifact is handled below (as BLOCKING), not as a download error.
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: review-verdict-*
+          # One folder per shard (verdicts/review-verdict-<shard>/), so no shard's file can
+          # overwrite or pass for another's.
+          path: verdicts
+      - name: Record the review markers
+        # ONE comment per PR, edited in place, with a line per shard: the head commit this run
+        # reviewed and its verdict. Written here, after every shard finished, so the parallel
+        # shard jobs never race to edit it; carried shards keep their line. Best effort: without
+        # it the next push reviews every shard in full.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # The areas the review ran under: the marker records their digest.
+          REVIEW_SHARD_AREAS: ${{ inputs.shards }}
+          REVIEW_SKIP_MECHANICAL: ${{ inputs.skip-mechanical }}
+          # House rules and base: a change to either re-reviews instead of carrying approvals.
+          REVIEW_SCOPE: ${{ format('{0}|{1}', inputs.house-rules, github.event.pull_request.base.sha) }}
+          # -P drops the working directory from sys.path: the sparse checkout's scripts package
+          # is found through PYTHONPATH instead.
+          PYTHONPATH: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"
+          update=$(python3 -P -m scripts.ci.marker_board "$RUNNER_TEMP/comments.json" "$HEAD_SHA" verdicts)
+          if [ -z "$update" ]; then echo "No shard was reviewed in this run."; exit 0; fi
+          jq -r .body <<< "$update" > "$RUNNER_TEMP/markers.md"
+          id=$(jq -r '.id // empty' <<< "$update")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/markers.md" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/markers.md" > /dev/null
+          fi
+          cat "$RUNNER_TEMP/markers.md"
+      - name: Combine the shard verdicts
+        id: verdict
+        env:
+          SHARDS: ${{ needs.review-scope.outputs.shards }}
+          REVIEW: ${{ needs.review-scope.outputs.review }}
+          MODES: ${{ needs.review-scope.outputs.modes }}
+          SCOPE_RESULT: ${{ needs.review-scope.result }}
+          SHARD_RESULT: ${{ needs.review-shard.result }}
+        run: |
+          # Fails closed: APPROVE only when the scope and every shard job succeeded AND every
+          # listed shard left an APPROVE (a carried shard's APPROVE comes from the scope's
+          # outputs). Missing, failed or garbled counts as BLOCKING.
+          v=APPROVE
+          problems=()
+          [ "$SCOPE_RESULT" = success ] || problems+=("review scope: $SCOPE_RESULT")
+          if [ "$SCOPE_RESULT" = success ] && [ "$REVIEW" = "[]" ]; then
+            # Every shard was carried: the shard job is skipped, by design.
+            [ "$SHARD_RESULT" = skipped ] || [ "$SHARD_RESULT" = success ] \
+              || problems+=("review shards: $SHARD_RESULT")
+          else
+            [ "$SHARD_RESULT" = success ] || problems+=("review shards: $SHARD_RESULT")
+          fi
+          modes=$MODES
+          [ -n "$modes" ] || modes='{}'
+          names=$(jq -r '.[]' <<< "${SHARDS:-[]}" 2>/dev/null || true)
+          [ -n "$names" ] || problems+=("no review shards were listed")
+          {
+            echo "### Claude review"
+            echo
+            echo "| Shard | Mode | Verdict | Note |"
+            echo "| --- | --- | --- | --- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r name; do
+            [ -z "$name" ] && continue
+            mode=$(jq -r --arg s "$name" '.[$s].mode // "unknown"' <<< "$modes" 2>/dev/null || echo unknown)
+            note=$(jq -r --arg s "$name" '.[$s].reason // ""' <<< "$modes" 2>/dev/null || true)
+            if [ "$mode" = carried ]; then
+              got=APPROVE
+            else
+              got=$(tr -d '[:space:]' < "verdicts/review-verdict-$name/verdict" 2>/dev/null || true)
+            fi
+            echo "Shard $name ($mode): ${got:-missing}${note:+ ($note)}"
+            echo "| $name | $mode | ${got:-missing} | $note |" >> "$GITHUB_STEP_SUMMARY"
+            case "$got" in
+              APPROVE) ;;
+              BLOCKING) v=BLOCKING ;;
+              *) problems+=("shard $name: verdict ${got:-missing}") ;;
+            esac
+          done <<< "$names"
+          if [ ${#problems[@]} -gt 0 ]; then v=BLOCKING; fi
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+          echo "Review verdict: $v"
+          if [ ${#problems[@]} -gt 0 ]; then
+            printf '::error::%s\n' "${problems[@]}"
+            exit 1
+          fi
+
+  # The review gate: the chain for the head, run beside the tests (it needs no test result).
+  # It posts ONE PR comment, edited in place, and fails on BLOCKING (its outputs are set first).
+  review-gate:
+    name: Review gate
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25 # the wait stops at 21 minutes; in-flight reads and the report fit
+    permissions:
+      contents: read
+      # Write, not read: the gate's report is a comment on the PR, and the API refuses a PR
+      # comment without pull-requests: write (issues: write alone is a 403).
+      pull-requests: write
+      issues: write
+      # The head's "CodeRabbit" check run.
+      checks: read
+    outputs:
+      verdict: ${{ steps.gate.outputs.verdict }}
+      source: ${{ steps.gate.outputs.source }}
+    steps:
+      - name: Check out the shared gate (osirisQdt2810/omnia)
+        uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          path: .omnia-ci
+          sparse-checkout: .github/actions
+      - name: Run the review chain
+        id: gate
+        uses: ./.omnia-ci/.github/actions/review-gate
+        with:
+          chain: ${{ inputs.review-chain }}
+          github-token: ${{ github.token }}
+      - name: Fail on BLOCKING
+        if: steps.gate.outputs.verdict == 'BLOCKING'
+        run: |
+          echo "::error::Review gate: BLOCKING (${{ steps.gate.outputs.source }}). See the gate's PR comment."
+          exit 1
+
+  # The one verdict the caller's Auto-merge reads: APPROVE only when the PR description is
+  # complete AND the chain approved (the Claude review's own APPROVE when the chain reached it).
+  decide:
+    name: Review verdict
+    needs: [pr-body, review, review-gate]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.decide.outputs.verdict }}
+      source: ${{ steps.decide.outputs.source }}
+    steps:
+      - name: Check out the shared review tools (osirisQdt2810/omnia)
+        uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          sparse-checkout: .github/actions
+      - name: Combine the PR description, the gate and the Claude review
+        id: decide
+        env:
+          BODY: ${{ needs.pr-body.result }}
+          GATE: ${{ needs.review-gate.outputs.verdict }}
+          SOURCE: ${{ needs.review-gate.outputs.source }}
+          CLAUDE: ${{ needs.review.outputs.verdict }}
+          PYTHONPATH: .github/actions/review-gate
+        run: python3 -P -m review_gate.decide

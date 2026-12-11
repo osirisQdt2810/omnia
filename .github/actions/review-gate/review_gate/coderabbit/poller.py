@@ -5,7 +5,7 @@ reviews, issue comments and review threads until :class:`CodeRabbitReading` deci
 posts anything. With no CodeRabbit activity on the head for :attr:`~CodeRabbitPoller.idle`
 seconds, or on an API error, CodeRabbit is unavailable: the gate falls through. Once CodeRabbit
 is seen reviewing, it gets :attr:`~CodeRabbitPoller.busy` seconds from then (never past
-:attr:`~CodeRabbitPoller.cap`); a review still running then is BLOCKING, never a reason to
+:attr:`~CodeRabbitPoller.cap`); a review still running then counts as unavailable (its result is ignored), never a reason to
 merge unreviewed.
 """
 
@@ -16,9 +16,9 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Protocol
 
-from scripts.ci.review_gate.coderabbit.reading import CodeRabbitReading, Item
-from scripts.ci.review_gate.outcome import BLOCKING, Outcome
-from scripts.ci.review_gate.pull_request import ApiError
+from review_gate.coderabbit.reading import CodeRabbitReading, Item
+from review_gate.outcome import BLOCKING, Outcome
+from review_gate.pull_request import ApiError
 
 
 class PullRequestReader(Protocol):
@@ -41,8 +41,8 @@ class CodeRabbitPoller:
         api: PullRequestReader,
         head: str,
         idle: float = 8 * 60,
-        busy: float = 12 * 60,
-        cap: float = 13 * 60,
+        busy: float = 20 * 60,
+        cap: float = 21 * 60,
         interval: float = 20,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
@@ -75,23 +75,52 @@ class CodeRabbitPoller:
                     since,
                 )
             except ApiError as error:
-                return Outcome.fall_through(f"no review: GitHub API error: {error}")
+                return self._outage(f"GitHub API error: {error}")
             outcome = reading.judge()
             if outcome is not None:
                 return outcome
             waited = self._clock() - start
             if active is None and reading.in_progress():
                 active = waited
-            if active is None and waited >= self.idle:
-                minutes = round(self.idle / 60)
-                return Outcome.fall_through(
-                    f"no review: no CodeRabbit activity on {self._head[:7]} in {minutes} min"
-                )
-            if active is not None and waited >= min(active + self.busy, self.cap):
-                # Reviewing is not an outage: never merge a head CodeRabbit is still reading.
+            if active is None and waited >= self.cap and self.cap < self.idle:
+                # The cap came first: CodeRabbit was not proven unavailable, so fail closed.
                 return Outcome(
                     BLOCKING,
-                    f"CodeRabbit is still reviewing {self._head[:7]}; re-run the gate once its"
-                    " check finishes (toggle the automerge label)",
+                    f"no CodeRabbit activity on {self._head[:7]} before the gate's"
+                    f" {round(self.cap / 60)}-minute cap; re-run the gate",
                 )
-            self._sleep(self.interval)
+            if active is None and waited >= self.idle:
+                minutes = round(self.idle / 60)
+                return reading.unavailable(
+                    f"no CodeRabbit activity on {self._head[:7]} in {minutes} min"
+                )
+            if active is not None and waited >= min(active + self.busy, self.cap):
+                # A review that outlives its budget is treated as unavailable: its result is
+                # ignored and the chain moves on, but open findings from earlier reviews still block.
+                return reading.unavailable(
+                    f"CodeRabbit was still reviewing {self._head[:7]} after"
+                    f" {round(min(self.busy, self.cap - active) / 60)} min; its result is ignored"
+                )
+            if active is not None:
+                deadline = min(active + self.busy, self.cap)
+            else:
+                deadline = min(self.idle, self.cap)
+            self._sleep(max(0.0, min(self.interval, deadline - waited)))
+
+    def _outage(self, why: str) -> Outcome:
+        """Fall through on an outage only when no blocking thread can be open.
+
+        The threads are read on their own: an open Critical/Major thread still blocks,
+        and threads that cannot be read keep the gate blocking (fail closed).
+        """
+        try:
+            threads = self._api.review_threads()
+        except ApiError as error:
+            return Outcome(
+                BLOCKING,
+                f"{why}; open CodeRabbit findings could not be checked ({error}),"
+                " so the gate stays blocking",
+            )
+        return CodeRabbitReading(
+            self._head, [], [], [], threads, self._now()
+        ).unavailable(f"no review: {why}")
