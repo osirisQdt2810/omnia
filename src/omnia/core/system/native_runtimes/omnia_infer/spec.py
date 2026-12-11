@@ -82,9 +82,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: lets a gateway place models on other machines' agents (``[nodes]``, opt-in); without it
 #: ``serve`` and the wire are unchanged. **0.15.0** routes from a published route table (and
 #: adds the admin ``/admin/routes``); every routing decision and the wire are unchanged.
-VERSION = "0.15.0"
+#: **0.16.0** adds tenancy (``[tenants]``, opt-in: fair turns, per-tenant limits answered
+#: ``429 rate_limited``, the admin ``/admin/tenants``); without it ``serve`` is unchanged.
+VERSION = "0.16.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "80ebbb2a82c68c9cd1c46f4657da2ee21cb04eeb21211bea52a87cfd9c1930a5"
+_SHA256 = "cfa9811eb8c6940f2e667205c47fbaa3232539d760c388bf26fa75f1060cac5a"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

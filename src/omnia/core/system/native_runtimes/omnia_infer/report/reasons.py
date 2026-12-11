@@ -131,6 +131,10 @@ _REFUSALS: dict[str, Text] = {
         "The server has too many requests waiting; try again later.",
         "Server đang có quá nhiều yêu cầu chờ; hãy thử lại sau.",
     ),
+    "rate_limited": Text(
+        "This key has used up its share of the server for now; try again in a moment.",
+        "Key này đã dùng hết phần của nó trên server lúc này; hãy thử lại sau giây lát.",
+    ),
     "model_not_installed": Text(
         "This endpoint has not installed this model: install it in AI settings → 🔑 Keys.",
         "Endpoint này chưa cài model này: hãy cài nó trong Cài đặt AI → 🔑 Key.",
