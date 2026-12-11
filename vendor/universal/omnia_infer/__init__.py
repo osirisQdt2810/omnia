@@ -15,7 +15,9 @@ The layers, lowest first; a layer imports only itself and the layers below it
                          agents and other machines' nodes alike)
     inference/install/   L3 · preparing an engine's env and fetching weights
     inference/serving/   L3 · running models (install and serving never import each other);
-                         routing/ chooses a replica per request, pure (stdlib, core, client)
+                         routing/ chooses a replica per request over the route table
+                         (``omnia.routing.v1``), pure (stdlib, core, client), and never names
+                         the coordinator (L15)
     server/services/     L4 · the application layer
     server/api/          L5 · HTTP only
     server/bootstrap/    L6 · how the process starts: the Container, the runner, the commands
@@ -28,4 +30,4 @@ See CONTRIBUTING.md ("Code layout") for the whole tree. This file imports nothin
 into every engine environment, and Omnia vendors it with ``client/``.
 """
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
