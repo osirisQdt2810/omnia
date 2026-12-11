@@ -305,9 +305,7 @@ class TestTheCommandLine:
             < text.index("m.py")
         )
 
-    def test_each_chunk_has_its_own_marker_and_mode(
-        self, tmp_path, capsys, monkeypatch
-    ):
+    def test_chunks_are_always_reviewed_in_full(self, tmp_path, capsys, monkeypatch):
         paths = _gui(ReviewShards.CHUNK * 2 + 1)
         changed = tmp_path / "changed.txt"
         changed.write_text("\n".join(paths) + "\n", encoding="utf-8")
@@ -342,10 +340,10 @@ class TestTheCommandLine:
 
         plan = json.loads(capsys.readouterr().out)
         assert plan["shards"] == ["gui-1", "gui-2", "gui-3"]
-        assert plan["review"] == ["gui-2", "gui-3"]
+        # A chunk's membership can shift, so no chunk carries or reviews a delta.
+        assert plan["review"] == ["gui-1", "gui-2", "gui-3"]
         modes = {name: entry["mode"] for name, entry in plan["modes"].items()}
-        assert modes == {"gui-1": "carried", "gui-2": "delta", "gui-3": "full"}
-        assert (out / "gui-2.delta.txt").read_text(encoding="utf-8") == f"{paths[70]}\n"
+        assert modes == {"gui-1": "full", "gui-2": "full", "gui-3": "full"}
 
 
 class TestOtherReposAreas:
