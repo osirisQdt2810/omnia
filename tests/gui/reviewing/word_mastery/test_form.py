@@ -303,6 +303,22 @@ class TestSaving:
 
         assert result["saved"] and result["warning"].startswith("Saved, but")
 
+    def test_a_warning_about_one_pair_stays_under_that_pair(self, repo):
+        form, inspector = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        inspector.warnings["Vocab"] = [
+            SetupWarning.of("swap_not_on_front", template="Typing", field="Example"),
+        ]
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"]["front_swaps"] = [
+            {"from": "Back", "to": "Example"}
+        ]
+
+        result = self._save(form, state)
+
+        # Saved, and the page's check line under the pair says it: no callout over the page.
+        assert result == {"saved": True, "warning": ""}
+        assert form.checks("Vocab", state, "en")[0]["pair"]["to"] == "Example"
+
     def test_the_check_runs_on_the_edit(self, repo):
         form, inspector = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
         state = _state(form, "Vocab")

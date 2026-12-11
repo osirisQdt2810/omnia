@@ -32,7 +32,16 @@ TAILSCALE_STATES = ("not_installed", "not_connected", "connected")
 #: The omnia-infer row's states a list may fake (its ``SetupState`` values).
 OMNIA_INFER_STATES = ("not_installed", "idle", "running", "stopped")
 #: The journey preview's buttons a ``journey`` step presses (``omnia-journey-<press>``).
-JOURNEY_PRESSES = ("next", "flip", "back")
+JOURNEY_PRESSES = (
+    "next",
+    "flip",
+    "back",
+    "undo",
+    "again",
+    "hard",
+    "good",
+    "easy",
+)
 #: What a canned omnia-infer server's job is doing (a download under its card's model rows, or
 #: a runtime preparing in Local models → Models).
 SERVER_JOBS = ("idle", "fetching", "done", "preparing")
@@ -179,8 +188,8 @@ STEP_SPECS: Mapping[str, StepSpec] = {
         ("question",), ("reply", "send", "pause_after", "provider", "model"), _SETTINGS
     ),
     "sync_connect": _spec(optional=("inventory", "check"), surfaces=_SETTINGS),
-    # Memory Stages' journey preview, covering the window: press its ``next``, ``flip`` or
-    # ``back`` button, ``times`` times (once by default).
+    # Memory Stages' journey preview, covering the window: press one of its buttons
+    # (``JOURNEY_PRESSES``), ``times`` times (once by default).
     "journey": _spec(("press",), ("times",), _SETTINGS),
     "select": _spec(optional=("cards", "current"), surfaces=(Surface.BROWSER,)),
     "table_width": _spec(("px",), surfaces=(Surface.BROWSER,)),

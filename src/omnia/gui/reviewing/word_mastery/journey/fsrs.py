@@ -1,24 +1,30 @@
-"""FSRS, for a card answered Good every time: its stability, its recall and its next interval.
+"""FSRS for a card's answers: its stability, difficulty, recall and next interval.
 
 Pure: no ``aqt``/``anki`` imports. The journey preview (:mod:`.simulation`) walks one card
-forward review by review, as if every answer was Good, and needs what FSRS says at each one.
-These are FSRS-6's formulas for a Good answer (Anki 25.07+); a preset that holds FSRS-5 or
-FSRS-4.5 parameters is read as FSRS-6 with the parts those versions lack switched off. The
-forgetting curve is the one Memory Stages reads a card's memory with
-(:class:`~omnia.plugins.reviewing.word_mastery.stages.memory.Recall`).
+review by review, each answered with the grade the learner picks, and needs what FSRS says at
+each one. These are FSRS-6's formulas (Anki 25.07+, fsrs-rs); a preset that holds FSRS-5 or
+FSRS-4.5 parameters is read as FSRS-6 with the parts those versions lack switched off, as fsrs-rs
+fills them. The forgetting curve is the one Memory Stages reads a card's memory with
+(:class:`~omnia.plugins.reviewing.word_mastery.stages.memory.Recall`). ``G`` is the grade
+(Again 1, Hard 2, Good 3, Easy 4):
 
-* first Good: ``S = w2``, ``D = w4 - e^(2*w5) + 1`` (a FSRS-4.5 set's ``w4..w6`` are converted
-  to this form first, as fsrs-rs converts them);
-* a same-day (learning) step: ``S *= max(1, e^(w17*w18) * S^-w19)``;
-* a review a day or more later, with recall ``R``:
-  ``S *= 1 + e^w8 * (11 - D) * S^-w9 * (e^(w10*(1 - R)) - 1)``;
-* every Good pulls ``D`` toward ``D0(Easy)`` by ``w7``;
+* first answer: ``S = w[G-1]``, ``D = w4 - e^(w5*(G-1)) + 1`` (a FSRS-4.5 set's ``w4..w6`` are
+  converted to this form first, as fsrs-rs converts them);
+* a same-day answer (a learning step): ``S *= e^(w17*(G-3+w18)) * S^-w19``, never lower for
+  Hard, Good or Easy;
+* an answer a day or more later, with recall ``R``: Hard, Good, Easy:
+  ``S *= 1 + e^w8 * (11 - D) * S^-w9 * (e^(w10*(1 - R)) - 1)``, times ``w15`` for Hard and
+  ``w16`` for Easy; Again (a lapse):
+  ``S = min(w11 * D^-w12 * ((S+1)^w13 - 1) * e^(w14*(1 - R)), S / e^(w17*w18))``;
+* every answer moves ``D`` by ``-w6*(G-3)``, damped by ``(10 - D)/9``, then pulls it toward
+  ``D0(Easy)`` by ``w7``;
 * the next interval is when recall falls to the desired retention:
   ``I = S / factor * (retention^(-1/decay) - 1)``, rounded, within ``1..maximum interval``.
 """
 
 from __future__ import annotations
 
+import enum
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -53,8 +59,21 @@ DEFAULT_WEIGHTS: tuple[float, ...] = (
 #: FSRS-4.5 (17) the short-term step too. Each is filled so it changes nothing, with the decay
 #: those versions used.
 _FILL = {19: (0.0, DEFAULT_DECAY), 17: (0.0, 0.0, 0.0, DEFAULT_DECAY)}
-_GOOD = 3
-_EASY = 4
+#: The shortest and longest stability FSRS keeps, in days (fsrs-rs's ``S_MIN``/``S_MAX``).
+_S_MIN = 0.001
+_S_MAX = 36_500.0
+#: Anki's default learning and relearning steps, in minutes.
+_LEARNING_STEPS = (1.0, 10.0)
+_RELEARNING_STEPS = (10.0,)
+
+
+class Grade(enum.IntEnum):
+    """An answer's grade, as Anki's four buttons give it (FSRS's rating)."""
+
+    AGAIN = 1
+    HARD = 2
+    GOOD = 3
+    EASY = 4
 
 
 @dataclass(frozen=True)
@@ -65,13 +84,15 @@ class Scheduling:
         weights: The 21 FSRS-6 parameters.
         desired_retention: The recall each interval is set to end on (0..1).
         maximum_interval: The longest interval, in days.
-        learning_steps: How many learning steps a new card goes through (Anki: 1m 10m = 2).
+        learning_steps: A new card's learning steps, in minutes (Anki's default: 1m 10m).
+        relearning_steps: A lapsed card's relearning steps, in minutes (Anki's default: 10m).
     """
 
     weights: tuple[float, ...] = DEFAULT_WEIGHTS
     desired_retention: float = 0.9
     maximum_interval: int = 36_500
-    learning_steps: int = 2
+    learning_steps: tuple[float, ...] = _LEARNING_STEPS
+    relearning_steps: tuple[float, ...] = _RELEARNING_STEPS
 
     @classmethod
     def of(
@@ -80,9 +101,13 @@ class Scheduling:
         params: Sequence[float],
         desired_retention: float,
         maximum_interval: int,
-        learning_steps: int,
+        learning_steps: Sequence[float],
+        relearning_steps: Sequence[float],
     ) -> Scheduling:
-        """Read a preset leniently: anything missing or out of range is the default."""
+        """Read a preset leniently: anything missing or out of range is the default.
+
+        A step that is not a positive number of minutes is left out (Anki stores none).
+        """
         d = cls()
         weights = tuple(float(value) for value in params)
         if len(weights) == 17:
@@ -95,7 +120,8 @@ class Scheduling:
             maximum_interval=(
                 int(maximum_interval) if maximum_interval > 0 else d.maximum_interval
             ),
-            learning_steps=max(0, int(learning_steps)),
+            learning_steps=_steps(learning_steps),
+            relearning_steps=_steps(relearning_steps),
         )
 
     @property
@@ -114,35 +140,39 @@ class MemoryState:
 
 
 class FsrsModel:
-    """FSRS for Good answers, on one preset's :class:`Scheduling`."""
+    """FSRS for all four grades, on one preset's :class:`Scheduling` (see the module docstring)."""
 
     def __init__(self, scheduling: Scheduling) -> None:
         self._s = scheduling
         self._w = scheduling.weights
 
-    def first(self) -> MemoryState:
-        """A new card's memory after its first Good."""
-        return MemoryState(max(self._w[2], 0.001), self._initial_difficulty(_GOOD))
+    def first(self, grade: Grade) -> MemoryState:
+        """A new card's memory after its first answer."""
+        stability = _clamp_stability(self._w[grade - 1])
+        return MemoryState(stability, _clamp(self._initial_difficulty(grade)))
 
-    def same_day(self, state: MemoryState) -> MemoryState:
-        """After a Good on a learning step, the same day."""
+    def same_day(self, state: MemoryState, grade: Grade) -> MemoryState:
+        """After an answer the same day as the one before (a learning step)."""
         w = self._w
-        growth = math.exp(w[17] * (_GOOD - 3 + w[18])) * state.stability ** -w[19]
+        growth = math.exp(w[17] * (grade - 3 + w[18])) * state.stability ** -w[19]
+        if grade >= Grade.HARD:
+            growth = max(growth, 1.0)
         return MemoryState(
-            state.stability * max(growth, 1.0), self._next_difficulty(state)
+            _clamp_stability(state.stability * growth),
+            self._next_difficulty(state, grade),
         )
 
-    def review(self, state: MemoryState, retrievability: float) -> MemoryState:
-        """After a Good at a review where the card's recall was ``retrievability``."""
-        w = self._w
-        s, d = state.stability, state.difficulty
-        growth = (
-            math.exp(w[8])
-            * (11 - d)
-            * s ** -w[9]
-            * (math.exp(w[10] * (1 - retrievability)) - 1)
+    def review(
+        self, state: MemoryState, retrievability: float, grade: Grade
+    ) -> MemoryState:
+        """After an answer a day or more on, when the card's recall was ``retrievability``."""
+        if grade is Grade.AGAIN:
+            stability = self._forgotten(state, retrievability)
+        else:
+            stability = self._recalled(state, retrievability, grade)
+        return MemoryState(
+            _clamp_stability(stability), self._next_difficulty(state, grade)
         )
-        return MemoryState(s * (1 + growth), self._next_difficulty(state))
 
     def interval(self, stability: float) -> int:
         """The days until the next review: recall falls to the desired retention then."""
@@ -157,22 +187,50 @@ class FsrsModel:
         """The chance of recall ``elapsed_days`` after a review that left ``stability``."""
         return Recall(stability, elapsed_days, self._s.decay).retrievability
 
-    def _initial_difficulty(self, grade: int) -> float:
-        return _clamp(self._raw_initial_difficulty(grade))
+    def _recalled(
+        self, state: MemoryState, retrievability: float, grade: Grade
+    ) -> float:
+        w = self._w
+        s, d = state.stability, state.difficulty
+        penalty = w[15] if grade is Grade.HARD else 1.0
+        bonus = w[16] if grade is Grade.EASY else 1.0
+        growth: float = (
+            math.exp(w[8])
+            * (11 - d)
+            * s ** -w[9]
+            * (math.exp(w[10] * (1 - retrievability)) - 1)
+            * penalty
+            * bonus
+        )
+        return s * (1 + growth)
 
-    def _raw_initial_difficulty(self, grade: int) -> float:
+    def _forgotten(self, state: MemoryState, retrievability: float) -> float:
+        """A lapse's stability: never above what a same-day Again would leave."""
+        w = self._w
+        s, d = state.stability, state.difficulty
+        long_term: float = (
+            w[11]
+            * d ** -w[12]
+            * ((s + 1) ** w[13] - 1)
+            * math.exp(w[14] * (1 - retrievability))
+        )
+        return min(long_term, s / math.exp(w[17] * w[18]))
+
+    def _initial_difficulty(self, grade: Grade) -> float:
         w = self._w
         return w[4] - math.exp(w[5] * (grade - 1)) + 1
 
-    def _next_difficulty(self, state: MemoryState) -> float:
-        """Good moves ``D`` by nothing; mean reversion pulls it toward an Easy start.
+    def _next_difficulty(self, state: MemoryState, grade: Grade) -> float:
+        """``D`` moved by the grade (damped near 10), then pulled toward an Easy start.
 
         FSRS reverts toward the Easy start as computed, below 1 as it is by default; only the
         result is kept within 1..10.
         """
         w = self._w
-        target = self._raw_initial_difficulty(_EASY)
-        return _clamp(w[7] * target + (1 - w[7]) * state.difficulty)
+        d = state.difficulty
+        moved = d + (10 - d) * (-w[6] * (grade - 3)) / 9
+        target = self._initial_difficulty(Grade.EASY)
+        return _clamp(w[7] * target + (1 - w[7]) * moved)
 
 
 def _converted_legacy(weights: tuple[float, ...]) -> tuple[float, ...]:
@@ -189,5 +247,13 @@ def _converted_legacy(weights: tuple[float, ...]) -> tuple[float, ...]:
     return tuple(w)
 
 
+def _steps(minutes: Sequence[float]) -> tuple[float, ...]:
+    return tuple(float(step) for step in minutes if float(step) > 0)
+
+
 def _clamp(difficulty: float) -> float:
     return max(1.0, min(10.0, difficulty))
+
+
+def _clamp_stability(stability: float) -> float:
+    return max(_S_MIN, min(_S_MAX, stability))

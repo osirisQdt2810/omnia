@@ -1,4 +1,4 @@
-"""What the journey preview's info bar says of a review, and why (journey.caption)."""
+"""What the journey preview says of a review, of the answer before it, and why (journey.caption)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import pytest
 
 from omnia.core.language import i18n
 from omnia.gui.reviewing.word_mastery.journey.caption import StepCaption
+from omnia.gui.reviewing.word_mastery.journey.fsrs import Grade
+from omnia.gui.reviewing.word_mastery.journey.scheduler import SimulatedCard
 from omnia.gui.reviewing.word_mastery.journey.simulation import JourneyStep, Reason
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle
 from omnia.plugins.reviewing.word_mastery.stages.forms import (
@@ -34,6 +36,7 @@ def _step(form=AnswerForm.CUE, reason=Reason.SHORT_MEMORY, spec=_SPEC, **plan):
         level=form or AnswerForm.TYPE,
         reason=reason,
         plan=shown,
+        card=SimulatedCard(),
     )
 
 
@@ -64,6 +67,11 @@ class TestTheLine:
 
         assert "Form: none, the card asks itself" in line and "Back: A1 → A2" in line
 
+    def test_a_secure_card_says_so(self):
+        line = _CAPTION.line(replace(_step(AnswerForm.TYPE), secure=True))
+
+        assert line.endswith(" · Back: as written · secure")
+
     def test_in_vietnamese(self):
         i18n.set_language("vi")  # the suite puts the default back after each test
 
@@ -89,9 +97,14 @@ class TestWhy:
             (Reason.LOW_FOR_TYPE, AnswerForm.CUE, "R < 85 % → cue"),
             (Reason.TYPE, AnswerForm.TYPE, "R ≥ 85 % and S ≥ 7 days → type"),
             (
-                Reason.FORWARD,
+                Reason.RELEARNING,
+                AnswerForm.CHOICE,
+                "Relearning after a lapse → choice",
+            ),
+            (
+                Reason.HELD,
                 AnswerForm.TYPE,
-                "Kept at type: the path only goes forward",
+                "Kept at type: only Again lowers the form",
             ),
         ],
     )
@@ -104,3 +117,68 @@ class TestWhy:
         at_type = _CAPTION.why(_step(None, Reason.TYPE, spec))
 
         assert at_type == "R ≥ 85 % and S ≥ 7 days → the type level"
+
+
+class TestWhatHappened:
+    @pytest.mark.parametrize(
+        ("grade", "before", "now", "said"),
+        [
+            (
+                Grade.AGAIN,
+                AnswerForm.TYPE,
+                AnswerForm.CHOICE,
+                "Again → S = 2.3 d → back to choice",
+            ),
+            (
+                Grade.GOOD,
+                AnswerForm.CHOICE,
+                AnswerForm.CUE,
+                "Good → S = 2.3 d → up to cue",
+            ),
+            (
+                Grade.HARD,
+                AnswerForm.CUE,
+                AnswerForm.CUE,
+                "Hard → S = 2.3 d → stays at cue",
+            ),
+        ],
+    )
+    def test_the_grade_the_memory_left_and_where_the_form_went(
+        self, grade, before, now, said
+    ):
+        step = replace(_step(now), answered=grade, before=before)
+
+        assert _CAPTION.happened(step) == said
+
+    def test_nothing_at_the_first_review(self):
+        assert _CAPTION.happened(_step()) == ""
+
+
+class TestTheGrades:
+    def test_each_is_named_as_anki_names_it(self):
+        assert [StepCaption.grade(g) for g in Grade] == [
+            "Again",
+            "Hard",
+            "Good",
+            "Easy",
+        ]
+
+    @pytest.mark.parametrize(
+        ("minutes", "said"),
+        [
+            (1.0, "1m"),
+            (5.5, "6m"),
+            (90.0, "1.5h"),
+            (2 * 1440.0, "2d"),
+            (45 * 1440.0, "1.5mo"),
+            (730 * 1440.0, "2y"),
+        ],
+    )
+    def test_a_wait_is_written_as_anki_writes_it(self, minutes, said):
+        assert StepCaption.wait(minutes) == said
+
+    def test_in_vietnamese(self):
+        i18n.set_language("vi")
+
+        assert StepCaption.grade(Grade.AGAIN) == "Again"  # Anki's word, kept
+        assert StepCaption.wait(3 * 1440.0) == "3 ngày"

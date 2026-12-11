@@ -84,19 +84,22 @@ once Card 1 is known well.
     that why (*A new card → choice*).
 
     ![The journey's first review: a new card, asked as a choice](images/12-journey-choice.png)
-13. **Press Next.** Each **Next** is the card's next review, as if you had answered **Good**
-    every time, with your deck's FSRS settings: the learning steps, then a review some days later
-    (*S < 7 days → cue*), then the type form. The path only goes forward: choice, cue, type, then
-    type with a swap.
+13. **Answer it.** Press **Flip** (what you picked or typed is shown right or wrong; nothing is
+    graded or reviewed), then one of **Again**, **Hard**, **Good** or **Easy** under the card, or
+    1–4, as in Anki. Each button shows how long that answer makes the card wait, from your deck's
+    FSRS settings. The next review is the one your answer leads to, and a line says what it did:
+    *Good → S = 2.3 d → up to cue*. Answered Good: the learning steps, a review some days later
+    (*S < 7 days → cue*), then the type form, sometimes with a swap.
 
     ![Review 3, two days in: a cue, because S is under 7 days](images/13-journey-cue.png)
-14. **The last review, then another note.** The journey ends at the type form with a swap (or the
-    type form, when the note cannot swap), and after 12 reviews at most; **Next note** then starts
-    another random note's (**Restart** replays this one when it is the template's only card).
-    **Flip** turns the card over: what you picked or typed is shown right or wrong, and nothing is
-    graded or reviewed. **← Back** (or Esc) brings the settings back as you left them.
+14. **Try a lapse, then another note.** **Again** on a review sends the card back to choice while
+    it relearns (*Again → S = 1.5 d → back to choice*); only Again lowers the form. The bar says
+    *secure* once the card would unlock the next card of its chain. **↶ Undo** (or Ctrl+Z) takes
+    your last answer back. **Next note** starts another random note's journey (**Restart** replays
+    this one when it is the template's only card). **← Back** (or Esc) brings the settings back as
+    you left them.
 
-    ![Review 4: the type form, asked from the example](images/14-journey-swap.png)
+    ![Review 4: the type form, asked from the example; its back offers the four grades](images/14-journey-swap.png)
 
 How your answers are graded:
 
@@ -111,8 +114,8 @@ How your answers are graded:
 
 - **Memory Stages grades nothing.** It asks; Answer Grading grades what you click or type, and
   Overdue Guard comes last: see the [grading order](../glossary/README.md#grading-order).
-- **The journey is a simulation.** It assumes every answer is Good. Your own reviews follow your
-  real answers, so a card you fail goes back to an easier form.
+- **The journey is a simulation.** Its answers change nothing in your collection, and its waits
+  are exact, with none of Anki's small random spread. Your own reviews follow your real answers.
 - **Your templates are never changed.** Only Omnia's reviewer (and the preview you open from
   Memory Stages) shows the copy Memory Stages draws. AnkiMobile, AnkiDroid, AnkiWeb, the Browser's preview, Card Layout and the Previewer show
   your template as written.

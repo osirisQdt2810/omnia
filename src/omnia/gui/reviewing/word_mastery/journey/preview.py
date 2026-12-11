@@ -3,19 +3,23 @@
 Memory Stages' page asks for it from a card template's tab (Preview). It covers the settings
 window (``FrameHost.cover``) with :class:`~.view.JourneyView` and shows a random card of that
 template, drawn as reviewing draws it, asked as the journey (:class:`~.simulation.LearningJourney`)
-says the reviewer would ask it at each review if every answer were Good. The forced plan of each
-review is applied to that card alone by the plugin's
+says the reviewer would ask it at each review, given the answers picked so far. The forced plan
+of each review is applied to that card alone by the plugin's
 :class:`~omnia.plugins.reviewing.word_mastery.overlay.preview.PreviewSession`.
 
 * **Flip** turns the card over and back. On its back, what was typed or picked is compared with
-  the answer as Anki compares it: right or wrong is shown, nothing is graded or logged.
-* **Next** is the next review; after the journey's last one, a new random note's journey (the
-  same note's again, as **Restart**, when the template has no other card).
+  the answer as Anki compares it: right or wrong is shown, nothing is graded or logged, and the
+  four grades are offered, each with how long it makes the card wait.
+* **Again / Hard / Good / Easy** (or 1-4, on the back) answer the simulated review: the next
+  review is the one that answer leads to. Nothing is written to the collection.
+* **Undo** (or Ctrl+Z) takes the last answer back: the review before shows again.
+* **Next note** starts a new random note's journey (the same note's again, as **Restart**, when
+  the template has no other card).
 * **Back** (or Esc) puts the settings back as they were left.
 
 The card's memory is simulated from its options preset (its FSRS parameters, desired retention,
-maximum interval, learning steps), read once per note; FSRS-6's defaults stand in for what
-cannot be read. Anki is reached only through :mod:`omnia.core.system.anki_compat`.
+maximum interval, learning and relearning steps), read once per note; FSRS-6's defaults stand in
+for what cannot be read. Anki is reached only through :mod:`omnia.core.system.anki_compat`.
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ from omnia.core.language.i18n import t
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
 from omnia.gui.reviewing.word_mastery.journey.caption import StepCaption
-from omnia.gui.reviewing.word_mastery.journey.fsrs import Scheduling
+from omnia.gui.reviewing.word_mastery.journey.fsrs import Grade, Scheduling
 from omnia.gui.reviewing.word_mastery.journey.simulation import (
     JourneyStep,
     LearningJourney,
@@ -46,7 +50,8 @@ logger = get_logger("word_mastery")
 #: (reviewer.js sends ``ans``, as it does in the reviewer).
 _TURN_OVER = (FLIP_MESSAGE, "ans")
 
-#: Builds the page: ``(parent, on_back=, on_flip=, on_next=, card_of=, on_message=)``.
+#: Builds the page: ``(parent, on_back=, on_flip=, on_grade=, on_undo=, on_next=, card_of=,
+#: on_message=)``.
 ViewFactory = Callable[..., Any]
 
 
@@ -82,13 +87,14 @@ class JourneyPreview:
         self._view: Any = None
         self._card: Any = None
         self._fields: dict[str, str] = {}
+        self._journey: Optional[LearningJourney] = None
+        # The reviews shown so far, each the answer to the one before: Undo drops the last.
         self._steps: list[JourneyStep] = []
-        self._at = 0
         self._back_shown = False
         # Bumped whenever the review shown changes: a typed-answer read started for one review
-        # is dropped when it answers after Next or Back.
+        # is dropped when it answers after a grade, Undo or Back.
         self._turn = 0
-        # Where Next goes after the journey's last review (picked when that review shows).
+        # Where Next note goes (picked when a note's journey starts).
         self._following: Any = None
 
     def open(self, cover: Callable[[Any], None], parent: Any) -> bool:
@@ -105,7 +111,9 @@ class JourneyPreview:
             parent,
             on_back=self.close,
             on_flip=self.flip,
-            on_next=self.next,
+            on_grade=self.grade,
+            on_undo=self.undo,
+            on_next=self.next_note,
             card_of=lambda: self._card,
             on_message=self._on_message,
         )
@@ -128,30 +136,50 @@ class JourneyPreview:
         else:
             self._show_back(None)
 
-    def next(self) -> None:
-        """The next review; after the journey's last, another note's journey.
+    def grade(self, grade: Grade) -> None:
+        """Answer the review shown with ``grade``: the review it leads to shows.
 
-        A review that cannot be drawn closes the preview with a word: the page must never show
-        one review's card under another's caption.
+        Only on the card's back, as Anki's buttons are: the front has not been answered yet.
         """
+        if self._view is None or self._journey is None or not self._back_shown:
+            return
+        step = self._journey.answer(self._steps[-1], grade)
+        self._steps.append(step)
+        self._guarded(self._show_step)
+
+    def undo(self) -> None:
+        """Take the last answer back: the review before shows again (none before the first)."""
+        if self._view is None or len(self._steps) < 2:
+            return
+        self._steps.pop()
+        self._guarded(self._show_step)
+
+    def next_note(self) -> None:
+        """Another note's journey, from its first review (this note's when it is the only one)."""
         if self._view is None:
             return
-        try:
-            if self._at + 1 < len(self._steps):
-                self._at += 1
-                self._show_step()
-                return
-            # Picked again when the pick at the last review found none (or could not read).
-            following = self._following or self._pick_card(int(self._card.id))
-            if following is not None:
-                self._start(following)
-                return
-            anki_compat.show_tooltip(
-                t(
-                    "No card of this template to preview.",
-                    "Template này chưa có thẻ nào để xem trước.",
-                )
+        self._guarded(self._next_note)
+
+    def _next_note(self) -> None:
+        # Picked again when the pick at the journey's start found none (or could not read).
+        following = self._following or self._pick_card(int(self._card.id))
+        if following is not None:
+            self._start(following)
+            return
+        anki_compat.show_tooltip(
+            t(
+                "No card of this template to preview.",
+                "Template này chưa có thẻ nào để xem trước.",
             )
+        )
+
+    def _guarded(self, show: Callable[[], None]) -> None:
+        """Run ``show``; a review that cannot be drawn closes the preview with a word.
+
+        The page must never show one review's card under another's caption.
+        """
+        try:
+            show()
         # Broad at the UI boundary: the card view is Anki's, and its hooks may raise anything.
         except Exception:
             logger.exception("word_mastery: could not show the preview's next review")
@@ -173,6 +201,7 @@ class JourneyPreview:
             return
         view, cover = self._view, self._cover
         self._view = self._cover = self._card = self._following = None
+        self._journey = None
         self._turn += 1
         steps = (
             ("stop the preview's audio", anki_compat.stop_card_audio),
@@ -192,15 +221,20 @@ class JourneyPreview:
         """``card``'s journey, from its first review."""
         self._card = card
         self._fields = anki_compat.card_note_fields(card)
-        journey = LearningJourney(self._policy, self._spec, self._scheduling(card))
-        self._steps = journey.steps(int(card.id), self._fields)
-        self._at = 0
+        self._journey = LearningJourney(
+            self._policy,
+            self._spec,
+            self._scheduling(card),
+            card_id=int(card.id),
+            fields=self._fields,
+        )
+        self._steps = [self._journey.first()]
+        self._following = self._pick_card(int(card.id))
         self._show_step()
 
     def _show_step(self) -> None:
-        step = self._steps[self._at]
+        step = self._steps[-1]
         self._turn += 1
-        self._following = self._pick_card(int(self._card.id)) if step.last else None
         replay = self._following is not None and int(self._following.id) == int(
             self._card.id
         )
@@ -208,8 +242,9 @@ class JourneyPreview:
         self._view.show_step(
             title=self._title(),
             info=self._caption.line(step),
+            happened=self._caption.happened(step),
             why=self._caption.why(step),
-            last=step.last,
+            can_undo=len(self._steps) > 1,
             replay=replay,
         )
         self._show_side(answer=False)
@@ -230,10 +265,16 @@ class JourneyPreview:
     def _show_side(
         self, *, answer: bool, typed: Optional[tuple[str, str]] = None
     ) -> None:
+        """Draw a side; the back offers the four grades, each with its wait."""
         self._back_shown = answer
         anki_compat.show_card_side(
             self._view.web, self._card, answer=answer, typed=typed
         )
+        waits = None
+        if answer and self._journey is not None:
+            minutes = self._journey.waits(self._steps[-1])
+            waits = {grade: self._caption.wait(m) for grade, m in minutes.items()}
+        self._view.show_grades(waits)
 
     def _on_message(self, message: str) -> Any:
         """The card's turn-over (the panel's, or Enter in its box) turns it over."""
@@ -260,11 +301,13 @@ class JourneyPreview:
         try:
             deck = anki_compat.effective_deck_id(card)
             basics = anki_compat.deck_option_basics(deck) if deck else {}
+            d = Scheduling()
             return Scheduling.of(
                 params=anki_compat.card_fsrs_params(card),
                 desired_retention=float(basics.get("desired_retention", 0) or 0),
                 maximum_interval=int(basics.get("maximum_interval", 0) or 0),
-                learning_steps=len(basics.get("learning_steps", [1, 10])),
+                learning_steps=basics.get("learning_steps", d.learning_steps),
+                relearning_steps=basics.get("relearning_steps", d.relearning_steps),
             )
         # Broad at this boundary: the preview simulates with defaults rather than not at all.
         except Exception:

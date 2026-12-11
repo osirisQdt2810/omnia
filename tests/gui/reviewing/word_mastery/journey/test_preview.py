@@ -1,8 +1,10 @@
-"""The journey preview from Preview to Back: the page, the steps, Flip and Next (journey.preview).
+"""The journey preview from Preview to Back: the page, Flip, the grades, Undo and Next note
+(journey.preview).
 
 Anki is faked through ``anki_compat``, the page by a recorder and the plan session by one: what
-is checked is what the preview asks of them. Nothing is ever answered or graded: the session is
-the plugin's preview session, tested on its own.
+is checked is what the preview asks of them. Nothing is ever answered in the collection: the
+grades only move the simulation, and the session is the plugin's preview session, tested on its
+own.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ from typing import Any
 import pytest
 
 from omnia.core.system import anki_compat
-from omnia.gui.reviewing.word_mastery.journey.fsrs import Scheduling
+from omnia.gui.reviewing.word_mastery.journey.fsrs import Grade, Scheduling
 from omnia.gui.reviewing.word_mastery.journey.preview import JourneyPreview
 from omnia.plugins.reviewing.word_mastery.overlay.preview import FLIP_MESSAGE
 from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, FormPolicy
@@ -40,11 +42,15 @@ class _View:
         self.handlers = handlers
         self.web = "the card view"
         self.shown: list[dict[str, Any]] = []
+        self.grades: list[Any] = []
         self.cleaned = False
         self.fails: Any = None
 
     def show_step(self, **words: Any) -> None:
         self.shown.append(words)
+
+    def show_grades(self, waits: Any) -> None:
+        self.grades.append(waits)
 
     def cleanup(self) -> None:
         self.cleaned = True
@@ -141,12 +147,19 @@ class TestOpening:
 
         (view,) = covered
         assert view.parent == "window"
-        assert view.shown[0]["title"] == "resilient"
-        assert view.shown[0]["info"].startswith("Review 1 · day 0 · a new card")
-        assert view.shown[0]["why"] == "A new card → choice"
+        shown = view.shown[0]
+        assert shown["title"] == "resilient"
+        assert shown["info"].startswith("Review 1 · day 0 · a new card")
+        assert shown["why"] == "A new card → choice"
+        assert (shown["happened"], shown["can_undo"], shown["replay"]) == (
+            "",
+            False,
+            False,
+        )
         card_id, plan = session.plans[0]
         assert (card_id, plan.reps, plan.form) == (5, 0, AnswerForm.CHOICE)
         assert anki.sides == [(5, False, None)]
+        assert view.grades == [None]  # the front: no grades yet
 
     def test_nothing_is_shown_when_the_template_has_no_card(self, anki):
         preview, _, _ = _preview(cards=())
@@ -156,25 +169,94 @@ class TestOpening:
         assert covered == []
 
 
-class TestNext:
-    def test_it_walks_the_reviews_then_starts_another_notes_journey(self, anki):
-        preview, session, avoided = _preview()
-        covered: list = []
-        preview.open(covered.append, "window")
+def _opened(anki, **kwargs):
+    preview, session, avoided = _preview(**kwargs)
+    covered: list = []
+    preview.open(covered.append, "window")
+    return preview, session, avoided, covered
+
+
+class TestTheGrades:
+    def test_the_back_offers_each_grade_with_its_wait(self, anki):
+        preview, _, _, covered = _opened(anki)
+
+        preview.flip()
+
+        # One learning step (the fake preset's): Hard waits half as long again, Good graduates.
+        assert covered[0].grades[-1] == {
+            Grade.AGAIN: "1m",
+            Grade.HARD: "2m",
+            Grade.GOOD: "2d",
+            Grade.EASY: "8d",
+        }
+        preview.flip()
+        assert covered[0].grades[-1] is None
+
+    def test_a_grade_leads_to_the_review_it_schedules(self, anki):
+        preview, session, _, covered = _opened(anki)
+
+        preview.flip()
+        preview.grade(Grade.GOOD)
+
         view = covered[0]
+        assert session.plans[1][1].reps == 1
+        assert session.plans[1][1].form is AnswerForm.CUE
+        assert view.shown[1]["info"].startswith("Review 2 · day 2 · S = 2.3 d")
+        assert view.shown[1]["happened"] == "Good → S = 2.3 d → up to cue"
+        assert view.shown[1]["can_undo"] is True
+        assert anki.sides[-1] == (5, False, None) and view.grades[-1] is None
 
-        while not view.shown[-1]["last"]:
-            preview.next()
-        reviews = len(view.shown)
-        preview.next()
+    def test_again_sends_the_card_back_to_choice(self, anki):
+        preview, session, _, covered = _opened(anki)
+        for grade in (Grade.GOOD, Grade.AGAIN):
+            preview.flip()
+            preview.grade(grade)
 
-        assert [plan.reps for _cid, plan in session.plans[:reviews]] == list(
-            range(reviews)
-        )
-        assert session.plans[reviews][0] == 9 and session.plans[reviews][1].reps == 0
-        assert avoided == [0, 5]  # the next note is never the one just shown
-        assert view.shown[reviews]["info"].startswith("Review 1 ")
-        assert view.shown[reviews - 1]["replay"] is False
+        assert session.plans[-1][1].form is AnswerForm.CHOICE
+        assert covered[0].shown[-1]["happened"].startswith("Again → S = ")
+        assert covered[0].shown[-1]["why"] == "Relearning after a lapse → choice"
+
+    def test_the_front_cannot_be_graded(self, anki):
+        preview, session, _, covered = _opened(anki)
+
+        preview.grade(Grade.GOOD)
+
+        assert len(session.plans) == 1 and len(covered[0].shown) == 1
+
+
+class TestUndo:
+    def test_it_takes_the_last_answer_back(self, anki):
+        preview, session, _, covered = _opened(anki)
+        preview.flip()
+        preview.grade(Grade.EASY)
+
+        preview.undo()
+
+        view = covered[0]
+        assert session.plans[-1][1].reps == 0
+        assert view.shown[-1]["info"].startswith("Review 1 ")
+        assert view.shown[-1]["can_undo"] is False
+
+    def test_there_is_nothing_to_undo_at_the_first_review(self, anki):
+        preview, session, _, covered = _opened(anki)
+
+        preview.undo()
+
+        assert len(session.plans) == 1 and len(covered[0].shown) == 1
+
+
+class TestNextNote:
+    def test_it_starts_another_notes_journey(self, anki):
+        preview, session, avoided, covered = _opened(anki)
+        preview.flip()
+        preview.grade(Grade.GOOD)
+
+        preview.next_note()
+
+        assert session.plans[-1][0] == 9 and session.plans[-1][1].reps == 0
+        assert avoided == [0, 5, 9]  # the next note is never the one just shown
+        assert covered[0].shown[-1]["info"].startswith("Review 1 ")
+        assert covered[0].shown[-1]["can_undo"] is False
 
     def test_the_templates_only_card_is_offered_again_as_a_replay(self, anki):
         only = types.SimpleNamespace(id=5)
@@ -190,15 +272,14 @@ class TestNext:
         preview.open(covered.append, "window")
         view = covered[0]
 
-        while not view.shown[-1]["last"]:
-            preview.next()
-
         assert view.shown[-1]["replay"] is True
-        preview.next()
+        preview.flip()
+        preview.grade(Grade.GOOD)
+        preview.next_note()
         assert view.shown[-1]["info"].startswith("Review 1 ")
 
-    def test_after_the_last_review_a_card_not_found_then_is_picked_again(self, anki):
-        found = [None, None, types.SimpleNamespace(id=9)]
+    def test_a_card_not_found_at_the_start_is_picked_again(self, anki):
+        found = [None, None, types.SimpleNamespace(id=9), None]
         preview = JourneyPreview(
             policy=FormPolicy(),
             spec=_ASKING,
@@ -212,38 +293,28 @@ class TestNext:
         covered: list = []
         preview.open(covered.append, "window")
         view = covered[0]
-        while not view.shown[-1]["last"]:
-            preview.next()
 
-        preview.next()  # the pick at the last review and this one find none
+        preview.next_note()  # the pick at the start and this one find none
         said = list(anki.tips)
-        preview.next()  # found now
+        preview.next_note()  # found now
 
         assert said == ["No card of this template to preview."]
         assert view.shown[-1]["info"].startswith("Review 1 ")
         assert anki.sides[-1][0] == 9
 
     def test_a_review_that_cannot_be_drawn_closes_the_preview_with_a_word(self, anki):
-        preview, session, _ = _preview()
-        covered: list = []
-        preview.open(covered.append, "window")
+        preview, session, _, covered = _opened(anki)
         view = covered[0]
+        preview.flip()
         anki.side_fails = RuntimeError("a card_will_show hook failed")
 
-        preview.next()
+        preview.grade(Grade.GOOD)
 
         assert covered == [view, None] and view.cleaned and session.ended == 1
         assert anki.tips == ["The preview could not be shown (see the log)."]
-        preview.next()  # closed: nothing more happens
+        preview.next_note()  # closed: nothing more happens
+        preview.undo()
         assert len(view.shown) == 2
-
-    def test_the_presets_learning_steps_are_simulated(self, anki):
-        preview, session, _ = _preview()
-        preview.open(lambda _v: None, "window")
-        preview.next()
-
-        # One learning step: Good on the new card graduates it.
-        assert session.plans[1][1].form is AnswerForm.CUE
 
     def test_a_preset_that_cannot_be_read_simulates_with_the_defaults(
         self, anki, monkeypatch
@@ -261,6 +332,13 @@ class TestNext:
         preview.open(lambda _v: None, "window")
 
         assert used == [Scheduling()]
+
+    def test_the_presets_steps_are_read(self, anki):
+        anki.basics = {**anki.basics, "relearning_steps": [5.0, 20.0]}
+
+        read = JourneyPreview._scheduling(types.SimpleNamespace(id=5))
+
+        assert (read.learning_steps, read.relearning_steps) == ((1.0,), (5.0, 20.0))
 
 
 class TestFlip:
@@ -305,7 +383,7 @@ class TestFlip:
         preview.open(lambda _v: None, "window")
 
         preview.flip()
-        preview.next()
+        preview.next_note()
         pending[0]("resilent")
 
         assert [answer for _cid, answer, _typed in anki.sides] == [False, False]
