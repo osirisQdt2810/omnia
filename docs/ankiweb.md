@@ -13,7 +13,7 @@ Open it from **Tools → Omnia**.
 | **Answer Grading** | Grades the answer you give: a typed card Again/Hard/Good/Easy from how accurately you typed it, and an option you click or a template's own quiz from the share you got right and how long it took. Typing and Choice stats on the Statistics screen. |
 | **Voice Answer** | Say the answer instead of typing it: speech is recognised on your own computer (offline, free) and goes into the typing box so Answer Grading grades it, or is shown on the back with the key phrases you covered. Optional meaning check and AI feedback. |
 | **Display Interval** | Shows the next interval on the answer side — and reflects the grade your typing is about to produce, not an ungraded Good. |
-| **Memory Stages** | Works with any note type: tells your card templates how well each card is remembered right now (meaning, usage or transfer, and how to ask it), so a card you have not seen for weeks goes back to its definition; keeps relation cards (synonyms, related phrases) locked until the note itself is secure. Answer Grading grades what you click or type. |
+| **Memory Stages** | Works with any note type: each card is asked as a choice, a cue (a hint with the answer's letters partly shown) or typed, from how well it is remembered right now; at the typing stage it can ask from another field (an example instead of the definition) or play other audio. Cards open in a chain (word → meaning → usage), each when the one before is secure. Answer Grading grades what you click, type or say. |
 | **Overdue Guard** | Caps the grade on a card you left sitting for months, so one lucky answer does not send it away for a year. |
 | **Grading Status** | A small label in the reviewer's bottom bar, after Edit, naming the features that will change this card's grade, and on the answer side the grade it is about to get and why. |
 | **Conversation View** | For interview decks that spread one conversation over many notes: a 💬 button on the card opens the whole thread turn by turn — the questions, your answer parts, the current turn highlighted — with the card's own answer hidden until you ask for it. Comes with the Interview Speaking sample; turn it on for any other note type in the Sample Library. |
@@ -24,6 +24,25 @@ Open it from **Tools → Omnia**.
 | **Phrase Check** | Corrects a phrase you select in a clipper: every mistake as its own card with its own reason, then the sentence rewritten with the changes marked. |
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, named as a cultivation realm, rising with practice and falling with neglect. Read-only on your collection. |
 | **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there: Samples in the settings' sidebar lists every sample, and a sample's own features (Conversation View) are turned on per note type in its pane, or added to any installed sample's note type from Features. |
+
+## New in 0.4.0
+
+- **Memory Stages, redesigned.** Each card is asked as a choice, a cue or typed, worked out from
+  how well it is remembered right now; at the typing stage it can ask from another field or play
+  other audio, picked from lists you build per card template. Cards open in a chain, one after
+  another, and a preview walks one note through its whole journey, review by review.
+- **Answer Grading** (was Typing Accuracy) grades clicks and template quizzes too, with their own
+  bands and a deduction for slow answers; one grader per answer, in an order you can change per
+  note type.
+- **Voice Answer per card**: tick the cards of a note type it should listen on, choose each
+  card's key phrases, and decide whether word forms count as the same word. It listens a moment
+  after the question's audio ends.
+- **Settings per note type** for Auto Flip, Audio Speed, Voice Answer, Answer Grading and
+  Overdue Guard: view a note type's values, then Edit only what should differ.
+- **Clippers** have their own page: four switches per clipper, and Phrase Check works on any
+  note type (a test panel, rules per note type, and "Fix phrases…" in the Browser).
+- **Local models** (omnia-infer 0.13–0.14): each GPU can run its own process, and a gateway can
+  place models on a second machine.
 
 ## New in 0.3.1
 
