@@ -22,6 +22,15 @@ reviews:
     - "!docs/**/images/**"
     - "!dist/**"
   path_instructions:
+    - path: "**/*.md"
+      instructions: |
+        Markdown (guides, READMEs, .claude notes) is reviewed for PRIVACY ONLY. This repository
+        is PUBLIC: mark as Critical any real person's name, an e-mail address other than a
+        GitHub noreply one, a home folder path naming a real user, an IP address or host name
+        of a real machine, a token or secret, or an employer's name, domain or internal
+        project. Neutral stand-ins (/Users/learner, work.example.com, documentation address
+        ranges) are fine. Anything else in Markdown (wording, formatting, structure) is at
+        most Nitpick and never blocks.
     - path: "**"
       instructions: |
         Review against the project's conventions: .claude/CLAUDE.md (architecture: plugins
@@ -29,10 +38,21 @@ reviews:
         level, vendored dependencies are pure-Python and cross-platform, the Qt main thread
         never blocks on network work) and .claude/CONVENTIONS.md (code style, package
         structure, tests mirroring the source tree).
+
         This repository is PUBLIC. Mark as Critical any personal or private data: a real
         person's name, an e-mail address other than a GitHub noreply one, a home folder path
         naming a real user, an IP address or host name of a real machine, a token or secret,
         or an employer's name, domain or internal project. Neutral stand-ins
         (/Users/learner, work.example.com, documentation address ranges) are fine.
-        Critical, Major and Minor block the merge: use them only for something that must be
-        fixed first. Style and optional improvements are Nitpick or Trivial.
+
+        SEVERITY CALIBRATION (STRICT):
+        - Critical: ONLY for leaked secrets/PII, security vulnerabilities, data loss, or breaking core architecture rules (e.g., core importing plugins, Qt main thread blocking).
+        - Major: ONLY for guaranteed runtime crashes, broken core functionality, or failing cross-platform compatibility in active code.
+        - Minor: ONLY for clear logic bugs in active production code. DO NOT use Minor for edge cases, theoretical race conditions, shell quoting edge cases, or disabled/inactive code paths.
+        - Nitpick / Trivial: MUST be used for ALL formatting, indentation (tabs/spaces), markdown backtick fences, typing hints, naming, refactoring suggestions, and rare edge cases. Never block a PR with Minor or Major for these.
+
+        INCREMENTAL & FOLLOW-UP REVIEW RULES:
+        - When reviewing new commits pushed to address previous review comments (incremental review):
+          1. Primarily verify whether the previously reported Critical and Major issues are fixed, and automatically resolve those threads once verified.
+          2. Do NOT escalate newly discovered edge cases, disabled code paths, or minor refactoring opportunities to "Major" or "Minor" on follow-up commits. Label them as "Nitpick" or "Trivial" instead.
+          3. Only use "Critical" or "Major" on incremental commits if the fix itself introduced a new runtime crash, security/PII leak, or broke existing functionality.
