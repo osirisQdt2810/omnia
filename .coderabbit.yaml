@@ -22,18 +22,6 @@ reviews:
     - "!docs/**/images/**"
     - "!dist/**"
   path_instructions:
-    - path: "{scripts/ci/**,.github/workflows/pr-review.yml}"
-      instructions: |
-        CLAUDE REVIEW MACHINERY. scripts/ci/** (review shards, plans, markers, mechanical
-        diffs) and the Claude-review jobs of pr-review.yml (review-scope, review-shard, the
-        marker/carry steps) only run when the caller's REVIEW_CHAIN contains "claude". Today
-        every repo runs REVIEW_CHAIN=coderabbit,off, so this code is kept but INACTIVE.
-        For it, Critical/Major are allowed ONLY when the defect breaks what runs today:
-        a crash or wrong verdict in the PR-description check, the review chain, the
-        CodeRabbit review gate or the merge job; a leaked secret or personal data; or a
-        broken workflow (syntax, permissions). Everything about marker carrying, shard
-        chunking, incremental scopes, concurrent runs or other Claude-review edge cases is
-        at most Minor. Do not re-raise a finding a maintainer declined with a written reason.
     - path: "**/*.md"
       instructions: |
         Markdown (guides, READMEs, .claude notes) is reviewed for PRIVACY ONLY. This repository
