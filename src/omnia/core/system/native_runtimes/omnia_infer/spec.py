@@ -78,10 +78,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: affinity (only when several replicas may run), with a saturation detector in shadow mode.
 #: **0.13.0** can run one agent process per GPU (``serve --agents per-gpu``, opt-in) that moves
 #: a dead agent's models elsewhere; plain ``serve`` and the wire are unchanged. **0.13.1**
-#: never routes to a replica whose waiting room is full while another has room.
-VERSION = "0.13.1"
+#: never routes to a replica whose waiting room is full while another has room. **0.14.0**
+#: lets a gateway place models on other machines' agents (``[nodes]``, opt-in); without it
+#: ``serve`` and the wire are unchanged.
+VERSION = "0.14.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "ea23d2863b22c598e2ea4b5fd1144be5ec16350870a41226425143b2a527e623"
+_SHA256 = "45ee21aa35e5a49f7159dfb447c58fb2d250e6e9990d4b831118b452849ae83e"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
