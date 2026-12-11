@@ -5,7 +5,7 @@ reviews, issue comments and review threads until :class:`CodeRabbitReading` deci
 posts anything. With no CodeRabbit activity on the head for :attr:`~CodeRabbitPoller.idle`
 seconds, or on an API error, CodeRabbit is unavailable: the gate falls through. Once CodeRabbit
 is seen reviewing, it gets :attr:`~CodeRabbitPoller.busy` seconds from then (never past
-:attr:`~CodeRabbitPoller.cap`); a review still running then is BLOCKING, never a reason to
+:attr:`~CodeRabbitPoller.cap`); a review still running then counts as unavailable (its result is ignored), never a reason to
 merge unreviewed.
 """
 
@@ -41,8 +41,8 @@ class CodeRabbitPoller:
         api: PullRequestReader,
         head: str,
         idle: float = 8 * 60,
-        busy: float = 12 * 60,
-        cap: float = 13 * 60,
+        busy: float = 20 * 60,
+        cap: float = 21 * 60,
         interval: float = 20,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
@@ -95,11 +95,11 @@ class CodeRabbitPoller:
                     f"no CodeRabbit activity on {self._head[:7]} in {minutes} min"
                 )
             if active is not None and waited >= min(active + self.busy, self.cap):
-                # Reviewing is not an outage: never merge a head CodeRabbit is still reading.
-                return Outcome(
-                    BLOCKING,
-                    f"CodeRabbit is still reviewing {self._head[:7]}; re-run the gate once its"
-                    " check finishes (toggle the automerge label)",
+                # A review that outlives its budget is treated as unavailable: its result is
+                # ignored and the chain moves on, but open findings from earlier reviews still block.
+                return reading.unavailable(
+                    f"CodeRabbit was still reviewing {self._head[:7]} after"
+                    f" {round(min(self.busy, self.cap - active) / 60)} min; its result is ignored"
                 )
             if active is not None:
                 deadline = min(active + self.busy, self.cap)

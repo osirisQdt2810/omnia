@@ -36,8 +36,8 @@ class GateRun:
             self.api,
             self.head,
             idle=self._minutes("GATE_IDLE_MINUTES", 8),
-            busy=self._minutes("GATE_BUSY_MINUTES", 12),
-            cap=self._minutes("GATE_CAP_MINUTES", 13),
+            busy=self._minutes("GATE_BUSY_MINUTES", 20),
+            cap=self._minutes("GATE_CAP_MINUTES", 21),
             interval=float(self._env.get("GATE_POLL_SECONDS") or 20),
         )
 

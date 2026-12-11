@@ -549,7 +549,7 @@ jobs:
     name: Review gate
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # the wait stops at 13 minutes; in-flight reads and the report fit
+    timeout-minutes: 25 # the wait stops at 21 minutes; in-flight reads and the report fit
     permissions:
       contents: read
       # Write, not read: the gate's report is a comment on the PR, and the API refuses a PR

@@ -44,4 +44,4 @@ class TestGateRun:
             }
         )
         poller = run.poller()
-        assert (poller.idle, poller.busy, poller.interval) == (120, 720, 5)
+        assert (poller.idle, poller.busy, poller.interval) == (120, 1200, 5)

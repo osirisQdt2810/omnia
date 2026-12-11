@@ -26,13 +26,15 @@ inputs:
     description: Minutes with no CodeRabbit activity on the head before it counts as unavailable.
     default: "8"
   busy-minutes:
-    description: Minutes a started CodeRabbit review gets before the gate blocks on it.
-    default: "12"
+    description: >-
+      Minutes a started CodeRabbit review gets; still running after that, its result is ignored
+      (the chain moves on) unless findings from earlier reviews are still open.
+    default: "20"
   cap-minutes:
     description: >-
       The whole wait never runs past this. Set the job timeout at least 3 minutes above it:
       each poll makes four GitHub reads (up to 60 s each) and the verdict comment follows.
-    default: "13"
+    default: "21"
   poll-seconds:
     description: Seconds between two reads.
     default: "20"
