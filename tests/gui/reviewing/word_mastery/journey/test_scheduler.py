@@ -54,12 +54,34 @@ class TestANewCard:
         assert _after(Grade.GOOD).step == 1
         assert _after(Grade.EASY).state is CardState.REVIEW
 
-    def test_with_no_learning_steps_every_answer_graduates_it(self):
+    def test_with_no_learning_steps_a_sub_day_interval_keeps_it_learning(self):
+        # Again: S 0.212, an interval of 0.212 days (305 minutes), under half a day, so Anki
+        # keeps it learning that long; Hard S 1.29 → 1 day, Good 2, Easy 8 graduate it.
         scheduler = CardScheduler(Scheduling(learning_steps=()))
 
         outcomes = scheduler.outcomes(SimulatedCard())
 
+        again = outcomes[Grade.AGAIN]
+        assert again.state is CardState.LEARNING
+        assert again.wait == pytest.approx(0.212 * DAY) and again.day == 0
+        assert [outcomes[g].state for g in (Grade.HARD, Grade.GOOD, Grade.EASY)] == [
+            CardState.REVIEW
+        ] * 3
+        assert [
+            outcomes[g].wait / DAY for g in (Grade.HARD, Grade.GOOD, Grade.EASY)
+        ] == [
+            1,
+            2,
+            8,
+        ]
+
+    def test_with_no_learning_steps_and_no_short_term_every_answer_graduates_it(self):
+        scheduler = CardScheduler(Scheduling(learning_steps=(), short_term=False))
+
+        outcomes = scheduler.outcomes(SimulatedCard())
+
         assert all(o.state is CardState.REVIEW for o in outcomes.values())
+        assert outcomes[Grade.AGAIN].wait == DAY
 
     def test_hard_on_the_only_step_waits_half_as_long_again(self):
         scheduler = CardScheduler(Scheduling(learning_steps=(10.0,)))
@@ -112,6 +134,19 @@ class TestAReviewCard:
         lapsed = scheduler.outcomes(due)[Grade.AGAIN]
 
         assert lapsed.state is CardState.REVIEW and lapsed.wait == DAY
+
+    def test_with_no_relearning_steps_a_sub_day_lapse_keeps_it_relearning(self):
+        # S 1, D 10, a day on (R 0.9): 1.4835 * 10^-0.0614 * (2^0.2629 - 1) * e^(1.6483 * 0.1)
+        #   = 0.303 days, under half a day: Anki relearns it for that long.
+        scheduler = CardScheduler(Scheduling(relearning_steps=()))
+        due = SimulatedCard(
+            state=CardState.REVIEW, memory=MemoryState(1.0, 10.0), due=DAY
+        )
+
+        lapsed = scheduler.outcomes(due)[Grade.AGAIN]
+
+        assert lapsed.state is CardState.RELEARNING
+        assert lapsed.wait == pytest.approx(0.303 * DAY, abs=1.0)
 
     def test_its_passing_intervals_grow_with_the_grade(self):
         # S 2.31 two days on: Hard 8, Good 11, Easy 19 days.

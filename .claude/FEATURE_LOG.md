@@ -21,6 +21,22 @@ Format for each entry:
 
 ---
 
+## 2026-12-11 — Journey preview: Anki's same-day Hard and sub-day waits with no steps (follow-up to #369)
+
+**What:** The journey preview's FSRS now matches fsrs-rs where py-fsrs differs: a same-day (short-term) answer keeps stability from falling only for Good and Easy, so Hard may lower it (default preset, Good then Hard: S 2.3065 → 1.3334). With no learning or relearning steps, an Again, Hard or Good whose unrounded FSRS interval is under half a day keeps the card (re)learning for that long (a new card's Again: 0.212 days = 305 minutes) instead of graduating at one day, as Anki's rslib `states/{learning,relearning,review}.rs` do; Easy and intervals of half a day or more still graduate in whole days. Anki allows these short waits only when the preset's own parameters hold `w17 > 0` and `w18 > 0` (none for an unoptimised preset), read into `Scheduling.short_term`; `FsrsModel.days()` gives the unrounded interval.
+**Why:** CodeRabbit's two Minor findings on #369: both were real gaps against Anki 25.09 (fsrs-rs 5.2.0).
+**Files:** `src/omnia/gui/reviewing/word_mastery/journey/{fsrs,scheduler}.py`, `tests/gui/reviewing/word_mastery/journey/{test_fsrs,test_scheduler}.py`.
+**How to verify:** `pytest tests/gui/reviewing/word_mastery/journey -vv`.
+**Notes / rollback:** Anki's opt-in "short-term with steps" toggle is not modelled (off by default): with steps, steps decide. On a learning card Anki floors Easy at Good's rounded interval + 1 even when Good stays on a step; the preview floors it only when Good graduates.
+
+## 2026-12-11 — Memory Stages: an interactive journey preview, answered with Again/Hard/Good/Easy (#369)
+
+**What:** A card template's journey preview is answered with Anki's four grade buttons on its back (keys 1–4), each labelled with how long it makes the card wait; the grade decides the next simulated review, and Undo steps back. `journey/fsrs.py` is FSRS-6 for all four grades (first answer, same-day short-term step, recall with the Hard penalty and Easy bonus, lapse, damped and mean-reverted difficulty; FSRS-5/4.5 sets filled); the new pure `journey/scheduler.py` `CardScheduler` is Anki's scheduler for one simulated card (learning/relearning steps, lapses, intervals kept in order, no fuzz); `journey/simulation.py` builds each review from the one before (a lapse lowers the form, otherwise it holds) and `journey/caption.py` says what each answer did. Also: the save warning is one line over the page, and a swap pair's finding stays under that pair.
+**Why:** the preview only walked a Good streak, so it could not show lapses or Hard/Easy; the maintainer asked for Anki's own buttons with the grade deciding the path.
+**Files:** `src/omnia/gui/reviewing/word_mastery/journey/{fsrs,scheduler,simulation,caption,preview,view}.py`, `src/omnia/gui/reviewing/word_mastery/form.py`, `src/omnia/gui/shell/settings/web/page.css`, `docs/guidance/memory-stages/*`, `tests/gui/reviewing/word_mastery/journey/*`.
+**How to verify:** `pytest tests/gui/reviewing/word_mastery -vv`; in Anki, Memory Stages → a template tab → Preview → Flip, then answer with the grade buttons and Undo.
+**Notes / rollback:** pure simulation: it never reads or writes the card's schedule. The short-term Hard rule and sub-day waits were corrected in the follow-up above.
+
 ## 2026-12-11 — One shared PR review for every repo: pr-review.yml, the review gate action, REVIEW_CHAIN
 
 **What:** The PR-description check, the Claude review (scope, shards, combine) and the CodeRabbit review gate are ONE reusable workflow, `.github/workflows/pr-review.yml` (`workflow_call`), that omnia, omnia-infer and the two clippers call beside their own tests; it returns one `verdict` and each repo's Auto-merge reads it with explicit results. The gate is a composite action (`.github/actions/review-gate/`) around the `review_gate` package: for the head it blocks at once on a CodeRabbit review skipped or paused by configuration (a check skipped as "No files to review" counts as reviewed: the open threads decide), blocks while a Critical/Major CodeRabbit thread is unresolved (Minor never blocks) (outdated ones too), approves once none is, and falls through the repo variable `REVIEW_CHAIN` (e.g. `coderabbit,off`) only when CodeRabbit is unavailable with nothing open. `REVIEW_CHAIN` is the only review switch (`CLAUDE_REVIEW` is gone); `claude.yml` is callable for the other repos' `@claude` mentions.

@@ -2,7 +2,8 @@
 
 The expected numbers are FSRS-6's published formulas worked by hand on its default parameters
 (the arithmetic is written beside the less obvious ones); the same numbers come out of the
-reference ``fsrs`` package (py-fsrs 6.3) for these inputs.
+reference ``fsrs`` package (py-fsrs 6.3) for these inputs, except a same-day Hard, where this
+follows fsrs-rs (Anki's) and lets Hard lower stability.
 """
 
 from __future__ import annotations
@@ -78,9 +79,11 @@ class TestALearningStep:
     @pytest.mark.parametrize(
         ("grade", "stability"),
         [
-            # S * e^(w17 * (G - 3 + w18)) * S^-w19, never lower for Hard, Good or Easy.
+            # S * e^(w17 * (G - 3 + w18)) * S^-w19, never lower for Good or Easy (fsrs-rs).
             (Grade.AGAIN, 0.7751),
-            (Grade.HARD, 2.3065),
+            # Hard may lower it: 2.3065 * e^(0.5425 * -0.9088) * 2.3065^-0.0658
+            #   = 2.3065 * 0.61078 * 0.94650 = 1.3334.
+            (Grade.HARD, 1.3334),
             (Grade.GOOD, 2.3065),
             (Grade.EASY, 3.9461),
         ],
@@ -152,6 +155,29 @@ class TestReadingAPreset:
         # No short-term power: a learning step keeps stability as it was.
         state = FsrsModel(read).first(Grade.GOOD)
         assert FsrsModel(read).same_day(state, Grade.GOOD).stability >= state.stability
+
+    @pytest.mark.parametrize(
+        ("params", "short_term"),
+        [
+            (DEFAULT_WEIGHTS, True),
+            (DEFAULT_WEIGHTS[:19], True),
+            (DEFAULT_WEIGHTS[:17], False),
+            ((), False),  # an unoptimised preset holds none: Anki allows no short term
+            ((*DEFAULT_WEIGHTS[:17], 0.0, 0.5, 0.1), False),
+        ],
+    )
+    def test_short_term_waits_need_the_preset_s_own_w17_and_w18(
+        self, params, short_term
+    ):
+        read = Scheduling.of(
+            params=params,
+            desired_retention=0.9,
+            maximum_interval=36500,
+            learning_steps=[],
+            relearning_steps=[],
+        )
+
+        assert read.short_term is short_term
 
     def test_a_fsrs_4_5_set_has_its_difficulty_start_converted(self):
         legacy = list(DEFAULT_WEIGHTS[:17])
