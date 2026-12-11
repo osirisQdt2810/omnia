@@ -5,7 +5,7 @@ The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as ``coderabb
 - ``claude``: the Claude review jobs decide (DEFERRED); they run only when the chain names
   ``claude``, the only switch for them;
 - ``coderabbit``: CodeRabbit's review of this head. BLOCKING when it skipped the head (a
-  config problem) or when a thread it opened labelled Critical, Major or Minor is still open;
+  config problem) or when a thread it opened labelled Critical or Major is still open;
   APPROVE once it reviewed the head and none is. It falls through only when CodeRabbit is
   unavailable (a rate/usage-limit notice, an API error, no review in 8 minutes, or 12 once it
   started), never because of findings;

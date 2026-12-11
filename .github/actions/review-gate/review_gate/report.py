@@ -29,7 +29,7 @@ class GateReport:
         ]
         findings = result.outcome.findings
         if findings:
-            lines += ["", "### Critical / Major / Minor findings", ""]
+            lines += ["", "### Critical / Major findings", ""]
             if not any(f.commit and self._head.startswith(f.commit) for f in findings):
                 lines += [
                     "None of these was raised on this head: they come from earlier reviews"

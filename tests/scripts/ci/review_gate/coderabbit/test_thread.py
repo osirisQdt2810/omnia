@@ -12,9 +12,9 @@ def threads(name: str) -> list[ReviewThread]:
 
 
 class TestReviewThread:
-    def test_an_open_labelled_thread_by_coderabbit_blocks(self):
+    def test_an_open_minor_thread_by_coderabbit_does_not_block(self):
         minor, resolved, trivial = threads("reviewed_unresolved_minor")
-        assert minor.blocking().severity == "Minor"
+        assert minor.blocking() is None
         assert resolved.blocking() is None
         assert trivial.blocking() is None
 

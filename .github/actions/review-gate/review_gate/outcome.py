@@ -15,7 +15,7 @@ DEFERRED = "DEFERRED"
 
 @dataclass(frozen=True)
 class Finding:
-    """One open review thread marked Critical, Major or Minor."""
+    """One open review thread marked Critical or Major."""
 
     severity: str
     title: str
@@ -42,7 +42,7 @@ class Outcome:
 
     verdict: str | None
     reason: str
-    #: The Critical/Major/Minor comments behind a BLOCKING verdict.
+    #: The Critical/Major comments behind a BLOCKING verdict.
     findings: tuple[Finding, ...] = ()
 
     @classmethod

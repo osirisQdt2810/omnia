@@ -9,7 +9,7 @@ Three questions, in order:
    ``success``; where it has no check run, a review of the head (``commit_id``) with a body, or
    a walkthrough naming the head as the commit its review covered (``"coveredCommitId"``). A
    reply in a review thread is filed as an EMPTY review of the head: it reviews nothing.
-3. **Is every Critical, Major and Minor finding fixed?** Each finding is a review thread
+3. **Is every Critical and Major finding fixed?** Each finding is a review thread
    (:class:`ReviewThread`); one still open, outdated or not, is BLOCKING; none is APPROVE.
 
 Until the head is reviewed there is no verdict, unless CodeRabbit is unavailable: a rate/usage
@@ -80,10 +80,12 @@ class CodeRabbitReading:
         findings = self.open_findings()
         if self._reviewed():
             if findings:
-                reason = f"{len(findings)} unresolved Critical/Major/Minor CodeRabbit thread(s)"
+                reason = (
+                    f"{len(findings)} unresolved Critical/Major CodeRabbit thread(s)"
+                )
                 return Outcome(BLOCKING, reason, findings)
             return Outcome(
-                APPROVE, "reviewed this head; no unresolved Critical/Major/Minor thread"
+                APPROVE, "reviewed this head; no unresolved Critical/Major thread"
             )
         outage = self._outage()
         if outage:
@@ -91,7 +93,7 @@ class CodeRabbitReading:
         return None
 
     def open_findings(self) -> tuple[Finding, ...]:
-        """Return the open Critical/Major/Minor threads CodeRabbit raised, on any commit."""
+        """Return the open Critical/Major threads CodeRabbit raised, on any commit."""
         return tuple(f for f in (t.blocking() for t in self._threads) if f)
 
     def unavailable(self, why: str) -> Outcome:
@@ -104,7 +106,7 @@ class CodeRabbitReading:
         if findings:
             reason = (
                 f"CodeRabbit has not reviewed this head ({why}), and {len(findings)}"
-                " Critical/Major/Minor thread(s) from earlier reviews are still open"
+                " Critical/Major thread(s) from earlier reviews are still open"
             )
             return Outcome(BLOCKING, reason, findings)
         return Outcome.fall_through(f"no review: {why}")

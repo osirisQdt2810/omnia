@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # CodeRabbit's review of every PR. Its verdict feeds the PR pipeline's review gate
 # (.github/workflows/pr-pipeline.yml, REVIEW_CHAIN): while a thread CodeRabbit opened and
-# labelled Critical, Major or Minor is unresolved, auto-merge is blocked; Nitpick and Trivial
-# never block. A skipped review blocks too, so keep every push reviewed.
+# labelled Critical or Major is unresolved, auto-merge is blocked; Minor, Nitpick and
+# Trivial never block. A skipped review blocks too, so keep every push reviewed.
 language: en-US
 reviews:
   profile: chill

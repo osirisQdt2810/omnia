@@ -110,7 +110,7 @@ class CodeRabbitPoller:
     def _outage(self, why: str) -> Outcome:
         """Fall through on an outage only when no blocking thread can be open.
 
-        The threads are read on their own: an open Critical/Major/Minor thread still blocks,
+        The threads are read on their own: an open Critical/Major thread still blocks,
         and threads that cannot be read keep the gate blocking (fail closed).
         """
         try:

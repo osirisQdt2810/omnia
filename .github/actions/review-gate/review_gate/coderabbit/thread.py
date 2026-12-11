@@ -3,7 +3,7 @@
 A thread is a GraphQL ``PullRequestReviewThread``: ``isResolved``, ``isOutdated``, ``path``,
 ``line`` and its first comment (with the commit whose review raised it). CodeRabbit resolves a thread itself when a later commit fixes it
 ("✅ Addressed in commit …"); a person may resolve one they decline, with a reply saying why. An
-open thread labelled Critical, Major or Minor (:class:`SeverityLabel`) blocks, outdated or not.
+open thread labelled Critical or Major (:class:`SeverityLabel`) blocks, outdated or not.
 
 Pure: stdlib only, no I/O.
 """

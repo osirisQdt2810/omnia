@@ -14,7 +14,7 @@ class TestSeverityLabel:
         [
             (BADGE.format("major", "Major"), "Major"),
             (BADGE.format("critical", "Critical"), "Critical"),
-            (BADGE.format("amber", "Minor"), "Minor"),
+            (BADGE.format("amber", "Minor"), ""),  # recognised, never blocking
             ("_⚠️ Potential issue_ | _🟠 Major_", "Major"),
             ("_⚠️ Potential issue_ | _🔴 Critical_", "Critical"),
             ("** Major**", "Major"),

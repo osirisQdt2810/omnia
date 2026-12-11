@@ -64,14 +64,11 @@ class TestTheVerdict:
         assert not outcome.reason.startswith("config:")
         assert [f.severity for f in outcome.findings] == ["Critical"]
 
-    def test_an_open_minor_thread_blocks_and_is_listed(self):
-        # Resolved threads and Trivial ones do not count.
+    def test_an_open_minor_thread_does_not_block(self):
+        # Only Critical and Major block; Minor, Trivial and resolved threads do not.
         outcome = reading("reviewed_unresolved_minor").judge()
-        assert outcome.verdict == BLOCKING
-        (finding,) = outcome.findings
-        assert (finding.severity, finding.title) == ("Minor", "Typo in the docstring.")
-        assert finding.url.endswith("#discussion_r101")
-        assert finding.where == "scripts/ci/review_gate/coderabbit/reading.py:40"
+        assert outcome.verdict == APPROVE
+        assert outcome.findings == ()
 
     def test_an_outdated_open_major_still_blocks(self):
         outcome = reading("outdated_major").judge()

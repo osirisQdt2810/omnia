@@ -33,7 +33,7 @@
 #   coderabbit  CodeRabbit's review of the head: BLOCKING at once when it skipped or paused the
 #               head by configuration (a check SKIPPED as "No files to review" is not that: it
 #               counts as reviewed); once its check is SUCCESS for the head, BLOCKING while a thread it
-#               opened labelled Critical, Major or Minor is unresolved (outdated ones included),
+#               opened labelled Critical or Major is unresolved (outdated ones included),
 #               APPROVE once none is (Trivial/Nitpick never block). It falls through ONLY when
 #               CodeRabbit is unavailable: a rate/usage-limit notice, an API error, or no
 #               activity on the head in 8 minutes; a review still running after 12 minutes
