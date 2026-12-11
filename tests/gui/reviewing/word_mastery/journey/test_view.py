@@ -15,6 +15,7 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.gui.reviewing.word_mastery.journey import view as view_module  # noqa: E402
+from omnia.gui.reviewing.word_mastery.journey.fsrs import Grade  # noqa: E402
 
 
 class _Qt:
@@ -61,6 +62,8 @@ def page(monkeypatch) -> Any:
         None,
         on_back=lambda: None,
         on_flip=lambda: None,
+        on_grade=lambda _g: None,
+        on_undo=lambda: None,
         on_next=lambda: None,
         card_of=lambda: None,
         on_message=lambda _m: None,
@@ -78,16 +81,66 @@ class TestTheTitle:
         assert ("setTextFormat", ("Qt.TextFormat.PlainText",)) in page._title.calls
 
 
-class TestTheNextButton:
-    @pytest.mark.parametrize(
-        ("last", "replay", "label"),
-        [
-            (False, False, "Next →"),
-            (True, False, "Next note →"),
-            (True, True, "Restart ↺"),
-        ],
+def _show(page, happened="", can_undo=False, replay=False):
+    page.show_step(
+        title="resilient",
+        info="",
+        happened=happened,
+        why="",
+        can_undo=can_undo,
+        replay=replay,
     )
-    def test_it_says_where_it_leads(self, page, last, replay, label):
-        page.show_step(title="resilient", info="", why="", last=last, replay=replay)
+
+
+class TestTheNextNoteButton:
+    @pytest.mark.parametrize(
+        ("replay", "label"), [(False, "Next note →"), (True, "Restart ↺")]
+    )
+    def test_it_says_where_it_leads(self, page, replay, label):
+        _show(page, replay=replay)
 
         assert _texts(page._next) == [label]
+
+
+class TestWhatHappenedAndUndo:
+    def test_the_line_shows_only_after_an_answer_and_undo_with_it(self, page):
+        _show(page)
+        _show(page, happened="Good → S = 2.3 d → up to cue", can_undo=True)
+
+        assert ("setVisible", (False,)) in page._happened.calls
+        assert page._happened.calls[-1] == ("setVisible", (True,))
+        assert [a for n, a in page._undo.calls if n == "setEnabled"] == [
+            (False,),
+            (True,),
+        ]
+
+
+class TestTheGrades:
+    def test_they_show_on_the_back_with_their_waits_and_keys(self, page):
+        waits = {
+            Grade.AGAIN: "1m",
+            Grade.HARD: "6m",
+            Grade.GOOD: "10m",
+            Grade.EASY: "8d",
+        }
+
+        page.show_grades(waits)
+
+        assert [_texts(page._grades[g])[-1] for g in Grade] == [
+            "Again  1m",
+            "Hard  6m",
+            "Good  10m",
+            "Easy  8d",
+        ]
+        assert all(
+            b.calls[-1] == ("setVisible", (True,)) for b in page._grades.values()
+        )
+        assert all(k.calls[-1] == ("setEnabled", (True,)) for k in page._grade_keys)
+
+    def test_on_the_front_they_and_their_keys_are_gone(self, page):
+        # The page starts on a front: 1-4 must reach the typing box, not grade.
+        assert all(
+            b.calls[-1] == ("setVisible", (False,)) for b in page._grades.values()
+        )
+        assert all(k.calls[-1] == ("setEnabled", (False,)) for k in page._grade_keys)
+        assert len(page._grade_keys) == 4

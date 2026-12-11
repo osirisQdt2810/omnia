@@ -81,18 +81,22 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     hai), dạng hỏi và mỗi mặt hiện gì, và dòng dưới nữa ghi vì sao (*Thẻ mới → choice*).
 
     ![Lượt ôn đầu của lộ trình: thẻ mới, hỏi dạng choice](images/12-journey-choice.vi.png)
-13. **Bấm Tiếp.** Mỗi lần **Tiếp** là lượt ôn kế của thẻ, như thể lần nào bạn cũng trả lời
-    **Good**, theo cài đặt FSRS của deck: các bước học, rồi một lượt ôn vài ngày sau (*S < 7 ngày
-    → cue*), rồi dạng gõ. Lộ trình chỉ đi tới: choice, cue, gõ, rồi gõ có đổi field.
+13. **Trả lời thẻ.** Bấm **Lật thẻ** (lựa chọn hay chữ bạn gõ hiện đúng hay sai; không có gì
+    được chấm hay ôn), rồi một trong **Again**, **Hard**, **Good**, **Easy** dưới thẻ, hoặc phím 1–4,
+    như trong Anki. Mỗi nút ghi câu trả lời đó bắt thẻ chờ bao lâu, theo cài đặt FSRS của deck.
+    Lượt ôn kế là lượt mà câu trả lời của bạn dẫn tới, và một dòng ghi nó đã làm gì: *Good → S =
+    2.3 ngày → lên cue*. Trả lời Good: các bước học, một lượt ôn vài ngày sau (*S < 7 ngày →
+    cue*), rồi dạng gõ, đôi khi có đổi field.
 
     ![Lượt ôn 3, sau hai ngày: cue, vì S dưới 7 ngày](images/13-journey-cue.vi.png)
-14. **Lượt cuối, rồi note khác.** Lộ trình dừng ở dạng gõ có đổi field (hoặc dạng gõ, khi note
-    không thể đổi), và chậm nhất sau 12 lượt ôn; **Note khác** bắt đầu lộ trình của một note ngẫu
-    nhiên khác (**Bắt đầu lại** xem lại note này khi nó là thẻ duy nhất của template). **Lật thẻ** lật
-    mặt: lựa chọn hay chữ bạn gõ hiện đúng hay sai, và không có gì được chấm hay ôn. **← Quay
-    lại** (hoặc Esc) đưa phần cài đặt về như lúc bạn rời đi.
+14. **Thử quên, rồi note khác.** **Again** ở một lượt ôn đưa thẻ về choice trong lúc học lại
+    (*Again → S = 1.5 ngày → lùi về choice*); chỉ Again mới hạ dạng hỏi. Thanh ghi *vững* khi thẻ đủ
+    vững để mở thẻ kế trong chuỗi. **↶ Hoàn tác** (hoặc Ctrl+Z) rút lại câu trả lời vừa rồi.
+    **Note khác** bắt đầu lộ trình của một note ngẫu nhiên khác (**Bắt đầu lại** xem lại note này
+    khi nó là thẻ duy nhất của template). **← Quay lại** (hoặc Esc) đưa phần cài đặt về như lúc
+    bạn rời đi.
 
-    ![Lượt ôn 4: dạng gõ, hỏi từ câu ví dụ](images/14-journey-swap.vi.png)
+    ![Lượt ôn 4: dạng gõ, hỏi từ câu ví dụ; mặt sau có bốn nút chấm](images/14-journey-swap.vi.png)
 
 Câu trả lời được chấm thế nào:
 
@@ -107,8 +111,9 @@ Câu trả lời được chấm thế nào:
 
 - **Memory Stages không chấm gì.** Nó hỏi; Answer Grading chấm những gì bạn bấm hay gõ, và Overdue
   Guard chạy cuối cùng: xem [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm).
-- **Lộ trình là mô phỏng.** Nó coi mọi câu trả lời là Good. Các lượt ôn thật theo câu trả lời
-  thật của bạn, nên thẻ bạn quên sẽ quay về dạng dễ hơn.
+- **Lộ trình là mô phỏng.** Câu trả lời trong đó không đổi gì trong bộ sưu tập của bạn, và thời
+  gian chờ là số chính xác, không có độ lệch ngẫu nhiên nhỏ của Anki. Các lượt ôn thật theo câu
+  trả lời thật của bạn.
 - **Template của bạn không bao giờ bị sửa.** Chỉ trình ôn của Omnia (và bản xem trước bạn mở từ
   Memory Stages) hiện bản Memory Stages vẽ ra.
   AnkiMobile, AnkiDroid, AnkiWeb, phần xem trước trong Browser, Card Layout và Previewer hiện

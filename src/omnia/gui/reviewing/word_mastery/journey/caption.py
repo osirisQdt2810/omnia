@@ -1,10 +1,12 @@
-"""What the journey preview's info bar says of one review: its numbers, and why it is asked so.
+"""What the journey preview says of one review: its numbers, what the last answer did, and why.
 
 Pure: no ``aqt``/``anki`` imports; the words are in Omnia's language when asked for.
 
 * the line: ``Review 3 · day 2 · S = 2.3 d · R = 91 % · Form: cue (Fill blanks) · Front: as
-  written · Back: as written``;
-* the reason, in one plain line: ``S < 7 days → cue``, ``R ≥ 85 % and S ≥ 7 days → type``.
+  written · Back: as written`` (and ``· secure`` once the card is);
+* what the answer before did: ``Again → S = 2.1 d → back to choice``;
+* the reason, in one plain line: ``S < 7 days → cue``, ``R ≥ 85 % and S ≥ 7 days → type``;
+* the grade buttons' words: ``Again``, and how long each makes the card wait (``10m``, ``3d``).
 """
 
 from __future__ import annotations
@@ -13,7 +15,14 @@ from collections.abc import Mapping
 from typing import Optional
 
 from omnia.core.language.i18n import t
-from omnia.gui.reviewing.word_mastery.journey.simulation import JourneyStep, Reason
+from omnia.core.reviewer.ease_pipeline import EASE_NAMES
+from omnia.gui.reviewing.word_mastery.journey.fsrs import Grade
+from omnia.gui.reviewing.word_mastery.journey.scheduler import DAY
+from omnia.gui.reviewing.word_mastery.journey.simulation import (
+    RANK,
+    JourneyStep,
+    Reason,
+)
 from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, FormPolicy
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import SwapPair
 
@@ -48,7 +57,50 @@ class StepCaption:
         parts.append(
             t("Back: {side}", "Mặt sau: {side}", side=_side(step.plan.back_swap))
         )
+        if step.secure:
+            parts.append(t("secure", "vững"))
         return " · ".join(parts)
+
+    def happened(self, step: JourneyStep) -> str:
+        """What the answer before ``step`` did: its grade, the memory left, the form now.
+
+        Empty at the first review, which no answer led to.
+        """
+        if step.answered is None or step.before is None:
+            return ""
+        to = self._level(step)
+        if RANK[step.level] < RANK[step.before]:
+            moved = t("back to {to}", "lùi về {to}", to=to)
+        elif RANK[step.level] > RANK[step.before]:
+            moved = t("up to {to}", "lên {to}", to=to)
+        else:
+            moved = t("stays at {to}", "vẫn ở {to}", to=to)
+        return t(
+            "{grade} → S = {s} d → {moved}",
+            "{grade} → S = {s} ngày → {moved}",
+            grade=self.grade(step.answered),
+            s=_days(step.stability),
+            moved=moved,
+        )
+
+    @staticmethod
+    def grade(grade: Grade) -> str:
+        """A grade's name, as Anki's button says it (Anki's words stay English)."""
+        return EASE_NAMES[int(grade)]
+
+    @staticmethod
+    def wait(minutes: float) -> str:
+        """How long an answer makes the card wait, as Anki writes it: ``10m``, ``3d``, ``1.5mo``."""
+        if minutes < 60:
+            return t("{n}m", "{n} phút", n=max(1, round(minutes)))
+        if minutes < DAY:
+            return t("{n}h", "{n} giờ", n=_one_decimal(minutes / 60))
+        days = minutes / DAY
+        if days < 30:
+            return t("{n}d", "{n} ngày", n=round(days))
+        if days < 365:
+            return t("{n}mo", "{n} tháng", n=_one_decimal(days / (365 / 12)))
+        return t("{n}y", "{n} năm", n=_one_decimal(days / 365))
 
     def why(self, step: JourneyStep) -> str:
         """Why the review is asked at its level, in one plain line."""
@@ -61,6 +113,12 @@ class StepCaption:
             return t(
                 "Still in its learning steps → {to}",
                 "Vẫn trong các bước học → {to}",
+                to=to,
+            )
+        if reason is Reason.RELEARNING:
+            return t(
+                "Relearning after a lapse → {to}",
+                "Học lại sau khi quên → {to}",
                 to=to,
             )
         if reason is Reason.LOW_RECALL:
@@ -93,8 +151,8 @@ class StepCaption:
                 to=to,
             )
         return t(
-            "Kept at {to}: the path only goes forward",
-            "Giữ ở {to}: lộ trình chỉ đi tới",
+            "Kept at {to}: only Again lowers the form",
+            "Giữ ở {to}: chỉ Again mới hạ dạng hỏi",
             to=to,
         )
 
@@ -138,7 +196,11 @@ def _side(pair: Optional[SwapPair]) -> str:
 
 def _days(days: float) -> str:
     """Days with one decimal, without a trailing ``.0`` (7, 2.3)."""
-    return f"{days:.1f}".removesuffix(".0")
+    return _one_decimal(days)
+
+
+def _one_decimal(value: float) -> str:
+    return f"{value:.1f}".removesuffix(".0")
 
 
 def _percent(share: float) -> int:

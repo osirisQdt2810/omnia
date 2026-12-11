@@ -655,8 +655,19 @@
         },
         {
           "do": "journey",
-          "press": "next",
-          "times": 2
+          "press": "flip"
+        },
+        {
+          "do": "journey",
+          "press": "good"
+        },
+        {
+          "do": "journey",
+          "press": "flip"
+        },
+        {
+          "do": "journey",
+          "press": "good"
         },
         {
           "do": "wait",
@@ -724,8 +735,31 @@
         },
         {
           "do": "journey",
-          "press": "next",
-          "times": 3
+          "press": "flip"
+        },
+        {
+          "do": "journey",
+          "press": "good"
+        },
+        {
+          "do": "journey",
+          "press": "flip"
+        },
+        {
+          "do": "journey",
+          "press": "good"
+        },
+        {
+          "do": "journey",
+          "press": "flip"
+        },
+        {
+          "do": "journey",
+          "press": "good"
+        },
+        {
+          "do": "journey",
+          "press": "flip"
         },
         {
           "do": "wait",

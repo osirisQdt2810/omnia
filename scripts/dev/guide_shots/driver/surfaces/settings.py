@@ -9,8 +9,8 @@ Named steps drive a framed page through a whole flow: ``ask`` puts a question to
 Assistant (typed into its box and sent; the canned model answers with the step's reply, as the
 provider and model the step names), ``sync_connect`` types the other computer's canned ID and
 access code into the Sync pane and presses Check (the canned client answers with the step's
-inventory, and the picker takes the pane), and ``journey`` presses Next, Flip or Back on Memory
-Stages' journey preview, the native page that covers the window.
+inventory, and the picker takes the pane), and ``journey`` presses a button of Memory Stages'
+journey preview (Flip, a grade, Undo, Next note, Back), the native page that covers the window.
 """
 
 from __future__ import annotations
@@ -201,8 +201,8 @@ class SettingsSurface:
         pump(600)
 
     def _journey(self, step: Step) -> None:
-        """Press the journey preview's ``press`` button (``next``, ``flip``, ``back``), ``times``
-        times.
+        """Press the journey preview's ``press`` button (``flip``, ``good``, ``next``, … as
+        ``JOURNEY_PRESSES`` lists them), ``times`` times.
 
         The preview covers the window with a native page (Memory Stages' Preview); its buttons
         are found by their object names, and each press is given time to draw the card.
