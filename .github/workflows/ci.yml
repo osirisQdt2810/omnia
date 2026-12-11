@@ -54,9 +54,16 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements/requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The page-script tests run in node; pin it so every OS runs the same major.
+          node-version: '22'
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Run test suite
+        env:
+          # Fail instead of skipping the node-run tests if node is ever missing.
+          OMNIA_REQUIRE_NODE: "1"
         run: bash scripts/dev/run_tests.sh
 
   coverage:
@@ -73,9 +80,15 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: requirements/requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The page-script tests run in node; pin it so every OS runs the same major.
+          node-version: '22'
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Measure coverage
+        env:
+          OMNIA_REQUIRE_NODE: "1"
         run: bash scripts/dev/run_tests.sh --cov=src/omnia --cov-report=xml --cov-report=term:skip-covered
       - name: Build the shields.io endpoint payload
         run: python -m scripts.release.coverage_badge coverage.xml badge/coverage.json

@@ -35,6 +35,18 @@ if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
     sys.path.append(str(_VENDOR))
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Fail fast when CI asks for node (``OMNIA_REQUIRE_NODE=1``) and it is not on PATH.
+
+    The page-script tests skip without node, which is right on a laptop but would let CI go
+    green while silently not running them.
+    """
+    import shutil
+
+    if os.environ.get("OMNIA_REQUIRE_NODE") == "1" and shutil.which("node") is None:
+        raise pytest.UsageError("OMNIA_REQUIRE_NODE=1 but node is not on PATH")
+
+
 class FakeHook:
     """Stand-in for an ``aqt.gui_hooks`` hook: supports append/remove and manual firing."""
 

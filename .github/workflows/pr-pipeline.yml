@@ -65,6 +65,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements/requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The page-script tests run in node; pin it so every OS runs the same major.
+          node-version: '22'
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Lint (pre-commit on the PR's changes, pinned hooks)
@@ -76,6 +80,9 @@ jobs:
           --from-ref ${{ github.event.pull_request.base.sha }}
           --to-ref HEAD
       - name: Run test suite
+        env:
+          # Fail instead of skipping the node-run tests if node is ever missing.
+          OMNIA_REQUIRE_NODE: "1"
         # Vendored deps come from the committed vendor/universal; keyed provider tests
         # auto-skip without creds. The invocation itself lives in the script so this and
         # ci.yml cannot drift apart.
@@ -94,9 +101,15 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: requirements/requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The page-script tests run in node; pin it so every OS runs the same major.
+          node-version: '22'
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Measure coverage
+        env:
+          OMNIA_REQUIRE_NODE: "1"
         # Its own job rather than a flag on the matrix: the six test legs exist to catch
         # version- and OS-specific breakage and should stay as fast as possible, and coverage
         # only needs measuring once. Deliberately NOT a merge gate — see requirements-dev.
