@@ -486,7 +486,9 @@ body[data-kind="embedded"] .omnia-content {
   flex: 1; display: flex; flex-direction: column; min-height: 0;
 }
 .omnia-pane[data-kind="embedded"] .omnia-pane-head { margin-bottom: 8px; }
-.omnia-pane[data-kind="embedded"] .omnia-pane-body { flex: 1; display: flex; min-height: 0; }
+.omnia-pane[data-kind="embedded"] .omnia-pane-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+/* What looks wrong in the framed page's last save: one line over the page, never beside it. */
+.omnia-pane[data-kind="embedded"] .omnia-pane-refused { flex: none; margin-bottom: 8px; }
 .omnia-embed-frame {
   flex: 1; display: block; width: 100%; min-height: 0; border: 0; background: transparent;
 }

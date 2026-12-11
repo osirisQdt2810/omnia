@@ -379,7 +379,7 @@ class MemoryStagesForm:
             if name in self._names and isinstance(state, Mapping)
         }
         found = self._edited_findings(chosen, edits, text)
-        blocking = [line for line, warning in found if warning.blocks]
+        blocking = [line for _name, line, warning in found if warning.blocks]
         if blocking:
             return {
                 "error": t(
@@ -414,7 +414,13 @@ class MemoryStagesForm:
                     error=message_of(exc),
                 )
             }
-        lines = [line for line, _warning in found]
+        # A finding about one swap pair is already shown under that pair (the page's check), so
+        # the callout says only the rest.
+        lines = [
+            line
+            for name, line, warning in found
+            if warning.pair(self._setup_of(name, edits.get(name))) is None
+        ]
         warning = (
             t(
                 "Saved, but it looks wrong — {problems}",
@@ -496,10 +502,10 @@ class MemoryStagesForm:
         chosen: Sequence[str],
         edits: Mapping[str, NoteTypeEdit],
         text: HelpText,
-    ) -> list[tuple[str, SetupWarning]]:
+    ) -> list[tuple[str, str, SetupWarning]]:
         """What the check finds in the note types added or changed since the last save.
 
-        Each finding with its line (``"<note type>: <sentence>"``). The note types the learner
+        Each finding with its note type and its line (``"<note type>: <sentence>"``). The note types the learner
         left as they were stored are not judged here: their problems are the stored ones, shown
         in their own check, and never stop a save of something else.
         """
@@ -513,7 +519,7 @@ class MemoryStagesForm:
             and (name not in opened or (name in edits and not edits[name].is_untouched))
         ]
         return [
-            (f"{name}: {warning.text(text.ui)}", warning)
+            (name, f"{name}: {warning.text(text.ui)}", warning)
             for name in edited
             for warning in self._found(name, edits.get(name))
         ]
