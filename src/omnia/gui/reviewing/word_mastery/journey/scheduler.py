@@ -10,6 +10,9 @@ card's preset (:class:`~.fsrs.Scheduling`), without fuzz and without a real cloc
 * **A new or learning card** walks its learning steps: Again goes back to the first step, Hard
   repeats the step (the first one waits between it and the next, or half as long again when it
   is the only one), Good moves to the next step or graduates, Easy graduates at once.
+* **No steps**: with no (re)learning steps, an Again, Hard or Good whose FSRS interval is under
+  half a day keeps the card (re)learning for that long, as Anki's FSRS short-term scheduling does
+  (:attr:`~.fsrs.Scheduling.short_term`); otherwise it graduates at its interval.
 * **A review card**: Again is a lapse, into the relearning steps (walked like learning steps),
   or, with none, straight to its next interval; Hard, Good and Easy each wait their own interval,
   Good's at least a day more than Hard's and Easy's a day more than Good's, as Anki keeps them.
@@ -83,7 +86,10 @@ class CardScheduler:
         outcomes: dict[Grade, SimulatedCard] = {}
         for grade, memory in memories.items():
             at = self._next_step(card.step, grade, len(steps))
-            if at is None:
+            short = None if steps or grade is Grade.EASY else self._short_wait(memory)
+            if short is not None:
+                outcomes[grade] = self._in_minutes(card, memory, 0, short)
+            elif at is None:
                 outcomes[grade] = self._in_days(card, memory, days[grade])
             else:
                 minutes = self._step_minutes(steps, card.step, at, grade)
@@ -104,10 +110,10 @@ class CardScheduler:
         )
         lapsed = memories[Grade.AGAIN]
         relearning = self._s.relearning_steps
-        if relearning:
+        short = relearning[0] if relearning else self._short_wait(lapsed)
+        if short is not None:
             again = replace(
-                self._in_minutes(card, lapsed, 0, relearning[0]),
-                state=CardState.RELEARNING,
+                self._in_minutes(card, lapsed, 0, short), state=CardState.RELEARNING
             )
         else:
             again = self._in_days(card, lapsed, self._fsrs.interval(lapsed.stability))
@@ -125,6 +131,11 @@ class CardScheduler:
             return self._fsrs.same_day(card.memory, grade)
         recall = self._fsrs.retrievability(card.memory.stability, card.elapsed_days)
         return self._fsrs.review(card.memory, recall, grade)
+
+    def _short_wait(self, memory: MemoryState) -> Optional[float]:
+        """The minutes FSRS keeps a card with no steps waiting, when under half a day."""
+        days = self._fsrs.days(memory.stability)
+        return days * DAY if self._s.short_term and days < 0.5 else None
 
     def _graduating_days(
         self, memories: dict[Grade, MemoryState], *, after_good: bool

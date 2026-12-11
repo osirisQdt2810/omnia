@@ -11,7 +11,7 @@ fills them. The forgetting curve is the one Memory Stages reads a card's memory 
 * first answer: ``S = w[G-1]``, ``D = w4 - e^(w5*(G-1)) + 1`` (a FSRS-4.5 set's ``w4..w6`` are
   converted to this form first, as fsrs-rs converts them);
 * a same-day answer (a learning step): ``S *= e^(w17*(G-3+w18)) * S^-w19``, never lower for
-  Hard, Good or Easy;
+  Good or Easy (fsrs-rs, unlike py-fsrs, lets Hard lower it);
 * an answer a day or more later, with recall ``R``: Hard, Good, Easy:
   ``S *= 1 + e^w8 * (11 - D) * S^-w9 * (e^(w10*(1 - R)) - 1)``, times ``w15`` for Hard and
   ``w16`` for Easy; Again (a lapse):
@@ -19,7 +19,8 @@ fills them. The forgetting curve is the one Memory Stages reads a card's memory 
 * every answer moves ``D`` by ``-w6*(G-3)``, damped by ``(10 - D)/9``, then pulls it toward
   ``D0(Easy)`` by ``w7``;
 * the next interval is when recall falls to the desired retention:
-  ``I = S / factor * (retention^(-1/decay) - 1)``, rounded, within ``1..maximum interval``.
+  ``I = S / factor * (retention^(-1/decay) - 1)`` days (:meth:`FsrsModel.days`); a review waits
+  it rounded, within ``1..maximum interval`` (:meth:`FsrsModel.interval`).
 """
 
 from __future__ import annotations
@@ -86,6 +87,9 @@ class Scheduling:
         maximum_interval: The longest interval, in days.
         learning_steps: A new card's learning steps, in minutes (Anki's default: 1m 10m).
         relearning_steps: A lapsed card's relearning steps, in minutes (Anki's default: 10m).
+        short_term: Whether FSRS may keep a card with no (re)learning steps waiting under half
+            a day; Anki allows it only when the preset's own parameters hold a positive ``w17``
+            and ``w18`` (none before it is optimised, so not then).
     """
 
     weights: tuple[float, ...] = DEFAULT_WEIGHTS
@@ -93,6 +97,7 @@ class Scheduling:
     maximum_interval: int = 36_500
     learning_steps: tuple[float, ...] = _LEARNING_STEPS
     relearning_steps: tuple[float, ...] = _RELEARNING_STEPS
+    short_term: bool = True
 
     @classmethod
     def of(
@@ -122,6 +127,7 @@ class Scheduling:
             ),
             learning_steps=_steps(learning_steps),
             relearning_steps=_steps(relearning_steps),
+            short_term=len(params) >= 19 and params[17] > 0 and params[18] > 0,
         )
 
     @property
@@ -155,7 +161,7 @@ class FsrsModel:
         """After an answer the same day as the one before (a learning step)."""
         w = self._w
         growth = math.exp(w[17] * (grade - 3 + w[18])) * state.stability ** -w[19]
-        if grade >= Grade.HARD:
+        if grade >= Grade.GOOD:
             growth = max(growth, 1.0)
         return MemoryState(
             _clamp_stability(state.stability * growth),
@@ -174,14 +180,18 @@ class FsrsModel:
             _clamp_stability(stability), self._next_difficulty(state, grade)
         )
 
-    def interval(self, stability: float) -> int:
-        """The days until the next review: recall falls to the desired retention then."""
+    def days(self, stability: float) -> float:
+        """When recall falls to the desired retention, in days, unrounded (fsrs-rs's interval)."""
         decay = self._s.decay
         factor = 0.9 ** (-1.0 / decay) - 1.0
         days: float = (
             stability / factor * (self._s.desired_retention ** (-1.0 / decay) - 1.0)
         )
-        return max(1, min(self._s.maximum_interval, round(days)))
+        return days
+
+    def interval(self, stability: float) -> int:
+        """The whole days until the next review: :meth:`days` rounded, within the bounds."""
+        return max(1, min(self._s.maximum_interval, round(self.days(stability))))
 
     def retrievability(self, stability: float, elapsed_days: float) -> float:
         """The chance of recall ``elapsed_days`` after a review that left ``stability``."""
