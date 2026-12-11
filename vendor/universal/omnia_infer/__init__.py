@@ -17,7 +17,9 @@ The layers, lowest first; a layer imports only itself and the layers below it
     inference/serving/   L3 · running models (install and serving never import each other);
                          routing/ chooses a replica per request over the route table
                          (``omnia.routing.v1``), pure (stdlib, core, client), and never names
-                         the coordinator (L15)
+                         the coordinator (L15); quota/ is the gateway's side of tenants'
+                         quotas (``omnia.quota.v1``) and replicas/fairness.py fair admission,
+                         both pure (L16), apart from the coordinator's ledger (L15)
     server/services/     L4 · the application layer
     server/api/          L5 · HTTP only
     server/bootstrap/    L6 · how the process starts: the Container, the runner, the commands
@@ -30,4 +32,4 @@ See CONTRIBUTING.md ("Code layout") for the whole tree. This file imports nothin
 into every engine environment, and Omnia vendors it with ``client/``.
 """
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"

@@ -39,6 +39,9 @@ class ErrorCode:
     #: requests before handing it over): try again after ``Retry-After`` seconds.
     ENGINE_BUSY = "engine_busy"
     QUEUE_FULL = "queue_full"
+    #: The token's tenant is over one of its limits (``[tenants]``; ``limit`` says which): try
+    #: again after ``Retry-After`` seconds (0.16).
+    RATE_LIMITED = "rate_limited"
     ENGINE_ERROR = "engine_error"
     EXCEED_CONTEXT_SIZE_ERROR = "exceed_context_size_error"
     #: A model this server knows, but whose weights are not installed in the mode asked for
@@ -70,6 +73,7 @@ STATUS_OF: Mapping[str, int] = {
     ErrorCode.GPU_UNAVAILABLE: 503,
     ErrorCode.ENGINE_BUSY: 503,
     ErrorCode.QUEUE_FULL: 503,
+    ErrorCode.RATE_LIMITED: 429,
     ErrorCode.ENGINE_ERROR: 502,
     ErrorCode.EXCEED_CONTEXT_SIZE_ERROR: 400,
     ErrorCode.MODEL_NOT_INSTALLED: 404,
@@ -78,7 +82,8 @@ STATUS_OF: Mapping[str, int] = {
 
 #: Codes that carry a ``Retry-After`` header alongside their body.
 RETRY_AFTER_CODES = frozenset({ErrorCode.MODEL_NOT_READY, ErrorCode.GPU_UNAVAILABLE,
-                               ErrorCode.ENGINE_BUSY, ErrorCode.QUEUE_FULL})
+                               ErrorCode.ENGINE_BUSY, ErrorCode.QUEUE_FULL,
+                               ErrorCode.RATE_LIMITED})
 
 
 class ErrorDetail:

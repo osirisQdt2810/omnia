@@ -21,6 +21,14 @@ Format for each entry:
 
 ---
 
+## 2026-12-11 — omnia-infer 0.14–0.16 pinned: remote agents, route table, tenancy (#365, #367, this PR)
+
+**What:** Omnia's runtime pin moved through three omnia-infer releases in one day. 0.14.0 lets a gateway place models on other machines' agents over TLS (`[nodes]`, opt-in); 0.15.0 routes from a route table the coordinator publishes (admin `GET /admin/routes`), with the same routing decisions; 0.16.0 adds tenancy (`[tenants]`, opt-in: fair turns per tenant, per-tenant limits, scoped tokens, admin `/admin/tenants`) and the new error code `429 rate_limited` with `Retry-After`. The vendored client was re-vendored at each step; 0.16's client knows `rate_limited`, so Omnia gives it its own EN/VI words.
+**Why:** every omnia-infer install (server, Omnia's pin, the Mac runtime) follows the newest tag; without `[nodes]`/`[tenants]` plain `serve` and the wire behave as before.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/{spec.py,report/reasons.py}`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/**` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/{test_spec.py,report/test_reasons.py}`.
+**How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Local models → Update, then a chat with a local model answers.
+**Notes / rollback:** the tag archive's sha256 is pinned in both `spec.py` and `contract_vendor.py` (a test keeps them in step). Roll back by reverting the pin commit and running `python -m scripts.packaging.contract_vendor`, then Update the runtime.
+
 ## 2026-12-11 — Journey preview: Anki's same-day Hard and sub-day waits with no steps (follow-up to #369)
 
 **What:** The journey preview's FSRS now matches fsrs-rs where py-fsrs differs: a same-day (short-term) answer keeps stability from falling only for Good and Easy, so Hard may lower it (default preset, Good then Hard: S 2.3065 → 1.3334). With no learning or relearning steps, an Again, Hard or Good whose unrounded FSRS interval is under half a day keeps the card (re)learning for that long (a new card's Again: 0.212 days = 305 minutes) instead of graduating at one day, as Anki's rslib `states/{learning,relearning,review}.rs` do; Easy and intervals of half a day or more still graduate in whole days. Anki allows these short waits only when the preset's own parameters hold `w17 > 0` and `w18 > 0` (none for an unoptimised preset), read into `Scheduling.short_term`; `FsrsModel.days()` gives the unrounded interval.

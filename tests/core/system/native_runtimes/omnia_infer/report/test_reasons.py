@@ -37,6 +37,11 @@ class TestRefusals:
     def test_a_full_disk_is_said_in_omnias_words(self):
         assert str(refusal_text("disk_full")).startswith("Not enough free disk space")
 
+    def test_a_tenant_over_its_limit_is_told_to_wait(self):
+        words = refusal_text("rate_limited")
+
+        assert "try again" in str(words) and "thử lại" in words.vi
+
     def test_an_unknown_code_points_at_the_log(self):
         assert "log" in str(refusal_text("from_a_newer_server"))
 

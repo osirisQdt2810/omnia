@@ -1,11 +1,11 @@
 {
   "files": {
-    "__init__.py": "e53fb862f230101d0108465a8de1b0c18df0da0ee3ec39a2d48d082fcaa160d4",
+    "__init__.py": "ba5c9d911199f9c43843eb5f581a56794bfee032e4499af155a0a76f3a91c255",
     "client/__init__.py": "a30f4a5a2b86969c35794fdd9e7e1936950b3cad5fff24dcc6a9becbca9e2d85",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
     "client/api_paths.py": "010afd1e63bacd03aa04dc20a4c89bd1bf183797c4278cd9fab6394d85898493",
     "client/codec.py": "5413f0c4a8e7839c67ec81bf860f8896ecfca3c284796a2c115519e155952373",
-    "client/errors.py": "25563478ecce268794c9132e3dc906a37bdf0f7b35ba99ff1d3d26dcfa221537",
+    "client/errors.py": "0108015276cbc6ec36314a5110f58b6b235f899294842a9758a198fa82773fd7",
     "client/inference.py": "2e8115d74ee0c6c2f97e2992a07d4ade99d65da2584d91f842cead4c22d0869a",
     "client/schemas/__init__.py": "096cfee3bb8cc07d68eece913876b1c9f9b0d8326032cfd076fd65f6dc631308",
     "client/schemas/admin/__init__.py": "a795d7bf2e9fc07dd938b9c157315d55afcbd4cb4d0936e8447d293d365badac",
@@ -26,6 +26,6 @@
     "client/schemas/values.py": "e87f99486eb16e30d357acfe18a04ab7db5c1d3cab31717a371633af3ea9a285",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "80ebbb2a82c68c9cd1c46f4657da2ee21cb04eeb21211bea52a87cfd9c1930a5",
-  "version": "0.15.0"
+  "sha256": "cfa9811eb8c6940f2e667205c47fbaa3232539d760c388bf26fa75f1060cac5a",
+  "version": "0.16.0"
 }
