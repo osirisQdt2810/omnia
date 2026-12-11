@@ -470,6 +470,9 @@ jobs:
           REVIEW_SKIP_MECHANICAL: ${{ inputs.skip-mechanical }}
           # House rules and base: a change to either re-reviews instead of carrying approvals.
           REVIEW_SCOPE: ${{ format('{0}|{1}', inputs.house-rules, github.event.pull_request.base.sha) }}
+          # -P drops the working directory from sys.path: the sparse checkout's scripts package
+          # is found through PYTHONPATH instead.
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           set -euo pipefail
           gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json"
