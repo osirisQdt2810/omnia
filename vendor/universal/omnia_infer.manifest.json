@@ -1,6 +1,6 @@
 {
   "files": {
-    "__init__.py": "d54e60aa638a7c3b04105f815303ab22e10f5c01018a11f25ce5ceb22b268c20",
+    "__init__.py": "460190756ffbaee46a70529e8235e81593d34bf35e02ded521ac5b848f76ccec",
     "client/__init__.py": "a30f4a5a2b86969c35794fdd9e7e1936950b3cad5fff24dcc6a9becbca9e2d85",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
     "client/api_paths.py": "010afd1e63bacd03aa04dc20a4c89bd1bf183797c4278cd9fab6394d85898493",
@@ -26,6 +26,6 @@
     "client/schemas/values.py": "e87f99486eb16e30d357acfe18a04ab7db5c1d3cab31717a371633af3ea9a285",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "33422bfd995885ba0ea85c2da4bc9069450e29adeedc71f567ef077476161115",
-  "version": "0.18.0"
+  "sha256": "7a66f8e15b251276712e0d87774c22ed5871138f3e6a1b1ac9da448b538509a4",
+  "version": "0.19.0"
 }

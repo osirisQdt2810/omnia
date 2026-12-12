@@ -88,9 +88,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: (``[engines.vllm] kv_events``, opt-in); without it every route and the wire are unchanged.
 #: **0.18.0** adds multi-process gateway workers (``[gateway] workers``, opt-in); the default
 #: of one worker serves exactly as 0.17 did.
-VERSION = "0.18.0"
+#: **0.19.0** lets the router tokenize prompts itself for cache-aware routing (opt-in: the
+#: server-only ``[kv]`` extra with ``kv_events``); without it routes and the wire are unchanged.
+VERSION = "0.19.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "33422bfd995885ba0ea85c2da4bc9069450e29adeedc71f567ef077476161115"
+_SHA256 = "7a66f8e15b251276712e0d87774c22ed5871138f3e6a1b1ac9da448b538509a4"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
