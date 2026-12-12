@@ -21,6 +21,14 @@ Format for each entry:
 
 ---
 
+## 2026-12-12 — omnia-infer 0.19 pinned: the router tokenizer (this PR)
+
+**What:** Omnia's runtime pin moved to omnia-infer 0.19.0. For a vLLM model with several replicas and KV events, the router now tokenizes prompts itself (the model's own tokenizer and chat template, in a few spawn lanes) instead of asking a replica's `/tokenize` before each request. It is opt-in: it needs the server-only `[kv]` extra and `kv_events`; a desktop never takes it. The vendored client was re-vendored and only its version moved; no new HTTP error code reaches the client, so no new EN/VI words.
+**Why:** every omnia-infer install (server, Omnia's pin, the Mac runtime) follows the newest tag; without `[kv]`/`kv_events` the gateway and the wire behave as before.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/__init__.py` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py`.
+**How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Local models → Update, then a chat with a local model answers.
+**Notes / rollback:** revert the pin commit, run `python -m scripts.packaging.contract_vendor`, then Update the runtime.
+
 ## 2026-12-12 — omnia-infer 0.17–0.18 pinned: cache-aware routing, multi-process gateway workers (#372, this PR)
 
 **What:** Omnia's runtime pin moved through two omnia-infer releases. 0.17.0 adds cache-aware routing for a vLLM model with several replicas: the router reads KV events to send a prompt to the replica already holding its prefix (`[engines.vllm] kv_events`, opt-in, off by default). 0.18.0 adds multi-process gateway workers (`[gateway] workers`, opt-in): several gateway processes share one port under a supervisor; the default of one worker serves exactly as 0.17 did. The vendored client was re-vendored at each step and only its version moved; no new HTTP error code reaches the client, so no new EN/VI words.
