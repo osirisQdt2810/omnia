@@ -86,9 +86,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: ``429 rate_limited``, the admin ``/admin/tenants``); without it ``serve`` is unchanged.
 #: **0.17.0** adds cache-aware routing for a vLLM model with several replicas
 #: (``[engines.vllm] kv_events``, opt-in); without it every route and the wire are unchanged.
-VERSION = "0.17.0"
+#: **0.18.0** adds multi-process gateway workers (``[gateway] workers``, opt-in); the default
+#: of one worker serves exactly as 0.17 did.
+VERSION = "0.18.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "6bcfd30ab161ad44ee85d048ce297c67b67df03e3fe9e0096e0beadf766dd2c4"
+_SHA256 = "33422bfd995885ba0ea85c2da4bc9069450e29adeedc71f567ef077476161115"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
