@@ -21,6 +21,14 @@ Format for each entry:
 
 ---
 
+## 2026-12-12 — omnia-infer 0.17–0.18 pinned: cache-aware routing, multi-process gateway workers (#372, this PR)
+
+**What:** Omnia's runtime pin moved through two omnia-infer releases. 0.17.0 adds cache-aware routing for a vLLM model with several replicas: the router reads KV events to send a prompt to the replica already holding its prefix (`[engines.vllm] kv_events`, opt-in, off by default). 0.18.0 adds multi-process gateway workers (`[gateway] workers`, opt-in): several gateway processes share one port under a supervisor; the default of one worker serves exactly as 0.17 did. The vendored client was re-vendored at each step and only its version moved; no new HTTP error code reaches the client, so no new EN/VI words.
+**Why:** every omnia-infer install (server, Omnia's pin, the Mac runtime) follows the newest tag; without `kv_events`/`workers` the gateway and the wire behave as before.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/__init__.py` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py`.
+**How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Local models → Update, then a chat with a local model answers.
+**Notes / rollback:** the tag archive's sha256 is pinned in both `spec.py` and `contract_vendor.py` (a test keeps them in step). Roll back by reverting the pin commit and running `python -m scripts.packaging.contract_vendor`, then Update the runtime.
+
 ## 2026-12-11 — omnia-infer 0.14–0.16 pinned: remote agents, route table, tenancy (#365, #367, this PR)
 
 **What:** Omnia's runtime pin moved through three omnia-infer releases in one day. 0.14.0 lets a gateway place models on other machines' agents over TLS (`[nodes]`, opt-in); 0.15.0 routes from a route table the coordinator publishes (admin `GET /admin/routes`), with the same routing decisions; 0.16.0 adds tenancy (`[tenants]`, opt-in: fair turns per tenant, per-tenant limits, scoped tokens, admin `/admin/tenants`) and the new error code `429 rate_limited` with `Retry-After`. The vendored client was re-vendored at each step; 0.16's client knows `rate_limited`, so Omnia gives it its own EN/VI words.
