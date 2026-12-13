@@ -1,0 +1,23 @@
+# Omnia's caller of the shared Tech debt collection (./.github/workflows/tech-debt.yml has the
+# rules) for a PR a person merges. A merge by the PR pipeline's Auto-merge fires no `closed`
+# event, so the pipeline runs the same workflow itself after it merges.
+
+name: Tech debt (merged PR)
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  tech-debt:
+    name: Tech debt
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/tech-debt.yml
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    with:
+      # The merge commit on main: it carries the tools this workflow file came with.
+      tools-ref: ${{ github.event.pull_request.merge_commit_sha }}

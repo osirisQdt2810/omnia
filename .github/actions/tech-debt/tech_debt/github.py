@@ -1,0 +1,121 @@
+"""One repo's PRs and its "Tech debt" issue through ``gh`` (:class:`TechDebtApi`).
+
+``gh`` authenticates with ``GH_TOKEN``: in CI the caller's ``GITHUB_TOKEN`` (``issues:
+write``, ``pull-requests: read``, ``contents: read``), locally the maintainer's login (the
+one-off ``--seed``). A PR's threads, reviews and comments are read with the review gate's
+:class:`~review_gate.pull_request.PullRequestApi`; every call goes through its ``gh`` runner
+and raises :class:`~review_gate.pull_request.ApiError`.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+from urllib.parse import quote
+
+from review_gate.pull_request import ApiError, PullRequestApi
+from tech_debt.ledger import DebtLedger
+
+Item = dict[str, Any]
+
+
+class TechDebtApi:
+    """The endpoints of one repo the tech-debt run needs."""
+
+    PIN = "mutation($id: ID!) { pinIssue(input: {issueId: $id}) { issue { number } } }"
+
+    def __init__(self, repo: str) -> None:
+        self._repo = repo
+
+    def pull(self, number: int) -> Item:
+        """Return PR ``number`` (its body and ``merged_at``)."""
+        return self._get(f"pulls/{number}")[0]
+
+    def merged_pulls(self, limit: int) -> list[int]:
+        """Return the numbers of the ``limit`` most recently merged PRs, oldest first."""
+        pulls = self._get("pulls?state=closed&per_page=100", paginate=True)
+        merged = sorted(
+            (p for p in pulls if p.get("merged_at")),
+            key=lambda p: p["merged_at"],
+            reverse=True,
+        )[:limit]
+        return [p["number"] for p in reversed(merged)]
+
+    def sources(self, number: int) -> tuple[list[Item], list[Item], list[Item]]:
+        """Return PR ``number``'s review threads, reviews and conversation comments."""
+        pull = PullRequestApi(self._repo, number)
+        return pull.review_threads(), pull.reviews(), pull.issue_comments()
+
+    def find_issue(self) -> Item | None:
+        """Return the open issue titled "Tech debt" (labelled ``tech-debt``), if any."""
+        issues = self._get(
+            f"issues?state=open&labels={DebtLedger.LABEL}&per_page=100", paginate=True
+        )
+        for issue in issues:
+            if issue.get("title") == DebtLedger.TITLE and "pull_request" not in issue:
+                return issue
+        return None
+
+    def create_issue(self, body: str) -> Item:
+        """Create the issue (labelled, and pinned when the token may), and return it."""
+        try:
+            PullRequestApi.gh(
+                "-X",
+                "POST",
+                f"repos/{self._repo}/labels",
+                "-f",
+                f"name={DebtLedger.LABEL}",
+                "-f",
+                "color=c5def5",
+                "-f",
+                "description=Non-blocking review findings (the Tech debt issue)",
+            )
+        except ApiError as error:
+            if "already_exists" not in str(error):
+                print(
+                    f"::warning::could not create the {DebtLedger.LABEL} label: {error}"
+                )
+        issue = PullRequestApi.flatten(
+            PullRequestApi.gh(
+                "-X",
+                "POST",
+                f"repos/{self._repo}/issues",
+                "-f",
+                f"title={DebtLedger.TITLE}",
+                "-f",
+                f"body={body}",
+                "-f",
+                f"labels[]={DebtLedger.LABEL}",
+            )
+        )[0]
+        try:
+            PullRequestApi.gh(
+                "graphql", "-f", f"query={self.PIN}", "-f", f"id={issue['node_id']}"
+            )
+        except ApiError as error:
+            print(f"::warning::could not pin the issue: {error}")
+        return issue
+
+    def update_issue(self, number: int, body: str) -> None:
+        """Replace issue ``number``'s body."""
+        PullRequestApi.gh(
+            "-X", "PATCH", f"repos/{self._repo}/issues/{number}", "-f", f"body={body}"
+        )
+
+    def exists(self, path: str, ref: str) -> bool:
+        """Whether ``path`` exists on ``ref``; an error other than 404 counts as existing,
+        so an outage never ticks or drops an item."""
+        try:
+            PullRequestApi.gh(
+                f"repos/{self._repo}/contents/{quote(path)}?ref={quote(ref)}"
+            )
+        except ApiError as error:
+            if "404" in str(error):
+                return False
+            print(f"::warning::could not check {path}: {error}")
+        return True
+
+    def _get(self, path: str, paginate: bool = False) -> list[Item]:
+        args = ["--paginate"] if paginate else []
+        return PullRequestApi.flatten(
+            PullRequestApi.gh(*args, f"repos/{self._repo}/{path}")
+        )

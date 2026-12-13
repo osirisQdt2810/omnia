@@ -60,6 +60,8 @@ UNMIRRORED: frozenset[str] = frozenset(
         # these folders mirror that package.
         "tests/scripts/ci/review_gate",
         "tests/scripts/ci/review_gate/coderabbit",
+        # Likewise the tech-debt collector's, in .github/actions/tech-debt/tech_debt/.
+        "tests/scripts/ci/tech_debt",
     }
 )
 

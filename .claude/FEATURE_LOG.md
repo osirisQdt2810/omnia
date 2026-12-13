@@ -21,6 +21,15 @@ Format for each entry:
 
 ---
 
+## 2026-12-13 — The shared Tech debt issue; the gate reads review-body findings (this PR)
+
+**What:** A reusable `.github/workflows/tech-debt.yml` (with the `.github/actions/tech-debt` composite action and its `tech_debt` package) runs after every merged PR in all four repos. It adds the PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads, the findings its review bodies list outside any thread, the Claude review's non-blocking notes) to one pinned issue per repo titled "Tech debt", as checklist lines with a stable `td:<id>`. It ticks the items a merged PR names with `Fixes td:<id>`, and the open items whose file is gone. The review gate now also blocks on a Critical/Major finding listed only in the newest CodeRabbit review body ("Outside diff"), until a review of a later commit no longer lists it.
+Alongside, the test matrix and coverage shared by `ci.yml` (main) and `pr-pipeline.yml` (PRs) moved into one reusable `tests.yml` (lint only on PR changes, the badge only on main, coverage still not a gate).
+**Why:** Minor findings were lost at merge, and an outside-diff Major could be approved silently because only threads were judged.
+**Files:** `.github/actions/tech-debt/{action.yml,tech_debt/*,fixtures/*}`, `.github/workflows/{tech-debt,tech-debt-caller,tests,ci,pr-pipeline,pr-review}.yml`, `.github/actions/review-gate/review_gate/coderabbit/{review_body,reading,poller,severity,thread}.py`, `review_gate/pull_request.py`, `tests/scripts/ci/{tech_debt,review_gate}/`, `.github/pull_request_template.md`, `.claude/WORKFLOW.md`.
+**How to verify:** `pytest tests/scripts/ci -q`; locally, `PYTHONPATH=.github/actions/tech-debt:.github/actions/review-gate python3 -m tech_debt --repo <owner/name> --seed 50 --dry-run` prints the issue body it would write.
+**Notes / rollback:** a merge by the pipeline's GITHUB_TOKEN fires no `closed` event, so the pipeline runs the collection after its Auto-merge and `tech-debt-caller.yml` covers a merge by a person. CodeRabbit's current layout puts no severity on outside-diff entries; those are kept as `Unlabelled` debt and do not block. Rollback: revert the PR; the issue stays as a plain checklist.
+
 ## 2026-12-13 — Note type settings as full copies with card scopes; hands-free and re-check fixes; the check as a side panel (this PR)
 
 **What:** A saved note type keeps every per-note-type value (ADR-098), and a card template may have its own copy under its note type (card > note type > feature, a deck's own Auto Flip row still on top). A startup completion freezes existing partial overrides at what they read today. The Note types popover nests cards under their note type, counts values that differ from the default now, and Save pins the defaults right after adding. Voice Answer loses its Note types button. Hands-free listening opens the device's own format and falls back to press-to-stop when the live stream is dead or silent (ADR-099). A re-check that names an endpoint alone uses Omnia's default speech model. The Pronunciation check opens in a resizable right-side panel (a kit asset), its width remembered.

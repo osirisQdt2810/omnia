@@ -1,0 +1,32 @@
+# The Tech debt collector, shared by every osirisQdt2810 repo with a PR pipeline (omnia,
+# omnia-infer, omnia-web-clipper, omnia-desktop-clipper), run by the reusable
+# .github/workflows/tech-debt.yml after a PR merges.
+#
+# It adds the merged PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads,
+# the findings its review bodies list outside any thread, the Claude review's non-blocking
+# notes) to the repo's ONE issue titled "Tech debt" (labelled tech-debt, created and pinned when
+# missing), ticks the items the PR's body names with `Fixes td:<id>`, and ticks every open item
+# whose file is gone from the default branch. The tech_debt package beside this file has the
+# rules; it reuses the review_gate package beside it (so the review-gate folder must be checked
+# out next to this one, as the sparse checkout of .github/actions does).
+#
+# Idempotent (a re-run changes nothing) and never fails: an API error is a warning, exit 0.
+# The calling job needs: contents: read, issues: write, pull-requests: read.
+name: Tech debt
+description: Collect a merged PR's non-blocking review findings into the "Tech debt" issue.
+inputs:
+  github-token:
+    description: The token the collector reads the PR and writes the issue with.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Update the Tech debt issue
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      # The tech_debt and review_gate packages (stdlib only, the runner's python3).
+      run: PYTHONPATH="$GITHUB_ACTION_PATH:$GITHUB_ACTION_PATH/../review-gate" python3 -P -m tech_debt
