@@ -21,6 +21,14 @@ Format for each entry:
 
 ---
 
+## 2026-12-13 — omnia-infer 0.20 pinned: Whisper on the Mac GPU (this PR)
+
+**What:** Omnia's runtime pin moved to omnia-infer 0.20.0. Every Whisper model now runs on Apple silicon's GPU in GPU mode (the `mlx_whisper` engine, its own env and an MLX variant per Whisper id); on an M4, Whisper medium answers a 3.4 s recording in 1.9 s instead of 7.3 s. The model ids, `/v1` and the vendored client are unchanged (only its version moved), and no new HTTP error code reaches the client, so no new EN/VI words.
+**Why:** every omnia-infer install (server, Omnia's pin, the Mac runtime) follows the newest tag; this one makes GPU mode real for speech on a Mac.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/__init__.py` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py`.
+**How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Native runtimes → Update, prepare a Whisper model in GPU mode, then a spoken answer is transcribed.
+**Notes / rollback:** revert the pin commit, run `python -m scripts.packaging.contract_vendor`, then Update the runtime. Which speech model and mode Omnia uses is unchanged.
+
 ## 2026-12-13 — Note type settings as full copies with card scopes; hands-free and re-check fixes; the check as a side panel (this PR)
 
 **What:** A saved note type keeps every per-note-type value (ADR-098), and a card template may have its own copy under its note type (card > note type > feature, a deck's own Auto Flip row still on top). A startup completion freezes existing partial overrides at what they read today. The Note types popover nests cards under their note type, counts values that differ from the default now, and Save pins the defaults right after adding. Voice Answer loses its Note types button. Hands-free listening opens the device's own format and falls back to press-to-stop when the live stream is dead or silent (ADR-099). A re-check that names an endpoint alone uses Omnia's default speech model. The Pronunciation check opens in a resizable right-side panel (a kit asset), its width remembered.
