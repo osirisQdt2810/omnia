@@ -97,7 +97,7 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
   cài có **🗑 Gỡ** ở bên phải dòng của nó: bấm vào đó (không phải tên model). Câu hỏi cho biết nó
   giải phóng bao nhiêu và mọi chỗ đang dùng nó, kèm chỗ đó sẽ chuyển về đâu (**Mặc định của Omnia**,
   hoặc **(chưa đặt)**). Đồng ý thì nó được gỡ; các chỗ đó chuyển về như đã nói, và thẻ báo lại.
-- **Gỡ một runtime:** trên thẻ của một model ở **Model**, **⋯** có **Gỡ runtime GPU** (hoặc CPU):
+- **Gỡ một runtime:** trên thẻ của một model ở **Model**, **Gỡ runtime** có **Gỡ runtime GPU** (hoặc CPU):
   mọi cỡ trên thẻ, và mọi model khác dùng cùng runtime, sẽ cần được chuẩn bị lại.
 
 ## Lưu ý
@@ -154,6 +154,6 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
 - *Cài đặt: AI* → **[Model trên máy](../glossary/README.vi.md#model-trên-máy)** → **omnia-infer (chạy trên máy)**: **Cài**, **Địa chỉ** và
   **[API key](../glossary/README.vi.md#api-key)** kèm **Sao chép**, **Khởi động lại**, **Dừng**, **Key mới**, **Xem log**, **Gỡ cài đặt**.
 - *Cài đặt: AI* → **Model trên máy** → **Model**: **[Chuẩn bị](../glossary/README.vi.md#chuẩn-bị)**, **Hủy**, **Thử lại**, **Cập nhật**,
-  **⋯** (Gỡ), các tab loại và các cỡ trên mỗi thẻ.
+  **Gỡ runtime**, các tab loại và các cỡ trên mỗi thẻ.
 - *Cài đặt: AI* → **🔑 Key** → [endpoint](../glossary/README.vi.md#endpoint) bạn thêm cho nó → các dòng model, mỗi dòng có **CPU | GPU**:
   **⬇ Tải về** một model, **🗑 Gỡ** một model đã cài, rồi **Lưu**.

@@ -100,8 +100,8 @@ models on that card, and use it like any other [provider](../glossary/README.md#
   The question says how much it frees and every place that uses it, with what each falls back to
   (**Omnia's default**, or **(not set)**). Agree, and it is removed; those places fall back, and
   the card says so.
-- **Remove a runtime:** on a model's card under **Models**, **⋯** offers **Remove the GPU
-  runtime** (or CPU): every size on the card, and every other model that uses the same runtime,
+- **Remove a runtime:** on a model's card under **Models**, **Remove runtime** offers **Remove the
+  GPU runtime** (or CPU): every size on the card, and every other model that uses the same runtime,
   needs preparing again.
 
 ## Watch out
@@ -159,6 +159,6 @@ models on that card, and use it like any other [provider](../glossary/README.md#
 - *AI settings* → **[Local models](../glossary/README.md#local-models)** → **omnia-infer (local)**: **Install**, its **Address** and
   **[API key](../glossary/README.md#api-key)** with **Copy**, **Restart**, **Stop**, **New key**, **Show log**, **Uninstall**.
 - *AI settings* → **Local models** → **Models**: **[Prepare](../glossary/README.md#prepare)**, **Cancel**, **Retry**, **Update**,
-  **⋯** (Remove), the kind tabs and each card's sizes.
+  **Remove runtime**, the kind tabs and each card's sizes.
 - *AI settings* → **🔑 Keys** → the [endpoint](../glossary/README.md#endpoint) you added for it → its model rows, each with
   **CPU | GPU**: **⬇ Download** a model, **🗑 Remove** an installed one, then **Save**.

@@ -679,3 +679,73 @@ class TestTheSpeechRecognitionDefault:
             "model": "whisper-large-v3",
             "mode": "",
         }
+
+
+class TestAnEndpointCardsHeader:
+    """The name and its chip on the left; status, ✕ Remove and Save together on the right.
+
+    The ✕ used to carry its own ``margin-left: auto`` beside the actions' one, so the free space
+    split between them and the ✕ floated in the middle of the header.
+    """
+
+    _CARD = {"id": "custom:gpu", "label": "gpu-box", "custom": True, "active": True}
+
+    @pytest.fixture(scope="class")
+    def script(self) -> str:
+        from omnia.gui.intelligence.settings.document import build_ai_settings_html
+
+        page = build_ai_settings_html(dark=False, catalog={}, tab="keys", account={})
+        chunks = page.split("<script>")[1:]
+        return "\n".join(chunk.split("</script>", 1)[0] for chunk in chunks)
+
+    def _head(self, run_in_page, script, card: dict, lang: str = "en") -> list:
+        import json
+
+        from tests.gui.intelligence.settings.test_default_save_bar import _PAGE
+
+        (seen,) = run_in_page(
+            _PAGE,
+            "const _bare = document.createElement;"
+            "document.createElement = function (tag) {"
+            "  const node = _bare(tag); node.dataset = {}; return node; };",
+            f"reply = {json.dumps({'providers': [card]})};",
+            # The page's own `__OMNIA_LANG = "en"` comes first in it: switch it as it loads.
+            script.replace(
+                'window.__OMNIA_LANG = "en"',
+                f"window.__OMNIA_LANG = {json.dumps(lang)}",
+                1,
+            ),
+            "const head = document.getElementById('sn-keys')"
+            "  .querySelector('.sn-key-head');"
+            "const remove = head.querySelector('.sn-key-remove');"
+            "out.push({"
+            "  head: head.children.map(function (c) { return c.className; }),"
+            "  actions: head.querySelector('.sn-key-actions').children"
+            "    .map(function (c) { return c.className; }),"
+            "  label: remove && [remove.title, remove.getAttribute('aria-label')]});",
+        )
+        return seen
+
+    def test_remove_sits_just_before_save_at_the_right(self, run_in_page, script):
+        seen = self._head(run_in_page, script, self._CARD)
+
+        assert seen["head"] == ["sn-key-title", "sn-key-chip", "sn-key-actions"]
+        assert seen["actions"] == [
+            "sn-key-status",
+            "sn-iconbtn sn-key-remove",
+            "sn-btn sn-btn-primary sn-key-save",
+        ]
+        assert seen["label"] == ["Remove this endpoint", "Remove this endpoint"]
+
+    def test_its_label_is_translated(self, run_in_page, script):
+        seen = self._head(run_in_page, script, self._CARD, lang="vi")
+
+        assert seen["label"] == ["Gỡ endpoint này", "Gỡ endpoint này"]
+
+    def test_a_shipped_provider_has_only_status_and_save(self, run_in_page, script):
+        shipped = {"id": "gemini", "label": "Gemini", "active": False}
+        seen = self._head(run_in_page, script, shipped)
+
+        assert seen["head"] == ["sn-key-title", "sn-key-actions"]
+        assert seen["actions"] == ["sn-key-status", "sn-btn sn-btn-primary sn-key-save"]
+        assert seen["label"] is None
