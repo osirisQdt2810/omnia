@@ -18,7 +18,9 @@ class TestGateRun:
             "GITHUB_OUTPUT": str(output),
             **settings,
         }
-        monkeypatch.setattr(PullRequestApi, "upsert_report", lambda self, body: None)
+        monkeypatch.setattr(
+            PullRequestApi, "publish_report", lambda self, body, head: None
+        )
         assert GateRun(environ).run() == 0
         return output.read_text()
 

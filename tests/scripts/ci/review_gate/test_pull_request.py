@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from review_gate.pull_request import ApiError, PullRequestApi
+
+from tests.scripts.ci.review_gate.recorded import FIXTURES
 
 
 class TestPagination:
@@ -22,27 +26,78 @@ class TestPagination:
 
 
 class TestTheReport:
-    def run(self, monkeypatch, comments):
+    """One report per head: post on a new head, edit on a re-run, minimise the older ones."""
+
+    HEAD = "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39"
+
+    @staticmethod
+    def recorded(name):
+        return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+
+    def run(self, monkeypatch, comments, minimize="minimized", head=HEAD, fail=()):
         calls = []
+        answers = self.recorded("minimize_comment")
 
         def gh(*args):
             calls.append(args)
-            return comments if "--paginate" in args else "{}"
+            if any(word in args for word in fail):
+                raise ApiError("HTTP 502")
+            if "--paginate" in args:
+                return json.dumps(comments)
+            if args[0] == "graphql":
+                return json.dumps(answers[minimize])
+            return "{}"
 
         monkeypatch.setattr(PullRequestApi, "_gh", staticmethod(gh))
-        PullRequestApi("example/repo", 7).upsert_report("## Review gate\n")
-        return calls[-1]
+        PullRequestApi("example/repo", 7).publish_report("## Review gate\n", head)
+        return calls[1:]
 
-    def test_the_first_run_posts_it(self, monkeypatch):
-        call = self.run(monkeypatch, "[]")
-        assert call[:3] == ("-X", "POST", "repos/example/repo/issues/7/comments")
-        assert call[-1].startswith("body=<!-- omnia-review-gate -->\n## Review gate")
+    def test_a_new_head_gets_a_new_comment_and_older_ones_are_minimised(
+        self, monkeypatch
+    ):
+        comments = self.recorded("gate_comments")["issue_comments"]
+        new_head = "9" * 40
+        writes = self.run(monkeypatch, comments, head=new_head)
+        post, *minimised = writes
+        assert post[:3] == ("-X", "POST", "repos/example/repo/issues/7/comments")
+        assert post[-1].startswith(
+            f"body=<!-- omnia-review-gate head={new_head} -->\n## Review gate"
+        )
+        # The old sticky comment (no head in its marker) and both earlier heads; never
+        # someone else's comment or the Tech debt one.
+        assert [call[-1] for call in minimised] == [
+            "id=IC_kwDOsticky101",
+            "id=IC_kwDOolder102",
+            "id=IC_kwDOcurrent104",
+        ]
+        assert all("classifier: OUTDATED" in call[2] for call in minimised)
 
-    def test_a_later_run_edits_it_in_place(self, monkeypatch):
-        mine = '{"id": 42, "user": {"login": "github-actions[bot]"}, "body": "<!-- omnia-review-gate -->"}'
-        theirs = '{"id": 43, "user": {"login": "someone"}, "body": "<!-- omnia-review-gate -->"}'
-        call = self.run(monkeypatch, f"[{mine}, {theirs}]")
-        assert call[:3] == ("-X", "PATCH", "repos/example/repo/issues/comments/42")
+    def test_a_re_run_on_the_same_head_edits_its_comment(self, monkeypatch):
+        comments = self.recorded("gate_comments")["issue_comments"]
+        edit, *minimised = self.run(monkeypatch, comments)
+        assert edit[:3] == ("-X", "PATCH", "repos/example/repo/issues/comments/104")
+        assert [call[-1] for call in minimised] == [
+            "id=IC_kwDOsticky101",
+            "id=IC_kwDOolder102",
+        ]
+
+    def test_the_first_run_posts_and_minimises_nothing(self, monkeypatch):
+        (post,) = self.run(monkeypatch, [])
+        assert post[:3] == ("-X", "POST", "repos/example/repo/issues/7/comments")
+
+    def test_a_refused_minimise_or_post_is_only_a_warning(self, monkeypatch, capsys):
+        comments = self.recorded("gate_comments")["issue_comments"]
+        writes = self.run(
+            monkeypatch, comments, "refused", head="9" * 40, fail=("POST",)
+        )
+        assert len(writes) == 4  # the post, then all three minimise calls still tried
+        out = capsys.readouterr().out
+        assert "::warning::could not post the gate comment: HTTP 502" in out
+        assert out.count("::warning::could not minimise gate comment") == 3
+
+    def test_an_unreadable_comment_list_posts_nothing(self, monkeypatch, capsys):
+        assert self.run(monkeypatch, [], fail=("--paginate",)) == []
+        assert "::warning::could not read the PR's comments" in capsys.readouterr().out
 
 
 class TestTheThreads:

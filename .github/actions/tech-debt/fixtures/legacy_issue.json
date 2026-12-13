@@ -1,0 +1,29 @@
+{
+ "issue": {
+  "number": 1,
+  "title": "Tech debt",
+  "user": {
+   "login": "example"
+  },
+  "labels": [
+   {
+    "name": "tech-debt"
+   }
+  ],
+  "body": "<!-- omnia-tech-debt -->\nNon-blocking review findings left open at merge (CodeRabbit Minor, Trivial and Nitpick, the findings its review bodies list with no severity, and the Claude review's non-blocking notes), collected by the Tech debt workflow after every merged PR. The review gate blocks only Critical and Major findings; these wait here.\n\nEach PR fixes the open items in the files it touches (plus at most about 3 small others) and lists them in its body as `Fixes td:<id>`; the workflow ticks them when it merges. Open a cleanup PR when more than 15 items are open.\n\n- [ ] **Bind Enter in the preview input.** — `src/app/preview.py:3` · Outside diff (no severity) · coderabbit · [comment](https://github.com/example/repo/pull/3#discussion_r31) · from #3 <!-- td:13a3616e -->\n- [x] **Allow the poller to finish before the timeout.** — `src/app/poller.py:3` · Minor · coderabbit · [comment](https://github.com/example/repo/pull/3#discussion_r32) · from #3 (fixed in #4) <!-- td:219df117 -->\n- [ ] **Use raw paths for history comparisons.** — `src/app/history.py:3` · Minor · coderabbit · [comment](https://github.com/example/repo/pull/4#discussion_r41) · from #4 <!-- td:6af63abe -->\n\n"
+ },
+ "pulls": {
+  "3": {
+   "number": 3,
+   "title": "Preview input",
+   "merged_at": "2026-12-01T00:00:00Z",
+   "body": ""
+  },
+  "4": {
+   "number": 4,
+   "title": "Poller timeout",
+   "merged_at": "2026-12-02T00:00:00Z",
+   "body": ""
+  }
+ }
+}

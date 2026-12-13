@@ -3,8 +3,10 @@
 In CI, after a PR merges, it reads ``REPO``, ``PR``, ``DEFAULT_BRANCH`` (default ``main``) and
 ``GH_TOKEN`` from the environment the action sets. Locally, ``--seed N`` fills the issue once
 from the ``N`` most recently merged PRs (``--repo owner/name``; ``--source coderabbit`` keeps
-one source, ``--skip 55`` leaves a PR out, ``--dry-run`` prints the body instead of writing
-it). With ``--mode touched`` (on an open PR) it instead posts, edits or deletes the PR's one
+one source, ``--skip 55`` leaves a PR out, ``--dry-run`` prints the comments and the body
+instead of writing them), and ``--migrate`` collects no PR: it moves the issue's old body
+checklist into per-PR comments and rewrites the body as the index (any run does that first;
+idempotent). With ``--mode touched`` (on an open PR) it instead posts, edits or deletes the PR's one
 sticky comment listing the open items in the files the PR changes (:class:`TouchedDebt`). It
 always exits 0: a tech-debt failure is logged as a warning and never fails the caller's
 pipeline.
@@ -16,11 +18,12 @@ import argparse
 import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from tech_debt.collect import FindingCollector
 from tech_debt.github import TechDebtApi
+from tech_debt.issue import DebtLedger
 from tech_debt.item import DebtItem
-from tech_debt.ledger import DebtLedger
 from tech_debt.touched import TouchedDebt
 
 
@@ -41,49 +44,87 @@ class TechDebtRun:
         self._sources = tuple(sources)
         self._out = out
         self._exists: dict[str, bool] = {}
+        self._pulls: dict[int, dict[str, Any]] = {}
 
     def run(self, numbers: Sequence[int]) -> int:
         """Collect the PRs' findings and fixes into the issue; return 0."""
         items: list[DebtItem] = []
         fixes: list[tuple[str, int]] = []
         for number in numbers:
-            pull = self._api.pull(number)
+            pull = self._pull(number)
             if not pull.get("merged_at"):
                 self._out(f"#{number} is not merged: nothing to collect.")
                 continue
             items += FindingCollector(number).collect(*self._api.sources(number))
             fixes += [(i, number) for i in DebtLedger.fixes(pull.get("body") or "")]
-        issue = self._api.find_issue()
-        ledger = DebtLedger((issue.get("body") or "") if issue else DebtLedger.HEADER)
+        issue, ledger = self._api.ledger()
+        moved = ledger.migrate(self.title)
         # A finding in a file that is already gone is never added (nothing left to fix).
         added = ledger.add(
-            i
-            for i in items
-            if i.source in self._sources and (not i.path or self.exists(i.path))
+            (
+                i
+                for i in items
+                if i.source in self._sources and (not i.path or self.exists(i.path))
+            ),
+            self.title,
         )
         fixed = ledger.tick_fixed(fixes)
         obsolete = ledger.tick_obsolete(self.exists)
-        body = ledger.render()
+        opened = len(ledger.open_items())
+        moving = f"{moved} moved from the issue body, " if moved else ""
         self._out(
-            f"{len(added)} added, {len(fixed)} fixed, {len(obsolete)} obsolete;"
-            f" {len(ledger.open_items())} open."
+            f"{moving}{len(added)} added, {len(fixed)} fixed, {len(obsolete)} obsolete;"
+            f" {opened} open."
         )
-        if len(ledger.open_items()) > DebtLedger.CLEANUP_AT:
+        if opened > DebtLedger.CLEANUP_AT:
             self._out(
                 f"::notice::More than {DebtLedger.CLEANUP_AT} tech-debt items are open:"
                 " open a cleanup PR."
             )
         if self._dry_run:
-            self._out(body)
-        elif issue is None:
-            created = self._api.create_issue(body)
-            self._out(f"Created issue #{created.get('number')}.")
-        elif body != (issue.get("body") or "").replace("\r\n", "\n"):
-            self._api.update_issue(issue["number"], body)
-            self._out(f"Updated issue #{issue['number']}.")
-        else:
-            self._out(f"Issue #{issue['number']} is already up to date.")
+            for comment in ledger.comments():
+                if comment.changed:
+                    self._out(comment.render())
+            self._out(ledger.body())
+            return 0
+        self._write(issue, ledger)
         return 0
+
+    def title(self, number: int) -> str:
+        """The title of PR ``number`` (read once), for its comment's heading."""
+        if not number:
+            return "no PR named"
+        return self._pull(number).get("title") or ""
+
+    def _pull(self, number: int) -> dict[str, Any]:
+        if number not in self._pulls:
+            self._pulls[number] = self._api.pull(number)
+        return self._pulls[number]
+
+    def _write(self, issue: dict[str, Any] | None, ledger: DebtLedger) -> None:
+        """Post the new comments, edit the changed ones, then rewrite the index."""
+        if issue is None:
+            issue = self._api.create_issue(ledger.body())
+            self._out(f"Created issue #{issue.get('number')}.")
+        number = issue["number"]
+        writes = 0
+        for comment in ledger.comments():
+            if comment.id is None:
+                comment.posted(self._api.post_comment(number, comment.render()))
+            elif comment.changed:
+                comment.posted(self._api.edit_comment(comment.id, comment.render()))
+            else:
+                continue
+            writes += 1
+        body = ledger.body()
+        if body != (issue.get("body") or "").replace("\r\n", "\n"):
+            self._api.update_issue(number, body)
+            writes += 1
+        self._out(
+            f"Updated issue #{number} ({writes} write(s))."
+            if writes
+            else f"Issue #{number} is already up to date."
+        )
 
     def exists(self, path: str) -> bool:
         """Whether ``path`` exists on the default branch (asked once per path)."""
@@ -95,10 +136,10 @@ class TechDebtRun:
 def touched(api: TechDebtApi, number: int) -> str:
     """Sync PR ``number``'s sticky comment with the open items in its files; return what
     was done."""
-    issue = api.find_issue()
+    issue, ledger = api.ledger()
     body = None
     if issue is not None:
-        debt = TouchedDebt(issue.get("body") or "", issue.get("number"))
+        debt = TouchedDebt(ledger, issue.get("number"))
         body = debt.comment(api.changed_files(number))
     return api.sync_comment(number, TouchedDebt.MARKER, body)
 
@@ -106,7 +147,8 @@ def touched(api: TechDebtApi, number: int) -> str:
 def main(
     argv: Sequence[str] | None = None, environ: Mapping[str, str] = os.environ
 ) -> int:
-    """Run for the merged PR the environment names, or ``--seed`` from the last N."""
+    """Run for the merged PR the environment names, ``--seed`` from the last N, or
+    ``--migrate`` alone."""
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
@@ -116,6 +158,7 @@ def main(
     parser.add_argument("--seed", type=int, default=0, metavar="N")
     parser.add_argument("--source", action="append", choices=("coderabbit", "claude"))
     parser.add_argument("--skip", action="append", type=int, default=[], metavar="PR")
+    parser.add_argument("--migrate", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--mode", choices=("collect", "touched"), default="collect")
     args = parser.parse_args(argv)
@@ -125,7 +168,12 @@ def main(
             done = touched(api, int(environ["PR"]))
             print(f"Tech debt comment on #{environ['PR']}: {done}.")
             return 0
-        numbers = api.merged_pulls(args.seed) if args.seed else [int(environ["PR"])]
+        if args.migrate:
+            numbers = []
+        elif args.seed:
+            numbers = api.merged_pulls(args.seed)
+        else:
+            numbers = [int(environ["PR"])]
         run = TechDebtRun(
             api,
             environ.get("DEFAULT_BRANCH") or "main",

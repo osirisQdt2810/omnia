@@ -15,8 +15,8 @@ for _action in ("tech-debt", "review-gate"):
         sys.path.insert(0, _path)
 
 from tech_debt.github import TechDebtApi  # noqa: E402
+from tech_debt.issue import DebtLedger  # noqa: E402
 from tech_debt.item import DebtItem  # noqa: E402
-from tech_debt.ledger import DebtLedger  # noqa: E402
 
 POOL = DebtItem("Name it.", "src/app/pool.py", "3", "Minor", "coderabbit", "u", 7)
 
@@ -58,13 +58,9 @@ class TestTheCheckout:
 
 class TestTheReport:
     def test_it_lists_the_open_items_in_the_changed_files(self, checkout, monkeypatch):
-        ledger = DebtLedger(DebtLedger.HEADER)
-        ledger.add([POOL])
-        monkeypatch.setattr(
-            TechDebtApi,
-            "find_issue",
-            lambda self: {"number": 5, "body": ledger.render()},
-        )
+        ledger = DebtLedger()
+        ledger.add([POOL], lambda pr: "Pool")
+        monkeypatch.setattr(TechDebtApi, "ledger", lambda self: ({"number": 5}, ledger))
         touched = TechDebtTouched(checkout)
         assert touched.report("example/repo", "main").startswith(
             "No open Tech debt item"
@@ -73,12 +69,12 @@ class TestTheReport:
         assert touched.report("example/repo", "main").endswith(f"Fixes td:{POOL.id}\n")
 
     def test_no_issue_and_errors_are_said(self, checkout, monkeypatch, capsys):
-        monkeypatch.setattr(TechDebtApi, "find_issue", lambda self: None)
+        monkeypatch.setattr(TechDebtApi, "ledger", lambda self: (None, DebtLedger()))
         assert "has no open Tech debt issue" in TechDebtTouched(checkout).report(
             "example/repo", "main"
         )
         monkeypatch.setattr(
-            TechDebtApi, "find_issue", lambda self: {"number": 5, "body": ""}
+            TechDebtApi, "ledger", lambda self: ({"number": 5}, DebtLedger())
         )
         assert main(["--repo", "example/repo", "--base", "no-such-ref"]) == 1
         assert "tech_debt_touched: CalledProcessError" in capsys.readouterr().err

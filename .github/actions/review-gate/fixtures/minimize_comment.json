@@ -1,0 +1,19 @@
+{
+ "minimized": {
+  "data": {
+   "minimizeComment": {
+    "minimizedComment": {"isMinimized": true}
+   }
+  }
+ },
+ "refused": {
+  "data": {"minimizeComment": null},
+  "errors": [
+   {
+    "type": "FORBIDDEN",
+    "path": ["minimizeComment"],
+    "message": "Resource not accessible by integration"
+   }
+  ]
+ }
+}

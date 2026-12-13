@@ -5,9 +5,14 @@
 #
 # It adds the merged PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads,
 # the findings its review bodies list outside any thread, labelled by section when they carry
-# no severity, the Claude review's non-blocking notes) to the repo's ONE issue titled "Tech debt" (labelled tech-debt, created and pinned when
-# missing), ticks the items the PR's body names with `Fixes td:<id>`, and ticks every open item
-# whose file is gone from the default branch. The tech_debt package beside this file has the
+# no severity, the Claude review's non-blocking notes) to the repo's ONE issue titled "Tech debt"
+# (labelled tech-debt, created and pinned when missing) as a NEW comment per merged PR (marker
+# <!-- tech-debt-pr=N -->, split past GitHub's size limit), ticks the items the PR's body names
+# with `Fixes td:<id>` in whichever comment holds them, and ticks every open item whose file is
+# gone from the default branch. The issue body is an index, rewritten on every run. An id open
+# anywhere is never added again; a finding whose item was closed and that comes back on a newer
+# PR is added as a recurrence (a new id). A box ticked by hand stays ticked. The issue's old
+# body checklist is moved into per-PR comments on the first run (or `--migrate`). The tech_debt package beside this file has the
 # rules; it reuses the review_gate package beside it (so the review-gate folder must be there
 # too: a remote `uses:` fetches the whole repo, a local one needs .github/actions checked out).
 #
@@ -20,7 +25,8 @@
 # `continue-on-error: true`.
 #
 # With `mode: touched`, on an open PR (every PR-pipeline event), it instead keeps ONE
-# sticky PR comment (marker <!-- tech-debt-touched -->) listing the open items in the files the
+# sticky PR comment (marker <!-- tech-debt-touched -->) listing the open items (read from the
+# issue's comments) in the files the
 # PR changes, with ready-to-paste `Fixes td:<id>` lines, and deletes it when none apply. That
 # job needs contents: read, issues: read, pull-requests: write; informational, same
 # `continue-on-error: true`.

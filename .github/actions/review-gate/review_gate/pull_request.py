@@ -2,12 +2,16 @@
 
 ``gh`` authenticates with ``GH_TOKEN`` (the workflow's ``GITHUB_TOKEN``). Review threads come
 from GraphQL (REST has no "resolved"), the rest from REST. The gate posts nothing but its
-report: ONE issue comment per PR, found by :attr:`PullRequestApi.MARKER` and edited in place.
+report: ONE issue comment per PR head, carrying :attr:`PullRequestApi.MARKER` with the head's
+SHA. A new head gets a new comment; a re-run on the same head edits that head's comment; the
+older heads' comments (and the sticky one from before, whose marker names no head) are
+minimised as outdated. A comment-API error is a warning: it never fails the gate.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from typing import Any
 
@@ -21,8 +25,14 @@ class ApiError(Exception):
 class PullRequestApi:
     """The GitHub REST endpoints of one PR the gate needs."""
 
-    MARKER = "<!-- omnia-review-gate -->"
+    MARKER = "<!-- omnia-review-gate head={head} -->"
+    #: The marker, read back: the head it names (none on the old sticky comment).
+    FOUND = re.compile(r"<!-- omnia-review-gate(?: head=(?P<head>[0-9a-f]+))? -->")
     AUTHOR = "github-actions[bot]"
+    MINIMIZE = (
+        "mutation($id: ID!) { minimizeComment(input: {subjectId: $id,"
+        " classifier: OUTDATED}) { minimizedComment { isMinimized } } }"
+    )
 
     def __init__(self, repo: str, number: int) -> None:
         self._repo = repo
@@ -86,21 +96,58 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
             threads += pull["reviewThreads"]["nodes"]
         return threads
 
-    def upsert_report(self, body: str) -> None:
-        """Post the gate's report, or edit the one an earlier run posted."""
-        body = f"{self.MARKER}\n{body}"
-        existing = [
-            c
-            for c in self.issue_comments()
-            if (c.get("user") or {}).get("login") == self.AUTHOR
-            and self.MARKER in (c.get("body") or "")
-        ]
-        if existing:
-            path = f"repos/{self._repo}/issues/comments/{existing[-1]['id']}"
-            self._gh("-X", "PATCH", path, "-f", f"body={body}")
-        else:
-            path = f"repos/{self._repo}/issues/{self._number}/comments"
-            self._gh("-X", "POST", path, "-f", f"body={body}")
+    def publish_report(self, body: str, head: str) -> None:
+        """Post ``head``'s report, or edit the one an earlier run on it posted, then minimise
+        the older heads' reports. An API error is printed as a warning, never raised."""
+        try:
+            current, older = self.report_comments(self.issue_comments(), head)
+        except ApiError as error:
+            print(f"::warning::could not read the PR's comments: {error}")
+            return
+        body = f"{self.MARKER.format(head=head)}\n{body}"
+        try:
+            if current:
+                path = f"repos/{self._repo}/issues/comments/{current[-1]['id']}"
+                self._gh("-X", "PATCH", path, "-f", f"body={body}")
+            else:
+                path = f"repos/{self._repo}/issues/{self._number}/comments"
+                self._gh("-X", "POST", path, "-f", f"body={body}")
+        except ApiError as error:
+            print(f"::warning::could not post the gate comment: {error}")
+        for comment in older:
+            try:
+                self.minimize(comment["node_id"])
+            except (ApiError, KeyError) as error:
+                print(
+                    f"::warning::could not minimise gate comment {comment.get('id')}: {error}"
+                )
+
+    @classmethod
+    def report_comments(
+        cls, comments: list[Item], head: str
+    ) -> tuple[list[Item], list[Item]]:
+        """Split the gate's own report comments into ``head``'s and the older heads'.
+
+        A comment counts when the gate's author posted it and it carries the marker; one whose
+        marker names no head (the sticky comment before reports were per head) is older.
+        """
+        current: list[Item] = []
+        older: list[Item] = []
+        for comment in comments:
+            if (comment.get("user") or {}).get("login") != cls.AUTHOR:
+                continue
+            found = cls.FOUND.search(comment.get("body") or "")
+            if found:
+                (current if found["head"] == head else older).append(comment)
+        return current, older
+
+    def minimize(self, node_id: str) -> None:
+        """Hide one comment as outdated (GraphQL ``minimizeComment``)."""
+        answer = self.flatten(
+            self._gh("graphql", "-f", f"query={self.MINIMIZE}", "-f", f"id={node_id}")
+        )
+        if any(page.get("errors") for page in answer):
+            raise ApiError(f"GraphQL: {answer[0].get('errors')}"[:300])
 
     def _list(self, path: str) -> list[Item]:
         return self.flatten(self._gh("--paginate", f"repos/{self._repo}/{path}"))

@@ -4,8 +4,8 @@ scripts.dev.tech_debt_touched``).
 The same list the PR pipeline's sticky comment shows (the Tech debt action's ``--mode
 touched``), for the current branch against ``origin/main`` (its merge base, uncommitted changes
 included), so a local session sees it before it pushes. ``--repo owner/name`` overrides the
-repo read from the ``origin`` remote; ``--base`` the branch compared with. Reads the issue with
-the maintainer's ``gh`` login; prints nothing to fix when no open item applies.
+repo read from the ``origin`` remote; ``--base`` the branch compared with. Reads the issue and its
+per-PR comments with the maintainer's ``gh`` login; prints nothing to fix when no open item applies.
 
 Stdlib only; it reuses the ``tech_debt`` package beside the action in ``.github/actions/``.
 """
@@ -57,10 +57,10 @@ class TechDebtTouched:
         from tech_debt.github import TechDebtApi
         from tech_debt.touched import TouchedDebt
 
-        issue = TechDebtApi(repo).find_issue()
+        issue, ledger = TechDebtApi(repo).ledger()
         if issue is None:
             return f"{repo} has no open Tech debt issue.\n"
-        text = TouchedDebt(issue.get("body") or "").text(self.changed(base))
+        text = TouchedDebt(ledger).text(self.changed(base))
         return text or "No open Tech debt item in the files this branch changes.\n"
 
     def _git(self, *args: str) -> str:

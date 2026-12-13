@@ -1,0 +1,32 @@
+[
+ {
+  "id": 501,
+  "node_id": "IC_501",
+  "html_url": "https://github.com/example/repo/issues/1#issuecomment-501",
+  "user": {
+   "login": "github-actions[bot]",
+   "type": "Bot"
+  },
+  "body": "<!-- tech-debt-pr=5 -->\n### From #5 (Lane pool): 3 items\n\n- [x] **Apply `lane_depth` to warm-up jobs.** — `src/app/pool.py:3` · Minor · coderabbit · [comment](https://github.com/example/repo/pull/5#discussion_r51) · from #5 (fixed in #6) <!-- td:d9369e27 -->\n- [x] **Name the magic number.** — `src/app/relay.py:3` · Trivial · coderabbit · [comment](https://github.com/example/repo/pull/5#discussion_r52) · from #5 <!-- td:d4d9d8cc -->\n- [ ] **Use constant-time oldest-entry removal.** — `src/app/relay.py:3` · Nitpick · coderabbit · [comment](https://github.com/example/repo/pull/5#discussion_r53) · from #5 <!-- td:a33306c3 -->\n"
+ },
+ {
+  "id": 502,
+  "node_id": "IC_502",
+  "html_url": "https://github.com/example/repo/issues/1#issuecomment-502",
+  "user": {
+   "login": "someone",
+   "type": "User"
+  },
+  "body": "<!-- tech-debt-pr=99 -->\n### From #99 (Copied by someone): 1 item\n\n- [ ] **Name the grace period.** — `src/app/tokens.py:3` · Minor · coderabbit · [comment](https://github.com/example/repo/pull/99#discussion_r54) · from #99 <!-- td:1e1501a4 -->\n"
+ },
+ {
+  "id": 503,
+  "node_id": "IC_503",
+  "html_url": "https://github.com/example/repo/issues/1#issuecomment-503",
+  "user": {
+   "login": "example",
+   "type": "User"
+  },
+  "body": "<!-- tech-debt-pr=6 -->\n### From #6 (Token grace): 2 items\n\n- [ ] **Put the test in a class.** — `tests/test_tokens.py:3` · Nitpick · coderabbit · [comment](https://github.com/example/repo/pull/6#discussion_r61) · from #6 <!-- td:671dd101 -->\n- [ ] **Close the old socket.** — `src/app/gone.py:3` · Minor · coderabbit · [comment](https://github.com/example/repo/pull/6#discussion_r62) · from #6 <!-- td:12ea8f5b -->\n"
+ }
+]

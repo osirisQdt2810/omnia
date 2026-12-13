@@ -1,0 +1,21 @@
+{
+ "isResolved": false,
+ "isOutdated": false,
+ "path": "src/app/queue.py",
+ "line": 305,
+ "originalLine": 305,
+ "comments": {
+  "nodes": [
+   {
+    "author": {
+     "login": "coderabbitai"
+    },
+    "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Maintainability &amp; Code Quality** · **Quick win**\n\n**Bound the warm-up queue and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies, and name every limit it applies,.**\n\nDetails.\n",
+    "url": "https://github.com/example/repo/pull/8#discussion_r801",
+    "originalCommit": {
+     "abbreviatedOid": "4f2c9a1"
+    }
+   }
+  ]
+ }
+}

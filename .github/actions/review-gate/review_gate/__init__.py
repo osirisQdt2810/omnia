@@ -8,7 +8,7 @@ recorded API shapes in the action's ``fixtures/``.
 - ``outcome``: :class:`Outcome` (one entry's verdict, or a fall-through) and :class:`Finding`.
 - ``coderabbit``: the ``coderabbit`` entry: CodeRabbit's review of the head and its threads.
 - ``pull_request``: :class:`PullRequestApi`, the PR's endpoints through ``gh`` and the gate's
-  one comment.
+  report comments (one per head; older heads' minimised).
 - ``chain``: :class:`ReviewChain`, the entries tried until one decides.
 - ``report``: :class:`GateReport`, the verdict as the PR comment and the job summary.
 - ``pr_body``: :class:`PullRequestBody`, whether a PR description keeps its template's

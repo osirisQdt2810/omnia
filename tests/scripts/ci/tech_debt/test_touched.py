@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from tech_debt.issue import DebtLedger
 from tech_debt.item import DebtItem
-from tech_debt.ledger import DebtLedger
 from tech_debt.touched import TouchedDebt
+
+from tests.scripts.ci.tech_debt.recorded import AUTHORS, recorded
 
 
 def item(title: str, path: str) -> DebtItem:
@@ -18,11 +20,11 @@ POOL, RELAY, DONE = (
 )
 
 
-def issue() -> str:
-    ledger = DebtLedger(DebtLedger.HEADER)
-    ledger.add([POOL, RELAY, DONE])
+def issue() -> DebtLedger:
+    ledger = DebtLedger()
+    ledger.add([POOL, RELAY, DONE], lambda pr: "Pool")
     ledger.tick_fixed([(DONE.id, 9)])
-    return ledger.render()
+    return ledger
 
 
 class TestTheFilter:
@@ -50,3 +52,11 @@ class TestTheComment:
         text = TouchedDebt(issue()).text(["src/app/relay.py"])
         assert text.startswith("1 open Tech debt item(s)")
         assert text.endswith(f"\nFixes td:{RELAY.id}\n")
+
+
+class TestTheComments:
+    def test_items_are_read_from_the_trusted_comments_only(self):
+        ledger = DebtLedger("", recorded("debt_comments"), AUTHORS)
+        touched = TouchedDebt(ledger).items(["src/app/relay.py", "src/app/tokens.py"])
+        # The open relay.py item of #5; the tokens.py one is only in a stranger's comment.
+        assert [item_id for item_id, _ in touched] == ["a33306c3"]
