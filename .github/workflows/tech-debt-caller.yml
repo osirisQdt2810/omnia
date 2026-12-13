@@ -1,0 +1,39 @@
+# The Tech debt collection for a PR a person merges: the shared composite action
+# .github/actions/tech-debt (its header has the rules). A merge by the PR pipeline's Auto-merge
+# fires no `closed` event (GitHub never starts a workflow from GITHUB_TOKEN's events), so
+# pr-pipeline.yml runs the same action itself after it merges. The other repos carry the same
+# file with `uses: osirisQdt2810/omnia/.github/actions/tech-debt@<sha>` and no checkout.
+
+name: Tech debt (merged PR)
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+jobs:
+  tech-debt:
+    name: Tech debt
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    # One update of the issue at a time: two merges must not overwrite each other.
+    concurrency:
+      group: tech-debt
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit on main: the action as this PR left it.
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          sparse-checkout: .github/actions
+      - name: Update the Tech debt issue
+        # Never fails the pipeline (the collector also exits 0 on any error).
+        continue-on-error: true
+        uses: ./.github/actions/tech-debt
+        with:
+          github-token: ${{ github.token }}

@@ -21,6 +21,15 @@ Format for each entry:
 
 ---
 
+## 2026-12-13 — The shared Tech debt issue; the gate reads review-body findings (this PR)
+
+**What:** A shared composite action `.github/actions/tech-debt` (its `tech_debt` package) runs after every merged PR in all four repos. It adds the PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads, the findings its review bodies list outside any thread, the Claude review's non-blocking notes) to one pinned issue per repo titled "Tech debt", as checklist lines with a stable `td:<id>`. It ticks the items a merged PR names with `Fixes td:<id>`, and the open items whose file is gone. The review gate now also blocks on a Critical/Major finding listed only in the newest CodeRabbit review body ("Outside diff"), until a review of a later commit no longer lists it.
+Alongside, the test matrix and coverage shared by `ci.yml` (main) and `pr-pipeline.yml` (PRs) moved into one `reusable-tests.yml`, and `pr-review.yml` became `reusable-pr-review.yml` (shared workflows carry the `reusable-` prefix; the other repos' SHA pins keep the old path working until they bump) (lint only on PR changes, the badge only on main, coverage still not a gate).
+**Why:** Minor findings were lost at merge, and an outside-diff Major could be approved silently because only threads were judged.
+**Files:** `.github/actions/tech-debt/{action.yml,tech_debt/*,fixtures/*}`, `.github/workflows/{reusable-tests,reusable-pr-review,tech-debt-caller,ci,pr-pipeline}.yml`, `.github/actions/review-gate/review_gate/coderabbit/{review_body,reading,poller,severity,thread}.py`, `review_gate/pull_request.py`, `tests/scripts/ci/{tech_debt,review_gate}/`, `.github/pull_request_template.md`, `.claude/WORKFLOW.md`.
+**How to verify:** `pytest tests/scripts/ci -q`; locally, `PYTHONPATH=.github/actions/tech-debt:.github/actions/review-gate python3 -m tech_debt --repo <owner/name> --seed 50 --dry-run` prints the issue body it would write.
+**Notes / rollback:** a merge by the pipeline's GITHUB_TOKEN fires no `closed` event, so the pipeline runs the action after its Auto-merge and `tech-debt-caller.yml` covers a merge by a person. CodeRabbit's current layout puts no severity on outside-diff entries; those are kept as `Unlabelled` debt and do not block. Rollback: revert the PR; the issue stays as a plain checklist.
+
 ## 2026-12-13 — omnia-infer 0.20 pinned: Whisper on the Mac GPU (this PR)
 
 **What:** Omnia's runtime pin moved to omnia-infer 0.20.0. Every Whisper model now runs on Apple silicon's GPU in GPU mode (the `mlx_whisper` engine, its own env and an MLX variant per Whisper id); on an M4, Whisper medium answers a 3.4 s recording in 1.9 s instead of 7.3 s. The model ids, `/v1` and the vendored client are unchanged (only its version moved), and no new HTTP error code reaches the client, so no new EN/VI words.

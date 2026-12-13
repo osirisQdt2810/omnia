@@ -11,6 +11,9 @@ Three questions, in order:
    reply in a review thread is filed as an EMPTY review of the head: it reviews nothing.
 3. **Is every Critical and Major finding fixed?** Each finding is a review thread
    (:class:`ReviewThread`); one still open, outdated or not, is BLOCKING; none is APPROVE.
+   A finding CodeRabbit lists only in a review's body (a line outside the diff,
+   :class:`ReviewBody`) has no thread to resolve: the newest review with a body decides, so
+   one labelled Critical or Major blocks until a review of a later commit no longer lists it.
 
 Until the head is reviewed there is no verdict, unless CodeRabbit is unavailable: a rate/usage
 limit notice, or its check run ending in failure, cancelled or timed out. Then the gate falls
@@ -26,6 +29,7 @@ import re
 from datetime import datetime
 from typing import Any
 
+from review_gate.coderabbit.review_body import ReviewBody
 from review_gate.coderabbit.thread import ReviewThread
 from review_gate.outcome import APPROVE, BLOCKING, Finding, Outcome
 
@@ -81,11 +85,11 @@ class CodeRabbitReading:
         if self._reviewed():
             if findings:
                 reason = (
-                    f"{len(findings)} unresolved Critical/Major CodeRabbit thread(s)"
+                    f"{len(findings)} unresolved Critical/Major CodeRabbit finding(s)"
                 )
                 return Outcome(BLOCKING, reason, findings)
             return Outcome(
-                APPROVE, "reviewed this head; no unresolved Critical/Major thread"
+                APPROVE, "reviewed this head; no unresolved Critical/Major finding"
             )
         outage = self._outage()
         if outage:
@@ -93,8 +97,36 @@ class CodeRabbitReading:
         return None
 
     def open_findings(self) -> tuple[Finding, ...]:
-        """Return the open Critical/Major threads CodeRabbit raised, on any commit."""
-        return tuple(f for f in (t.blocking() for t in self._threads) if f)
+        """Return the open Critical/Major findings CodeRabbit raised, on any commit: its
+        threads, then those listed only in the newest review body."""
+        threads = tuple(f for f in (t.blocking() for t in self._threads) if f)
+        return threads + self._body_findings()
+
+    def _body_findings(self) -> tuple[Finding, ...]:
+        """Return the Critical/Major findings listed outside any thread in the newest review
+        body (with every other review of that commit); a later review that no longer lists
+        one is what clears it."""
+        bodied = [r for r in self._reviews if (r.get("body") or "").strip()]
+        if not bodied:
+            return ()
+        commit = bodied[-1].get("commit_id") or ""
+        found: dict[tuple[str, str], Finding] = {}
+        for review in bodied:
+            if review.get("commit_id") != commit:
+                continue
+            for item in ReviewBody(review["body"]).blocking():
+                where = f"{item.path}:{item.line}".rstrip(":") + f" ({item.section})"
+                found.setdefault(
+                    (item.path, item.title),
+                    Finding(
+                        item.severity,
+                        item.title,
+                        review.get("html_url") or "",
+                        where,
+                        commit[:7],
+                    ),
+                )
+        return tuple(found.values())
 
     def unavailable(self, why: str) -> Outcome:
         """Return the answer when CodeRabbit cannot review the head.
@@ -106,7 +138,7 @@ class CodeRabbitReading:
         if findings:
             reason = (
                 f"CodeRabbit has not reviewed this head ({why}), and {len(findings)}"
-                " Critical/Major thread(s) from earlier reviews are still open"
+                " Critical/Major finding(s) from earlier reviews are still open"
             )
             return Outcome(BLOCKING, reason, findings)
         return Outcome.fall_through(f"no review: {why}")

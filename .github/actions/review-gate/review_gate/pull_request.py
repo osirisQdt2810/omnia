@@ -126,6 +126,14 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
             raise ApiError(f"unreadable API output: {error}") from error
         return items
 
+    @classmethod
+    def gh(cls, *args: str) -> str:
+        """Run ``gh api`` with ``args`` and return its output; raise :class:`ApiError`.
+
+        The one ``gh`` runner the packages beside this one reuse (the tech-debt collector).
+        """
+        return cls._gh(*args)
+
     @staticmethod
     def _gh(*args: str) -> str:
         try:

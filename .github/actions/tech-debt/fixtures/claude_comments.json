@@ -1,0 +1,42 @@
+[
+ {
+  "id": 1,
+  "user": {
+   "login": "github-actions[bot]"
+  },
+  "html_url": "https://github.com/example/repo/pull/7#issuecomment-1",
+  "body": "## Claude review: core\n<!-- review-run 1-1 -->\n\nNo blocking issues.\n\n### Non-blocking notes\n\n- `src/app/pool.py:10` — a note a later review of this shard superseded.\n\n### Files reviewed\n\n- `src/app/pool.py`\n\nVERDICT: APPROVE\n"
+ },
+ {
+  "id": 2,
+  "user": {
+   "login": "claude[bot]"
+  },
+  "html_url": "https://github.com/example/repo/pull/7#issuecomment-2",
+  "body": "## Claude review: core\n<!-- review-run 2-1 -->\n\nI reviewed every file of the shard.\n\n### Blocking\n\nNone.\n\n### Non-blocking nits (no fix required to merge)\n\n- `src/app/router.py:75-80` — `_plugin` catches every `KeyError`, so a plugin's own\n  `KeyError` reads as an unknown plugin. Narrowing it would be more honest.\n- The test suite could not be run in this sandbox, so this review is static.\n\nNeither of these blocks the merge.\n\n**Non-blocking notes**\n\n1. **`docs/architecture.md:1206` — the gate cannot be measured before the milestone exists.** The exit criterion\n   names a worker count only that milestone ships.\n2. `dataclasses.replace(...)` in `src/app/factory.py` overwrites per-launch gauges. No engine sets them today.\n\n### Files reviewed\n\n- `src/app/router.py`\n- `src/app/factory.py`\n\nVERDICT: APPROVE\n"
+ },
+ {
+  "id": 3,
+  "user": {
+   "login": "claude[bot]"
+  },
+  "html_url": "https://github.com/example/repo/pull/7#issuecomment-3",
+  "body": "## Claude review: docs\n<!-- review-run 2-1 -->\n\n### Non-blocking note\n\n- `README.md` — the install section names an old flag.\n\nVERDICT: APPROVE\n"
+ },
+ {
+  "id": 4,
+  "user": {
+   "login": "github-actions[bot]"
+  },
+  "html_url": "https://github.com/example/repo/pull/7#issuecomment-4",
+  "body": "## Claude review markers\n<!-- review-markers -->\n\n### Non-blocking notes\n\n- `src/app/x.py` — not a review.\n"
+ },
+ {
+  "id": 5,
+  "user": {
+   "login": "someone"
+  },
+  "html_url": "https://github.com/example/repo/pull/7#issuecomment-5",
+  "body": "## Claude review: core\n\n### Non-blocking notes\n\n- `src/app/y.py` — a person quoting the format.\n"
+ }
+]

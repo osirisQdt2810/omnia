@@ -235,3 +235,19 @@ Rules for filling it:
   the CDP/manual-run output, or a screenshot. "Tests pass" on its own is not a test plan.
 - The checklist at the bottom is where the recurring bugs live (ADR-010 config compatibility,
   cross-platform vendoring, `core/*` blast radius) — answer it, don't tick it blindly.
+
+## CI: the review gate and the Tech debt issue (all repos, since 2026-12-13)
+
+Every repo's PR pipeline calls the shared review (`.github/workflows/reusable-pr-review.yml`)
+and, after a merge, the shared Tech debt action (`.github/actions/tech-debt`); both live only in
+omnia (shared workflows carry the `reusable-` prefix), and the other repos pin them by commit SHA.
+- **The gate blocks only Critical/Major** CodeRabbit findings: an unresolved thread, or one listed
+  only in the newest review body ("Outside diff"; it has no thread to resolve, so it blocks until a
+  review of a later commit no longer lists it).
+- **Non-blocking findings go to the repo's "Tech debt" issue automatically** after each merge:
+  open CodeRabbit Minor/Trivial/Nitpick threads, its body-only findings (unlabelled outside-diff
+  ones included), and the Claude review's non-blocking notes, one checklist line each with a
+  stable `td:<id>`. Items whose file is gone from the default branch are ticked as obsolete.
+- **Each PR fixes the open items in the files it touches**, plus at most about 3 small others, and
+  lists them in its body as `Fixes td:<id>` (one per line); the merge ticks them.
+- **Open a cleanup PR when more than 15 items are open.**

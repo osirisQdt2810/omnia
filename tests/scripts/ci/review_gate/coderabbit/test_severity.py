@@ -37,6 +37,19 @@ class TestSeverityLabel:
     def test_other_labels_and_titles_do_not_block(self, opening):
         assert SeverityLabel.blocking(opening) == ""
 
+    @pytest.mark.parametrize(
+        "opening, label",
+        [
+            (BADGE.format("amber", "Minor"), "Minor"),
+            (BADGE.format("neutral", "Trivial"), "Trivial"),
+            ("_🧹 Nitpick_ | _🔵 Trivial_", "Nitpick"),
+            ("_⚠️ Potential issue_ | _🟠 Major_", "Major"),
+            ("**Minor: a bold title, not a label.**", ""),
+        ],
+    )
+    def test_every_label_is_read(self, opening, label):
+        assert SeverityLabel.label(f"{opening}\n\n**Title**") == label
+
     def test_only_the_opening_lines_count(self):
         prose = "a\nb\nc\n_🟠 Major_ appears in the prose only"
         assert SeverityLabel.blocking(prose) == ""

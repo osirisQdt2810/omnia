@@ -1,0 +1,35 @@
+[
+ {
+  "id": 9,
+  "user": {
+   "login": "coderabbitai[bot]",
+   "type": "Bot"
+  },
+  "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+  "state": "COMMENTED",
+  "html_url": "https://github.com/example/repo/pull/7#pullrequestreview-9",
+  "body": "<!-- coderabbit-ai-generated:v1 -->\n\n<!-- actionable-findings-layout:v1 -->\n\n## Actionable comments\n\n<details>\n<summary><sub><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/major-dark.svg\" /><source media=\"(prefers-color-scheme: light)\" srcset=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/major.svg\" /><img width=\"72\" height=\"16\" alt=\"Major\" src=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/major.svg\" /></picture></sub> 1</summary>\n<br>\n\n<dl><dd>\n<ol>\n<li><!-- actionable-inline:dec1fd46 --><a href=\"https://github.com/example/repo/pull/7#discussion_r201\">An inline thread, not a body finding.</a> (<a href=\"https://github.com/example/repo/blob/4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39/src/app/pool.py#L12-L12\"><code>src/app/pool.py:12</code></a>)</li>\n</ol>\n</dd></dl>\n</details>\n\n<details>\n<summary><sub><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/outside-diff-dark.svg\" /><source media=\"(prefers-color-scheme: light)\" srcset=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/outside-diff.svg\" /><img width=\"107\" height=\"16\" alt=\"Outside diff\" src=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/outside-diff.svg\" /></picture></sub> 2</summary>\n<br>\n\n<dl><dd>\n<ol>\n<li><div><strong>Generated shard IDs can overwrite configured ones.</strong></div>\n<div><code>scripts/ci/review_shards.py</code>, lines <code>236</code> · <strong><picture><img alt=\"Major\" src=\"https://example.com/major.svg\" /></picture> Major</strong> · <strong>🗄️ Data Integrity &amp; Integration</strong> · <strong>⚡ Quick win</strong></div>\n<div>Why it matters, with a concrete failing scenario.</div>\n\n<!-- ai-agent-prompt:start -->\n\n<details>\n<summary><picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/bot.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Prompt to fix issue</summary>\n<dl>\n<dd>\n\n```\nReview comment at @scripts/ci/review_shards.py at line 236:\nFix it.\n```\n\n</dd>\n</dl>\n</details>\n\n<!-- ai-agent-prompt:end -->\n\n<!-- cr-comment:v1:0123456789abcdef01234567 --></li>\n<li><div><strong>Use raw paths for <code>git diff</code> comparisons.</strong></div>\n<div><code>scripts/ci/review_plan.py</code>, lines <code>61–64</code> · <strong>🗄️ Data Integrity &amp; Integration</strong> · <strong>⚡ Quick win</strong></div>\n<div>Why it matters, with a concrete failing scenario.</div>\n\n<!-- ai-agent-prompt:start -->\n\n<details>\n<summary><picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/bot.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Prompt to fix issue</summary>\n<dl>\n<dd>\n\n```\nReview comment at @scripts/ci/review_plan.py at line 61:\nFix it.\n```\n\n</dd>\n</dl>\n</details>\n\n<!-- ai-agent-prompt:end -->\n\n<!-- cr-comment:v1:0123456789abcdef01234567 --></li>\n</ol>\n</dd></dl>\n</details>\n\n<details>\n<summary><sub><picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/nitpick-dark.svg\" /><source media=\"(prefers-color-scheme: light)\" srcset=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/nitpick.svg\" /><img width=\"72\" height=\"16\" alt=\"Nitpick\" src=\"https://storage.googleapis.com/coderabbit_public_assets/review-finding-badges-v1/no-dot-v2/nitpick.svg\" /></picture></sub> 1</summary>\n<br>\n\n<dl><dd>\n<ol>\n<li><div><strong>Use constant-time oldest-entry removal.</strong></div>\n<div><code>src/app/relay.py</code>, lines <code>132</code> · <strong>📐 Maintainability &amp; Code Quality</strong> · <strong>⚡ Quick win</strong></div>\n<div>Why it matters, with a concrete failing scenario.</div>\n\n<!-- ai-agent-prompt:start -->\n\n<details>\n<summary><picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/bot.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Prompt to fix issue</summary>\n<dl>\n<dd>\n\n```\nReview comment at @src/app/relay.py at line 132:\nFix it.\n```\n\n</dd>\n</dl>\n</details>\n\n<!-- ai-agent-prompt:end -->\n\n<!-- cr-comment:v1:0123456789abcdef01234567 --></li>\n</ol>\n</dd></dl>\n</details>\n\n---\n\n<details>\n<summary>Prompt to fix all issues</summary>\n\n```\nOutside diff comments:\n- Line 236: fix it.\n```\n\n</details>\n"
+ },
+ {
+  "id": 11,
+  "user": {
+   "login": "coderabbitai[bot]",
+   "type": "Bot"
+  },
+  "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+  "state": "COMMENTED",
+  "html_url": "https://github.com/example/repo/pull/7#pullrequestreview-11",
+  "body": "**Actionable comments posted: 0**\n\n<details>\n<summary>⚠️ Outside diff range comments (2)</summary><blockquote>\n\n<details>\n<summary>src/app/tokens.py (2)</summary><blockquote>\n\n`130-134`: _⚠️ Potential issue_ | _🔴 Critical_\n\n**Check previous digests before adopting a token.**\n\nA rotated token can be adopted under another name.\n\n---\n\n`150`: _🛠️ Refactor suggestion_ | _🟡 Minor_ **Name the grace period.**\n\nA magic number.\n\n</blockquote></details>\n\n</blockquote></details>\n<details>\n<summary>🧹 Nitpick comments (1)</summary><blockquote>\n\n<details>\n<summary>tests/test_tokens.py (1)</summary><blockquote>\n\n`12-14`: **Put the test in a class.**\n\nThe house style groups tests.\n\n</blockquote></details>\n\n</blockquote></details>\n<details>\n<summary>📜 Review details</summary>\n\nConfiguration used: CodeRabbit UI\n\n</details>\n"
+ },
+ {
+  "id": 13,
+  "user": {
+   "login": "someone",
+   "type": "User"
+  },
+  "commit_id": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+  "state": "APPROVED",
+  "html_url": "https://github.com/example/repo/pull/7#pullrequestreview-13",
+  "body": "<details><summary><sub><picture><img alt=\"Nitpick\"></picture></sub> 1</summary></details>"
+ }
+]

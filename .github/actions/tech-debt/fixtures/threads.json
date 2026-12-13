@@ -1,0 +1,128 @@
+[
+ {
+  "isResolved": false,
+  "isOutdated": false,
+  "path": "src/app/pool.py",
+  "line": 305,
+  "originalLine": 305,
+  "comments": {
+   "nodes": [
+    {
+     "author": {
+      "login": "coderabbitai"
+     },
+     "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Maintainability &amp; Code Quality** · **Quick win**\n\n**Apply `lane_depth` to warm-up jobs.**\n\nDetails.\n",
+     "url": "https://github.com/example/repo/pull/7#discussion_r301",
+     "originalCommit": {
+      "abbreviatedOid": "4f2c9a1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "isResolved": false,
+  "isOutdated": true,
+  "path": "src/app/relay.py",
+  "line": null,
+  "originalLine": 40,
+  "comments": {
+   "nodes": [
+    {
+     "author": {
+      "login": "coderabbitai"
+     },
+     "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/neutral-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Trivial** · **Maintainability &amp; Code Quality** · **Quick win**\n\n**Name the magic number.**\n\nDetails.\n",
+     "url": "https://github.com/example/repo/pull/7#discussion_r302",
+     "originalCommit": {
+      "abbreviatedOid": "4f2c9a1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "isResolved": true,
+  "isOutdated": false,
+  "path": "src/app/pool.py",
+  "line": 12,
+  "originalLine": 12,
+  "comments": {
+   "nodes": [
+    {
+     "author": {
+      "login": "coderabbitai"
+     },
+     "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Maintainability &amp; Code Quality** · **Quick win**\n\n**Already fixed.**\n\nDetails.\n",
+     "url": "https://github.com/example/repo/pull/7#discussion_r303",
+     "originalCommit": {
+      "abbreviatedOid": "4f2c9a1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "isResolved": false,
+  "isOutdated": false,
+  "path": "src/app/pool.py",
+  "line": 88,
+  "originalLine": 88,
+  "comments": {
+   "nodes": [
+    {
+     "author": {
+      "login": "coderabbitai"
+     },
+     "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/major-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Major** · **Maintainability &amp; Code Quality** · **Quick win**\n\n**Blocks, never debt.**\n\nDetails.\n",
+     "url": "https://github.com/example/repo/pull/7#discussion_r304",
+     "originalCommit": {
+      "abbreviatedOid": "4f2c9a1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "isResolved": false,
+  "isOutdated": false,
+  "path": "src/app/pool.py",
+  "line": 90,
+  "originalLine": 90,
+  "comments": {
+   "nodes": [
+    {
+     "author": {
+      "login": "someone"
+     },
+     "body": "**A person's question.**\n",
+     "url": "https://github.com/example/repo/pull/7#discussion_r305",
+     "originalCommit": {
+      "abbreviatedOid": "4f2c9a1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "isResolved": false,
+  "isOutdated": false,
+  "path": "src/app/gone.py",
+  "line": 3,
+  "originalLine": 3,
+  "comments": {
+   "nodes": [
+    {
+     "author": {
+      "login": "coderabbitai"
+     },
+     "body": "<!-- coderabbit-ai-generated:v1 -->\n\n**<picture><img src=\"https://storage.googleapis.com/coderabbit_public_assets/review-comment-icons-v1/amber-16.svg\" width=\"16\" height=\"16\" align=\"absmiddle\" alt=\"\"></picture> Minor** · **Maintainability &amp; Code Quality** · **Quick win**\n\n**In a file deleted since.**\n\nDetails.\n",
+     "url": "https://github.com/example/repo/pull/7#discussion_r306",
+     "originalCommit": {
+      "abbreviatedOid": "4f2c9a1"
+     }
+    }
+   ]
+  }
+ }
+]

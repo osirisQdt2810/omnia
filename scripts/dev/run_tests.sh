@@ -2,8 +2,9 @@
 # The project's test invocation, in ONE place.
 #
 # Two workflows run the suite — pr-pipeline.yml (per PR, the merge gate) and ci.yml (per push
-# to main, which is what the README badge reports) — and a deselect list copied into both
-# drifts the moment a fourth live-endpoint test is added to one of them.
+# to main, which is what the README badge reports), both through the shared
+# reusable-tests.yml — and a deselect list copied into each drifts the moment a fourth
+# live-endpoint test is added to one.
 #
 # Usage: scripts/dev/run_tests.sh [extra pytest args...]
 #   scripts/dev/run_tests.sh                      # plain run

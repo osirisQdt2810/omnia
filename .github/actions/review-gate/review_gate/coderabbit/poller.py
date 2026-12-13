@@ -108,13 +108,15 @@ class CodeRabbitPoller:
             self._sleep(max(0.0, min(self.interval, deadline - waited)))
 
     def _outage(self, why: str) -> Outcome:
-        """Fall through on an outage only when no blocking thread can be open.
+        """Fall through on an outage only when no blocking finding can be open.
 
-        The threads are read on their own: an open Critical/Major thread still blocks,
-        and threads that cannot be read keep the gate blocking (fail closed).
+        The threads and reviews are read on their own: an open Critical/Major thread or
+        review-body finding still blocks, and findings that cannot be read keep the gate
+        blocking (fail closed).
         """
         try:
             threads = self._api.review_threads()
+            reviews = self._api.reviews()
         except ApiError as error:
             return Outcome(
                 BLOCKING,
@@ -122,5 +124,5 @@ class CodeRabbitPoller:
                 " so the gate stays blocking",
             )
         return CodeRabbitReading(
-            self._head, [], [], [], threads, self._now()
+            self._head, [], reviews, [], threads, self._now()
         ).unavailable(f"no review: {why}")

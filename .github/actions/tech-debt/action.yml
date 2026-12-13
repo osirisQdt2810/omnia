@@ -1,0 +1,40 @@
+# The Tech debt collector, shared by every osirisQdt2810 repo with a PR pipeline (omnia,
+# omnia-infer, omnia-web-clipper, omnia-desktop-clipper), run after a PR merges. Omnia uses it as
+# ./.github/actions/tech-debt (after a sparse checkout of .github/actions); the others as
+# osirisQdt2810/omnia/.github/actions/tech-debt@<commit sha> (no checkout needed).
+#
+# It adds the merged PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads,
+# the findings its review bodies list outside any thread, the Claude review's non-blocking
+# notes) to the repo's ONE issue titled "Tech debt" (labelled tech-debt, created and pinned when
+# missing), ticks the items the PR's body names with `Fixes td:<id>`, and ticks every open item
+# whose file is gone from the default branch. The tech_debt package beside this file has the
+# rules; it reuses the review_gate package beside it (so the review-gate folder must be there
+# too: a remote `uses:` fetches the whole repo, a local one needs .github/actions checked out).
+#
+# Caller contract. A merge by the pipeline's own GITHUB_TOKEN fires no `pull_request: closed`
+# event, so a repo runs this step from BOTH:
+#   - a tech-debt-caller.yml on `pull_request: closed` with `merged == true` (a person's merge),
+#   - a job in its PR pipeline after Auto-merge, when it merged (`needs.merge.outputs.merged`).
+# Each job: contents: read, issues: write, pull-requests: read; `concurrency: tech-debt`
+# (cancel-in-progress: false) so two updates never overwrite each other; and the step with
+# `continue-on-error: true`.
+#
+# Idempotent (a re-run changes nothing) and never fails: an API error is a warning, exit 0.
+name: Tech debt
+description: Collect a merged PR's non-blocking review findings into the "Tech debt" issue.
+inputs:
+  github-token:
+    description: The token the collector reads the PR and writes the issue with.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Update the Tech debt issue
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      # The tech_debt and review_gate packages (stdlib only, the runner's python3).
+      run: PYTHONPATH="$GITHUB_ACTION_PATH:$GITHUB_ACTION_PATH/../review-gate" python3 -P -m tech_debt

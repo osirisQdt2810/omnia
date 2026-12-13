@@ -164,7 +164,7 @@ class ReviewShards:
     def configure(cls, areas: str) -> None:
         """Use another repo's areas: ``areas`` is a JSON map, ``{shard: [path prefixes]}``.
 
-        The shared PR review (``.github/workflows/pr-review.yml``) passes a repo's map in
+        The shared PR review (``.github/workflows/reusable-pr-review.yml``) passes a repo's map in
         ``REVIEW_SHARD_AREAS``; ``{}`` leaves every file of a large PR in the rest shard.
         Without it, these areas are Omnia's own. A shard id must match :attr:`SHARD_ID`.
         """

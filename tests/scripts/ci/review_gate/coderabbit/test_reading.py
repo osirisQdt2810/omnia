@@ -94,6 +94,44 @@ class TestTheVerdict:
         assert reading("in_progress").judge() is None
         assert reading("no_activity").judge() is None
 
+    def test_a_major_outside_the_diff_in_the_review_body_blocks(self):
+        # No thread to resolve: the finding is only in the head review's body.
+        outcome = reading("outside_diff_major").judge()
+        assert outcome.verdict == BLOCKING
+        assert [(f.severity, f.where) for f in outcome.findings] == [
+            ("Major", "scripts/ci/review_shards.py:236 (outside-diff)")
+        ]
+        assert outcome.findings[0].url.endswith("#pullrequestreview-9")
+        assert outcome.findings[0].commit == "4f2c9a1"
+
+    def test_it_stays_blocking_while_the_newest_review_body_lists_it(self):
+        # A later head with no new review body (e.g. nothing to review): still listed.
+        pr = RecordedPullRequest("outside_diff_major")
+        args = list(pr.reading_args())
+        args[0] = "1" * 40
+        args[1] = [dict(args[1][0], head_sha=args[0])]
+        assert CodeRabbitReading(*args).judge().verdict == BLOCKING
+
+    def test_a_review_of_a_later_head_that_no_longer_lists_it_clears_it(self):
+        pr = RecordedPullRequest("outside_diff_major")
+        args = list(pr.reading_args())
+        later = "1" * 40
+        args[0] = later
+        args[1] = [dict(args[1][0], head_sha=later)]
+        args[2] = args[2] + [
+            dict(args[2][0], id=12, commit_id=later, body="## Actionable comments\n")
+        ]
+        assert CodeRabbitReading(*args).judge().verdict == APPROVE
+
+    def test_the_older_review_body_layout_blocks_on_critical_only(self):
+        # The newest body is the head's older-layout one; the Major in the review of an
+        # earlier commit is no longer listed, so it no longer counts.
+        outcome = reading("legacy_outside_diff_critical").judge()
+        assert outcome.verdict == BLOCKING
+        assert [(f.severity, f.where) for f in outcome.findings] == [
+            ("Critical", "src/app/tokens.py:130 (outside-diff)")
+        ]
+
     def test_a_review_of_an_older_head_is_pending(self):
         # The older commit's review, its walkthrough and an empty thread-reply "review" of the
         # head say nothing about the head; neither does a thread left open on it.

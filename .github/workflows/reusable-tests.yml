@@ -1,0 +1,133 @@
+# Omnia's test suite and coverage, shared by ci.yml (push to main) and pr-pipeline.yml (PRs) so
+# the two cannot drift: every supported OS and Python, then coverage. The suite itself lives in
+# scripts/dev/run_tests.sh.
+#
+# Caller contract:
+#   jobs:
+#     test:
+#       uses: ./.github/workflows/reusable-tests.yml
+#       permissions: { contents: read }
+#       with:
+#         lint-from-ref: <base sha>          # PRs: pre-commit on the changes (one leg)
+#         coverage: false                    # main: ci.yml measures it for the badge itself
+#
+# Coverage is deliberately NOT a gate (see requirements-dev): it only prints the number and its
+# failure does not fail the call. The badge job stays in ci.yml: it needs contents: write, and a
+# called job may never ask for more than its caller grants (a PR caller grants read).
+
+name: Tests
+
+on:
+  workflow_call:
+    inputs:
+      lint-from-ref:
+        description: Run pre-commit on the changes since this ref (one leg); empty = no lint.
+        type: string
+        default: ""
+      coverage:
+        description: Also measure and print coverage (PRs); main publishes its badge itself.
+        type: boolean
+        default: true
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        # One shell across all three OSes (the pytest command spans lines).
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        # The omnia ecosystem targets Windows, macOS AND Linux; 3.13 is Anki's
+        # bundled Python everywhere, so every OS runs it.
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.13"]
+        include:
+          # EVERY interpreter between the supported minimum and the bundled one gets a leg.
+          # Testing only the two ends left 3.11/3.12 as an untested middle, and that gap has
+          # now shipped bugs twice — most recently a `mappingproxy` dataclass default that is
+          # legal from 3.12 but raises at class-creation time on 3.11, which stopped the whole
+          # add-on from importing. A missing version leg does not fail loudly; it fails on a
+          # user's machine.
+          - os: ubuntu-latest
+            python-version: "3.10"
+          - os: ubuntu-latest
+            python-version: "3.11"
+          - os: ubuntu-latest
+            python-version: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history when linting, so pre-commit can diff against the PR base commit.
+          fetch-depth: ${{ inputs.lint-from-ref == '' && 1 || 0 }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements/requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # The page-script tests run in node; pin it so every OS runs the same major.
+          node-version: '22'
+      - name: Install dev tooling
+        run: pip install -r requirements/requirements-dev.txt
+      - name: Lint (pre-commit on the PR's changes, pinned hooks)
+        # Changed files only — mirrors the local staged-files hook behavior.
+        # One lint leg is enough; ubuntu avoids Windows CRLF noise.
+        if: >-
+          inputs.lint-from-ref != '' && matrix.os == 'ubuntu-latest'
+          && matrix.python-version == '3.13'
+        run: >-
+          pre-commit run --show-diff-on-failure
+          --from-ref ${{ inputs.lint-from-ref }}
+          --to-ref HEAD
+      - name: Run test suite
+        env:
+          # Fail instead of skipping the node-run tests if node is ever missing.
+          OMNIA_REQUIRE_NODE: "1"
+        # Vendored deps come from the committed vendor/universal; keyed provider tests
+        # auto-skip without creds.
+        run: bash scripts/dev/run_tests.sh
+
+  coverage:
+    name: Coverage
+    if: ${{ inputs.coverage }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Not a gate: a coverage failure must not fail the call (the PR's Auto-merge reads it).
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements/requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install dev tooling
+        run: pip install -r requirements/requirements-dev.txt
+      - name: Measure coverage
+        env:
+          OMNIA_REQUIRE_NODE: "1"
+        # Its own job rather than a flag on the matrix: the six test legs exist to catch
+        # version- and OS-specific breakage and should stay as fast as possible, and coverage
+        # only needs measuring once.
+        run: bash scripts/dev/run_tests.sh --cov=src/omnia --cov-report=xml --cov-report=term:skip-covered
+      - name: Report the coverage percentage
+        # The README badge is published on main (ci.yml); this only prints the number
+        # so a reviewer can see the effect of a PR without opening an external service.
+        #
+        # Codecov upload removed: it was refused with "Token required - not valid tokenless
+        # upload" on EVERY run, and `fail_ci_if_error: false` made that refusal look like
+        # success — the badge read "unknown" for weeks while the job was green. Restore it by
+        # adding a CODECOV_TOKEN secret and passing `token:`; do not restore it tokenless.
+        run: python -m scripts.release.coverage_badge coverage.xml /tmp/coverage-badge.json

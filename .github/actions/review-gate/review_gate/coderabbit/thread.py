@@ -31,24 +31,47 @@ class ReviewThread:
         comments = (node.get("comments") or {}).get("nodes") or []
         self._first: Item = comments[0] if comments else {}
 
+    @property
+    def open(self) -> bool:
+        """Whether the thread is CodeRabbit's and still unresolved (outdated or not)."""
+        if self._node.get("isResolved"):
+            return False
+        return ((self._first.get("author") or {}).get("login") or "") in self.BOTS
+
+    @property
+    def severity(self) -> str:
+        """The finding's severity label (Critical … Nitpick); empty when it has none."""
+        return SeverityLabel.label(self._first.get("body") or "")
+
+    @property
+    def title(self) -> str:
+        """The finding's bold title line."""
+        return self._title(self._first.get("body") or "")
+
+    @property
+    def path(self) -> str:
+        """The file the thread is on."""
+        return self._node.get("path") or ""
+
+    @property
+    def line(self) -> str:
+        """The line it is on (its original line once outdated); empty when unknown."""
+        return str(self._node.get("line") or self._node.get("originalLine") or "")
+
+    @property
+    def url(self) -> str:
+        """The link to the thread's first comment."""
+        return self._first.get("url") or ""
+
     def blocking(self) -> Finding | None:
         """Return the thread as a finding when it is open, CodeRabbit's, and labelled to block."""
-        if self._node.get("isResolved"):
+        if not self.open or self.severity not in SeverityLabel.BLOCKING:
             return None
-        if ((self._first.get("author") or {}).get("login") or "") not in self.BOTS:
-            return None
-        body = self._first.get("body") or ""
-        severity = SeverityLabel.blocking(body)
-        if not severity:
-            return None
-        line = self._node.get("line") or self._node.get("originalLine") or ""
-        where = f"{self._node.get('path') or ''}:{line}".rstrip(":")
+        where = f"{self.path}:{self.line}".rstrip(":")
         if self._node.get("isOutdated"):
             where += " (outdated)"
         commit = (self._first.get("originalCommit") or {}).get("abbreviatedOid") or ""
-        return Finding(
-            severity, self._title(body), self._first.get("url") or "", where, commit
-        )
+        return Finding(self.severity, self.title, self.url, where, commit)
 
     @classmethod
     def _title(cls, body: str) -> str:

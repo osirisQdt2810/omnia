@@ -55,3 +55,4 @@
   upgrading? Say what they will notice and what, if anything, they must do.
 - **Docs**: `.claude/FEATURE_LOG.md` for a large feature/new provider/seam change;
   `.claude/DECISIONS.md` (ADR) when a core pattern changes.
+- **Tech debt**: fixed the open items in the files this PR touches (`Fixes td:<id>`).
