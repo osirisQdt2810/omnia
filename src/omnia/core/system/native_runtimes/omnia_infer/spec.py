@@ -92,9 +92,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: server-only ``[kv]`` extra with ``kv_events``); without it routes and the wire are unchanged.
 #: **0.20.0** runs every Whisper model on Apple silicon's GPU in GPU mode (mlx-whisper); the
 #: model ids, ``/v1`` and the vendored client are unchanged.
-VERSION = "0.20.0"
+#: **1.0.0** freezes HTTP ``/v1``, the client, the CLI and the config keys (additive changes only
+#: until a 2.0) and adds rolling upgrades (gateway-worker recycle, agent drain); a desktop
+#: ``serve`` and the wire are unchanged.
+VERSION = "1.0.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "4a4dfbdfadbd6851f882fea36acaefaa21ccb34b9c0f7b80080a374ce3d153aa"
+_SHA256 = "b03b123e7ef859ea9aaefb63a9ceb6cb54a27af5f82b2078af78b77497633ea0"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
