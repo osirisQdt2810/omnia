@@ -21,6 +21,21 @@ Format for each entry:
 
 ---
 
+## 2026-12-14 — CI review series #378/#382/#383/#384: the shared gate, the Tech debt issue, trusted item comments (this PR)
+
+**What:** This entry sums up the series; the entries below give each step's detail.
+- **The shared review gate reads review-body findings** (#378, #383). It blocks on a Critical/Major in any CodeRabbit body layout (outside diff, the per-severity sections, the architecture lists) until a later review drops it, and its report lists what is still open.
+- **One report per head** (#384). Each head SHA gets its own gate comment (`<!-- omnia-review-gate head=<sha> -->`). A rerun edits that comment, and older heads are hidden as outdated.
+- **The Tech debt issue** (#378, #384). Every non-blocking finding becomes an item, with one comment per merged PR (`<!-- tech-debt-pr=N -->`, split when it would pass GitHub's limit). The issue body is an index of those comments. A finding whose item was already ticked comes back on a newer PR as a recurrence with a new id. `Fixes td:<id>` ticks an item, and a removed file marks it obsolete.
+- **The touched-debt reminder** (#382). A sticky PR comment lists the open items in the PR's changed files, each with its `Fixes td:<id>` line.
+- **Trusted item comments** (this PR). The ledger reads `tech-debt-pr` comments from the bot or from anyone whose `author_association` is OWNER, MEMBER or COLLABORATOR, and ignores everyone else's.
+**Why:** findings below Major were lost at merge, and Majors in review bodies were approved silently. The other three repos' item comments were posted by a local migration under the owner's login, so only the bot's comments would have been read.
+**Files:** `.github/actions/{review-gate,tech-debt}/`, `.github/workflows/{pr-pipeline,reusable-pr-review}.yml`, `scripts/dev/tech_debt_touched.py`, tests under `tests/scripts/ci/`.
+**How to verify:** `pytest tests/scripts/ci -q`.
+**Notes / rollback:** the workflow's `GITHUB_TOKEN` (`issues: write`) may PATCH any issue comment in its repo; GitHub's app permission table lists only "Issues: write", with no author check. So a person's item comment is ticked where it is and never copied. The three callers pin the action by SHA and are bumped in small PRs. Rollback: revert, and the ledger trusts only the bot and the repo owner's login again.
+
+---
+
 ## 2026-12-14 — The gate reads every review-body finding and counts what is open
 
 **What:** The review gate now reads the rest of CodeRabbit's review-body layouts. One is a large review's "Major/Minor/Nitpick comments: N" sections, where CodeRabbit keeps only Critical findings inline. The others are the file-less "Advisory architecture findings" list and the "Architecture review" rows. A Critical/Major entry in any of them blocks until a later review no longer lists it. A body entry that a CodeRabbit thread already holds (same path and title) counts as that thread, but a resolved thread never clears a Critical/Major that the newest body still lists. The gate report gains an "Open findings" line: Critical/Major counts by place (threads or review body), plus the non-blocking counts. The Tech debt collector picks up those Minor/Trivial/Nitpick entries with their real severity; architecture items are listed as "(no file)". Without a verdict file, a Claude shard verdict can now come only from a comment by `claude[bot]` written after the review step started (the comment id is still attached for the marker board), and Claude notes count only from `claude[bot]`. A full Claude review resets the shard's earlier notes; only a delta review keeps notes on files it did not list.

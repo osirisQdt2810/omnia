@@ -12,8 +12,8 @@ from tests.conftest import REPO_ROOT
 
 #: The recorded API answers, beside the action they test.
 FIXTURES = REPO_ROOT / ".github" / "actions" / "tech-debt" / "fixtures"
-#: Who may write item comments in the fake repo ``example/repo``.
-AUTHORS = frozenset({"github-actions[bot]", "example"})
+#: The bot whose item comments the ledger reads (people are trusted by association).
+AUTHORS = frozenset({"github-actions[bot]"})
 
 
 def recorded(name: str) -> Any:

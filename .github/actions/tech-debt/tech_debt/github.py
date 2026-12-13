@@ -29,9 +29,9 @@ class TechDebtApi:
 
     @property
     def authors(self) -> frozenset[str]:
-        """Who may write the issue's item comments: the workflow's bot, and the repo's owner
-        (whose login ran the one-off migration)."""
-        return frozenset({PullRequestApi.AUTHOR, self._repo.partition("/")[0]})
+        """The bot whose item comments are read; the repo's owner, members and collaborators
+        are trusted by ``author_association`` (:meth:`DebtLedger.trusted`)."""
+        return frozenset({PullRequestApi.AUTHOR})
 
     def ledger(self) -> tuple[Item | None, DebtLedger]:
         """Return the open "Tech debt" issue (``None`` when missing) and its items."""

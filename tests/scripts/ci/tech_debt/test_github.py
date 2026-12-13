@@ -168,7 +168,7 @@ class TestTheItemComments:
         )
         # The bot's and the owner's comments; never a stranger's.
         assert [c.pr for c in ledger.comments()] == [5, 6]
-        assert TechDebtApi("example/repo").authors == {"github-actions[bot]", "example"}
+        assert TechDebtApi("example/repo").authors == {"github-actions[bot]"}
 
     def test_no_issue_is_an_empty_ledger(self, monkeypatch):
         answer(monkeypatch, lambda args: "[]")
