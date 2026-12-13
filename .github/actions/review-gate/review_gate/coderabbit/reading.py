@@ -156,7 +156,8 @@ class CodeRabbitReading:
         """Return the findings listed outside any thread in the newest review body (with
         every other review of that commit), each once, with the review that lists it; a
         later review that no longer lists one is what clears it. An entry a CodeRabbit
-        thread holds (same path and title, resolved or not) is that thread's."""
+        thread holds (same path and title, resolved or not) is that thread's; one listed
+        twice keeps its most severe label."""
         bodied = [r for r in self._reviews if (r.get("body") or "").strip()]
         if not bodied:
             return []
@@ -170,9 +171,18 @@ class CodeRabbitReading:
                 continue
             for item in ReviewBody(review["body"]).findings():
                 key = ReviewBody.key(item.path, item.title)
-                if key not in held:
-                    found.setdefault(key, (item, review))
+                if key in held:
+                    continue
+                # Listed twice: the more severe entry wins, so a Major is never hidden.
+                if key not in found or self._rank(item) < self._rank(found[key][0]):
+                    found[key] = (item, review)
         return list(found.values())
+
+    @staticmethod
+    def _rank(item: BodyFinding) -> int:
+        """Critical first, then Major … Nitpick, then no severity."""
+        order = ("Critical", "Major", "Minor", "Trivial", "Nitpick")
+        return order.index(item.severity) if item.severity in order else len(order)
 
     def unavailable(self, why: str) -> Outcome:
         """Return the answer when CodeRabbit cannot review the head.

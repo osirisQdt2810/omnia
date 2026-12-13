@@ -145,6 +145,17 @@ class TestTheVerdict:
             " 4 Minor, 1 Trivial (logged to Tech debt)"
         )
 
+    def test_a_major_listed_again_after_an_unlabelled_copy_still_blocks(self):
+        # Two reviews of the head list the same finding: first with no severity, then Major.
+        pr = RecordedPullRequest("outside_diff_major")
+        args = list(pr.reading_args())
+        label = re.compile(r"<strong><picture>.*?</picture> Major</strong> · ")
+        first = dict(args[2][0], id=8, body=label.sub("", args[2][0]["body"]))
+        args[2] = [first] + args[2]
+        outcome = CodeRabbitReading(*args).judge()
+        assert outcome.verdict == BLOCKING
+        assert [f.severity for f in outcome.findings] == ["Major"]
+
     def test_a_body_entry_a_resolved_thread_holds_does_not_block(self):
         pr = RecordedPullRequest("outside_diff_major")
         args = list(pr.reading_args())
