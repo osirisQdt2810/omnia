@@ -29,6 +29,13 @@ Alongside, the test matrix and coverage shared by `ci.yml` (main) and `pr-pipeli
 **Files:** `.github/actions/tech-debt/{action.yml,tech_debt/*,fixtures/*}`, `.github/workflows/{reusable-tests,reusable-pr-review,tech-debt-caller,ci,pr-pipeline}.yml`, `.github/actions/review-gate/review_gate/coderabbit/{review_body,reading,poller,severity,thread}.py`, `review_gate/pull_request.py`, `tests/scripts/ci/{tech_debt,review_gate}/`, `.github/pull_request_template.md`, `.claude/WORKFLOW.md`.
 **How to verify:** `pytest tests/scripts/ci -q`; locally, `PYTHONPATH=.github/actions/tech-debt:.github/actions/review-gate python3 -m tech_debt --repo <owner/name> --seed 50 --dry-run` prints the issue body it would write.
 **Notes / rollback:** a merge by the pipeline's GITHUB_TOKEN fires no `closed` event, so the pipeline runs the action after its Auto-merge and `tech-debt-caller.yml` covers a merge by a person. CodeRabbit's current layout puts no severity on outside-diff entries; those are kept as `Unlabelled` debt and do not block. Rollback: revert the PR; the issue stays as a plain checklist.
+## 2026-12-13 — omnia-infer 0.20 pinned: Whisper on the Mac GPU (this PR)
+
+**What:** Omnia's runtime pin moved to omnia-infer 0.20.0. Every Whisper model now runs on Apple silicon's GPU in GPU mode (the `mlx_whisper` engine, its own env and an MLX variant per Whisper id); on an M4, Whisper medium answers a 3.4 s recording in 1.9 s instead of 7.3 s. The model ids, `/v1` and the vendored client are unchanged (only its version moved), and no new HTTP error code reaches the client, so no new EN/VI words.
+**Why:** every omnia-infer install (server, Omnia's pin, the Mac runtime) follows the newest tag; this one makes GPU mode real for speech on a Mac.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/__init__.py` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py`.
+**How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Native runtimes → Update, prepare a Whisper model in GPU mode, then a spoken answer is transcribed.
+**Notes / rollback:** revert the pin commit, run `python -m scripts.packaging.contract_vendor`, then Update the runtime. Which speech model and mode Omnia uses is unchanged.
 
 ## 2026-12-13 — Note type settings as full copies with card scopes; hands-free and re-check fixes; the check as a side panel (this PR)
 
