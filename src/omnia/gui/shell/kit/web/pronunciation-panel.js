@@ -9,7 +9,13 @@
  *
  * The payload is `core/intelligence/speech/pronunciation/check/report.py`'s: every word on screen comes from Python,
  * nothing here is worded. Text is written with `textContent` only: a transcript is whatever was
- * said. What the buttons do is the page's: each is drawn only when the page passes its action.
+ * said. What the buttons do is the page's: each is drawn only when the page passes its action
+ * (the header's ✕ too: the reviewer's side panel passes `close`, the playground does not).
+ *
+ * Its look is tokens with fallbacks (`pronunciation-panel.css`): the playground's page has
+ * Omnia's tokens, the reviewer's side panel sets its own for Anki's light and night modes. A
+ * main action is a primary button, the rest secondary; each word heard is a card with how sure
+ * the model was of it, and "What it means" is one card per mismatched word.
  */
 
 /**
@@ -40,8 +46,9 @@ function omniaPronunciationPanel(payload, act) {
     return node;
   }
 
-  function button(parent, text, title, onClick, disabled) {
-    var node = add(parent, "button", "omnia-pron-btn", text);
+  function button(parent, text, title, onClick, disabled, primary) {
+    var node = add(parent, "button", "omnia-pron-btn omnia-pron-btn--" +
+      (primary ? "primary" : "secondary"), text);
     node.type = "button";
     node.title = title || "";
     node.disabled = !!disabled;
@@ -58,7 +65,7 @@ function omniaPronunciationPanel(payload, act) {
   var head = add(panel, "div", "omnia-pron-head", "");
   add(head, "span", "omnia-pron-title", labels.title);
   if (act.close) {
-    button(head, "✕", labels.close, act.close);
+    button(head, "✕", labels.close, act.close).classList.add("omnia-pron-close");
   }
   if (labels.diagnostic) {
     add(panel, "div", "omnia-pron-note", labels.diagnostic);
@@ -66,7 +73,7 @@ function omniaPronunciationPanel(payload, act) {
 
   var actions = add(panel, "div", "omnia-pron-row", "");
   if (act.replay) {
-    button(actions, labels.replay, labels.replay, act.replay);
+    button(actions, labels.replay, labels.replay, act.replay, false, true);
   }
   if (payload.expected && say) {
     button(actions, labels.hear_expected, labels.hear_expected, function () {
@@ -83,7 +90,7 @@ function omniaPronunciationPanel(payload, act) {
   if (payload.heard) {
     add(panel, "div", "omnia-pron-label", payload.heard.title);
     var line = add(panel, "div", "omnia-pron-words", "");
-    line.appendChild(omniaSpeechWords(payload.heard.words, labels));
+    line.appendChild(wordCards(payload.heard.words));
     line.appendChild(omniaSpeechLegend(payload.legend, labels));
     add(panel, "div", "omnia-pron-note", payload.heard.meta);
   }
@@ -102,7 +109,7 @@ function omniaPronunciationPanel(payload, act) {
     var list = add(panel, "ul", "omnia-pron-verdicts", "");
     payload.verdicts.forEach(function (verdict) {
       var item = add(list, "li", "omnia-pron-verdict omnia-pron-verdict--" + verdict.kind, "");
-      add(item, "span", "", verdict.line);
+      add(item, "span", "omnia-pron-verdict-line", verdict.line);
       if (say) {
         button(item, "🔊", labels.say, function () { say(verdict.word); });
       }
@@ -118,7 +125,7 @@ function omniaPronunciationPanel(payload, act) {
     row.appendChild(picker.element);
     button(row, labels.recheck_go, labels.recheck_go, function () {
       act.recheck(picker.value());
-    }, busy);
+    }, busy, true);
   }
   if (recheck && recheck.words) {
     add(panel, "div", "omnia-pron-label", recheck.title);
@@ -140,4 +147,29 @@ function omniaPronunciationPanel(payload, act) {
     }
   }
   return panel;
+
+  /**
+   * The words heard, each a card: the word (marked by its band, as everywhere) and, under it,
+   * how sure the model was ("42% sure", Python's words). No words: the shared empty line.
+   * @param {!Array<!Object>} rows Entries of {text, band, tip, diff, sure}.
+   * @return {!Element}
+   */
+  function wordCards(rows) {
+    if (!rows || !rows.length) {
+      return omniaSpeechWords(rows, labels);
+    }
+    var box = document.createElement("span");
+    box.className = "omnia-sw omnia-pron-cards";
+    rows.forEach(function (row) {
+      var card = add(box, "span", "omnia-pron-card", "");
+      var word = add(card, "span", "omnia-sw-word omnia-sw--" + row.band +
+        (row.diff ? " omnia-sw--diff" : ""), row.text);
+      word.title = row.tip || "";
+      word.setAttribute("aria-label", row.tip || row.text);
+      if (row.sure) {
+        add(card, "span", "omnia-pron-card-sure", row.sure).setAttribute("aria-hidden", "true");
+      }
+    });
+    return box;
+  }
 }

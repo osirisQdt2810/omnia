@@ -18,6 +18,9 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
 )
+from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
+    PronunciationView,
+)
 from tests.plugins.reviewing.voice_answer.voice_fakes import FakeBridge, FakeCard
 
 EXPECTED = "I thought it was a beautiful day"
@@ -504,7 +507,7 @@ class TestFromAnywhere:
         env.check.toggle()
         assert any('"reveal": true' in js for js in env.bridge.evals)
         env.check.toggle()
-        assert "omnia-pron-panel" in env.bridge.evals[-1]  # the CLOSE snippet
+        assert env.bridge.evals[-1] == PronunciationView.close_js()
         assert env.check._check.open is False
 
     def test_on_the_question_side_it_asks_for_the_answer_first(self, tmp_path):
@@ -512,6 +515,54 @@ class TestFromAnywhere:
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.toggle()
         assert "Show the answer first" in environment.bridge.tooltips[-1]
+
+
+class TestTheSidePanel:
+    """The check opens in a resizable panel on the right, its width remembered."""
+
+    def test_the_payload_carries_the_stored_width(self, tmp_path):
+        environment = _Env(tmp_path)
+        environment.check = PronunciationCheck(
+            VoiceAnswerSettings(),
+            bridge=environment.bridge,
+            providers=lambda: environment.hub,
+            expected=lambda card: EXPECTED,
+            play_file=environment.played.append,
+            play_audio=lambda data, ext: None,
+            take=environment.take,
+            width=1200,
+        )
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        drawer = environment.payload()["drawer"]
+        assert (drawer["width"], drawer["min"], drawer["max"]) == (900, 280, 900)
+        assert drawer["labels"]["resize"] == "Drag to resize"
+
+    def test_resize_is_coerced_clamped_debounced_and_remembered(self, tmp_path):
+        kept: list[int] = []
+        check = PronunciationCheck(
+            VoiceAnswerSettings(),
+            bridge=FakeBridge(FakeCard(7)),
+            providers=lambda: _Hub(),
+            expected=lambda card: EXPECTED,
+            play_file=lambda path: None,
+            play_audio=lambda data, ext: None,
+            take=TakeFile("omnia-take-test-", tmp_path),
+            width=420,
+            remember_width=kept.append,
+        )
+        for width in ("500", 504.4, "wide", None, float("inf"), 5000, 100):
+            check.resize(width)
+        assert kept == [500, 900, 280]
+
+    def test_the_next_question_removes_it(self, env):
+        env.check.open()
+        env.check.on_question(FakeCard(8))
+        assert env.bridge.evals[-1] == PronunciationView.remove_js()
+
+    def test_forgetting_the_take_removes_it(self, env):
+        env.check.forget()
+        assert env.bridge.evals[-1] == PronunciationView.remove_js()
 
 
 class TestAutoFlip:

@@ -502,6 +502,14 @@ class VoiceAnswerSettings(PersistedModel):
         ),
     )
 
+    # Off the form (``_OFF_FORM_FIELDS``): set by dragging the check's side panel; synced.
+    check_panel_width: int = Field(
+        420,
+        ge=280,
+        le=900,
+        title=Text("Pronunciation check width", "Độ rộng Kiểm tra phát âm"),
+    )
+
     # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
     @root_validator(skip_on_failure=True)  # type: ignore[misc]
     @classmethod

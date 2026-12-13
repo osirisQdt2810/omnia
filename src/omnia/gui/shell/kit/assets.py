@@ -201,6 +201,20 @@ def pronunciation_panel() -> tuple[str, str]:
     )
 
 
+def side_drawer() -> tuple[str, str]:
+    """A resizable panel on the right of a page (``web/side-drawer.*``): sheet, script.
+
+    ``omniaSideDrawer(id, options)`` builds it once on ``<body>`` and pushes the page aside by
+    its width (it covers the page instead on a window too narrow for both); its left edge
+    drags, or takes the arrow keys, to resize it. ES5 and worded by the page (its labels are
+    handed in), so the reviewer can evaluate it inside a snippet of its own.
+    """
+    return (
+        read_asset(__file__, "web", "side-drawer.css"),
+        read_asset(__file__, "web", "side-drawer.js"),
+    )
+
+
 def feature_models() -> tuple[str, str]:
     """The Model section of an AI feature's pane (``web/feature-models.*``): sheet, script.
 

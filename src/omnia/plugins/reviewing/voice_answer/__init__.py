@@ -114,8 +114,7 @@ logger = get_logger("voice_answer")
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
-#: the answer fields every note type shared before each had its own (read when stored), and the
-#: Pronunciation check's width (set by dragging its edge).
+#: the shared answer fields (read when stored), and the check's width (set by dragging it).
 _OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
@@ -327,7 +326,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._settings = settings
         self._marks = CoverageGrader.if_enabled(settings)
         self._keys = ReviewerKeys()
-        grading = self._marks is not None
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
         # sits beside the 🎤, so it is in the bar only while the 🎤 is.
@@ -342,6 +340,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             play_file=anki_compat.replay_audio_file,
             play_audio=anki_compat.play_audio,
             on_available=check_button.show,
+            width=settings.check_panel_width,
+            remember_width=lambda w: ctx.config.update_section(
+                self.id, {"check_panel_width": w}
+            ),
         )
         self._controller = HandsFreeController(
             settings,
@@ -356,7 +358,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 llm=lambda: ctx.providers.llm(),
                 embedding_model=lambda: ctx.providers.embedding_model(),
             ),
-            on_change=ctx.ease.announce_status_change if grading else lambda: None,
+            on_change=ctx.ease.announce_status_change if self._marks else lambda: None,
             button=self._record_button(ctx, settings),
             listener=TurnListener(LiveMicInput(), post=self._bridge.run_on_main),
             gate=self._gate,
@@ -367,13 +369,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # The card's own template audio is watched only where a card can listen hands-free.
         question_js = MediaWatch.script(self.id) if hands_free else ""
         ctx.web.add_asset(
-            self.id,
-            WebAsset(css=CSS + PRONUNCIATION_CSS, question_js=question_js),
+            self.id, WebAsset(css=CSS + PRONUNCIATION_CSS, question_js=question_js)
         )
         ctx.web.add_dynamic(
-            self.id,
-            on_question=self._controller.question_js,
-            on_answer=self._answer_js,
+            self.id, on_question=self._controller.question_js, on_answer=self._answer_js
         )
         ctx.web.add_handler(self.id, "toggle", self._on_toggle)
         ctx.web.add_handler(self.id, "no_box", self._on_no_box)
@@ -381,7 +380,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.add_handler(self.id, "interact", self._on_interact)
         for op, handler in self._check_ops().items():
             ctx.web.add_handler(self.id, op, handler)
-        if grading:
+        if self._marks is not None:
             ctx.ease.add_transformer(
                 self.id,
                 self._transform,
@@ -551,6 +550,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # The 🗣 in the bottom bar: opens (and brings into view) or closes the panel.
             "pron_toggle": guarded(lambda check, _data: check.toggle()),
             "pron_close": guarded(lambda check, _data: check.close()),
+            "pron_width": guarded(lambda check, data: check.resize(data.get("width"))),
             "pron_play": guarded(lambda check, _data: check.replay()),
             "pron_say": guarded(
                 lambda check, data: check.say(str(data.get("text", "")))

@@ -949,6 +949,7 @@ class TestPronunciationCheckWiring:
         "pron_say",
         "pron_recheck",
         "pron_probe",
+        "pron_width",
     )
 
     def _speak(self, env) -> None:
@@ -1080,6 +1081,23 @@ class TestPronunciationCheckWiring:
         )
         assert opened == {"ok": True}
         assert any("omnia-pron-panel" in js for js in env.bridge.evals)
+
+    def test_a_dragged_width_is_stored_in_the_synced_section(self, env):
+        env.enable(bridge=FakeBridge(side="answer"), check_panel_width=420)
+        written: list = []
+        env.ctx.config.update_section = lambda section, values: written.append(
+            (section, values)
+        )
+        self._speak(env)
+        env.ctx.web._router.dispatch(
+            'omnia:{"plugin": "voice_answer", "op": "pron_width", "data": {"width": 512}}',
+            env.reviewer,
+        )
+        assert written == [("voice_answer", {"check_panel_width": 512})]
+
+    def test_the_width_is_off_the_form(self, env):
+        plugin = env.enable()
+        assert "check_panel_width" not in {f.key for f in plugin.config_schema()}
 
     def test_the_check_never_changes_the_grade(self, env):
         env.enable(grade_from_coverage=True, bridge=FakeBridge(side="answer"))

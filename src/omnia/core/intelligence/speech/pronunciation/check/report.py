@@ -21,6 +21,7 @@ from omnia.core.language.i18n import Text, t, tr
 PANEL_LABELS = {
     "title": Text("Pronunciation check", "Kiểm tra phát âm"),
     "close": Text("Close", "Đóng"),
+    "resize": Text("Drag to resize", "Kéo để đổi kích thước"),
     "diagnostic": Text(
         "Diagnostic only: it never changes the card's grade.",
         "Chỉ để chẩn đoán: không bao giờ đổi điểm của thẻ.",

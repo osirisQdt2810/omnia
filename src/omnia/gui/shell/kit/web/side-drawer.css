@@ -1,0 +1,59 @@
+/* A resizable panel on the right of a page (side-drawer.js). Its colours are the drawer's own
+ * tokens, which the page that uses it sets for its light and dark themes, each with a neutral
+ * fallback; nothing outside the drawer changes but the body's right margin while it is open. */
+.omnia-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2147483000;
+  display: flex;
+  width: var(--omnia-drawer-w, 420px);
+  max-width: 100vw;
+  box-sizing: border-box;
+  color: var(--drawer-fg, #1f2328);
+  background: var(--drawer-bg, #ffffff);
+  border-left: 1px solid var(--drawer-line, rgba(127, 127, 127, 0.35));
+  box-shadow: -8px 0 24px var(--drawer-shadow, rgba(0, 0, 0, 0.12));
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 180ms ease, visibility 0s linear 180ms;
+  text-align: left;
+}
+.omnia-drawer.omnia-drawer--open {
+  transform: none;
+  visibility: visible;
+  transition: transform 180ms ease;
+}
+.omnia-drawer-handle {
+  flex: none;
+  width: 6px;
+  margin-left: -3px;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+}
+.omnia-drawer-handle:hover,
+.omnia-drawer--dragging .omnia-drawer-handle {
+  background: var(--drawer-accent, rgba(48, 107, 236, 0.5));
+}
+.omnia-drawer-handle:focus-visible {
+  outline: 2px solid var(--drawer-accent, #306bec);
+  outline-offset: -2px;
+}
+.omnia-drawer-body {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* The page makes room for it, unless the window is too narrow (then it covers the page). */
+html.omnia-drawer-open:not(.omnia-drawer-overlay) body {
+  margin-right: var(--omnia-drawer-w, 420px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .omnia-drawer,
+  .omnia-drawer.omnia-drawer--open {
+    transition: none;
+  }
+}

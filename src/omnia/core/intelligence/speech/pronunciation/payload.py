@@ -64,7 +64,7 @@ class SpeechPayload:
     def words(
         self, transcript: DetailedTranscript, differs: frozenset[int] = frozenset()
     ) -> list[dict[str, Any]]:
-        """A row per word heard: ``{text, band, tip, diff}``.
+        """A row per word heard: ``{text, band, tip, diff, sure}`` (``sure``: "42% sure").
 
         Args:
             differs: The indexes of the words to mark as differing (a comparison's).
@@ -75,6 +75,11 @@ class SpeechPayload:
                 "band": self._bands.band(word.probability),
                 "tip": self.tip(word),
                 "diff": index in differs,
+                "sure": (
+                    self._probability_tip(word.probability)
+                    if word.probability is not None
+                    else ""
+                ),
             }
             for index, word in enumerate(transcript.words)
         ]

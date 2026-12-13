@@ -1,6 +1,9 @@
 /* Voice Answer's Pronunciation check: its box (inside #qa, so the next card's render removes it)
- * with the button that opens the check, then the panel. The panel's own look is
- * gui/shell/kit/web/pronunciation-panel.css, its words gui/shell/kit/web/speech-words.css. */
+ * with the button that opens the check, and the side panel the check opens in (on <body>,
+ * gui/shell/kit/web/side-drawer.css). The panel's own look is
+ * gui/shell/kit/web/pronunciation-panel.css, its words gui/shell/kit/web/speech-words.css.
+ * The reviewer has no Omnia tokens: the side panel sets its own, for Anki's light and night
+ * modes, and the card's own CSS never reaches inside it. */
 #omnia-pron { margin: 0.8em auto 0; max-width: 42em; text-align: left; font-size: 0.85em; }
 #omnia-pron-open {
   padding: 4px 10px;
@@ -11,4 +14,46 @@
   font: inherit;
   cursor: pointer;
 }
-#omnia-pron-panel { margin-top: 0.6em; }
+
+#omnia-pron-drawer {
+  --drawer-bg: #ffffff;
+  --drawer-fg: #1f2328;
+  --drawer-line: rgba(31, 35, 40, 0.14);
+  --drawer-shadow: rgba(0, 0, 0, 0.12);
+  --drawer-accent: #306bec;
+  --fg: #1f2328;
+  --fg-muted: #59636e;
+  --surface: #f6f8fa;
+  --hairline: rgba(31, 35, 40, 0.14);
+  --accent: #306bec;
+  --accent-rgb: 48, 107, 236;
+  --on-accent: #ffffff;
+  --danger: #cf222e;
+  --danger-rgb: 207, 34, 46;
+  --warn-rgb: 154, 103, 0;
+  --ok-rgb: 26, 127, 55;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.nightMode #omnia-pron-drawer,
+.night_mode #omnia-pron-drawer,
+.night-mode #omnia-pron-drawer {
+  --drawer-bg: #1e1f24;
+  --drawer-fg: #e6e8eb;
+  --drawer-line: rgba(255, 255, 255, 0.12);
+  --drawer-shadow: rgba(0, 0, 0, 0.5);
+  --drawer-accent: #6d9cff;
+  --fg: #e6e8eb;
+  --fg-muted: #9aa3ad;
+  --surface: #272930;
+  --hairline: rgba(255, 255, 255, 0.12);
+  --accent: #6d9cff;
+  --accent-rgb: 109, 156, 255;
+  --on-accent: #10131a;
+  --danger: #ff7b72;
+  --danger-rgb: 255, 123, 114;
+  --warn-rgb: 210, 153, 34;
+  --ok-rgb: 63, 185, 80;
+}
+#omnia-pron-drawer .omnia-pron-panel { border: 0; border-radius: 0; }
