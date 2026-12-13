@@ -44,6 +44,9 @@ class Outcome:
     reason: str
     #: The Critical/Major comments behind a BLOCKING verdict.
     findings: tuple[Finding, ...] = ()
+    #: Findings shown with the verdict that never block (CodeRabbit's body-only entries
+    #: with no severity).
+    notes: tuple[Finding, ...] = ()
 
     @classmethod
     def fall_through(cls, reason: str) -> Outcome:

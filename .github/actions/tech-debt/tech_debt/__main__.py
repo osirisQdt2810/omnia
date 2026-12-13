@@ -4,8 +4,10 @@ In CI, after a PR merges, it reads ``REPO``, ``PR``, ``DEFAULT_BRANCH`` (default
 ``GH_TOKEN`` from the environment the action sets. Locally, ``--seed N`` fills the issue once
 from the ``N`` most recently merged PRs (``--repo owner/name``; ``--source coderabbit`` keeps
 one source, ``--skip 55`` leaves a PR out, ``--dry-run`` prints the body instead of writing
-it). It always exits 0: a tech-debt failure is logged as a warning and never fails the
-caller's pipeline.
+it). With ``--mode touched`` (on an open PR) it instead posts, edits or deletes the PR's one
+sticky comment listing the open items in the files the PR changes (:class:`TouchedDebt`). It
+always exits 0: a tech-debt failure is logged as a warning and never fails the caller's
+pipeline.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from tech_debt.collect import FindingCollector
 from tech_debt.github import TechDebtApi
 from tech_debt.item import DebtItem
 from tech_debt.ledger import DebtLedger
+from tech_debt.touched import TouchedDebt
 
 
 class TechDebtRun:
@@ -87,6 +90,17 @@ class TechDebtRun:
         return self._exists[path]
 
 
+def touched(api: TechDebtApi, number: int) -> str:
+    """Sync PR ``number``'s sticky comment with the open items in its files; return what
+    was done."""
+    issue = api.find_issue()
+    body = None
+    if issue is not None:
+        debt = TouchedDebt(issue.get("body") or "", issue.get("number"))
+        body = debt.comment(api.changed_files(number))
+    return api.sync_comment(number, TouchedDebt.MARKER, body)
+
+
 def main(
     argv: Sequence[str] | None = None, environ: Mapping[str, str] = os.environ
 ) -> int:
@@ -101,9 +115,14 @@ def main(
     parser.add_argument("--source", action="append", choices=("coderabbit", "claude"))
     parser.add_argument("--skip", action="append", type=int, default=[], metavar="PR")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--mode", choices=("collect", "touched"), default="collect")
     args = parser.parse_args(argv)
     try:
         api = TechDebtApi(args.repo)
+        if args.mode == "touched":
+            done = touched(api, int(environ["PR"]))
+            print(f"Tech debt comment on #{environ['PR']}: {done}.")
+            return 0
         numbers = api.merged_pulls(args.seed) if args.seed else [int(environ["PR"])]
         run = TechDebtRun(
             api,

@@ -69,3 +69,78 @@ class TestPulls:
         ]
         answer(monkeypatch, lambda args: json.dumps(pulls))
         assert TechDebtApi("example/repo").merged_pulls(2) == [6, 9]
+
+
+class TestChangedFiles:
+    def test_a_renamed_file_counts_under_both_names(self, monkeypatch):
+        files = [
+            {"filename": "src/app/pool.py"},
+            {"filename": "src/app/lane.py", "previous_filename": "src/app/old.py"},
+        ]
+        calls = answer(monkeypatch, lambda args: json.dumps(files))
+        assert TechDebtApi("example/repo").changed_files(7) == [
+            "src/app/pool.py",
+            "src/app/lane.py",
+            "src/app/old.py",
+        ]
+        assert calls[0] == (
+            "--paginate",
+            "repos/example/repo/pulls/7/files?per_page=100",
+        )
+
+
+class TestTheStickyComment:
+    MARK = "<!-- tech-debt-touched -->"
+
+    def comments(self, *bodies, author="github-actions[bot]"):
+        return [
+            {"id": 40 + i, "user": {"login": author}, "body": body}
+            for i, body in enumerate(bodies)
+        ]
+
+    def run(self, monkeypatch, existing, body):
+        def replies(args):
+            if args[0] == "--paginate":
+                return json.dumps(existing)
+            return "{}"
+
+        calls = answer(monkeypatch, replies)
+        done = TechDebtApi("example/repo").sync_comment(7, self.MARK, body)
+        return done, calls[1:]
+
+    def test_it_is_posted_when_missing(self, monkeypatch):
+        others = self.comments(f"{self.MARK}\nquoted", author="someone")
+        done, writes = self.run(monkeypatch, others, f"{self.MARK}\nnew")
+        assert done == "posted"
+        assert writes == [
+            (
+                "-X",
+                "POST",
+                "repos/example/repo/issues/7/comments",
+                "-f",
+                f"body={self.MARK}\nnew",
+            )
+        ]
+
+    def test_it_is_edited_in_place_and_left_alone_when_unchanged(self, monkeypatch):
+        existing = self.comments("unrelated", f"{self.MARK}\nold")
+        done, writes = self.run(monkeypatch, existing, f"{self.MARK}\nnew")
+        assert done == "updated"
+        assert writes == [
+            (
+                "-X",
+                "PATCH",
+                "repos/example/repo/issues/comments/41",
+                "-f",
+                f"body={self.MARK}\nnew",
+            )
+        ]
+        done, writes = self.run(monkeypatch, existing, f"{self.MARK}\nold")
+        assert (done, writes) == ("up to date", [])
+
+    def test_it_is_deleted_when_nothing_applies(self, monkeypatch):
+        existing = self.comments(f"{self.MARK}\nold")
+        done, writes = self.run(monkeypatch, existing, None)
+        assert done == "deleted"
+        assert writes == [("-X", "DELETE", "repos/example/repo/issues/comments/40")]
+        assert self.run(monkeypatch, [], None) == ("nothing to do", [])

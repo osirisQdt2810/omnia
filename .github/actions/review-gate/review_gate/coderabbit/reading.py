@@ -14,6 +14,10 @@ Three questions, in order:
    A finding CodeRabbit lists only in a review's body (a line outside the diff,
    :class:`ReviewBody`) has no thread to resolve: the newest review with a body decides, so
    one labelled Critical or Major blocks until a review of a later commit no longer lists it.
+   CodeRabbit's current body format gives most such entries no severity at all (an "Outside
+   diff" entry, or one listed as actionable with no thread): those can never block, so the
+   gate shows them on the verdict as non-blocking notes (:attr:`Outcome.notes`) and the Tech
+   debt issue collects them after the merge.
 
 Until the head is reviewed there is no verdict, unless CodeRabbit is unavailable: a rate/usage
 limit notice, or its check run ending in failure, cancelled or timed out. Then the gate falls
@@ -83,13 +87,16 @@ class CodeRabbitReading:
             return Outcome(BLOCKING, self.CONFIG)
         findings = self.open_findings()
         if self._reviewed():
+            notes = self.noted_findings()
             if findings:
                 reason = (
                     f"{len(findings)} unresolved Critical/Major CodeRabbit finding(s)"
                 )
-                return Outcome(BLOCKING, reason, findings)
+                return Outcome(BLOCKING, reason, findings, notes)
             return Outcome(
-                APPROVE, "reviewed this head; no unresolved Critical/Major finding"
+                APPROVE,
+                "reviewed this head; no unresolved Critical/Major finding",
+                notes=notes,
             )
         outage = self._outage()
         if outage:
@@ -100,12 +107,17 @@ class CodeRabbitReading:
         """Return the open Critical/Major findings CodeRabbit raised, on any commit: its
         threads, then those listed only in the newest review body."""
         threads = tuple(f for f in (t.blocking() for t in self._threads) if f)
-        return threads + self._body_findings()
+        return threads + self._body_findings(blocking=True)
 
-    def _body_findings(self) -> tuple[Finding, ...]:
-        """Return the Critical/Major findings listed outside any thread in the newest review
-        body (with every other review of that commit); a later review that no longer lists
-        one is what clears it."""
+    def noted_findings(self) -> tuple[Finding, ...]:
+        """Return the findings the newest review body lists with no severity: never blocking,
+        shown on the verdict so they are not missed."""
+        return self._body_findings(blocking=False)
+
+    def _body_findings(self, blocking: bool) -> tuple[Finding, ...]:
+        """Return the Critical/Major findings (``blocking``), else the unlabelled ones, listed
+        outside any thread in the newest review body (with every other review of that
+        commit); a later review that no longer lists one is what clears it."""
         bodied = [r for r in self._reviews if (r.get("body") or "").strip()]
         if not bodied:
             return ()
@@ -114,16 +126,19 @@ class CodeRabbitReading:
         for review in bodied:
             if review.get("commit_id") != commit:
                 continue
-            for item in ReviewBody(review["body"]).blocking():
-                where = f"{item.path}:{item.line}".rstrip(":") + f" ({item.section})"
+            body = ReviewBody(review["body"])
+            for item in body.blocking() if blocking else body.unlabelled():
+                where = f"{item.path}:{item.line}".rstrip(":")
+                if blocking:
+                    where += f" ({item.section})"
                 found.setdefault(
                     (item.path, item.title),
                     Finding(
-                        item.severity,
+                        item.label,
                         item.title,
                         review.get("html_url") or "",
                         where,
-                        commit[:7],
+                        commit[:7] if blocking else "",
                     ),
                 )
         return tuple(found.values())

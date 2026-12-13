@@ -61,3 +61,15 @@ class TestTheNotes:
         text = "### Non-blocking notes\n\n- `a/b.py` — " + "word " * 40 + "\n"
         (note,) = ClaudeNotes(text).notes()
         assert len(note.title) == ClaudeNotes.LONGEST and note.title.endswith("…")
+
+
+class TestTheFilesReviewed:
+    def test_the_files_reviewed_section_names_what_the_comment_covered(self):
+        assert ClaudeNotes(body(1)).reviewed() == {
+            "src/app/pool.py",
+            "src/app/router.py",
+            "src/app/factory.py",
+        }
+
+    def test_a_comment_without_the_section_covered_nothing_it_names(self):
+        assert ClaudeNotes(body(2)).reviewed() == set()
