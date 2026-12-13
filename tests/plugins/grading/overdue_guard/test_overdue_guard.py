@@ -429,6 +429,33 @@ class TestPerNoteType:
         assert ease.compute_ease(self._on(card, 42), 3) == 3  # under its 2.0×
         assert ease.compute_ease(self._on(card, 7), 3) == 2  # over the feature's 0.8×
 
+    def test_a_cards_own_rule_wins_over_its_note_types(self, monkeypatch):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        card = _late(monkeypatch)  # 1.2× late
+        section = {
+            OVERRIDES_KEY: {
+                "42": {
+                    "name": "Verbs",
+                    "values": {"ratio": 2.0},
+                    "cards": {"Reverse": {"values": {"ratio": 1.0}}},
+                }
+            }
+        }
+        ease = EasePipeline()
+        ctx = types.SimpleNamespace(
+            plugin_id="overdue_guard",
+            settings=OverdueGuardSettings(),
+            ease=ease,
+            config=types.SimpleNamespace(raw_section=lambda _id: section),
+        )
+        OverdueGuardPlugin().on_enable(ctx)
+        card = self._on(card, 42)
+        card.template = lambda: {"name": "Reverse"}
+        assert ease.compute_ease(card, 3) == 2  # over the card's 1.0×
+        card.template = lambda: {"name": "Card 1"}
+        assert ease.compute_ease(card, 3) == 3  # under the note type's 2.0×
+
     def test_the_cap_handed_to_the_rescheduler_follows_the_note_type(self, monkeypatch):
         card = _late(monkeypatch)
         plugin, ease = self._enabled({"hard_cap_factor": 2.0})

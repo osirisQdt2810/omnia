@@ -56,7 +56,6 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
 from omnia.core.components.config.fields import ConfigField
-from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
 from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
@@ -114,13 +113,15 @@ logger = get_logger("voice_answer")
 #: (200), which weighs the grade by its source; the learner may move it in Grading Status.
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
-#: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`)
-#: and the answer fields every note type shared before each had its own (read when stored).
-_LEGACY_FIELDS = (
+#: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
+#: the answer fields every note type shared before each had its own (read when stored), and the
+#: Pronunciation check's width (set by dragging its edge).
+_OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
     "answer_fields",
     "key_phrases_field",
+    "check_panel_width",
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
@@ -248,7 +249,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
-        self._per_type = NoteTypeSettings(VoiceAnswerSettings, {})
+        self._marks: Optional[CoverageGrader] = None
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
@@ -278,7 +279,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return [
             field
             for field in super().config_schema(repo)
-            if field.key not in _LEGACY_FIELDS
+            if field.key not in _OFF_FORM_FIELDS
         ]
 
     def form_values(
@@ -324,9 +325,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(VoiceAnswerSettings, ctx.settings)
         self._settings = settings
-        self._per_type = NoteTypeSettings.of(ctx, VoiceAnswerSettings)
+        self._marks = CoverageGrader.if_enabled(settings)
         self._keys = ReviewerKeys()
-        grading = any(s.grade_from_coverage for s in self._per_type.every())
+        grading = self._marks is not None
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
         # sits beside the 🎤, so it is in the bar only while the 🎤 is.
@@ -575,8 +576,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         On any card it heard an answer on, a typing box included: Answer Grading measures the
         box as well, and the grading order decides which counts (ADR-095). No help penalty.
         """
-        marks = self._per_type.derived(card, CoverageGrader.if_enabled)
-        if (controller := self._controller) is None or marks is None:
+        if (controller := self._controller) is None or (marks := self._marks) is None:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
         # A card without key phrases (not ticked, or ticked without its field) is not graded.
@@ -586,8 +586,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
-        marks = self._per_type.derived(card, CoverageGrader.if_enabled)
-        if (controller := self._controller) is None or marks is None:
+        if (controller := self._controller) is None or (marks := self._marks) is None:
             return None
         result = controller.result_for(card)
         answer = result.answer if result is not None else controller.model_answer(card)

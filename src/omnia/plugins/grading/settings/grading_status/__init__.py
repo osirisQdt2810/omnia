@@ -191,7 +191,10 @@ class GradingStatusSetting(SectionSetting):
 
     @staticmethod
     def orders_by_note_type(ctx: PluginContext) -> dict[str, Any]:
-        """Each note type's own order, as stored in its override entry (``grader_order``)."""
+        """Each note type's own order, as stored in its override entry (``grader_order``).
+
+        Note-type level only: a card scope (ADR-098) has no order of its own.
+        """
         reader = getattr(getattr(ctx, "config", None), "raw_section", None)
         section = reader(ctx.plugin_id) if callable(reader) else {}
         overrides = NoteTypeOverrides.of_section(
@@ -200,7 +203,7 @@ class GradingStatusSetting(SectionSetting):
         return {
             entry.note_type_id: dict(entry.values["grader_order"])
             for entry in overrides.entries()
-            if isinstance(entry.values.get("grader_order"), Mapping)
+            if not entry.card and isinstance(entry.values.get("grader_order"), Mapping)
         }
 
     def on_disable(self, ctx: PluginContext) -> None:

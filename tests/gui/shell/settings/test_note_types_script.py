@@ -179,7 +179,6 @@ def _note_type_payload(
 _PER_NOTE_TYPE = (
     "auto_flip",
     "audio_speed",
-    "voice_answer",
     "answer_grading",
     "overdue_guard",
 )
@@ -431,7 +430,7 @@ class TestViewMode:
 
 
 class TestReadOnlyControls:
-    """Every control kind of the five features' forms takes no input where it is read-only."""
+    """Every control kind of the four features' forms takes no input where it is read-only."""
 
     @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
     def test_view_mode_takes_no_input_on_any_control(self, run_in_page, plugin_id):

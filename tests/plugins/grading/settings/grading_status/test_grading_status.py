@@ -735,6 +735,25 @@ class TestTheOrderIsHandedToThePipeline:
         assert [slot.plugin_id for slot in own] == ["b", "a"]
         assert [slot.plugin_id for slot in other] == ["a", "b"]
 
+    def test_a_card_scope_is_not_an_order(self):
+        from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
+
+        ctx = types.SimpleNamespace(
+            plugin_id="grading_status",
+            config=types.SimpleNamespace(
+                raw_section=lambda _id: {
+                    "note_type_overrides": {
+                        "77": {
+                            "name": "Vocab",
+                            "cards": {"a": {"values": {"grader_order": {"b": 50}}}},
+                        }
+                    }
+                }
+            ),
+        )
+
+        assert GradingStatusSetting.orders_by_note_type(ctx) == {}
+
     def test_disabling_clears_it(self):
         plugin, ctx, ease = self._enabled({}, grader_order={"b": 50})
 
