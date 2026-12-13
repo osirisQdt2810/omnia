@@ -239,9 +239,8 @@ Rules for filling it:
 ## CI: the review gate and the Tech debt issue (all repos, since 2026-12-13)
 
 Every repo's PR pipeline calls the shared review (`.github/workflows/reusable-pr-review.yml`)
-and, after a merge, the shared Tech debt collection (`.github/workflows/reusable-tech-debt.yml`);
-both live only in omnia (shared workflows carry the `reusable-` prefix), and the other repos pin
-them by commit SHA.
+and, after a merge, the shared Tech debt action (`.github/actions/tech-debt`); both live only in
+omnia (shared workflows carry the `reusable-` prefix), and the other repos pin them by commit SHA.
 - **The gate blocks only Critical/Major** CodeRabbit findings: an unresolved thread, or one listed
   only in the newest review body ("Outside diff"; it has no thread to resolve, so it blocks until a
   review of a later commit no longer lists it).

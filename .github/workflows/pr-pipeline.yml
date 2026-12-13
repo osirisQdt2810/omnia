@@ -110,17 +110,29 @@ jobs:
             echo "No automerge label — review approved but merging is left to a human."
           fi
 
-  # The merged PR's non-blocking findings into the "Tech debt" issue (the shared
-  # ./.github/workflows/reusable-tech-debt.yml). Run from here because a merge by this run's
-  # GITHUB_TOKEN fires no `closed` event; tech-debt-caller.yml covers a merge by a person.
+  # The merged PR's non-blocking findings into the "Tech debt" issue (the shared composite
+  # action .github/actions/tech-debt). Run from here because a merge by this run's GITHUB_TOKEN
+  # fires no `closed` event; tech-debt-caller.yml covers a merge by a person.
   tech-debt:
     name: Tech debt
     needs: merge
     if: ${{ !cancelled() && needs.merge.outputs.merged == 'true' }}
-    uses: ./.github/workflows/reusable-tech-debt.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write
       pull-requests: read
-    with:
-      tools-ref: ${{ github.sha }}
+    concurrency:
+      group: tech-debt
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+      - name: Update the Tech debt issue
+        # Never fails the pipeline (the collector also exits 0 on any error).
+        continue-on-error: true
+        uses: ./.github/actions/tech-debt
+        with:
+          github-token: ${{ github.token }}

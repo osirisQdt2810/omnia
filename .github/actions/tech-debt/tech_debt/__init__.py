@@ -3,8 +3,7 @@
 The review gate blocks only Critical/Major findings; the rest (CodeRabbit Minor, Trivial and
 Nitpick, its unlabelled findings outside the diff, the Claude review's non-blocking notes) used
 to be lost at merge. The composite action beside this package (``action.yml``, called by
-the shared ``.github/workflows/reusable-tech-debt.yml``) runs it as ``python -m tech_debt``
-after a PR merges: it adds that PR's open non-blocking findings to the repo's one issue titled
+each repo's workflows after a merge) runs it as ``python -m tech_debt`` after a PR merges: it adds that PR's open non-blocking findings to the repo's one issue titled
 "Tech debt", ticks the items the PR's body names with ``Fixes td:<id>``, and ticks every open
 item whose file is gone from the default branch. Tested by ``tests/scripts/ci/tech_debt/``
 against the recorded API shapes in the action's ``fixtures/``.
