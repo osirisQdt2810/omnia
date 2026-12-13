@@ -815,6 +815,19 @@ _ONE_MODE_EACH = [
 ]
 
 
+#: Qwen3 1.7B installed on the GPU; on the CPU only Qwen3 4B, not installed.
+_NOTHING_ON_CPU = [
+    _ONE_MODE_EACH[0],
+    samples.model(
+        "qwen3-4b",
+        "text",
+        "Qwen3 4B",
+        2500,
+        {"cpu": samples.mode(**_MISSING, weights_mib=2500)},
+    ),
+]
+
+
 class TestPickingAModel:
     def test_an_installed_model_is_saved_by_the_cards_own_save(
         self, run_in_page, script
@@ -878,21 +891,42 @@ class TestPickingAModel:
             "gpu",
         )
 
-    def test_the_other_mode_clears_the_rows_model_when_it_is_not_installed_there(
-        self, run_in_page, script
-    ):
+    def test_the_other_mode_shows_a_model_installed_there(self, run_in_page, script):
         (state,) = _draw(
             run_in_page,
             script,
             _card(text="qwen3-1.7b", text_mode="gpu"),
             _caps(models=_ONE_MODE_EACH),
             "press('text', 'cpu'); save();"
-            "out.push({shown: shownOn('text'), saved: saved()});",
+            "out.push({shown: shownOn('text'), saved: saved(), pending: pending()});",
         )
 
-        # What Save writes is what the row shows: "(not set)", not the GPU model kept hidden.
+        # The row's model is not installed on the CPU, Qwen3 4B is: that one, not "(not set)".
+        assert state["shown"] == "Qwen3 4B · Installed · 2.5 GB"
+        assert (state["saved"]["text_model"], state["saved"]["text_mode"]) == (
+            "qwen3-4b",
+            "cpu",
+        )
+        assert state["pending"] == ""
+
+    def test_the_other_mode_clears_the_rows_model_when_nothing_is_installed_there(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-1.7b", text_mode="gpu"),
+            _caps(models=_NOTHING_ON_CPU),
+            "press('text', 'cpu'); save();"
+            "out.push({shown: shownOn('text'), saved: saved(),"
+            " installs: asked('endpoint_install').length});",
+        )
+
+        # What Save writes is what the row shows: "(not set)", not the GPU model kept hidden,
+        # and never a download nobody picked.
         assert state["shown"] == "(not set)"
         assert (state["saved"]["text_model"], state["saved"]["text_mode"]) == ("", "")
+        assert state["installs"] == 0
 
     def test_the_mode_saved_is_where_the_server_has_the_model_now(
         self, run_in_page, script
@@ -931,19 +965,20 @@ class TestPickingAModel:
     def test_a_row_left_with_no_model_keeps_its_mode_when_read_again(
         self, run_in_page, script
     ):
-        # GPU pressed on a row whose model is on the CPU only: "(not set)" on GPU, which a
-        # fresh reading of the server (opening a list asks one) must not move back to CPU.
+        # CPU pressed on a row whose model is on the GPU only, nothing installed on the CPU:
+        # "(not set)" on CPU, which a fresh reading of the server (opening a list asks one)
+        # must not move back to GPU.
         (state,) = _draw(
             run_in_page,
             script,
-            _card(text="qwen3-4b", text_mode="cpu"),
-            _caps(models=_ONE_MODE_EACH),
-            "press('text', 'gpu');",
-            _caps(models=_ONE_MODE_EACH),
+            _card(text="qwen3-1.7b", text_mode="gpu"),
+            _caps(models=_NOTHING_ON_CPU),
+            "press('text', 'cpu');",
+            _caps(models=_NOTHING_ON_CPU),
             "out.push({modes: modes('text'), shown: shownOn('text')});",
         )
 
-        assert [m["mode"] for m in state["modes"] if m["on"]] == ["gpu"]
+        assert [m["mode"] for m in state["modes"] if m["on"]] == ["cpu"]
         assert state["shown"] == "(not set)"
 
     def test_save_with_no_download_sends_none(self, run_in_page, script):
@@ -1035,6 +1070,7 @@ class TestTheDownloadLine:
         "percent": 42,
         "cancellable": True,
         "model": "qwen3-1.7b",
+        "row": "text",
         "left": 1,
     }
     _DONE = {
@@ -1059,16 +1095,17 @@ class TestTheDownloadLine:
             "out.push(card().querySelector('.sn-key-setup').textContent);"
             "timers.splice(0).forEach(function (fn) { fn(); });"
             "out.push(asked('endpoint_job').length);"
+            "const locked = [list('text').button.disabled, modes('text').every(function (m) {"
+            " return m.disabled; })];"
             "fire(card().querySelector('.sn-key-setup-cancel'), 'click');"
             "out.push(asked('endpoint_job_cancel').map(function (d) { return d.job_id; }));"
-            "out.push([list('text').button.disabled, modes('text').every(function (m) {"
-            " return m.disabled; })]);",
+            "out.push(locked);",
         )
 
         assert "qwen3-1.7b: Downloading · 42%" in text
         assert polled >= 2
         assert cancelled == ["j1"]
-        assert locked == [True, True]  # one change at a time
+        assert locked == [True, True]  # the row being downloaded waits for it
 
     def test_a_finished_download_puts_the_model_and_mode_on_the_card(
         self, run_in_page, script
@@ -1145,6 +1182,198 @@ class TestTheDownloadLine:
         )
 
         assert text == ""
+
+
+#: The speech models of a remote server: Whisper large-v3 on neither mode, large-v3-turbo on
+#: the GPU only, small on the CPU, and another family's model on the CPU, listed first.
+_SPEECH = [
+    samples.model(
+        "parakeet",
+        "stt",
+        "Parakeet",
+        600,
+        {"cpu": samples.mode(**_INSTALLED, weights_mib=600)},
+        family="Parakeet",
+        installed_mib=600,
+    ),
+    samples.model(
+        "whisper-small",
+        "stt",
+        "Whisper small",
+        480,
+        {"cpu": samples.mode(**_INSTALLED, weights_mib=480)},
+        family="Whisper",
+        installed_mib=480,
+    ),
+    samples.model(
+        "whisper-large-v3-turbo",
+        "stt",
+        "Whisper large-v3-turbo",
+        1600,
+        {
+            "cpu": samples.mode(**_MISSING, weights_mib=1600),
+            "gpu": samples.mode(**_INSTALLED, weights_mib=1600),
+        },
+        family="Whisper",
+        installed_mib=1600,
+    ),
+    samples.model(
+        "whisper-large-v3",
+        "stt",
+        "Whisper large-v3",
+        3100,
+        {
+            "cpu": samples.mode(**_MISSING, weights_mib=3100),
+            "gpu": samples.mode(**_MISSING, weights_mib=3100),
+        },
+        family="Whisper",
+    ),
+    *_SUPPORTED[:1],
+]
+
+#: Reads a row: what it shows, and whether its list and each of its modes can be used.
+_USABLE = """
+function usable(kind) {
+  return {shown: shownOn(kind), list: !list(kind).button.disabled,
+    modes: modes(kind).map(function (m) { return m.mode + (m.on ? '*' : '') +
+      (m.disabled ? '' : '+'); })};
+}
+"""
+
+
+class TestSwitchingModeWhileADownloadWaits:
+    """What the maintainer hit on a remote card: GPU on the Speech row, a model not installed
+    picked, then the card frozen. Picking and switching are the page's alone until Save.
+    """
+
+    def _draw(self, run_in_page, script, *steps: str) -> list:
+        return _draw(
+            run_in_page,
+            script,
+            _card(
+                stt="whisper-large-v3-turbo",
+                stt_mode="gpu",
+                text="qwen3-4b",
+                text_mode="cpu",
+            ),
+            _USABLE,
+            _caps(models=_SPEECH),
+            *steps,
+        )
+
+    def test_the_other_mode_prefers_an_installed_model_of_the_same_family(
+        self, run_in_page, script
+    ):
+        cpu, gpu = self._draw(
+            run_in_page,
+            script,
+            "press('stt', 'cpu'); out.push({shown: shownOn('stt'), pending: pending()});",
+            "press('stt', 'gpu'); out.push({shown: shownOn('stt'), pending: pending()});",
+        )
+
+        # Whisper small, not Parakeet (listed first) and never large-v3 (not installed).
+        assert cpu == {"shown": "Whisper small · Installed · 480 MB", "pending": ""}
+        assert gpu == {
+            "shown": "Whisper large-v3-turbo · Installed · 1.6 GB",
+            "pending": "",
+        }
+
+    def test_a_model_not_installed_picked_locks_nothing_and_sends_nothing(
+        self, run_in_page, script
+    ):
+        before, picked, back = self._draw(
+            run_in_page,
+            script,
+            "out.push({install: asked('endpoint_install').length,"
+            " job: asked('endpoint_job').length});",
+            "pickRow('stt', 'Whisper large-v3');"
+            "out.push({stt: usable('stt'), text: usable('text'), pending: pending(),"
+            " install: asked('endpoint_install').length, job: asked('endpoint_job').length});",
+            "press('stt', 'cpu'); press('text', 'gpu');"
+            "out.push({stt: usable('stt'), text: usable('text'), pending: pending()});",
+        )
+
+        assert picked["stt"] == {
+            "shown": "Whisper large-v3 · Download · 3.1 GB",
+            "list": True,
+            "modes": ["cpu+", "gpu*"],
+        }
+        assert picked["text"]["list"] is True and "gpu+" in picked["text"]["modes"]
+        assert picked["pending"].startswith("Not saved yet: Whisper large-v3 on GPU")
+        # Nothing went to the server: no download, no new reading of its jobs.
+        assert (picked["install"], picked["job"]) == (before["install"], before["job"])
+        assert back["stt"]["shown"] == "Whisper small · Installed · 480 MB"
+        assert back["stt"]["modes"] == ["cpu*", "gpu+"]
+        assert back["text"]["modes"] == ["cpu+", "gpu*"]
+        assert back["pending"] == ""
+
+    def test_the_download_starts_on_save_only_and_the_note_follows_it(
+        self, run_in_page, script
+    ):
+        (state,) = self._draw(
+            run_in_page,
+            script,
+            "pickRow('stt', 'Whisper large-v3'); press('text', 'gpu');"
+            "const unsaved = asked('endpoint_install').length;"
+            "save();"
+            "out.push({unsaved: unsaved, picks: asked('endpoint_install').map(function (d) {"
+            " return d.picks; }), pending: pending(), saved: saved().stt_model});",
+        )
+
+        assert state["unsaved"] == 0
+        assert state["picks"] == [{"stt": {"model": "whisper-large-v3", "mode": "gpu"}}]
+        # Sent: no longer "not saved yet", and the card keeps its installed model meanwhile.
+        assert state["pending"] == ""
+        assert state["saved"] == "whisper-large-v3-turbo"
+
+    _RUNNING = {
+        "job_id": "j9",
+        "state": "running",
+        "running": True,
+        "step_label": "Downloading",
+        "percent": 2,
+        "cancellable": True,
+        "model": "whisper-large-v3",
+        "row": "stt",
+        "left": 1,
+    }
+
+    def test_a_download_locks_only_its_own_row(self, run_in_page, script):
+        (state,) = self._draw(
+            run_in_page,
+            script,
+            "pickRow('stt', 'Whisper large-v3'); save();"
+            f"job({json.dumps(self._RUNNING)});"
+            "out.push({stt: usable('stt'), text: usable('text'),"
+            " why: list('stt').button.title});",
+        )
+
+        assert state["stt"]["list"] is False
+        assert state["stt"]["modes"] == ["cpu", "gpu*"]
+        assert state["why"] == "Wait until this model is downloaded, or press Cancel."
+        assert state["text"] == {
+            "shown": "Qwen3 4B · Installed · 2.5 GB",
+            "list": True,
+            "modes": ["cpu*", "gpu+"],
+        }
+
+    def test_cancel_gives_the_row_back_at_once(self, run_in_page, script):
+        cancelled, stopping = self._draw(
+            run_in_page,
+            script,
+            "pickRow('stt', 'Whisper large-v3'); save();"
+            f"job({json.dumps(self._RUNNING)});"
+            "fire(card().querySelector('.sn-key-setup-cancel'), 'click');"
+            "out.push(usable('stt'));",
+            # The server is still stopping it: the row stays usable, and says so.
+            f"job({json.dumps(self._RUNNING)});"
+            "out.push({stt: usable('stt'),"
+            " said: card().querySelector('.sn-key-setup').textContent});",
+        )
+
+        assert cancelled["list"] is True and cancelled["modes"] == ["cpu+", "gpu*"]
+        assert stopping["stt"]["list"] is True
+        assert stopping["said"] == "Cancelling…"
 
 
 class TestRemovingAModel:

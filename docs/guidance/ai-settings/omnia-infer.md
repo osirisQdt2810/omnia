@@ -61,6 +61,11 @@ models on that card, and use it like any other [provider](../glossary/README.md#
    - A model not installed yet says **⬇ Download · 1.1 GB**. Pick it: the card says **Not saved
      yet** and what it downloads. Press **Save**: it downloads with its percent and **Cancel**,
      and once it is installed the row uses it.
+   - Nothing downloads before **Save**: until then you can pick another model or press the other
+     mode freely. While a model downloads, only its own row waits; the other rows stay usable,
+     and **Cancel** gives the row back at once.
+   - Pressing the other mode keeps the row's model when it is installed there; otherwise the
+     row shows an installed model of that mode, the same family first.
    - Opening a list reads the server again, so a model you just prepared under **Models** is
      there.
    - The line above the GPU row says what is **Installed** (each with its modes) and what is
