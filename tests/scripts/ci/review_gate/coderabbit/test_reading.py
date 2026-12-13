@@ -156,29 +156,60 @@ class TestTheVerdict:
         assert outcome.verdict == BLOCKING
         assert [f.severity for f in outcome.findings] == ["Major"]
 
-    def test_a_body_entry_a_resolved_thread_holds_does_not_block(self):
+    def body_major_with_a_thread(self, resolved: bool):
         pr = RecordedPullRequest("outside_diff_major")
         args = list(pr.reading_args())
         args[4] = args[4] + [
             {
-                "isResolved": True,
+                "isResolved": resolved,
                 "isOutdated": False,
                 "path": "scripts/ci/review_shards.py",
-                "line": 236,
+                "line": 12,
                 "comments": {
                     "nodes": [
                         {
                             "author": {"login": "coderabbitai"},
-                            "body": "**Generated shard IDs can overwrite configured ones.**",
+                            "body": "**<picture></picture> Major** · **Category**\n\n"
+                            "**Generated shard IDs can overwrite configured ones.**",
                             "url": "https://github.com/example/repo/pull/7#discussion_r9",
                         }
                     ]
                 },
             }
         ]
-        outcome = CodeRabbitReading(*args).judge()
-        assert outcome.verdict == APPROVE
-        assert outcome.summary.startswith("0 Critical/Major open; non-blocking open:")
+        return CodeRabbitReading(*args).judge()
+
+    def test_a_body_major_an_open_thread_holds_counts_once(self):
+        outcome = self.body_major_with_a_thread(resolved=False)
+        assert outcome.verdict == BLOCKING
+        assert [f.where for f in outcome.findings] == ["scripts/ci/review_shards.py:12"]
+        assert outcome.summary.startswith("1 Critical/Major open: 1 Major in a thread;")
+
+    def test_a_resolved_thread_never_clears_a_body_major_still_listed(self):
+        outcome = self.body_major_with_a_thread(resolved=True)
+        assert outcome.verdict == BLOCKING
+        assert outcome.summary.startswith(
+            "1 Critical/Major open: 1 Major finding in the review body;"
+        )
+
+    def test_a_non_blocking_body_entry_a_resolved_thread_holds_is_its(self):
+        pr = RecordedPullRequest("outside_diff_major")
+        args = list(pr.reading_args())
+        args[4] = args[4] + [
+            {
+                "isResolved": True,
+                "path": "scripts/ci/review_plan.py",
+                "comments": {
+                    "nodes": [
+                        {
+                            "author": {"login": "coderabbitai"},
+                            "body": "**Use raw paths for `git diff` comparisons.**",
+                        }
+                    ]
+                },
+            }
+        ]
+        assert CodeRabbitReading(*args).judge().notes == ()
 
     def test_it_stays_blocking_while_the_newest_review_body_lists_it(self):
         # A later head with no new review body (e.g. nothing to review): still listed.

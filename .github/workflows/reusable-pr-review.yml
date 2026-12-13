@@ -384,21 +384,24 @@ jobs:
           SINCE: ${{ steps.shard.outputs.since }}
         run: |
           set -uo pipefail
-          # This shard's comment from THIS run attempt: its title line AND its run marker, so
-          # another shard's, an earlier run's or an overlapping run's comment never counts.
-          # Only the reviewer's own output counts: a comment by claude[bot] (the Claude app,
-          # whose token only the review step above holds) written after that step started.
-          # github-actions[bot] is shared by every job holding GITHUB_TOKEN in the run, so a
-          # comment by it is never evidence that the reviewer finished.
+          # This shard's comment from THIS run attempt: its title line AND its run marker,
+          # written after the review step started, so another shard's, an earlier run's or an
+          # overlapping run's comment never counts. Its id is attached to the verdict below
+          # (the marker board points a later delta review at it).
           gh api --paginate "repos/$REPO/issues/$PR/comments" > "$RUNNER_TEMP/comments.json" || true
           comment=$(TITLE="## Claude review: $SHARD" MARK="<!-- review-run $RUN -->" \
-            jq -sc '[.[][] | select(.user.login == "claude[bot]")
+            jq -sc '[.[][] | select(.user.login == "claude[bot]" or .user.login == "claude" or .user.login == "github-actions[bot]")
                            | select(.created_at >= env.SINCE)
                            | select((.body | split("\n")[0] | rtrimstr("\r") | rtrimstr(" ")) == env.TITLE)
                            | select(.body | contains(env.MARK))] | last // empty' \
               "$RUNNER_TEMP/comments.json" 2>/dev/null || true)
+          # Without a verdict file, only the reviewer's own output may stand in for it: a
+          # comment by claude[bot] (the Claude app, whose token only the review step holds).
+          # github-actions[bot] is shared by every job holding GITHUB_TOKEN in the run, so its
+          # comment is never evidence that the reviewer finished.
+          author=$(jq -r '.user.login // empty' <<< "${comment:-null}" 2>/dev/null || true)
           v=$(cat "$RUNNER_TEMP/verdict" 2>/dev/null || true)
-          if [ -z "$v" ] && [ -n "$comment" ]; then
+          if [ -z "$v" ] && [ "$author" = "claude[bot]" ]; then
             # Only the comment's LAST non-blank line counts, and only an exact verdict there:
             # a verdict quoted anywhere else in the text is not one.
             echo "No verdict file: reading the VERDICT line that ends this shard's comment."

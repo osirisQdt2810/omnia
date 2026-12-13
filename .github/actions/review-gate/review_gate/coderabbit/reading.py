@@ -16,7 +16,8 @@ Three questions, in order:
    one labelled Critical or Major blocks until a review of a later commit no longer lists it.
    A review with many comments keeps only its Critical findings inline and lists the rest in
    the body under "Major comments: N" and the like: those Majors block the same way. A body
-   entry a CodeRabbit thread holds (same path and title) is that thread's, resolved or not.
+   entry a CodeRabbit thread holds (same path and title) is that thread's, except that a
+   resolved thread never clears a Critical/Major the newest review still lists.
    CodeRabbit's current body format gives most other entries no severity at all (an "Outside
    diff" entry, or one listed as actionable with no thread): those can never block, so the
    gate shows them on the verdict as non-blocking notes (:attr:`Outcome.notes`) and the Tech
@@ -123,14 +124,14 @@ class CodeRabbitReading:
 
     def tally(self) -> FindingTally:
         """Count what is open: the threads and the newest review body, each finding once."""
-        body = [finding for finding, _ in self._newest_body()]
+        body = [finding for finding, _ in self._body_entries()]
         return FindingTally.count(self._threads, body)
 
     def _body_findings(self, blocking: bool) -> tuple[Finding, ...]:
         """Return the Critical/Major findings (``blocking``), else the ones with no severity,
         of the newest review body."""
         found = []
-        for item, review in self._newest_body():
+        for item, review in self._body_entries():
             wanted = (
                 item.severity in SeverityLabel.BLOCKING
                 if blocking
@@ -152,27 +153,43 @@ class CodeRabbitReading:
             )
         return tuple(found)
 
+    def _body_entries(self) -> list[tuple[BodyFinding, Item]]:
+        """Return the newest review body's findings no CodeRabbit thread already counts.
+
+        A Critical/Major entry an OPEN thread holds (same path and title) is that thread,
+        counted once; a resolved thread never clears it, since the newest review still
+        lists it. Any other entry a thread holds, resolved or not, is that thread's.
+        """
+        held = {
+            ReviewBody.key(t.path, t.title): t.open
+            for t in self._threads
+            if t.by_coderabbit
+        }
+        entries = []
+        for item, review in self._newest_body():
+            key = ReviewBody.key(item.path, item.title)
+            if key in held and (
+                held[key] or item.severity not in SeverityLabel.BLOCKING
+            ):
+                continue
+            entries.append((item, review))
+        return entries
+
     def _newest_body(self) -> list[tuple[BodyFinding, Item]]:
         """Return the findings listed outside any thread in the newest review body (with
         every other review of that commit), each once, with the review that lists it; a
-        later review that no longer lists one is what clears it. An entry a CodeRabbit
-        thread holds (same path and title, resolved or not) is that thread's; one listed
-        twice keeps its most severe label."""
+        later review that no longer lists one is what clears it. One listed twice keeps
+        its most severe label."""
         bodied = [r for r in self._reviews if (r.get("body") or "").strip()]
         if not bodied:
             return []
         commit = bodied[-1].get("commit_id") or ""
-        held = {
-            ReviewBody.key(t.path, t.title) for t in self._threads if t.by_coderabbit
-        }
         found: dict[tuple[str, str], tuple[BodyFinding, Item]] = {}
         for review in bodied:
             if review.get("commit_id") != commit:
                 continue
             for item in ReviewBody(review["body"]).findings():
                 key = ReviewBody.key(item.path, item.title)
-                if key in held:
-                    continue
                 # Listed twice: the more severe entry wins, so a Major is never hidden.
                 if key not in found or self._rank(item) < self._rank(found[key][0]):
                     found[key] = (item, review)
