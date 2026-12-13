@@ -21,6 +21,14 @@ Format for each entry:
 
 ---
 
+## 2026-12-14 — omnia-infer 1.0 pinned: a stable contract and rolling upgrades (this PR)
+
+**What:** Omnia's runtime pin moved to omnia-infer 1.0.0. HTTP `/v1` (routes and error codes), the client, the CLI, the config keys, the metrics and the wire contracts are now frozen: they change only additively until a 2.0, and a compatibility checker (`contracts/http/v1/` plus `tests/contracts/test_http_compat.py`) fails any release that removes or changes what 1.0 served. A multi-worker gateway can be recycled one worker at a time (`POST /admin/gateway/recycle`), and a node agent told to stop drains first (its requests move to copies elsewhere, `agent --drain-seconds`), so a cluster upgrades with no failed request. On Windows, a crashed gateway worker no longer leaves the shared socket dead: the supervisor binds it again and restarts every worker on it (single acceptor; more workers add no throughput there). The vendored client is unchanged apart from its version, no new HTTP error code reaches it, so no new EN/VI words and no guide change.
+**Why:** every omnia-infer install (server, Omnia's pin, the Mac runtime) follows the newest tag; 1.0 is the stability promise Omnia's client can rely on.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/__init__.py` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py`.
+**How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Native runtimes → Update, then the local gateway's `/health` reports `1.0.0` and a prepared model answers.
+**Notes / rollback:** revert the pin commit, run `python -m scripts.packaging.contract_vendor`, then Update the runtime. A desktop `serve` behaves as in 0.20 (its own agents stop with no drain).
+
 ## 2026-12-14 — CI review series #378/#382/#383/#384: the shared gate, the Tech debt issue, trusted item comments (this PR)
 
 **What:** This entry sums up the series; the entries below give each step's detail.
