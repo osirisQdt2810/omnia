@@ -5,7 +5,7 @@
 # Caller contract:
 #   jobs:
 #     test:
-#       uses: ./.github/workflows/tests.yml
+#       uses: ./.github/workflows/reusable-tests.yml
 #       permissions: { contents: read }      # contents: write with publish-badge
 #       with:
 #         lint-from-ref: <base sha>          # PRs: pre-commit on the changes (one leg)

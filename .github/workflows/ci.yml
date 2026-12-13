@@ -5,7 +5,7 @@
 # `?branch=main` finds no run and renders "no status". The README badge was structurally
 # unable to fill. The same gap left codecov with PR-branch uploads and nothing on main.
 #
-# The jobs live in tests.yml (and the suite in scripts/dev/run_tests.sh), shared with
+# The jobs live in reusable-tests.yml (and the suite in scripts/dev/run_tests.sh), shared with
 # pr-pipeline.yml so the two cannot drift.
 #
 # The coverage badge is self-hosted on purpose: it is generated here and published to the
@@ -29,10 +29,10 @@ permissions:
   contents: read
 
 jobs:
-  # The suite and the coverage badge: the shared tests.yml, which pr-pipeline.yml also calls.
+  # The suite and the coverage badge: the shared reusable-tests.yml (pr-pipeline.yml calls it too).
   test:
     name: Tests
-    uses: ./.github/workflows/tests.yml
+    uses: ./.github/workflows/reusable-tests.yml
     permissions:
       contents: write  # the coverage badge job publishes to the `badges` branch
     with:

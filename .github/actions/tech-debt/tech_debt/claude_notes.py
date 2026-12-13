@@ -1,10 +1,10 @@
 """The non-blocking notes of one Claude review comment (:class:`ClaudeNotes`).
 
-The Claude review (``.github/workflows/pr-review.yml``) posts one PR comment per shard whose
-first line is ``## Claude review: <shard>`` (``## Claude review`` before shards existed). It is
-free text, but non-blocking findings sit under a heading that says so: ``### Non-blocking
-notes``, ``### Non-blocking nits (no fix required to merge)``, or a bold line
-``**Non-blocking notes**``. Each list item under it (``-``, ``*`` or ``1.``) is one note; the
+The Claude review (``.github/workflows/reusable-pr-review.yml``) posts one PR comment per
+shard whose first line is ``## Claude review: <shard>`` (``## Claude review`` before shards
+existed). It is free text, but non-blocking findings sit under a heading that says so:
+``### Non-blocking notes``, ``### Non-blocking nits (no fix required to merge)``, or a bold
+line ``**Non-blocking notes**``. Each list item under it (``-``, ``*`` or ``1.``) is one note; the
 section ends at the next heading or the ``VERDICT:`` line. A note counts only when it names a
 file (a backticked path, ``path:line`` optional): a note about no file is not debt in a file.
 

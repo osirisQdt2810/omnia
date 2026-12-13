@@ -1,6 +1,6 @@
 # PR pipeline: tests + lint beside the shared PR review -> gated auto-merge.
 #
-# The review is the shared workflow osirisQdt2810/omnia .github/workflows/pr-review.yml (the
+# The review is the shared workflow .github/workflows/reusable-pr-review.yml (the
 # PR-description check, the Claude review when REVIEW_CHAIN names claude, and the review gate;
 # its header has the rules and the caller contract). It runs in parallel with the tests and
 # returns ONE verdict. A PR auto-merges ONLY when ALL of these hold:
@@ -26,10 +26,10 @@ concurrency:
 
 jobs:
   # The suite on every supported OS and Python, pre-commit on the PR's changes, and coverage
-  # (printed, never a gate): the shared tests.yml, which ci.yml also calls on main.
+  # (printed, never a gate): the shared reusable-tests.yml, which ci.yml also calls on main.
   test:
     name: Tests
-    uses: ./.github/workflows/tests.yml
+    uses: ./.github/workflows/reusable-tests.yml
     permissions:
       contents: read
     with:
@@ -39,7 +39,7 @@ jobs:
   # claude) and the review gate, in parallel with the tests. Auto-merge reads its `verdict`.
   review:
     name: Review
-    uses: ./.github/workflows/pr-review.yml
+    uses: ./.github/workflows/reusable-pr-review.yml
     permissions:
       contents: read
       pull-requests: write
@@ -111,13 +111,13 @@ jobs:
           fi
 
   # The merged PR's non-blocking findings into the "Tech debt" issue (the shared
-  # ./.github/workflows/tech-debt.yml). Run from here because a merge by this run's
+  # ./.github/workflows/reusable-tech-debt.yml). Run from here because a merge by this run's
   # GITHUB_TOKEN fires no `closed` event; tech-debt-caller.yml covers a merge by a person.
   tech-debt:
     name: Tech debt
     needs: merge
     if: ${{ !cancelled() && needs.merge.outputs.merged == 'true' }}
-    uses: ./.github/workflows/tech-debt.yml
+    uses: ./.github/workflows/reusable-tech-debt.yml
     permissions:
       contents: read
       issues: write

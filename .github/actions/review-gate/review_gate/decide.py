@@ -1,6 +1,6 @@
 """The shared PR review's one verdict (:class:`ReviewVerdict`), from its three jobs' results.
 
-``python -m review_gate.decide`` (the "Review verdict" job of ``pr-review.yml``) reads
+``python -m review_gate.decide`` (the "Review verdict" job of ``reusable-pr-review.yml``) reads
 ``BODY`` (the PR-description job's result), ``GATE`` and ``SOURCE`` (the review gate's
 outputs) and ``CLAUDE`` (the Claude review's verdict), and writes ``verdict`` and ``source`` to
 ``$GITHUB_OUTPUT``: APPROVE only when the PR description is complete AND the chain approved,

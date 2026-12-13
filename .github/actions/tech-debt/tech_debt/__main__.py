@@ -3,8 +3,9 @@
 In CI, after a PR merges, it reads ``REPO``, ``PR``, ``DEFAULT_BRANCH`` (default ``main``) and
 ``GH_TOKEN`` from the environment the action sets. Locally, ``--seed N`` fills the issue once
 from the ``N`` most recently merged PRs (``--repo owner/name``; ``--source coderabbit`` keeps
-one source, ``--skip 55`` leaves a PR out, ``--dry-run`` prints the body instead of writing it). It always exits 0: a tech-debt failure is logged as a warning and never
-fails the caller's pipeline.
+one source, ``--skip 55`` leaves a PR out, ``--dry-run`` prints the body instead of writing
+it). It always exits 0: a tech-debt failure is logged as a warning and never fails the
+caller's pipeline.
 """
 
 from __future__ import annotations

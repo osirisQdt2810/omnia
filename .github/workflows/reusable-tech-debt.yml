@@ -1,7 +1,7 @@
 # The shared Tech debt collection of every osirisQdt2810 repo (omnia, omnia-infer,
 # omnia-web-clipper, omnia-desktop-clipper). The ONLY copy; Omnia calls it as
-# ./.github/workflows/tech-debt.yml, the other repos as
-# osirisQdt2810/omnia/.github/workflows/tech-debt.yml@<commit sha>.
+# ./.github/workflows/reusable-tech-debt.yml, the other repos as
+# osirisQdt2810/omnia/.github/workflows/reusable-tech-debt.yml@<commit sha>.
 #
 # After a PR merges it updates the repo's one "Tech debt" issue (.github/actions/tech-debt has
 # the rules): the review gate blocks only Critical/Major findings, and the non-blocking ones
@@ -14,7 +14,7 @@
 #   jobs:
 #     tech-debt:
 #       if: github.event.pull_request.merged == true
-#       uses: osirisQdt2810/omnia/.github/workflows/tech-debt.yml@<sha>
+#       uses: osirisQdt2810/omnia/.github/workflows/reusable-tech-debt.yml@<sha>
 #       permissions: { contents: read, issues: write, pull-requests: read }
 #       with: { tools-ref: <the same sha> }
 # and, in its PR pipeline, the same job after the Auto-merge job when it merged

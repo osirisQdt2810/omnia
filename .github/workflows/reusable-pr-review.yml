@@ -1,12 +1,14 @@
 # The shared PR review of every osirisQdt2810 repo (omnia, omnia-infer, omnia-web-clipper,
 # omnia-desktop-clipper): the PR-description check, the Claude review and the review gate, run
-# beside the caller's own tests. The ONLY copy; Omnia calls it as ./.github/workflows/pr-review.yml,
-# the other repos as osirisQdt2810/omnia/.github/workflows/pr-review.yml@<commit sha>.
+# beside the caller's own tests. The ONLY copy; Omnia calls it as
+# ./.github/workflows/reusable-pr-review.yml, the other repos as
+# osirisQdt2810/omnia/.github/workflows/reusable-pr-review.yml@<commit sha> (a pin taken
+# before the rename from pr-review.yml keeps working at its own commit).
 #
 # Caller contract (a reusable workflow can only do what its caller grants):
 #   jobs:
 #     review:
-#       uses: osirisQdt2810/omnia/.github/workflows/pr-review.yml@<sha>
+#       uses: osirisQdt2810/omnia/.github/workflows/reusable-pr-review.yml@<sha>
 #       permissions:            # the most the called jobs may use (they ask for less each)
 #         contents: read
 #         pull-requests: write  # PR comments (the gate's report, the review markers)
@@ -36,8 +38,8 @@
 #               opened labelled Critical or Major is unresolved (outdated ones included), or while
 #               the newest review body lists such a finding outside any thread ("Outside diff"),
 #               APPROVE once none is (Minor/Trivial/Nitpick never block: they go to the
-#               "Tech debt" issue after the merge, .github/workflows/tech-debt.yml). It falls through ONLY when
-#               CodeRabbit is unavailable: a rate/usage-limit notice, an API error, or no
+#               "Tech debt" issue after the merge, reusable-tech-debt.yml). It falls through
+#               ONLY when CodeRabbit is unavailable: a rate/usage-limit notice, an API error, or no
 #               activity on the head in 8 minutes; a review still running after 12 minutes
 #               (13 at most) is BLOCKING,
 #   gemini      not wired yet: always falls through,

@@ -1,6 +1,6 @@
 # The Tech debt collector, shared by every osirisQdt2810 repo with a PR pipeline (omnia,
 # omnia-infer, omnia-web-clipper, omnia-desktop-clipper), run by the reusable
-# .github/workflows/tech-debt.yml after a PR merges.
+# .github/workflows/reusable-tech-debt.yml after a PR merges.
 #
 # It adds the merged PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads,
 # the findings its review bodies list outside any thread, the Claude review's non-blocking
