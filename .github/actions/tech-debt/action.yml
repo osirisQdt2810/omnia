@@ -19,7 +19,7 @@
 # (cancel-in-progress: false) so two updates never overwrite each other; and the step with
 # `continue-on-error: true`.
 #
-# With `mode: touched`, on an open PR (`pull_request` opened/synchronize), it instead keeps ONE
+# With `mode: touched`, on an open PR (every PR-pipeline event), it instead keeps ONE
 # sticky PR comment (marker <!-- tech-debt-touched -->) listing the open items in the files the
 # PR changes, with ready-to-paste `Fixes td:<id>` lines, and deletes it when none apply. That
 # job needs contents: read, issues: read, pull-requests: write; informational, same

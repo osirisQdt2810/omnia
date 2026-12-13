@@ -74,12 +74,10 @@ jobs:
 
   # The open Tech debt items in the files this PR changes, as ONE sticky PR comment with
   # ready-to-paste `Fixes td:<id>` lines (deleted when none apply). Informational: it never
-  # gates the merge.
+  # gates the merge. On every event of this workflow, not just opened/synchronize: a PR opened
+  # with a label fires `labeled` at once, and that run cancels the `opened` one.
   tech-debt-touched:
     name: Tech debt touched
-    if: >-
-      ${{ github.event.action == 'opened' || github.event.action == 'synchronize'
-          || github.event.action == 'reopened' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

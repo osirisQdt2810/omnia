@@ -1,7 +1,7 @@
 """The open Tech debt items in the files a PR changes (:class:`TouchedDebt`).
 
-A new task's PR should fix the open items in the files it touches. On ``pull_request`` opened
-or synchronize the action (``--mode touched``) lists them in ONE sticky PR comment, found by
+A new task's PR should fix the open items in the files it touches. On each PR-pipeline event
+(opened, synchronize, …) the action (``--mode touched``) lists them in ONE sticky PR comment, found by
 :attr:`TouchedDebt.MARKER`, with ready-to-paste ``Fixes td:<id>`` lines; when none apply the
 comment goes. ``python -m scripts.dev.tech_debt_touched`` prints the same list for a local
 branch before it is pushed.
