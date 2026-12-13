@@ -61,6 +61,11 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
      rồi **Lưu**: dòng đó dùng model này.
    - Model chưa cài ghi **⬇ Tải về · 1.1 GB**. Chọn nó: thẻ ghi **Chưa lưu** và phần nó sẽ tải. Bấm
      **Lưu**: nó được tải về, có phần trăm và **Hủy**, và khi cài xong thì dòng đó dùng nó.
+   - Không có gì được tải trước khi bấm **Lưu**: tới lúc đó bạn cứ chọn model khác hoặc bấm chế độ
+     kia. Khi một model đang tải, chỉ dòng của nó phải đợi; các dòng khác vẫn dùng được, và **Hủy**
+     trả lại dòng đó ngay.
+   - Bấm chế độ kia thì dòng giữ model của nó nếu model đã cài ở đó; nếu không, dòng hiện một model
+     đã cài ở chế độ đó, ưu tiên cùng họ.
    - Mở danh sách là đọc lại server, nên model bạn vừa chuẩn bị ở **Model** có ngay trong đó.
    - Dòng phía trên dòng GPU ghi các model **Đã cài** (kèm chế độ của từng model) và model nào
      **đã nạp**. Model đã cài được nạp khi có yêu cầu đầu tiên cần nó, và dừng sau một thời gian

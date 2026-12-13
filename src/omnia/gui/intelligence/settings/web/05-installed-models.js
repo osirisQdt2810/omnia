@@ -30,6 +30,13 @@
   // their end is said and redrawn, so a download that ended before the card opened is not
   // "done" again.
   const setupFollowing = {};
+  // The rows a download or a removal locks, by provider id: {kind: true} for the rows being
+  // downloaded (every other row stays usable: the server runs downloads side by side), or
+  // {"*": true} while a removal runs (it may change every row).
+  const setupRows = {};
+  // The downloads Cancel was pressed on: their rows are usable at once, whatever the server
+  // still says while it stops them.
+  const cancelledJobs = {};
   // What to say under an endpoint's rows once they are drawn again.
   const setupSaid = {};
   // Polls in a row that could not reach the server, by provider id (a download is followed
@@ -123,8 +130,8 @@
   /**
    * Ask a card's server again what it can run, keeping the card's unsaved picks: one of its
    * lists opened (not within CAPS_GAP of its last ask), or a job on Local models → Models
-   * ended (`force`). Never while a download runs on it (its rows are locked until it ends, and
-   * the end reads the server again anyway), and never starting the server (`auto`).
+   * ended (`force`). Never while a download runs on it (the end reads the server again
+   * anyway, keeping the picks), and never starting the server (`auto`).
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {boolean=} force Ask even within CAPS_GAP of the last ask.
@@ -367,10 +374,9 @@
       }
       select._pick = pick && entryOf(res, kind, pick.model, pick.mode, false) ? pick : null;
       drawRow(provider, el, res, select);
-      // Locked while a download or a removal runs (lockPickers), usable again once none does.
-      const busy = !!setupFollowing[provider];
-      select._list.setDisabled(busy, busy ? t("Wait until the server is done.", "Hãy đợi server làm xong.") : "");
     });
+    // A row being downloaded (or every row, while a removal runs) stays locked until it ends.
+    lockRows(provider, el);
     installedLine(el, res);
     drawPending(el);
   }
@@ -486,8 +492,10 @@
   }
 
   /**
-   * After the card's Save: download every row's pick that is not installed yet (one download
-   * each) and follow them. A pick of an installed model was saved with the card's fields.
+   * After the card's Save (its button: the only way a download starts): download every row's
+   * pick that is not installed yet (one download each) and follow them. A pick of an installed
+   * model was saved with the card's fields. A pick sent is no longer "not saved yet": it leaves
+   * the note under the rows, and its row is locked until its download ends.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    */
@@ -507,6 +515,17 @@
       return;
     }
     setupFollowing[provider] = true;
+    const rows = setupRows[provider] || {};
+    Object.keys(picks).forEach(function (kind) { rows[kind] = true; });
+    setupRows[provider] = rows;
+    catalogRows(el).forEach(function (select) {
+      if (picks[select.dataset.kind]) {
+        select._pick = null;
+        drawRow(provider, el, el._caps, select);
+      }
+    });
+    drawPending(el);
+    lockRows(provider, el);
     // What the server has installed is about to change: the pickers' lists kept from before
     // would go on offering the old ones.
     if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
@@ -579,8 +598,38 @@
   }
 
   /**
-   * The other mode was pressed on a row: its list, the row's model kept (in that mode) when it
-   * is installed there too, else cleared. Nothing is sent until Save.
+   * What a row shows once `mode` is pressed: the installed model there that is the row's own
+   * (its pick's, else the card's), else one of the same family, else any; only when none of
+   * the row's kind is installed there, the row's own model as a pick waiting for Save (when
+   * the server offers it there); else nothing. An installed model always wins over a download.
+   * @param {!Object} res The catalog payload.
+   * @param {!HTMLElement} select The row's select.
+   * @param {string} mode The mode pressed.
+   * @return {{installed: string, pick: string}} The model shown (at most one is set).
+   */
+  function modelInMode(res, select, mode) {
+    const kind = select.dataset.kind;
+    const own = [select._pick ? select._pick.model : "", select._current || ""].filter(Boolean);
+    const models = ((res.models || {})[kind] || {})[mode] || [];
+    const installed = models.filter(function (m) { return m.installed; });
+    const family = own.map(function (id) {
+      const entry = MODES.map(function (m) { return entryOf(res, kind, id, m, false); })
+        .filter(Boolean)[0];
+      return entry ? entry.family : "";
+    }).filter(Boolean)[0] || "";
+    const chosen = installed.filter(function (m) { return own.indexOf(m.id) >= 0; })[0] ||
+      installed.filter(function (m) { return family && m.family === family; })[0] ||
+      installed[0];
+    if (chosen) {
+      return {installed: chosen.id, pick: ""};
+    }
+    const offered = own.filter(function (id) { return !!entryOf(res, kind, id, mode, false); })[0];
+    return {installed: "", pick: canChange(res) && offered ? offered : ""};
+  }
+
+  /**
+   * The other mode was pressed on a row: its list, showing what modelInMode chose. Nothing is
+   * sent until Save.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -588,12 +637,15 @@
    * @param {string} mode The mode pressed.
    */
   function switchRowMode(provider, el, res, select, mode) {
+    const shown = modelInMode(res, select, mode);
     select._mode = mode;
-    select._pick = null;
-    if (entryOf(res, select.dataset.kind, select._current || "", mode, true)) {
+    select._pick = shown.pick ? {model: shown.pick, mode: mode} : null;
+    if (shown.installed) {
+      chooseModel(select, shown.installed);
       if (select._modeInput) { select._modeInput.value = mode; }
     } else {
-      // Not installed in that mode: the row reads "(not set)", and Save writes just that.
+      // Nothing installed there: the row reads "(not set)" (or the pick waiting for Save), and
+      // Save writes no model.
       chooseModel(select, "");
       if (select._modeInput) { select._modeInput.value = ""; }
     }
@@ -694,20 +746,39 @@
   }
 
   /**
-   * Disable the rows' lists and modes while a download or a removal runs: one change at a time.
+   * Lock the rows a download or a removal is changing (setupRows), and only those: a row being
+   * downloaded waits for its download, every row waits for a removal (it may change any of
+   * them). The other rows, and a row whose download was cancelled, are usable.
+   * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    */
-  function lockPickers(el) {
+  function lockRows(provider, el) {
+    const rows = setupRows[provider] || {};
     catalogRows(el).forEach(function (select) {
-      if (select._list) {
-        select._list.setDisabled(true, t("Wait until the server is done.", "Hãy đợi server làm xong."));
+      const locked = !!(rows["*"] || rows[select.dataset.kind]);
+      if (el._caps) {
+        drawRowMode(provider, el, el._caps, select);
       }
-      if (select._seg) {
+      if (select._list) {
+        select._list.setDisabled(locked, !locked ? "" : rows["*"]
+          ? t("Wait until the server has removed the model.", "Hãy đợi server gỡ xong model.")
+          : t("Wait until this model is downloaded, or press Cancel.", "Hãy đợi model này tải xong, hoặc bấm Hủy."));
+      }
+      if (locked && select._seg) {
         Array.prototype.forEach.call(select._seg.querySelectorAll(".sn-seg-btn"), function (btn) {
           btn.disabled = true;
         });
       }
     });
+  }
+
+  /**
+   * The downloads and removals on a card ended: every row is usable again.
+   * @param {string} provider The card's provider id.
+   */
+  function unlockRows(provider) {
+    delete setupFollowing[provider];
+    delete setupRows[provider];
   }
 
   /**
@@ -795,7 +866,7 @@
     }
     box.innerHTML = "";
     if (res.unsupported) {
-      delete setupFollowing[provider];
+      unlockRows(provider);
       return;
     }
     if (res.error && !res.state) {
@@ -803,10 +874,12 @@
       // drawn again from a fresh reading, the refusal said under them.
       box.appendChild(modeNote(res.error, true));
       const wasFollowing = !!setupFollowing[provider];
-      delete setupFollowing[provider];
+      unlockRows(provider);
       delete setupMisses[provider];
       if (wasFollowing) {
         setupSaid[provider] = {text: res.error, isErr: true};
+        // Read again keeping the other rows' picks not saved yet.
+        capsKeepPicks[provider] = true;
         loadEndpointCapabilities(provider, el, true);
       }
       return;
@@ -835,6 +908,13 @@
         cancel.textContent = t("Cancel", "Hủy");
         cancel.addEventListener("click", function () {
           cancel.disabled = true;
+          // Its row is usable at once: the server may take a moment to stop the download.
+          cancelledJobs[res.job_id] = true;
+          if (setupRows[provider]) {
+            delete setupRows[provider][res.row || "*"];
+            if (!res.row) { setupRows[provider] = {}; }
+          }
+          lockRows(provider, el);
           const data = endpointAccess(el);
           data.provider = provider;
           data.job_id = res.job_id;
@@ -846,7 +926,17 @@
         setupFollowing[provider] = true;
         pollSetup(provider, 1000);
       }
-      lockPickers(el);
+      if (cancelledJobs[res.job_id]) {
+        // Cancel was pressed: still stopping on the server, its row already usable.
+        box.innerHTML = "";
+        box.appendChild(modeNote(t("Cancelling…", "Đang hủy…")));
+      } else if (res.state) {
+        // A download the server reports (a Save here, or one found running): its row waits.
+        const rows = setupRows[provider] || {};
+        rows[res.row || "*"] = true;
+        setupRows[provider] = rows;
+      }
+      lockRows(provider, el);
       return;
     }
     if (res.left > 0) {
@@ -856,7 +946,7 @@
       return;
     }
     const wasFollowing = !!setupFollowing[provider];
-    delete setupFollowing[provider];
+    unlockRows(provider);
     if (res.state === "done" || res.state === "failed" || res.state === "cancelled") {
       const said = res.state === "done"
         ? t("Done: {model} is installed.", "Xong: {model} đã được cài.", {model: res.model || ""})
@@ -866,7 +956,9 @@
       if (said) {
         setupSaid[provider] = {text: said, isErr: res.state === "failed"};
       }
-      // Drawn again from a fresh reading, which says it under the rows.
+      // Drawn again from a fresh reading, which says it under the rows; the other rows' picks
+      // not saved yet stay.
+      capsKeepPicks[provider] = true;
       loadEndpointCapabilities(provider, el, true);
     } else if (wasFollowing) {
       // No download any more (the server restarted mid-way): say so, and draw the rows again
@@ -874,6 +966,7 @@
       setupSaid[provider] = {text: t(
         "The server no longer reports your download (it may have restarted): check what is installed below, and download again if needed.",
         "Server không còn báo về lượt tải của bạn (có thể nó đã khởi động lại): hãy xem những gì đã cài bên dưới, và tải lại nếu cần."), isErr: true};
+      capsKeepPicks[provider] = true;
       loadEndpointCapabilities(provider, el, true);
     }
   };
@@ -925,12 +1018,13 @@
         return;
       }
       setupFollowing[provider] = true;
+      setupRows[provider] = {"*": true};
       const box = el.querySelector(".sn-key-setup");
       if (box) {
         box.innerHTML = "";
         box.appendChild(modeNote(t("Removing {model}…", "Đang gỡ {model}…", {model: name})));
       }
-      lockPickers(el);
+      lockRows(provider, el);
       const data = endpointAccess(el);
       data.provider = provider;
       data.model = m.id;
@@ -948,7 +1042,7 @@
   window.__snEndpointRemoved = function (provider, res) {
     const el = endpointCard(provider);
     res = res || {};
-    delete setupFollowing[provider];
+    unlockRows(provider);
     if (!el) {
       return;
     }
