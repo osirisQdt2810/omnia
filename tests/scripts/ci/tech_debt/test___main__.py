@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from tech_debt import __main__ as entry
 from tech_debt.__main__ import TechDebtRun
-from tech_debt.ledger import DebtLedger
+from tech_debt.issue import DebtIndex
 from tech_debt.touched import TouchedDebt
 
-from tests.scripts.ci.tech_debt.recorded import FakeRepo
+from tests.scripts.ci.tech_debt.recorded import FakeRepo, recorded
 
 
 def run(repo: FakeRepo, numbers=(7,), **options) -> list[str]:
@@ -17,19 +17,29 @@ def run(repo: FakeRepo, numbers=(7,), **options) -> list[str]:
 
 
 def lines(repo: FakeRepo) -> list[str]:
-    assert repo.issue is not None
-    return [l for l in repo.issue["body"].splitlines() if "<!-- td:" in l]
+    return [l for body in repo.bodies() for l in body.splitlines() if "<!-- td:" in l]
 
 
 class TestTheFirstRun:
-    def test_it_creates_the_issue_with_every_finding_but_deleted_files(self):
+    def test_it_creates_the_issue_and_one_comment_with_every_finding_but_deleted_files(
+        self,
+    ):
         repo = FakeRepo()
         said = run(repo)
-        assert repo.writes == ["create"]
-        body = repo.issue["body"]
-        assert body.startswith(DebtLedger.MARKER)
+        assert repo.writes == ["create", "post", "update"]
+        (comment,) = repo.bodies()
+        assert comment.startswith(
+            "<!-- tech-debt-pr=7 -->\n### From #7 (Warm-up lanes): 10 items\n"
+        )
         assert len(lines(repo)) == 2 + 4 + 4  # the thread in gone.py is not added
-        assert "gone.py" not in body
+        assert "gone.py" not in comment
+        body = repo.issue["body"]
+        assert body.startswith(f"{DebtIndex.MARKER}\n**10 open** of 10 items.")
+        assert "<!-- td:" not in body
+        assert (
+            "[#7 (Warm-up lanes)](https://github.com/example/repo/issues/1#issuecomment-900): 10 open of 10"
+            in body
+        )
         assert said[0] == "10 added, 0 fixed, 0 obsolete; 10 open."
 
 
@@ -37,28 +47,30 @@ class TestIdempotence:
     def test_a_re_run_writes_nothing(self):
         repo = FakeRepo()
         run(repo)
-        before = repo.issue["body"]
+        before = (repo.issue["body"], repo.bodies())
         said = run(repo)
-        assert repo.writes == ["create"]
-        assert repo.issue["body"] == before
+        assert repo.writes == ["create", "post", "update"]
+        assert (repo.issue["body"], repo.bodies()) == before
         assert said[-1] == "Issue #1 is already up to date."
 
 
 class TestTicking:
-    def test_a_merged_pr_naming_fixes_ticks_them(self):
+    def test_a_merged_pr_naming_fixes_ticks_them_in_their_comment(self):
         repo = FakeRepo()
         run(repo)
         first, second = (l.rsplit("td:", 1)[1][:8] for l in lines(repo)[:2])
         repo.pulls[9] = {
             "number": 9,
+            "title": "Tidy",
             "merged_at": "2026-12-11T10:00:00Z",
             "body": f"## Content\n- tidy up\n\nFixes td:{first}\nFixes td:{second}\n",
         }
         said = run(repo, numbers=(9,))
-        assert repo.writes == ["create", "update"]
+        assert repo.writes == ["create", "post", "update", "edit", "update"]
         ticked = [l for l in lines(repo) if l.startswith("- [x]")]
         assert len(ticked) == 2 and all("(fixed in #9)" in l for l in ticked)
         assert said[0] == "0 added, 2 fixed, 0 obsolete; 8 open."
+        assert ": 8 open of 10" in repo.issue["body"]
 
     def test_items_in_files_removed_later_are_ticked_obsolete(self):
         repo = FakeRepo()
@@ -76,13 +88,73 @@ class TestTicking:
         assert lines(repo) == []
 
 
+class TestRecordedComments:
+    def test_regressions_hand_ticks_and_strangers_on_a_recorded_issue(self):
+        repo = FakeRepo()
+        repo.issue = {"number": 1, "title": "Tech debt", "body": ""}
+        repo.comments = recorded("debt_comments")
+        hand_ticked = repo.comments[0]["body"].splitlines()[4]
+        said = run(repo)
+        # 10 findings: 2 open already (not added), 2 back as recurrences; the gone.py
+        # item of #6 is ticked obsolete.
+        assert said[0] == "8 added, 0 fixed, 1 obsolete; 10 open."
+        new = repo.bodies()[-1]
+        assert new.startswith(
+            "<!-- tech-debt-pr=7 -->\n### From #7 (Warm-up lanes): 8 items"
+        )
+        assert "recurrence of td:d9369e27 (fixed in #6)" in new
+        assert "recurrence of td:d4d9d8cc (ticked by hand)" in new
+        assert hand_ticked in repo.bodies()[0].splitlines()
+        assert repo.comments[1]["body"] == recorded("debt_comments")[1]["body"]
+        assert repo.writes == ["edit", "post", "update"]
+
+
+class TestTheMigration:
+    def test_a_legacy_issue_body_moves_into_comments_once(self, monkeypatch):
+        legacy = recorded("legacy_issue")
+        repo = FakeRepo()
+        repo.issue = legacy["issue"]
+        repo.pulls.update({int(n): p for n, p in legacy["pulls"].items()})
+        old_ids = [
+            l.rsplit("td:", 1)[1][:8]
+            for l in repo.issue["body"].splitlines()
+            if "<!-- td:" in l
+        ]
+        said = run(repo, numbers=())
+        assert (
+            said[0]
+            == "3 moved from the issue body, 0 added, 0 fixed, 0 obsolete; 2 open."
+        )
+        assert [b.splitlines()[1] for b in repo.bodies()] == [
+            "### From #3 (Preview input): 2 items",
+            "### From #4 (Poller timeout): 1 item",
+        ]
+        assert [l.rsplit("td:", 1)[1][:8] for l in lines(repo)] == old_ids
+        assert "<!-- td:" not in repo.issue["body"]
+        writes = list(repo.writes)
+        run(repo, numbers=())
+        assert repo.writes == writes
+
+    def test_the_migrate_flag_collects_no_pr(self, monkeypatch):
+        seen = {}
+        monkeypatch.setattr(
+            entry.TechDebtRun,
+            "run",
+            lambda self, numbers: seen.update(n=numbers) or 0,
+        )
+        assert entry.main(["--repo", "example/repo", "--migrate"], {}) == 0
+        assert seen["n"] == []
+
+
 class TestOptions:
     def test_a_source_filter_and_a_dry_run(self):
         repo = FakeRepo()
         said = run(repo, sources=("coderabbit",), dry_run=True)
         assert repo.writes == []
         assert said[0].startswith("6 added")
-        assert "· claude ·" not in said[-1]
+        printed = "\n".join(said)
+        assert "<!-- tech-debt-pr=7 -->" in printed and "· claude ·" not in printed
+        assert printed.endswith("- #7 (Warm-up lanes): 6 open of 6\n")
 
     def test_more_than_fifteen_open_items_asks_for_a_cleanup(self):
         repo = FakeRepo()

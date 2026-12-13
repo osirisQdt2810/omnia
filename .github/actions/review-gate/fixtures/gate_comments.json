@@ -1,0 +1,40 @@
+{
+ "head": "4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39",
+ "issue_comments": [
+  {
+   "id": 101,
+   "node_id": "IC_kwDOsticky101",
+   "user": {"login": "github-actions[bot]", "type": "Bot"},
+   "html_url": "https://github.com/example/repo/pull/7#issuecomment-101",
+   "body": "<!-- omnia-review-gate -->\n## Review gate\n\n**Verdict:** BLOCKING · **Source:** `coderabbit` · head `0a1b2c3` · chain `coderabbit,off`\n"
+  },
+  {
+   "id": 102,
+   "node_id": "IC_kwDOolder102",
+   "user": {"login": "github-actions[bot]", "type": "Bot"},
+   "html_url": "https://github.com/example/repo/pull/7#issuecomment-102",
+   "body": "<!-- omnia-review-gate head=0a1b2c3d4e5f60718293a4b5c6d7e8f901234567 -->\n## Review gate\n\n**Verdict:** BLOCKING · **Source:** `coderabbit` · head `0a1b2c3` · chain `coderabbit,off`\n"
+  },
+  {
+   "id": 103,
+   "node_id": "IC_kwDOquoted103",
+   "user": {"login": "someone", "type": "User"},
+   "html_url": "https://github.com/example/repo/pull/7#issuecomment-103",
+   "body": "Quoting the gate: <!-- omnia-review-gate head=4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39 -->"
+  },
+  {
+   "id": 104,
+   "node_id": "IC_kwDOcurrent104",
+   "user": {"login": "github-actions[bot]", "type": "Bot"},
+   "html_url": "https://github.com/example/repo/pull/7#issuecomment-104",
+   "body": "<!-- omnia-review-gate head=4f2c9a1e8b7d6c5f4e3d2c1b0a9f8e7d6c5b4a39 -->\n## Review gate\n\n**Verdict:** APPROVE · **Source:** `coderabbit` · head `4f2c9a1` · chain `coderabbit,off`\n"
+  },
+  {
+   "id": 105,
+   "node_id": "IC_kwDOtouched105",
+   "user": {"login": "github-actions[bot]", "type": "Bot"},
+   "html_url": "https://github.com/example/repo/pull/7#issuecomment-105",
+   "body": "<!-- tech-debt-touched -->\n## Tech debt in the files this PR changes\n"
+  }
+ ]
+}

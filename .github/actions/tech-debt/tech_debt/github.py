@@ -2,8 +2,8 @@
 
 ``gh`` authenticates with ``GH_TOKEN``: in CI the caller's ``GITHUB_TOKEN`` (``issues:
 write``, ``pull-requests: read``, ``contents: read``), locally the maintainer's login (the
-one-off ``--seed``); the ``touched`` mode also needs ``pull-requests: write`` for its sticky
-comment. A PR's threads, reviews and comments are read with the review gate's
+one-off ``--seed`` and ``--migrate``); the ``touched`` mode also needs ``pull-requests: write``
+for its sticky comment. A PR's threads, reviews and comments are read with the review gate's
 :class:`~review_gate.pull_request.PullRequestApi`; every call goes through its ``gh`` runner
 and raises :class:`~review_gate.pull_request.ApiError`.
 """
@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import quote
 
 from review_gate.pull_request import ApiError, PullRequestApi
-from tech_debt.ledger import DebtLedger
+from tech_debt.issue import DebtLedger
 
 Item = dict[str, Any]
 
@@ -26,6 +26,46 @@ class TechDebtApi:
 
     def __init__(self, repo: str) -> None:
         self._repo = repo
+
+    @property
+    def authors(self) -> frozenset[str]:
+        """Who may write the issue's item comments: the workflow's bot, and the repo's owner
+        (whose login ran the one-off migration)."""
+        return frozenset({PullRequestApi.AUTHOR, self._repo.partition("/")[0]})
+
+    def ledger(self) -> tuple[Item | None, DebtLedger]:
+        """Return the open "Tech debt" issue (``None`` when missing) and its items."""
+        issue = self.find_issue()
+        if issue is None:
+            return None, DebtLedger()
+        comments = self._get(
+            f"issues/{issue['number']}/comments?per_page=100", paginate=True
+        )
+        return issue, DebtLedger(issue.get("body") or "", comments, self.authors)
+
+    def post_comment(self, number: int, body: str) -> Item:
+        """Post a comment on issue ``number`` and return it (its id and ``html_url``)."""
+        return PullRequestApi.flatten(
+            PullRequestApi.gh(
+                "-X",
+                "POST",
+                f"repos/{self._repo}/issues/{number}/comments",
+                "-f",
+                f"body={body}",
+            )
+        )[0]
+
+    def edit_comment(self, comment_id: int, body: str) -> Item:
+        """Replace comment ``comment_id``'s body and return the comment."""
+        return PullRequestApi.flatten(
+            PullRequestApi.gh(
+                "-X",
+                "PATCH",
+                f"repos/{self._repo}/issues/comments/{comment_id}",
+                "-f",
+                f"body={body}",
+            )
+        )[0]
 
     def pull(self, number: int) -> Item:
         """Return PR ``number`` (its body and ``merged_at``)."""

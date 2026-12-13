@@ -246,12 +246,17 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   where CodeRabbit keeps only Critical inline, or an architecture finding; it has no thread to
   resolve, so it blocks until a
   review of a later commit no longer lists it). Body-only entries with no severity never block;
-  the report lists them, and its "Open findings" line counts everything still open.
+  the report lists them, and its "Open findings" line counts everything still open. The gate
+  posts one report comment per head commit (a re-run on the same head edits it); older heads'
+  reports are minimised as outdated.
 - **Non-blocking findings go to the repo's "Tech debt" issue automatically** after each merge:
   open CodeRabbit Minor/Trivial/Nitpick threads, its body-only findings (labelled `Outside diff
   (no severity)` or `Actionable (no severity)` when they carry none; dropped when a thread holds
   the same finding), and the Claude review's non-blocking notes, one checklist line each with a
-  stable `td:<id>`. Items whose file is gone from the default branch are ticked as obsolete.
+  stable `td:<id>`, in a new issue comment per merged PR ("From #N (title): k items"); the issue
+  body is an index of those comments. Items whose file is gone from the default branch are
+  ticked as obsolete; a box ticked by hand stays ticked; a closed finding that comes back on a
+  newer PR is added again as a recurrence with a new id.
 - **Each PR fixes the open items in the files it touches**, plus at most about 3 small others, and
   lists them in its body as `Fixes td:<id>` (one per line); the merge ticks them. The PR's sticky
   "Tech debt" comment lists them; before pushing, `python -m scripts.dev.tech_debt_touched` does.

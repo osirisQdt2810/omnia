@@ -13,16 +13,17 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from tech_debt.ledger import DebtLedger
+from tech_debt.issue import DebtLedger
 
 
 class TouchedDebt:
-    """The repo's Tech debt issue, read for the open items in some changed files."""
+    """The repo's Tech debt items (its issue's comments), read for the open items in some
+    changed files."""
 
     MARKER = "<!-- tech-debt-touched -->"
 
-    def __init__(self, issue_body: str, issue_number: int | None = None) -> None:
-        self._ledger = DebtLedger(issue_body)
+    def __init__(self, ledger: DebtLedger, issue_number: int | None = None) -> None:
+        self._ledger = ledger
         self._issue = issue_number
 
     def items(self, changed: Iterable[str]) -> list[tuple[str, str]]:

@@ -7,6 +7,8 @@ import json
 from review_gate.pull_request import ApiError, PullRequestApi
 from tech_debt.github import TechDebtApi
 
+from tests.scripts.ci.tech_debt.recorded import recorded
+
 
 def answer(monkeypatch, replies):
     calls = []
@@ -144,3 +146,41 @@ class TestTheStickyComment:
         assert done == "deleted"
         assert writes == [("-X", "DELETE", "repos/example/repo/issues/comments/40")]
         assert self.run(monkeypatch, [], None) == ("nothing to do", [])
+
+
+class TestTheItemComments:
+    def test_the_ledger_reads_the_issues_comments_from_its_trusted_authors(
+        self, monkeypatch
+    ):
+        comments = recorded("debt_comments")
+
+        def replies(args):
+            if "issues?state=open" in args[-1]:
+                return json.dumps([{"number": 1, "title": "Tech debt", "body": ""}])
+            return json.dumps(comments)
+
+        calls = answer(monkeypatch, replies)
+        issue, ledger = TechDebtApi("example/repo").ledger()
+        assert issue["number"] == 1
+        assert calls[1] == (
+            "--paginate",
+            "repos/example/repo/issues/1/comments?per_page=100",
+        )
+        # The bot's and the owner's comments; never a stranger's.
+        assert [c.pr for c in ledger.comments()] == [5, 6]
+        assert TechDebtApi("example/repo").authors == {"github-actions[bot]", "example"}
+
+    def test_no_issue_is_an_empty_ledger(self, monkeypatch):
+        answer(monkeypatch, lambda args: "[]")
+        issue, ledger = TechDebtApi("example/repo").ledger()
+        assert issue is None and ledger.entries() == []
+
+    def test_comments_are_posted_and_edited(self, monkeypatch):
+        calls = answer(monkeypatch, lambda args: '{"id": 9, "html_url": "u"}')
+        api = TechDebtApi("example/repo")
+        assert api.post_comment(1, "body")["id"] == 9
+        assert api.edit_comment(9, "new")["html_url"] == "u"
+        assert calls == [
+            ("-X", "POST", "repos/example/repo/issues/1/comments", "-f", "body=body"),
+            ("-X", "PATCH", "repos/example/repo/issues/comments/9", "-f", "body=new"),
+        ]

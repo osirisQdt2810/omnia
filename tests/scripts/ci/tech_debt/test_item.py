@@ -49,3 +49,15 @@ class TestTheLine:
         line = item(line="", title="**Bold** <!-- x").render()
         assert "— `src/app/relay.py` ·" in line
         assert line.startswith("- [ ] **Bold x** —")
+
+
+class TestRecurrence:
+    def test_a_recurrence_has_an_id_from_the_old_id_and_its_pr(self):
+        first = item()
+        again = item(pr=12).recurrence("fixed in #9")
+        assert again.recurs == first.id
+        assert again.id not in (first.id, item(pr=13).recurrence("fixed in #9").id)
+        assert again.id == item(pr=12, url="elsewhere").recurrence("x").id
+        assert again.render().endswith(
+            f"· from #12 · recurrence of td:{first.id} (fixed in #9) <!-- td:{again.id} -->"
+        )

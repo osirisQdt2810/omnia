@@ -565,7 +565,8 @@ jobs:
           fi
 
   # The review gate: the chain for the head, run beside the tests (it needs no test result).
-  # It posts ONE PR comment, edited in place, and fails on BLOCKING (its outputs are set first).
+  # It posts ONE PR comment per head (older heads' minimised), and fails on BLOCKING (its
+  # outputs are set first).
   review-gate:
     name: Review gate
     if: github.event.pull_request.draft == false

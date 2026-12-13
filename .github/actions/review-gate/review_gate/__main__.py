@@ -4,7 +4,7 @@ Reads its inputs from the environment the action sets: ``REPO``, ``PR``, ``HEAD_
 ``REVIEW_CHAIN`` (empty: :attr:`ReviewChain.DEFAULT`), ``GH_TOKEN`` (for ``gh``) and the
 timings ``GATE_IDLE_MINUTES``, ``GATE_BUSY_MINUTES``, ``GATE_CAP_MINUTES``,
 ``GATE_POLL_SECONDS``. Writes ``verdict`` and ``source`` to ``$GITHUB_OUTPUT`` and the report
-to ``$GITHUB_STEP_SUMMARY``, and posts the report as the PR's one gate comment. Exits 0 even on
+to ``$GITHUB_STEP_SUMMARY``, and posts the report as the head's gate comment. Exits 0 even on
 BLOCKING: the caller fails its job on the ``verdict`` output, so the outputs always reach it.
 """
 
@@ -17,7 +17,7 @@ from collections.abc import Mapping
 from review_gate.chain import ReviewChain
 from review_gate.coderabbit.poller import CodeRabbitPoller
 from review_gate.outcome import BLOCKING
-from review_gate.pull_request import ApiError, PullRequestApi
+from review_gate.pull_request import PullRequestApi
 from review_gate.report import GateReport
 
 
@@ -52,10 +52,7 @@ class GateRun:
             "GITHUB_OUTPUT", f"verdict={result.verdict}\nsource={result.source}\n"
         )
         self._append("GITHUB_STEP_SUMMARY", report)
-        try:
-            self.api.upsert_report(report)
-        except ApiError as error:
-            print(f"::warning::could not post the gate comment: {error}")
+        self.api.publish_report(report, self.head)
         if result.verdict == BLOCKING:
             reason = result.outcome.reason
             print(f"::error::Review gate: BLOCKING ({result.source}): {reason}")

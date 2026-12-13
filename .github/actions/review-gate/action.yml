@@ -5,8 +5,10 @@
 # It tries the review chain (a comma list, e.g. "coderabbit,off") for the PR's head commit and
 # sets `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source`
 # (the entry that decided; `none` when none could); the review_gate package beside this file
-# has the rules. It posts ONE PR comment, edited in place, with the verdict, its source and the
-# open findings.
+# has the rules. It posts ONE PR comment per head commit (marker
+# <!-- omnia-review-gate head=<sha> -->) with the verdict, its source and the open findings: a
+# re-run on the same head edits it, and the older heads' comments are minimised as outdated. A
+# comment-API error is a warning, never a failure.
 #
 # It never fails on BLOCKING, so its outputs always reach the caller: the caller fails its own
 # job on `verdict`, and its Auto-merge reads `verdict` / `source`.
