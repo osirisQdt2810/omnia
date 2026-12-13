@@ -3,12 +3,15 @@
 // section out and substitutes its ``__PLACEHOLDER__`` tokens with JSON. All wording is
 // Python's; none is written here. BUTTON and RENDER start with the BOX section in place of
 // ``/*__BOX__*/``; RENDER also carries the shared drawings (``gui/shell/kit/web/speech-words.js``,
-// ``gui/shell/kit/web/model-source.js``, ``gui/shell/kit/web/pronunciation-panel.js``) in place of ``/*__PANEL__*/``.
+// ``gui/shell/kit/web/model-source.js``, ``gui/shell/kit/web/pronunciation-panel.js``,
+// ``gui/shell/kit/web/side-drawer.js``) in place of ``/*__PANEL__*/``.
 //
-// Everything sits in one box, ``#omnia-pron``, inside #qa (so the next card's render removes
-// it): the button that opens the check, then the panel. Python runs BUTTON and RENDER only once
-// Anki has put the answer in #qa (``_queueAction``), or a back with an image would wipe them.
-// Diagnostic only: nothing here answers or grades the card.
+// The button that opens the check sits in one box, ``#omnia-pron``, inside #qa (so the next
+// card's render removes it). The panel opens in a resizable side panel on the right,
+// ``#omnia-pron-drawer``, built once on <body> (outside the card, so Python removes it at the
+// next question). Python runs BUTTON and RENDER only once Anki has put the answer in #qa
+// (``_queueAction``), or a back with an image would wipe them. Diagnostic only: nothing here
+// answers or grades the card.
 
 // ===BOX===
 // The box, made once and put where the learner looks for it, never at the end of a long back:
@@ -42,10 +45,6 @@ function omniaPronBox() {
 (function (labels) {
   /*__BOX__*/
   var box = omniaPronBox();
-  var old = document.getElementById("omnia-pron-panel");
-  if (old) {
-    old.parentNode.removeChild(old);
-  }
   var btn = document.getElementById("omnia-pron-open");
   if (!btn) {
     btn = document.createElement("button");
@@ -77,11 +76,16 @@ function omniaPronBox() {
     send("pron_models", request);
   };
 
-  var box = omniaPronBox();
-  var old = document.getElementById("omnia-pron-panel");
-  if (old) {
-    old.parentNode.removeChild(old);
-  }
+  omniaPronBox();
+  var spec = payload.drawer || {};
+  var drawer = omniaSideDrawer("omnia-pron-drawer", {
+    width: spec.width,
+    min: spec.min,
+    max: spec.max,
+    labels: spec.labels || {},
+    onResize: function (width) { send("pron_width", {width: width}); },
+    onClose: function () { send("pron_close"); },
+  });
   var panel = omniaPronunciationPanel(payload, {
     close: function () { send("pron_close"); },
     replay: function () { send("pron_play"); },
@@ -90,18 +94,24 @@ function omniaPronBox() {
     probe: function () { send("pron_probe"); },
   });
   panel.id = "omnia-pron-panel";
-  box.appendChild(panel);
-  // Opened from the bar or the shortcut, the panel may be below the fold: bring it into view.
-  if (payload.reveal && panel.scrollIntoView) {
-    panel.scrollIntoView({block: "nearest"});
+  // Redrawn whole, in place: the drawer keeps its width and its scroll.
+  var scroll = drawer.body.scrollTop;
+  drawer.body.textContent = "";
+  drawer.body.appendChild(panel);
+  drawer.body.scrollTop = scroll;
+  drawer.open();
+  // Opened from the bar or the shortcut: focus it, so Esc closes it and keys stay in it.
+  if (payload.reveal && drawer.element.focus) {
+    drawer.element.tabIndex = -1;
+    drawer.element.focus();
   }
 })(__PAYLOAD__);
 
 // ===CLOSE===
 (function () {
-  var panel = document.getElementById("omnia-pron-panel");
-  if (panel) {
-    panel.parentNode.removeChild(panel);
+  var drawer = document.getElementById("omnia-pron-drawer");
+  if (drawer && drawer.omniaDrawer) {
+    drawer.omniaDrawer.close();
   }
 })();
 
@@ -110,5 +120,11 @@ function omniaPronBox() {
   var box = document.getElementById("omnia-pron");
   if (box) {
     box.parentNode.removeChild(box);
+  }
+  var drawer = document.getElementById("omnia-pron-drawer");
+  if (drawer && drawer.omniaDrawer) {
+    drawer.omniaDrawer.remove();
+  } else if (drawer) {
+    drawer.parentNode.removeChild(drawer);
   }
 })();

@@ -13,8 +13,16 @@ from omnia.core.intelligence.speech.listening.turn_detector import (
     SPEECH_STARTED,
     TURN_ENDED,
 )
-from omnia.core.intelligence.speech.listening.turn_listener import TurnListener
-from tests.core.intelligence.speech.listening.synthetic import noise, tone
+from omnia.core.intelligence.speech.listening.turn_listener import (
+    InputLost,
+    TurnListener,
+)
+from tests.core.intelligence.speech.listening.synthetic import (
+    STEREO_48K_FLOAT,
+    noise,
+    silence,
+    tone,
+)
 from tests.plugins.reviewing.voice_answer.voice_fakes import FakeLiveInput
 
 ROOM = -60.0
@@ -32,8 +40,8 @@ TURN = [
 class _Rig:
     """A listener whose worker and main-thread posts a test runs by hand."""
 
-    def __init__(self) -> None:
-        self.mic = FakeLiveInput()
+    def __init__(self, pcm=None) -> None:
+        self.mic = FakeLiveInput(pcm)
         self.works: list = []
         self.posted: list = []
         self.listener = TurnListener(
@@ -166,6 +174,100 @@ class TestFailures:
 
         rig.run_posted()
         assert [str(error) for error in rig.errors] == ["odd frame"]
+
+
+class TestAStreamItCannotTrust:
+    """ADR-099: a dead stream is reported as lost, never as a quiet room."""
+
+    def test_digital_silence_is_input_lost_not_no_speech(self):
+        rig = _Rig()
+        rig.start()
+        rig.say([silence(1200), silence(6000)])
+
+        rig.run_worker()
+        rig.run_posted()
+
+        assert [type(error) for error in rig.errors] == [InputLost]
+        assert rig.events == []
+
+    def test_a_quiet_room_is_no_speech_and_not_input_lost(self):
+        rig = _Rig()
+        rig.start()
+        rig.say([noise(7000, -70.0)])
+
+        rig.run_worker()
+        rig.run_posted()
+
+        assert [event.kind for event in rig.events] == [NO_SPEECH]
+        assert rig.errors == []
+
+    def test_silence_then_sound_before_the_limit_is_a_live_stream(self):
+        rig = _Rig()
+        rig.start()
+        rig.say([silence(600), *TURN])
+
+        rig.run_worker()
+        rig.run_posted()
+
+        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
+        assert rig.errors == []
+
+    def test_a_48k_float_stereo_answer_is_heard(self):
+        pcm = STEREO_48K_FLOAT
+        rig = _Rig(pcm)
+        rig.start()
+        rig.say(
+            [
+                noise(500, ROOM, pcm=pcm),
+                tone(900, VOICE, pcm=pcm),
+                noise(1500, ROOM, pcm=pcm, seed=4),
+            ]
+        )
+
+        rig.run_worker()
+        rig.run_posted()
+
+        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
+
+    def test_the_microphone_stopping_is_input_lost(self):
+        rig = _Rig()
+        rig.start()
+
+        rig.mic.stop_with("IOError")
+
+        assert [type(error) for error in rig.errors] == [InputLost]
+        assert "IOError" in str(rig.errors[0])
+
+    def test_a_stop_of_an_earlier_listen_is_ignored(self):
+        rig = _Rig()
+        rig.start()
+        stale = rig.mic._on_stopped
+        rig.start()
+
+        stale("IOError")
+
+        assert rig.errors == []
+
+    def test_summary_says_the_format_and_levels(self):
+        rig = _Rig()
+        assert rig.listener.summary() == {}
+        rig.start()
+        rig.say(TURN)
+        rig.run_worker()
+        rig.listener.stop()
+
+        summary = rig.listener.summary()
+
+        assert set(summary) == {
+            "format",
+            "heard_ms",
+            "chunks",
+            "peak_db",
+            "floor_db",
+            "start_db",
+        }
+        assert summary["chunks"] == len(TURN) and summary["heard_ms"] > 0
+        assert summary["peak_db"] > summary["floor_db"]
 
 
 class TestOnARealThread:

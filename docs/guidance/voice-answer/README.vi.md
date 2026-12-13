@@ -119,6 +119,7 @@ Bạn học một thẻ luyện nói:
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím ghi âm** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Chế độ** sang *Tự động (rảnh tay)*. |
 | *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Đặt **Độ nhạy** thành *Cao*, hoặc tăng **Chờ bạn bắt đầu nói**. |
+| Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
 | *"Voice Answer chưa được thiết lập cho thẻ này"* | Note type của nó có trong **Field theo từng note type**, nhưng thẻ này chưa được tick. Nhấn tên note type và tick nó, hoặc **Tất cả thẻ**. |
 | Chip của một thẻ hiện ⚠, hoặc thẻ không bao giờ được chấm | Nhấn chip đó và chọn **Field cụm từ khóa** của nó. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
@@ -129,8 +130,8 @@ Bạn học một thẻ luyện nói:
 ## Ở đâu
 
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt.
-- **Note type** cạnh **Hướng dẫn**: việc chấm [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type);
-  các thẻ và field của chúng vẫn ở **Field theo từng note type**.
+- **Field theo từng note type**: các thẻ nó chạy trên đó và field của chúng. Các dải điểm của nó áp
+  dụng cho mọi thẻ.
 - Grading Status › **Thứ tự chấm**: Answer Grading hay Voice Answer quyết định.
 - *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói [mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia); **🔑 Key**: các [endpoint](../glossary/README.vi.md#endpoint) và model của chúng.
 - Trong màn hình ôn: `Ctrl+Shift+R`, hoặc nút 🎤 sau **Edit**.

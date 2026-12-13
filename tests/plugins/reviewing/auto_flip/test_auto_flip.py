@@ -1473,7 +1473,7 @@ class TestAutoFlipDescriber:
 
 
 class TestPerNoteType:
-    """A note type's own mode and delays, under a deck's own row (ADR-090)."""
+    """A card's or note type's own mode and delays, under a deck's own row (ADR-090, 098)."""
 
     @staticmethod
     def _enabled(monkeypatch, per_deck=None):
@@ -1490,6 +1490,11 @@ class TestPerNoteType:
                 "42": {
                     "name": "Listening",
                     "values": {"delay_question_seconds": 7, "mode": "semi_auto"},
+                    "cards": {
+                        "Reverse": {
+                            "values": {"delay_question_seconds": 2, "mode": "auto"}
+                        }
+                    },
                 }
             },
         }
@@ -1505,10 +1510,34 @@ class TestPerNoteType:
         return plugin, ctx
 
     @staticmethod
-    def _card(note_type_id: int):
+    def _card(note_type_id: int, template: str = "Card 1", did: int = 1):
         return types.SimpleNamespace(
-            id=1, did=1, odid=0, note_type=lambda: {"id": note_type_id}
+            id=1,
+            did=did,
+            odid=0,
+            note_type=lambda: {"id": note_type_id},
+            template=lambda: {"name": template},
         )
+
+    def test_a_cards_own_delays_win_over_its_note_types(self, gui_hooks, monkeypatch):
+        plugin, ctx = self._enabled(monkeypatch)
+
+        assert plugin._delays_for(self._card(42, "Reverse")) == (True, 2000, 3000)
+        assert plugin._flips_question(self._card(42, "Reverse")) is True
+        assert plugin._delays_for(self._card(42, "Card 1")) == (True, 7000, 3000)
+        plugin.on_disable(ctx)
+
+    def test_a_decks_own_row_wins_over_a_cards(self, gui_hooks, monkeypatch):
+        rows = {"1": {"delay_question_seconds": 5, "delay_answer_seconds": 4}}
+        plugin, ctx = self._enabled(monkeypatch, per_deck=rows)
+
+        assert plugin._delays_for(self._card(42, "Reverse")) == (True, 5000, 4000)
+        assert plugin._delays_for(self._card(42, "Reverse", did=2)) == (
+            True,
+            2000,
+            3000,
+        )
+        plugin.on_disable(ctx)
 
     def test_delays_and_mode_follow_the_note_type(self, gui_hooks, monkeypatch):
         plugin, ctx = self._enabled(monkeypatch)

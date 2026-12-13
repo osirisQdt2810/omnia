@@ -17,6 +17,7 @@ from collections.abc import Iterable, Sequence
 from typing import Optional
 
 from omnia.core.components.config import ConfigRepository
+from omnia.core.components.config.note_types import OVERRIDES_KEY, OverrideCompletion
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.intelligence.providers.presets import AIConsumer
@@ -69,6 +70,7 @@ class PluginManager:
         self._voice.install()
         self._answers.install()
         self._adopt_renamed_sections()
+        self._complete_note_type_overrides()
         for plugin_id, cls in get_registered().items():
             self._components[plugin_id] = cls()
         for plugin_id, component in self._components.items():
@@ -91,6 +93,28 @@ class PluginManager:
             except Exception:  # plugin-isolation boundary — see module docstring
                 logger.exception(
                     "Could not move %s's settings from %s", plugin_id, ", ".join(former)
+                )
+
+    def _complete_note_type_overrides(self) -> None:
+        """Fill every stored note type or card scope with the settings it lacks (ADR-098).
+
+        Before any component is built, so each reads full copies. Idempotent: only a scope
+        missing a flagged key is written, at the value it read before, so a later start writes
+        nothing. A failure is logged and that component starts on what it finds.
+        """
+        for plugin_id, cls in get_registered().items():
+            model = getattr(cls, "config_model", None)
+            if model is None:
+                continue
+            try:
+                section = self._config.raw_section(plugin_id)
+                completed = OverrideCompletion(model, plugin_id).complete(section)
+                if completed is not None:
+                    self._config.update_section(plugin_id, {OVERRIDES_KEY: completed})
+                    logger.info("%s: note type settings completed", plugin_id)
+            except Exception:  # plugin-isolation boundary — see module docstring
+                logger.exception(
+                    "Could not complete %s's note type settings", plugin_id
                 )
 
     # --- context ---------------------------------------------------------------------

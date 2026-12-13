@@ -426,10 +426,22 @@ class TestGrading:
         env.enable(
             grade_from_coverage=True, hard_from=0.4, good_from=0.6, easy_from=0.9
         )
-        graded = env.plugin._per_type.derived(
-            env.bridge.card, CoverageGrader.if_enabled
+        assert env.plugin._marks == CoverageGrader(0.4, 0.6, 0.9)
+
+    def test_a_stored_note_type_override_is_left_unread(self, env):
+        # ADR-098: grading reads the feature's own marks on every card; an override an older
+        # build stored stays in the section (the learner's state), unread.
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        stored = {OVERRIDES_KEY: {"1": {"name": "B", "values": {"good_from": 0.1}}}}
+        env.enable(
+            section=stored,
+            grade_from_coverage=True,
+            hard_from=0.4,
+            good_from=0.6,
+            easy_from=0.9,
         )
-        assert graded == CoverageGrader(0.4, 0.6, 0.9)
+        assert env.plugin._marks == CoverageGrader(0.4, 0.6, 0.9)
 
     def test_an_answer_side_re_record_on_a_typing_card_is_graded_too(self, env):
         # Every card shape it heard an answer on (ADR-095).
@@ -843,7 +855,7 @@ class TestHandsFreeWiring:
 
 
 class TestGradingPerNoteType:
-    """A note type may grade from coverage where the feature does not (ADR-090)."""
+    """A note type no longer grades on its own (ADR-098): its stored entry is left unread."""
 
     _SECTION = {
         "note_type_overrides": {
@@ -863,11 +875,17 @@ class TestGradingPerNoteType:
         env.plugin._controller.toggle()
         env.plugin._controller.toggle()
 
-    def test_that_note_type_is_graded_with_its_own_marks(self, env):
+    def test_that_note_type_follows_the_feature_and_is_not_graded(self, env):
         env.enable(section=self._SECTION)
-        self._speak(env, 42)  # "It will pay off": 1 of 2 key phrases, at its Good mark
+        self._speak(env, 42)
 
-        assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 3
+        assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 1
+
+    def test_the_features_marks_grade_that_note_type_too(self, env):
+        env.enable(section=self._SECTION, grade_from_coverage=True)
+        self._speak(env, 42)  # "It will pay off": 1 of 2 key phrases, below Good (0.8)
+
+        assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 2
 
     def test_another_note_type_is_not_graded(self, env):
         env.enable(section=self._SECTION)
@@ -931,6 +949,7 @@ class TestPronunciationCheckWiring:
         "pron_say",
         "pron_recheck",
         "pron_probe",
+        "pron_width",
     )
 
     def _speak(self, env) -> None:
@@ -1062,6 +1081,23 @@ class TestPronunciationCheckWiring:
         )
         assert opened == {"ok": True}
         assert any("omnia-pron-panel" in js for js in env.bridge.evals)
+
+    def test_a_dragged_width_is_stored_in_the_synced_section(self, env):
+        env.enable(bridge=FakeBridge(side="answer"), check_panel_width=420)
+        written: list = []
+        env.ctx.config.update_section = lambda section, values: written.append(
+            (section, values)
+        )
+        self._speak(env)
+        env.ctx.web._router.dispatch(
+            'omnia:{"plugin": "voice_answer", "op": "pron_width", "data": {"width": 512}}',
+            env.reviewer,
+        )
+        assert written == [("voice_answer", {"check_panel_width": 512})]
+
+    def test_the_width_is_off_the_form(self, env):
+        plugin = env.enable()
+        assert "check_panel_width" not in {f.key for f in plugin.config_schema()}
 
     def test_the_check_never_changes_the_grade(self, env):
         env.enable(grade_from_coverage=True, bridge=FakeBridge(side="answer"))

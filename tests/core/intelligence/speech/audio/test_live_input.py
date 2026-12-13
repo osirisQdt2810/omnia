@@ -1,0 +1,193 @@
+"""The live microphone opens the device's own format and says when Qt stops it (ADR-099).
+
+Qt is faked: a fake ``PyQt6.QtMultimedia`` module stands in for the device, its formats and
+the audio source, so the choice of format and the stop report are read headless.
+"""
+
+from __future__ import annotations
+
+import enum
+import sys
+import types
+
+import pytest
+
+from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
+from omnia.core.intelligence.speech.audio.pcm_format import FLOAT32, INT16, PcmFormat
+from omnia.core.system import anki_compat
+
+
+class _SampleFormat(enum.Enum):
+    Int16 = 1
+    Float = 2
+
+
+class _Format:
+    SampleFormat = _SampleFormat
+
+    def __init__(
+        self, rate: int = 48000, channels: int = 2, sample=_SampleFormat.Float
+    ):
+        self.rate, self.channels, self.sample = rate, channels, sample
+        self.rate_set = False
+
+    def setSampleFormat(self, sample) -> None:
+        self.sample = sample
+
+    def setSampleRate(self, rate: int) -> None:
+        self.rate, self.rate_set = rate, True
+
+    def sampleRate(self) -> int:
+        return self.rate
+
+    def channelCount(self) -> int:
+        return self.channels
+
+    def sampleFormat(self):
+        return self.sample
+
+
+class _Device:
+    def __init__(self, *, int16: bool = True) -> None:
+        self.int16 = int16
+        self.asked: list = []
+
+    def isNull(self) -> bool:
+        return False
+
+    def preferredFormat(self) -> _Format:
+        return _Format()
+
+    def isFormatSupported(self, wanted: _Format) -> bool:
+        self.asked.append((wanted.rate, wanted.channels, wanted.sample))
+        return self.int16 or wanted.sample != _SampleFormat.Int16
+
+
+class _Signal:
+    def __init__(self) -> None:
+        self.slots: list = []
+
+    def connect(self, slot) -> None:
+        self.slots.append(slot)
+
+    def emit(self, *args) -> None:
+        for slot in self.slots:
+            slot(*args)
+
+
+class _State(enum.Enum):
+    ActiveState = 0
+    StoppedState = 2
+
+
+class _Error(enum.Enum):
+    NoError = 0
+    IOError = 2
+
+
+class _Stream:
+    def __init__(self) -> None:
+        self.readyRead = _Signal()
+
+
+class _Source:
+    def __init__(self, _device, wanted: _Format, _parent) -> None:
+        self.wanted = wanted
+        self.stateChanged = _Signal()
+        self.err = _Error.NoError
+        self.stream = _Stream()
+
+    def format(self) -> _Format:
+        return self.wanted
+
+    def start(self) -> _Stream:
+        return self.stream
+
+    def error(self):
+        return self.err
+
+    def stop(self) -> None:
+        self.stateChanged.emit(_State.StoppedState)
+
+    def deleteLater(self) -> None:
+        pass
+
+
+@pytest.fixture
+def qt(monkeypatch):
+    device = _Device()
+    sources: list[_Source] = []
+
+    def source(*args):
+        made = _Source(*args)
+        sources.append(made)
+        return made
+
+    module = types.SimpleNamespace(
+        QAudio=types.SimpleNamespace(State=_State, Error=_Error),
+        QAudioFormat=_Format,
+        QAudioSource=source,
+        QMediaDevices=types.SimpleNamespace(defaultAudioInput=lambda: device),
+    )
+    monkeypatch.setitem(sys.modules, "PyQt6.QtMultimedia", module)
+    monkeypatch.setattr(anki_compat, "main_window", lambda: None)
+    return types.SimpleNamespace(device=device, sources=sources)
+
+
+class TestWantedFormat:
+    def test_the_devices_own_format_16_bit_when_supported(self):
+        device = _Device()
+        wanted = LiveMicInput.wanted_format(device, _Format)
+        assert (wanted.rate, wanted.channels, wanted.sample) == (
+            48000,
+            2,
+            _SampleFormat.Int16,
+        )
+        assert not wanted.rate_set  # never a forced 16 kHz
+
+    def test_the_devices_own_format_as_is_without_16_bit(self):
+        wanted = LiveMicInput.wanted_format(_Device(int16=False), _Format)
+        assert (wanted.rate, wanted.sample) == (48000, _SampleFormat.Float)
+        assert not wanted.rate_set
+
+
+class TestStart:
+    def test_it_opens_the_native_format(self, qt):
+        pcm = LiveMicInput().start(lambda _chunk: None)
+        assert pcm == PcmFormat(48000, 2, INT16)
+        assert all(rate == 48000 for rate, _ch, _s in qt.device.asked)
+
+    def test_a_float_device_streams_float(self, qt):
+        qt.device.int16 = False
+        assert LiveMicInput().start(lambda _chunk: None).encoding == FLOAT32
+
+    def test_a_stop_with_an_error_is_said(self, qt):
+        stopped: list[str] = []
+        LiveMicInput().start(lambda _chunk: None, stopped.append)
+        source = qt.sources[-1]
+        source.err = _Error.IOError
+
+        source.stateChanged.emit(_State.StoppedState)
+
+        assert stopped == ["IOError"]
+
+    def test_a_stop_without_an_error_or_another_state_is_not(self, qt):
+        stopped: list[str] = []
+        LiveMicInput().start(lambda _chunk: None, stopped.append)
+        source = qt.sources[-1]
+
+        source.stateChanged.emit(_State.StoppedState)
+        source.err = _Error.IOError
+        source.stateChanged.emit(_State.ActiveState)
+
+        assert stopped == []
+
+    def test_its_own_stop_is_never_reported(self, qt):
+        stopped: list[str] = []
+        mic = LiveMicInput()
+        mic.start(lambda _chunk: None, stopped.append)
+        qt.sources[-1].err = _Error.IOError
+
+        mic.stop()
+
+        assert stopped == [] and not mic.active

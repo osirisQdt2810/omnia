@@ -99,15 +99,63 @@ function actOnEveryControl() {
 
 _LISTING = {
     "rows": [
-        {"id": "7", "name": "Vocab", "missing": False, "differs": 1},
-        {"id": "99", "name": "Gone", "missing": True, "differs": 2},
+        {
+            "id": "7",
+            "card": "",
+            "name": "Vocab",
+            "label": "Vocab",
+            "missing": False,
+            "differs": 1,
+            "stored": True,
+        },
+        {
+            "id": "7",
+            "card": "word2mean",
+            "name": "Vocab",
+            "label": "Vocab › word2mean",
+            "missing": False,
+            "differs": 0,
+            "stored": True,
+        },
+        {
+            "id": "99",
+            "card": "",
+            "name": "Gone",
+            "label": "Gone",
+            "missing": True,
+            "differs": 2,
+            "stored": True,
+        },
+        {
+            "id": "8",
+            "card": "",
+            "name": "Pairs",
+            "label": "Pairs",
+            "missing": False,
+            "differs": 0,
+            "stored": False,
+        },
+        {
+            "id": "8",
+            "card": "b",
+            "name": "Pairs",
+            "label": "Pairs › b",
+            "missing": True,
+            "differs": 0,
+            "stored": True,
+        },
     ],
-    "addable": [{"id": "42", "name": "Basic"}],
-    "count": 2,
+    "addable": [
+        {"id": "42", "card": "", "label": "Basic"},
+        {"id": "7", "card": "mean2word", "label": "Vocab › mean2word"},
+    ],
+    "count": 4,
 }
 
 
-def _note_type_payload(override: dict, plugin_id: Optional[str] = None) -> dict:
+def _note_type_payload(
+    override: dict, plugin_id: Optional[str] = None, card: str = ""
+) -> dict:
     fields = (
         get_registered()[plugin_id]().config_schema()
         if plugin_id
@@ -116,7 +164,13 @@ def _note_type_payload(override: dict, plugin_id: Optional[str] = None) -> dict:
     return NoteTypePanel(fields, {}, override).payload(
         plugin_id="va",
         name="Auto Flip",
-        note_type={"id": "7", "name": "Vocab"},
+        note_type={
+            "id": "7",
+            "card": card,
+            "name": "Vocab",
+            "label": "Vocab › " + card if card else "Vocab",  # i18n: keep
+            "parent": False,
+        },
         stored=bool(override),
     )
 
@@ -125,7 +179,6 @@ def _note_type_payload(override: dict, plugin_id: Optional[str] = None) -> dict:
 _PER_NOTE_TYPE = (
     "auto_flip",
     "audio_speed",
-    "voice_answer",
     "answer_grading",
     "overdue_guard",
 )
@@ -182,12 +235,32 @@ class TestThePopover:
         (rows,) = _run(
             run_in_page,
             "fire(ntButton, 'click');",
-            "out.push(document.querySelectorAll('.omnia-nt-row').map(function (r) {"
-            " return [r.getAttribute('data-name'), r.hasAttribute('data-missing'),"
-            " !!r.querySelector('.omnia-nt-edit')]; }));",
+            "out.push(document.querySelector('.omnia-nt-list').children.map(function (r) {"
+            " return [r.className, r.getAttribute('data-name'),"
+            " r.hasAttribute('data-missing'), !!r.querySelector('.omnia-nt-edit'),"
+            " r.querySelector('.omnia-nt-row-note')"
+            " ? r.querySelector('.omnia-nt-row-note').textContent : null]; }));",
         )
 
-        assert rows == [["Vocab", False, True], ["Gone", True, False]]
+        assert rows == [
+            ["omnia-nt-row", "Vocab", False, True, "1 value differs from the default"],
+            [
+                "omnia-nt-row omnia-nt-row--card",
+                "Vocab › word2mean",
+                False,
+                True,
+                "Same as the default",
+            ],
+            ["omnia-nt-row", "Gone", True, False, "Not in this collection"],
+            ["omnia-nt-group", "Pairs", False, False, None],
+            [
+                "omnia-nt-row omnia-nt-row--card",
+                "Pairs › b",
+                True,
+                False,
+                "Not in this note type",
+            ],
+        ]
 
     def test_a_second_press_closes_it(self, run_in_page):
         open_, closed = _run(
@@ -235,13 +308,35 @@ class TestOpening:
         (sent_,) = _run(
             run_in_page,
             "fire(ntButton, 'click');"
-            " fire(document.querySelectorAll('.omnia-nt-row')[1], 'click');"
-            " fire(document.querySelectorAll('.omnia-nt-remove')[0], 'click');"
+            " fire(document.querySelectorAll('.omnia-nt-row')[2], 'click');"
+            " fire(document.querySelectorAll('.omnia-nt-remove')[3], 'click');"
             " out.push([sent('note-type', 'open').length,"
-            " sent('note-type', 'remove').map(function (m) { return m.data.noteType; })]);",
+            " sent('note-type', 'remove').map(function (m) {"
+            " return [m.data.noteType, m.data.card]; })]);",
         )
 
-        assert sent_ == [0, ["7"]]
+        assert sent_ == [0, [["8", "b"]]]
+
+    def test_a_card_row_opens_its_card(self, run_in_page):
+        (opened,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " fire(document.querySelectorAll('.omnia-nt-edit')[1], 'click');"
+            " out.push(sent('note-type', 'open').map(function (m) {"
+            " return [m.data.noteType, m.data.card]; }));",
+        )
+
+        assert opened == [["7", "word2mean"]]
+
+    def test_the_group_heading_opens_nothing(self, run_in_page):
+        (count,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-group'), 'click');"
+            " out.push(sent('note-type', 'open').length);",
+        )
+
+        assert count == 0
 
     def test_add_a_note_type_edits_the_one_picked(self, run_in_page):
         (opened,) = _run(
@@ -335,7 +430,7 @@ class TestViewMode:
 
 
 class TestReadOnlyControls:
-    """Every control kind of the five features' forms takes no input where it is read-only."""
+    """Every control kind of the four features' forms takes no input where it is read-only."""
 
     @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
     def test_view_mode_takes_no_input_on_any_control(self, run_in_page, plugin_id):
@@ -388,10 +483,10 @@ class TestReadOnlyControls:
             " const was = ntValues();"
             " [shared].concat(shared.all()).forEach(function (n) {"
             " fire(n, 'click'); fire(n, 'change'); });"
-            " out.push([ntValues() === was, state().marked, state().save]);",
+            " out.push([ntValues() === was, state().marked]);",
         )
 
-        assert unchanged == [True, [], True]
+        assert unchanged == [True, []]
 
     def test_no_global_save_is_ever_sent(self, run_in_page):
         (count,) = _run(
@@ -414,7 +509,60 @@ class TestNoteTypeMode:
         assert shown["mode"] == "edit"
         assert shown["banner"] is False and shown["fields"] is False
         assert shown["editing"] == "Editing for Vocab"
-        assert shown["save"] is True  # nothing changed yet
+        # Not saved yet: Save is offered at once, and pins the defaults it shows.
+        assert shown["save"] is False
+
+    def test_a_stored_one_offers_save_only_after_a_change(self, run_in_page):
+        stored = _note_type_payload({"mode": "auto"})
+        before, after = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(stored),
+            _edit(),
+            "out.push(state().save);",
+            "pickSemiAuto(); out.push(state().save);",
+        )
+
+        assert (before, after) == (True, False)
+
+    def test_save_with_no_change_sends_the_values_shown(self, run_in_page):
+        (saves,) = _run(
+            run_in_page,
+            _edit(),
+            "fire(save, 'click');"
+            " out.push(sent('note-type', 'save').map(function (m) { return m.data; }));",
+        )
+
+        assert len(saves) == 1 and saves[0]["values"]["mode"] == "auto"
+
+    def test_a_card_says_save_for_this_card_and_names_it(self, run_in_page):
+        card = _note_type_payload({}, card="word2mean")
+        (shown,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(card),
+            _edit(),
+            "out.push([state().editing, save.textContent]);",
+        )
+
+        assert shown == ["Editing for Vocab › word2mean", "Save for this card"]
+
+    def test_add_offers_cards_by_label(self, run_in_page):
+        placeholder, opened = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " const adder = document.querySelector('.omnia-map-add-input');"
+            " out.push(adder.placeholder);"
+            " adder.value = ''; fire(adder, 'click');"
+            " fire(document.querySelectorAll('.omnia-drop-item')[1], 'click');"
+            " out.push(sent('note-type', 'open').map(function (m) {"
+            " return [m.data.noteType, m.data.card]; }));",
+        )
+
+        assert placeholder == "Add a note type or card…"
+        assert opened == [["7", "mean2word"]]
 
     def test_a_changed_control_is_marked_and_save_is_offered(self, run_in_page):
         (shown,) = _run(run_in_page, _edit(), "pickSemiAuto(); out.push(state());")

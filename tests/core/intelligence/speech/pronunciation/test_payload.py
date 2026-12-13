@@ -43,11 +43,12 @@ class TestSpeechPayload:
             "band": DOUBTFUL,
             "tip": "thought · 42% sure · 1.20–1.55 s",
             "diff": False,
+            "sure": "42% sure",
         }
 
     def test_a_word_without_data_says_so_only_by_its_band(self):
         (row,) = SpeechPayload().words(_transcript(TimedWord("hello")))
-        assert (row["band"], row["tip"]) == (UNKNOWN, "hello")
+        assert (row["band"], row["tip"], row["sure"]) == (UNKNOWN, "hello", "")
 
     def test_comparing_two_takes_marks_the_words_that_differ_on_each_side(self):
         small = _transcript(TimedWord("I"), TimedWord("taught"), TimedWord("so"))

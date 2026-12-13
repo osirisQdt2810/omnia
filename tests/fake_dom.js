@@ -8,6 +8,11 @@
 // pushes what it wants to check onto ``out``, which the runner prints as JSON. Sizes are what
 // a test sets: ``_left``, ``_width``, ``_height``.
 
+// An element's inline style: properties, and the custom ones ``setProperty`` writes.
+function Style() {}
+Style.prototype.setProperty = function (name, value) { this[name] = String(value); };
+Style.prototype.removeProperty = function (name) { delete this[name]; };
+
 function Node(tag) {
   this.tagName = tag.toUpperCase();
   this.children = [];
@@ -16,7 +21,7 @@ function Node(tag) {
   this.attrs = {};
   this.handlers = {};
   this.id = "";
-  this.style = {};
+  this.style = new Style();
   this._text = "";
   this._left = 0;
   this._width = 0;
@@ -163,6 +168,7 @@ var document = {
     docListeners = docListeners.filter(function (l) { return !(l.type === t && l.fn === fn && l.capture === !!capture); });
   },
 };
+document.documentElement = documentElement;
 documentElement.appendChild(document.head);
 documentElement.appendChild(document.body);
 

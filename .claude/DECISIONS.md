@@ -4965,7 +4965,7 @@ Phrase Check became usable on note types and was asked to appear as a Smart Note
 
 ## ADR-090: A feature's settings may differ per note type: an override map keyed by note type id, resolved per card; Memory Stages keeps its own page
 **Date:** 2026-12-10
-**Status:** Accepted
+**Status:** Amended by ADR-098
 
 ### Context
 Each feature had one section in the synced collection config (ADR-006), read once as `ctx.settings` at enable. A learner whose note types need different delays, speeds, grade bands or overdue rules had to choose one value for all of them. Some features already keep per-note-type data under their own keys (Voice Answer's name-keyed `note_types`, ADR-043; Memory Stages' `note_types`; sample features' `[F].note_types`), each with its own shape.
@@ -5132,3 +5132,46 @@ Memory Stages' preview must show a card exactly as reviewing does (its CSS, its 
 
 ### Consequences
 - Anki's previewer window and its shims are gone; guide shots frame the visible cover (35c016ea).
+
+## ADR-098: Note type settings are full copies; a card (template) may have its own under its note type; Voice Answer drops the Note types button (amends ADR-090)
+**Date:** 2026-12-13
+**Status:** Accepted
+
+### Context
+ADR-090 stored, per note type, only the values that differed from the feature's when saved. A key left at the default followed every later edit of the default, so a "saved" note type silently changed; the popover counted stored keys ("3 settings of its own"), which said nothing about what differs now; Save stayed disabled until something changed, so the current defaults could not be pinned. Learners also asked for settings per card of a note type (a "word → meaning" card faster than its "meaning → word" sibling). Voice Answer's per-note-type grade bands duplicated its per-card setup (ADR-095) and confused the pane.
+
+### Decision
+- **Full copies.** A stored scope's `values` holds every `per_note_type` key, at what it read when saved. The lower levels (card → note type → feature) only fill a key a newer build added since; a startup completion fills those too.
+- **Card scopes.** An entry may hold `cards: {"<template name>": {"values": {...}}}` beside its own `values`, keyed by the card template's **name** (ADR-095's precedent; a renamed template orphans its scope, shown as missing and removable). An entry with only `cards` means the note type itself is not stored. Order at review: a deck's own row (Auto Flip) > card > note type > feature.
+- **One resolver.** `NoteTypeSettings.scope_of(card)` reads nothing when no scope is stored, and a template name only for a note type with card scopes; `for_card` / `derived` resolve `{**section, **note type, **card}` and cache per scope (`scope_key`). Every feature on the shared button (Auto Flip, Audio Speed, Answer Grading, Overdue Guard) gets cards with no per-feature opt-in. Grading Status keeps note-type orders only.
+- **Startup completion** (`OverrideCompletion`, run by `PluginManager.setup` after `SectionRename`, ADR-094): each stored scope missing a flagged key gets it at the value it reads today (the resolver's parse, validators included). Idempotent: it only adds keys, never changes a stored value, and writes nothing once every scope is full. A failure is logged per plugin.
+- **Popover and form.** Note types by name, each with its cards indented (a heading row when only cards are stored); the adder lists "Name › card" for note types with two or more templates. A row says "Same as the default" / "N values differ from the default", counted against the default now. Save stores the full copy, enabled at once for a scope not stored yet ("Save for this card" / "Save for this note type"); a new card opens from its note type's copy. × on a note type removes its cards too (Undo in the toast).
+- **Voice Answer** unflags `grade_from_coverage` and its three marks, so its pane draws no Note types button (the badge rule); it grades every card from its own settings. Stored Voice Answer overrides stay in the section, unread (the learner's state is not deleted).
+
+### Alternatives considered
+- Keep diffs and add a "pin" toggle: two meanings of a stored value.
+- Cards as entries keyed by template ordinal: survives renames but breaks across note type copies and reads worse.
+- A per-feature opt-in for cards: every feature would need it; the resolver already serves all.
+
+### Consequences
+- (+) What is saved is what applies; default edits never reach a saved item; counts mean something.
+- (−) The first start writes the synced config of up to four features (adds keys only, logged).
+- (−) Voice Answer's per-note-type grading stops applying (said in its guide).
+
+## ADR-099: Hands-free live reader opens the device format; a dead stream becomes press-to-stop (amends ADR-045/055)
+**Date:** 2026-12-13
+**Status:** Accepted
+
+### Context
+Hands-free mode listens through a second client of the microphone (`LiveMicInput`, Qt's `QAudioSource`) while Anki's own recorder records the take. It asked the device for 16 kHz mono first and ignored the stream's state. A CoreAudio input that cannot serve a requested rate can deliver silent buffers or nothing without an error, and a stream Qt stops (a Bluetooth headset switching profile as the microphone opens) looked exactly like a quiet room: the detector timed out into an empty answer, which "Grade spoken answers" grades Again. Manual mode, which never opens the second client, worked.
+
+### Decision
+- **The device's own format.** `LiveMicInput.wanted_format` opens `preferredFormat()`, 16-bit when supported, never a forced rate; `FrameLevels` reads any rate and encoding.
+- **A dead stream is said, not guessed.** `LiveMicInput.start(on_chunk, on_stopped)` reports Qt's Stopped-with-error state. `TurnListener` posts `InputLost` when the mic stops, or when the first `DEAD_INPUT_MS` (1 s) of audio are exact digital silence; a real room always carries noise.
+- **Press-to-stop fallback.** Voice Answer's hands-free controller (and the Assistant's `SpokenTurn`) falls back instead of failing: on `InputLost`, on no audio by `NO_AUDIO_MS` (1.5 s, by the clock), or at the watchdog with nothing measured, listening stops, Anki's recording goes on, and the learner presses to stop; Esc still cancels and the maximum still stops. A new take number ignores late events of the lost listen.
+- **One diagnostic line** per listen (`TurnListener.summary`: format, heard ms, chunks, peak/floor/start dB; never audio) tells which failure fired.
+
+### Consequences
+- (+) A take is never lost to the live reader, and never graded Again for a stream Omnia could not hear.
+- (−) The exact cause on a given Mac is only known from the log line on that machine; the fix covers every code-level failure mode either way.
+

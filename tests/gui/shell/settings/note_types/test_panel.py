@@ -20,7 +20,7 @@ def _flip_payload(override=None) -> dict:
     ).payload(
         plugin_id="auto_flip",
         name="Auto Flip",
-        note_type={"id": "42", "name": "Basic"},
+        note_type={"id": "42", "card": "", "name": "Basic", "label": "Basic"},
         stored=bool(override),
     )
 
@@ -79,12 +79,12 @@ class TestValues:
         payload = _typed({"threshold": 0.9}).payload(
             plugin_id="answer_grading",
             name="Answer Grading",
-            note_type={"id": "42", "name": "Basic"},
+            note_type={"id": "42", "card": "a", "name": "Basic", "label": "Basic › a"},
             stored=True,
         )
         assert payload["changed"] == ["threshold"]
         assert payload["defaults"]["threshold"] == 0.7
-        assert payload["noteType"] == {"id": "42", "name": "Basic"}
+        assert payload["noteType"]["label"] == "Basic › a"
         assert payload["stored"] is True
         assert [f["key"] for f in payload["fields"] if f["overridable"]] == [
             "threshold",
@@ -94,12 +94,42 @@ class TestValues:
         ]
 
 
-class TestDiff:
-    def test_equal_values_are_dropped_within_a_rounding_error(self):
-        diff = _typed().diff(
-            {"threshold": 0.7 + 1e-12, "high_threshold": 1.0, "pass_ease": "good"}
+class TestFull:
+    def test_every_flagged_key_is_kept_posted_else_shown(self):
+        full = _typed({"high_threshold": 0.95}).full(
+            {"threshold": 0.9, "show_stats": 1}
         )
-        assert diff == {"high_threshold": 1.0}
+        keys = {
+            "threshold",
+            "again_threshold",
+            "high_threshold",
+            "again_ease",
+            "fail_ease",
+            "pass_ease",
+            "high_ease",
+            "choice_hard_from",
+            "choice_good_from",
+            "choice_slow_seconds",
+            "choice_slow_penalty",
+        }
+        assert set(full) == keys
+        assert full["threshold"] == 0.9 and full["high_threshold"] == 0.95
+        assert full["pass_ease"] == "good"
 
-    def test_keys_the_form_does_not_draw_are_dropped(self):
-        assert _typed().diff({"show_stats": False, "x": 1}) == {}
+    def test_with_nothing_posted_it_pins_the_defaults(self):
+        panel = _typed()
+        assert panel.full({}) == {key: panel.values()[key] for key in panel.full({})}
+        assert panel.changed_rows(panel.full({})) == []
+
+
+class TestChangedRows:
+    def test_rows_differing_from_the_default_within_a_rounding_error(self):
+        panel = _typed()
+        assert panel.changed_rows({"threshold": 0.7 + 1e-12}) == []
+        assert panel.changed_rows({"high_threshold": 1.0}) == ["threshold"]
+        assert panel.changed_rows({"choice_good_from": 0.1}) == ["choice_hard_from"]
+
+    def test_by_default_what_the_form_shows(self):
+        assert _typed({"choice_slow_seconds": 3.0}).changed_rows() == [
+            "choice_slow_seconds"
+        ]

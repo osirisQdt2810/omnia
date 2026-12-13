@@ -1,14 +1,26 @@
-"""A feature's Note types button: the note types it gives settings of their own (ADR-090).
+"""A feature's Note types button: the note types and cards it gives settings of their own.
 
-- ``listing``: :class:`NoteTypeListing`, the popover's rows, its badge and the note types to
-  add (pure).
-- ``panel``: :class:`NoteTypePanel`, the feature's form edited for one note type: its rows,
-  their values and the values worth storing (pure).
+(ADR-090, ADR-098.)
+
+- ``listing``: :class:`NoteTypeListing`, the popover's rows (note types, their cards under
+  them), its badge and what can be added (pure).
+- ``panel``: :class:`NoteTypePanel`, the feature's form edited for one note type or card: its
+  rows, their values and the full copy a save keeps (pure).
 - ``ops``: :class:`NoteTypeOps`, the ``note-type`` op that answers the page.
 """
 
-from omnia.gui.shell.settings.note_types.listing import NoteTypeListing, NoteTypeRow
+from omnia.gui.shell.settings.note_types.listing import (
+    NoteTypeCards,
+    NoteTypeListing,
+    NoteTypeRow,
+)
 from omnia.gui.shell.settings.note_types.ops import NoteTypeOps
 from omnia.gui.shell.settings.note_types.panel import NoteTypePanel
 
-__all__ = ["NoteTypeListing", "NoteTypeOps", "NoteTypePanel", "NoteTypeRow"]
+__all__ = [
+    "NoteTypeCards",
+    "NoteTypeListing",
+    "NoteTypeOps",
+    "NoteTypePanel",
+    "NoteTypeRow",
+]

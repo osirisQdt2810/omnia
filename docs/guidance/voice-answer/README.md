@@ -119,6 +119,7 @@ You study a [speaking card](terms.md#speaking-card):
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Record shortcut**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **Mode** to *Auto (hands-free)*. |
 | *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
+| It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
 | *"Voice Answer is not set up for this card"* | Its note type is on **Fields per note type**, but this card is not ticked. Click the note type's name and tick it, or **All cards**. |
 | A card's chip shows ⚠, or it is never graded | Click the chip and pick its **Key phrases field**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
@@ -129,8 +130,8 @@ You study a [speaking card](terms.md#speaking-card):
 ## Where
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
-- **Note types** beside **Guide**: [a note type's own](../glossary/README.md#note-type-settings) grading;
-  its cards and their fields stay under **Fields per note type**.
+- **Fields per note type**: the cards it runs on and their fields. Its grade bands apply to every
+  card.
 - Grading Status › **Grading order**: whether Answer Grading or Voice Answer decides.
 - *Tools → Omnia* → ⚙ **AI settings** → **Speech**: [Omnia's default](../glossary/README.md#omnias-default) speech model; **🔑 Keys**: your [endpoints](../glossary/README.md#endpoint) and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.

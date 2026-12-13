@@ -52,7 +52,7 @@ from omnia.core.intelligence.speech.pronunciation.check import (
     CheckVoice,
     Heard,
 )
-from omnia.core.language.i18n import message_of, t
+from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
@@ -66,6 +66,14 @@ logger = get_logger("voice_answer")
 OPENING = "open"
 RECHECKING = "recheck"
 PROBING = "probe"
+#: How a failed re-check or probe is said: by its step, never as if the take had failed.
+_STEP_FAILED = {
+    RECHECKING: Text("Re-check failed: {error}", "Không kiểm tra lại được: {error}"),
+    PROBING: Text(
+        "Is it me or the model? failed: {error}",
+        "Không chạy được Do tôi hay do model?: {error}",
+    ),
+}
 
 
 @dataclass
@@ -94,6 +102,8 @@ class PronunciationCheck:
         take: Where the take is kept.
         on_available: Told whether the card on screen can be checked now (its answer is shown
             and its take is kept): the 🗣 in the bottom bar follows it.
+        width: The side panel's width in pixels, as stored.
+        remember_width: Stores a width the learner dragged the panel to.
     """
 
     def __init__(
@@ -107,6 +117,8 @@ class PronunciationCheck:
         play_audio: Callable[[bytes, str], Any],
         take: Optional[TakeFile] = None,
         on_available: Callable[[bool], None] = lambda _available: None,
+        width: int = 420,
+        remember_width: Callable[[int], None] = lambda _width: None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -116,6 +128,7 @@ class PronunciationCheck:
         self._play_audio = play_audio
         self._take = take or TakeFile("omnia-take-voice-")
         self._on_available = on_available
+        self._width, self._remember_width = width, remember_width
         self._view = PronunciationView()
         self._report = CheckReport()
         self._check: Optional[_Check] = None
@@ -188,6 +201,9 @@ class PronunciationCheck:
         if self._check is None and self._shelved is None:
             self._take.discard()
         self._on_available(False)
+        self._bridge.eval(
+            self._view.remove_js()
+        )  # the side panel sits outside the card
 
     def undone(self) -> None:
         """Anki undid a step: the next question may be the answered card shown again."""
@@ -201,6 +217,7 @@ class PronunciationCheck:
         self._check = self._shelved = None
         self._undone = False
         self._on_available(False)
+        self._bridge.eval(self._view.remove_js())
 
     def answer_js(self, card: Any) -> str:
         """On a card answered by voice: the button, and the panel when it was open."""
@@ -263,6 +280,16 @@ class PronunciationCheck:
             self._release(self._check)
         self._bridge.eval(self._view.close_js())
 
+    def resize(self, width: object) -> None:
+        """The learner dragged the panel to ``width``: keep it (clamped, a change of 8 px+)."""
+        try:
+            wide = PronunciationView.clamp(int(float(str(width))))
+        except (TypeError, ValueError, OverflowError):
+            return
+        if abs(wide - self._width) >= 8:
+            self._width = wide
+            self._remember_width(wide)
+
     def replay(self) -> None:
         """Play the take back."""
         if self._live() is not None:
@@ -308,7 +335,7 @@ class PronunciationCheck:
             pending = stt.pending_download()
         # Boundary: a provider that cannot be built is a line in the panel.
         except Exception as exc:
-            self._failed(check, exc)
+            self._failed(check, exc, RECHECKING)
             return
         chosen = chosen or stt.model
         # Read now, on the Qt thread: the take may be let go before the work starts.
@@ -342,7 +369,7 @@ class PronunciationCheck:
             pending = stt.pending_download()
         # Boundary: as for a re-check.
         except Exception as exc:
-            self._failed(check, exc)
+            self._failed(check, exc, PROBING)
             return
 
         def work() -> Heard:
@@ -453,7 +480,8 @@ class PronunciationCheck:
         logger.warning("voice_answer: pronunciation check step failed: %s", exc)
         if step and check.busy == step:
             check.busy = check.status = ""
-        check.error = message_of(exc)
+        named = _STEP_FAILED.get(step)
+        check.error = tr(named.format(error=exc)) if named else message_of(exc)
         if check.open:
             self._render(check)
         else:
@@ -469,6 +497,7 @@ class PronunciationCheck:
         """What the panel draws, every sentence in the interface language."""
         payload = self._report.payload(check, recheck=self._recheck_picker(check))
         payload["reveal"] = check.reveal
+        payload["drawer"] = self._view.drawer(self._width)
         return payload
 
     def _recheck_picker(self, check: _Check) -> dict[str, Any]:

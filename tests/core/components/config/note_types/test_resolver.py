@@ -33,13 +33,28 @@ def _entry(**values) -> dict:
 
 
 class _Card:
-    def __init__(self, note_type_id: int) -> None:
+    def __init__(self, note_type_id: int, template: str = "Card 1") -> None:
         self.asked = 0
+        self.templates_read = 0
         self._id = note_type_id
+        self._template = template
 
     def note_type(self) -> dict:
         self.asked += 1
         return {"id": self._id}
+
+    def template(self) -> dict:
+        self.templates_read += 1
+        return {"name": self._template}
+
+
+def _carded(**cards) -> dict:
+    """Note type 42 stores a full copy, with ``cards`` under it."""
+    return {
+        "name": "Vocab",
+        "values": {"delay": 5.0, "mode": "auto"},
+        "cards": {name: {"values": values} for name, values in cards.items()},
+    }
 
 
 class TestForNoteType:
@@ -174,3 +189,120 @@ class TestOf:
 
     def test_overridable_keys_are_the_flagged_fields(self):
         assert NoteTypeSettings.overridable_keys(_Settings) == {"delay", "mode"}
+
+
+class TestFullCopies:
+    def test_a_stored_copy_ignores_a_later_change_of_the_section(self):
+        stored = {"42": _carded(word2mean={"delay": 1.0, "mode": "auto"})}
+        before = NoteTypeSettings(_Settings, {"delay": 2.0, OVERRIDES_KEY: stored})
+        after = NoteTypeSettings(_Settings, {"delay": 8.0, OVERRIDES_KEY: stored})
+        assert before.for_note_type(42).delay == after.for_note_type(42).delay == 5.0
+        card = _Card(42, "word2mean")
+        assert before.for_card(card).delay == after.for_card(card).delay == 1.0
+        assert after.for_card(_Card(7)).delay == 8.0
+
+
+class TestCardScopes:
+    def test_card_wins_over_note_type_wins_over_base(self):
+        settings = NoteTypeSettings(
+            _Settings,
+            _section(
+                **{"42": _carded(word2mean={"delay": 1.0}), "7": _entry(delay=4.0)}
+            ),
+        )
+        assert settings.for_card(_Card(42, "word2mean")).delay == 1.0
+        assert settings.for_card(_Card(42, "mean2word")).delay == 5.0
+        assert settings.for_card(_Card(7)).delay == 4.0
+        assert settings.for_card(_Card(8)).delay == 2.0
+
+    def test_a_card_missing_a_key_reads_its_note_types(self):
+        settings = NoteTypeSettings(
+            _Settings,
+            _section(
+                **{
+                    "42": {
+                        "name": "V",
+                        "values": {"mode": "semi_auto"},
+                        "cards": {"a": {"values": {"delay": 1.0}}},
+                    }
+                }
+            ),
+        )
+        assert settings.own(42, "a") == {"mode": "semi_auto", "delay": 1.0}
+        got = settings.for_note_type(42, "a")
+        assert (got.delay, got.mode) == (1.0, "semi_auto")
+
+    def test_a_cards_only_entry_leaves_the_note_type_on_the_base(self):
+        stored = {"42": {"name": "V", "cards": {"a": {"values": {"delay": 1.0}}}}}
+        settings = NoteTypeSettings(_Settings, _section(**stored))
+        assert settings.for_note_type(42) is settings.base
+        assert settings.for_card(_Card(42, "a")).delay == 1.0
+
+    def test_no_template_is_read_without_card_scopes(self):
+        card = _Card(42, "word2mean")
+        settings = NoteTypeSettings(_Settings, _section(**{"42": _entry(delay=9.0)}))
+        assert settings.for_card(card).delay == 9.0
+        assert card.templates_read == 0
+
+    def test_a_template_is_read_only_for_a_note_type_with_card_scopes(self):
+        settings = NoteTypeSettings(
+            _Settings,
+            _section(**{"42": _carded(a={"delay": 1.0}), "7": _entry(delay=4.0)}),
+        )
+        other = _Card(7)
+        carded = _Card(42, "a")
+        assert settings.scope_of(other) == (7, "")
+        assert settings.scope_of(carded) == (42, "a")
+        assert settings.scope_of(_Card(42, "b")) == (42, "")  # no scope of its own
+        assert other.templates_read == 0 and carded.templates_read == 1
+
+    def test_nothing_is_read_when_nothing_is_stored(self):
+        card = _Card(42)
+        settings = NoteTypeSettings(_Settings, {"delay": 2.0})
+        assert settings.scope_of(card) == (None, "")
+        assert card.asked == 0 and card.templates_read == 0
+
+    def test_an_unreadable_template_reads_the_note_types(self, monkeypatch):
+        def broken(_card):
+            raise KeyError("name")
+
+        monkeypatch.setattr(anki_compat, "card_template_name", broken)
+        settings = NoteTypeSettings(
+            _Settings, _section(**{"42": _carded(a={"delay": 1.0})})
+        )
+        assert settings.scope_of(_Card(42, "a")) == (42, "")
+        assert settings.for_card(_Card(42, "a")).delay == 5.0
+
+    def test_each_scope_is_cached_apart(self):
+        settings = NoteTypeSettings(
+            _Settings, _section(**{"42": _carded(a={"delay": 1.0})})
+        )
+        card_scope = settings.for_note_type(42, "a")
+        assert card_scope is settings.for_note_type("42", "a")
+        assert card_scope is not settings.for_note_type(42)
+
+    def test_derived_is_built_once_per_scope(self):
+        built = []
+
+        def build(settings: _Settings) -> float:
+            built.append(settings.delay)
+            return settings.delay
+
+        settings = NoteTypeSettings(
+            _Settings, _section(**{"42": _carded(a={"delay": 1.0})})
+        )
+        for _ in range(2):
+            settings.derived(_Card(42, "a"), build)
+            settings.derived(_Card(42, "b"), build)
+        assert built == [1.0, 5.0]
+
+    def test_scope_key(self):
+        assert NoteTypeSettings.scope_key(42) == "42"
+        assert NoteTypeSettings.scope_key("42", "a") == "42/a"
+        assert NoteTypeSettings.scope_key(None, "a") == ""
+
+    def test_every_lists_each_stored_scope(self):
+        settings = NoteTypeSettings(
+            _Settings, _section(**{"42": _carded(a={"delay": 1.0})})
+        )
+        assert [s.delay for s in settings.every()] == [2.0, 5.0, 1.0]

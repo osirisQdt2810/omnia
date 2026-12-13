@@ -1,13 +1,16 @@
-"""The ``note-type`` op: a feature's Note types button and the form it edits for a note type.
+"""The ``note-type`` op: a feature's Note types button and the form it edits for a scope.
 
-One op, several actions (``data["action"]``):
+A scope is a note type, or one card (template) of it (``data["card"]``, ADR-098). One op,
+several actions (``data["action"]``):
 
-- ``list``: the popover's rows and the note types it can add (:class:`NoteTypeListing`);
-- ``open``: the feature's whole form for one note type (:class:`NoteTypePanel`), with its
-  model rows as its default page draws them, from what is stored;
+- ``list``: the popover's rows and the note types and cards it can add
+  (:class:`NoteTypeListing`);
+- ``open``: the feature's whole form for one scope (:class:`NoteTypePanel`), with its model
+  rows as its default page draws them, from what is stored (a card not stored yet starts from
+  its note type's copy);
 - ``render``: the same form from the values on screen (after one row was reset);
-- ``save``: keep the values that differ from the feature's for that note type;
-- ``remove``: drop the note type's own settings.
+- ``save``: keep a full copy of the values on screen for that scope, always;
+- ``remove``: drop the scope's own settings (a note type's: its cards' too).
 
 A save writes the feature's whole override map, merged onto what is stored, through the same
 write, reload and Undo as a form save (``ConfigOps.write``, ``SettingsUndo``). Nothing here is
@@ -29,7 +32,7 @@ from omnia.core.system import anki_compat
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
-from omnia.gui.shell.settings.note_types.listing import NoteTypeListing
+from omnia.gui.shell.settings.note_types.listing import NoteTypeCards, NoteTypeListing
 from omnia.gui.shell.settings.note_types.panel import NoteTypePanel
 
 if TYPE_CHECKING:
@@ -37,6 +40,9 @@ if TYPE_CHECKING:
     from omnia.gui.shell.settings.dialog import SettingsDialog
 
 logger = get_logger()
+
+#: The longest card template name a message may carry.
+_MAX_CARD = 200
 
 
 class NoteTypeOps:
@@ -59,17 +65,27 @@ class NoteTypeOps:
         if action == "list":
             return self._list(plugin)
         note_type_id = str(data.get("noteType", "")).strip()
+        card = data.get("card", "") or ""
         values = data.get("values")
         if not note_type_id.lstrip("-").isdigit():
             return {"error": t("No note type chosen.", "Chưa chọn note type.")}
-        if action == "open":
-            return self._open(plugin, note_type_id)
-        if action == "render" and isinstance(values, dict):
-            return self._open(plugin, note_type_id, values)
-        if action == "save" and isinstance(values, dict):
-            return self._save(plugin, note_type_id, values)
+        if not isinstance(card, str) or len(card) > _MAX_CARD:
+            return {"error": t("No card chosen.", "Chưa chọn thẻ.")}
         if action == "remove":
-            return self._remove(plugin, note_type_id)
+            return self._remove(plugin, note_type_id, card)
+        if card and not self._listing(plugin).has_card(note_type_id, card):
+            return {
+                "error": t(
+                    "That card is not in this note type.",
+                    "Thẻ này không có trong note type này.",
+                )
+            }
+        if action == "open":
+            return self._open(plugin, note_type_id, card)
+        if action == "render" and isinstance(values, dict):
+            return self._open(plugin, note_type_id, card, values)
+        if action == "save" and isinstance(values, dict):
+            return self._save(plugin, note_type_id, card, values)
         return {"error": t("Nothing to save.", "Không có gì để lưu.")}
 
     def _list(self, plugin: Component) -> dict[str, Any]:
@@ -80,27 +96,37 @@ class NoteTypeOps:
         self,
         plugin: Component,
         note_type_id: str,
+        card: str = "",
         working: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
-        """The form for ``note_type_id``: from what is stored, or from ``working`` (on screen)."""
+        """The form for one scope: from what is stored, or from ``working`` (on screen)."""
         # Qt: imported here, so the package's pure modules load headless.
         from omnia.gui.shell.settings.form.controls.shortcut_capture import (
             describe_shortcut,
         )
 
         overrides = self._overrides(plugin)
-        own = overrides.values_for(note_type_id) if working is None else working
+        own = (
+            self._stored_values(overrides, note_type_id, card)
+            if working is None
+            else working
+        )
         panel = self._panel(plugin, own)
         repo = self._window._manager.config
         models = ModelChoices.read(repo)
+        listing = self._listing(plugin, overrides)
+        stored = overrides.has(note_type_id, card)
         payload = panel.payload(
             plugin_id=plugin.id,
             name=plugin.name or plugin.id,
             note_type={
                 "id": note_type_id,
-                "name": self._listing(plugin, overrides).name_of(note_type_id),
+                "card": card,
+                "name": listing.name_of(note_type_id),
+                "label": listing.label_of(note_type_id, card),
+                "parent": bool(card) and not stored and overrides.has(note_type_id),
             },
-            stored=overrides.has(note_type_id),
+            stored=stored,
             describe_shortcut=describe_shortcut,
             # Read once per form, on the main thread (it is cheap), for the pickers.
             choices=CollectionChoices.read(),
@@ -115,16 +141,19 @@ class NoteTypeOps:
         return payload
 
     def _save(
-        self, plugin: Component, note_type_id: str, values: dict[str, Any]
+        self, plugin: Component, note_type_id: str, card: str, values: dict[str, Any]
     ) -> dict[str, Any]:
-        """Keep the posted values that differ from the feature's, for ``note_type_id``.
+        """Keep a full copy of the posted values for one scope (ADR-098), always.
 
-        Checked as the feature's model would read the note type (the section with them), and
-        refused with the reason, writing nothing. None differing removes the entry.
+        Checked as the feature's model would read the scope (the section with them), and
+        refused with the reason, writing nothing. Saving with no change pins the values shown:
+        the defaults, for a scope not stored yet.
         """
         repo = self._window._manager.config
-        diff = self._panel(plugin, {}).diff(values)
-        rejected = repo.section_rejects(plugin.id, diff)
+        overrides = self._overrides(plugin)
+        own = self._stored_values(overrides, note_type_id, card)
+        full = self._panel(plugin, own).full(values)
+        rejected = repo.section_rejects(plugin.id, full)
         if rejected:
             # The reason is pydantic's own text, which stays English (CONVENTIONS, "i18n").
             return {
@@ -132,30 +161,47 @@ class NoteTypeOps:
                     "Not saved — {reason}.", "Chưa lưu — {reason}.", reason=rejected
                 )
             }
-        overrides = self._overrides(plugin)
-        name = self._listing(plugin, overrides).name_of(note_type_id)
+        listing = self._listing(plugin, overrides)
+        name = listing.name_of(note_type_id)
         known = NoteTypeSettings.overridable_keys(plugin.config_model)  # type: ignore[arg-type]
-        stored = overrides.with_entry(note_type_id, name, diff, known=known)
-        if not stored[note_type_id]["values"]:
-            stored = overrides.without(note_type_id)
+        stored = overrides.with_entry(note_type_id, name, full, known=known, card=card)
         problem = self._write(plugin, overrides, stored)
         if problem:
             return problem
         return {
             "count": self._listing(plugin).payload()["count"],
-            "stored": note_type_id in stored,
-            "saved": name,
+            "stored": True,
+            "saved": listing.label_of(note_type_id, card),
         }
 
-    def _remove(self, plugin: Component, note_type_id: str) -> dict[str, Any]:
-        """Drop ``note_type_id``'s own settings (it reads the feature's again)."""
+    def _remove(
+        self, plugin: Component, note_type_id: str, card: str = ""
+    ) -> dict[str, Any]:
+        """Drop one scope's own settings: a note type's with its cards, or one card's."""
         overrides = self._overrides(plugin)
-        name = self._listing(plugin, overrides).name_of(note_type_id)
-        if overrides.has(note_type_id):
-            problem = self._write(plugin, overrides, overrides.without(note_type_id))
+        label = self._listing(plugin, overrides).label_of(note_type_id, card)
+        present = (
+            overrides.has(note_type_id, card)
+            if card
+            else bool(overrides.has(note_type_id) or overrides.cards_of(note_type_id))
+        )
+        if present:
+            problem = self._write(
+                plugin, overrides, overrides.without(note_type_id, card)
+            )
             if problem:
                 return problem
-        return {**self._listing(plugin).payload(), "removed": name}
+        return {**self._listing(plugin).payload(), "removed": label}
+
+    @staticmethod
+    def _stored_values(
+        overrides: NoteTypeOverrides, note_type_id: str, card: str
+    ) -> dict[str, Any]:
+        """What a scope's form starts from: its copy; a card's over its note type's copy."""
+        own = overrides.values_for(note_type_id)
+        if card:
+            own.update(overrides.values_for(note_type_id, card))
+        return own
 
     def _write(
         self,
@@ -182,17 +228,28 @@ class NoteTypeOps:
     def _listing(
         self, plugin: Component, overrides: Optional[NoteTypeOverrides] = None
     ) -> NoteTypeListing:
+        repo = self._window._manager.config
+        fields = plugin.config_schema(repo)
+        defaults = self._window._config_ops.form_values(plugin)
         return NoteTypeListing(
             overrides if overrides is not None else self._overrides(plugin),
             self._collection(),
+            differs=lambda values: len(
+                NoteTypePanel(fields, defaults, values).changed_rows()
+            ),
         )
 
     @staticmethod
-    def _collection() -> list[tuple[int, str]]:
-        """The collection's note types, or none when it cannot be read (the stored ones show)."""
+    def _collection() -> list[NoteTypeCards]:
+        """The collection's note types with their card templates, or none when unreadable."""
         try:
-            return anki_compat.note_type_id_names()
+            pairs = anki_compat.note_type_id_names()
         # Broad at this boundary: no collection open, or a profile closing under the window.
         except Exception:
             logger.exception("settings: could not read the collection's note types")
             return []
+        choices = CollectionChoices.read()
+        return [
+            (note_type_id, name, choices.templates_of(name))
+            for note_type_id, name in pairs
+        ]

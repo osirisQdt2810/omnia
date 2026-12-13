@@ -16,8 +16,10 @@ A turn, with one press of the microphone::
   microphone off the main thread and ends the turn after a pause (:class:`~.endpointing.
   Endpointing`'s defaults: 1.2 s of silence, 6 s to start, 60 s at most). A press stops it early,
   so the same button is also press-to-talk.
-* **Where the live listener cannot open** (a device another app holds exclusively), the turn is
-  press-to-talk only: it records until the second press, or :data:`MAX_RECORDING_MS`.
+* **Where the live listener cannot open** (a device another app holds exclusively), or its
+  stream proves unusable (it stops on its own, sends only digital silence, or nothing at all,
+  ADR-099), the turn is press-to-talk only: it records until the second press, or
+  :data:`MAX_RECORDING_MS`.
 * **The transcript** comes from the speech provider the caller builds (its own model choice,
   else Omnia's default), off the main thread; the first use of a local model downloads it under
   a progress window that says so.
@@ -210,15 +212,7 @@ class SpokenTurn:
         # Boundary: the live input failing to open leaves press-to-talk, which needs none.
         except Exception as exc:
             logger.info("speech_input: no live listening, press to stop: %s", exc)
-            self._phase = RECORDING
-            self._push(
-                RECORDING,
-                note=t(
-                    "Recording… press the microphone again to stop.",
-                    "Đang ghi âm… nhấn micro lần nữa để dừng.",
-                ),
-            )
-            self._timer(MAX_RECORDING_MS, lambda: self._time_up(take))
+            self._press_to_talk()
             return
         self._phase = LISTENING
         self._push(LISTENING)
@@ -244,37 +238,42 @@ class SpokenTurn:
             self._nothing_said()
 
     def _on_listen_failed(self, take: int, exc: Exception) -> None:
-        """The listener's worker failed: keep what was said, or say why nothing will be."""
+        """The live stream failed or was lost: keep what was said, or press-to-talk."""
         if take != self._take:
             return
         if self._phase == RECORDING:
             self._stop()
         elif self._phase == LISTENING:
-            self._abandon()
-            self._fail(
-                t(
-                    "Hands-free listening stopped: {error}",
-                    "Nghe rảnh tay đã dừng: {error}",
-                    error=exc,
-                )
-            )
+            logger.warning("speech_input: live listening lost, press to stop: %s", exc)
+            self._press_to_talk()
 
     def _listen_watchdog(self, take: int) -> None:
         """Past the start timeout by the clock and still undecided: no answer, or no sound."""
         if take != self._take or self._phase != LISTENING:
             return
         if self._listener.heard_ms == 0:
-            self._abandon()
-            self._fail(
-                t(
-                    "No sound reached Omnia from the microphone. Check that it is "
-                    "connected and that Anki may use it.",
-                    "Omnia không nhận được âm thanh nào từ micro. Hãy kiểm tra micro đã "
-                    "được cắm và Anki được phép dùng nó.",
-                )
-            )
+            logger.warning("speech_input: no audio by the start timeout, press to stop")
+            self._press_to_talk()
             return
         self._nothing_said()
+
+    def _press_to_talk(self) -> None:
+        """Record until the next press (or the cap), with no live listening.
+
+        A new take number, so a late event of a listen that was open is ignored.
+        """
+        self._listener.stop()
+        self._take += 1
+        take = self._take
+        self._phase = RECORDING
+        self._push(
+            RECORDING,
+            note=t(
+                "Recording… press the microphone again to stop.",
+                "Đang ghi âm… nhấn micro lần nữa để dừng.",
+            ),
+        )
+        self._timer(MAX_RECORDING_MS, lambda: self._time_up(take))
 
     def _time_up(self, take: int) -> None:
         if take == self._take and self._phase in (LISTENING, RECORDING):

@@ -340,9 +340,14 @@ class ProviderHub:
             config["model"] = choice.model
             config["mode"] = choice.mode
         elif unset:
-            # The protocol's own default (``whisper-1``) is not a model a server of the
-            # learner's own serves: say where to choose one instead of sending it.
-            raise ProviderError(_NO_ENDPOINT_SPEECH_MODEL)
+            preset = self.preset_choice("stt")
+            if not (preset.provider == choice.provider and preset.model):
+                # The protocol's own default (``whisper-1``) is not a model a server of the
+                # learner's own serves: say where to choose one instead of sending it.
+                raise ProviderError(_NO_ENDPOINT_SPEECH_MODEL)
+            # The endpoint named alone is the plugin's own choice: its model goes with it.
+            config["model"] = preset.model
+            config["mode"] = preset.mode
         built = create_stt_provider(config, self._http)
         waker = self._waker(config)
         return built if waker is None else RuntimeWakingSTTProvider(built, waker)
@@ -427,9 +432,22 @@ class ProviderHub:
         return offer.registry(kind, registry)
 
     def endpoint_models(self, provider: str, kind: str) -> list[str]:
-        """The models endpoint ``provider`` serves for ``kind`` (its card's), for a picker."""
+        """The models endpoint ``provider`` serves for ``kind`` (its card's), for a picker.
+
+        For ``stt``, a card that names none, on the endpoint that is Omnia's default speech
+        provider, offers Omnia's default speech model: what a call naming that endpoint alone
+        reads (:meth:`ProviderConfigs.stt_config`), so the picker is never blank beside it.
+        """
         settings = self._configs.llm_settings
-        return settings.endpoint_models(provider, kind) if settings is not None else []
+        models = (
+            settings.endpoint_models(provider, kind) if settings is not None else []
+        )
+        if models or kind != "stt":
+            return models
+        stt = self._configs.stt_settings()
+        if stt is not None and stt.endpoint_model and stt.provider == provider:
+            return [stt.endpoint_model]
+        return models
 
     def tts_speed(self) -> float:
         """The configured pace for every generated voice, ``1.0`` being the voice's own.

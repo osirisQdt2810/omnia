@@ -7,6 +7,13 @@ sound AS IT ARRIVES to tell when an answer starts and ends, so this opens a seco
 the same microphone with Qt's ``QAudioSource`` (the input Anki itself records with on Windows,
 Linux and Intel Macs). The recording stays Anki's own: this stream is only ever measured.
 
+It opens the device's own format (its preferred rate and channels, 16-bit when the device
+offers that), the way Anki's own Qt recorder does, and never asks for a rate the device may not
+serve: a CoreAudio input asked for 16 kHz can deliver silent buffers, or nothing, without an
+error (ADR-099). A stream Qt reports stopped with an error (a Bluetooth headset switching
+profile as the microphone opens) is said through ``on_stopped``, so it is never mistaken for a
+quiet room.
+
 Qt delivers the bytes on the main thread (``readyRead``); this only copies them out and hands
 them on, so whatever measures them can run on its own thread. Not re-exported from
 :mod:`omnia.core.intelligence.speech.audio` (whose modules are stdlib-only): Qt is imported inside the methods, so
@@ -27,8 +34,6 @@ from omnia.core.intelligence.speech.audio.pcm_format import (
 )
 from omnia.core.system import anki_compat
 
-#: What is asked of the device first: all a level reading needs, and the least to measure.
-PREFERRED_RATE = 16000
 #: Qt's sample formats, by enum name, as :class:`PcmFormat` encodings.
 _ENCODINGS = {"UInt8": UINT8, "Int16": INT16, "Int32": INT32, "Float": FLOAT32}
 
@@ -61,33 +66,32 @@ class LiveMicInput:
         """Whether a stream is open."""
         return self._source is not None
 
-    def start(self, on_chunk: Callable[[bytes], None]) -> PcmFormat:
+    def start(
+        self,
+        on_chunk: Callable[[bytes], None],
+        on_stopped: Callable[[str], None] = lambda _why: None,
+    ) -> PcmFormat:
         """Open the default microphone and call ``on_chunk(bytes)`` as audio arrives.
 
+        Args:
+            on_chunk: Called with each chunk, on the main thread.
+            on_stopped: Called on the main thread with Qt's error name when the stream stops
+                on its own with an error (never for :meth:`stop`).
+
         Returns:
-            The format the chunks are in: 16 kHz mono 16-bit when the device offers it, else
-            the device's own rate and channels.
+            The format the chunks are in: the device's own (:meth:`wanted_format`).
 
         Raises:
             OSError: There is no microphone.
             Exception: Whatever Qt raises opening it; the caller shows it.
         """
-        from PyQt6.QtMultimedia import QAudioFormat, QAudioSource, QMediaDevices
+        from PyQt6.QtMultimedia import QAudio, QAudioFormat, QAudioSource, QMediaDevices
 
         self.stop()
         device = QMediaDevices.defaultAudioInput()
         if device.isNull():
             raise OSError("no microphone is connected")
-        wanted = QAudioFormat()
-        wanted.setSampleRate(PREFERRED_RATE)
-        wanted.setChannelCount(1)
-        wanted.setSampleFormat(QAudioFormat.SampleFormat.Int16)
-        if not device.isFormatSupported(wanted):
-            # Anki's own choice for its recorder: the device's format, 16-bit when it can.
-            wanted = device.preferredFormat()
-            wanted.setSampleFormat(QAudioFormat.SampleFormat.Int16)
-            if not device.isFormatSupported(wanted):
-                wanted = device.preferredFormat()
+        wanted = self.wanted_format(device, QAudioFormat)
         source = QAudioSource(device, wanted, anki_compat.main_window())
         # Kept before anything else can fail, so a failure below still releases the device.
         self._source = source
@@ -103,8 +107,31 @@ class LiveMicInput:
             if data:
                 on_chunk(data)
 
+        def state_changed(state: Any) -> None:
+            # Our own stop() has already let go of the source: only a stop Qt made counts.
+            if self._source is not source or state != QAudio.State.StoppedState:
+                return
+            error = source.error()
+            if error != QAudio.Error.NoError:
+                on_stopped(str(getattr(error, "name", error)))
+
         stream.readyRead.connect(read)
+        source.stateChanged.connect(state_changed)
         return pcm
+
+    @staticmethod
+    def wanted_format(device: Any, format_cls: Any) -> Any:
+        """The format to open ``device`` with: its own, 16-bit when it supports that.
+
+        Never a forced rate or channel count: the device's preferred format is what it can
+        serve (Anki's own Qt recorder makes the same choice). ``format_cls`` is
+        ``QAudioFormat``, handed in so this reads headless.
+        """
+        wanted = device.preferredFormat()
+        wanted.setSampleFormat(format_cls.SampleFormat.Int16)
+        if device.isFormatSupported(wanted):
+            return wanted
+        return device.preferredFormat()
 
     def stop(self) -> None:
         """Close the stream (nothing more is delivered). Safe when none is open."""

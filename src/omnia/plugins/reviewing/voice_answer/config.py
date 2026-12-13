@@ -431,7 +431,6 @@ class VoiceAnswerSettings(PersistedModel):
     # The key keeps its first name (ADR-010); only its words changed (ADR-095).
     grade_from_coverage: bool = Field(
         False,
-        per_note_type=True,
         title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
         section=_GRADING,
         description=Text(
@@ -452,7 +451,6 @@ class VoiceAnswerSettings(PersistedModel):
     # the two sliders they replace; ``easy_from`` is new (ADR-010: an older build ignores it).
     hard_from: float = Field(
         0.5,
-        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Hard from", "Hard từ"),
@@ -466,7 +464,6 @@ class VoiceAnswerSettings(PersistedModel):
     )
     good_from: float = Field(
         0.8,
-        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Good from", "Good từ"),
@@ -493,7 +490,6 @@ class VoiceAnswerSettings(PersistedModel):
     )
     easy_from: float = Field(
         0.95,
-        per_note_type=True,
         ge=0.0,
         le=1.0,
         title=Text("Easy from", "Easy từ"),
@@ -504,6 +500,14 @@ class VoiceAnswerSettings(PersistedModel):
             "Coverage at or above this is graded Easy.",
             "Độ bao phủ từ mức này trở lên được chấm Easy.",
         ),
+    )
+
+    # Off the form (``_OFF_FORM_FIELDS``): set by dragging the check's side panel; synced.
+    check_panel_width: int = Field(
+        420,
+        ge=280,
+        le=900,
+        title=Text("Pronunciation check width", "Độ rộng Kiểm tra phát âm"),
     )
 
     # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.

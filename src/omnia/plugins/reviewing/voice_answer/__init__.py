@@ -56,7 +56,6 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
 from omnia.core.components.config.fields import ConfigField
-from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
 from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
@@ -114,13 +113,14 @@ logger = get_logger("voice_answer")
 #: (200), which weighs the grade by its source; the learner may move it in Grading Status.
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
-#: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`)
-#: and the answer fields every note type shared before each had its own (read when stored).
-_LEGACY_FIELDS = (
+#: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
+#: the shared answer fields (read when stored), and the check's width (set by dragging it).
+_OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
     "answer_fields",
     "key_phrases_field",
+    "check_panel_width",
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
@@ -248,7 +248,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
-        self._per_type = NoteTypeSettings(VoiceAnswerSettings, {})
+        self._marks: Optional[CoverageGrader] = None
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
@@ -278,7 +278,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return [
             field
             for field in super().config_schema(repo)
-            if field.key not in _LEGACY_FIELDS
+            if field.key not in _OFF_FORM_FIELDS
         ]
 
     def form_values(
@@ -324,9 +324,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(VoiceAnswerSettings, ctx.settings)
         self._settings = settings
-        self._per_type = NoteTypeSettings.of(ctx, VoiceAnswerSettings)
+        self._marks = CoverageGrader.if_enabled(settings)
         self._keys = ReviewerKeys()
-        grading = any(s.grade_from_coverage for s in self._per_type.every())
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
         # sits beside the 🎤, so it is in the bar only while the 🎤 is.
@@ -341,6 +340,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             play_file=anki_compat.replay_audio_file,
             play_audio=anki_compat.play_audio,
             on_available=check_button.show,
+            width=settings.check_panel_width,
+            remember_width=lambda w: ctx.config.update_section(
+                self.id, {"check_panel_width": w}
+            ),
         )
         self._controller = HandsFreeController(
             settings,
@@ -355,7 +358,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 llm=lambda: ctx.providers.llm(),
                 embedding_model=lambda: ctx.providers.embedding_model(),
             ),
-            on_change=ctx.ease.announce_status_change if grading else lambda: None,
+            on_change=ctx.ease.announce_status_change if self._marks else lambda: None,
             button=self._record_button(ctx, settings),
             listener=TurnListener(LiveMicInput(), post=self._bridge.run_on_main),
             gate=self._gate,
@@ -366,13 +369,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # The card's own template audio is watched only where a card can listen hands-free.
         question_js = MediaWatch.script(self.id) if hands_free else ""
         ctx.web.add_asset(
-            self.id,
-            WebAsset(css=CSS + PRONUNCIATION_CSS, question_js=question_js),
+            self.id, WebAsset(css=CSS + PRONUNCIATION_CSS, question_js=question_js)
         )
         ctx.web.add_dynamic(
-            self.id,
-            on_question=self._controller.question_js,
-            on_answer=self._answer_js,
+            self.id, on_question=self._controller.question_js, on_answer=self._answer_js
         )
         ctx.web.add_handler(self.id, "toggle", self._on_toggle)
         ctx.web.add_handler(self.id, "no_box", self._on_no_box)
@@ -380,7 +380,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.add_handler(self.id, "interact", self._on_interact)
         for op, handler in self._check_ops().items():
             ctx.web.add_handler(self.id, op, handler)
-        if grading:
+        if self._marks is not None:
             ctx.ease.add_transformer(
                 self.id,
                 self._transform,
@@ -550,6 +550,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # The 🗣 in the bottom bar: opens (and brings into view) or closes the panel.
             "pron_toggle": guarded(lambda check, _data: check.toggle()),
             "pron_close": guarded(lambda check, _data: check.close()),
+            "pron_width": guarded(lambda check, data: check.resize(data.get("width"))),
             "pron_play": guarded(lambda check, _data: check.replay()),
             "pron_say": guarded(
                 lambda check, data: check.say(str(data.get("text", "")))
@@ -575,8 +576,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         On any card it heard an answer on, a typing box included: Answer Grading measures the
         box as well, and the grading order decides which counts (ADR-095). No help penalty.
         """
-        marks = self._per_type.derived(card, CoverageGrader.if_enabled)
-        if (controller := self._controller) is None or marks is None:
+        if (controller := self._controller) is None or (marks := self._marks) is None:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
         # A card without key phrases (not ticked, or ticked without its field) is not graded.
@@ -586,8 +586,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
-        marks = self._per_type.derived(card, CoverageGrader.if_enabled)
-        if (controller := self._controller) is None or marks is None:
+        if (controller := self._controller) is None or (marks := self._marks) is None:
             return None
         result = controller.result_for(card)
         answer = result.answer if result is not None else controller.model_answer(card)

@@ -148,7 +148,8 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._ctx: Optional[PluginContext] = None
-        # The settings per note type (ADR-090): each card's mode and delays are its note type's.
+        # The settings per note type or card (ADR-090, ADR-098): each card's mode and delays are
+        # its own scope's, else its note type's.
         self._per_type: Optional[NoteTypeSettings[AutoFlipSettings]] = None
         self._subs: list[tuple[str, Callable[..., Any]]] = []
         self._wait_for_audio = False
@@ -404,15 +405,16 @@ class AutoFlipPlugin(FeaturePlugin):
             self._ctx.ease.announce_status_change()
 
     def _flips_question(self, card: Any) -> bool:
-        """Whether ``card``'s note type has its question flipped for you (not semi-auto)."""
+        """Whether ``card`` (its own scope, else its note type) has its question flipped."""
         per_type = self._per_type
         return per_type is not None and bool(per_type.for_card(card).flips_question)
 
     def _delays_for(self, card: Any) -> tuple[bool, int, int]:
         """Resolve (enabled, q_delay_ms, a_delay_ms) for ``card``'s home deck.
 
-        A deck's own row wins over the card's note type's delays, which win over the
-        feature's (ADR-090); a row that defers to the global delays reads the note type's.
+        A deck's own row wins over the card's own delays, which win over its note type's,
+        which win over the feature's (ADR-090, ADR-098); a row that defers to the global delays
+        reads the card's or note type's.
         """
         if self._per_type is None:
             return (False, 0, 0)

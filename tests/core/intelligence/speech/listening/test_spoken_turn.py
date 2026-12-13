@@ -179,14 +179,32 @@ class TestAHandsFreeTurn:
         assert rig.provider.calls == []
         assert not rig.recorder.recording
 
-    def test_a_microphone_that_sends_nothing_says_so(self):
+    def test_a_microphone_that_sends_nothing_becomes_press_to_talk(self):
         rig = _Rig()
         rig.press()
         rig.listener.heard_ms = 0
 
         rig.fire_timers()
 
-        assert rig.last.done and "microphone" in rig.last.error
+        assert rig.turn.phase == RECORDING and rig.recorder.recording
+        assert "press the microphone again" in rig.last.note and not rig.last.error
+
+    def test_input_lost_while_listening_becomes_press_to_talk(self):
+        from omnia.core.intelligence.speech.listening import InputLost
+
+        rig = _Rig()
+        rig.press()
+
+        rig.listener.on_error(InputLost("the microphone stopped (IOError)"))
+
+        assert rig.turn.phase == RECORDING and rig.recorder.recording
+        assert rig.listener.stops >= 1
+        # A late event of the lost listen is ignored; the press ends the turn.
+        rig.listener.hear(TURN_ENDED)
+        assert rig.turn.phase == RECORDING
+        rig.press()
+        rig.recorder.write(b"WAV")
+        assert rig.last.text == "what does auto flip do"
 
     def test_the_transcript_is_one_line_of_words(self):
         rig = _Rig(provider=_Provider(text="  what\n does   it do  "))

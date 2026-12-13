@@ -7,6 +7,13 @@ posted back to the main thread, where its owner (Voice Answer's hands-free contr
 Assistant's microphone) acts on it. The main thread never measures
 a sample.
 
+A stream that cannot tell a turn is reported as :class:`InputLost` through the error callback,
+never as a quiet room (ADR-099): the microphone stopped on its own, or the first
+:data:`~.endpointing.DEAD_INPUT_MS` of audio are exact digital silence (all-zero samples, what a
+CoreAudio input that cannot serve the format delivers). The owner then falls back to a take the
+learner stops by hand. :meth:`TurnListener.summary` holds the levels and format of the last
+listen for one diagnostic log line (never audio).
+
 Each :meth:`TurnListener.start` is a session with its own queue: a worker still finishing an
 earlier session never sees the next one's audio, and an event it posts late carries the
 callback of the session it belongs to (which the controller checks against its take).
@@ -21,8 +28,14 @@ from functools import partial
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.speech.listening.endpointing import Endpointing
-from omnia.core.intelligence.speech.listening.frame_levels import FrameLevels
+from omnia.core.intelligence.speech.listening.endpointing import (
+    DEAD_INPUT_MS,
+    Endpointing,
+)
+from omnia.core.intelligence.speech.listening.frame_levels import (
+    SILENCE_DB,
+    FrameLevels,
+)
 from omnia.core.intelligence.speech.listening.turn_detector import (
     TurnDetector,
     TurnEvent,
@@ -32,6 +45,13 @@ logger = get_logger("speech_input")
 
 #: Put on a session's queue to end its worker.
 _STOP = object()
+
+
+class InputLost(Exception):  # noqa: N818 - a state the owner falls back on, not a fault
+    """The live stream stopped, or sends exact digital silence: it cannot tell a turn.
+
+    Not a quiet room: a real microphone always carries some noise.
+    """
 
 
 def _spawn_daemon(work: Callable[[], None]) -> None:
@@ -53,6 +73,23 @@ class _Session:
         self.levels: Optional[FrameLevels] = None
         self.on_event = on_event
         self.on_error = on_error
+        # Health and diagnostics, written by the worker, read for one log line.
+        self.format = ""
+        self.chunks = 0
+        self.silent_ms = 0
+        self.alive = False
+        self.peak_db = SILENCE_DB
+
+    def check(self, level_db: float, frame_ms: int) -> bool:
+        """Take one frame's level; False once the stream proves dead (digital silence)."""
+        self.peak_db = max(self.peak_db, level_db)
+        if self.alive:
+            return True
+        if level_db > SILENCE_DB:
+            self.alive = True
+            return True
+        self.silent_ms += frame_ms
+        return self.silent_ms < DEAD_INPUT_MS
 
 
 class TurnListener:
@@ -75,6 +112,8 @@ class TurnListener:
         self._post = post
         self._spawn = spawn
         self._session: Optional[_Session] = None
+        # The last listen, open or closed, for :meth:`summary`.
+        self._last: Optional[_Session] = None
 
     @property
     def listening(self) -> bool:
@@ -99,10 +138,26 @@ class TurnListener:
         """
         self.stop()
         session = _Session(endpointing, on_event, on_error)
-        pcm = self._mic.start(session.queue.put)
+        pcm = self._mic.start(session.queue.put, partial(self._mic_stopped, session))
         session.levels = FrameLevels(pcm)
-        self._session = session
+        session.format = str(pcm)
+        self._session = self._last = session
         self._spawn(partial(self._work, session))
+
+    def summary(self) -> dict[str, Any]:
+        """The last listen's format and levels, for one diagnostic log line (no audio)."""
+        session = self._last
+        if session is None:
+            return {}
+        detector = session.detector
+        return {
+            "format": session.format,
+            "heard_ms": detector.heard_ms,
+            "chunks": session.chunks,
+            "peak_db": round(session.peak_db, 1),
+            "floor_db": round(detector.floor_db, 1),
+            "start_db": round(detector.start_db(), 1),
+        }
 
     def stop(self) -> None:
         """Close the microphone and end the worker. Safe when nothing is open."""
@@ -111,6 +166,12 @@ class TurnListener:
             self._mic.stop()
             session.queue.put(_STOP)
 
+    def _mic_stopped(self, session: _Session, why: str) -> None:
+        """The microphone stopped on its own (main thread): the listen cannot go on."""
+        if self._session is session:
+            logger.warning("speech_input: the microphone stopped: %s", why)
+            session.on_error(InputLost(f"the microphone stopped ({why})"))
+
     def _work(self, session: _Session) -> None:
         """The worker: measure each chunk and post what the detector finds, until done."""
         try:
@@ -118,7 +179,14 @@ class TurnListener:
                 chunk = session.queue.get()
                 if chunk is _STOP or session.levels is None:
                     return
-                for level in session.levels.feed(chunk):
+                session.chunks += 1
+                levels = session.levels.feed(chunk)
+                frame_ms = session.levels.frame_ms
+                for level in levels:
+                    if not session.check(level, frame_ms):
+                        lost = InputLost("the microphone sends only digital silence")
+                        self._post(partial(session.on_error, lost))
+                        return
                     event = session.detector.feed(level)
                     if event is not None:
                         self._post(partial(session.on_event, event))

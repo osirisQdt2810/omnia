@@ -1432,7 +1432,13 @@ class TestPerNoteType:
 
         section = {
             "threshold": 0.7,
-            OVERRIDES_KEY: {"42": {"name": "Spelling", "values": {"threshold": 0.9}}},
+            OVERRIDES_KEY: {
+                "42": {
+                    "name": "Spelling",
+                    "values": {"threshold": 0.9},
+                    "cards": {"Easy one": {"values": {"threshold": 0.5}}},
+                }
+            },
         }
         ctx = dataclasses.replace(
             _context(AnswerGradingSettings(threshold=0.7)),
@@ -1443,8 +1449,18 @@ class TestPerNoteType:
         return plugin, ctx
 
     @staticmethod
-    def _card(note_type_id: int):
-        return types.SimpleNamespace(id=1, note_type=lambda: {"id": note_type_id})
+    def _card(note_type_id: int, template: str = "Card 1"):
+        return types.SimpleNamespace(
+            id=1,
+            note_type=lambda: {"id": note_type_id},
+            template=lambda: {"name": template},
+        )
+
+    def test_a_cards_own_pass_mark_wins(self):
+        plugin, _ctx = self._enabled()
+
+        assert plugin._bands_for(self._card(42, "Easy one")).ease_for(0.6) == 3
+        assert plugin._bands_for(self._card(42)).ease_for(0.6) == 2
 
     def test_ease_for_uses_the_note_types_pass_mark(self):
         plugin, _ctx = self._enabled()

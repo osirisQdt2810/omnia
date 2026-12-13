@@ -1,11 +1,13 @@
   /**
-   * Settings page — a feature's settings for one note type (ADR-090). The pane header's Note
-   * types button opens a popover: the note types that have settings of their own, a search over
-   * them, and "Add a note type…" (`note-type` `list`). Opening one puts the pane in note-type
-   * mode: the feature's own form is hidden (it is untouched, and stays saved), a banner names the
-   * note type, and the same page is drawn under it, with its preview: every row of the form, in
-   * its place, showing what the note type reads. A row a note type may have its own of
-   * (`overridable`) is marked ● while its value differs from the feature's.
+   * Settings page — a feature's settings for one note type, or one card of it (ADR-090,
+   * ADR-098). The pane header's Note types button opens a popover: the note types that have
+   * settings of their own, each with its cards indented under it (a note type with only cards
+   * stored is a heading that opens nothing), a search over them, and "Add a note type or card…"
+   * (`note-type` `list`). Opening one puts the pane in note-type mode: the feature's own form is
+   * hidden (it is untouched, and stays saved), a banner names the note type or "note type ›
+   * card", and the same page is drawn under it, with its preview: every row of the form, in its
+   * place, showing what it reads. A row a note type may have its own of (`overridable`) is
+   * marked ● while its value differs from the feature's default.
    *
    * Two modes (`data-nt` on the pane). VIEW, from a click on a row: the whole page is read-only
    * (each control inert: no typing, dragging or toggling, and it looks as it always does), with
@@ -14,8 +16,9 @@
    * read-only, "Same for every note type", as does the page of the feature's own under the form
    * (`omnia-embed-fit`). Neither mode ever writes the feature's own settings.
    *
-   * Nothing here saves as it changes: Save for this note type (or Ctrl+S / ⌘S) keeps the values
-   * that differ, with Undo in the toast; Discard draws the stored ones again, in view mode; Back
+   * Nothing here saves as it changes: Save for this note type / card (or Ctrl+S / ⌘S) keeps a
+   * full copy of the values on screen, with Undo in the toast (enabled at once for one not saved
+   * yet, so a Save pins the defaults); Discard draws the stored ones again, in view mode; Back
    * to default leaves the mode. Unsaved changes hold the pane (`noteTypeHeld`), as a framed
    * page's do. A
    * feature that keeps a page of its own for its note types (`data-own`, Memory Stages) has its
@@ -112,7 +115,7 @@
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-label", t("Note types", "Note type"));
     box.appendChild(el("div", "omnia-nt-pop-title", t(
-      "Note types with their own settings", "Note type có cài đặt riêng"
+      "Note types and cards with their own settings", "Note type và thẻ có cài đặt riêng"
     )));
     const rows = listing.rows || [];
     const list = el("div", "omnia-nt-list");
@@ -139,36 +142,60 @@
       )));
     }
     box.appendChild(list);
-    const byName = {};
-    (listing.addable || []).forEach(function (item) { byName[item.name] = item.id; });
-    const adder = noteTypeAdder(function () { return Object.keys(byName); }, function (name) {
+    const byLabel = {};
+    (listing.addable || []).forEach(function (item) { byLabel[item.label] = item; });
+    const adder = noteTypeAdder(function () { return Object.keys(byLabel); }, function (label) {
       closeNoteTypes();
-      enterNoteType(id, byName[name], true);  // added to give it settings: edited at once
-    });
+      // Added to give it settings: edited at once.
+      enterNoteType(id, byLabel[label].id, byLabel[label].card, true);
+    }, t("Add a note type or card…", "Thêm note type hoặc thẻ…"));
     box.appendChild(adder.node);
     layer.element.appendChild(box);
     layer.place(box);
   }
 
   /**
-   * One note type in the popover: its name, how many settings are its own, Edit and ✕. A click
-   * on the row views it, Edit edits it; one the collection lacks can only be removed.
+   * What a row says under its name: how many of its values differ from the default now.
+   * @param {{card: string, missing: boolean, differs: number}} row
+   * @return {string}
+   */
+  function noteTypeRowNote(row) {
+    if (row.missing) {
+      return row.card ? t("Not in this note type", "Không có trong note type này") : t(
+        "Not in this collection", "Không có trong bộ sưu tập này"
+      );
+    }
+    if (!row.differs) {
+      return t("Same as the default", "Giống mặc định");
+    }
+    return row.differs === 1 ? t(
+      "1 value differs from the default", "1 giá trị khác mặc định"
+    ) : t("{count} values differ from the default", "{count} giá trị khác mặc định",
+      {count: row.differs});
+  }
+
+  /**
+   * One note type or card in the popover: its name, how many values differ from the default,
+   * Edit and ✕. A click on the row views it, Edit edits it; one the collection lacks can only be
+   * removed. A note type that is not stored itself (only cards of it are) is a heading.
    * @param {string} id The feature's id.
-   * @param {{id: string, name: string, missing: boolean, differs: number}} row
+   * @param {{id: string, card: string, name: string, label: string, missing: boolean,
+   *     differs: number, stored: boolean}} row
    * @return {!Element}
    */
   function noteTypeRow(id, row) {
-    const node = el("div", "omnia-nt-row");
-    node.setAttribute("data-name", row.name);
+    if (!row.stored) {
+      const heading = el("div", "omnia-nt-group", row.name);
+      heading.setAttribute("data-name", row.label);
+      return heading;
+    }
+    const node = el("div", row.card ? "omnia-nt-row omnia-nt-row--card" : "omnia-nt-row");
+    node.setAttribute("data-name", row.label);
     node.setAttribute("data-nt", row.id);
     if (row.missing) { node.setAttribute("data-missing", "true"); }
     const text = el("div", "omnia-nt-row-text");
-    text.appendChild(el("span", "omnia-nt-row-name", row.name));
-    text.appendChild(el("span", "omnia-nt-row-note", row.missing ? t(
-      "Not in this collection", "Không có trong bộ sưu tập này"
-    ) : row.differs === 1 ? t("1 setting of its own", "1 cài đặt riêng") : t(
-      "{count} settings of its own", "{count} cài đặt riêng", {count: row.differs}
-    )));
+    text.appendChild(el("span", "omnia-nt-row-name", row.card || row.name));
+    text.appendChild(el("span", "omnia-nt-row-note", noteTypeRowNote(row)));
     node.appendChild(text);
     if (!row.missing) {
       const edit = el("button", "omnia-btn omnia-nt-edit", t("Edit", "Sửa"));
@@ -176,13 +203,13 @@
       edit.addEventListener("click", function (ev) {
         ev.stopPropagation();  // an edit, not the row's view
         closeNoteTypes();
-        enterNoteType(id, row.id, true);
+        enterNoteType(id, row.id, row.card, true);
       });
       node.appendChild(edit);
       node.setAttribute("data-opens", "true");
       node.addEventListener("click", function () {
         closeNoteTypes();
-        enterNoteType(id, row.id, false);
+        enterNoteType(id, row.id, row.card, false);
       });
     }
     const remove = el("button", "omnia-nt-remove", "✕");  // i18n: keep (a symbol)
@@ -190,7 +217,7 @@
     remove.setAttribute("aria-label", t("Remove", "Gỡ"));
     remove.addEventListener("click", function (ev) {
       ev.stopPropagation();  // not an opening of the row it sits on
-      removeNoteType(id, row.id);
+      removeNoteType(id, row.id, row.card);
     });
     node.appendChild(remove);
     return node;
@@ -202,21 +229,23 @@
    * drawn.
    * @param {string} id
    * @param {string} noteTypeId
+   * @param {string} card A card template's name, or "" for the note type itself.
    * @param {boolean} editing Edit mode, else view mode.
    */
-  function enterNoteType(id, noteTypeId, editing) {
+  function enterNoteType(id, noteTypeId, card, editing) {
     if (noteType && noteTypeDirty()) {
       holdNoteType();
       return;
     }
     const open = function () {
-      send("note-type", {id: id, action: "open", noteType: noteTypeId}, function (payload) {
-        if (!payload || payload.error) {
-          if (payload && payload.error) { toast(payload.error); }
-          return;
-        }
-        drawNoteType(id, payload, null, editing);
-      });
+      send("note-type", {id: id, action: "open", noteType: noteTypeId, card: card},
+        function (payload) {
+          if (!payload || payload.error) {
+            if (payload && payload.error) { toast(payload.error); }
+            return;
+          }
+          drawNoteType(id, payload, null, editing);
+        });
     };
     if (config && config.id === id) {
       config.apply.flush(open);
@@ -295,7 +324,8 @@
     const form = buildForm(container, fields, true);
     noteType = {
       id: id, pane: pane, container: container, banner: banner, form: form, payload: payload,
-      noteTypeId: payload.noteType.id, name: payload.noteType.name,
+      noteTypeId: payload.noteType.id, card: payload.noteType.card || "",
+      name: payload.noteType.label || payload.noteType.name,
       preview: attachPreview(id, container, form), editing: editing,
       loaded: loaded === null ? JSON.stringify(formValues(form)) : loaded,
     };
@@ -333,7 +363,11 @@
     banner.querySelector(".omnia-nt-editing").textContent = editing ? t(
       "Editing for {name}", "Đang chỉnh cho {name}", {name: noteType.name}
     ) : t("Viewing {name}", "Đang xem {name}", {name: noteType.name});
-    banner.querySelector(".omnia-nt-save").hidden = !editing;
+    const save = banner.querySelector(".omnia-nt-save");
+    save.textContent = noteType.card ? t("Save for this card", "Lưu cho thẻ này") : t(
+      "Save for this note type", "Lưu cho note type này"
+    );
+    save.hidden = !editing;
     banner.querySelector(".omnia-nt-discard").hidden = !editing;
     banner.querySelector(".omnia-nt-start-edit").hidden = editing;
     refuse(pane, "");
@@ -393,8 +427,17 @@
       }
     });
     const dirty = noteTypeDirty();
-    noteType.banner.querySelector(".omnia-nt-save").disabled = !dirty;
+    // One not saved yet can be saved as it is: that pins the defaults it shows.
+    noteType.banner.querySelector(".omnia-nt-save").disabled = !savable(dirty);
     noteType.banner.querySelector(".omnia-nt-discard").disabled = !dirty;
+  }
+
+  /**
+   * @param {boolean} dirty Whether the form holds a change not saved yet.
+   * @return {boolean} Whether Save has something to keep: a change, or a scope not stored yet.
+   */
+  function savable(dirty) {
+    return !!noteType && noteType.editing && (dirty || !noteType.payload.stored);
   }
 
   /**
@@ -410,21 +453,21 @@
     const working = formValues(open.form);
     (open.payload.owned[key] || [key]).forEach(function (each) { delete working[each]; });
     send("note-type", {id: open.id, action: "render", noteType: open.noteTypeId,
-                       values: working}, function (payload) {
+                       card: open.card, values: working}, function (payload) {
       if (payload && !payload.error && noteType === open) {
         drawNoteType(open.id, payload, open.loaded, true);
       }
     });
   }
 
-  /** Keep the values that differ from the default for the note type being edited. */
+  /** Keep a full copy of the values on screen for the note type or card being edited. */
   function saveNoteType() {
     const open = noteType;
-    if (!open || !noteTypeDirty()) {
+    if (!open || !savable(noteTypeDirty())) {
       return;
     }
     send("note-type", {id: open.id, action: "save", noteType: open.noteTypeId,
-                       values: formValues(open.form)}, function (res) {
+                       card: open.card, values: formValues(open.form)}, function (res) {
       if (!res) {
         return;
       }
@@ -433,13 +476,9 @@
         return;
       }
       setNoteTypeCount(open.id, res.count);
-      toast(res.stored ? t(
-        "Saved for {name}", "Đã lưu cho {name}", {name: res.saved}
-      ) : t(
-        "Same as the default — nothing saved for {name}",
-        "Giống mặc định — không lưu gì cho {name}",
-        {name: res.saved}
-      ), function () { undoNoteType(open.id, open.noteTypeId); });
+      toast(t("Saved for {name}", "Đã lưu cho {name}", {name: res.saved}), function () {
+        undoNoteType(open.id, open.noteTypeId, open.card);
+      });
       if (noteType === open) {
         reopenNoteType(true);
       }
@@ -456,7 +495,7 @@
       return;
     }
     const mode = editing === undefined ? open.editing : editing;
-    send("note-type", {id: open.id, action: "open", noteType: open.noteTypeId},
+    send("note-type", {id: open.id, action: "open", noteType: open.noteTypeId, card: open.card},
       function (payload) {
         if (payload && !payload.error && noteType === open) {
           drawNoteType(open.id, payload, null, mode);
@@ -468,8 +507,9 @@
    * Take the last note-type save (or removal) back, and draw what is stored now.
    * @param {string} id
    * @param {string} noteTypeId
+   * @param {string} card
    */
-  function undoNoteType(id, noteTypeId) {
+  function undoNoteType(id, noteTypeId, card) {
     send("undo-config", {}, function (res) {
       if (!res) {
         return;
@@ -483,7 +523,8 @@
           setNoteTypeCount(id, listing.count);
         }
       });
-      if (noteType && noteType.id === id && noteType.noteTypeId === noteTypeId) {
+      if (noteType && noteType.id === id && noteType.noteTypeId === noteTypeId &&
+          (!card || noteType.card === card)) {
         reopenNoteType();
       }
       toast(t("Undone", "Đã hoàn tác"));
@@ -491,27 +532,31 @@
   }
 
   /**
-   * Drop a note type's own settings (✕ in the popover); it reads the default again.
+   * Drop a note type's or a card's own settings (✕ in the popover); it reads the default
+   * again. A note type's go with its cards'.
    * @param {string} id
    * @param {string} noteTypeId
+   * @param {string} card
    */
-  function removeNoteType(id, noteTypeId) {
-    send("note-type", {id: id, action: "remove", noteType: noteTypeId}, function (res) {
-      if (!res || res.error) {
-        if (res && res.error) { toast(res.error); }
-        return;
-      }
-      setNoteTypeCount(id, res.count);
-      if (noteType && noteType.id === id && noteType.noteTypeId === noteTypeId) {
-        leaveNoteType();
-      }
-      if (ntPopover && ntPopover.id === id) {
-        drawNoteTypes(ntPopover.button, id, res);
-      }
-      toast(t(
-        "{name}'s own settings removed", "Đã gỡ cài đặt riêng của {name}", {name: res.removed}
-      ), function () { undoNoteType(id, noteTypeId); });
-    });
+  function removeNoteType(id, noteTypeId, card) {
+    send("note-type", {id: id, action: "remove", noteType: noteTypeId, card: card},
+      function (res) {
+        if (!res || res.error) {
+          if (res && res.error) { toast(res.error); }
+          return;
+        }
+        setNoteTypeCount(id, res.count);
+        if (noteType && noteType.id === id && noteType.noteTypeId === noteTypeId &&
+            (!card || noteType.card === card)) {
+          leaveNoteType();
+        }
+        if (ntPopover && ntPopover.id === id) {
+          drawNoteTypes(ntPopover.button, id, res);
+        }
+        toast(t(
+          "{name}'s own settings removed", "Đã gỡ cài đặt riêng của {name}", {name: res.removed}
+        ), function () { undoNoteType(id, noteTypeId, card); });
+      });
   }
 
   /** Say that the note type's changes must be saved or discarded first. */

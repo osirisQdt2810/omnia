@@ -53,10 +53,9 @@ You review a listening deck whose example sentences are too fast:
 | A video stays at `1×` on Windows | Expected: the speed does not reach the video player. Audio is not affected. |
 | A shortcut changed nothing you can hear | It moved the other side (the tooltip says *(front)* or *(back)*). You hear it after the card turns over. |
 | Back to the page's speeds after restarting Anki | **Remember rate** is off: turn it on to keep what the shortcuts set. |
-| One side back to the page's speed after restarting, though **Remember rate** is on | That card's note type has its own speed for the other side only, so a shortcut on this side lasts the session. To keep it, give the note type its own speed for both sides (**Note types** on Audio Speed's page). |
 
 ## Where
 
 - *Tools → Omnia* → **Audio Speed**, under **Reviewing**: its switch, speeds and shortcuts.
-- **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) speeds.
+- **Note types** beside **Guide** on that page: [a note type's or a card's own](../glossary/README.md#note-type-settings) speeds; a shortcut on such a card is kept in its own speeds.
 - Anki's **Tools** menu, while it is on: seven *Omnia · Audio: …* entries, one per shortcut.

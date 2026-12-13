@@ -45,6 +45,21 @@ def window(config_repo, monkeypatch):
     monkeypatch.setattr(
         anki_compat, "note_type_id_names", lambda: [(42, "Basic"), (7, "Vocab")]
     )
+    from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+
+    monkeypatch.setattr(
+        CollectionChoices,
+        "read",
+        classmethod(
+            lambda cls: cls(
+                note_types=("Basic", "Vocab"),
+                templates_by_note_type={
+                    "Basic": ("Card 1",),
+                    "Vocab": ("word2mean", "mean2word"),
+                },
+            )
+        ),
+    )
     manager = _Manager(config_repo, get_registered()[_ID]())
 
     class _Dialog(SettingsDialog):
@@ -72,7 +87,12 @@ class TestListAndOpen:
     def test_list_offers_the_collections_note_types(self, window):
         listing = _send(window, "list")
         assert listing["count"] == 0
-        assert [item["name"] for item in listing["addable"]] == ["Basic", "Vocab"]
+        assert [item["label"] for item in listing["addable"]] == [
+            "Basic",
+            "Vocab",
+            "Vocab › word2mean",
+            "Vocab › mean2word",
+        ]
 
     def test_open_draws_the_default_pages_rows_from_the_features_values(self, window):
         payload = _send(window, "open", noteType="42")
@@ -86,7 +106,13 @@ class TestListAndOpen:
             "choice_slow_seconds",
             "choice_slow_penalty",
         ]
-        assert payload["noteType"] == {"id": "42", "name": "Basic"}
+        assert payload["noteType"] == {
+            "id": "42",
+            "card": "",
+            "name": "Basic",
+            "label": "Basic",
+            "parent": False,
+        }
         assert payload["stored"] is False and payload["changed"] == []
         assert payload["defaults"]["threshold"] == 0.7
 
@@ -101,20 +127,35 @@ class TestListAndOpen:
         assert "error" in window._on_note_type({"id": "nope", "action": "list"})
 
 
+def _full(window, **values) -> dict:
+    """What a save keeps: every per-note-type value, the defaults under ``values``."""
+    from omnia.gui.shell.settings.note_types import NoteTypeOps
+
+    panel = NoteTypeOps(window)._panel(window._manager.component(_ID), {})
+    return panel.full(values)
+
+
 class TestSave:
-    def test_only_differing_keys_are_stored_and_the_feature_reloads(self, window):
-        answer = _send(
-            window,
-            "save",
-            noteType="42",
-            values={"threshold": 0.9, "pass_ease": "good", "again_threshold": 0.0},
-        )
+    def test_a_full_copy_is_stored_and_the_feature_reloads(self, window):
+        answer = _send(window, "save", noteType="42", values={"threshold": 0.9})
 
         assert answer == {"count": 1, "stored": True, "saved": "Basic"}
         assert _stored(window) == {
-            "42": {"name": "Basic", "values": {"threshold": 0.9}}
+            "42": {"name": "Basic", "values": _full(window, threshold=0.9)}
         }
         assert window._manager.reloaded == [_ID] and window.pushed == [_ID]
+
+    def test_saving_with_no_change_pins_the_defaults(self, window):
+        answer = _send(window, "save", noteType="42", values={})
+
+        assert answer["stored"] is True and answer["count"] == 1
+        assert _stored(window)["42"]["values"] == _full(window)
+
+    def test_a_later_default_change_does_not_reach_a_saved_copy(self, window):
+        _send(window, "save", noteType="42", values={})
+        window._manager.config.update_section(_ID, {"threshold": 0.5})
+
+        assert _stored(window)["42"]["values"]["threshold"] == 0.7
 
     def test_a_shared_setting_is_never_written(self, window):
         before = window._manager.config.raw_section(_ID).get("show_stats")
@@ -127,7 +168,7 @@ class TestSave:
         )
 
         assert window._manager.config.raw_section(_ID).get("show_stats") == before
-        assert _stored(window)["42"]["values"] == {"threshold": 0.9}
+        assert "show_stats" not in _stored(window)["42"]["values"]
 
     def test_it_merges_onto_the_stored_map(self, window):
         window._manager.config.update_section(
@@ -137,14 +178,6 @@ class TestSave:
         _send(window, "save", noteType="42", values={"threshold": 0.9})
 
         assert set(_stored(window)) == {"999", "42"}
-
-    def test_values_equal_to_the_default_remove_the_entry(self, window):
-        _send(window, "save", noteType="42", values={"threshold": 0.9})
-
-        answer = _send(window, "save", noteType="42", values={"threshold": 0.7})
-
-        assert answer["stored"] is False and answer["count"] == 0
-        assert _stored(window) == {}
 
     def test_a_value_the_model_refuses_writes_nothing(self, window):
         answer = _send(window, "save", noteType="42", values={"threshold": 7.0})
@@ -158,6 +191,57 @@ class TestSave:
         window._on_undo_config({})
 
         assert _stored(window) == {}
+
+
+class TestCards:
+    def test_a_new_card_opens_from_its_note_types_copy(self, window):
+        _send(window, "save", noteType="7", values={"threshold": 0.9})
+
+        payload = _send(window, "open", noteType="7", card="word2mean")
+
+        assert payload["stored"] is False
+        assert payload["noteType"]["parent"] is True
+        assert payload["noteType"]["label"] == "Vocab › word2mean"
+        assert payload["changed"] == ["threshold"]
+
+    def test_a_card_save_keeps_the_note_type_and_answers_its_label(self, window):
+        _send(window, "save", noteType="7", values={"threshold": 0.9})
+
+        answer = _send(
+            window, "save", noteType="7", card="word2mean", values={"threshold": 0.5}
+        )
+
+        assert answer == {"count": 2, "stored": True, "saved": "Vocab › word2mean"}
+        entry = _stored(window)["7"]
+        assert entry["values"]["threshold"] == 0.9
+        assert entry["cards"]["word2mean"]["values"] == _full(window, threshold=0.5)
+
+    def test_a_card_not_in_the_note_type_is_refused_for_open_and_save(self, window):
+        assert "error" in _send(window, "open", noteType="7", card="nope")
+        answer = _send(window, "save", noteType="7", card="nope", values={})
+        assert "error" in answer and _stored(window) == {}
+
+    def test_a_card_name_that_is_not_text_or_too_long_is_refused(self, window):
+        assert "error" in _send(window, "open", noteType="7", card=["x"])
+        assert "error" in _send(window, "open", noteType="7", card="x" * 201)
+
+    def test_a_card_not_in_the_note_type_can_still_be_removed(self, window):
+        window._manager.config.update_section(
+            _ID,
+            {OVERRIDES_KEY: {"7": {"name": "Vocab", "cards": {"old": {"values": {}}}}}},
+        )
+
+        answer = _send(window, "remove", noteType="7", card="old")
+
+        assert answer["removed"] == "Vocab › old" and _stored(window) == {}
+
+    def test_removing_the_note_type_removes_its_cards(self, window):
+        _send(window, "save", noteType="7", values={})
+        _send(window, "save", noteType="7", card="word2mean", values={})
+
+        answer = _send(window, "remove", noteType="7")
+
+        assert answer["count"] == 0 and _stored(window) == {}
 
 
 class TestRemove:
@@ -175,4 +259,4 @@ class TestRemove:
 
         window._on_undo_config({})
 
-        assert _stored(window)["42"]["values"] == {"threshold": 0.9}
+        assert _stored(window)["42"]["values"]["threshold"] == 0.9

@@ -1,32 +1,74 @@
-/* The Pronunciation check's panel (pronunciation-panel.js), in the reviewer and in the Speech
- * recognition playground. Neutral greys that read on light and dark pages; the words inside are
- * speech-words.css's. */
+/* The Pronunciation check's panel (pronunciation-panel.js), in the reviewer's side panel and in
+ * the Speech recognition playground. Every colour is one of Omnia's tokens with a neutral
+ * fallback: the playground's page has the tokens, the reviewer's side panel sets its own for
+ * Anki's light and night modes. The words inside are speech-words.css's. */
 .omnia-pron-panel {
-  padding: 0.8em 1em;
-  border: 1px solid rgba(127, 127, 127, 0.35);
-  border-radius: 8px;
+  padding: 14px 16px 18px;
+  border: 1px solid var(--hairline, rgba(127, 127, 127, 0.35));
+  border-radius: 10px;
+  color: var(--fg, inherit);
   text-align: left;
 }
 .omnia-pron-panel .omnia-pron-btn {
-  padding: 4px 10px;
-  border: 1px solid rgba(127, 127, 127, 0.4);
-  border-radius: 14px;
-  background: rgba(127, 127, 127, 0.12);
+  padding: 5px 12px;
+  border: 1px solid var(--hairline, rgba(127, 127, 127, 0.4));
+  border-radius: 8px;
+  background: var(--surface, rgba(127, 127, 127, 0.1));
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
+.omnia-pron-panel .omnia-pron-btn:hover { border-color: var(--accent, rgba(48, 107, 236, 0.7)); }
+.omnia-pron-panel .omnia-pron-btn--primary {
+  border-color: var(--accent, #306bec);
+  background: var(--accent, #306bec);
+  color: var(--on-accent, #ffffff);
+  font-weight: 600;
+}
 .omnia-pron-panel .omnia-pron-btn[disabled] { opacity: 0.5; cursor: default; }
-.omnia-pron-panel .omnia-pron-head { display: flex; align-items: center; justify-content: space-between; }
-.omnia-pron-panel .omnia-pron-title { font-weight: 600; }
-.omnia-pron-panel .omnia-pron-head .omnia-pron-btn { border: 0; background: transparent; }
-.omnia-pron-panel .omnia-pron-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.5em 0; }
+.omnia-pron-panel .omnia-pron-btn:focus-visible { outline: 2px solid var(--accent, #306bec); outline-offset: 2px; }
+.omnia-pron-panel .omnia-pron-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px;
+}
+.omnia-pron-panel .omnia-pron-title { font-size: 1.1em; font-weight: 650; }
+.omnia-pron-panel .omnia-pron-close {
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent;
+  color: var(--fg-muted, inherit);
+}
+.omnia-pron-panel .omnia-pron-close:hover { background: var(--hover, rgba(127, 127, 127, 0.15)); }
+.omnia-pron-panel .omnia-pron-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.7em 0; }
 .omnia-pron-panel .omnia-pron-row:empty { display: none; }
-.omnia-pron-panel .omnia-pron-label { opacity: 0.7; margin-top: 0.7em; }
-.omnia-pron-panel .omnia-pron-note { opacity: 0.7; font-size: 0.9em; }
-.omnia-pron-panel .omnia-pron-score { font-weight: 600; margin: 0.2em 0; }
-.omnia-pron-panel .omnia-pron-status { margin: 0.4em 0; font-style: italic; }
-.omnia-pron-panel .omnia-pron-error { margin: 0.4em 0; color: #dc2626; }
-.omnia-pron-panel .omnia-pron-verdicts { margin: 0.2em 0 0.4em; padding-left: 1.2em; }
-.omnia-pron-panel .omnia-pron-verdict { margin: 0.2em 0; }
-.omnia-pron-panel .omnia-pron-verdict .omnia-pron-btn { margin-left: 6px; padding: 0 6px; }
+.omnia-pron-panel .omnia-pron-label {
+  margin-top: 1em; font-size: 0.85em; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--fg-muted, inherit); opacity: 0.9;
+}
+.omnia-pron-panel .omnia-pron-note { font-size: 0.88em; color: var(--fg-muted, inherit); opacity: 0.85; }
+.omnia-pron-panel .omnia-pron-score { font-weight: 650; margin: 0.25em 0; }
+.omnia-pron-panel .omnia-pron-status { margin: 0.5em 0; font-style: italic; color: var(--fg-muted, inherit); }
+.omnia-pron-panel .omnia-pron-error {
+  margin: 0.5em 0; padding: 8px 10px; border-radius: 8px;
+  color: var(--danger, #dc2626); background: rgba(var(--danger-rgb, 220, 38, 38), 0.1);
+}
+/* Each word heard: a card, how sure the model was under it. */
+.omnia-pron-panel .omnia-pron-cards { display: inline-flex; flex-wrap: wrap; gap: 6px; line-height: 1.3; }
+.omnia-pron-panel .omnia-pron-card {
+  display: inline-flex; flex-direction: column; align-items: center; min-width: 2.6em;
+  padding: 4px 8px 3px; border: 1px solid var(--hairline, rgba(127, 127, 127, 0.3));
+  border-radius: 8px; background: var(--surface, transparent);
+}
+.omnia-pron-panel .omnia-pron-card .omnia-sw-word { margin: 0; }
+.omnia-pron-panel .omnia-pron-card-sure { font-size: 0.72em; color: var(--fg-muted, inherit); opacity: 0.9; }
+/* "What it means": one card per word. */
+.omnia-pron-panel .omnia-pron-verdicts { margin: 0.3em 0 0.5em; padding: 0; list-style: none; }
+.omnia-pron-panel .omnia-pron-verdict {
+  display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; padding: 8px 10px;
+  border: 1px solid var(--hairline, rgba(127, 127, 127, 0.3));
+  border-left: 3px solid var(--accent, #306bec); border-radius: 8px;
+  background: var(--surface, transparent);
+}
+.omnia-pron-panel .omnia-pron-verdict-line { flex: 1; }
+.omnia-pron-panel .omnia-pron-verdict .omnia-pron-btn { padding: 0 6px; border: 0; background: transparent; }
+.omnia-pron-panel .omnia-pron-verdict--practise { border-left-color: rgb(var(--warn-rgb, 180, 83, 9)); }
+.omnia-pron-panel .omnia-pron-verdict--hard_for_model,
+.omnia-pron-panel .omnia-pron-verdict--bigger_hears { border-left-color: rgb(var(--ok-rgb, 22, 163, 74)); }
+.omnia-pron-panel .omnia-pron-verdict--unchecked { border-left-color: var(--hairline-strong, rgba(127, 127, 127, 0.5)); }

@@ -1,8 +1,9 @@
 """The Pronunciation check's reviewer scripts, built from ``gui/reviewing/voice_answer/web`` (pure).
 
 :class:`PronunciationView` builds them: the button that opens the check on the answer side, the
-panel (redrawn whole from a payload each time something arrives), and the snippets that close or
-remove it. Every value reaches a script as JSON and every word comes from Python (the reviewer's
+panel (redrawn whole from a payload each time something arrives) in a resizable side panel on
+the right (``gui/shell/kit/web/side-drawer.js``, built once on ``<body>``), and the snippets that
+close or remove it. Every value reaches a script as JSON and every word comes from Python (the reviewer's
 scripts hold no English, as :mod:`.view`'s ``LABELS`` pattern requires). The panel is the shared
 one (``gui/shell/kit/web/pronunciation-panel.js``, drawn from
 :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s payload), with the shared word drawing
@@ -19,12 +20,14 @@ import json
 from typing import Any
 
 import omnia.gui.reviewing.voice_answer as _gui
+from omnia.core.intelligence.speech.pronunciation.check import PANEL_LABELS
 from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.kit.assets import (
     ScriptSections,
     model_source,
     pronunciation_panel,
     read_asset,
+    side_drawer,
     speech_words,
 )
 from omnia.plugins.reviewing.voice_answer.panel.view import VoiceView
@@ -44,13 +47,17 @@ _JS = ScriptSections(_gui.__file__, "web", "pronunciation.js")
 _WORDS_CSS, _WORDS_JS = speech_words()
 _SOURCE_CSS, _SOURCE_JS = model_source()
 _PANEL_CSS, _PANEL_JS = pronunciation_panel()
-#: The shared word drawing, model picker and panel, then the box's own look.
+_DRAWER_CSS, _DRAWER_JS = side_drawer()
+#: The shared word drawing, model picker, panel and side panel, then the check's own look.
 CSS = (
     _WORDS_CSS
     + _SOURCE_CSS
     + _PANEL_CSS
+    + _DRAWER_CSS
     + read_asset(_gui.__file__, "web", "pronunciation.css")
 )
+#: The side panel's narrowest and widest, in pixels (a screen narrower clamps it further).
+MIN_WIDTH, MAX_WIDTH = 280, 900
 
 
 class PronunciationView:
@@ -71,21 +78,37 @@ class PronunciationView:
         )
 
     @staticmethod
+    def clamp(width: int) -> int:
+        """``width`` kept inside :data:`MIN_WIDTH` … :data:`MAX_WIDTH`."""
+        return max(MIN_WIDTH, min(MAX_WIDTH, int(width)))
+
+    @classmethod
+    def drawer(cls, width: int) -> dict[str, Any]:
+        """The side panel's part of a payload: its width, bounds and words."""
+        return {
+            "width": cls.clamp(width),
+            "min": MIN_WIDTH,
+            "max": MAX_WIDTH,
+            "labels": {key: tr(PANEL_LABELS[key]) for key in ("title", "resize")},
+        }
+
+    @staticmethod
     def render_js(payload: dict[str, Any]) -> str:
-        """Draw the panel from ``payload`` (``CheckReport.payload``, plus ``reveal``)."""
+        """Draw the panel from ``payload`` (``CheckReport.payload``, ``reveal``, ``drawer``)."""
+        shared = [_WORDS_JS, _SOURCE_JS, _PANEL_JS, _DRAWER_JS]
         return VoiceView.after_render(
             _JS["RENDER"]
             .replace("/*__BOX__*/", _JS["BOX"])
-            .replace("/*__PANEL__*/", "\n".join([_WORDS_JS, _SOURCE_JS, _PANEL_JS]))
+            .replace("/*__PANEL__*/", "\n".join(shared))
             .replace("__PAYLOAD__", json.dumps(payload))
         )
 
     @staticmethod
     def close_js() -> str:
-        """Take the panel away, leaving the button."""
+        """Slide the side panel out, leaving the button."""
         return _JS["CLOSE"]
 
     @staticmethod
     def remove_js() -> str:
-        """Take the button and the panel off the page."""
+        """Take the button and the side panel off the page."""
         return _JS["REMOVE"]

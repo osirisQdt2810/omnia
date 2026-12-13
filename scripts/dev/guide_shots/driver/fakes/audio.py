@@ -1,5 +1,8 @@
 """The microphone, canned: a recorder that hands over silence, and a stream that never speaks.
 
+(The stream is a quiet room rather than nothing: a live stream that delivers no audio is a dead
+microphone, ADR-099.)
+
 They replace ``MicRecorder`` and ``LiveMicInput`` on Voice Answer's plugin module, the seam its
 own tests replace them on. Nothing is ever recorded: the canned transcript the shot names is
 what the speech-to-text stand-in "hears" (:mod:`.providers`).
@@ -8,7 +11,9 @@ what the speech-to-text stand-in "hears" (:mod:`.providers`).
 from __future__ import annotations
 
 import io
+import random
 import wave
+from array import array
 from collections.abc import Callable
 
 from omnia.core.intelligence.speech.audio.pcm_format import INT16, PcmFormat
@@ -29,6 +34,13 @@ def silent_wav(seconds: float = _SECONDS) -> bytes:
         out.setframerate(_RATE)
         out.writeframes(b"\x00\x00" * int(_RATE * seconds))
     return buffer.getvalue()
+
+
+def quiet_room(seconds: float = _SECONDS) -> bytes:
+    """``seconds`` of 16-bit mono noise around -70 dBFS: a quiet room, never speech."""
+    rng = random.Random(7)
+    count = int(_RATE * seconds)
+    return array("h", (rng.randint(-6, 6) for _ in range(count))).tobytes()
 
 
 class CannedRecorder:
@@ -66,7 +78,12 @@ class CannedRecorder:
 
 
 class CannedLiveInput:
-    """``LiveMicInput``'s surface: opens, and never delivers a sound (it stays "Listening…")."""
+    """``LiveMicInput``'s surface: opens, and delivers a quiet room (it stays "Listening…").
+
+    A stream that delivered nothing at all would be taken for a dead microphone and fall back
+    to press-to-stop (ADR-099), so it hands over two seconds of quiet noise once: a live
+    stream, never speech.
+    """
 
     def __init__(self) -> None:
         self._active = False
@@ -76,10 +93,15 @@ class CannedLiveInput:
         """Whether the stream is open."""
         return self._active
 
-    def start(self, on_chunk: Callable[[bytes], None]) -> PcmFormat:
-        """Open the stream; ``on_chunk`` is never called."""
-        del on_chunk
+    def start(
+        self,
+        on_chunk: Callable[[bytes], None],
+        on_stopped: Callable[[str], None] = lambda _why: None,
+    ) -> PcmFormat:
+        """Open the stream and hand over the quiet room; it never stops on its own."""
+        del on_stopped
         self._active = True
+        on_chunk(quiet_room())
         return PcmFormat(_RATE, 1, INT16)
 
     def stop(self) -> None:

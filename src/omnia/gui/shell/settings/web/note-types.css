@@ -48,6 +48,14 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;
 }
 .omnia-nt-row-note { font-size: var(--t-help); color: var(--fg-muted); }
+/* A card's row sits under its note type's, indented; a note type stored only through its cards
+   is a heading that opens nothing (ADR-098). */
+.omnia-nt-row--card { margin-left: 18px; }
+.omnia-nt-group {
+  padding: 8px 8px 2px; font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.omnia-nt-group[hidden] { display: none; }
 .omnia-nt-row[data-missing] .omnia-nt-row-name { color: var(--fg-faint); }
 .omnia-nt-row[data-missing] .omnia-nt-row-note { color: var(--warn); }
 .omnia-nt-edit { height: 26px; padding: 0 10px; }

@@ -7,10 +7,14 @@ Kiểm tra phát âm cho biết từ bị nghe sai là do bạn hay do model nh�
 Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một từ bạn nói bị đánh sai:
 
 1. **Mở bảng.** Ở mặt sau, nhấn **🗣 Kiểm tra phát âm** dưới những gì bạn đã nói. Nút 🗣 trên thanh
-   dưới cùng, hoặc `Ctrl+Shift+K` (**Phím kiểm tra phát âm**), cũng làm vậy.
+   dưới cùng, hoặc `Ctrl+Shift+K` (**Phím kiểm tra phát âm**), cũng làm vậy. Nó mở thành một bảng
+   bên phải, cạnh thẻ.
+   - Kéo cạnh trái của bảng để làm nó rộng hơn hay hẹp hơn; lần sau nó giữ độ rộng đó. **✕** hoặc
+     `Esc` đóng bảng.
    - **▶ Nghe lại câu tôi nói** phát lại bản ghi âm của bạn.
-   - Gạch chân chấm là từ model chưa chắc; gạch lượn sóng và **?** là nó gần như đoán. Đưa chuột lên
-     một từ để xem phần trăm, hoặc lên **ⓘ** để xem ý nghĩa các kiểu gạch.
+   - Mỗi từ model nghe được là một ô, bên dưới ghi nó chắc bao nhiêu (*chắc 58%*). Gạch chân chấm là
+     từ model chưa chắc; gạch lượn sóng và **?** là nó gần như đoán. **ⓘ** cho biết ý nghĩa các
+     kiểu gạch.
    - Dòng điểm cho biết bao nhiêu từ của đáp án được nghe đúng.
    - Mỗi từ của đáp án có một ô. Từ nghe đúng chỉ hiện chính từ đó. Từ **tô đỏ** bị nghe khác: bên
      dưới ghi *nghe thành "…"* (model nghe ra gì) hoặc *không nghe thấy*.
@@ -62,6 +66,8 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 | *"Không còn bản ghi của thẻ này"* | Bản ghi âm đã bị bỏ khi thẻ đổi. Trả lời lại thẻ bằng giọng nói. |
 | **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định ở *Cài đặt AI* → **Âm thanh**, rồi nhấn **Chạy thử** ở đó. |
 | **Kiểm tra lại** lâu ở lần đầu | Kích cỡ model đó đang được tải về; một cửa sổ tiến trình báo điều đó. |
+| *"Không kiểm tra lại được: …"* | Model chọn ở **Kiểm tra lại bằng** không chạy được; thông báo cho biết lý do. Chọn model khác, hoặc thiết lập nó trong *Cài đặt AI*. |
+| Bảng che mất thẻ | Cửa sổ quá hẹp cho cả hai. Mở rộng cửa sổ, hoặc kéo cạnh của bảng cho nó hẹp lại. |
 
 ## Ở đâu
 
