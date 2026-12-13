@@ -29,8 +29,8 @@ class DebtLedger:
     HEADER = (
         f"{MARKER}\n"
         "Non-blocking review findings left open at merge (CodeRabbit Minor, Trivial and"
-        " Nitpick, its unlabelled findings outside the diff, and the Claude review's"
-        " non-blocking notes), collected by the Tech debt workflow after every merged PR. The"
+        " Nitpick, the findings its review bodies list with no severity, and the Claude"
+        " review's non-blocking notes), collected by the Tech debt workflow after every merged PR. The"
         " review gate blocks only Critical and Major findings; these wait here.\n"
         "\n"
         "Each PR fixes the open items in the files it touches (plus at most about 3 small"
@@ -59,11 +59,16 @@ class DebtLedger:
 
     def open_items(self) -> dict[str, str]:
         """Return ``{id: path}`` of the open items."""
-        return {
-            found["id"]: self._path(found["text"])
+        return {item_id: path for item_id, path, _ in self.open_lines()}
+
+    def open_lines(self) -> list[tuple[str, str, str]]:
+        """Return ``(id, path, text)`` of each open item, in order (``text`` is its line
+        without the checkbox and the id marker)."""
+        return [
+            (found["id"], self._path(found["text"]), found["text"])
             for found in self._items()
             if found["done"] == " "
-        }
+        ]
 
     def add(self, items: Iterable[DebtItem]) -> list[DebtItem]:
         """Append the items not listed yet (by id); return those added."""

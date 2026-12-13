@@ -1,0 +1,52 @@
+"""Tests for the open items in the files a PR changes (:class:`TouchedDebt`)."""
+
+from __future__ import annotations
+
+from tech_debt.item import DebtItem
+from tech_debt.ledger import DebtLedger
+from tech_debt.touched import TouchedDebt
+
+
+def item(title: str, path: str) -> DebtItem:
+    return DebtItem(title, path, "3", "Minor", "coderabbit", "https://example.com/c", 7)
+
+
+POOL, RELAY, DONE = (
+    item("Name the pool size.", "src/app/pool.py"),
+    item("Name the magic number.", "src/app/relay.py"),
+    item("Already fixed.", "src/app/pool.py"),
+)
+
+
+def issue() -> str:
+    ledger = DebtLedger(DebtLedger.HEADER)
+    ledger.add([POOL, RELAY, DONE])
+    ledger.tick_fixed([(DONE.id, 9)])
+    return ledger.render()
+
+
+class TestTheFilter:
+    def test_only_open_items_in_the_changed_files_apply(self):
+        touched = TouchedDebt(issue(), 5).items(["src/app/pool.py", "README.md"])
+        assert [item_id for item_id, _ in touched] == [POOL.id]
+
+    def test_no_changed_file_with_debt_means_no_comment(self):
+        debt = TouchedDebt(issue(), 5)
+        assert debt.comment(["README.md"]) is None
+        assert debt.text(["README.md"]) == ""
+
+
+class TestTheComment:
+    def test_it_carries_the_marker_the_items_and_fixes_lines(self):
+        body = TouchedDebt(issue(), 5).comment(["src/app/relay.py", "src/app/pool.py"])
+        assert body is not None
+        assert body.startswith(TouchedDebt.MARKER + "\n")
+        assert "2 open Tech debt item(s) (issue #5)" in body
+        assert "- **Name the pool size.** — `src/app/pool.py:3`" in body
+        assert f"```\nFixes td:{POOL.id}\nFixes td:{RELAY.id}\n```\n" in body
+        assert DONE.id not in body
+
+    def test_the_terminal_text_lists_the_same_items(self):
+        text = TouchedDebt(issue()).text(["src/app/relay.py"])
+        assert text.startswith("1 open Tech debt item(s)")
+        assert text.endswith(f"\nFixes td:{RELAY.id}\n")

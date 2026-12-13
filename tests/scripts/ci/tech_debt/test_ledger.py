@@ -67,3 +67,14 @@ class TestTicking:
         ledger.add([GONE])
         ledger.tick_fixed([(GONE.id, 9)])
         assert ledger.tick_obsolete(lambda path: False) == []
+
+
+class TestReading:
+    def test_open_lines_give_each_open_items_id_path_and_text(self):
+        ledger = DebtLedger(DebtLedger.HEADER)
+        ledger.add([A, GONE])
+        ledger.tick_fixed([(A.id, 9)])
+        ((item_id, path, text),) = ledger.open_lines()
+        assert (item_id, path) == (GONE.id, "src/app/gone.py")
+        assert text.startswith("**Gone.** — `src/app/gone.py:3` · Minor")
+        assert ledger.open_items() == {GONE.id: "src/app/gone.py"}

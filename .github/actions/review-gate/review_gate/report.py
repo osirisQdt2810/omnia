@@ -37,6 +37,15 @@ class GateReport:
                     "",
                 ]
             lines += [finding.render() for finding in findings]
+        if result.outcome.notes:
+            lines += [
+                "",
+                "### Not blocking: listed in CodeRabbit's review body with no severity",
+                "",
+                "These go to the Tech debt issue after the merge unless fixed here.",
+                "",
+            ]
+            lines += [note.render() for note in result.outcome.notes]
         lines += ["", "<details><summary>Chain</summary>", ""]
         for entry, outcome in result.trail:
             answer = outcome.verdict or "fell through"

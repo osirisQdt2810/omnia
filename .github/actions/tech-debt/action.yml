@@ -4,8 +4,8 @@
 # osirisQdt2810/omnia/.github/actions/tech-debt@<commit sha> (no checkout needed).
 #
 # It adds the merged PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads,
-# the findings its review bodies list outside any thread, the Claude review's non-blocking
-# notes) to the repo's ONE issue titled "Tech debt" (labelled tech-debt, created and pinned when
+# the findings its review bodies list outside any thread, labelled by section when they carry
+# no severity, the Claude review's non-blocking notes) to the repo's ONE issue titled "Tech debt" (labelled tech-debt, created and pinned when
 # missing), ticks the items the PR's body names with `Fixes td:<id>`, and ticks every open item
 # whose file is gone from the default branch. The tech_debt package beside this file has the
 # rules; it reuses the review_gate package beside it (so the review-gate folder must be there
@@ -19,6 +19,12 @@
 # (cancel-in-progress: false) so two updates never overwrite each other; and the step with
 # `continue-on-error: true`.
 #
+# With `mode: touched`, on an open PR (`pull_request` opened/synchronize), it instead keeps ONE
+# sticky PR comment (marker <!-- tech-debt-touched -->) listing the open items in the files the
+# PR changes, with ready-to-paste `Fixes td:<id>` lines, and deletes it when none apply. That
+# job needs contents: read, issues: read, pull-requests: write; informational, same
+# `continue-on-error: true`.
+#
 # Idempotent (a re-run changes nothing) and never fails: an API error is a warning, exit 0.
 name: Tech debt
 description: Collect a merged PR's non-blocking review findings into the "Tech debt" issue.
@@ -26,15 +32,22 @@ inputs:
   github-token:
     description: The token the collector reads the PR and writes the issue with.
     required: true
+  mode:
+    description: >-
+      collect (after a merge: update the issue) or touched (on an open PR: the sticky comment
+      listing the open items in its changed files).
+    required: false
+    default: collect
 runs:
   using: composite
   steps:
-    - name: Update the Tech debt issue
+    - name: Update the Tech debt issue or comment
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         REPO: ${{ github.repository }}
         PR: ${{ github.event.pull_request.number }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        MODE: ${{ inputs.mode }}
       # The tech_debt and review_gate packages (stdlib only, the runner's python3).
-      run: PYTHONPATH="$GITHUB_ACTION_PATH:$GITHUB_ACTION_PATH/../review-gate" python3 -P -m tech_debt
+      run: PYTHONPATH="$GITHUB_ACTION_PATH:$GITHUB_ACTION_PATH/../review-gate" python3 -P -m tech_debt --mode "$MODE"

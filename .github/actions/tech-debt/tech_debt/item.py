@@ -20,7 +20,8 @@ class DebtItem:
     path: str
     #: The line it is about; empty when unknown.
     line: str
-    #: Minor, Trivial, Nitpick, Unlabelled (CodeRabbit), or Nit, Note (Claude).
+    #: Minor, Trivial, Nitpick, Outside diff (no severity), Actionable (no severity)
+    #: (CodeRabbit), or Nit, Note (Claude).
     severity: str
     #: ``coderabbit`` or ``claude``.
     source: str

@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-14 — Tech debt: section labels, thread/body dedupe, the PR's touched-debt comment
+
+**What:** CodeRabbit body-only findings with no severity are labelled `Outside diff (no severity)` or `Actionable (no severity)` (never `Unlabelled`), and a body entry with a CodeRabbit thread of the same path and title, resolved or not, is dropped. The review gate lists those severity-less entries as non-blocking notes on its report. A new `--mode touched` of the action keeps one sticky PR comment (`<!-- tech-debt-touched -->`) listing the open items in the PR's changed files with `Fixes td:<id>` lines; `python -m scripts.dev.tech_debt_touched` prints the same list locally. A Claude delta review no longer drops earlier notes on files it did not review.
+**Why:** "Unlabelled" told the reader nothing and duplicated threads; a new PR did not learn which debt sat in the files it changed.
+**Files:** `.github/actions/tech-debt/{action.yml,tech_debt/{collect,touched,github,ledger,claude_notes,__main__}.py,fixtures/current_reviews.json}`, `.github/actions/review-gate/review_gate/{coderabbit/{review_body,reading,thread},outcome,report}.py`, `.github/workflows/pr-pipeline.yml`, `scripts/dev/tech_debt_touched.py`, tests under `tests/scripts/{ci,dev}/`.
+**How to verify:** `pytest tests/scripts/ci tests/scripts/dev -q`; `python -m scripts.dev.tech_debt_touched` on a branch.
+**Notes / rollback:** the existing issues' `Unlabelled` items were rewritten once by a local run (ids unchanged: the id hashes source, path and title only). Rollback: revert the PR; old items keep their new labels harmlessly.
+
+---
+
 ## 2026-12-13 — The shared Tech debt issue; the gate reads review-body findings (this PR)
 
 **What:** A shared composite action `.github/actions/tech-debt` (its `tech_debt` package) runs after every merged PR in all four repos. It adds the PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads, the findings its review bodies list outside any thread, the Claude review's non-blocking notes) to one pinned issue per repo titled "Tech debt", as checklist lines with a stable `td:<id>`. It ticks the items a merged PR names with `Fixes td:<id>`, and the open items whose file is gone. The review gate now also blocks on a Critical/Major finding listed only in the newest CodeRabbit review body ("Outside diff"), until a review of a later commit no longer lists it.

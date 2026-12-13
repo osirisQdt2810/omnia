@@ -34,8 +34,11 @@ class ReviewThread:
     @property
     def open(self) -> bool:
         """Whether the thread is CodeRabbit's and still unresolved (outdated or not)."""
-        if self._node.get("isResolved"):
-            return False
+        return not self._node.get("isResolved") and self.by_coderabbit
+
+    @property
+    def by_coderabbit(self) -> bool:
+        """Whether CodeRabbit opened the thread, resolved or not."""
         return ((self._first.get("author") or {}).get("login") or "") in self.BOTS
 
     @property

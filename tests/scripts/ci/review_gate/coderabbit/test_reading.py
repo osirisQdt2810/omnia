@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from review_gate.coderabbit.reading import CodeRabbitReading
 from review_gate.outcome import APPROVE, BLOCKING
 
@@ -103,6 +105,20 @@ class TestTheVerdict:
         ]
         assert outcome.findings[0].url.endswith("#pullrequestreview-9")
         assert outcome.findings[0].commit == "4f2c9a1"
+
+    def test_a_body_finding_with_no_severity_is_shown_but_never_blocks(self):
+        outcome = reading("outside_diff_major").judge()
+        assert [(n.severity, n.where, n.commit) for n in outcome.notes] == [
+            ("Outside diff (no severity)", "scripts/ci/review_plan.py:61", "")
+        ]
+        pr = RecordedPullRequest("outside_diff_major")
+        args = list(pr.reading_args())
+        # The same body in the current format: the entry's meta line carries no severity.
+        label = re.compile(r"<strong><picture>.*?</picture> Major</strong> · ")
+        args[2] = [dict(r, body=label.sub("", r["body"])) for r in args[2]]
+        outcome = CodeRabbitReading(*args).judge()
+        assert outcome.verdict == APPROVE
+        assert len(outcome.notes) == 2 and outcome.findings == ()
 
     def test_it_stays_blocking_while_the_newest_review_body_lists_it(self):
         # A later head with no new review body (e.g. nothing to review): still listed.

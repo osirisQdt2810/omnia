@@ -7,6 +7,9 @@ existed). It is free text, but non-blocking findings sit under a heading that sa
 line ``**Non-blocking notes**``. Each list item under it (``-``, ``*`` or ``1.``) is one note; the
 section ends at the next heading or the ``VERDICT:`` line. A note counts only when it names a
 file (a backticked path, ``path:line`` optional): a note about no file is not debt in a file.
+The comment's ``Files reviewed`` section names what it covered (:meth:`ClaudeNotes.reviewed`): a
+delta review covers only the files changed since, so it supersedes an earlier review's notes
+on those files alone.
 
 Pure: stdlib only, no I/O.
 """
@@ -33,6 +36,7 @@ class ClaudeNotes:
     TITLE = re.compile(r"^## Claude review(?::\s*(?P<shard>\S+))?\s*$")
     HEADING = re.compile(r"^(?:#{2,6}\s+(?P<hash>.+?)|\*\*(?P<bold>[^*]+)\*\*:?)\s*$")
     NON_BLOCKING = re.compile(r"non-?blocking", re.IGNORECASE)
+    REVIEWED = re.compile(r"files reviewed", re.IGNORECASE)
     NIT = re.compile(r"\bnits?\b", re.IGNORECASE)
     ITEM = re.compile(r"^(?:[-*]|\d+[.)])\s+(?P<text>\S.*)$")
     EXTENSIONS = "py|md|ya?ml|json|toml|js|mjs|ts|tsx|css|html|txt|proto|sh|ps1|cfg|ini|spec|lock"
@@ -93,6 +97,20 @@ class ClaudeNotes:
                 close()
         close()
         return notes
+
+    def reviewed(self) -> set[str]:
+        """Return the files the ``Files reviewed`` section lists; empty when it has none."""
+        files: set[str] = set()
+        inside = False
+        for raw in self._lines:
+            line = raw.strip()
+            heading = self.HEADING.match(line) if not raw[:1].isspace() else None
+            if heading or line.startswith("VERDICT:"):
+                text = (heading and (heading["hash"] or heading["bold"])) or ""
+                inside = bool(self.REVIEWED.search(text))
+            elif inside:
+                files.update(found["path"] for found in self.PATH.finditer(line))
+        return files
 
     def _note(self, text: str, severity: str) -> ClaudeNote | None:
         place = self.PATH.search(text)

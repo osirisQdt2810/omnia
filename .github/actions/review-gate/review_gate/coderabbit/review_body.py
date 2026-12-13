@@ -9,7 +9,10 @@ the formal review's body; its nitpicks can land there too. Two layouts are read:
   <strong>…</strong></div>``. An entry linking to an inline thread (``#discussion_r…``) is that
   thread, not a body finding, and is skipped. The severity is a label in the entry's own meta
   line, else its group's when the group is a severity; an "Outside diff" entry without a label
-  has none (``""``).
+  has none (``""``). Entries straight under ``## Actionable comments``, before any group, are
+  read too (section ``actionable``). The meta line now usually carries no label at all
+  (``path, lines N · 🎯 <category> · ⚡ <effort>``): such an entry is named by its section
+  (:attr:`BodyFinding.label`), and only a thread on it, when there is one, has a severity.
 - the older one: ``<summary>⚠️ Outside diff range comments (1)</summary>`` and
   ``<summary>🧹 Nitpick comments (2)</summary>`` sections, a ``<summary>path (n)</summary>``
   per file and entries ``\\`236-240\\`: _⚠️ Potential issue_ | _🟠 Major_`` with a
@@ -37,8 +40,18 @@ class BodyFinding:
     path: str
     #: The first line of the range it is about; empty when unknown.
     line: str
-    #: ``outside-diff``, ``nitpick``, or the group's label in lower case.
+    #: ``outside-diff``, ``nitpick``, ``actionable``, or the group's label in lower case.
     section: str
+
+    @property
+    def label(self) -> str:
+        """The severity, else what its section says about it: ``Outside diff (no severity)``
+        or ``Actionable (no severity)`` (CodeRabbit listed it as actionable)."""
+        if self.severity:
+            return self.severity
+        if self.section == "outside-diff":
+            return "Outside diff (no severity)"
+        return "Actionable (no severity)"
 
 
 class ReviewBody:
@@ -66,6 +79,7 @@ class ReviewBody:
     )
     LEGACY_FILE = re.compile(r"<summary>`?([^<`\n]+?)`? \(\d+\)</summary>")
     LEGACY_ENTRY = re.compile(r"^`(\d+)(?:[-–]\d+)?`:\s*(.*)$")
+    ACTIONABLE = re.compile(r"^## Actionable comments\s*$", re.MULTILINE)
     BOLD = re.compile(r"\*\*(.+?)\*\*")
     TAG = re.compile(r"<[^>]+>")
 
@@ -80,28 +94,43 @@ class ReviewBody:
         """Return the findings labelled Critical or Major."""
         return [f for f in self.findings() if f.severity in SeverityLabel.BLOCKING]
 
+    def unlabelled(self) -> list[BodyFinding]:
+        """Return the findings that carry no severity: they never block, but are shown."""
+        return [f for f in self.findings() if not f.severity]
+
     def _current(self) -> list[BodyFinding]:
         groups = list(self.GROUP.finditer(self._body))
         found: list[BodyFinding] = []
+        heading = self.ACTIONABLE.search(self._body)
+        if heading:
+            stop = groups[0].start() if groups else len(self._body)
+            found += self._entries(heading.end(), stop, "", "actionable")
         for index, group in enumerate(groups):
             end = groups[index + 1].start() if index + 1 < len(groups) else None
             label = group[1].strip()
             fallback = label.capitalize() if label.capitalize() in self.LABELS else ""
             section = label.lower().replace(" ", "-")
-            for entry in self.ENTRY.finditer(
-                self._body, group.end(), end or len(self._body)
-            ):
-                own = self.META_LABEL.search(entry["meta"])
-                line = re.search(r"\d+", entry["lines"])
-                found.append(
-                    BodyFinding(
-                        own[1].capitalize() if own else fallback,
-                        self._text(entry["title"]),
-                        self._text(entry["path"]),
-                        line[0] if line else "",
-                        section,
-                    )
+            found += self._entries(
+                group.end(), end or len(self._body), fallback, section
+            )
+        return found
+
+    def _entries(
+        self, start: int, stop: int, fallback: str, section: str
+    ) -> list[BodyFinding]:
+        found = []
+        for entry in self.ENTRY.finditer(self._body, start, stop):
+            own = self.META_LABEL.search(entry["meta"])
+            line = re.search(r"\d+", entry["lines"])
+            found.append(
+                BodyFinding(
+                    own[1].capitalize() if own else fallback,
+                    self._text(entry["title"]),
+                    self._text(entry["path"]),
+                    line[0] if line else "",
+                    section,
                 )
+            )
         return found
 
     def _legacy(self) -> list[BodyFinding]:

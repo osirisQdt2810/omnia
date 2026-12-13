@@ -5,4 +5,6 @@
 - ``guide_shots``: the user guides' screenshots, taken from a real Anki on a throwaway profile.
 - ``private_denylist``: :class:`PrivateDenylist`, the pre-commit hook that keeps the maintainer's
   private words (a git-ignored list) out of a commit.
+- ``tech_debt_touched``: :class:`TechDebtTouched`, the open Tech debt items in the files this
+  branch changes, printed before a push.
 """

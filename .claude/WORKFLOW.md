@@ -243,11 +243,14 @@ and, after a merge, the shared Tech debt action (`.github/actions/tech-debt`); b
 omnia (shared workflows carry the `reusable-` prefix), and the other repos pin them by commit SHA.
 - **The gate blocks only Critical/Major** CodeRabbit findings: an unresolved thread, or one listed
   only in the newest review body ("Outside diff"; it has no thread to resolve, so it blocks until a
-  review of a later commit no longer lists it).
+  review of a later commit no longer lists it). Body-only entries with no severity (CodeRabbit's
+  current format) never block; the gate's report lists them as non-blocking.
 - **Non-blocking findings go to the repo's "Tech debt" issue automatically** after each merge:
-  open CodeRabbit Minor/Trivial/Nitpick threads, its body-only findings (unlabelled outside-diff
-  ones included), and the Claude review's non-blocking notes, one checklist line each with a
+  open CodeRabbit Minor/Trivial/Nitpick threads, its body-only findings (labelled `Outside diff
+  (no severity)` or `Actionable (no severity)` when they carry none; dropped when a thread holds
+  the same finding), and the Claude review's non-blocking notes, one checklist line each with a
   stable `td:<id>`. Items whose file is gone from the default branch are ticked as obsolete.
 - **Each PR fixes the open items in the files it touches**, plus at most about 3 small others, and
-  lists them in its body as `Fixes td:<id>` (one per line); the merge ticks them.
+  lists them in its body as `Fixes td:<id>` (one per line); the merge ticks them. The PR's sticky
+  "Tech debt" comment lists them; before pushing, `python -m scripts.dev.tech_debt_touched` does.
 - **Open a cleanup PR when more than 15 items are open.**

@@ -41,6 +41,29 @@ class TestTheCurrentLayout:
         blocking = body("outside_diff_major", 0).blocking()
         assert [f.path for f in blocking] == ["scripts/ci/review_shards.py"]
 
+    def test_an_entry_without_a_severity_is_named_by_its_section(self):
+        findings = body("outside_diff_major", 0).findings()
+        assert [f.label for f in findings] == [
+            "Major",
+            "Outside diff (no severity)",
+            "Nitpick",
+        ]
+        assert body("outside_diff_major", 0).unlabelled() == [findings[1]]
+
+    def test_entries_straight_under_the_actionable_heading_are_read(self):
+        text = (
+            "## Actionable comments\n\n<dl><dd>\n<ol>\n"
+            "<li><div><strong>Keep the queue bounded.</strong></div>\n"
+            "<div><code>src/app/queue.py</code>, lines <code>88</code> · <strong>🎯"
+            " Functional Correctness</strong> · <strong>⚡ Quick win</strong></div>\n"
+            "</li>\n</ol>\n</dd></dl>\n"
+        )
+        (finding,) = ReviewBody(text).findings()
+        assert (finding.section, finding.label) == (
+            "actionable",
+            "Actionable (no severity)",
+        )
+
 
 class TestTheOlderLayout:
     def test_sections_files_labels_and_titles_are_read(self):

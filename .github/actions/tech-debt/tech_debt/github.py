@@ -2,7 +2,8 @@
 
 ``gh`` authenticates with ``GH_TOKEN``: in CI the caller's ``GITHUB_TOKEN`` (``issues:
 write``, ``pull-requests: read``, ``contents: read``), locally the maintainer's login (the
-one-off ``--seed``). A PR's threads, reviews and comments are read with the review gate's
+one-off ``--seed``); the ``touched`` mode also needs ``pull-requests: write`` for its sticky
+comment. A PR's threads, reviews and comments are read with the review gate's
 :class:`~review_gate.pull_request.PullRequestApi`; every call goes through its ``gh`` runner
 and raises :class:`~review_gate.pull_request.ApiError`.
 """
@@ -44,6 +45,43 @@ class TechDebtApi:
         """Return PR ``number``'s review threads, reviews and conversation comments."""
         pull = PullRequestApi(self._repo, number)
         return pull.review_threads(), pull.reviews(), pull.issue_comments()
+
+    def changed_files(self, number: int) -> list[str]:
+        """Return the files PR ``number`` changes (a renamed file under both names)."""
+        files = self._get(f"pulls/{number}/files?per_page=100", paginate=True)
+        names = [f.get("filename") or "" for f in files]
+        names += [f["previous_filename"] for f in files if f.get("previous_filename")]
+        return [n for n in names if n]
+
+    def sync_comment(self, number: int, marker: str, body: str | None) -> str:
+        """Make PR ``number``'s one comment carrying ``marker`` say ``body``: post it, edit
+        it, or delete it when ``body`` is ``None``. Return what was done."""
+        mine = [
+            c
+            for c in self._get(f"issues/{number}/comments?per_page=100", paginate=True)
+            if (c.get("user") or {}).get("login") == PullRequestApi.AUTHOR
+            and marker in (c.get("body") or "")
+        ]
+        comments = f"repos/{self._repo}/issues/comments"
+        if body is None:
+            for comment in mine:
+                PullRequestApi.gh("-X", "DELETE", f"{comments}/{comment['id']}")
+            return "deleted" if mine else "nothing to do"
+        if not mine:
+            PullRequestApi.gh(
+                "-X",
+                "POST",
+                f"repos/{self._repo}/issues/{number}/comments",
+                "-f",
+                f"body={body}",
+            )
+            return "posted"
+        if (mine[-1].get("body") or "").replace("\r\n", "\n") == body:
+            return "up to date"
+        PullRequestApi.gh(
+            "-X", "PATCH", f"{comments}/{mine[-1]['id']}", "-f", f"body={body}"
+        )
+        return "updated"
 
     def find_issue(self) -> Item | None:
         """Return the open issue titled "Tech debt" (labelled ``tech-debt``), if any."""

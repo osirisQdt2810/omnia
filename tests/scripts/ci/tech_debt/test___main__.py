@@ -5,6 +5,7 @@ from __future__ import annotations
 from tech_debt import __main__ as entry
 from tech_debt.__main__ import TechDebtRun
 from tech_debt.ledger import DebtLedger
+from tech_debt.touched import TouchedDebt
 
 from tests.scripts.ci.tech_debt.recorded import FakeRepo
 
@@ -100,6 +101,37 @@ def _renamed():
     for comment in comments:
         comment["body"] = comment["body"].replace("src/app", "src/other")
     return threads, reviews, comments
+
+
+class TestTheTouchedMode:
+    def test_it_syncs_the_sticky_comment_with_the_items_in_the_changed_files(
+        self, monkeypatch, capsys
+    ):
+        repo = FakeRepo()
+        run(repo)
+        synced = {}
+        monkeypatch.setattr(entry, "TechDebtApi", lambda name: repo)
+        repo.changed_files = lambda number: ["src/app/relay.py"]
+
+        def sync(number, marker, body):
+            synced.update(number=number, marker=marker, body=body)
+            return "posted"
+
+        repo.sync_comment = sync
+        assert (
+            entry.main(["--mode", "touched"], {"REPO": "example/repo", "PR": "8"}) == 0
+        )
+        assert synced["number"] == 8 and synced["marker"] == TouchedDebt.MARKER
+        assert synced["body"].count("Fixes td:") == 2  # the relay.py thread and nitpick
+        assert "Tech debt comment on #8: posted." in capsys.readouterr().out
+
+    def test_without_an_issue_the_comment_goes(self, monkeypatch):
+        repo = FakeRepo()
+        synced = {}
+        repo.changed_files = lambda number: ["src/app/relay.py"]
+        repo.sync_comment = lambda number, marker, body: synced.setdefault("b", body)
+        assert entry.touched(repo, 8) is None
+        assert synced == {"b": None}
 
 
 class TestTheEntryPoint:
