@@ -242,9 +242,11 @@ Every repo's PR pipeline calls the shared review (`.github/workflows/reusable-pr
 and, after a merge, the shared Tech debt action (`.github/actions/tech-debt`); both live only in
 omnia (shared workflows carry the `reusable-` prefix), and the other repos pin them by commit SHA.
 - **The gate blocks only Critical/Major** CodeRabbit findings: an unresolved thread, or one listed
-  only in the newest review body ("Outside diff"; it has no thread to resolve, so it blocks until a
-  review of a later commit no longer lists it). Body-only entries with no severity (CodeRabbit's
-  current format) never block; the gate's report lists them as non-blocking.
+  only in the newest review body ("Outside diff", a large review's "Major comments: N" section,
+  where CodeRabbit keeps only Critical inline, or an architecture finding; it has no thread to
+  resolve, so it blocks until a
+  review of a later commit no longer lists it). Body-only entries with no severity never block;
+  the report lists them, and its "Open findings" line counts everything still open.
 - **Non-blocking findings go to the repo's "Tech debt" issue automatically** after each merge:
   open CodeRabbit Minor/Trivial/Nitpick threads, its body-only findings (labelled `Outside diff
   (no severity)` or `Actionable (no severity)` when they carry none; dropped when a thread holds

@@ -21,6 +21,16 @@ Format for each entry:
 
 ---
 
+## 2026-12-14 — The gate reads every review-body finding and counts what is open
+
+**What:** The review gate now reads the rest of CodeRabbit's review-body layouts. One is a large review's "Major/Minor/Nitpick comments: N" sections, where CodeRabbit keeps only Critical findings inline. The others are the file-less "Advisory architecture findings" list and the "Architecture review" rows. A Critical/Major entry in any of them blocks until a later review no longer lists it. A body entry that a CodeRabbit thread already holds (same path and title) counts as that thread, but a resolved thread never clears a Critical/Major that the newest body still lists. The gate report gains an "Open findings" line: Critical/Major counts by place (threads or review body), plus the non-blocking counts. The Tech debt collector picks up those Minor/Trivial/Nitpick entries with their real severity; architecture items are listed as "(no file)". Without a verdict file, a Claude shard verdict can now come only from a comment by `claude[bot]` written after the review step started (the comment id is still attached for the marker board), and Claude notes count only from `claude[bot]`. A full Claude review resets the shard's earlier notes; only a delta review keeps notes on files it did not list.
+**Why:** The gate approved omnia-infer #65 while its review body listed 21 Majors, and its report did not show what remained open.
+**Files:** `.github/actions/review-gate/review_gate/{coderabbit/{review_body,reading,tally,thread},outcome,report}.py`, `fixtures/{severity_sections_major,architecture_major}.json`, `.github/actions/tech-debt/tech_debt/{collect,claude_notes,item,__main__}.py`, `.github/workflows/reusable-pr-review.yml`, `scripts/dev/tech_debt_touched.py`.
+**How to verify:** `pytest tests/scripts/ci -q` (the recorded #65 and #382 bodies).
+**Notes / rollback:** a merged PR whose newest body still lists a Major stays BLOCKING if re-run. Rollback: revert the PR, and the gate goes back to reading only the outside-diff layouts.
+
+---
+
 ## 2026-12-14 — Tech debt: section labels, thread/body dedupe, the PR's touched-debt comment
 
 **What:** CodeRabbit body-only findings with no severity are labelled `Outside diff (no severity)` or `Actionable (no severity)` (never `Unlabelled`), and a body entry with a CodeRabbit thread of the same path and title, resolved or not, is dropped. The review gate lists those severity-less entries as non-blocking notes on its report. A new `--mode touched` of the action keeps one sticky PR comment (`<!-- tech-debt-touched -->`) listing the open items in the PR's changed files with `Fixes td:<id>` lines; `python -m scripts.dev.tech_debt_touched` prints the same list locally. A Claude delta review no longer drops earlier notes on files it did not review.

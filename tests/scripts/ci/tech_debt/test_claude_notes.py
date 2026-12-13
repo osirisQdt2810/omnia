@@ -73,3 +73,18 @@ class TestTheFilesReviewed:
 
     def test_a_comment_without_the_section_covered_nothing_it_names(self):
         assert ClaudeNotes(body(2)).reviewed() == set()
+
+    def test_a_delta_review_says_so_in_its_files_reviewed_section(self):
+        text = (
+            "## Claude review: core\n\nA delta of the notes.\n\n### Files reviewed\n\n"
+            "Delta review from abc1234.\n\n- `src/app/pool.py`\n"
+        )
+        assert ClaudeNotes(text).delta() is True
+        assert ClaudeNotes(body(1)).delta() is False
+
+    def test_the_word_delta_elsewhere_is_not_a_delta_review(self):
+        text = (
+            "## Claude review: core\n\n### Files reviewed\n\n- src/app/delta.py\n"
+            "- `src/app/pool.py` (a delta of the cache)\n"
+        )
+        assert ClaudeNotes(text).delta() is False

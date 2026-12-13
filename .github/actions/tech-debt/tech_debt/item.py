@@ -17,6 +17,7 @@ class DebtItem:
     """One finding left open at merge."""
 
     title: str
+    #: The file it is about; empty for a file-less (architecture) finding.
     path: str
     #: The line it is about; empty when unknown.
     line: str
@@ -45,7 +46,9 @@ class DebtItem:
     def render(self) -> str:
         """Return the item as an open checklist line, ending in its id marker."""
         title = " ".join(self.title.replace("*", "").replace("<!--", "").split())
+        # A file-less finding (an architecture one) names no file, so no path is read back.
+        place = f"`{self.where}`" if self.where else "(no file)"
         return (
-            f"- [ ] **{title}** — `{self.where}` · {self.severity} · {self.source}"
+            f"- [ ] **{title}** — {place} · {self.severity} · {self.source}"
             f" · [comment]({self.url}) · from #{self.pr} <!-- td:{self.id} -->"
         )

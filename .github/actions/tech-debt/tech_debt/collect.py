@@ -9,14 +9,16 @@ Three places hold them:
   labelled Minor, Trivial or Nitpick, or carrying no severity at all: those are named by their
   section, ``Outside diff (no severity)`` or ``Actionable (no severity)``
   (:attr:`~review_gate.coderabbit.review_body.BodyFinding.label`); the gate never blocks them.
+  The "Minor comments: N" / "Nitpick comments: N" sections of a large review count with their
+  severity, and so do its file-less architecture findings (no path: never touched or obsolete).
   A body entry with an inline thread of the same path and title on the PR, resolved or not, is
   that thread and is dropped: the thread is the source of truth, so a resolved one never comes
   back through a body. A body finding has no "resolved" state, so every review's body counts
   and the stable id folds repeats into one item;
-- the **Claude review**: each shard's comments in order, read by :class:`ClaudeNotes`. A later
-  comment re-checks the files it reviewed, so it replaces the earlier notes on those files; an
-  earlier note on a file it did not review (a delta review covers only the files changed
-  since) is kept. A comment with no ``Files reviewed`` list replaces them all.
+- the **Claude review** (comments by ``claude[bot]`` only): each shard's comments in order,
+  read by :class:`ClaudeNotes`. A full review replaces the shard's earlier notes; a delta
+  review (its ``Files reviewed`` section says so) re-checks only the files it lists, so an
+  earlier note on another file is kept.
 
 Critical and Major findings never come here: the gate blocks the merge on them.
 
@@ -25,7 +27,6 @@ Pure: stdlib only, no I/O.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from review_gate.coderabbit.review_body import ReviewBody
@@ -42,8 +43,9 @@ class FindingCollector:
     #: CodeRabbit's labels that never block.
     NON_BLOCKING = ("Minor", "Trivial", "Nitpick")
     CODERABBIT = "coderabbitai[bot]"
-    #: Who posts the Claude review comment (the action as ``claude[bot]``, or the workflow).
-    CLAUDE = frozenset({"claude[bot]", "claude", "github-actions[bot]"})
+    #: Who posts the Claude review comment: the Claude app only. ``github-actions[bot]`` is
+    #: shared by every job holding GITHUB_TOKEN, so its comments are never review notes.
+    CLAUDE = frozenset({"claude[bot]"})
 
     def __init__(self, pr: int) -> None:
         self._pr = pr
@@ -87,7 +89,7 @@ class FindingCollector:
         """Return the non-blocking findings CodeRabbit listed in its review bodies, but those
         a CodeRabbit thread in ``threads`` (resolved or not) already holds."""
         held = {
-            self.key(thread.path, thread.title)
+            ReviewBody.key(thread.path, thread.title)
             for thread in (ReviewThread(node) for node in threads or [])
             if thread.by_coderabbit
         }
@@ -98,7 +100,7 @@ class FindingCollector:
             for finding in ReviewBody(review.get("body") or "").findings():
                 if finding.severity and finding.severity not in self.NON_BLOCKING:
                     continue
-                if self.key(finding.path, finding.title) in held:
+                if ReviewBody.key(finding.path, finding.title) in held:
                     continue
                 found.append(
                     DebtItem(
@@ -112,13 +114,6 @@ class FindingCollector:
                     )
                 )
         return found
-
-    @staticmethod
-    def key(path: str, title: str) -> tuple[str, str]:
-        """The path and title a thread and a body entry share: markup (backticks, bold) and
-        case dropped, so ``Use `x`.`` in a thread matches ``Use x.`` in a body."""
-        text = re.sub(r"[`*]", "", title)
-        return path, " ".join(text.split()).casefold().rstrip(".")
 
     def claude(self, comments: list[Item]) -> list[DebtItem]:
         """Return the non-blocking notes still standing in each shard's Claude reviews."""
@@ -135,7 +130,7 @@ class FindingCollector:
             kept = [
                 i
                 for i in standing.get(shard, [])
-                if reviewed and i.path not in reviewed
+                if notes.delta() and i.path not in reviewed
             ]
             standing[shard] = kept + [
                 DebtItem(

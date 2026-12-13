@@ -27,6 +27,8 @@ class GateReport:
             "",
             result.outcome.reason,
         ]
+        if result.outcome.summary:
+            lines += ["", f"**Open findings:** {result.outcome.summary}."]
         findings = result.outcome.findings
         if findings:
             lines += ["", "### Critical / Major findings", ""]
