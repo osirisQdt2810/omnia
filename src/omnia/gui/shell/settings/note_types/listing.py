@@ -1,11 +1,17 @@
-"""The note types a feature's Note types button lists: its rows, its badge, the ones to add.
+"""What a feature's Note types button lists: its note types and cards, its badge, what to add.
 
-Pure: no ``aqt``/``anki`` import (the collection's note types are handed in).
+A note type, or one card (template) of it, may have settings of its own (ADR-090, ADR-098). The
+popover lists each note type with its cards indented under it; a note type with only cards
+stored gets a heading row that opens nothing. Each row says how many of its values differ from
+the feature's default now (``differs``, counted by the caller's form), not how many it stores:
+every stored scope is a full copy.
+
+Pure: no ``aqt``/``anki`` import (the collection's note types and templates are handed in).
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -15,62 +21,124 @@ if TYPE_CHECKING:
     from omnia.core.components.config import ConfigRepository
     from omnia.core.plugin import Component
 
+#: One note type of the collection: ``(id, name, its card template names in order)``.
+NoteTypeCards = tuple[int, str, tuple[str, ...]]
+
+#: Between a note type's name and its card's in a label: "Vocabulary › word2mean".
+_CARD_MARK = " › "  # i18n: keep (a symbol)
+
 
 @dataclass(frozen=True)
 class NoteTypeRow:
-    """One note type with settings of its own, as the popover lists it.
+    """One row of the popover: a note type, one card of it, or a note type's heading.
 
     Attributes:
         id: The note type's id (a string, as stored).
-        name: Its name in the collection, or the one stored when the collection lacks it.
-        missing: Whether the collection lacks it (deleted, or another device's): its settings
-            are kept, and it can only be removed.
-        differs: How many of its settings are its own.
+        card: ``""`` for the note type's row, else the card template's name.
+        name: The note type's name now: the collection's, else the one stored.
+        label: What the row reads: the name, or "name › card".
+        missing: The collection lacks the note type, or the note type lacks the card (renamed
+            or deleted): its settings are kept, and it can only be removed.
+        differs: How many of its rows differ from the feature's default now.
+        stored: False only for a heading (the note type is not stored, some of its cards are).
     """
 
     id: str
+    card: str
     name: str
+    label: str
     missing: bool
     differs: int
+    stored: bool
 
 
 class NoteTypeListing:
-    """The note types one feature gives settings of their own, against the collection's.
+    """The note types and cards one feature gives settings of their own, against the collection.
 
     Args:
         overrides: The feature's stored override map.
-        collection: Every note type of the collection, as ``(id, name)``; empty when it cannot
-            be read (the popover then lists the stored ones only).
+        collection: Every note type of the collection, with its card templates; empty when it
+            cannot be read (the popover then lists the stored ones only).
+        differs: How many rows of the feature's form differ from its default with these values.
     """
 
     def __init__(
-        self, overrides: NoteTypeOverrides, collection: Sequence[tuple[int, str]]
+        self,
+        overrides: NoteTypeOverrides,
+        collection: Sequence[NoteTypeCards],
+        differs: Callable[[Mapping[str, Any]], int] = lambda _values: 0,
     ) -> None:
         self._overrides = overrides
-        self._names = {str(note_type_id): name for note_type_id, name in collection}
+        self._names = {str(ntid): name for ntid, name, _cards in collection}
+        self._templates = {str(ntid): tuple(cards) for ntid, _name, cards in collection}
+        self._differs = differs
 
     def rows(self) -> list[NoteTypeRow]:
-        """Each note type with settings of its own, by name (live names win, ids are stable)."""
-        rows = [
-            NoteTypeRow(
-                id=entry.note_type_id,
-                name=self._names.get(entry.note_type_id, entry.name)
-                or entry.note_type_id,
-                missing=entry.note_type_id not in self._names,
-                differs=len(entry.values),
+        """Note types by name; each followed by its cards in template order, then missing ones."""
+        rows: list[NoteTypeRow] = []
+        for note_type_id in sorted(self._stored_ids(), key=self._sort_key):
+            name = self.name_of(note_type_id)
+            missing = note_type_id not in self._names
+            stored = self._overrides.has(note_type_id)
+            values = self._overrides.values_for(note_type_id)
+            rows.append(
+                NoteTypeRow(
+                    note_type_id,
+                    "",
+                    name,
+                    name,
+                    missing,
+                    self._differs(values) if stored else 0,
+                    stored,
+                )
             )
-            for entry in self._overrides.entries()
-        ]
-        return sorted(rows, key=lambda row: row.name.casefold())
+            templates = self._templates.get(note_type_id, ())
+            cards = self._overrides.cards_of(note_type_id)
+            ordered = [c for c in templates if c in cards]
+            ordered += [c for c in cards if c not in templates]
+            for card in ordered:
+                rows.append(
+                    NoteTypeRow(
+                        note_type_id,
+                        card,
+                        name,
+                        self.label_of(note_type_id, card),
+                        missing or card not in templates,
+                        self._differs(self._overrides.values_for(note_type_id, card)),
+                        True,
+                    )
+                )
+        return rows
 
     def addable(self) -> list[dict[str, str]]:
-        """The collection's note types without settings of their own, by name."""
-        found = [
-            {"id": note_type_id, "name": name}
-            for note_type_id, name in self._names.items()
-            if not self._overrides.has(note_type_id)
-        ]
-        return sorted(found, key=lambda item: item["name"].casefold())
+        """What "Add a note type or card…" offers: ``{id, card, label}``, by note type name.
+
+        Every note type not stored, and every card not stored of a note type with two or more
+        templates (one with a single template, or a cloze, has nothing to tell apart).
+        """
+        found: list[dict[str, str]] = []
+        for note_type_id in sorted(self._names, key=self._sort_key):
+            if not self._overrides.has(note_type_id):
+                found.append(
+                    {
+                        "id": note_type_id,
+                        "card": "",
+                        "label": self.name_of(note_type_id),
+                    }
+                )
+            templates = self._templates.get(note_type_id, ())
+            if len(templates) < 2:
+                continue
+            for card in templates:
+                if not self._overrides.has(note_type_id, card):
+                    found.append(
+                        {
+                            "id": note_type_id,
+                            "card": card,
+                            "label": self.label_of(note_type_id, card),
+                        }
+                    )
+        return found
 
     def name_of(self, note_type_id: str) -> str:
         """The note type's name now: the collection's, else the stored one, else its id."""
@@ -78,29 +146,38 @@ class NoteTypeListing:
             (
                 e.name
                 for e in self._overrides.entries()
-                if e.note_type_id == note_type_id
+                if e.note_type_id == note_type_id and e.name
             ),
             "",
         )
         return self._names.get(note_type_id) or stored or note_type_id
 
+    def label_of(self, note_type_id: str, card: str = "") -> str:
+        """What a scope reads as: the note type's name, or "name › card"."""
+        name = self.name_of(note_type_id)
+        return f"{name}{_CARD_MARK}{card}" if card else name
+
+    def has_card(self, note_type_id: str, card: str) -> bool:
+        """Whether the collection's note type has a card template of that name."""
+        return card in self._templates.get(note_type_id, ())
+
     def payload(self) -> dict[str, Any]:
-        """What the popover draws: its rows, the note types it can add, and the badge count."""
+        """What the popover draws: its rows, what it can add, and the badge count."""
         rows = self.rows()
         return {
             "rows": [asdict(row) for row in rows],
             "addable": self.addable(),
-            "count": len(rows),
+            "count": sum(1 for row in rows if row.stored),
         }
 
     @staticmethod
     def badge(plugin: Component, repo: ConfigRepository) -> tuple[Optional[int], bool]:
         """What ``plugin``'s header button says: ``(count, own page)``.
 
-        ``count`` is how many note types have settings of their own, or None when the plugin
-        offers none per note type (no button). A plugin that keeps a page of its own for them
-        (``own_note_type_page``, Memory Stages) gets the button with no count, and that page
-        wins over any flagged field.
+        ``count`` is how many scopes (note types and cards) have settings of their own, or None
+        when the plugin offers none per note type (no button). A plugin that keeps a page of its
+        own for them (``own_note_type_page``, Memory Stages) gets the button with no count, and
+        that page wins over any flagged field.
         """
         if getattr(plugin, "own_note_type_page", False):
             return None, True
@@ -109,3 +186,13 @@ class NoteTypeListing:
             return None, False
         overrides = NoteTypeOverrides.of_section(repo.raw_section(plugin.id))
         return len(overrides.entries()), False
+
+    def _stored_ids(self) -> list[str]:
+        """Every note type with a stored scope (its own, or a card's), in stored order."""
+        seen: dict[str, None] = {}
+        for entry in self._overrides.entries():
+            seen.setdefault(entry.note_type_id, None)
+        return list(seen)
+
+    def _sort_key(self, note_type_id: str) -> str:
+        return self.name_of(note_type_id).casefold()

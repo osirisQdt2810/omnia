@@ -311,9 +311,10 @@
    * "Add a note type…": type to narrow the note types not on the list yet, then pick one.
    * @param {function(): !Array<string>} names The note types that can be added now.
    * @param {function(string)} onAdd Called with the one picked.
+   * @param {string=} placeholder What the box says; "Add a note type…" when not given.
    * @return {{node: !Element, refresh: function()}}
    */
-  function noteTypeAdder(names, onAdd) {
+  function noteTypeAdder(names, onAdd, placeholder) {
     const drop = el("div", "omnia-drop omnia-map-add");
     const input = document.createElement("input");
     input.type = "text";
@@ -321,7 +322,7 @@
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-expanded", "false");
-    input.placeholder = t("Add a note type…", "Thêm note type…");
+    input.placeholder = placeholder || t("Add a note type…", "Thêm note type…");
     const list = el("div", "omnia-drop-list");
     list.setAttribute("role", "listbox");
     list.hidden = true;

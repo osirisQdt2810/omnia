@@ -1,10 +1,11 @@
-"""A feature's form as it is edited for one note type: which rows, what they show, what is kept.
+"""A feature's form as it is edited for one note type or card: its rows, values, what is kept.
 
 The feature's whole form is drawn, as on its default page; each row says whether a note type
 may have its own value (``overridable``, ``ConfigField.per_note_type``). Such a row starts from
-the note type's own value, else the feature's (its "default" here); a row whose value is not the
-default is marked, and only those values are stored for the note type. Every other row shows
-the feature's value, and the page keeps it read-only (ADR-090).
+the scope's own value, else the feature's (its "default" here); a row whose value is not the
+default is marked ●, computed when it is drawn. A save keeps a full copy: every value a note
+type may have its own of, as on screen (ADR-098). Every other row shows the feature's value, and
+the page keeps it read-only (ADR-090).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -13,7 +14,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.components.config.fields import ConfigField
 from omnia.gui.shell.settings.form import panel_payload
@@ -92,15 +93,17 @@ class NoteTypePanel:
         *,
         plugin_id: str,
         name: str,
-        note_type: dict[str, str],
+        note_type: dict[str, Any],
         stored: bool,
         **panel_kwargs: Any,
     ) -> dict[str, Any]:
         """The form's payload (``panel_payload``) and what note-type mode needs beside it.
 
-        Every field is drawn, each flagged ``overridable`` (:meth:`flagged`). ``defaults`` (each setting's feature value, to mark a row that differs), ``owned``
-        (:meth:`owned_keys`), ``noteType`` (``{id, name}``), ``stored`` (whether it has an entry
-        now) and ``changed`` (the rows that differ now).
+        Every field is drawn, each flagged ``overridable`` (:meth:`flagged`). ``defaults``
+        (each setting's feature value, to mark a row that differs), ``owned``
+        (:meth:`owned_keys`), ``noteType`` (``{id, card, name, label, parent}``: ``parent``
+        says a card's form started from its note type's copy), ``stored`` (whether the scope is
+        stored now) and ``changed`` (the rows that differ now).
         """
         values = self.values()
         payload = panel_payload(
@@ -110,28 +113,34 @@ class NoteTypePanel:
             values=values,
             **panel_kwargs,
         )
-        owned = self.owned_keys()
         payload.update(
             fields=self.flagged(payload["fields"]),
             defaults=self._defaults,
-            owned=owned,
+            owned=self.owned_keys(),
             noteType=note_type,
             stored=stored,
-            changed=[
-                row
-                for row, keys in owned.items()
-                if any(not _same(values[key], self._defaults[key]) for key in keys)
-            ],
+            changed=self.changed_rows(values),
         )
         return payload
 
-    def diff(self, posted: Mapping[str, Any]) -> dict[str, Any]:
-        """The posted values worth storing: a note type's own to set, and not the default."""
+    def full(self, posted: Mapping[str, Any]) -> dict[str, Any]:
+        """The full copy to store: every value a note type may have its own of.
+
+        The posted value where the page sent one, else what the form shows.
+        """
+        shown = self.values()
         return {
-            key: value
-            for key, value in posted.items()
-            if key in self._by_key and not _same(value, self._defaults[key])
+            key: posted[key] if key in posted else shown[key] for key in self._by_key
         }
+
+    def changed_rows(self, values: Optional[Mapping[str, Any]] = None) -> list[str]:
+        """The rows whose values differ from the feature's default (``values``: as shown)."""
+        current = self.values() if values is None else {**self.values(), **values}
+        return [
+            row
+            for row, keys in self.owned_keys().items()
+            if any(not _same(current[key], self._defaults[key]) for key in keys)
+        ]
 
 
 def _same(left: Any, right: Any) -> bool:
