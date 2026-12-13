@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+import pytest
 from tech_debt.collect import FindingCollector
 from tech_debt.issue import DebtComment, DebtLedger
 from tech_debt.item import DebtItem
@@ -61,6 +62,42 @@ class TestAdding:
         ledger.add([item("More.", pr=6)], title)
         (six,) = [c for c in ledger.comments() if c.pr == 6]
         assert len(six.entries()) == 3 and six.title == "Token grace"
+
+
+class TestTrust:
+    @staticmethod
+    def comment(login: str, association: str) -> dict:
+        body = f"<!-- tech-debt-pr=8 -->\n### From #8 (T): 1 item\n\n{A.render()}\n"
+        return {
+            "id": 80,
+            "user": {"login": login},
+            "author_association": association,
+            "body": body,
+        }
+
+    @pytest.mark.parametrize(
+        ("login", "association", "read"),
+        [
+            ("github-actions[bot]", "NONE", True),
+            ("owner", "OWNER", True),
+            ("member", "MEMBER", True),
+            ("helper", "COLLABORATOR", True),
+            ("someone", "CONTRIBUTOR", False),
+            ("someone", "NONE", False),
+            ("someone", "", False),
+        ],
+    )
+    def test_marker_comments_are_read_only_from_the_bot_or_trusted_people(
+        self, login, association, read
+    ):
+        ledger = DebtLedger("", [self.comment(login, association)], AUTHORS)
+        assert [e.id for e in ledger.entries()] == ([A.id] if read else [])
+
+    def test_a_collaborators_item_is_ticked_in_their_comment(self):
+        ledger = DebtLedger("", [self.comment("helper", "COLLABORATOR")], AUTHORS)
+        assert ledger.tick_fixed([(A.id, 9)]) == [A.id]
+        (comment,) = ledger.comments()
+        assert comment.id == 80 and comment.changed
 
 
 class TestRecurrence:
@@ -164,7 +201,12 @@ class TestTheMigration:
         first = DebtLedger(issue["body"], [], AUTHORS)
         first.migrate(title)
         posted = [
-            {"id": 7 + n, "user": {"login": "example"}, "body": c.render()}
+            {
+                "id": 7 + n,
+                "user": {"login": "example"},
+                "author_association": "OWNER",
+                "body": c.render(),
+            }
             for n, c in enumerate(first.comments()[:1])
         ]
         # Cut short after posting #3's comment: run again on the old body.

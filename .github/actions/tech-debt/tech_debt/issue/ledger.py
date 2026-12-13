@@ -1,8 +1,11 @@
 """Every item of the "Tech debt" issue, across its comments (:class:`DebtLedger`).
 
 The items live in the comments the workflow posts on the issue, one or more per merged PR
-(:class:`DebtComment`, read only from :attr:`DebtLedger` ``authors``: the workflow's bot and
-the repo's owner, who ran the one-off migration); the body is an index (:class:`DebtIndex`).
+(:class:`DebtComment`), read only from trusted authors (:meth:`DebtLedger.trusted`): the
+workflow's bot (``authors``) or anyone whose ``author_association`` is OWNER, MEMBER or
+COLLABORATOR (a migration run with a person's ``gh`` login posts as that person). The workflow's
+``GITHUB_TOKEN`` (``issues: write``) may edit any comment in its repo, so a person's item
+comment is ticked in place. The body is an index (:class:`DebtIndex`).
 Before that, the body itself was the checklist: those lines are moved into per-PR comments
 (grouped by their ``from #N``, ids unchanged) by :meth:`DebtLedger.migrate`, which skips any id
 a comment already holds, so a migration cut short and run again adds nothing twice.
@@ -43,6 +46,8 @@ class DebtLedger:
     FIXES = re.compile(r"\bfixes\s+td:([0-9a-f]{8})\b", re.IGNORECASE)
     #: More open items than this calls for a cleanup PR.
     CLEANUP_AT = 15
+    #: The ``author_association`` values whose item comments are read like the bot's.
+    TRUSTED = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
 
     def __init__(
         self,
@@ -59,9 +64,15 @@ class DebtLedger:
         self._comments = [
             parsed
             for comment in comments
-            if (comment.get("user") or {}).get("login") in authors
-            and (parsed := DebtComment.parse(comment))
+            if self.trusted(comment, authors) and (parsed := DebtComment.parse(comment))
         ]
+
+    @classmethod
+    def trusted(cls, comment: dict[str, Any], authors: Collection[str]) -> bool:
+        """Whether ``comment`` is by one of ``authors`` (the bot) or by the repo's owner, a
+        member or a collaborator; anyone else's comment is never read."""
+        login = (comment.get("user") or {}).get("login")
+        return login in authors or comment.get("author_association") in cls.TRUSTED
 
     @classmethod
     def fixes(cls, pr_body: str) -> list[str]:
