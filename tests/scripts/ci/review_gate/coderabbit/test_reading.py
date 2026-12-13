@@ -156,7 +156,7 @@ class TestTheVerdict:
         assert outcome.verdict == BLOCKING
         assert [f.severity for f in outcome.findings] == ["Major"]
 
-    def body_major_with_a_thread(self, resolved: bool):
+    def body_major_with_a_thread(self, resolved: bool, severity: str = "Major"):
         pr = RecordedPullRequest("outside_diff_major")
         args = list(pr.reading_args())
         args[4] = args[4] + [
@@ -169,7 +169,7 @@ class TestTheVerdict:
                     "nodes": [
                         {
                             "author": {"login": "coderabbitai"},
-                            "body": "**<picture></picture> Major** · **Category**\n\n"
+                            "body": f"**<picture></picture> {severity}** · **Category**\n\n"
                             "**Generated shard IDs can overwrite configured ones.**",
                             "url": "https://github.com/example/repo/pull/7#discussion_r9",
                         }
@@ -187,6 +187,13 @@ class TestTheVerdict:
 
     def test_a_resolved_thread_never_clears_a_body_major_still_listed(self):
         outcome = self.body_major_with_a_thread(resolved=True)
+        assert outcome.verdict == BLOCKING
+        assert outcome.summary.startswith(
+            "1 Critical/Major open: 1 Major finding in the review body;"
+        )
+
+    def test_an_open_minor_thread_never_hides_a_body_major(self):
+        outcome = self.body_major_with_a_thread(resolved=False, severity="Minor")
         assert outcome.verdict == BLOCKING
         assert outcome.summary.startswith(
             "1 Critical/Major open: 1 Major finding in the review body;"

@@ -285,6 +285,7 @@ jobs:
             echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_OUTPUT"
       - name: Review the shard
+        id: review
         uses: anthropics/claude-code-action@c3d45e8e941e1b2ad7b278c57482d9c5bf1f35b3 # v1.0.99
         env:
           # Explicit gh auth: comments post as github-actions[bot], whose events
@@ -359,8 +360,8 @@ jobs:
             For a clean shard, a short summary of what you checked; for a defective one, each
             blocking issue with file:line, the concrete failure scenario, and a suggested fix.
             Then a "Files reviewed" section listing every file you reviewed (in `delta` mode,
-            the delta files, and say the review was a delta from which commit), then the
-            VERDICT line.
+            the delta files, under a first line that reads exactly
+            `Delta review from ${{ steps.shard.outputs.previous_sha }}.`), then the VERDICT line.
 
             MANDATORY: the comment's LAST line must be exactly one of
               VERDICT: APPROVE
@@ -382,6 +383,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           RUN: ${{ github.run_id }}-${{ github.run_attempt }}
           SINCE: ${{ steps.shard.outputs.since }}
+          # The review step's own transcript: proof of what that step posted.
+          TRANSCRIPT: ${{ steps.review.outputs.execution_file }}
         run: |
           set -uo pipefail
           # This shard's comment from THIS run attempt: its title line AND its run marker,
@@ -396,12 +399,16 @@ jobs:
                            | select(.body | contains(env.MARK))] | last // empty' \
               "$RUNNER_TEMP/comments.json" 2>/dev/null || true)
           # Without a verdict file, only the reviewer's own output may stand in for it: a
-          # comment by claude[bot] (the Claude app, whose token only the review step holds).
-          # github-actions[bot] is shared by every job holding GITHUB_TOKEN in the run, so its
-          # comment is never evidence that the reviewer finished.
+          # comment by claude[bot] (the Claude app, whose token only the review step holds),
+          # or one whose run marker the review step's own transcript wrote. A comment by
+          # github-actions[bot] alone is never evidence: every job holding GITHUB_TOKEN in
+          # the run posts as it.
           author=$(jq -r '.user.login // empty' <<< "${comment:-null}" 2>/dev/null || true)
+          own=""
+          if [ "$author" = "claude[bot]" ]; then own=yes; fi
+          if [ -n "$comment" ] && [ -n "${TRANSCRIPT:-}" ] && grep -qF "review-run $RUN" "$TRANSCRIPT" 2>/dev/null; then own=yes; fi
           v=$(cat "$RUNNER_TEMP/verdict" 2>/dev/null || true)
-          if [ -z "$v" ] && [ "$author" = "claude[bot]" ]; then
+          if [ -z "$v" ] && [ -n "$own" ]; then
             # Only the comment's LAST non-blank line counts, and only an exact verdict there:
             # a verdict quoted anywhere else in the text is not one.
             echo "No verdict file: reading the VERDICT line that ends this shard's comment."

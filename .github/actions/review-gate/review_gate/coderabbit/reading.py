@@ -16,8 +16,8 @@ Three questions, in order:
    one labelled Critical or Major blocks until a review of a later commit no longer lists it.
    A review with many comments keeps only its Critical findings inline and lists the rest in
    the body under "Major comments: N" and the like: those Majors block the same way. A body
-   entry a CodeRabbit thread holds (same path and title) is that thread's, except that a
-   resolved thread never clears a Critical/Major the newest review still lists.
+   entry a CodeRabbit thread holds (same path and title) is that thread's, except that only
+   an open Critical/Major thread stands for a Critical/Major the newest review still lists.
    CodeRabbit's current body format gives most other entries no severity at all (an "Outside
    diff" entry, or one listed as actionable with no thread): those can never block, so the
    gate shows them on the verdict as non-blocking notes (:attr:`Outcome.notes`) and the Tech
@@ -156,15 +156,16 @@ class CodeRabbitReading:
     def _body_entries(self) -> list[tuple[BodyFinding, Item]]:
         """Return the newest review body's findings no CodeRabbit thread already counts.
 
-        A Critical/Major entry an OPEN thread holds (same path and title) is that thread,
-        counted once; a resolved thread never clears it, since the newest review still
-        lists it. Any other entry a thread holds, resolved or not, is that thread's.
+        A Critical/Major entry is dropped only when an open Critical/Major thread holds it
+        (same path and title), so it is counted once, as that thread; a resolved or
+        non-blocking thread never clears it while the newest review still lists it. Any
+        other entry a thread holds, resolved or not, is that thread's.
         """
-        held = {
-            ReviewBody.key(t.path, t.title): t.open
-            for t in self._threads
-            if t.by_coderabbit
-        }
+        held: dict[tuple[str, str], bool] = {}
+        for thread in self._threads:
+            if thread.by_coderabbit:
+                key = ReviewBody.key(thread.path, thread.title)
+                held[key] = held.get(key, False) or bool(thread.blocking())
         entries = []
         for item, review in self._newest_body():
             key = ReviewBody.key(item.path, item.title)

@@ -197,7 +197,7 @@ def claude_review(number, note, reviewed, delta=False):
         "body": (
             "## Claude review: core\n\n### Non-blocking notes\n\n"
             f"- `{note}` — a note.\n\n### Files reviewed\n\n"
-            + ("A delta review from commit abc1234.\n\n" if delta else "")
+            + ("Delta review from abc1234.\n\n" if delta else "")
             + "".join(f"- `{path}`\n" for path in reviewed)
             + "\nVERDICT: APPROVE\n"
         ),

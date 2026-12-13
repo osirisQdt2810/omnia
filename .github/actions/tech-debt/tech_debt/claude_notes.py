@@ -8,7 +8,7 @@ line ``**Non-blocking notes**``. Each list item under it (``-``, ``*`` or ``1.``
 section ends at the next heading or the ``VERDICT:`` line. A note counts only when it names a
 file (a backticked path, ``path:line`` optional): a note about no file is not debt in a file.
 The comment's ``Files reviewed`` section names what it covered (:meth:`ClaudeNotes.reviewed`)
-and, for a delta review, says so (:meth:`ClaudeNotes.delta`): a delta review covers only the
+and, for a delta review, opens with ``Delta review from <sha>.`` (:meth:`ClaudeNotes.delta`): a delta review covers only the
 files changed since, so it supersedes an earlier review's notes on those files alone.
 
 Pure: stdlib only, no I/O.
@@ -47,7 +47,9 @@ class ClaudeNotes:
     PLAIN_PATH = re.compile(
         rf"^(?:[-*]|\d+[.)])\s+(?P<path>[\w.\-/]+\.(?:{EXTENSIONS}))\s*$"
     )
-    DELTA = re.compile(r"\bdelta\b", re.IGNORECASE)
+    #: The line a delta review opens its "Files reviewed" section with (the review prompt
+    #: in reusable-pr-review.yml asks for it exactly).
+    DELTA = re.compile(r"^Delta review from [0-9a-f]{7,40}\.?$", re.IGNORECASE)
     LEADING_PATH = re.compile(r"^`[^`]+`\s*(?:—|–|--|-|:)\s*")
     BOLD = re.compile(r"^\*\*(.+?)\*\*")
     SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z`(])")
@@ -114,8 +116,8 @@ class ClaudeNotes:
         return files
 
     def delta(self) -> bool:
-        """Whether the ``Files reviewed`` section says the review was a delta."""
-        return any(self.DELTA.search(line) for line in self._reviewed_section())
+        """Whether the ``Files reviewed`` section has the ``Delta review from <sha>.`` line."""
+        return any(self.DELTA.match(line) for line in self._reviewed_section())
 
     def _reviewed_section(self) -> list[str]:
         """The ``Files reviewed`` section's heading and lines, stripped."""
