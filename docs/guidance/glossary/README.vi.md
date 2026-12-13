@@ -322,21 +322,21 @@ Vào ngày lung lay, Memory Stages ẩn các thẻ đã mở đến hạn hôm n
 
 **Là gì**
 
-Những cài đặt riêng của một [note type](#note-type) trong một tính năng. Auto Flip, Audio Speed,
-Voice Answer, Answer Grading và Overdue Guard đều có nút **Note type** cạnh **Hướng dẫn**: chọn một
-note type ở đó để đặt khoảng chờ, tốc độ, dải điểm hay quy tắc quá hạn riêng cho nó. Bấm vào một
-note type để xem trang của tính năng với giá trị của nó; bấm **Sửa** để thay đổi. Giá trị khác
-mặc định của tính năng được đánh dấu ●, và chỉ những giá trị đó được lưu; phần còn lại theo mặc
-định. Cài đặt ghi "Giống nhau cho mọi note type" (phím tắt, model) được đổi ở trang mặc định.
-Memory Stages giữ các note type của nó trên trang riêng.
+Cài đặt riêng của một [note type](#note-type), hoặc một thẻ của nó (*Vocab › Synonym*), trong Auto
+Flip, Audio Speed, Answer Grading hay Overdue Guard: nút **Note type** cạnh **Hướng dẫn**. Cài đặt
+của thẻ được ưu tiên hơn của note type. Mục đã lưu giữ **toàn bộ** giá trị: mặc định đổi sau này
+không đụng tới nó; gỡ nó (×) để theo mặc định trở lại. ● đánh dấu giá trị khác mặc định, và danh
+sách ghi số lượng ("2 giá trị khác mặc định"). **Lưu** dùng được ngay sau khi thêm, để giữ mặc
+định hôm nay. Cài đặt "Giống nhau cho mọi note type" được đổi ở trang mặc định. Voice Answer không
+có nút **Note type**.
 
-![Auto Flip đang chỉnh cho Vocab (demo): Chế độ và Đáp án hiện trong được đánh dấu; Note type đếm 1](images/17-note-type-settings.vi.png)
+![Auto Flip đang chỉnh cho Vocab (demo) › Synonym; Note type đếm 1](images/17-note-type-settings.vi.png)
 
 **Ví dụ**
 
-Auto Flip hiện đáp án trong 3 giây. Thẻ *Vocab* của bạn có câu dài: trong **Note type**, thêm
-*Vocab*, đặt **Đáp án hiện trong** là 6 giây rồi nhấn **Lưu cho note type này**. Thẻ Vocab chờ 6
-giây, các thẻ khác 3 giây. Khoảng chờ riêng của deck vẫn được ưu tiên.
+Auto Flip hiện đáp án trong 3 giây. Trong **Note type**, thêm *Vocab*, đặt **Đáp án hiện trong** là
+6 giây, **Lưu cho note type này**; thêm *Vocab › Synonym*, đặt 2 giây, **Lưu cho thẻ này**. Khoảng
+chờ riêng của deck vẫn được ưu tiên.
 
 ## Omnia · Chấm điểm
 

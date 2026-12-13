@@ -54,10 +54,9 @@ Bạn ôn một deck luyện nghe có câu ví dụ đọc quá nhanh:
 | Video vẫn ở `1×` trên Windows | Bình thường: tốc độ không với tới trình phát video. Audio không bị ảnh hưởng. |
 | Nhấn phím tắt mà không nghe khác gì | Phím đó đổi mặt còn lại (thông báo ghi *(mặt trước)* hoặc *(mặt sau)*). Bạn nghe thấy sau khi thẻ lật. |
 | Về lại tốc độ của trang sau khi khởi động lại Anki | **Nhớ tốc độ** đang tắt: bật nó lên để giữ tốc độ phím tắt đã đặt. |
-| Một mặt về lại tốc độ của trang sau khi khởi động lại, dù **Nhớ tốc độ** đang bật | Loại ghi chú của thẻ đó chỉ có tốc độ riêng cho mặt kia, nên phím tắt ở mặt này chỉ giữ trong phiên đó. Muốn giữ lại, hãy đặt tốc độ riêng cho cả hai mặt của loại ghi chú đó (**Note types** trên trang Audio Speed). |
 
 ## Ở đâu
 
 - *Tools → Omnia* → **Audio Speed**, trong mục **Ôn tập**: công tắc, tốc độ và phím tắt.
-- **Note type** cạnh **Hướng dẫn** trên trang đó: tốc độ [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
+- **Note type** cạnh **Hướng dẫn** trên trang đó: tốc độ [riêng của một note type hay một thẻ](../glossary/README.vi.md#cài-đặt-theo-note-type); phím tắt trên thẻ đó được giữ trong tốc độ riêng của nó.
 - Menu **Tools** của Anki, khi tính năng đang bật: bảy mục *Omnia · Âm thanh: …*, mỗi mục một phím tắt.

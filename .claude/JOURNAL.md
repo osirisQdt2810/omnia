@@ -24,6 +24,27 @@ Format for each entry:
 
 ---
 
+## 2026-12-13 (Sunday)
+
+### Done today
+- `feat/note-type-cards-and-voice-fixes` (one PR, seven commits): note type settings are full
+  copies with card scopes and a startup completion (ADR-098); the popover nests cards, counts what
+  differs now, and Save pins defaults; Voice Answer drops its Note types button; hands-free opens
+  the device format and falls back to press-to-stop (ADR-099); a pinned endpoint without a model
+  uses Omnia's default speech model; the Pronunciation check is a resizable right-side panel.
+- Guide screenshots re-shot with `scripts/dev/guide_shots` (glossary 17, voice-answer p01–p03),
+  whose canned live input now delivers a quiet room instead of nothing.
+
+### In progress
+- Hands-free live verification on the maintainer's microphone: pending, after merge. The
+  `voice_answer: listen ended: {...}` log line says which failure mode fired.
+
+### Decisions made
+- ADR-098 (amends ADR-090), ADR-099 (amends ADR-045/055).
+
+### Next up
+- Optional: Voice Answer grading marks inside its per-card cell (out of scope here).
+
 ## 2026-12-10 (Thursday)
 
 ### Done today

@@ -7,10 +7,14 @@ The Pronunciation check shows whether a misheard word was you or the speech mode
 You answered a [speaking card](terms.md#speaking-card) by voice, and a word you said is marked wrong:
 
 1. **Open the panel.** On the back, press **🗣 Pronunciation check** under what you said. The 🗣 in
-   the bottom bar, or `Ctrl+Shift+K` (**Pronunciation check shortcut**), does the same.
+   the bottom bar, or `Ctrl+Shift+K` (**Pronunciation check shortcut**), does the same. It opens as
+   a panel on the right, beside the card.
+   - Drag its left edge to make it wider or narrower; it keeps that width next time. **✕** or
+     `Esc` closes it.
    - **▶ Replay what I said** plays your own recording.
-   - A dotted underline marks a word the model was unsure of; a wavy one and **?** mean it nearly
-     guessed. Hover a word for its percentage, or the **ⓘ** for what the lines mean.
+   - Each word the model heard is a box, with how sure it was under it (*58% sure*). A dotted
+     underline marks a word it was unsure of; a wavy one and **?** mean it nearly guessed. The
+     **ⓘ** says what the lines mean.
    - The score line says how many words of the answer were heard right.
    - Each word of the answer gets a box. A word heard right is just the word. A **red** word was
      heard differently: under it, *heard "…"* (what the model heard) or *not heard*.
@@ -60,6 +64,8 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
 | *"No recording of this card is kept"* | The recording was let go when the card changed. Answer the card by voice again. |
 | **🔊** or *Is it me or the model?* shows a voice error | Set a default voice in *AI settings* → **Sound**, and press **Run test** there. |
 | **Re-check** takes long the first time | That model size is downloading; a progress window says so. |
+| *"Re-check failed: …"* | The model picked in **Re-check with** could not run; the message says why. Pick another, or set it up in *AI settings*. |
+| The panel covers the card | The window is too narrow for both. Widen the window, or drag the panel's edge to make it narrower. |
 
 ## Where
 

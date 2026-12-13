@@ -105,7 +105,7 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 ## Ở đâu
 
 - *Tools → Omnia* → **Answer Grading**, trong mục **Chấm điểm**: công tắc, **Gõ** và **Chọn**.
-- **Note type** cạnh **Hướng dẫn** trên trang đó: các dải điểm và giới hạn chậm [riêng của một note type](../glossary/README.vi.md#cài-đặt-theo-note-type).
+- **Note type** cạnh **Hướng dẫn** trên trang đó: các dải điểm và giới hạn chậm [riêng của một note type hay một thẻ](../glossary/README.vi.md#cài-đặt-theo-note-type).
 - **Hiện thống kê** thêm bảng Answer Grading vào màn hình *Statistics* của Anki: thẻ **Gõ** và thẻ
   **Chọn** (bạn chọn đúng thường tới đâu, thời gian trung vị, theo note type).
 - *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** → tab **Grading Status** → **Thứ tự chấm**:

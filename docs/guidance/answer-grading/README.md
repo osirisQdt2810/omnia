@@ -104,7 +104,7 @@ You study a vocabulary card that asks you to type the word:
 ## Where
 
 - *Tools → Omnia* → **Answer Grading**, under **Grading**: its switch, **Typing** and **Choice**.
-- **Note types** beside **Guide** on that page: a [note type's own](../glossary/README.md#note-type-settings) bands and slow limit.
+- **Note types** beside **Guide** on that page: [a note type's or a card's own](../glossary/README.md#note-type-settings) bands and slow limit.
 - **Show stats** adds an Answer Grading panel to Anki's *Statistics* screen: a **Typing** tab and a
   **Choice** tab (how often you picked right, the median time, by note type).
 - *Tools → Omnia* → ⚙ at the left of **Grading** → the **Grading Status** tab → **Grading order**:

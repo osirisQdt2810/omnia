@@ -324,21 +324,21 @@ they are back tomorrow, on the same due date.
 
 **What it is**
 
-Settings a [note type](#note-type) has of its own in one feature. Auto Flip, Audio Speed, Voice
-Answer, Answer Grading and Overdue Guard each have a **Note types** button beside **Guide**: pick
-a note type there to give it its own delays, speeds, grade bands or overdue rules. Click a note
-type to see the feature's page with its values; press **Edit** to change them. A value that
-differs from the feature's default is marked ●, and only those are kept; the rest follows the
-default. A setting marked "Same for every note type" (a shortcut, a model) is changed on the
-default page. Memory Stages keeps its note types on its own page.
+Settings a [note type](#note-type), or one card of it (*Vocab › Synonym*), has of its own in Auto
+Flip, Audio Speed, Answer Grading or Overdue Guard: their **Note types** button, beside **Guide**.
+A card's settings win over its note type's. A saved one keeps **all** its values: a later change
+to the default never reaches it; remove it (×) to follow the default again. ● marks a value that
+differs from the default, and the list says how many ("2 values differ from the default").
+**Save** works right after adding, to pin today's defaults. A "Same for every note type" setting
+is changed on the default page. Voice Answer has no **Note types** button.
 
-![Auto Flip editing for Vocab (demo): Mode and Answer shown for are marked; Note types counts 1](images/17-note-type-settings.png)
+![Auto Flip editing for Vocab (demo) › Synonym; Note types counts 1](images/17-note-type-settings.png)
 
 **Example**
 
-Auto Flip shows the answer for 3 s. Your *Vocab* cards have long sentences: under **Note types**
-add *Vocab*, set **Answer shown for** to 6 s and press **Save for this note type**. Vocab cards
-wait 6 s, the others 3 s. A deck's own delays still win.
+Auto Flip shows the answer for 3 s. Under **Note types** add *Vocab*, set **Answer shown for** to
+6 s, **Save for this note type**; add *Vocab › Synonym*, set 2 s, **Save for this card**. A deck's
+own delays still win.
 
 ## Omnia · Grading
 
