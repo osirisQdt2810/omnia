@@ -7,9 +7,9 @@ existed). It is free text, but non-blocking findings sit under a heading that sa
 line ``**Non-blocking notes**``. Each list item under it (``-``, ``*`` or ``1.``) is one note; the
 section ends at the next heading or the ``VERDICT:`` line. A note counts only when it names a
 file (a backticked path, ``path:line`` optional): a note about no file is not debt in a file.
-The comment's ``Files reviewed`` section names what it covered (:meth:`ClaudeNotes.reviewed`): a
-delta review covers only the files changed since, so it supersedes an earlier review's notes
-on those files alone.
+The comment's ``Files reviewed`` section names what it covered (:meth:`ClaudeNotes.reviewed`)
+and, for a delta review, says so (:meth:`ClaudeNotes.delta`): a delta review covers only the
+files changed since, so it supersedes an earlier review's notes on those files alone.
 
 Pure: stdlib only, no I/O.
 """
@@ -43,6 +43,11 @@ class ClaudeNotes:
     PATH = re.compile(
         rf"`(?P<path>[\w.\-/]+\.(?:{EXTENSIONS}))(?::(?P<line>\d+)[\d,\-–]*)?`"
     )
+    #: A list item that is a bare path (no backticks), as a "Files reviewed" list may have.
+    PLAIN_PATH = re.compile(
+        rf"^(?:[-*]|\d+[.)])\s+(?P<path>[\w.\-/]+\.(?:{EXTENSIONS}))\s*$"
+    )
+    DELTA = re.compile(r"\bdelta\b", re.IGNORECASE)
     LEADING_PATH = re.compile(r"^`[^`]+`\s*(?:—|–|--|-|:)\s*")
     BOLD = re.compile(r"^\*\*(.+?)\*\*")
     SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z`(])")
@@ -101,6 +106,20 @@ class ClaudeNotes:
     def reviewed(self) -> set[str]:
         """Return the files the ``Files reviewed`` section lists; empty when it has none."""
         files: set[str] = set()
+        for line in self._reviewed_section():
+            files.update(found["path"] for found in self.PATH.finditer(line))
+            plain = self.PLAIN_PATH.match(line)
+            if plain:
+                files.add(plain["path"])
+        return files
+
+    def delta(self) -> bool:
+        """Whether the ``Files reviewed`` section says the review was a delta."""
+        return any(self.DELTA.search(line) for line in self._reviewed_section())
+
+    def _reviewed_section(self) -> list[str]:
+        """The ``Files reviewed`` section's heading and lines, stripped."""
+        found: list[str] = []
         inside = False
         for raw in self._lines:
             line = raw.strip()
@@ -108,9 +127,9 @@ class ClaudeNotes:
             if heading or line.startswith("VERDICT:"):
                 text = (heading and (heading["hash"] or heading["bold"])) or ""
                 inside = bool(self.REVIEWED.search(text))
-            elif inside:
-                files.update(found["path"] for found in self.PATH.finditer(line))
-        return files
+            if inside:
+                found.append(line)
+        return found
 
     def _note(self, text: str, severity: str) -> ClaudeNote | None:
         place = self.PATH.search(text)

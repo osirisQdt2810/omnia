@@ -70,3 +70,17 @@ class TestNotes:
             "- **Outside diff (no severity)** `p.py:3`: [Bind Enter.](https://example.com/r/9)"
             in text
         )
+
+
+class TestTheOpenFindingsLine:
+    def test_an_approve_says_what_is_still_open(self) -> None:
+        summary = (
+            "0 Critical/Major open; non-blocking open: 3 Minor, 1 Trivial (logged to Tech"
+            " debt)"
+        )
+        chain = ReviewChain("coderabbit,off")
+        result = chain.run(
+            {"coderabbit": lambda: Outcome(APPROVE, "reviewed", summary=summary)}
+        )
+        text = GateReport(result, HEAD, chain.entries).markdown()
+        assert f"\n**Open findings:** {summary}.\n" in text

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from review_gate.coderabbit.review_body import BodyFinding, ReviewBody
 
 from tests.scripts.ci.review_gate.recorded import RecordedPullRequest
@@ -63,6 +65,62 @@ class TestTheCurrentLayout:
             "actionable",
             "Actionable (no severity)",
         )
+
+
+class TestTheSeveritySections:
+    """A large review (omnia-infer #65): only Critical stays inline; the rest is in the body."""
+
+    def findings(self):
+        return body("severity_sections_major", 0).findings()
+
+    def test_every_section_entry_is_read_with_its_severity(self):
+        counts = Counter((f.section, f.severity) for f in self.findings())
+        assert counts == {
+            ("major", "Major"): 21,
+            ("minor", "Minor"): 2,
+            # The one "Nitpick comments" entry labels itself Trivial: its own label wins.
+            ("nitpick", "Trivial"): 1,
+            ("architecture", "Minor"): 2,
+            ("architecture", "Trivial"): 3,
+        }
+        assert self.findings()[0] == BodyFinding(
+            "Major",
+            "Read the draining state when the placement predicate runs.",
+            "src/omnia_infer/inference/agents/coordinator/remote.py",
+            "80",
+            "major",
+        )
+        assert len(body("severity_sections_major", 0).blocking()) == 21
+
+    def test_advisory_architecture_findings_name_no_file(self):
+        advisory = [f for f in self.findings() if f.section == "architecture"]
+        assert {(f.path, f.line) for f in advisory} == {("", "")}
+        assert (
+            advisory[1].title
+            == "A place accepted before drain may still finish starting."
+        )
+
+
+class TestTheArchitectureReview:
+    def test_each_row_is_read_with_its_badge_and_first_sentence(self):
+        # omnia #382: "### Architecture review (3)", one row per finding, no file.
+        findings = body("architecture_major", 1).findings()
+        assert [(f.severity, f.section, f.path) for f in findings] == [
+            ("Major", "architecture", ""),
+            ("Minor", "architecture", ""),
+            ("Trivial", "architecture", ""),
+        ]
+        assert findings[0].title == (
+            "Disabling carried approvals alone would not protect the current Claude run."
+        )
+
+
+class TestTheKey:
+    def test_markup_case_and_a_closing_period_are_ignored(self):
+        assert ReviewBody.key("a.py", "Use `x`  now.") == ReviewBody.key(
+            "a.py", "use x now"
+        )
+        assert ReviewBody.key("a.py", "Use x.") != ReviewBody.key("b.py", "Use x.")
 
 
 class TestTheOlderLayout:

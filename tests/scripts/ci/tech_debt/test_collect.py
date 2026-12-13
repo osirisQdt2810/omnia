@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from tech_debt.collect import FindingCollector
 
+from tests.scripts.ci.review_gate.recorded import RecordedPullRequest
 from tests.scripts.ci.tech_debt.recorded import recorded
 
 
@@ -107,6 +108,44 @@ class TestTheCurrentBodyFormat:
         assert len(items) == 4
 
 
+class TestALargeReviewsSeveritySections:
+    def test_minor_and_trivial_entries_count_with_their_severity(self):
+        # omnia-infer #65: the Majors block instead.
+        reviews = RecordedPullRequest("severity_sections_major").reviews()
+        items = FindingCollector(65).bodies(reviews, [])
+        assert [(i.severity, i.where) for i in items] == [
+            ("Minor", "src/omnia_infer/server/services/gateway/channel.py:217"),
+            ("Minor", "contracts/http/v1/openapi.json:1544"),
+            ("Trivial", "contracts/reference/go-agent/proxy.go:89"),
+            # The architecture findings name no file.
+            ("Minor", ""),
+            ("Minor", ""),
+            ("Trivial", ""),
+            ("Trivial", ""),
+            ("Trivial", ""),
+        ]
+        assert "— (no file) · Minor · coderabbit" in items[3].render()
+
+    def test_an_entry_a_thread_holds_is_dropped(self):
+        reviews = RecordedPullRequest("severity_sections_major").reviews()
+        held = {
+            "isResolved": True,
+            "path": "contracts/reference/go-agent/proxy.go",
+            "comments": {
+                "nodes": [
+                    {
+                        "author": {"login": "coderabbitai"},
+                        "body": "**Per-request transports prevent connection reuse and"
+                        " leave idle engine sockets open.**",
+                    }
+                ]
+            },
+        }
+        items = FindingCollector(65).bodies(reviews, [held])
+        assert "contracts/reference/go-agent/proxy.go" not in {i.path for i in items}
+        assert len(items) == 7
+
+
 class TestTheClaudeReview:
     def test_each_shards_newest_review_counts_and_nothing_else(self):
         # The older "core" review is superseded; the markers and a person's comment are not
@@ -122,28 +161,47 @@ class TestTheClaudeReview:
         assert items[0].url.endswith("#issuecomment-2")
 
     def test_a_delta_review_keeps_the_earlier_notes_on_files_it_did_not_review(self):
-        def review(number, note, reviewed):
-            return {
-                "user": {"login": "claude[bot]"},
-                "html_url": f"https://github.com/example/repo/pull/7#issuecomment-{number}",
-                "body": (
-                    "## Claude review: core\n\n### Non-blocking notes\n\n"
-                    f"- `{note}` — a note.\n\n### Files reviewed\n\n"
-                    + "".join(f"- `{path}`\n" for path in reviewed)
-                    + "\nVERDICT: APPROVE\n"
-                ),
-            }
-
         comments = [
-            review(1, "src/app/pool.py:3", ["src/app/pool.py", "src/app/router.py"]),
-            review(2, "src/app/router.py:9", ["src/app/router.py"]),
-            review(3, "src/app/router.py:12", ["src/app/router.py"]),
+            claude_review(
+                1, "src/app/pool.py:3", ["src/app/pool.py", "src/app/router.py"]
+            ),
+            claude_review(2, "src/app/router.py:9", ["src/app/router.py"], delta=True),
+            claude_review(3, "src/app/router.py:12", ["src/app/router.py"], delta=True),
         ]
         items = FindingCollector(7).claude(comments)
         assert [(i.where, i.url[-1]) for i in items] == [
             ("src/app/pool.py:3", "1"),
             ("src/app/router.py:12", "3"),
         ]
+
+    def test_a_full_review_replaces_every_earlier_note(self):
+        # A force-push can drop a file from the PR: the full review that follows does not
+        # list it, and its old note must not survive.
+        comments = [
+            claude_review(1, "src/app/pool.py:3", ["src/app/pool.py"]),
+            claude_review(2, "src/app/router.py:9", ["src/app/router.py"]),
+        ]
+        items = FindingCollector(7).claude(comments)
+        assert [i.where for i in items] == ["src/app/router.py:9"]
+
+    def test_a_comment_by_the_shared_actions_bot_is_never_a_review(self):
+        forged = dict(claude_review(1, "src/app/x.py:1", []))
+        forged["user"] = {"login": "github-actions[bot]"}
+        assert FindingCollector(7).claude([forged]) == []
+
+
+def claude_review(number, note, reviewed, delta=False):
+    return {
+        "user": {"login": "claude[bot]"},
+        "html_url": f"https://github.com/example/repo/pull/7#issuecomment-{number}",
+        "body": (
+            "## Claude review: core\n\n### Non-blocking notes\n\n"
+            f"- `{note}` — a note.\n\n### Files reviewed\n\n"
+            + ("A delta review from commit abc1234.\n\n" if delta else "")
+            + "".join(f"- `{path}`\n" for path in reviewed)
+            + "\nVERDICT: APPROVE\n"
+        ),
+    }
 
 
 class TestTheWholePr:

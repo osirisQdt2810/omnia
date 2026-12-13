@@ -120,6 +120,55 @@ class TestTheVerdict:
         assert outcome.verdict == APPROVE
         assert len(outcome.notes) == 2 and outcome.findings == ()
 
+    def test_majors_listed_only_in_a_large_reviews_body_block(self):
+        # omnia-infer #65: "Major comments: 21" in the body, no thread at all.
+        outcome = reading("severity_sections_major").judge()
+        assert outcome.verdict == BLOCKING
+        assert outcome.reason == "21 unresolved Critical/Major CodeRabbit finding(s)"
+        assert outcome.summary == (
+            "21 Critical/Major open: 21 Major findings in the review body;"
+            " non-blocking open: 4 Minor, 4 Trivial (logged to Tech debt)"
+        )
+        assert outcome.findings[0].where == (
+            "src/omnia_infer/inference/agents/coordinator/remote.py:80"
+        )
+
+    def test_a_major_architecture_finding_blocks(self):
+        # omnia #382's newest review: a Major architecture row, three Minor threads.
+        outcome = reading("architecture_major").judge()
+        assert outcome.verdict == BLOCKING
+        assert [(f.severity, f.where) for f in outcome.findings] == [
+            ("Major", "(architecture)")
+        ]
+        assert outcome.summary == (
+            "1 Critical/Major open: 1 Major finding in the review body; non-blocking open:"
+            " 4 Minor, 1 Trivial (logged to Tech debt)"
+        )
+
+    def test_a_body_entry_a_resolved_thread_holds_does_not_block(self):
+        pr = RecordedPullRequest("outside_diff_major")
+        args = list(pr.reading_args())
+        args[4] = args[4] + [
+            {
+                "isResolved": True,
+                "isOutdated": False,
+                "path": "scripts/ci/review_shards.py",
+                "line": 236,
+                "comments": {
+                    "nodes": [
+                        {
+                            "author": {"login": "coderabbitai"},
+                            "body": "**Generated shard IDs can overwrite configured ones.**",
+                            "url": "https://github.com/example/repo/pull/7#discussion_r9",
+                        }
+                    ]
+                },
+            }
+        ]
+        outcome = CodeRabbitReading(*args).judge()
+        assert outcome.verdict == APPROVE
+        assert outcome.summary.startswith("0 Critical/Major open; non-blocking open:")
+
     def test_it_stays_blocking_while_the_newest_review_body_lists_it(self):
         # A later head with no new review body (e.g. nothing to review): still listed.
         pr = RecordedPullRequest("outside_diff_major")

@@ -57,7 +57,9 @@ class TechDebtRun:
         ledger = DebtLedger((issue.get("body") or "") if issue else DebtLedger.HEADER)
         # A finding in a file that is already gone is never added (nothing left to fix).
         added = ledger.add(
-            i for i in items if i.source in self._sources and self.exists(i.path)
+            i
+            for i in items
+            if i.source in self._sources and (not i.path or self.exists(i.path))
         )
         fixed = ledger.tick_fixed(fixes)
         obsolete = ledger.tick_obsolete(self.exists)

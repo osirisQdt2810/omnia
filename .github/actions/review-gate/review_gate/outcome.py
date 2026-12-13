@@ -47,6 +47,8 @@ class Outcome:
     #: Findings shown with the verdict that never block (CodeRabbit's body-only entries
     #: with no severity).
     notes: tuple[Finding, ...] = ()
+    #: What is still open, counted: ``0 Critical/Major open; non-blocking open: 3 Minor``.
+    summary: str = ""
 
     @classmethod
     def fall_through(cls, reason: str) -> Outcome:

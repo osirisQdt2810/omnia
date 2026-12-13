@@ -34,11 +34,11 @@ class TechDebtTouched:
         self._root = root
 
     def changed(self, base: str) -> list[str]:
-        """Return the files changed since the branch left ``base``, uncommitted included."""
+        """Return the files changed since the branch left ``base``, uncommitted included (a
+        renamed file under both names, as the PR's file list gives it)."""
         fork = self._git("merge-base", base, "HEAD").strip()
-        return [
-            line for line in self._git("diff", "--name-only", fork).splitlines() if line
-        ]
+        names = self._git("diff", "--name-only", "--no-renames", fork).splitlines()
+        return [line for line in names if line]
 
     def repo(self) -> str:
         """Return ``owner/name`` of the ``origin`` remote."""

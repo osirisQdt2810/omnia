@@ -1,7 +1,9 @@
 """The findings CodeRabbit writes only in a review's BODY (:class:`ReviewBody`), never as a thread.
 
 A finding on a line outside the PR's diff cannot be an inline thread, so CodeRabbit lists it in
-the formal review's body; its nitpicks can land there too. Two layouts are read:
+the formal review's body; its nitpicks can land there too, and when a review has many comments
+CodeRabbit keeps only the Critical ones inline and lists every other severity in the body.
+Three layouts are read:
 
 - the current one: groups ``<details><summary><sub><picture>… alt="Outside diff" …</picture>
   </sub> 1</summary>`` (or ``alt="Nitpick"``, ``alt="Minor"`` …), each holding ``<li>`` entries
@@ -13,6 +15,15 @@ the formal review's body; its nitpicks can land there too. Two layouts are read:
   read too (section ``actionable``). The meta line now usually carries no label at all
   (``path, lines N · 🎯 <category> · ⚡ <effort>``): such an entry is named by its section
   (:attr:`BodyFinding.label`), and only a thread on it, when there is one, has a severity.
+- the severity sections (a review with many comments): ``<summary><picture>…</picture> Major
+  comments: 21</summary>`` (likewise ``Minor``, ``Nitpick`` …), a ``<summary>path: n</summary>``
+  per file, and entries ``\\`80-80\\`: **<picture>…</picture> Major** · **Category** · **Effort**``
+  whose ``**Title.**`` is the next bold line; the entry's own label wins over its section's.
+  Beside them, ``<summary>Advisory architecture findings (5)</summary>`` lists file-less
+  entries ``- **Minor** — text``, and ``### Architecture review (3)`` rows between
+  ``<!-- actionable-architecture-row:start -->`` markers open with a severity badge
+  (``alt="Major"``) then the text (both section ``architecture``, no path; the title is the
+  text's first sentence).
 - the older one: ``<summary>⚠️ Outside diff range comments (1)</summary>`` and
   ``<summary>🧹 Nitpick comments (2)</summary>`` sections, a ``<summary>path (n)</summary>``
   per file and entries ``\\`236-240\\`: _⚠️ Potential issue_ | _🟠 Major_`` with a
@@ -79,6 +90,28 @@ class ReviewBody:
     )
     LEGACY_FILE = re.compile(r"<summary>`?([^<`\n]+?)`? \(\d+\)</summary>")
     LEGACY_ENTRY = re.compile(r"^`(\d+)(?:[-–]\d+)?`:\s*(.*)$")
+    SECTION = re.compile(
+        r"<summary>[^\n]*?(Critical|Major|Minor|Trivial|Nitpick) comments: \d+</summary>"
+    )
+    SECTION_FILE = re.compile(r"<summary>`?([^<>`\n]+?)`?: \d+</summary>")
+    ADVISORY = re.compile(
+        r"<summary>Advisory architecture findings \(\d+\)</summary>(?P<list>.*?)</details>",
+        re.DOTALL,
+    )
+    ADVISORY_ENTRY = re.compile(
+        r"^- \*\*(Critical|Major|Minor|Trivial|Nitpick)\*\*\s*(?:—|–|-)\s*(.+)$",
+        re.MULTILINE,
+    )
+    ARCHITECTURE_ROW = re.compile(
+        r"<!-- actionable-architecture-row:start -->(?P<row>.*?)"
+        r"<!-- actionable-architecture-row:end -->",
+        re.DOTALL,
+    )
+    ROW_BADGE = re.compile(
+        r"alt=\"(Critical|Major|Minor|Trivial|Nitpick)\"[^\n]*?</sub>(?P<text>.*)",
+        re.DOTALL,
+    )
+    SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z`(])")
     ACTIONABLE = re.compile(r"^## Actionable comments\s*$", re.MULTILINE)
     BOLD = re.compile(r"\*\*(.+?)\*\*")
     TAG = re.compile(r"<[^>]+>")
@@ -88,7 +121,17 @@ class ReviewBody:
 
     def findings(self) -> list[BodyFinding]:
         """Return every body-only finding, in the order the body lists them."""
-        return self._current() + self._legacy()
+        return (
+            self._current() + self._sections() + self._architecture() + self._legacy()
+        )
+
+    @staticmethod
+    def key(path: str, title: str) -> tuple[str, str]:
+        """The path and title a thread and a body entry share: markup (backticks, bold),
+        case and a closing period dropped, so ``Use `x`.`` in a thread matches ``Use x`` in a
+        body. A body entry with the key of a CodeRabbit thread is that thread."""
+        text = re.sub(r"[`*]", "", title)
+        return path, " ".join(text.split()).casefold().rstrip(".")
 
     def blocking(self) -> list[BodyFinding]:
         """Return the findings labelled Critical or Major."""
@@ -132,6 +175,65 @@ class ReviewBody:
                 )
             )
         return found
+
+    def _sections(self) -> list[BodyFinding]:
+        sections = list(self.SECTION.finditer(self._body))
+        found: list[BodyFinding] = []
+        for index, section in enumerate(sections):
+            end = (
+                sections[index + 1].start()
+                if index + 1 < len(sections)
+                else len(self._body)
+            )
+            fallback = section[1].capitalize()
+            path = ""
+            pending: tuple[str, str] | None = None
+            for raw in self._body[section.end() : end].splitlines():
+                line = raw.strip()
+                if pending is not None:
+                    title = self.BOLD.fullmatch(line)
+                    if title and "<" not in title[1]:
+                        number, rest = pending
+                        found.append(
+                            BodyFinding(
+                                SeverityLabel.label(rest) or fallback,
+                                self._text(title[1]),
+                                path,
+                                number,
+                                fallback.lower(),
+                            )
+                        )
+                        pending = None
+                    continue
+                header = self.SECTION_FILE.search(line)
+                if header:
+                    path = header[1].strip()
+                    continue
+                entry = self.LEGACY_ENTRY.match(line)
+                if entry:
+                    pending = (entry[1], entry[2])
+        return found
+
+    def _architecture(self) -> list[BodyFinding]:
+        """The file-less architecture findings: advisory list entries and review rows."""
+        found: list[tuple[str, str]] = []
+        block = self.ADVISORY.search(self._body)
+        if block:
+            found += [(e[1], e[2]) for e in self.ADVISORY_ENTRY.finditer(block["list"])]
+        for row in self.ARCHITECTURE_ROW.finditer(self._body):
+            badge = self.ROW_BADGE.search(row["row"])
+            if badge:
+                found.append((badge[1], self._text(badge["text"])))
+        return [
+            BodyFinding(
+                severity.capitalize(),
+                self._text(self.SENTENCE.split(text.strip(), maxsplit=1)[0]),
+                "",
+                "",
+                "architecture",
+            )
+            for severity, text in found
+        ]
 
     def _legacy(self) -> list[BodyFinding]:
         found: list[BodyFinding] = []

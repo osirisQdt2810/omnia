@@ -14,7 +14,10 @@ Three questions, in order:
    A finding CodeRabbit lists only in a review's body (a line outside the diff,
    :class:`ReviewBody`) has no thread to resolve: the newest review with a body decides, so
    one labelled Critical or Major blocks until a review of a later commit no longer lists it.
-   CodeRabbit's current body format gives most such entries no severity at all (an "Outside
+   A review with many comments keeps only its Critical findings inline and lists the rest in
+   the body under "Major comments: N" and the like: those Majors block the same way. A body
+   entry a CodeRabbit thread holds (same path and title) is that thread's, resolved or not.
+   CodeRabbit's current body format gives most other entries no severity at all (an "Outside
    diff" entry, or one listed as actionable with no thread): those can never block, so the
    gate shows them on the verdict as non-blocking notes (:attr:`Outcome.notes`) and the Tech
    debt issue collects them after the merge.
@@ -33,7 +36,9 @@ import re
 from datetime import datetime
 from typing import Any
 
-from review_gate.coderabbit.review_body import ReviewBody
+from review_gate.coderabbit.review_body import BodyFinding, ReviewBody
+from review_gate.coderabbit.severity import SeverityLabel
+from review_gate.coderabbit.tally import FindingTally
 from review_gate.coderabbit.thread import ReviewThread
 from review_gate.outcome import APPROVE, BLOCKING, Finding, Outcome
 
@@ -88,15 +93,17 @@ class CodeRabbitReading:
         findings = self.open_findings()
         if self._reviewed():
             notes = self.noted_findings()
+            tally = self.tally()
             if findings:
                 reason = (
                     f"{len(findings)} unresolved Critical/Major CodeRabbit finding(s)"
                 )
-                return Outcome(BLOCKING, reason, findings, notes)
+                return Outcome(BLOCKING, reason, findings, notes, tally.text())
             return Outcome(
                 APPROVE,
                 "reviewed this head; no unresolved Critical/Major finding",
                 notes=notes,
+                summary=tally.text(),
             )
         outage = self._outage()
         if outage:
@@ -114,34 +121,58 @@ class CodeRabbitReading:
         shown on the verdict so they are not missed."""
         return self._body_findings(blocking=False)
 
+    def tally(self) -> FindingTally:
+        """Count what is open: the threads and the newest review body, each finding once."""
+        body = [finding for finding, _ in self._newest_body()]
+        return FindingTally.count(self._threads, body)
+
     def _body_findings(self, blocking: bool) -> tuple[Finding, ...]:
-        """Return the Critical/Major findings (``blocking``), else the unlabelled ones, listed
-        outside any thread in the newest review body (with every other review of that
-        commit); a later review that no longer lists one is what clears it."""
+        """Return the Critical/Major findings (``blocking``), else the ones with no severity,
+        of the newest review body."""
+        found = []
+        for item, review in self._newest_body():
+            wanted = (
+                item.severity in SeverityLabel.BLOCKING
+                if blocking
+                else not item.severity
+            )
+            if not wanted:
+                continue
+            where = f"{item.path}:{item.line}".rstrip(":")
+            if blocking and item.section != item.severity.lower():
+                where = f"{where} ({item.section})".strip()
+            found.append(
+                Finding(
+                    item.label,
+                    item.title,
+                    review.get("html_url") or "",
+                    where,
+                    (review.get("commit_id") or "")[:7] if blocking else "",
+                )
+            )
+        return tuple(found)
+
+    def _newest_body(self) -> list[tuple[BodyFinding, Item]]:
+        """Return the findings listed outside any thread in the newest review body (with
+        every other review of that commit), each once, with the review that lists it; a
+        later review that no longer lists one is what clears it. An entry a CodeRabbit
+        thread holds (same path and title, resolved or not) is that thread's."""
         bodied = [r for r in self._reviews if (r.get("body") or "").strip()]
         if not bodied:
-            return ()
+            return []
         commit = bodied[-1].get("commit_id") or ""
-        found: dict[tuple[str, str], Finding] = {}
+        held = {
+            ReviewBody.key(t.path, t.title) for t in self._threads if t.by_coderabbit
+        }
+        found: dict[tuple[str, str], tuple[BodyFinding, Item]] = {}
         for review in bodied:
             if review.get("commit_id") != commit:
                 continue
-            body = ReviewBody(review["body"])
-            for item in body.blocking() if blocking else body.unlabelled():
-                where = f"{item.path}:{item.line}".rstrip(":")
-                if blocking:
-                    where += f" ({item.section})"
-                found.setdefault(
-                    (item.path, item.title),
-                    Finding(
-                        item.label,
-                        item.title,
-                        review.get("html_url") or "",
-                        where,
-                        commit[:7] if blocking else "",
-                    ),
-                )
-        return tuple(found.values())
+            for item in ReviewBody(review["body"]).findings():
+                key = ReviewBody.key(item.path, item.title)
+                if key not in held:
+                    found.setdefault(key, (item, review))
+        return list(found.values())
 
     def unavailable(self, why: str) -> Outcome:
         """Return the answer when CodeRabbit cannot review the head.
@@ -151,11 +182,12 @@ class CodeRabbitReading:
         """
         findings = self.open_findings()
         if findings:
+            tally = self.tally()
             reason = (
                 f"CodeRabbit has not reviewed this head ({why}), and {len(findings)}"
                 " Critical/Major finding(s) from earlier reviews are still open"
             )
-            return Outcome(BLOCKING, reason, findings)
+            return Outcome(BLOCKING, reason, findings, summary=tally.text())
         return Outcome.fall_through(f"no review: {why}")
 
     def in_progress(self) -> bool:
