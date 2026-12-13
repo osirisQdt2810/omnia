@@ -90,9 +90,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: of one worker serves exactly as 0.17 did.
 #: **0.19.0** lets the router tokenize prompts itself for cache-aware routing (opt-in: the
 #: server-only ``[kv]`` extra with ``kv_events``); without it routes and the wire are unchanged.
-VERSION = "0.19.0"
+#: **0.20.0** runs every Whisper model on Apple silicon's GPU in GPU mode (mlx-whisper); the
+#: model ids, ``/v1`` and the vendored client are unchanged.
+VERSION = "0.20.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "7a66f8e15b251276712e0d87774c22ed5871138f3e6a1b1ac9da448b538509a4"
+_SHA256 = "4a4dfbdfadbd6851f882fea36acaefaa21ccb34b9c0f7b80080a374ce3d153aa"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
