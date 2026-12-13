@@ -8,7 +8,8 @@
  * (`html.omnia-drawer-overlay`). Its left edge is a separator: drag it (pointer capture), or
  * focus it and press ArrowLeft / ArrowRight (16 px a step); the width is clamped to
  * [min, min(max, 75% of the window)] and handed to `onResize` when the drag or the key ends.
- * Esc with focus inside it calls `onClose`.
+ * Esc with focus inside it calls `onClose`. The window's resize is listened to only while it is
+ * open.
  *
  * ES5, CSP-safe and worded by the page: every label is handed in, nothing here is English, so
  * the reviewer can evaluate it inside a snippet of its own.
@@ -116,11 +117,11 @@ function omniaSideDrawer(id, options) {
       opts.onClose();
     }
   });
-  window.addEventListener("resize", function () {
-    if (drawer.parentNode && root.classList.contains("omnia-drawer-open")) {
-      apply(width);
-    }
-  });
+  // Listened to only while open: close() and remove() let go of it, so a removed drawer is
+  // not kept alive by the window.
+  function onWindowResize() {
+    apply(width);
+  }
 
   var api = {
     element: drawer,
@@ -138,11 +139,13 @@ function omniaSideDrawer(id, options) {
     open: function () {
       apply(width);
       root.classList.add("omnia-drawer-open");
+      window.addEventListener("resize", onWindowResize);
       // Laid out off-screen first, so the slide in is a transition, not a jump.
       void drawer.offsetWidth;
       drawer.classList.add("omnia-drawer--open");
     },
     close: function () {
+      window.removeEventListener("resize", onWindowResize);
       drawer.classList.remove("omnia-drawer--open");
       root.classList.remove("omnia-drawer-open");
       root.classList.remove("omnia-drawer-overlay");

@@ -164,7 +164,18 @@ class NoteTypeOps:
         listing = self._listing(plugin, overrides)
         name = listing.name_of(note_type_id)
         known = NoteTypeSettings.overridable_keys(plugin.config_model)  # type: ignore[arg-type]
-        stored = overrides.with_entry(note_type_id, name, full, known=known, card=card)
+        try:
+            stored = overrides.with_entry(
+                note_type_id, name, full, known=known, card=card
+            )
+        except ValueError:
+            # An unreadable ``cards`` value is kept as stored (ADR-010), never replaced.
+            return {
+                "error": t(
+                    "Not saved — this note type's stored card settings are unreadable.",
+                    "Chưa lưu — cài đặt thẻ đã lưu của note type này không đọc được.",
+                )
+            }
         problem = self._write(plugin, overrides, stored)
         if problem:
             return problem

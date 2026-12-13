@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.core.components.config.note_types import (
     OVERRIDES_KEY,
     NoteTypeOverrides,
@@ -136,6 +138,15 @@ class TestCardScopes:
         result = overrides.with_entry(2, "B", {"delay": 1.0}, known=_KNOWN, card="w")
         assert result["2"]["cards"]["x"] == "junk" and result["2"]["cards"]["z"] == {}
         assert result["1"] == stored["1"]
+
+    def test_a_card_save_onto_unreadable_cards_is_refused_and_keeps_them(self):
+        stored = {"1": {"name": "A", "values": {}, "cards": ["junk"]}}
+        overrides = NoteTypeOverrides(stored)
+        with pytest.raises(ValueError):
+            overrides.with_entry(1, "A", {"delay": 1.0}, known=_KNOWN, card="w")
+        assert overrides.raw() == stored
+        result = overrides.with_entry(1, "A", {"delay": 1.0}, known=_KNOWN)
+        assert result["1"]["cards"] == ["junk"]
 
     def test_with_entry_on_a_card_keeps_the_note_type_and_the_other_cards(self):
         result = NoteTypeOverrides(_carded()).with_entry(

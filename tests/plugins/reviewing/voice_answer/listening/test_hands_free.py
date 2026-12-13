@@ -678,6 +678,28 @@ class TestALiveStreamItCannotTrust:
 
         assert rig.phase == RECORDING and rig.stt.calls == []
 
+    def test_a_press_to_stop_take_with_no_words_is_a_failed_take(self):
+        rig = _Rig(stt=FakeSTT(text="  "))
+        rig.listen()
+        rig.listener.fail(RuntimeError("lost"))
+
+        rig.controller.toggle()
+
+        assert len(rig.stt.calls) == 1
+        assert rig.controller.result_for(rig.bridge.card) is None  # no "No answer"
+        assert rig.bridge.answers_shown == 0
+        assert rig.bridge.tooltips[-1].startswith("Nothing was heard")
+
+    def test_the_next_hands_free_take_takes_an_empty_answer_again(self):
+        rig = _Rig(stt=FakeSTT(text="  "))
+        rig.listen()
+        rig.listener.fail(RuntimeError("lost"))
+        rig.controller.toggle()
+
+        rig.speak()
+
+        assert rig.controller.result_for(rig.bridge.card).empty
+
     def test_esc_still_cancels_and_the_maximum_still_stops(self):
         rig = _Rig()
         rig.listen()

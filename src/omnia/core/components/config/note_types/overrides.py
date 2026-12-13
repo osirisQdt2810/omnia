@@ -133,6 +133,10 @@ class NoteTypeOverrides:
 
         Returns:
             A deep copy of the map to store under :data:`OVERRIDES_KEY`.
+
+        Raises:
+            ValueError: A card save onto an entry whose stored ``cards`` is not a table: it
+                is kept as stored, so the save is refused rather than replacing it.
         """
         key = str(note_type_id)
         result = self.raw()
@@ -142,8 +146,12 @@ class NoteTypeOverrides:
         if not card:
             entry[_VALUES] = self._merged(entry.get(_VALUES), values, known)
         else:
-            cards = entry.get(_CARDS)
-            cards = dict(cards) if isinstance(cards, Mapping) else {}
+            cards = entry.get(_CARDS, {})
+            if not isinstance(cards, Mapping):
+                raise ValueError(
+                    f"note type {key}: its stored {_CARDS!r} is not a table"
+                )
+            cards = dict(cards)
             old_card = cards.get(card)
             scope = dict(old_card) if isinstance(old_card, Mapping) else {}
             scope[_VALUES] = self._merged(scope.get(_VALUES), values, known)
