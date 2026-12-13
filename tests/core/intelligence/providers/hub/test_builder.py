@@ -684,6 +684,83 @@ class TestTheModeHeader:
         assert (config["model"], config["mode"]) == ("kokoro-82m", "")
 
 
+class TestASpeechEndpointNamedAlone:
+    """An endpoint pinned with no model reads the model Omnia's default gives it (0.20).
+
+    The Pronunciation check's re-check pins an endpoint alone; the take was transcribed with
+    ``[stt].endpoint_model``, so the re-check must not say "no speech model chosen" beside it.
+    """
+
+    @staticmethod
+    def _endpoint(repo, label: str = "box", **fields) -> str:
+        return _named_endpoint(repo, label, **fields)
+
+    def test_omnias_default_endpoint_named_alone_uses_its_default_model(
+        self, config_repo
+    ):
+        provider = self._endpoint(config_repo)  # its card names no speech model
+        config_repo.set_active_stt(provider, model="whisper-small.en", mode="gpu")
+        http = FakeHttpClient(responder=_answer)
+
+        ProviderHub(http=http, config=config_repo).stt(provider=provider).transcribe(
+            b"RIFF"
+        )
+
+        assert http.calls[-1][3]["X-Omnia-Mode"] == "gpu"
+
+    def test_another_endpoint_without_a_model_still_says_so(self, config_repo):
+        default = self._endpoint(config_repo)
+        config_repo.set_active_stt(default, model="whisper-small.en")
+        other = self._endpoint(config_repo, "other")
+
+        with pytest.raises(ProviderError, match="no speech model chosen"):
+            ProviderHub(config=config_repo).stt(provider=other)
+
+    def test_the_plugins_own_model_goes_with_its_endpoint(self, config_repo):
+        provider = self._endpoint(config_repo)
+        config_repo.set_ai_choice(
+            "voice_answer", "stt", AIChoice(provider, "whisper-large", "cpu")
+        )
+        http = FakeHttpClient(responder=_answer)
+        view = ProviderHub(http=http, config=config_repo).for_plugin("voice_answer")
+
+        view.stt(provider=provider).transcribe(b"RIFF")
+
+        assert http.calls[-1][3]["X-Omnia-Mode"] == "cpu"
+
+    def test_the_picker_lists_the_default_model_under_its_endpoint(self, config_repo):
+        provider = self._endpoint(config_repo)
+        other = self._endpoint(config_repo, "other")
+        config_repo.set_active_stt(provider, model="whisper-small.en")
+        hub = ProviderHub(config=config_repo)
+
+        assert hub.endpoint_models(provider, "stt") == ["whisper-small.en"]
+        assert hub.endpoint_models(other, "stt") == []
+        assert hub.endpoint_models(provider, "text") == []
+
+    def test_a_cards_own_model_is_listed_first(self, config_repo):
+        provider = self._endpoint(config_repo, stt_model="whisper-tiny")
+        config_repo.set_active_stt(provider, model="whisper-small.en")
+
+        assert ProviderHub(config=config_repo).endpoint_models(provider, "stt") == [
+            "whisper-tiny"
+        ]
+
+
+def _named_endpoint(repo, label: str, **fields) -> str:
+    provider = repo.add_custom_provider("llm", label)
+    repo.set_provider_fields(
+        "llm",
+        provider,
+        [
+            ("base_url", "text", f"http://{label}.example/v1"),
+            ("api_key", "secret", "k"),
+        ]
+        + [(key, "text", value) for key, value in fields.items()],
+    )
+    return provider
+
+
 class TestASentenceEmbeddingChoice:
     """A feature's own sentence-embedding model (Voice Answer's meaning check), ADR-034."""
 

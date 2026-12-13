@@ -308,7 +308,7 @@ class PronunciationCheck:
             pending = stt.pending_download()
         # Boundary: a provider that cannot be built is a line in the panel.
         except Exception as exc:
-            self._failed(check, exc)
+            self._failed(check, exc, RECHECKING)
             return
         chosen = chosen or stt.model
         # Read now, on the Qt thread: the take may be let go before the work starts.
@@ -342,7 +342,7 @@ class PronunciationCheck:
             pending = stt.pending_download()
         # Boundary: as for a re-check.
         except Exception as exc:
-            self._failed(check, exc)
+            self._failed(check, exc, PROBING)
             return
 
         def work() -> Heard:
@@ -446,14 +446,26 @@ class PronunciationCheck:
         """Say why a step failed; only the step that set ``busy`` may clear it.
 
         A 🔊 (no step) fails beside a re-check that is still downloading: the re-check stays
-        busy, so its buttons stay off and its result is not raced by a second one.
+        busy, so its buttons stay off and its result is not raced by a second one. A re-check
+        or a probe names itself, so its error never reads as contradicting the take shown.
         """
         if check is not self._check:
             return
         logger.warning("voice_answer: pronunciation check step failed: %s", exc)
         if step and check.busy == step:
             check.busy = check.status = ""
-        check.error = message_of(exc)
+        check.error = {
+            RECHECKING: lambda: t(
+                "Re-check failed: {error}",
+                "Không kiểm tra lại được: {error}",
+                error=exc,
+            ),
+            PROBING: lambda: t(
+                "Is it me or the model? failed: {error}",
+                "Không chạy được Do tôi hay do model?: {error}",
+                error=exc,
+            ),
+        }.get(step, lambda: message_of(exc))()
         if check.open:
             self._render(check)
         else:

@@ -375,30 +375,49 @@ class ProviderConfigs:
         One of the user's own endpoints (``custom:<label>``) is asked with its address and key
         from ``[llm.custom.<label>]``: an OpenAI-compatible server may serve
         ``/audio/transcriptions`` beside its chat models (omnia-infer does), so it needs no
-        speech section of its own.
+        speech section of its own. Named or not, the endpoint that IS Omnia's default speech
+        provider reads Omnia's default speech model (:meth:`_with_default_speech_model`).
         """
         from omnia.core.components.config.models import custom_provider_label
 
-        if custom_provider_label(provider):
-            return self.endpoint_stt_config(provider)
         settings = self.stt_settings()
+        if custom_provider_label(provider):
+            return self._with_default_speech_model(
+                self.endpoint_stt_config(provider), provider, settings
+            )
         if settings is None:
             return {"provider": provider} if provider else {}
         name = provider or settings.provider
         if custom_provider_label(name):
-            # Omnia's default is an endpoint: its model (and its mode) is kept beside the
-            # choice.
-            endpoint = self.endpoint_stt_config(name)
-            if settings.endpoint_model:
-                endpoint["model"] = settings.endpoint_model
-                endpoint["mode"] = settings.endpoint_mode
-                endpoint.pop("endpoint_without_model", None)
-            return endpoint
+            return self._with_default_speech_model(
+                self.endpoint_stt_config(name), name, settings
+            )
         config: dict[str, Any] = {"provider": name}
         sub = getattr(settings, name, None)
         if isinstance(sub, BaseModel):
             config.update(sub.dict())
         return config
+
+    def _with_default_speech_model(
+        self, endpoint: dict[str, Any], name: str, settings: Any
+    ) -> dict[str, Any]:
+        """``endpoint``'s config with Omnia's default speech model, when it is that endpoint.
+
+        Omnia's default speech provider may be an endpoint, its model (and mode) kept beside
+        the choice in ``[stt]`` (AI settings → Speech). That model is what endpoint ``name``
+        reads whenever ``name`` is that default, whether it was named (a pin of the endpoint
+        alone, the Pronunciation check's re-check) or not: the two must not disagree, or a
+        transcript is shown beside "no speech model chosen". Another endpoint keeps its card's
+        model, and with none still says so.
+        """
+        if settings is None or not settings.endpoint_model:
+            return endpoint
+        if str(settings.provider or "") != name:
+            return endpoint
+        endpoint["model"] = settings.endpoint_model
+        endpoint["mode"] = settings.endpoint_mode
+        endpoint.pop("endpoint_without_model", None)
+        return endpoint
 
     def endpoint_stt_config(self, provider: str) -> dict[str, Any]:
         """An endpoint of the user's own as an OpenAI-compatible speech-to-text config.

@@ -429,6 +429,30 @@ class TestTheSteps:
         )  # still busy: no second re-check races the first
         assert len(env.bridge.deferred) == 1
 
+    def test_a_failed_recheck_names_its_step(self, env):
+        env.check.open()
+
+        def no_model(**_kwargs):
+            raise ProviderError("This endpoint has no speech model chosen")
+
+        env.hub.stt = no_model
+        env.check.recheck("custom:infer", "")
+
+        assert env.payload()["error"] == (
+            "Re-check failed: This endpoint has no speech model chosen"
+        )
+
+    def test_a_failed_probe_names_its_step(self, env):
+        env.check.open()
+        env.bridge.defer = True
+        env.check.probe()
+        _op, _ok, failed = env.bridge.deferred.pop()
+        failed(ProviderError("no voice set up"))
+
+        assert (
+            env.payload()["error"] == "Is it me or the model? failed: no voice set up"
+        )
+
     def test_a_recheck_result_is_named_by_the_model_that_made_it(self, env):
         env.check.open()
         env.check.recheck("faster_whisper", "small")
