@@ -21,7 +21,6 @@ from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
 )
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.panel.view import (
-    ERROR,
     IDLE,
     LISTENING,
     NO_ANSWER,
@@ -390,14 +389,14 @@ class TestNoAnswer:
 
         assert rig.controller.result_for(rig.bridge.card).empty
 
-    def test_a_microphone_that_sends_nothing_is_said_so(self):
+    def test_a_microphone_that_sends_nothing_becomes_press_to_stop(self):
         rig = _Rig()
         rig.listen()
 
         rig.bridge.fire_timers(WATCHDOG_MS)
 
-        assert rig.phase == IDLE and rig.states()[-1] == ERROR
-        assert rig.bridge.tooltips[-1].startswith("No sound reached Omnia")
+        assert rig.phase == RECORDING and rig.recorder.recording
+        assert rig.listener.listening is False
         assert rig.controller.result_for(rig.bridge.card) is None
 
 
@@ -560,14 +559,15 @@ class TestFailures:
 
         assert len(rig.stt.calls) == 1
 
-    def test_a_listener_failure_before_speech_says_so(self):
+    def test_a_listener_failure_before_speech_becomes_press_to_stop(self):
         rig = _Rig()
         rig.listen()
 
         rig.listener.fail(RuntimeError("bad frame"))
 
-        assert rig.phase == IDLE
-        assert rig.bridge.tooltips[-1] == "Hands-free listening stopped: bad frame"
+        assert rig.phase == RECORDING and rig.recorder.recording
+        rig.controller.toggle()
+        assert len(rig.stt.calls) == 1
 
     def test_leaving_the_reviewer_closes_the_microphone(self):
         rig = _Rig()
@@ -576,3 +576,129 @@ class TestFailures:
         rig.controller.on_review_end()
 
         assert rig.listener.listening is False and rig.recorder.recording is False
+
+
+class TestALiveStreamItCannotTrust:
+    """ADR-099: a dead or silent live stream never becomes an empty answer; press to stop."""
+
+    @staticmethod
+    def _real_listener(rig):
+        """A real :class:`TurnListener` over the fake microphone, its worker run inline."""
+        from omnia.core.intelligence.speech.listening.turn_listener import TurnListener
+        from tests.plugins.reviewing.voice_answer.voice_fakes import FakeLiveInput
+
+        mic = FakeLiveInput()
+        listener = TurnListener(mic, post=lambda cb: cb(), spawn=lambda work: None)
+        rig.listener = listener
+        rig.controller._listener = listener
+        return mic, listener
+
+    @staticmethod
+    def _run_worker(listener) -> None:
+        """Run the open session's worker inline over what the microphone queued."""
+        from omnia.core.intelligence.speech.listening import turn_listener
+
+        session = listener._session
+        session.queue.put(turn_listener._STOP)
+        listener._work(session)
+
+    def test_digital_silence_is_not_an_empty_answer(self):
+        from tests.core.intelligence.speech.listening.synthetic import silence
+
+        rig = _Rig()
+        mic, listener = self._real_listener(rig)
+        rig.listen()
+
+        # Exact zeros past the start timeout: what a CoreAudio input that cannot serve the
+        # format delivers. Before ADR-099 this was an empty "No answer", graded Again.
+        mic.send(silence(7000))
+        self._run_worker(listener)
+
+        assert rig.controller.result_for(rig.bridge.card) is None  # no "No answer"
+        assert rig.phase == RECORDING and rig.recorder.recording
+        assert mic.active is False
+
+        rig.controller.toggle()
+
+        assert len(rig.stt.calls) == 1
+        assert rig.controller.result_for(rig.bridge.card).transcript.startswith(
+            "It will pay off"
+        )
+
+    def test_no_audio_by_no_audio_ms_becomes_press_to_stop(self):
+        from omnia.core.intelligence.speech.listening.endpointing import NO_AUDIO_MS
+
+        rig = _Rig()
+        rig.listen()
+
+        rig.bridge.fire_timers(NO_AUDIO_MS)
+
+        assert rig.phase == RECORDING and rig.recorder.recording
+        assert rig.listener.listening is False
+
+    def test_audio_by_no_audio_ms_keeps_listening(self):
+        from omnia.core.intelligence.speech.listening.endpointing import NO_AUDIO_MS
+
+        rig = _Rig()
+        rig.listen()
+        rig.listener.heard_ms = 900
+
+        rig.bridge.fire_timers(NO_AUDIO_MS)
+
+        assert rig.phase == LISTENING
+
+    def test_the_microphone_stopping_while_listening_becomes_press_to_stop(self):
+        rig = _Rig()
+        mic, _listener = self._real_listener(rig)
+        rig.listen()
+
+        mic.stop_with("IOError")
+
+        assert rig.phase == RECORDING and rig.recorder.recording
+
+    def test_the_microphone_stopping_while_recording_stops_the_turn(self):
+        rig = _Rig()
+        mic, _listener = self._real_listener(rig)
+        rig.listen()
+        rig.controller._on_turn(rig.controller._take, _started())
+
+        mic.stop_with("IOError")
+
+        assert rig.phase != RECORDING and len(rig.stt.calls) == 1
+
+    def test_a_late_event_of_the_lost_listen_is_ignored(self):
+        rig = _Rig()
+        rig.listen()
+        on_event = rig.listener._on_event
+        rig.listener.fail(RuntimeError("lost"))
+
+        from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
+
+        on_event(TurnEvent(TURN_ENDED, 900, SILENCE))
+
+        assert rig.phase == RECORDING and rig.stt.calls == []
+
+    def test_esc_still_cancels_and_the_maximum_still_stops(self):
+        rig = _Rig()
+        rig.listen()
+        rig.listener.fail(RuntimeError("lost"))
+        rig.bridge.fire_timers(60_000 + LISTEN_GRACE_MS)
+        assert len(rig.stt.calls) == 1
+
+        other = _Rig()
+        other.listen()
+        other.listener.fail(RuntimeError("lost"))
+        other.controller.cancel()
+        assert other.phase == IDLE and not other.recorder.recording
+
+    def test_every_listen_ends_with_a_log_line(self, caplog):
+        rig = _Rig()
+        with caplog.at_level("INFO"):
+            rig.speak()
+        assert any("listen ended" in r.getMessage() for r in caplog.records)
+
+
+def _started():
+    from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
+
+    return TurnEvent(SPEECH_STARTED, 500)

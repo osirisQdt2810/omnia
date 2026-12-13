@@ -255,6 +255,9 @@ class FakeListener:
     def fail(self, error: Exception) -> None:
         self._on_error(error)
 
+    def summary(self) -> dict:
+        return {"heard_ms": self.heard_ms}
+
 
 class FakeGate:
     """The question-audio gate: a test says when the card's own audio starts and ends."""
@@ -288,13 +291,15 @@ class FakeLiveInput:
         self.stops = 0
         self.fail_start: Optional[Exception] = None
         self._on_chunk: Any = None
+        self._on_stopped: Any = None
 
-    def start(self, on_chunk):
+    def start(self, on_chunk, on_stopped=lambda _why: None):
         if self.fail_start is not None:
             raise self.fail_start
         self.starts += 1
         self.active = True
         self._on_chunk = on_chunk
+        self._on_stopped = on_stopped
         return self.pcm
 
     def stop(self) -> None:
@@ -304,6 +309,11 @@ class FakeLiveInput:
 
     def send(self, chunk: bytes) -> None:
         self._on_chunk(chunk)
+
+    def stop_with(self, error: str) -> None:
+        """Qt stopped the stream on its own with ``error`` (a headset switching profile)."""
+        self.active = False
+        self._on_stopped(error)
 
 
 class FakeVoiceInput:

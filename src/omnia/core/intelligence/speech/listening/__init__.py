@@ -53,7 +53,10 @@ from omnia.core.intelligence.speech.listening.turn_detector import (
     TurnDetector,
     TurnEvent,
 )
-from omnia.core.intelligence.speech.listening.turn_listener import TurnListener
+from omnia.core.intelligence.speech.listening.turn_listener import (
+    InputLost,
+    TurnListener,
+)
 
 __all__ = [
     "FRAME_MS",
@@ -66,6 +69,7 @@ __all__ = [
     "TURN_ENDED",
     "Endpointing",
     "FrameLevels",
+    "InputLost",
     "Sensitivity",
     "SpokenTurn",
     "TurnDetector",

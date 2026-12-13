@@ -37,6 +37,12 @@ MIN_SPEECH_MS = 300
 ONSET_GAP_MS = 150
 #: How far below the start level speech may fall and still count as speech.
 HYSTERESIS_DB = 3.0
+#: A stream whose first this-many milliseconds are exact digital silence (all-zero samples) is
+#: dead, not a quiet room: a real microphone always carries some noise (ADR-099).
+DEAD_INPUT_MS = 1000
+#: By the clock: a listen that has measured no audio at all by now has a stream that delivers
+#: nothing (ADR-099).
+NO_AUDIO_MS = 1500
 
 LOW = "low"
 MEDIUM = "medium"

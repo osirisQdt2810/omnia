@@ -23,8 +23,15 @@ or the template's) before anything was said sends the turn back to waiting, so i
 recorded.
 
 Two clocks guard the turn: the detector's (audio time, which is what the settings mean) and
-the main thread's, which ends a listen the detector never decided (a microphone that sends
-nothing) and a turn that outlives its maximum.
+the main thread's, which ends a listen the detector never decided and a turn that outlives its
+maximum.
+
+**When the live stream cannot be trusted** (ADR-099) — it delivers no audio by
+:data:`~omnia.core.intelligence.speech.listening.endpointing.NO_AUDIO_MS`, only exact digital
+silence, or Qt stops it with an error — the take is not lost and never becomes an empty answer:
+listening stops, Anki's recorder keeps recording, and the learner presses to stop it
+(:meth:`HandsFreeController._press_to_stop`). Every listen ends with one log line of its format
+and levels, which tells which of those happened.
 """
 
 from __future__ import annotations
@@ -32,7 +39,10 @@ from __future__ import annotations
 from typing import Any
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.speech.listening.endpointing import Endpointing
+from omnia.core.intelligence.speech.listening.endpointing import (
+    NO_AUDIO_MS,
+    Endpointing,
+)
 from omnia.core.intelligence.speech.listening.turn_detector import (
     NO_SPEECH,
     SPEECH_STARTED,
@@ -258,6 +268,7 @@ class HandsFreeController(VoiceController):
             ),
         )
         timing = self._endpointing
+        self._bridge.single_shot(NO_AUDIO_MS, lambda: self._input_check(take))
         self._bridge.single_shot(
             timing.start_timeout_ms + LISTEN_GRACE_MS,
             lambda: self._listen_watchdog(take),
@@ -290,37 +301,57 @@ class HandsFreeController(VoiceController):
             self._no_answer()
 
     def _on_listen_failed(self, take: int, exc: Exception) -> None:
-        """The listener's worker failed: keep what was said, or say why nothing will be."""
+        """The live stream failed or was lost: keep what was said, or press-to-stop."""
         if take != self._take:
             return
         if self._phase == RECORDING:
             self._stop()
         elif self._phase == LISTENING:
-            self._abandon()
-            self._fail(
-                t(
-                    "Hands-free listening stopped: {error}",
-                    "Nghe rảnh tay đã dừng: {error}",
-                    error=exc,
-                )
-            )
+            self._press_to_stop(exc)
+
+    def _input_check(self, take: int) -> None:
+        """Early, by the clock: a listen that measured no audio becomes press-to-stop."""
+        live = take == self._take and self._phase == LISTENING
+        if live and self._listener.heard_ms == 0:
+            self._press_to_stop("no audio arrived")
 
     def _listen_watchdog(self, take: int) -> None:
         """Past the start timeout by the clock and still undecided: no answer, or no sound."""
         if take != self._take or self._phase != LISTENING:
             return
         if self._listener.heard_ms == 0:
-            self._abandon()
-            self._fail(
-                t(
-                    "No sound reached Omnia from the microphone. Check that it is "
-                    "connected and that Anki may use it.",
-                    "Omnia không nhận được âm thanh nào từ micro. Hãy kiểm tra micro đã "
-                    "được cắm và Anki được phép dùng nó.",
-                )
-            )
+            self._press_to_stop("no audio by the start timeout")
             return
         self._no_answer()
+
+    def _press_to_stop(self, reason: object) -> None:
+        """The live stream cannot tell a turn: stop listening, keep Anki's recording.
+
+        The take goes on as a recording the learner stops (the shortcut or the 🎤), and is
+        transcribed as in Manual mode; Esc still cancels it, and the maximum still stops it.
+        A new take number, so a late event of the listen is ignored.
+        """
+        logger.warning(
+            "voice_answer: live listening fell back to press-to-stop: %s", reason
+        )
+        self._stop_listening()
+        self._take += 1
+        take = self._take
+        self._phase = RECORDING
+        self._push(
+            RECORDING,
+            t("Recording…", "Đang ghi âm…"),
+            t(
+                "Omnia could not hear the microphone live: press {shortcut} to stop. Esc: "
+                "cancel.",
+                "Omnia không nghe trực tiếp được micro: nhấn {shortcut} để dừng. Esc: hủy.",
+                shortcut=shortcut_label(self._settings.shortcut),
+            ),
+        )
+        self._bridge.single_shot(
+            self._endpointing.max_speech_ms + LISTEN_GRACE_MS,
+            lambda: self._auto_stop(take),
+        )
 
     def _no_answer(self) -> None:
         """Nothing was said in time: an empty answer, delivered like any other."""
@@ -359,4 +390,7 @@ class HandsFreeController(VoiceController):
         self._button.push(self._idle_state())
 
     def _stop_listening(self) -> None:
+        """Close the listen, and say in the log what it heard (format and levels, no audio)."""
+        if self._listener.listening:
+            logger.info("voice_answer: listen ended: %s", self._listener.summary())
         self._listener.stop()
