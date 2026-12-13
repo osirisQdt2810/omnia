@@ -128,6 +128,15 @@ class TestThePoller:
         outcome = poll(Broken("no_activity"), FakeTime())
         assert not outcome.decided and "HTTP 502" in outcome.reason
 
+    def test_an_api_error_never_approves_over_a_major_in_a_review_body(self):
+        class Broken(RecordedPullRequest):
+            def check_runs(self, head):
+                raise ApiError("HTTP 502")
+
+        outcome = poll(Broken("outside_diff_major"), FakeTime())
+        assert outcome.verdict == BLOCKING
+        assert outcome.findings[0].where.endswith("(outside-diff)")
+
     def test_an_api_error_never_approves_over_an_open_major(self):
         class Broken(RecordedPullRequest):
             def check_runs(self, head):

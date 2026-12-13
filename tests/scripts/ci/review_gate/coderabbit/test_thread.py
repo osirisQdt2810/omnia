@@ -26,3 +26,18 @@ class TestReviewThread:
             ReviewThread({"isResolved": False, "comments": {"nodes": []}}).blocking()
             is None
         )
+
+    def test_its_fields_are_readable_for_the_tech_debt_issue(self):
+        minor, resolved, trivial = threads("reviewed_unresolved_minor")
+        assert (minor.open, minor.severity, minor.title) == (
+            True,
+            "Minor",
+            "Typo in the docstring.",
+        )
+        assert (minor.path, minor.line) == (
+            "scripts/ci/review_gate/coderabbit/reading.py",
+            "40",
+        )
+        assert minor.url.endswith("#discussion_r101")
+        assert not resolved.open
+        assert trivial.severity == "Trivial"
