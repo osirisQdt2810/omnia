@@ -155,6 +155,12 @@ every **large feature, new feature, or bug fix**, behave like a professional eng
 This is the default even when the user does not say "make a branch" — non-trivial work implies
 its own branch and its own PR.
 
+### Tech debt (MANDATORY — all repos)
+Each repo has a pinned GitHub issue titled "Tech debt" (label `tech-debt`), filled automatically with
+non-blocking review findings. Before opening a PR, read it (`gh issue list -l tech-debt` → `gh issue view <n>`),
+fix the open items in the files the PR touches (plus at most ~3 small others), and list each as a
+`Fixes td:<id>` line in the PR body. Details: **`.claude/WORKFLOW.md` → CI**.
+
 ### PR description format (MANDATORY — all repos)
 Every PR body follows `.github/pull_request_template.md` (Context → Content / Changes → Test Plan → checklist),
 filled explicitly when using `gh pr create`. Never quote the requester (paraphrase, English); never delete a heading
