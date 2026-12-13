@@ -138,10 +138,10 @@
   }
 
   /**
-   * Build one provider's credential card: a header (title + active chip + an inline Save on the
-   * right), its credential field rows, then the credit/quota block. ONE Save per card; keeping it
-   * in the header row (rather than a separate footer) makes the card compact so several cards fit
-   * without pushing the dialog off-screen.
+   * Build one provider's credential card: a header (title + active chip on the left; status, an
+   * endpoint's ✕ Remove and an inline Save on the right), its credential field rows, then the
+   * credit/quota block. ONE Save per card; keeping it in the header row (rather than a separate
+   * footer) makes the card compact so several cards fit without pushing the dialog off-screen.
    * @param {!Object} card The provider card payload.
    * @return {!HTMLElement}
    */
@@ -160,6 +160,21 @@
     if (chip) {
       head.appendChild(chip);
     }
+    // Status, Remove and Save pushed to the far right of the header, together: the name and
+    // its chip read on the left, what you can do to the card on the right (one Save per card;
+    // a file field already persists on Browse).
+    const actions = document.createElement("div");
+    actions.className = "sn-key-actions";
+    const status = document.createElement("span");
+    status.className = "sn-key-status";
+    actions.appendChild(status);
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "sn-btn sn-btn-primary sn-key-save";
+    save.textContent = t("Save", "Lưu");
+    save.addEventListener("click", function () {
+      saveKeyCard(card, el, status);
+    });
     if (card.custom) {
       // Only on an endpoint the user added. A shipped provider has no Remove, because
       // removing `gemini` would mean removing support for it rather than a setting.
@@ -168,6 +183,7 @@
       remove.className = "sn-iconbtn sn-key-remove";
       remove.textContent = "✕";
       remove.title = t("Remove this endpoint", "Gỡ endpoint này");
+      remove.setAttribute("aria-label", remove.title);
       remove.addEventListener("click", function () {
         // Confirmed, because it also deletes the stored key and there is no undo.
         if (!window.confirm(t("Remove “{name}” and its saved key?", "Gỡ “{name}” cùng key đã lưu của nó?", {name: card.label}))) {
@@ -183,23 +199,8 @@
           applyEndpointChange(res);
         });
       });
-      head.appendChild(remove);
+      actions.appendChild(remove);
     }
-
-    // Save + status pushed to the far right of the header (one Save per card; a file field
-    // already persists on Browse).
-    const actions = document.createElement("div");
-    actions.className = "sn-key-actions";
-    const status = document.createElement("span");
-    status.className = "sn-key-status";
-    const save = document.createElement("button");
-    save.type = "button";
-    save.className = "sn-btn sn-btn-primary sn-key-save";
-    save.textContent = t("Save", "Lưu");
-    save.addEventListener("click", function () {
-      saveKeyCard(card, el, status);
-    });
-    actions.appendChild(status);
     actions.appendChild(save);
     head.appendChild(actions);
     el.appendChild(head);

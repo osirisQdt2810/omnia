@@ -171,8 +171,11 @@ select:disabled { opacity: 0.7; }
   border: 1px solid var(--group-line); border-radius: var(--r-group); padding: 10px 14px;
   background: var(--surface);
 }
-.sn-key-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.sn-key-title { font-size: 14px; font-weight: 650; }
+.sn-key-head {
+  display: flex; align-items: center; gap: 6px 10px; margin-bottom: 8px; flex-wrap: wrap;
+}
+/* A long endpoint name wraps rather than pushing ✕ / Save out of the card. */
+.sn-key-title { font-size: 14px; font-weight: 650; min-width: 0; overflow-wrap: anywhere; }
 /* A status, as a soft chip with a dot: the words say it, the colour only marks it. */
 .sn-key-chip {
   display: inline-flex; align-items: center; gap: 5px;
@@ -182,7 +185,8 @@ select:disabled { opacity: 0.7; }
 .sn-key-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 /* Omnia's default with nothing filled in yet: neutral, not a failure. */
 .sn-key-chip.sn-key-chip-unset { color: var(--fg-muted); background: var(--hover); }
-/* Save + status, pinned to the far right of the header row (margin-left:auto). */
+/* Status, an endpoint's ✕ Remove and Save, pinned to the far right of the header row
+   (margin-left:auto); on a narrow card they wrap together under the name, still on the right. */
 .sn-key-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .sn-key-field { display: flex; align-items: center; gap: 10px; margin: 5px 0; }
 /* `display:flex` beats the UA `[hidden]` rule: a row hidden until its server answers would show
@@ -252,10 +256,9 @@ select:disabled { opacity: 0.7; }
 }
 .sn-key-add-name { flex: 1; min-width: 0; }
 .sn-key-add-status { color: var(--fg-muted); font-size: 12px; }
-/* The Remove button sits at the far right of its card's header, away from Save — one is
-   reversible and the other is not, and adjacent buttons of unequal consequence invite the
-   wrong click. */
-.sn-key-remove { margin-left: auto; opacity: 0.6; }
+/* The Remove button sits just before Save in the header's right-hand group: quiet (muted
+   until hovered, danger only on hover) and confirmed, so it does not compete with Save. */
+.sn-key-remove { opacity: 0.6; }
 .sn-key-remove:hover { opacity: 1; color: var(--danger); }
 
 /* Numeric option input — the shared field rule only covers input[type="text"]. */
@@ -403,6 +406,12 @@ select:disabled { opacity: 0.7; }
   border-radius: var(--r-ctl); cursor: pointer; font: inherit; font-size: 12.5px;
 }
 .sn-mlib-menu-item:hover { background: var(--hover); }
+/* Remove runtime: a quiet secondary button tinted with the danger colour (words and border,
+   never a fill), as the kit's other destructive buttons. */
+.sn-mlib-menu-remove .sn-mlib-menu-btn {
+  color: var(--danger); border-color: rgba(var(--danger-rgb), .45);
+}
+.sn-mlib-menu-remove .sn-mlib-menu-btn:hover { background: rgba(var(--danger-rgb), .08); }
 .sn-mlib-bullets { margin: 2px 0 4px; padding-left: 18px; color: var(--fg); font-size: 12.5px; }
 .sn-mlib-install-title { font-size: var(--t-lead); }
 .sn-mlib-skeleton { display: flex; flex-direction: column; gap: 8px; }

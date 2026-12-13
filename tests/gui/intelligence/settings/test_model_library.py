@@ -899,6 +899,24 @@ class TestThePage:
         assert "Every model that uses this runtime" in questions[0]
         assert "omnia-infer runs it now" in questions[0]
 
+    @pytest.mark.parametrize(
+        ("lang", "words"), [("en", "Remove runtime"), ("vi", "Gỡ runtime")]
+    )
+    def test_remove_is_a_button_that_says_so(self, run_in_page, script, lang, words):
+        """Words, not a bare ⋯: what the button does shows before it is opened."""
+        (seen,) = run_in_page(
+            _PAGE,
+            script,
+            _HELPERS,
+            f"window.__OMNIA_LANG = {json.dumps(lang)};",
+            f"draw({json.dumps(_page_payload())});",
+            "const btn = rowEl('qwen3-4b').querySelector('.sn-mlib-menu-remove')"
+            "  .querySelector('.sn-mlib-menu-btn');"
+            "out.push([btn.textContent, btn.title, btn.getAttribute('aria-label')]);",
+        )
+
+        assert seen == [words, words, words]
+
     def test_a_preparing_row_has_its_bar_and_cancel(self, run_in_page, script):
         width, sent = _run(
             run_in_page,

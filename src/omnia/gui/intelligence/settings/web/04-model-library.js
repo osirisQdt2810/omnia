@@ -21,7 +21,7 @@
   // The runtime row's last state: when it changes (installed, started, stopped) the list is
   // read again.
   let mlibRuntimeState = null;
-  // Which row's menu (Prepare ▾ or ⋯) is open, by "model:menu".
+  // Which row's menu (Prepare ▾ or Remove runtime) is open, by "model:menu".
   let mlibOpenMenu = "";
   // The size picked on each family's card, by its key, for as long as the page is open (a
   // card opens on the size the payload names until one is picked).
@@ -560,7 +560,7 @@
 
   /**
    * Each runtime's Prepare ▾ (the main mode, and a menu of every mode with its size), Update
-   * and Retry with Show log; then ⋯: Remove each prepared runtime.
+   * and Retry with Show log; then Remove runtime: a menu of each prepared runtime to remove.
    * @param {!Object} row A LibraryRow size payload.
    * @param {!Array<!Object>} runtimes LibraryRow runtime payloads (see mlibRow).
    * @param {string} name What the card is called (the family's name), for the questions.
@@ -602,7 +602,9 @@
       });
     });
     if (removals.length) {
-      bar.appendChild(mlibMenu(row.id, "remove", "⋯", t("More", "Thêm"),
+      // Words, not a bare ⋯: what the button does is seen before it is opened.
+      const label = t("Remove runtime", "Gỡ runtime");
+      bar.appendChild(mlibMenu(row.id, "remove", label, label,
         removals.map(function (entry) {
           const option = entry[0];
           return [option.label, function () {
@@ -660,7 +662,7 @@
    * A small menu: its button, and the entries it opens.
    * @param {string} model The row's model id.
    * @param {string} name prepare | remove.
-   * @param {string} symbol The button's mark (▾ or ⋯).
+   * @param {string} symbol The button's mark (▾) or words (Remove runtime).
    * @param {string} title The button's tooltip.
    * @param {!Array<!Array>} entries [[label, onClick]].
    * @return {!HTMLElement}
