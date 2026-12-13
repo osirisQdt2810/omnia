@@ -1,17 +1,21 @@
-"""A feature's settings as they read on each note type: its section with that note type's own.
+"""A feature's settings as they read on each note type or card: its section with their own.
 
 A feature reads most of its settings once, when it is enabled. The ones it reads per card — a
-delay, a pass mark, a speed — may differ per note type (ADR-090): the field says so with
-``Field(..., per_note_type=True)``, and the feature asks :class:`NoteTypeSettings` for the card in
-front of it. The answer is the feature's own model, parsed from its stored section with the note
-type's own values on top, so the model's validators run on the result exactly as on the section.
+delay, a pass mark, a speed — may differ per note type, and per card template of a note type
+(ADR-090, ADR-098): the field says so with ``Field(..., per_note_type=True)``, and the feature
+asks :class:`NoteTypeSettings` for the card in front of it. The answer is the feature's own
+model, parsed from its stored section with the note type's own values on top and the card's on
+top of those (card > note type > feature), so the model's validators run on the result exactly
+as on the section. A stored scope is a full copy, so a later edit of the feature's own setting
+does not reach it; the lower levels only fill a key a newer build added since it was saved.
 
-Cheap where nothing differs: with no note type overridden, every answer is the settings the
-feature was enabled with, without reading the card. Each note type's settings are parsed once;
-what a feature builds from them (a grader, a rule) is built once per note type too.
+Cheap where nothing differs: with no scope stored, every answer is the settings the feature was
+enabled with, without reading the card; a card's template is read only when its note type has
+card scopes. Each scope's settings are parsed once; what a feature builds from them (a grader, a
+rule) is built once per scope too.
 
 Pure: no ``aqt``/``anki`` import (``anki_compat`` is imported, lazily, only to read a card's note
-type).
+type and template).
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ T = TypeVar("T")
 
 
 class NoteTypeSettings(Generic[M]):
-    """A component's settings as they read on each note type: its section ⊕ that note type's own.
+    """A component's settings on each note type or card: its section ⊕ their own values.
 
     Args:
         model: The component's settings model (it parses every note type's settings).
@@ -56,12 +60,14 @@ class NoteTypeSettings(Generic[M]):
         self._base = base if base is not None else self._parsed(self._section)
         self._known = self.overridable_keys(model)
         self._overrides = NoteTypeOverrides.of_section(self._section)
-        # The note types with at least one value this build reads per note type.
-        self._overridden = frozenset(
-            entry.note_type_id
+        # The stored scopes (note type id, card) with at least one value this build reads.
+        self._scopes = frozenset(
+            (entry.note_type_id, entry.card)
             for entry in self._overrides.entries()
             if self._known & entry.values.keys()
         )
+        # The note types with at least one card scope: only their cards' templates are read.
+        self._carded = frozenset(ntid for ntid, card in self._scopes if card)
         self._cache: dict[str, M] = {}
         # Keyed by the settings object's identity: every one is held by this object (``_base``,
         # ``_cache``), so an id is never reused while the memo lives.
@@ -96,26 +102,32 @@ class NoteTypeSettings(Generic[M]):
 
     @property
     def base(self) -> M:
-        """The settings every note type without values of its own reads."""
+        """The settings every scope without values of its own reads."""
         return self._base
 
-    def own(self, note_type_id: int | str | None) -> dict[str, Any]:
-        """The values the note type has of its own, the ones this build reads only."""
-        if note_type_id is None or str(note_type_id) not in self._overridden:
+    def own(self, note_type_id: int | str | None, card: str = "") -> dict[str, Any]:
+        """The scope's own values (the note type's, the card's on top), known keys only."""
+        if note_type_id is None:
             return {}
-        values = self._overrides.values_for(note_type_id)
-        return {key: value for key, value in values.items() if key in self._known}
+        key = str(note_type_id)
+        values: dict[str, Any] = {}
+        if (key, "") in self._scopes:
+            values.update(self._overrides.values_for(key))
+        if card and (key, card) in self._scopes:
+            values.update(self._overrides.values_for(key, card))
+        return {name: value for name, value in values.items() if name in self._known}
 
-    def for_note_type(self, note_type_id: int | str | None) -> M:
-        """The settings on note type ``note_type_id`` (:attr:`base` when it has none).
+    def for_note_type(self, note_type_id: int | str | None, card: str = "") -> M:
+        """The settings on note type ``note_type_id``, or on its card ``card``.
 
-        An override that no longer parses (a value another build wrote) is said once in the
-        log, and the note type reads :attr:`base`: a review never breaks on it.
+        :attr:`base` when the scope has nothing of its own. An override that no longer parses
+        (a value another build wrote) is said once in the log, and the scope reads
+        :attr:`base`: a review never breaks on it.
         """
-        own = self.own(note_type_id)
+        own = self.own(note_type_id, card)
         if not own:
             return self._base
-        key = str(note_type_id)
+        key = self.scope_key(note_type_id, card)
         if key not in self._cache:
             try:
                 self._cache[key] = self._model.parse_obj({**self._section, **own})
@@ -128,23 +140,40 @@ class NoteTypeSettings(Generic[M]):
                 self._cache[key] = self._base
         return self._cache[key]
 
-    def note_type_of(self, card: Any) -> Optional[int]:
-        """``card``'s note type id, or None when no note type has values of its own.
+    @staticmethod
+    def scope_key(note_type_id: int | str | None, card: str = "") -> str:
+        """One string per scope: ``"<ntid>"``, or ``"<ntid>/<card>"`` for a card's."""
+        if note_type_id is None:
+            return ""
+        return f"{note_type_id}/{card}" if card else str(note_type_id)
 
-        Only then is the card read: with nothing overridden, it never is.
+    def scope_of(self, card: Any) -> tuple[Optional[int], str]:
+        """``card``'s scope: its note type id, and its template's name when that card has a
+        scope of its own (else ``""``: the note type's settings apply).
+
+        Nothing is read when no scope is stored (``(None, "")``); the template only for a note
+        type with card scopes. A template that cannot be read gives ``""``.
         """
-        if not self._overridden:
-            return None
+        if not self._scopes:
+            return None, ""
         from omnia.core.system import anki_compat
 
-        return anki_compat.card_note_type_id(card)
+        note_type_id = anki_compat.card_note_type_id(card)
+        if note_type_id is None or str(note_type_id) not in self._carded:
+            return note_type_id, ""
+        try:
+            template = anki_compat.card_template_name(card)
+        except (AttributeError, KeyError, TypeError, ValueError, IndexError):
+            return note_type_id, ""
+        stored = (str(note_type_id), template) in self._scopes
+        return note_type_id, template if stored else ""
 
     def for_card(self, card: Any) -> M:
-        """The settings on ``card``'s note type."""
-        return self.for_note_type(self.note_type_of(card))
+        """The settings on ``card``: its card scope, else its note type's, else the base."""
+        return self.for_note_type(*self.scope_of(card))
 
     def derived(self, card: Any, build: Callable[[M], T]) -> T:
-        """``build`` of the settings on ``card``'s note type, built once per note type."""
+        """``build`` of the settings on ``card``, built once per scope."""
         settings = self.for_card(card)
         key = (id(settings), build)
         if key not in self._built:
@@ -153,10 +182,10 @@ class NoteTypeSettings(Generic[M]):
         return result
 
     def every(self) -> list[M]:
-        """The settings every note type reads: :attr:`base`, then each overridden one's."""
+        """The settings every scope reads: :attr:`base`, then each stored scope's."""
         return [
             self._base,
-            *(self.for_note_type(note_type) for note_type in sorted(self._overridden)),
+            *(self.for_note_type(ntid, card) for ntid, card in sorted(self._scopes)),
         ]
 
     def _parsed(self, section: dict[str, Any]) -> M:

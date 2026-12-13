@@ -1,0 +1,83 @@
+"""Freezing each stored scope at what it reads today: the full-copy migration (ADR-098).
+
+Before ADR-098 a note type's stored ``values`` held only the settings that differed when it was
+saved, so a key left out followed every later edit of the feature's own setting. Since then a
+stored scope is a full copy. :class:`OverrideCompletion` fills each stored scope (a note type's,
+or a card's under it) with every setting it lacks, at the value it reads now — the resolver's own
+parse, validators included — so nothing a learner sees changes, and later default edits no
+longer reach it.
+
+Idempotent: it only adds missing keys and never changes a stored value, so once every scope is
+full it returns None and nothing is written. Unknown entries, entry keys and values are kept
+(ADR-010); a malformed scope is left exactly as it is.
+
+Pure: no ``aqt``/``anki`` import.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, Optional
+
+from pydantic import BaseModel
+
+from omnia.core.components.config.note_types.overrides import NoteTypeOverrides
+from omnia.core.components.config.note_types.resolver import NoteTypeSettings
+
+
+class OverrideCompletion:
+    """Fills every stored scope of one feature's section with the flagged keys it lacks.
+
+    Args:
+        model: The feature's settings model (its ``per_note_type`` fields are the keys).
+        plugin_id: Named in the resolver's log line of a scope that does not parse.
+    """
+
+    def __init__(self, model: type[BaseModel], plugin_id: str = "") -> None:
+        self._model = model
+        self._plugin_id = plugin_id
+        self._known = NoteTypeSettings.overridable_keys(model)
+
+    def complete(self, section: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+        """The section's override map with every scope full, or None when nothing is missing.
+
+        None too when the model flags nothing (Grading Status keeps its order in the same map)
+        or no scope is stored. Each scope's missing keys take the value it reads today: a card
+        scope layered over its note type's, a note type's over the section; a scope that no
+        longer parses reads the feature's own settings, so it is frozen at those.
+        """
+        if not self._known:
+            return None
+        overrides = NoteTypeOverrides.of_section(section)
+        pending = [
+            entry
+            for entry in overrides.entries()
+            if not self._known <= entry.values.keys()
+        ]
+        if not pending:
+            return None
+        resolver = NoteTypeSettings(self._model, section, plugin_id=self._plugin_id)
+        result = overrides.raw()
+        for entry in pending:
+            # The attribute, not ``.dict()``: a model may leave never-set keys out of its
+            # serialized form (Answer Grading's optional cutoffs), and a full copy needs them.
+            reads = resolver.for_note_type(entry.note_type_id, entry.card)
+            fill = {
+                key: getattr(reads, key)
+                for key in sorted(self._known - entry.values.keys())
+            }
+            scope = self._scope(result, entry.note_type_id, entry.card)
+            scope["values"] = {**scope["values"], **fill}
+        return result
+
+    @staticmethod
+    def _scope(table: dict[str, Any], note_type_id: str, card: str) -> dict[str, Any]:
+        """The mutable scope dict of a readable entry (made a plain dict along the way)."""
+        entry = table[note_type_id] = dict(table[note_type_id])
+        if not card:
+            entry["values"] = dict(entry["values"])
+            return entry
+        cards = entry["cards"] = dict(entry["cards"])
+        scope = cards[card] = dict(cards[card])
+        scope["values"] = dict(scope["values"])
+        return scope

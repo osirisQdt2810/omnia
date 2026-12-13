@@ -494,7 +494,7 @@ class _StoredConfig(_Config):
 
 
 class TestPerNoteType:
-    """A note type's own speeds (ADR-090): played there, and kept there."""
+    """A note type's or a card's own speeds (ADR-090, ADR-098): played there, kept there."""
 
     @staticmethod
     def _section() -> dict:
@@ -539,26 +539,75 @@ class TestPerNoteType:
                 OVERRIDES_KEY: {
                     "42": {
                         "name": "Listening",
-                        "values": {"rate": 1.75},
+                        "values": {"rate": 1.75, "answer_rate": 1.25},
                     }
                 }
             },
         )
 
-    def test_a_change_to_the_side_it_does_not_override_writes_nothing(self, anki):
-        # The back follows the feature's setting there, so the press lasts the session; the
-        # entry's own rate is unchanged, and an auto-repeating key must not rewrite it.
+    def test_an_auto_repeat_at_the_stored_rates_writes_nothing(self, anki):
+        # Held keys auto-repeat: a press that leaves the copy's rates where they are stored
+        # (the maximum reached) must not rewrite it.
         web = _Web()
-        config = _StoredConfig(self._section())
+        section = self._section()
+        config = _StoredConfig(section)
         AudioSpeedPlugin().on_enable(
             _ctx(web=web, config=config, rate=1.0, answer_rate=1.0, step=0.25)
         )
         web.dynamic["audio_speed"]["question"](self._card(42))
+        for _ in range(30):
+            _action(anki, "Omnia · Audio: speed up").callback(False)
+        writes = len(config.writes)
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+        assert len(config.writes) == writes
 
-        for _ in range(3):
-            _action(anki, "Omnia · Audio: speed up (back side)").callback(False)
+    @staticmethod
+    def _carded_card(template: str):
+        return SimpleNamespace(
+            note_type=lambda: {"id": 42}, template=lambda: {"name": template}
+        )
 
-        assert config.writes == []
+    def _carded_section(self) -> dict:
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        section = self._section()
+        section[OVERRIDES_KEY]["42"]["cards"] = {
+            "word2mean": {"values": {"rate": 0.75, "answer_rate": 1.0}}
+        }
+        return section
+
+    def test_a_card_of_its_own_plays_its_rate(self, anki):
+        web = _Web()
+        config = _StoredConfig(self._carded_section())
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.0, answer_rate=1.0)
+        )
+        question = web.dynamic["audio_speed"]["question"]
+        assert question(self._carded_card("word2mean")) == (
+            AudioSpeedPlugin.push_rate_js(0.75)
+        )
+        assert question(self._carded_card("mean2word")) == (
+            AudioSpeedPlugin.push_rate_js(1.5)
+        )
+
+    def test_a_shortcut_on_a_card_of_its_own_is_kept_in_the_cards_copy(self, anki):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        web = _Web()
+        config = _StoredConfig(self._carded_section())
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.0, answer_rate=1.0, step=0.25)
+        )
+        web.dynamic["audio_speed"]["question"](self._carded_card("word2mean"))
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+
+        entry = config.writes[-1][1][OVERRIDES_KEY]["42"]
+        assert entry["cards"]["word2mean"]["values"] == {
+            "rate": 1.0,
+            "answer_rate": 1.25,
+        }
+        assert entry["values"] == {"rate": 1.5}
 
     def test_a_note_type_overriding_both_keeps_both(self, anki):
         from omnia.core.components.config.note_types import OVERRIDES_KEY

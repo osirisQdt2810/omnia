@@ -336,6 +336,86 @@ class TestARenamedComponent:
             mgr.teardown()
 
 
+class TestNoteTypeSettingsCompletion:
+    """Every stored note type scope is a full copy before any component starts (ADR-098)."""
+
+    def test_completion_runs_before_the_first_enable(self, make_manager):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+
+        seen = {}
+
+        @registry.register("auto_flip")
+        class Fake(FeaturePlugin):
+            config_model = AutoFlipSettings
+
+            def on_enable(self, ctx):
+                seen["table"] = ctx.config.raw_section(self.id)[OVERRIDES_KEY]
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        stored = {"42": {"name": "B", "values": {"delay_question_seconds": 9.0}}}
+        repo.update_section("auto_flip", {OVERRIDES_KEY: stored})
+        repo.set_enabled("auto_flip", True)
+        try:
+            mgr.setup()
+            values = seen["table"]["42"]["values"]
+            assert values["delay_question_seconds"] == 9.0
+            assert values["mode"] == "auto" and "delay_answer_seconds" in values
+        finally:
+            mgr.teardown()
+
+    def test_a_failing_completion_does_not_stop_the_others(
+        self, make_manager, monkeypatch
+    ):
+        from omnia.core.components.config.note_types import (
+            OVERRIDES_KEY,
+            OverrideCompletion,
+        )
+        from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+
+        @registry.register("auto_flip")
+        class Flip(FeaturePlugin):
+            config_model = AutoFlipSettings
+
+            def on_enable(self, ctx):
+                pass
+
+            def on_disable(self, ctx):
+                pass
+
+        @registry.register("overdue_guard")
+        class Guard(FeaturePlugin):
+            config_model = OverdueGuardSettings
+
+            def on_enable(self, ctx):
+                pass
+
+            def on_disable(self, ctx):
+                pass
+
+        real = OverrideCompletion.complete
+
+        def flaky(self, section):
+            if self._model is AutoFlipSettings:
+                raise ValueError("boom")
+            return real(self, section)
+
+        monkeypatch.setattr(OverrideCompletion, "complete", flaky)
+        mgr, repo = make_manager()
+        stored = {"42": {"name": "B", "values": {"ratio": 3.0}}}
+        repo.update_section("overdue_guard", {OVERRIDES_KEY: stored})
+        try:
+            mgr.setup()
+            values = repo.raw_section("overdue_guard")[OVERRIDES_KEY]["42"]["values"]
+            assert values["ratio"] == 3.0 and "min_days" in values
+        finally:
+            mgr.teardown()
+
+
 class TestAComponentThatIsNotAChoice:
     """A section facility or setting runs whenever Anki does, and never appears in the grid.
 

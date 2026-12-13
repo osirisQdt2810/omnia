@@ -136,11 +136,13 @@ class AudioSpeedPlugin(FeaturePlugin):
     def __init__(self) -> None:
         super().__init__()
         self._ctx: Optional[PluginContext] = None
-        # The speeds of the note type on screen: the feature's own (key "") unless that note
-        # type has rates of its own (ADR-090), each kept for the session once heard.
+        # The speeds of the scope on screen: the feature's own (key "") unless the card or its
+        # note type has rates of its own (ADR-090, ADR-098), each kept for the session once
+        # heard. ``_scope`` is that scope's (note type id, card): written back by _persist.
         self._speeds: Optional[SideSpeeds] = None
         self._by_type: dict[str, SideSpeeds] = {}
         self._key = ""
+        self._scope: tuple[str, str] = ("", "")
         self._per_type: Optional[NoteTypeSettings[AudioSpeedSettings]] = None
         self._bounds: Optional[SpeedBounds] = None
         self._actions: list[Any] = []
@@ -178,7 +180,7 @@ class AudioSpeedPlugin(FeaturePlugin):
         bounds = SpeedBounds(minimum=low, maximum=high, step=float(settings.step))
         self._bounds = bounds
         self._per_type = NoteTypeSettings.of(ctx, AudioSpeedSettings)
-        self._key = ""
+        self._key, self._scope = "", ("", "")
 
         # Upgrading from the single-rate version: the stored section has `rate` and no
         # `answer_rate`, and defaulting the answer side to 1.0 would silently halve the speed
@@ -366,11 +368,10 @@ class AudioSpeedPlugin(FeaturePlugin):
     def _persist(self) -> None:
         """Write the rates back so the next session starts here; a shallow two-key merge.
 
-        Into the note type's own entry while its rates are its own (ADR-090), merged onto the
-        stored map, and then only the rates that entry already holds: a side it does not
-        override keeps following the feature's setting (a change to it lasts the session).
-        Else both rates into the feature's section. Nothing is written when the values are
-        already the stored ones: held keys auto-repeat, and each write is one that syncs.
+        Into the most specific stored scope on screen (ADR-098): the card's own copy, else its
+        note type's, merged onto the stored map; both rates, now that every copy is full. Else
+        both rates into the feature's section. Nothing is written when the values are already
+        the stored ones: held keys auto-repeat, and each write is one that syncs.
         """
         if not self._remember or self._ctx is None or self._speeds is None:
             return
@@ -382,21 +383,23 @@ class AudioSpeedPlugin(FeaturePlugin):
         try:
             section = config.raw_section(self.id)
             if self._key:
+                note_type, card = self._scope
                 overrides = NoteTypeOverrides.of_section(section)
                 name = next(
                     (
                         e.name
                         for e in overrides.entries()
-                        if e.note_type_id == self._key
+                        if e.note_type_id == note_type
                     ),
                     "",
                 )
-                own = overrides.values_for(self._key)
-                values = {key: rate for key, rate in values.items() if key in own}
-                if values == {key: own[key] for key in values}:
+                own = overrides.values_for(note_type, card)
+                if all(own.get(key) == rate for key, rate in values.items()):
                     return
                 known = NoteTypeSettings.overridable_keys(AudioSpeedSettings)
-                stored = overrides.with_entry(self._key, name, values, known=known)
+                stored = overrides.with_entry(
+                    note_type, name, {**own, **values}, known=known, card=card
+                )
                 config.update_section(self.id, {OVERRIDES_KEY: stored})
             elif any(section.get(key) != rate for key, rate in values.items()):
                 config.update_section(self.id, values)
@@ -414,14 +417,16 @@ class AudioSpeedPlugin(FeaturePlugin):
         return self._enter_side(ANSWER, card)
 
     def _speeds_for(self, card: Any, current: SideSpeeds) -> SideSpeeds:
-        """The speeds of ``card``'s note type, made from its own rates the first time."""
+        """The speeds of ``card``'s scope (card, note type), made from its rates the first time."""
         per_type, bounds = self._per_type, self._bounds
         if per_type is None or bounds is None:
             return current
-        note_type = per_type.note_type_of(card)
-        self._key = str(note_type) if per_type.own(note_type) else ""
+        note_type, template = per_type.scope_of(card)
+        stored = bool(template) or bool(per_type.own(note_type))
+        self._key = per_type.scope_key(note_type, template) if stored else ""
+        self._scope = (str(note_type), template) if stored else ("", "")
         if self._key not in self._by_type:
-            settings = per_type.for_note_type(note_type)
+            settings = per_type.for_note_type(note_type, template)
             self._by_type[self._key] = SideSpeeds(
                 SpeedController(float(settings.rate), bounds),
                 SpeedController(float(settings.answer_rate), bounds),
