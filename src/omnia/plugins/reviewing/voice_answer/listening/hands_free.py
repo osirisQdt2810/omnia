@@ -30,7 +30,8 @@ maximum.
 :data:`~omnia.core.intelligence.speech.listening.endpointing.NO_AUDIO_MS`, only exact digital
 silence, or Qt stops it with an error — the take is not lost and never becomes an empty answer:
 listening stops, Anki's recorder keeps recording, and the learner presses to stop it
-(:meth:`HandsFreeController._press_to_stop`). Every listen ends with one log line of its format
+(:meth:`HandsFreeController._press_to_stop`); a recording stopped that way with no words in it
+is a failed take ("Nothing was heard"), as in Manual mode, never an empty answer. Every listen ends with one log line of its format
 and levels, which tells which of those happened.
 """
 
@@ -86,6 +87,8 @@ class HandsFreeController(VoiceController):
         self._endpointing = Endpointing.from_settings(self._settings)
         # The take is hands-free: the listener ends it, and nothing said is an empty answer.
         self._hands_free = False
+        # The take fell back to press-to-stop: no words in it is a failed take, not an answer.
+        self._fallback = False
         # Turns heard again on this question because they answered nothing it offers.
         self._retries = 0
         gate.subscribe(self._audio_quiet, self._audio_busy)
@@ -148,6 +151,7 @@ class HandsFreeController(VoiceController):
         self._take += 1
         self._phase = WAITING
         self._hands_free = True
+        self._fallback = False
         self._card_id = int(card.id)
         self._bridge.hold_auto_flip(self._card_id)
         self._push(
@@ -253,6 +257,7 @@ class HandsFreeController(VoiceController):
             return
         self._phase = LISTENING
         self._hands_free = True
+        self._fallback = False
         self._card_id = int(card.id)
         self._language = self._language_of(card)
         if not held and self._bridge.side() == "question":
@@ -338,6 +343,7 @@ class HandsFreeController(VoiceController):
         self._take += 1
         take = self._take
         self._phase = RECORDING
+        self._fallback = True
         self._push(
             RECORDING,
             t("Recording…", "Đang ghi âm…"),
@@ -366,7 +372,8 @@ class HandsFreeController(VoiceController):
 
     # --- the base controller's hooks ------------------------------------------------------
     def _accepts_empty(self) -> bool:
-        return self._hands_free
+        # A press-to-stop take that heard nothing is the microphone's failure: never graded.
+        return self._hands_free and not self._fallback
 
     def _not_understood(self, kind: str, text: str = "") -> None:
         """Say how to answer, then listen again: the learner only has to say it once more."""
@@ -382,6 +389,7 @@ class HandsFreeController(VoiceController):
     def _reset(self) -> None:
         self._stop_listening()
         self._hands_free = False
+        self._fallback = False
         super()._reset()
 
     def _stand_down(self) -> None:

@@ -221,6 +221,14 @@ class TestCards:
         answer = _send(window, "save", noteType="7", card="nope", values={})
         assert "error" in answer and _stored(window) == {}
 
+    def test_a_card_save_onto_unreadable_cards_is_refused_and_keeps_them(self, window):
+        stored = {"7": {"name": "Vocab", "values": {}, "cards": ["unreadable"]}}
+        window._manager.config.update_section(_ID, {OVERRIDES_KEY: stored})
+
+        answer = _send(window, "save", noteType="7", card="word2mean", values={})
+
+        assert "error" in answer and _stored(window) == stored
+
     def test_a_card_name_that_is_not_text_or_too_long_is_refused(self, window):
         assert "error" in _send(window, "open", noteType="7", card=["x"])
         assert "error" in _send(window, "open", noteType="7", card="x" * 201)

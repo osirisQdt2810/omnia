@@ -118,3 +118,40 @@ class TestComplete:
         assert (
             now.choice_hard_from == 0.6
         )  # the validator still reads it as the Good mark
+
+    def test_legacy_grades_keep_their_grading_once_completed(self):
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
+
+        # A section pass of Easy (Easy from the pass mark) under a scope storing only a top
+        # band of Good: filling the scope alone would close its Easy band.
+        section = {
+            "pass_ease": "easy",
+            "threshold": 0.7,
+            OVERRIDES_KEY: {
+                "42": {
+                    "name": "B",
+                    "values": {"high_ease": "good"},
+                    "cards": {"a": {"values": {"fail_ease": "again"}}},
+                },
+                "7": {"name": "C", "values": {"threshold": 0.8}},
+            },
+        }
+        before = NoteTypeSettings(AnswerGradingSettings, section)
+        table = OverrideCompletion(AnswerGradingSettings).complete(section)
+        after = NoteTypeSettings(
+            AnswerGradingSettings, {**section, OVERRIDES_KEY: table}
+        )
+
+        def grading(settings) -> dict:
+            return {k: getattr(settings, k) for k in AnswerGradingSettings.__fields__}
+
+        for scope in (("42", ""), ("42", "a"), ("7", "")):
+            assert grading(after.for_note_type(*scope)) == grading(
+                before.for_note_type(*scope)
+            )
+        assert after.for_note_type(42).high_threshold == 0.7  # Easy from the pass mark
+        assert (
+            table["7"]["values"]["threshold"] == 0.8
+        )  # a plain value is never changed
+        again = {**section, OVERRIDES_KEY: table}
+        assert OverrideCompletion(AnswerGradingSettings).complete(again) is None
