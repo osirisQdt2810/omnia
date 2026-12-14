@@ -212,31 +212,43 @@ class TestKinds:
         assert pr.edits == [] and len(pr.replies) == 1
 
 
-class TestOutdatedThreads:
-    def outdated(self) -> LlmThread:
+class TestChangedCode:
+    def outdated(self, resolved: bool = True) -> LlmThread:
         node = thread_node(
-            finding_comment("openrouter", "Major"), resolved=True, commit=OLD
+            finding_comment("openrouter", "Major"), resolved=resolved, commit=OLD
         )
         node["line"], node["originalLine"], node["isOutdated"] = None, 2, True
         return LlmThread(node)
 
-    def test_an_outdated_line_is_mapped_to_the_head_by_its_text(self):
-        pr = FakePullRequest(compares={OLD: ELSEWHERE})
-        pr.texts[PATH] = "a\nb\nc\nflagged()\nd"
-        old_text = {PATH: "a\nflagged()\nb"}
-        pr.file_text = lambda path, ref: (
-            old_text[path] if ref == OLD else pr.texts.get(path)
-        )
-        judge = FakeJudge("groq", VALID)
-        audit(pr, judge).kept([self.outdated()])
-        assert "    4 flagged()" in judge.asked[0][1]["content"]
+    def test_an_outdated_thread_is_cleared_by_change_without_asking(self):
+        # The finding's commit is gone from a force-pushed history: no compare needed.
+        pr = FakePullRequest()
+        judge = FakeJudge("groq")
+        assert audit(pr, judge).kept([self.outdated()]) == ()
+        assert judge.asked == [] and pr.replies == []
 
-    def test_an_unmappable_line_is_never_judged(self):
-        pr = FakePullRequest(compares={OLD: ELSEWHERE})
-        pr.texts[PATH] = "a\nb\nc"
-        pr.file_text = lambda path, ref: (
-            "a\ngone()\nb" if ref == OLD else pr.texts[path]
-        )
+    def test_an_open_outdated_thread_no_longer_blocks(self):
+        pr = FakePullRequest()
+        assert audit(pr, FakeJudge("groq")).cleared(self.outdated(resolved=False))
+
+    def test_a_deleted_file_clears_the_finding(self):
+        pr = FakePullRequest()
+        pr.texts.pop(PATH)
+        pr.file_text = lambda path, ref: pr.texts.get(path)
+        judge = FakeJudge("groq")
+        assert audit(pr, judge).kept([resolved()]) == ()
+        assert audit(pr, judge).cleared(LlmThread(thread_node(finding_comment())))
+        assert judge.asked == []
+
+    def test_an_unreadable_file_is_not_a_deleted_one(self):
+        from review_gate.pull_request import ApiError
+
+        pr = FakePullRequest()
+
+        def broken(path, ref):
+            raise ApiError("HTTP 502")
+
+        pr.file_text = broken
         judge = FakeJudge("groq", INVALID)
-        (kept,) = audit(pr, judge).kept([self.outdated()])
-        assert judge.asked == [] and "no adjudicator available" in kept.status
+        (kept,) = audit(pr, judge).kept([resolved()])
+        assert "no adjudicator available" in kept.status and judge.asked == []

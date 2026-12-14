@@ -304,8 +304,9 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   rather than reposted, and reused across heads while the code there and the replies are
   unchanged.
 - **Resolving a blocker is not a fix.** A resolved Critical/Major model thread counts as
-  cleared only when a commit after the finding changed the lines it flagged (or the hunk
-  around them), or an independent model, a different provider of the chain from the one that
+  cleared only when a commit after the finding changed the lines it flagged (GitHub marks
+  the thread outdated, the file is gone, or the diff touched the lines or their hunk; an open
+  thread whose code changed stops blocking too, and a reply round resolves it), or an independent model, a different provider of the chain from the one that
   raised it, judges it `invalid` from the finding, the author's reply and the current code
   (`review_gate/adjudication/`). Otherwise it keeps blocking and the report says why
   ("resolved without a fix; adjudicator groq says valid: …", or no adjudicator available

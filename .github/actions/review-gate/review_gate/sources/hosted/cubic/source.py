@@ -304,6 +304,8 @@ class CubicSource(HostedBotSource):
         """Whether a cached confirmation or adjudication cleared the thread."""
         if self.audit is None:
             return False
+        if self.audit.fixed(thread):
+            return True
         return any(
             verdict is not None and verdict.clears
             for verdict in (

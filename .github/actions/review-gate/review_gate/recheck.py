@@ -35,11 +35,14 @@ class ThreadRecheck:
         self,
         nodes: Sequence[dict[str, Any]],
         key: Callable[[SourceThread], str] | None = None,
+        fixed: Callable[[SourceThread], bool] | None = None,
     ) -> None:
         self._nodes = nodes
         #: The thread's current dispute key (its code at the head and its replies): only a
         #: verdict posted for that key clears an open thread; without it, none does.
         self._key = key
+        #: Whether the thread's flagged code changed since (outdated, file gone, compare).
+        self._fixed = fixed
 
     def blocking(self) -> list[Finding]:
         """The unresolved Critical/Major threads of CodeRabbit, Cubic and the model
@@ -52,7 +55,10 @@ class ThreadRecheck:
         return found
 
     def _cleared(self, thread: SourceThread) -> bool:
-        """Whether a verdict for the thread's current code and replies cleared it."""
+        """Whether its code changed since, or a verdict for the thread's current code and
+        replies cleared it."""
+        if self._fixed is not None and self._fixed(thread):
+            return True
         if self._key is None:
             return False
         key = self._key(thread)
@@ -69,7 +75,7 @@ def main() -> int:
     """Exit 1 while a blocking thread is open on the PR the environment names."""
     api = PullRequestApi(os.environ["REPO"], int(os.environ["PR"]))
     audit = ResolutionAudit(api, os.environ["HEAD_SHA"], Adjudicator([]))
-    blocking = ThreadRecheck(api.review_threads(), audit.key).blocking()
+    blocking = ThreadRecheck(api.review_threads(), audit.key, audit.fixed).blocking()
     if not blocking:
         print("No unresolved Critical/Major review thread: the merge may go ahead.")
         return 0

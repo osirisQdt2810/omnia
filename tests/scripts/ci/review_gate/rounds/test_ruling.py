@@ -133,3 +133,14 @@ class TestAdjudicateCommand:
         assert targets == [cached]
         run.apply(targets)
         assert pr.states == [("PRRT_5", False)]
+
+
+class TestChangedCode:
+    def test_a_thread_whose_code_changed_is_resolved_without_a_model(self):
+        pr = RulingPullRequest()
+        node = thread_node(finding_comment("openrouter", "Major"), commit=OLD)
+        node["isOutdated"] = True
+        judge = FakeJudge("groq")
+        (line,) = ruling(pr, judge).apply([LlmThread(node)])
+        assert pr.states == [("PRRT_5", True)] and judge.asked == []
+        assert line.endswith("cleared by change (the flagged code changed since)")
