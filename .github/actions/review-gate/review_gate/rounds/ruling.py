@@ -57,6 +57,15 @@ class ThreadRuling:
                 found.append(thread)
         return found
 
+    def _clear_changed(self, thread: SourceThread) -> str:
+        """Resolve a thread whose flagged code changed since (no model needed)."""
+        if not thread.resolved:
+            try:
+                self._api.set_resolved(thread.node_id, True)
+            except ApiError as error:
+                print(f"::warning::could not resolve {thread.url}: {error}")
+        return f"{thread.url}: cleared by change (the flagged code changed since)"
+
     def unfixed(self, threads: Sequence[SourceThread]) -> list[SourceThread]:
         """The resolved Critical/Major model threads no later commit fixed."""
         return [t for t in threads if t.resolved_blocker and not self._audit.fixed(t)]
@@ -66,6 +75,9 @@ class ThreadRuling:
         thread judged."""
         lines = []
         for thread in threads:
+            if self._audit.fixed(thread):
+                lines.append(self._clear_changed(thread))
+                continue
             try:
                 verdict = self._audit.rule(thread)
             except NoAdjudicatorError as error:

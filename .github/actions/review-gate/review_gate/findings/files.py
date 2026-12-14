@@ -20,6 +20,8 @@ class HeadFiles:
         self._api = api
         self._head = head
         self._texts: dict[str, str | None] = {}
+        #: Paths whose read failed (an API error): unknown, never "gone".
+        self._unreadable: set[str] = set()
 
     def text(self, path: str) -> str | None:
         """``path`` at the head; ``None`` when it is missing or cannot be read."""
@@ -29,7 +31,12 @@ class HeadFiles:
             except ApiError as error:
                 print(f"::warning::could not read {path}: {error}")
                 self._texts[path] = None
+                self._unreadable.add(path)
         return self._texts[path]
+
+    def gone(self, path: str) -> bool:
+        """Whether ``path`` no longer exists at the head (an unreadable file is not)."""
+        return bool(path) and self.text(path) is None and path not in self._unreadable
 
     def window(self, path: str, line: int, around: int) -> list[tuple[int, str]]:
         """``(number, text)`` of the lines of ``path`` within ``around`` of ``line``."""

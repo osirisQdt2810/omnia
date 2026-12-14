@@ -116,6 +116,11 @@ class SourceThread(ABC):
         return min(first, last), last
 
     @property
+    def outdated(self) -> bool:
+        """Whether GitHub marked the thread outdated: the lines it flagged changed since."""
+        return bool(self._node.get("isOutdated"))
+
+    @property
     def head_line(self) -> int | None:
         """The line it sits on at the PR's head; ``None`` once outdated (GitHub could not
         map it), so nobody reads the original number against the head's file."""

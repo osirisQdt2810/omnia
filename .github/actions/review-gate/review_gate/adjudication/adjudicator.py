@@ -88,7 +88,8 @@ class Adjudicator:
         judge could answer."""
         if not dispute.readable:
             raise NoAdjudicatorError(
-                f"{dispute.path} could not be read at the head, so no model can judge it"
+                f"the flagged code of {dispute.path} could not be read or located at the"
+                " head, so no model can judge it"
             )
         failures: list[str] = []
         for judge in self._judges:

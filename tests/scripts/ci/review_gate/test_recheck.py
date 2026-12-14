@@ -78,3 +78,10 @@ class TestTheRecheck:
             finding_comment("openrouter", "Major"), replies=(("maintainer", forged),)
         )
         assert len(ThreadRecheck([node], self.current).blocking()) == 1
+
+    def test_a_thread_whose_code_changed_lets_the_merge_go(self):
+        node = thread_node(finding_comment("openrouter", "Major"))
+        node["isOutdated"] = True
+        assert (
+            ThreadRecheck([node], self.current, lambda t: t.outdated).blocking() == []
+        )

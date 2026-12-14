@@ -210,6 +210,36 @@ class TestResolvedFindings:
         assert "still blocking: finding stands (adjudicator groq): Real." in text
 
 
+class TestChangedCode:
+    def test_an_open_finding_whose_code_changed_never_blocks(self):
+        node = thread_node(finding_comment("groq", "Major"))
+        node["isOutdated"] = True
+        pr = FakePullRequest(reviews=[posted_review("gemini")], threads=[node])
+        source = gemini(pr, FakeTransport())
+        source.audit = ResolutionAudit(pr, HEAD, Adjudicator([]))
+        assert source().verdict == APPROVE
+
+
+class TestTheDailyQuota:
+    def test_openrouters_free_daily_quota_falls_through(self):
+        from review_gate.sources.models.providers.openrouter import OpenRouterSource
+
+        quota = (
+            429,
+            {"error": {"message": "Rate limit exceeded: free-models-per-day."}},
+        )
+        source = OpenRouterSource(
+            FakePullRequest(),
+            HEAD,
+            settings(),
+            FakeTransport(quota),
+            sleep=lambda _: None,
+        )
+        outcome = source()
+        assert outcome.verdict is None
+        assert "free-models-per-day" in outcome.reason
+
+
 class TestALaterHead:
     def test_only_the_files_changed_since_the_last_review_are_read(self):
         files = [

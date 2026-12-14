@@ -71,6 +71,8 @@ class CubicPullRequest:
         self.answers = answers
         self.texts = dict(texts or {})
         self.comments: list[dict[str, Any]] = []
+        #: ``base commit -> the compare's files`` (missing: not comparable).
+        self.compares: dict[str, list[dict[str, Any]] | None] = {}
         self.replies: list[tuple[str, str]] = []
         self.edits: list[tuple[int, str]] = []
 
@@ -90,7 +92,7 @@ class CubicPullRequest:
         return self.texts.get(path)
 
     def compare_files(self, base, head):
-        return None
+        return self.compares.get(base)
 
     def comment(self, body):
         self.comments.append(

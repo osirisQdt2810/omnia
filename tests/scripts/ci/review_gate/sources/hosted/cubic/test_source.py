@@ -208,7 +208,9 @@ class TestSummaryEntries:
             ("app/users.py", 6, "P1: The token is logged."),
             ("app/users.py", 5, "P2: Rename this helper."),
         )
-        pr = CubicPullRequest(reviews=[review], threads=[thread])
+        pr = CubicPullRequest(
+            reviews=[review], threads=[thread], texts={"app/users.py": "x\n" * 30}
+        )
         source = cubic(pr)
         texts = [f.body for f in source.parse(source.fetch())]
         assert texts == ["Rename this helper.", "The token is logged."]
@@ -219,7 +221,9 @@ class TestSummaryEntries:
             **review_listing(("app/users.py", 6, "P0: The token is logged.")),
             "commit_id": "0" * 40,
         }
-        pr = CubicPullRequest(reviews=[older], answers=False)
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "x\n" * 30}
+        )
         outcome = cubic(pr, wait=60)()
         assert outcome.verdict == BLOCKING
         assert (
@@ -242,3 +246,71 @@ class TestSummaryEntries:
         pr.reviews = reviews
         outcome = source()
         assert outcome.verdict == BLOCKING and "could not be checked" in outcome.reason
+
+    def test_a_fallback_summary_claim_the_head_disproves_does_not_block(self):
+        older = {
+            **review_listing(
+                ("app/users.py", 6, "P0: `load_rows` is undefined, so this crashes.")
+            ),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "def load_rows():"}
+        )
+        assert cubic(pr, wait=60)().verdict is None
+
+    def test_a_summary_blocker_on_a_deleted_file_is_cleared_by_change(self):
+        older = {
+            **review_listing(("app/gone.py", 6, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(reviews=[older], answers=False)
+        assert cubic(pr, wait=60)().verdict is None
+
+    def test_a_summary_blocker_on_an_unreadable_file_keeps_blocking(self):
+        from review_gate.pull_request import ApiError
+
+        older = {
+            **review_listing(("app/users.py", 6, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(reviews=[older], answers=False)
+
+        def broken(path, ref):
+            raise ApiError("HTTP 502")
+
+        pr.file_text = broken
+        assert cubic(pr, wait=60)().verdict == BLOCKING
+
+    def test_a_summary_blocker_whose_line_changed_since_is_cleared(self):
+        older = {
+            **review_listing(("app/users.py", 6, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "x\n" * 30}
+        )
+        pr.compares["0" * 40] = [
+            {
+                "filename": "app/users.py",
+                "status": "modified",
+                "patch": "@@ -5,3 +5,3 @@\n a\n-log(token)\n+log(user)\n b\n",
+            }
+        ]
+        assert cubic(pr, wait=60)().verdict is None
+
+    def test_after_a_force_push_the_lines_text_decides(self):
+        older = {
+            **review_listing(("app/users.py", 2, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "a\nsafe()\nb"}
+        )
+        head_text = pr.texts["app/users.py"]
+        pr.file_text = lambda path, ref: (
+            "a\nlog(token)\nb" if ref == "0" * 40 else head_text
+        )
+        assert cubic(pr, wait=60)().verdict is None
+        pr.file_text = lambda path, ref: "a\nlog(token)\nb"
+        assert cubic(pr, wait=60)().verdict == BLOCKING

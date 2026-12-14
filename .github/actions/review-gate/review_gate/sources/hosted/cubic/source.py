@@ -32,6 +32,7 @@ from typing import Any, Protocol
 from review_gate.adjudication.adjudicator import NoAdjudicatorError
 from review_gate.adjudication.audit import ResolutionAudit
 from review_gate.adjudication.confirm import Confirmer, CrossCheck
+from review_gate.adjudication.lines import FlaggedLines
 from review_gate.adjudication.verdict import Adjudication
 from review_gate.findings.files import HeadFiles
 from review_gate.findings.finding import Finding, RawFinding
@@ -63,6 +64,8 @@ class CubicApi(Protocol):
     def file_text(self, path: str, ref: str) -> str | None: ...
 
     def comment(self, body: str) -> None: ...
+
+    def compare_files(self, base: str, head: str) -> list[Item] | None: ...
 
 
 @dataclass(frozen=True)
@@ -190,7 +193,9 @@ class CubicSource(HostedBotSource):
                 url=review.url,
             )
             for v in review.violations()
-            if not any(self._same(t, v.path, v.text) for t in threads)
+            # Only an open thread holds a violation: a resolved one is the audit's, and a
+            # violation Cubic lists again is still unresolved to it.
+            if not any(t.open and self._same(t, v.path, v.text) for t in threads)
         ]
 
     def normalise(self, finding: RawFinding) -> RawFinding:
@@ -245,6 +250,8 @@ class CubicSource(HostedBotSource):
                     unconfirmed += 1
                 else:
                     blocking.append(thread.finding())
+            elif head_files.gone(finding.path):
+                continue  # its file was deleted since: cleared by change
             elif self._confirmed(finding, head_files):
                 blocking.append(self._summary_finding(raw.review, finding))
             else:
@@ -304,6 +311,8 @@ class CubicSource(HostedBotSource):
         """Whether a cached confirmation or adjudication cleared the thread."""
         if self.audit is None:
             return False
+        if self.audit.fixed(thread):
+            return True
         return any(
             verdict is not None and verdict.clears
             for verdict in (
@@ -391,6 +400,28 @@ class CubicSource(HostedBotSource):
             )
         return Outcome.fall_through(why)
 
+    def _changed_since(
+        self, commit: str, finding: RawFinding, head_files: HeadFiles
+    ) -> bool:
+        """Whether a commit after ``commit`` (the review's) changed the flagged line: the
+        compare touched it, or (a force-pushed history) the line's text at ``commit`` is no
+        longer in the file at the head. Unknown is not changed."""
+        if not commit or commit == self._head:
+            return False
+        files = self._api.compare_files(commit, self._head)
+        if files is not None:
+            touched = FlaggedLines(finding.path, finding.line, finding.line).touched_by(
+                files
+            )
+            return bool(touched)
+        before = (self._api.file_text(finding.path, commit) or "").splitlines()
+        if not 0 < finding.line <= len(before) or not before[finding.line - 1].strip():
+            return False
+        now = {
+            line.strip() for line in (head_files.text(finding.path) or "").splitlines()
+        }
+        return before[finding.line - 1].strip() not in now
+
     def _summary_blockers(self, threads: Sequence[CubicThread]) -> list[Finding]:
         """The Critical/Major summary-only violations of Cubic's newest review (of any
         head) that are confirmed (or that nobody can judge): they have no thread to
@@ -402,10 +433,16 @@ class CubicSource(HostedBotSource):
             return []
         newest = reviews[-1]
         head_files = HeadFiles(self._api, self._head)
+        paths = [item.get("filename") or "" for item in self._api.files()]
+        verifier = FindingVerifier(head_files, paths, require_quote=False)
         blocking = []
         for finding in map(self.normalise, self._summary_only(newest, threads)):
-            if finding.severity in self.BLOCKING and self._confirmed(
-                finding, head_files
-            ):
+            if finding.severity not in self.BLOCKING or verifier.reason(finding):
+                continue
+            if head_files.gone(finding.path):  # its file was deleted: changed since
+                continue
+            if self._changed_since(newest.commit, finding, head_files):
+                continue
+            if self._confirmed(finding, head_files):
                 blocking.append(self._summary_finding(newest, finding))
         return blocking

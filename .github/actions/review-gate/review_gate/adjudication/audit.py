@@ -2,8 +2,12 @@
 
 Resolving a model thread clears it only when one of these holds:
 
-1. **Fixed:** a commit after the finding changed the lines it flagged (or the hunk around
-   them, :class:`FlaggedLines`), read from the compare of the finding's commit and the head.
+1. **Fixed (changed):** a commit after the finding changed the lines it flagged: GitHub marks
+   the thread outdated, or the file is gone at the head, or the compare of the finding's
+   commit and the head touched them (or the hunk around them, :class:`FlaggedLines`). A
+   force-pushed history needs no compare: an outdated thread or a deleted file is enough.
+   The same holds for an open thread (:meth:`ResolutionAudit.cleared`): a finding whose code
+   changed never blocks forever because its line can no longer be found.
 2. **Adjudicated invalid:** an independent model (:class:`Adjudicator`, never the provider
    that raised it) says it is not a defect, from the finding, the author's reply and the
    current code around it.
@@ -66,6 +70,8 @@ class ResolutionAudit:
         #: ``thread id -> its dispute`` and ``path -> its text at the head`` (this run).
         self._disputes: dict[str, Dispute] = {}
         self._texts: dict[str, str | None] = {}
+        #: Paths whose read failed (an API error): unknown, never "gone".
+        self._unreadable: set[str] = set()
 
     def kept(self, threads: Sequence[SourceThread]) -> tuple[Finding, ...]:
         """The resolved Critical/Major model findings among ``threads`` that still block."""
@@ -109,9 +115,11 @@ class ResolutionAudit:
         return verdict
 
     def cleared(self, thread: SourceThread) -> bool:
-        """Whether an adjudicator ruled the finding not a defect, for the code and replies
-        as they are now: the verdict stands even when the thread could not be resolved.
-        """
+        """Whether an open finding no longer blocks: its code changed since (:meth:`fixed`),
+        or an adjudicator ruled it not a defect for the code and replies as they are now
+        (the verdict stands even when the thread could not be resolved)."""
+        if self.fixed(thread):
+            return True
         verdict = self.cached(thread)
         return verdict is not None and verdict.clears
 
@@ -121,7 +129,10 @@ class ResolutionAudit:
         return self._adjudicator.adjudicate(self.dispute(thread))
 
     def fixed(self, thread: SourceThread) -> bool:
-        """Whether a commit after the finding changed the lines it flagged."""
+        """Whether a commit after the finding changed the lines it flagged: the thread is
+        outdated, the file is gone at the head, or the compare says so."""
+        if thread.outdated or self.gone(thread.path):
+            return True
         base = thread.commit_oid
         if not base:
             return False
@@ -139,11 +150,14 @@ class ResolutionAudit:
         known = self._disputes.get(thread.node_id or thread.url)
         if known is not None:
             return known
-        replies = "\n\n".join(
+        every_reply = "\n\n".join(
             f"{login}: {body.strip()}"
             for login, body in thread.replies
             if not Adjudication.is_reply(login, body)
-        )[: self.REPLIES_LIMIT]
+        )
+        # The judge reads the first REPLIES_LIMIT characters; the key hashes all of them,
+        # so a later argument past the limit still asks again.
+        replies = every_reply[: self.REPLIES_LIMIT]
         line = thread.head_line or self._relocate(thread)
         window = self._window(thread.path, line) if line else []
         code = "\n".join(f"{n:5} {text}" for n, text in window) or self._missing(
@@ -152,7 +166,7 @@ class ResolutionAudit:
         # Line numbers stay out of the key: code that only moved is the same code.
         plain = "\n".join(text for _, text in window)
         key = hashlib.sha256(
-            "\0".join((thread.path, plain, replies)).encode("utf-8")
+            "\0".join((thread.path, plain, every_reply)).encode("utf-8")
         ).hexdigest()[:16]
         dispute = Dispute(
             thread.source,
@@ -208,7 +222,12 @@ class ResolutionAudit:
             except ApiError as error:
                 print(f"::warning::could not read {path}: {error}")
                 self._texts[path] = None
+                self._unreadable.add(path)
         return self._texts[path]
+
+    def gone(self, path: str) -> bool:
+        """Whether ``path`` no longer exists at the head (not merely unreadable)."""
+        return bool(path) and self._text(path) is None and path not in self._unreadable
 
     @staticmethod
     def _missing(path: str) -> str:
