@@ -11,6 +11,7 @@ from review_gate.llm.providers import SOURCES
 from review_gate.llm.providers.gemini import GeminiSource
 from review_gate.llm.review import LlmReview, ReviewStats
 from review_gate.llm.source import LlmSettings
+from review_gate.llm.thread import LlmThread
 from review_gate.outcome import APPROVE, BLOCKING, Outcome
 from review_gate.pull_request import ApiError
 from review_gate.report import GateReport
@@ -167,7 +168,8 @@ class TestResolvedFindings:
             outcome.reason
         )
         assert all(
-            "resolved without a fix; adjudicator" in f.status for f in outcome.findings
+            "resolved without a fix; still blocking: finding stands" in f.status
+            for f in outcome.findings
         )
         assert len(pr.replies) == 2
 
@@ -187,8 +189,10 @@ class TestResolvedFindings:
     def test_an_open_thread_ruled_invalid_on_the_head_no_longer_blocks(self):
         # The bot could not resolve it (a refused mutation): the verdict still stands.
         pr = self.pr()
-        verdict = Adjudication("groq", "invalid", "Handled.", HEAD).reply()
+        keys = ResolutionAudit(pr, HEAD, Adjudicator([]))
         for node in pr.threads:
+            key = keys.key(LlmThread(node))
+            verdict = Adjudication("groq", "invalid", "Handled.", HEAD, key).reply()
             node["isResolved"] = False
             node["comments"]["nodes"].append(
                 {"author": {"login": "github-actions"}, "body": verdict, "url": ""}
@@ -203,7 +207,7 @@ class TestResolvedFindings:
         result = chain.run({"openrouter": lambda: outcome})
         text = GateReport(result, HEAD, chain.entries).markdown()
         assert "**Source:** `openrouter+groq`" in text
-        assert "adjudicator groq says valid: Real." in text
+        assert "still blocking: finding stands (adjudicator groq): Real." in text
 
 
 class TestALaterHead:

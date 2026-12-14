@@ -133,7 +133,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PYTHONPATH: .github/actions/review-gate
         run: python3 -P -m review_gate.recheck
       - name: Merge when the automerge label is present

@@ -82,6 +82,11 @@ class LlmThread:
         return [(login, body) for login, _, body in self.answers]
 
     @property
+    def reply_ids(self) -> list[int]:
+        """The REST id (``databaseId``) of every comment after the finding; 0 when unknown."""
+        return [int(c.get("databaseId") or 0) for c in self._comments[1:]]
+
+    @property
     def answers(self) -> list[tuple[str, str, str]]:
         """``(login, author association, body)`` of every comment after the finding."""
         answers: list[tuple[str, str, str]] = []

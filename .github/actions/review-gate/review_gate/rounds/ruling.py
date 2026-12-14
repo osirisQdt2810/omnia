@@ -1,8 +1,9 @@
 """The threads a comment asks about, adjudicated and acted on (:class:`ThreadRuling`).
 
-For a reply, the model threads whose newest trusted reply is newer than their newest verdict
-(on any head: a new push alone is not a new argument, and overlapping replies or a re-run
-never judge the same argument twice); for
+For a reply, the model threads with a trusted reply and no verdict yet for their code and
+replies as they are now (:meth:`ResolutionAudit.cached`: a new push that left the code there
+alone is not a new argument, and overlapping replies or a re-run never judge the same one
+twice); for
 ``/adjudicate``, every resolved Critical/Major model thread no later commit fixed. Each is
 judged by another provider (:meth:`ResolutionAudit.rule`), the verdict is posted on the
 thread, and then:
@@ -40,20 +41,19 @@ class ThreadRuling:
         self._audit = audit
 
     def pending(self, threads: Sequence[LlmThread]) -> list[LlmThread]:
-        """The model threads with a trusted reply newer than their newest verdict."""
+        """The model threads a trusted author replied on, with no verdict yet for their code
+        and replies as they are now."""
         found = []
         for thread in threads:
             if not thread.ours:
                 continue
-            asked = judged = -1
-            for index, (login, association, body) in enumerate(thread.answers):
-                if Adjudication.is_reply(login, body):
-                    judged = index
-                elif association in RoundRouter.TRUSTED and not RoundRouter.is_bot(
-                    {"login": login}
-                ):
-                    asked = index
-            if asked > judged:
+            asked = any(
+                association in RoundRouter.TRUSTED
+                and not RoundRouter.is_bot({"login": login})
+                and not Adjudication.is_reply(login, body)
+                for login, association, body in thread.answers
+            )
+            if asked and self._audit.cached(thread) is None:
                 found.append(thread)
         return found
 
@@ -77,5 +77,5 @@ class ThreadRuling:
                     self._api.set_resolved(thread.node_id, verdict.clears)
                 except ApiError as error:
                     print(f"::warning::could not change {thread.url}: {error}")
-            lines.append(f"{thread.url}: {verdict.provider} says {verdict.verdict}")
+            lines.append(f"{thread.url}: {verdict.outcome} ({verdict.provider})")
         return lines

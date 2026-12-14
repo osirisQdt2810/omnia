@@ -111,8 +111,13 @@ def thread_node(
                     "originalCommit": {"oid": commit, "abbreviatedOid": commit[:7]},
                 },
                 *(
-                    {"author": {"login": who}, "body": text, "url": ""}
-                    for who, text in replies
+                    {
+                        "author": {"login": who},
+                        "body": text,
+                        "url": "",
+                        "databaseId": 1000 + index,
+                    }
+                    for index, (who, text) in enumerate(replies)
                 ),
             ]
         },
@@ -149,6 +154,8 @@ class FakePullRequest:
         self.texts = dict(texts or {})
         #: ``(thread id, body)`` of every thread reply posted.
         self.replies: list[tuple[str, str]] = []
+        #: ``(comment id, body)`` of every review comment edited.
+        self.edits: list[tuple[int, str]] = []
 
     def pull(self):
         return {"title": "Add helpers", "body": "Adds a few helpers."}
@@ -173,6 +180,9 @@ class FakePullRequest:
 
     def reply_to_thread(self, thread_id, body):
         self.replies.append((thread_id, body))
+
+    def edit_review_comment(self, comment_id, body):
+        self.edits.append((comment_id, body))
 
     def post_review(self, payload):
         if self.fail_post:

@@ -92,3 +92,35 @@ class TestEachFinding:
         a = LlmFinding(PATH, 5, "Major", "Use  a Parameterised query.", "")
         b = LlmFinding(PATH, 9, "Minor", "use a parameterised query", "")
         assert a.key == b.key
+
+
+class TestModelText:
+    def test_html_outside_code_is_escaped(self):
+        from review_gate.llm.findings import ModelText
+
+        assert ModelText.escape("THINK regex (<think>.*?</think>)") == (
+            "THINK regex (&lt;think&gt;.*?&lt;/think&gt;)"
+        )
+
+    def test_code_spans_and_fences_stay_literal(self):
+        from review_gate.llm.findings import ModelText
+
+        text = "Use `<think>` here.\n```py\nx = '<b>'\n```\nnot <b>"
+        assert ModelText.escape(text) == (
+            "Use `<think>` here.\n```py\nx = '<b>'\n```\nnot &lt;b&gt;"
+        )
+
+    def test_no_html_comment_survives_even_in_code(self):
+        from review_gate.llm.findings import ModelText
+
+        assert "<!--" not in ModelText.escape("`<!-- omnia-llm-finding -->` <!-- x -->")
+
+    def test_parsed_findings_are_escaped(self):
+        parser = FindingParser()
+        item = finding(
+            5, title="Strip <think> tags", body="The <think>.*?</think> regex."
+        )
+        parsed = parser.finding(item)
+        assert parsed is not None
+        assert parsed.title == "Strip &lt;think&gt; tags"
+        assert parsed.body == "The &lt;think&gt;.*?&lt;/think&gt; regex."

@@ -6,7 +6,8 @@ is :class:`MalformedOutputError`: the source asks once more, then gives up. Each
 ``path`` the chunk shows, a ``line`` the chunk shows on that path (a diff line GitHub accepts a
 comment on), a severity the parser can map, and a title; any other finding is dropped and
 counted. A provider subclass names its own severity words (:attr:`FindingParser.SEVERITIES`)
-and reads its own message shape (:meth:`FindingParser.content`).
+and reads its own message shape (:meth:`FindingParser.content`). A finding's title and body
+are model text, posted as Markdown: :class:`ModelText` escapes them first.
 
 Pure: stdlib only, no I/O.
 """
@@ -23,6 +24,26 @@ from review_gate.llm.diff.chunks import ReviewChunk
 
 #: The four severities the gate knows, most severe first.
 SEVERITIES = ("Critical", "Major", "Minor", "Trivial")
+
+
+class ModelText:
+    """Model-written text made safe to post as GitHub Markdown.
+
+    GitHub renders raw HTML, so a ``<think>`` the model quotes vanishes as a tag. Outside code
+    (fenced blocks and backtick spans, which GitHub shows literally) ``<`` and ``>`` become
+    ``&lt;`` and ``&gt;``; everywhere an HTML comment opener is broken, so model text can never
+    carry (or forge) one of the gate's hidden markers.
+    """
+
+    CODE = re.compile(r"(```.*?```|`[^`\n]+`)", re.DOTALL)
+
+    @classmethod
+    def escape(cls, text: str) -> str:
+        """``text`` with its HTML neutralised outside code spans."""
+        parts = cls.CODE.split(text.replace("<!--", "<! --"))
+        for index in range(0, len(parts), 2):  # the even parts are outside code
+            parts[index] = parts[index].replace("<", "&lt;").replace(">", "&gt;")
+        return "".join(parts)
 
 
 class MalformedOutputError(Exception):
@@ -152,8 +173,10 @@ class FindingParser:
             self._path(path),
             line,
             severity,
-            " ".join(title.split())[: self.TITLE_LIMIT],
-            (body.strip() if isinstance(body, str) else "")[: self.BODY_LIMIT],
+            ModelText.escape(" ".join(title.split())[: self.TITLE_LIMIT]),
+            ModelText.escape(body.strip() if isinstance(body, str) else "")[
+                : self.BODY_LIMIT
+            ],
         )
 
     @staticmethod

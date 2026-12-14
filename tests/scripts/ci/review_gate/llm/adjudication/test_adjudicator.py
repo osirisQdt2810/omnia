@@ -107,3 +107,12 @@ class TestAdjudicator:
         groq = GroqSource(FakePullRequest(), HEAD, LlmSettings(), FakeTransport())
         with pytest.raises(NoAdjudicatorError, match="groq: no GROQ_API_KEY secret"):
             Adjudicator([groq]).adjudicate(DISPUTE)
+
+
+class TestEscaping:
+    def test_a_quoted_tag_in_the_reason_survives_github(self):
+        text = (
+            '{"verdict": "invalid", "reason": "The <think>.*?</think> regex is right."}'
+        )
+        _, reason = Adjudicator.parse(text)
+        assert reason == "The &lt;think&gt;.*?&lt;/think&gt; regex is right."

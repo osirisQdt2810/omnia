@@ -40,11 +40,12 @@ class OpenRouterParser(FindingParser):
         "info": "Trivial",
         "style": "Trivial",
     }
-    THINK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+    #: A leading reasoning block (only leading: the answer itself may quote such a tag).
+    THINK = re.compile(r"^\s*<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 
     def items(self, text: str) -> list[Any]:
         """The findings of the outermost JSON object, past any reasoning or prose."""
-        text = self.THINK.sub("", text).strip()
+        text = self.THINK.sub("", text, count=1).strip()
         try:
             return super().items(text)
         except MalformedOutputError:

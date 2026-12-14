@@ -19,6 +19,7 @@ from typing import Any, ClassVar, Protocol
 
 from review_gate.llm.adjudication.verdict import INVALID, VALID, Adjudication
 from review_gate.llm.chat import ProviderError
+from review_gate.llm.findings import ModelText
 
 
 class Judge(Protocol):
@@ -49,6 +50,8 @@ class Dispute:
     #: The numbered code around the location at the head.
     code: str
     head: str
+    #: The hash of the code there and the replies: the verdict's cache key.
+    key: str = ""
 
 
 class Adjudicator:
@@ -66,7 +69,8 @@ class Adjudicator:
         ' JSON only, no prose: {"verdict": "valid" or "invalid", "reason": "one or two'
         ' sentences"}.'
     )
-    THINK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+    #: A leading reasoning block (only leading: the answer itself may quote such a tag).
+    THINK = re.compile(r"^\s*<think>.*?</think>", re.DOTALL | re.IGNORECASE)
     REASON_LIMIT = 600
 
     def __init__(self, judges: Sequence[Judge]) -> None:
@@ -84,7 +88,7 @@ class Adjudicator:
             except (ProviderError, ValueError) as error:
                 failures.append(f"{judge.NAME}: {error}"[:200])
                 continue
-            return Adjudication(judge.NAME, verdict, reason, dispute.head)
+            return Adjudication(judge.NAME, verdict, reason, dispute.head, dispute.key)
         if not failures:
             raise NoAdjudicatorError(
                 f"no model provider in the chain other than {dispute.raiser}"
@@ -109,9 +113,10 @@ class Adjudicator:
     @classmethod
     def parse(cls, text: str) -> tuple[str, str]:
         """``(verdict, reason)`` from an answer; :class:`ValueError` when it is not the
-        asked JSON. The reason is one line, capped, and can carry no HTML comment (so it
-        cannot forge the reply's marker)."""
-        text = cls.THINK.sub("", text).strip()
+        asked JSON. The reason is one line, capped, and escaped (:class:`ModelText`): GitHub
+        would eat a quoted ``<tag>``, and it can carry no HTML comment to forge a marker.
+        """
+        text = cls.THINK.sub("", text, count=1).strip()
         start, end = text.find("{"), text.rfind("}")
         if start < 0 or end <= start:
             raise ValueError("malformed answer (no JSON object)")
@@ -125,5 +130,4 @@ class Adjudicator:
         if verdict not in (VALID, INVALID):
             raise ValueError('malformed answer (no "valid"/"invalid" verdict)')
         reason = " ".join(str(value.get("reason") or "no reason given").split())
-        reason = reason.replace("<!--", "<! --").replace("-->", "-- >")
-        return verdict, reason[: cls.REASON_LIMIT]
+        return verdict, ModelText.escape(reason[: cls.REASON_LIMIT])

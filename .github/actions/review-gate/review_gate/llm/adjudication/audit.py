@@ -8,14 +8,17 @@ Resolving a model thread clears it only when one of these holds:
    that raised it) says it is not a defect, from the finding, the author's reply and the
    current code around it.
 
-Otherwise it still blocks, and the report says why: "resolved without a fix; adjudicator
-groq says valid: …", or that no adjudicator was available (no key, a quota). Every verdict is
-posted as a reply on the thread, which caches it for the head (:class:`Adjudication`); within
-one run each thread is decided once, whichever model entries judge.
+Otherwise it still blocks, and the report says why: "resolved without a fix; still blocking:
+finding stands (adjudicator groq): …", or that no adjudicator was available (no key, a quota).
+Each verdict is ONE reply on the thread, keyed on a hash of the code around the finding and the
+author's replies (:class:`Adjudication`): while neither changes, later runs on any head reuse
+it silently (no request, no comment); a real re-adjudication edits that reply. Within one run
+each thread is decided once, whichever model entries judge.
 """
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from typing import Any, Protocol
 
@@ -42,6 +45,8 @@ class AuditApi(Protocol):
 
     def reply_to_thread(self, thread_id: str, body: str) -> None: ...
 
+    def edit_review_comment(self, comment_id: int, body: str) -> None: ...
+
 
 class ResolutionAudit:
     """Decides, for one head, which resolved Critical/Major model findings still block."""
@@ -58,6 +63,9 @@ class ResolutionAudit:
         self._decided: dict[str, Finding | None] = {}
         #: ``base commit -> the compare's files`` (``None`` when it cannot be compared).
         self._compares: dict[str, list[Item] | None] = {}
+        #: ``thread id -> its dispute`` and ``path -> its text at the head`` (this run).
+        self._disputes: dict[str, Dispute] = {}
+        self._texts: dict[str, str | None] = {}
 
     def kept(self, threads: Sequence[LlmThread]) -> tuple[Finding, ...]:
         """The resolved Critical/Major model findings among ``threads`` that still block."""
@@ -76,7 +84,7 @@ class ResolutionAudit:
     def _decide(self, thread: LlmThread) -> Finding | None:
         if self.fixed(thread):
             return None
-        verdict = Adjudication.posted(thread.replies, self._head)
+        verdict = self.cached(thread)
         if verdict is None:
             try:
                 verdict = self.rule(thread)
@@ -87,10 +95,19 @@ class ResolutionAudit:
             self.post(thread, verdict)
         return None if verdict.clears else thread.finding(verdict.status())
 
+    def key(self, thread: LlmThread) -> str:
+        """The thread's cache key: a hash of its code at the head and its replies."""
+        return self._dispute(thread).key
+
+    def cached(self, thread: LlmThread) -> Adjudication | None:
+        """The verdict already posted for the thread's code and replies as they are now."""
+        return Adjudication.posted(thread.replies, self.key(thread))
+
     def cleared(self, thread: LlmThread) -> bool:
-        """Whether an adjudicator ruled the thread ``invalid`` on this head: the verdict
-        stands even when the thread could not be resolved."""
-        verdict = Adjudication.posted(thread.replies, self._head)
+        """Whether an adjudicator ruled the finding not a defect, for the code and replies
+        as they are now: the verdict stands even when the thread could not be resolved.
+        """
+        verdict = self.cached(thread)
         return verdict is not None and verdict.clears
 
     def rule(self, thread: LlmThread) -> Adjudication:
@@ -112,42 +129,81 @@ class ResolutionAudit:
         return FlaggedLines(thread.path, first, last).touched_by(files) is True
 
     def _dispute(self, thread: LlmThread) -> Dispute:
+        """What the adjudicator is shown, with its cache key (once per thread and run)."""
+        known = self._disputes.get(thread.node_id or thread.url)
+        if known is not None:
+            return known
         replies = "\n\n".join(
             f"{login}: {body.strip()}"
             for login, body in thread.replies
             if not Adjudication.is_reply(login, body)
+        )[: self.REPLIES_LIMIT]
+        window = self._window(thread.path, thread.current_line)
+        code = "\n".join(f"{n:5} {text}" for n, text in window) or self._missing(
+            thread.path
         )
-        return Dispute(
+        # Line numbers stay out of the key: code that only moved is the same code.
+        plain = "\n".join(text for _, text in window)
+        key = hashlib.sha256(
+            "\0".join((thread.path, plain, replies)).encode("utf-8")
+        ).hexdigest()[:16]
+        dispute = Dispute(
             thread.source,
             thread.severity,
             thread.path,
             thread.current_line,
             thread.body,
-            replies[: self.REPLIES_LIMIT],
-            self._code(thread.path, thread.current_line),
+            replies,
+            code,
             self._head,
+            key,
         )
+        self._disputes[thread.node_id or thread.url] = dispute
+        return dispute
 
-    def _code(self, path: str, line: int) -> str:
-        """Numbered lines of ``path`` at the head around ``line``."""
-        try:
-            text = self._api.file_text(path, self._head)
-        except ApiError as error:
-            return f"(the file could not be read: {error})"
-        if text is None:
-            return "(the file does not exist at the head)"
+    def _window(self, path: str, line: int) -> list[tuple[int, str]]:
+        """``(number, text)`` of the lines of ``path`` at the head around ``line``."""
+        text = self._text(path)
+        if not text:
+            return []
         lines = text.splitlines()
         start = max(line - self.CONTEXT, 1)
         end = min(line + self.CONTEXT, len(lines))
-        return "\n".join(f"{n:5} {lines[n - 1]}" for n in range(start, end + 1))
+        return [(n, lines[n - 1]) for n in range(start, end + 1)]
+
+    def _text(self, path: str) -> str | None:
+        if path not in self._texts:
+            try:
+                self._texts[path] = self._api.file_text(path, self._head)
+            except ApiError as error:
+                print(f"::warning::could not read {path}: {error}")
+                self._texts[path] = None
+        return self._texts[path]
+
+    @staticmethod
+    def _missing(path: str) -> str:
+        return f"(the file {path} could not be read at the head)"
 
     def post(self, thread: LlmThread, verdict: Adjudication) -> None:
-        """Reply ``verdict`` on the thread (a warning when the API refuses, or when the
+        """Record ``verdict`` on the thread: edit the gate's earlier adjudication reply there,
+        or reply once when there is none (a warning when the API refuses, or when the
         thread has no GraphQL id to reply to: a URL is not one)."""
-        if not thread.node_id:
-            print(f"::warning::no thread id to post the adjudication on {thread.url}")
-            return
+        earlier = [
+            comment_id
+            for comment_id, (login, body) in zip(
+                thread.reply_ids, thread.replies, strict=True
+            )
+            if comment_id and Adjudication.is_reply(login, body)
+        ]
         try:
+            if earlier:
+                self._api.edit_review_comment(earlier[-1], verdict.reply())
+                return
+            if not thread.node_id:
+                print(
+                    f"::warning::no thread id to post the adjudication on {thread.url}"
+                )
+                return
             self._api.reply_to_thread(thread.node_id, verdict.reply())
         except ApiError as error:
             print(

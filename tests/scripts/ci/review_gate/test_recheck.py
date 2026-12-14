@@ -40,5 +40,7 @@ class TestTheRecheck:
             finding_comment("openrouter", "Major"),
             replies=(("github-actions", verdict),),
         )
-        assert ThreadRecheck([node], head).blocking() == []
-        assert len(ThreadRecheck([node], "d" * 40).blocking()) == 1
+        assert ThreadRecheck([node]).blocking() == []
+        stands = Adjudication("groq", "valid", "Real.", head).reply()
+        node["comments"]["nodes"][1]["body"] = stands
+        assert len(ThreadRecheck([node]).blocking()) == 1
