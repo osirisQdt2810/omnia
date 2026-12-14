@@ -150,11 +150,14 @@ class ResolutionAudit:
         known = self._disputes.get(thread.node_id or thread.url)
         if known is not None:
             return known
-        replies = "\n\n".join(
+        every_reply = "\n\n".join(
             f"{login}: {body.strip()}"
             for login, body in thread.replies
             if not Adjudication.is_reply(login, body)
-        )[: self.REPLIES_LIMIT]
+        )
+        # The judge reads the first REPLIES_LIMIT characters; the key hashes all of them,
+        # so a later argument past the limit still asks again.
+        replies = every_reply[: self.REPLIES_LIMIT]
         line = thread.head_line or self._relocate(thread)
         window = self._window(thread.path, line) if line else []
         code = "\n".join(f"{n:5} {text}" for n, text in window) or self._missing(
@@ -163,7 +166,7 @@ class ResolutionAudit:
         # Line numbers stay out of the key: code that only moved is the same code.
         plain = "\n".join(text for _, text in window)
         key = hashlib.sha256(
-            "\0".join((thread.path, plain, replies)).encode("utf-8")
+            "\0".join((thread.path, plain, every_reply)).encode("utf-8")
         ).hexdigest()[:16]
         dispute = Dispute(
             thread.source,

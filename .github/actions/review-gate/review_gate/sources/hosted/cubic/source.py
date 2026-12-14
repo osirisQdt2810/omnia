@@ -190,7 +190,9 @@ class CubicSource(HostedBotSource):
                 url=review.url,
             )
             for v in review.violations()
-            if not any(self._same(t, v.path, v.text) for t in threads)
+            # Only an open thread holds a violation: a resolved one is the audit's, and a
+            # violation Cubic lists again is still unresolved to it.
+            if not any(t.open and self._same(t, v.path, v.text) for t in threads)
         ]
 
     def normalise(self, finding: RawFinding) -> RawFinding:
@@ -404,10 +406,12 @@ class CubicSource(HostedBotSource):
             return []
         newest = reviews[-1]
         head_files = HeadFiles(self._api, self._head)
+        paths = [item.get("filename") or "" for item in self._api.files()]
+        verifier = FindingVerifier(head_files, paths, require_quote=False)
         blocking = []
         for finding in map(self.normalise, self._summary_only(newest, threads)):
-            if finding.severity in self.BLOCKING and self._confirmed(
-                finding, head_files
-            ):
+            if finding.severity not in self.BLOCKING or verifier.reason(finding):
+                continue
+            if self._confirmed(finding, head_files):
                 blocking.append(self._summary_finding(newest, finding))
         return blocking

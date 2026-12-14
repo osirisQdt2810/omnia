@@ -242,3 +242,15 @@ class TestSummaryEntries:
         pr.reviews = reviews
         outcome = source()
         assert outcome.verdict == BLOCKING and "could not be checked" in outcome.reason
+
+    def test_a_fallback_summary_claim_the_head_disproves_does_not_block(self):
+        older = {
+            **review_listing(
+                ("app/users.py", 6, "P0: `load_rows` is undefined, so this crashes.")
+            ),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "def load_rows():"}
+        )
+        assert cubic(pr, wait=60)().verdict is None

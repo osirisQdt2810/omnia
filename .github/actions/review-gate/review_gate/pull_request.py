@@ -60,7 +60,7 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         pageInfo { hasNextPage endCursor }
         nodes {
           id isResolved isOutdated path line originalLine originalStartLine
-          comments(first: 30) {
+          comments(first: 100) {
             nodes {
               author { login } authorAssociation databaseId body url
               originalCommit { oid abbreviatedOid }

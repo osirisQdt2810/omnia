@@ -252,3 +252,11 @@ class TestChangedCode:
         judge = FakeJudge("groq", INVALID)
         (kept,) = audit(pr, judge).kept([resolved()])
         assert "no adjudicator available" in kept.status and judge.asked == []
+
+    def test_a_reply_past_the_judges_limit_still_changes_the_key(self):
+        long = ("maintainer", "x" * ResolutionAudit.REPLIES_LIMIT)
+        first = resolved(replies=(long,))
+        later = resolved(replies=(long, ("maintainer", "One more argument.")))
+        pr = FakePullRequest()
+        keys = ResolutionAudit(pr, HEAD, Adjudicator([]))
+        assert keys.key(first) != ResolutionAudit(pr, HEAD, Adjudicator([])).key(later)

@@ -247,7 +247,8 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   review this pull request` once per head and waits up to 15 minutes (`cubic-wait-minutes`)
   for Cubic's review of that head; P0/P1 are Critical/Major (a finding Cubic rates ≤ 4
   confident counts as Minor), and a Critical/Major Cubic finding blocks only after the
-  verifier and a second provider's confirmation (posted on its thread). If Cubic does not
+  verifier and a second provider's confirmation (posted on its thread); when no second
+  provider can answer, it keeps blocking (fail safe). If Cubic does not
   answer, the entry falls through with the reason. `coderabbit` is awaited as before.
   `openrouter` (a `:free` model), `groq` (`openai/gpt-oss-120b`) and `gemini` (Gemini Flash,
   AI Studio) are free model reviewers, each its own entry with its own parser and
