@@ -414,7 +414,7 @@ How long an [overdue](#due-and-overdue) card answered Hard may wait: its
 (even past that day limit). It only shortens Anki's [new interval](#new-interval), and the grade
 stays Hard.
 
-![An overdue card's buttons with Display Interval on: Hard 1mo → 12d, Good and Easy → Hard 12d](images/08-hard-cap.png)
+![An overdue card's buttons with Display Interval on: Hard 1mo → 12d, Good and Easy keep Anki's times](images/08-hard-cap.png)
 
 **Example**
 

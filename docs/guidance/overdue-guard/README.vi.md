@@ -24,8 +24,8 @@ Bạn quay lại một deck sau một thời gian nghỉ:
 
    ![Thanh dưới cùng ở mặt câu hỏi: nhãn ghi "Quá hạn"](images/02-question.vi.png)
 3. **Hiện đáp án.** Các nút của Anki hiện [interval mới](../glossary/README.vi.md#interval-mới) của từng điểm. Khi **Display Interval**
-   đang bật, chúng cho thấy Overdue Guard thật sự sẽ làm gì: Hard ghi *1mo → 12d*, Good và Easy
-   ghi *→ Hard 12d*. Nhãn sau nút **Edit** ghi *→ Hard do Overdue Guard*, và bảng chi tiết của nó
+   đang bật, Hard ghi *1mo → 12d*: Overdue Guard giới hạn thời gian chờ của nó. Good và Easy giữ
+   thời gian của Anki. Nhãn sau nút **Edit** ghi *→ Hard do Overdue Guard*, và bảng chi tiết của nó
    nêu lý do.
 
    ![Mặt đáp án: "→ Hard do Overdue Guard", lý do trong bảng chi tiết, và nhãn interval](images/03-answer.vi.png)
@@ -55,7 +55,7 @@ trễ 50 ngày.
    Chúng có tính 50 ngày trễ ([thưởng ôn trễ](../glossary/README.vi.md#thưởng-ôn-trễ)).
 2. Thẻ [quá hạn](../glossary/README.vi.md#đến-hạn-và-quá-hạn): trễ 50 ngày, ít nhất 0.8 × 10 ngày, và ít nhất 2 ngày.
 3. [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) là [interval cũ](../glossary/README.vi.md#interval-cũ) × 1.2: 10 × 1.2 = 12 ngày.
-4. Khi Display Interval đang bật, Hard ghi *1mo → 12d*, còn Good và Easy ghi *→ Hard 12d*.
+4. Khi Display Interval đang bật, Hard ghi *1mo → 12d*; Good và Easy giữ thời gian của Anki.
 5. Anki nhận:
    - **Không đo**: bạn nhấn Good, hoặc Auto Flip nhấn. Hard, và thẻ quay lại sau 12 ngày. Chỉ khi
      [Force Again](terms.vi.md#force-again) đang bật thì nó mới thành Again.

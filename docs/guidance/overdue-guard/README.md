@@ -24,8 +24,8 @@ You come back to a deck after a break:
 
    ![The bottom bar on the question side: the label reads "Overdue"](images/02-question.png)
 3. **Show the answer.** Anki's buttons show each grade's [new interval](../glossary/README.md#new-interval). With **Display Interval**
-   on, they show what Overdue Guard will really do: Hard reads *1mo → 12d*, Good and Easy read
-   *→ Hard 12d*. The label after **Edit** reads *→ Hard by Overdue Guard*, and its panel gives the
+   on, Hard reads *1mo → 12d*: Overdue Guard caps its wait. Good and Easy keep Anki's times.
+   The label after **Edit** reads *→ Hard by Overdue Guard*, and its panel gives the
    reason.
 
    ![The answer side: "→ Hard by Overdue Guard", the reason in the panel, and the interval label](images/03-answer.png)
@@ -55,7 +55,7 @@ Dec 31, 50 days late.
    *2.3mo*. They count the 50 days late (the [late review bonus](../glossary/README.md#late-review-bonus)).
 2. The card is [overdue](../glossary/README.md#due-and-overdue): 50 days late is at least 0.8 × 10 days, and at least 2 days.
 3. The [Hard cap](../glossary/README.md#hard-cap) is the [old interval](../glossary/README.md#old-interval) × 1.2: 10 × 1.2 = 12 days.
-4. With Display Interval on, Hard reads *1mo → 12d*, and Good and Easy read *→ Hard 12d*.
+4. With Display Interval on, Hard reads *1mo → 12d*; Good and Easy keep Anki's times.
 5. What Anki receives:
    - **Unmeasured**: you press Good, or Auto Flip does. Hard, and the card comes back in 12 days.
      Only with [Force Again](terms.md#force-again) on would it be Again.

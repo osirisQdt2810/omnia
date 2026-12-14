@@ -410,7 +410,7 @@ Thẻ [quá hạn](#đến-hạn-và-quá-hạn) được trả lời Hard chờ
 luôn ít nhất thêm một ngày so với interval cũ (kể cả khi vượt giới hạn ngày đó). Nó chỉ rút ngắn
 [interval mới](#interval-mới) của Anki, và điểm vẫn là Hard.
 
-![Các nút của một thẻ quá hạn khi bật Display Interval: Hard 1mo → 12d, Good và Easy → Hard 12d](images/08-hard-cap.png)
+![Các nút của một thẻ quá hạn khi bật Display Interval: Hard 1mo → 12d, Good và Easy giữ thời gian của Anki](images/08-hard-cap.png)
 
 **Ví dụ**
 

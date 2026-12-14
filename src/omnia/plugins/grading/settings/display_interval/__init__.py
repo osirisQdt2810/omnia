@@ -227,9 +227,10 @@ class DisplayIntervalSetting(SectionSetting):
     def _buttons_js(self, card: Any, intervals: Mapping[int, int]) -> str:
         """The statement correcting each answer button's time to what pressing it really does.
 
-        A button whose press the graders lower reads ``→ Hard 12d``; one that keeps its grade
-        but waits another interval reads ``1mo → 12d``; the rest keep Anki's text (the snippet
-        puts it back, so a redraw undoes an earlier correction). A press a grader has MEASURED
+        A button that keeps its grade but waits another interval reads ``1mo → 12d``; the rest
+        keep Anki's text (the snippet puts it back, so a redraw undoes an earlier correction),
+        including a button whose press the graders lower, which the grading-status pill
+        already explains. A press a grader has MEASURED
         is left alone: every button then gives the measured grade, which the grading-status
         line explains.
         """
