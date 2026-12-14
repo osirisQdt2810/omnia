@@ -31,6 +31,8 @@ class CubicLevel:
     METADATA = re.compile(r"<!-- metadata:(?P<json>\{.*?\}) -->")
     #: A finding this confident or less never blocks.
     LOW = 4
+    #: The confidences Cubic writes.
+    RANGE = (1, 10)
 
     @classmethod
     def read(cls, body: str) -> tuple[str, str] | None:
@@ -48,7 +50,11 @@ class CubicLevel:
             value = json.loads(found["json"]).get("confidence")
         except (ValueError, AttributeError):
             return None
-        return value if isinstance(value, int) else None
+        # Only a real 1-10 integer counts (``true`` is an int in Python): anything else is
+        # no confidence at all, so it can never downgrade a blocker.
+        if isinstance(value, bool) or not isinstance(value, int):
+            return None
+        return value if cls.RANGE[0] <= value <= cls.RANGE[1] else None
 
     @classmethod
     def severity(cls, level: str, confidence: int | None = None) -> str:

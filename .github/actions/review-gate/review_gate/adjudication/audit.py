@@ -99,9 +99,14 @@ class ResolutionAudit:
         """The thread's cache key: a hash of its code at the head and its replies."""
         return self.dispute(thread).key
 
-    def cached(self, thread: SourceThread) -> Adjudication | None:
-        """The verdict already posted for the thread's code and replies as they are now."""
-        return Adjudication.posted(thread.replies, self.key(thread))
+    def cached(
+        self, thread: SourceThread, confirmation: bool = False
+    ) -> Adjudication | None:
+        """The verdict already posted for the thread's code and replies as they are now:
+        an adjudication (which read the author's replies), or with ``confirmation`` a
+        confirmation (which did not); one never stands in for the other."""
+        verdict = Adjudication.posted(thread.replies, self.key(thread), confirmation)
+        return verdict
 
     def cleared(self, thread: SourceThread) -> bool:
         """Whether an adjudicator ruled the finding not a defect, for the code and replies
@@ -158,6 +163,7 @@ class ResolutionAudit:
             code,
             self._head,
             key,
+            readable=bool(window),
         )
         self._disputes[thread.node_id or thread.url] = dispute
         return dispute
@@ -186,16 +192,17 @@ class ResolutionAudit:
         return f"(the file {path} could not be read at the head)"
 
     def post(self, thread: SourceThread, verdict: Adjudication) -> None:
-        """Record ``verdict`` on the thread: edit the gate's earlier adjudication reply there,
-        or reply once when there is none (a warning when the API refuses, or when the
-        thread has no GraphQL id to reply to: a URL is not one)."""
-        earlier = [
-            comment_id
-            for comment_id, (login, body) in zip(
-                thread.reply_ids, thread.replies, strict=True
-            )
-            if comment_id and Adjudication.is_reply(login, body)
-        ]
+        """Record ``verdict`` on the thread: edit the gate's earlier reply of the same kind
+        (adjudication or confirmation) there, or reply once when there is none (a warning
+        when the API refuses, or when the thread has no GraphQL id to reply to: a URL is not
+        one)."""
+        earlier = []
+        for comment_id, (login, body) in zip(
+            thread.reply_ids, thread.replies, strict=True
+        ):
+            read = Adjudication.read(login, body)
+            if comment_id and read and read.confirmation == verdict.confirmation:
+                earlier.append(comment_id)
         try:
             if earlier:
                 self._api.edit_review_comment(earlier[-1], verdict.reply())

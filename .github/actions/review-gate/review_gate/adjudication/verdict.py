@@ -138,13 +138,17 @@ class Adjudication:
 
     @classmethod
     def posted(
-        cls, replies: Sequence[tuple[str, str]], key: str
+        cls, replies: Sequence[tuple[str, str]], key: str, confirmation: bool = False
     ) -> Adjudication | None:
-        """The newest verdict the gate posted for the dispute ``key``."""
+        """The newest verdict of that kind the gate posted for the dispute ``key``."""
         found = None
         for login, body in replies:
             verdict = cls.read(login, body)
-            if verdict is not None and verdict.key == key:
+            if (
+                verdict is not None
+                and verdict.key == key
+                and verdict.confirmation == confirmation
+            ):
                 found = verdict
         return found
 

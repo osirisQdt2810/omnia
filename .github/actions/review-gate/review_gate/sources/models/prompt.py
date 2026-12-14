@@ -59,9 +59,11 @@ class ReviewPrompt:
     """Builds the chat messages for one chunk."""
 
     PREAMBLE = """Facts: today is {today}. The repo supports Python 3.10 to 3.13; every one of these
-versions is released. Never claim that a Python version, a library or a feature is unreleased
-or unavailable. Never claim that a symbol, function, file or test is missing or undefined
-unless you checked the files you are given and it is not there."""
+versions is released. Never claim that a Python version or a library is unreleased. Code that
+uses syntax or an API missing from Python 3.10 (the oldest supported version) IS a real
+finding: report it, naming the version that lacks it. Never claim that a symbol, function,
+file or test is missing or undefined unless you checked the files you are given and it is not
+there."""
 
     SYSTEM = """You are a senior code reviewer. Review ONLY the diff you are given.
 

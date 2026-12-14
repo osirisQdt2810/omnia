@@ -24,9 +24,11 @@ class TestThePreamble:
         system = messages()[0]["content"]
         assert system.startswith("Facts: today is 2026-12-14.")
         assert "Python 3.10 to 3.13; every one of these\nversions is released" in system
+        assert "Never claim that a Python version or a library is unreleased" in system
+        # A real compatibility problem is still a finding.
         assert (
-            "Never claim that a Python version, a library or a feature is unreleased"
-            in (system)
+            "missing from Python 3.10 (the oldest supported version) IS a real"
+            in system
         )
         assert "unless you checked the files you are given" in system
 

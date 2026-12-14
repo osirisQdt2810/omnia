@@ -192,3 +192,21 @@ class TestPosting:
         assert kept.status == STANDS
         assert pr.replies == []
         assert "no thread id" in capsys.readouterr().out
+
+
+class TestKinds:
+    def test_a_confirmation_never_stands_in_for_an_adjudication(self):
+        pr = FakePullRequest(compares={OLD: ELSEWHERE})
+        key = ResolutionAudit(pr, HEAD, Adjudicator([])).key(resolved())
+        confirmed_away = Adjudication("groq", "invalid", "No.", HEAD, key, True).reply()
+        thread = resolved(replies=(REPLY, ("github-actions", confirmed_away)))
+        judge = FakeJudge("gemini", VALID)
+        (kept,) = audit(pr, judge).kept([thread])
+        assert len(judge.asked) == 1 and "still blocking" in kept.status
+
+    def test_each_kind_edits_only_its_own_reply(self):
+        pr = FakePullRequest(compares={OLD: ELSEWHERE})
+        confirmation = Adjudication("groq", "valid", "Real.", OLD, "ab", True).reply()
+        thread = resolved(replies=(REPLY, ("github-actions", confirmation)))
+        audit(pr, FakeJudge("gemini", VALID)).kept([thread])
+        assert pr.edits == [] and len(pr.replies) == 1

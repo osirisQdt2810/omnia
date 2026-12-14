@@ -8,7 +8,8 @@ unverifiable (with the reason):
    :attr:`FindingVerifier.NEAR` lines of its line, whitespace ignored. A finding with no quote,
    or whose quote is nowhere near, is a guess (or a hallucination) and is dropped.
 2. **Missing claims:** a finding that says a backticked symbol is missing, undefined or does
-   not exist is dropped when the symbol is in its file or any file of the PR; one that says
+   not exist is dropped when its file or any file of the PR *defines* the symbol (a use, like
+   the one the finding quotes, proves nothing); one that says
    there are no tests is dropped when the PR changes a test file.
 
 Pure apart from reading the head's files (:class:`HeadFiles`).
@@ -106,12 +107,27 @@ class FindingVerifier:
             or name.endswith(("_test.py", ".test.js", ".test.ts", ".spec.ts"))
         )
 
+    @staticmethod
+    def definition(symbol: str) -> re.Pattern[str]:
+        """Where ``symbol`` is defined, not merely used: a ``def``/``class``/``function``/
+        ``const``/``let``/``var``, an assignment or annotation at the start of a line
+        (``self.`` allowed), or an import that binds it."""
+        name = re.escape(symbol)
+        return re.compile(
+            rf"\b(?:async\s+def|def|class|function|const|let|var)\s+{name}\b"
+            rf"|^[ \t]*(?:self\.)?{name}[ \t]*(?::[^=\n]*)?=(?!=)"
+            rf"|^[ \t]*import\s+(?:[\w.]+\s*,\s*)*{name}\b"
+            rf"|^[ \t]*from\s+[\w.]+\s+import\s+[^\n]*\b{name}\b"
+            rf"|\bimport\s+[\w.]+\s+as\s+{name}\b",
+            re.MULTILINE,
+        )
+
     def _find(self, symbol: str, first: str) -> str:
-        """The file (the finding's own first, then the PR's) whose text has ``symbol``."""
-        word = re.compile(rf"\b{re.escape(symbol)}\b")
+        """The file (the finding's own first, then the PR's) that defines ``symbol``."""
+        defined = self.definition(symbol)
         for path in dict.fromkeys([first, *self._paths]):
             text = self._files.text(path)
-            if text and word.search(text):
+            if text and defined.search(text):
                 return path
         return ""
 

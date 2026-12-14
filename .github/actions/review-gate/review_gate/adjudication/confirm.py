@@ -95,4 +95,5 @@ class CrossCheck:
             "",
             code,
             self._head,
+            readable=bool(window),
         )

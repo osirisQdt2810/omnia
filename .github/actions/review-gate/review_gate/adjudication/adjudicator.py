@@ -52,6 +52,8 @@ class Dispute:
     head: str
     #: The hash of the code there and the replies: the verdict's cache key.
     key: str = ""
+    #: Whether the code could be read at the head: a judge never rules without it.
+    readable: bool = True
 
 
 class Adjudicator:
@@ -84,6 +86,10 @@ class Adjudicator:
     def adjudicate(self, dispute: Dispute) -> Adjudication:
         """The first judge's verdict (never the raiser's); :class:`NoAdjudicatorError` when no
         judge could answer."""
+        if not dispute.readable:
+            raise NoAdjudicatorError(
+                f"{dispute.path} could not be read at the head, so no model can judge it"
+            )
         failures: list[str] = []
         for judge in self._judges:
             if dispute.raiser == judge.NAME:

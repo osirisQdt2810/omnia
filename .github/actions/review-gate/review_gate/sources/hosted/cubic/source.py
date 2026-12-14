@@ -14,8 +14,9 @@ Cubic's automatic reviews are off, so the source asks for one:
 3. **normalise:** P0 Critical, P1 Major, P2 Minor, P3 Trivial; a finding Cubic rates at most 4
    confident counts as Minor.
 4. **conclude:** a Critical/Major finding blocks only when it holds up: the
-   :class:`FindingVerifier` drops one that calls a symbol or the tests missing when the head
-   has them, and a second provider must confirm it (:class:`Confirmer`; the verdict is posted
+   :class:`FindingVerifier` drops one whose quoted code (the last line of the ``<file
+   context>`` Cubic attaches to an inline comment) is not near its line at the head, or that
+   calls a symbol or the tests missing when the head defines them, and a second provider must confirm it (:class:`Confirmer`; the verdict is posted
    on the thread and cached like an adjudication); with no provider available it still
    blocks. A resolved one is audited like any model finding (a fix, or an adjudicator's
    "not a defect").
@@ -165,6 +166,7 @@ class CubicSource(HostedBotSource):
                 t.level,
                 t.title,
                 t.text,
+                t.quote,
                 confidence=t.confidence,
                 url=t.url,
             )
@@ -279,7 +281,7 @@ class CubicSource(HostedBotSource):
         when none could answer (the finding then still blocks)."""
         if self.audit is None or self.confirmer is None:
             return None
-        verdict = self.audit.cached(thread)
+        verdict = self.audit.cached(thread, confirmation=True)
         if verdict is None:
             try:
                 verdict = self.confirmer.adjudicate(self.audit.dispute(thread))
@@ -288,6 +290,18 @@ class CubicSource(HostedBotSource):
                 return None
             self.audit.post(thread, verdict)
         return verdict
+
+    def _cleared(self, thread: CubicThread) -> bool:
+        """Whether a cached confirmation or adjudication cleared the thread."""
+        if self.audit is None:
+            return False
+        return any(
+            verdict is not None and verdict.clears
+            for verdict in (
+                self.audit.cached(thread, confirmation=True),
+                self.audit.cached(thread),
+            )
+        )
 
     def _confirmed(self, finding: RawFinding, head_files: HeadFiles) -> bool:
         """Whether a summary-only finding is confirmed (or nobody can say)."""
@@ -352,8 +366,7 @@ class CubicSource(HostedBotSource):
         still: list[Finding] = []
         for thread in threads:
             finding = thread.blocking()
-            cached = self.audit.cached(thread) if self.audit is not None else None
-            if finding is not None and not (cached is not None and cached.clears):
+            if finding is not None and not self._cleared(thread):
                 still.append(finding)
         kept = self.audit.kept(threads) if self.audit is not None else ()
         if still or kept:

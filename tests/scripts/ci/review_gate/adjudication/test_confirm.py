@@ -59,3 +59,11 @@ class TestCrossCheck:
         judge = FakeJudge("openrouter")
         (kept,), _ = screen(judge, findings=[major("Minor")])
         assert judge.asked == [] and kept.severity == "Minor"
+
+
+class TestUnreadableFile:
+    def test_a_finding_in_an_unreadable_file_keeps_blocking(self):
+        judge = FakeJudge("openrouter", FALSE)
+        gone = RawFinding("gone.py", 5, "Major", "Leak", "Why.", "x")
+        (kept,), unconfirmed = screen(judge, findings=[gone])
+        assert kept.severity == "Major" and unconfirmed == 0 and judge.asked == []

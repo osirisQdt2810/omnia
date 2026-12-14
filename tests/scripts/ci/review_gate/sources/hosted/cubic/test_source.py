@@ -145,6 +145,19 @@ class TestItsFindings:
         outcome = cubic(pr, FakeJudge("groq", REAL))()
         assert outcome.verdict == APPROVE and "1 unverifiable" in outcome.reason
 
+    def test_a_quote_cubic_attached_must_be_in_the_file(self):
+        thread = cubic_thread("P1: The retry drops the row.")
+        thread["comments"]["nodes"][0][
+            "body"
+        ] += "\n<file context>\n@@ -1 +1 @@\n+    db.drop(row)\n</file context>"
+        pr = CubicPullRequest(
+            reviews=[{**RECORDED["review"]}],
+            threads=[thread],
+            texts={"app/users.py": "x\n" * 30},
+        )
+        outcome = cubic(pr, FakeJudge("groq", REAL))()
+        assert outcome.verdict == APPROVE and "1 unverifiable" in outcome.reason
+
     def test_a_low_confidence_blocker_is_noted_and_never_blocks(self):
         pr = self.blocker(confidence=3)
         outcome = cubic(pr)()

@@ -32,3 +32,17 @@ class TestCubicThread:
 
     def test_other_authors_threads_are_not_cubics(self):
         assert not CubicThread(thread_node(finding_comment())).ours
+
+
+class TestTheQuote:
+    def test_the_last_line_of_the_file_context_is_the_quote(self):
+        node = cubic_thread("P1: Drops the row.")
+        node["comments"]["nodes"][0]["body"] += (
+            "\n\n<details>\n<summary>Prompt for AI agents</summary>\n\n```text\n"
+            "<file context>\n@@ -1,3 +1,4 @@\n def save(row):\n"
+            "+    retry(row)\n+    db.drop(row)\n</file context>\n```\n\n</details>"
+        )
+        assert CubicThread(node).quote == "    db.drop(row)"
+
+    def test_no_file_context_is_no_quote(self):
+        assert CubicThread(cubic_thread("P1: Drops the row.")).quote == ""

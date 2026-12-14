@@ -28,3 +28,9 @@ class TestCubicLevel:
         assert CubicLevel.title("The cache never expires. Add a TTL.") == (
             "The cache never expires."
         )
+
+    def test_only_a_real_one_to_ten_confidence_counts(self):
+        for raw in ("0", "-3", "true", "11", '"9"'):
+            body = f'<!-- metadata:{{"confidence":{raw}}} -->\nP1: x'
+            assert CubicLevel.confidence(body) is None, raw
+            assert CubicLevel.severity("P1", CubicLevel.confidence(body)) == "Major"

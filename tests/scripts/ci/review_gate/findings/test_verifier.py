@@ -55,6 +55,25 @@ class TestMissingClaims:
         why = check((PATH, "app/api.py"), {"app/api.py": other}).reason(claim)
         assert why == "it calls `issue_comments` missing, but app/api.py has it"
 
+    def test_a_use_of_the_symbol_is_not_its_definition(self):
+        claim = found(body="`missing_func` is undefined, so this call fails.")
+        caller = "result = missing_func(1)\nmissing_func(2)"
+        assert check((PATH, "app/use.py"), {"app/use.py": caller}).reason(claim) == ""
+
+    def test_definitions_of_every_kind_count(self):
+        for text in (
+            "def load(x):",
+            "class load:",
+            "async def load():",
+            "load = make()",
+            "    self.load: int = 3",
+            "from app.io import read, load",
+            "import numpy as load",
+            "const load = () => 1",
+        ):
+            assert FindingVerifier.definition("load").search(text), text
+        assert not FindingVerifier.definition("load").search("x = load(1)")
+
     def test_a_symbol_really_missing_keeps_the_finding(self):
         claim = found(body="`frobnicate` is undefined here.")
         assert check().reason(claim) == ""

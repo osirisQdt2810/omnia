@@ -116,3 +116,14 @@ class TestEscaping:
         )
         _, reason = Adjudicator.parse(text)
         assert reason == "The &lt;think&gt;.*?&lt;/think&gt; regex is right."
+
+
+class TestUnreadableCode:
+    def test_no_judge_rules_without_the_code(self):
+        import dataclasses
+
+        judge = FakeJudge("groq", '{"verdict": "invalid", "reason": "Fine."}')
+        blind = dataclasses.replace(DISPUTE, code="(not readable)", readable=False)
+        with pytest.raises(NoAdjudicatorError, match="could not be read"):
+            Adjudicator([judge]).adjudicate(blind)
+        assert judge.asked == []

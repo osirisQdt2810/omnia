@@ -9,6 +9,8 @@ Pure: stdlib only, no I/O.
 
 from __future__ import annotations
 
+import re
+
 from review_gate.findings.thread import SourceThread
 from review_gate.sources.hosted.cubic.levels import CubicLevel
 
@@ -18,6 +20,9 @@ class CubicThread(SourceThread):
 
     AUTHORS = frozenset({"cubic-dev-ai", "cubic-dev-ai[bot]"})
     SOURCE = "cubic"
+    #: The diff excerpt Cubic attaches to an inline comment; its last line is the line the
+    #: comment is on.
+    CONTEXT = re.compile(r"<file context>\n(?P<lines>.*?)\n</file context>", re.DOTALL)
 
     def identify(self, author: str, body: str) -> tuple[str, str] | None:
         """``("cubic", severity)`` for a Cubic comment with a P-level line."""
@@ -37,6 +42,19 @@ class CubicThread(SourceThread):
         """The finding's text after its level."""
         read = CubicLevel.read(self.body) if self.ours else None
         return read[1] if read else ""
+
+    @property
+    def quote(self) -> str:
+        """The code the comment is on (the last line of its file context, without the diff
+        sign); empty when Cubic attached none."""
+        found = self.CONTEXT.search(self.body) if self.ours else None
+        if not found:
+            return ""
+        lines = [
+            line for line in found["lines"].splitlines() if not line.startswith("@@")
+        ]
+        last = lines[-1] if lines else ""
+        return last[1:] if last[:1] in ("+", " ", "-") else last
 
     @property
     def confidence(self) -> int | None:
