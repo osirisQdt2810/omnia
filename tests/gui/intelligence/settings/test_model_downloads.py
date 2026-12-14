@@ -9,6 +9,11 @@ picking an installed one is saved by the card's Save like any field, picking one
 downloads it on Save (``POST /admin/models/{id}/fetch``, one per row) and writes it onto the card
 once installed; a use-only key lists what is installed and installs nothing; ``409
 model_not_prepared`` says where the model is prepared; an older server is said plainly.
+
+Since omnia-infer 1.1 (ADR-100): a model whose runtime is not prepared is "Prepare + Download"
+for a managing key; its Save prepares the runtime (a remote server only after one confirmation
+naming the server, the mode and the sizes), then downloads it; a failed or cancelled prepare
+writes nothing. A text model says its speed on the server.
 """
 
 from __future__ import annotations
@@ -324,7 +329,7 @@ class TestSaveDownloads:
             {"mode": "cpu"}
         ]
         assert _card_of(setup, "custom:gpu").pending_pick == (
-            "j1|text|qwen3-1.7b|gpu;j2|stt|whisper-small.en|cpu"
+            "j1|text|qwen3-1.7b|gpu|fetch;j2|stt|whisper-small.en|cpu|fetch"
         )
         pushed = _pushed(setup.evals, "__snEndpointSetup")
         assert pushed["running"] is True and pushed["model"] == "qwen3-1.7b"
@@ -398,7 +403,9 @@ class TestSaveDownloads:
             stt={"model": "whisper-small.en", "mode": "cpu"},
         )
 
-        assert _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu"
+        assert (
+            _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu|fetch"
+        )
         assert (
             "installed models only"
             in _pushed(setup.evals, "__snEndpointSetup")["error"]
@@ -867,7 +874,9 @@ class TestPickingAModel:
             "to download it.",
             "installs": 0,
         }
-        assert state["picks"] == {"text": {"model": "qwen3-1.7b", "mode": "gpu"}}
+        assert state["picks"] == {
+            "text": {"model": "qwen3-1.7b", "mode": "gpu", "prepare": False}
+        }
         # The card keeps its model until the download is done: on the GPU it was moved to
         # (it is installed there too).
         assert state["saved"]["text_model"] == "qwen3-4b"
@@ -1321,7 +1330,9 @@ class TestSwitchingModeWhileADownloadWaits:
         )
 
         assert state["unsaved"] == 0
-        assert state["picks"] == [{"stt": {"model": "whisper-large-v3", "mode": "gpu"}}]
+        assert state["picks"] == [
+            {"stt": {"model": "whisper-large-v3", "mode": "gpu", "prepare": False}}
+        ]
         # Sent: no longer "not saved yet", and the card keeps its installed model meanwhile.
         assert state["pending"] == ""
         assert state["saved"] == "whisper-large-v3-turbo"
@@ -1536,3 +1547,355 @@ class TestTheGpuRow:
 
         assert state == {"off": False, "stop": False, "said": "On GPU now: qwen3-4b"}
         assert device == "gpu"  # Stop frees only the GPU
+
+
+# --- preparing a runtime from the card (omnia-infer 1.1, ADR-100) ------------------------
+
+#: Qwen3 1.7B available on the GPU, its runtime not prepared there (150 MB to prepare).
+_PREPARABLE = [
+    *_SUPPORTED[:1],
+    samples.model(
+        "qwen3-1.7b",
+        "text",
+        "Qwen3 1.7B",
+        1100,
+        {"gpu": samples.mode(env_mib=150, weights_mib=1100)},
+    ),
+]
+
+
+def _prepare_routes(setup, **jobs) -> None:
+    setup.server.routes.update(
+        {
+            "POST /admin/models/qwen3-1.7b/prepare": (
+                202,
+                job("p1", kind="prepare", target="qwen3-1.7b"),
+            ),
+            "GET /admin/jobs/p1": (
+                200,
+                job("p1", kind="prepare", target="qwen3-1.7b", **jobs),
+            ),
+        }
+    )
+
+
+def _prepare(setup, provider: str = "custom:gpu", confirmed: bool = True) -> None:
+    setup.controller.on_endpoint_install(
+        {
+            "provider": provider,
+            "confirmed": confirmed,
+            "picks": {"text": {"model": "qwen3-1.7b", "mode": "gpu", "prepare": True}},
+        }
+    )
+
+
+class TestPrepareThenDownload:
+    def test_a_confirmed_save_prepares_the_remote_server_first(self, setup):
+        _prepare_routes(setup, percent=10.0)
+
+        _prepare(setup)
+
+        assert setup.server.sent("POST", "/admin/models/qwen3-1.7b/prepare") == [
+            {"modes": ["gpu"]}
+        ]
+        assert setup.server.asked("POST", "/admin/models/qwen3-1.7b/fetch") == 0
+        assert _card_of(setup, "custom:gpu").pending_pick == (
+            "p1|text|qwen3-1.7b|gpu|prepare"
+        )
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["running"] is True and pushed["kind"] == "prepare"
+        assert pushed["step_label"] == "Preparing the runtime"
+
+    def test_an_unconfirmed_remote_prepare_sends_nothing(self, setup):
+        _prepare_routes(setup)
+
+        _prepare(setup, confirmed=False)
+
+        assert setup.server.asked("POST", "/admin/models/qwen3-1.7b/prepare") == 0
+        assert _pushed(setup.evals, "__snEndpointSetup")["error"]
+        assert _card_of(setup, "custom:gpu").pending_pick == ""
+
+    def test_this_computers_server_is_prepared_with_no_question(self, setup):
+        _prepare_routes(setup)
+
+        _prepare(setup, provider=setup.managed, confirmed=False)
+
+        assert setup.server.asked("POST", "/admin/models/qwen3-1.7b/prepare") == 1
+
+    def test_a_done_prepare_starts_its_download_in_its_place(self, setup):
+        _prepare_routes(setup)
+        _prepare(setup)
+        _prepare_routes(setup, state="done")
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        assert setup.server.sent("POST", "/admin/models/qwen3-1.7b/fetch") == [
+            {"mode": "gpu"}
+        ]
+        assert (
+            _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu|fetch"
+        )
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["running"] is True and pushed["model"] == "qwen3-1.7b"
+        assert "remembered" not in pushed
+
+    def test_then_its_download_puts_the_model_on_the_card(self, setup):
+        _prepare_routes(setup)
+        _prepare(setup)
+        _prepare_routes(setup, state="done")
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+        setup.server.routes["GET /admin/jobs/j1"] = (
+            200,
+            job("j1", target="qwen3-1.7b", state="done"),
+        )
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        card = _card_of(setup, "custom:gpu")
+        assert (card.text_model, card.text_mode, card.pending_pick) == (
+            "qwen3-1.7b",
+            "gpu",
+            "",
+        )
+
+    @pytest.mark.parametrize("state", ["failed", "cancelled"])
+    def test_a_prepare_that_did_not_finish_writes_nothing(self, setup, state):
+        _prepare_routes(setup)
+        _prepare(setup)
+        _prepare_routes(setup, state=state, error_code="engine_error")
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        card = _card_of(setup, "custom:gpu")
+        assert card.pending_pick == "" and card.text_model != "qwen3-1.7b"
+        assert setup.server.asked("POST", "/admin/models/qwen3-1.7b/fetch") == 0
+        assert _pushed(setup.evals, "__snEndpointSetup")["state"] == state
+
+    def test_a_refused_download_after_the_prepare_is_said_and_forgotten(self, setup):
+        _prepare_routes(setup)
+        _prepare(setup)
+        _prepare_routes(setup, state="done")
+        setup.server.routes["POST /admin/models/qwen3-1.7b/fetch"] = (
+            409,
+            refusal("busy"),
+        )
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        assert _pushed(setup.evals, "__snEndpointSetup")["error"]
+        assert _card_of(setup, "custom:gpu").pending_pick == ""
+
+    @pytest.mark.parametrize(
+        "entry, kept",
+        [
+            ("j1|text|qwen3-1.7b|gpu", "j1|text|qwen3-1.7b|gpu|fetch"),
+            ("j1|text|qwen3-1.7b|gpu|fetch", "j1|text|qwen3-1.7b|gpu|fetch"),
+            ("j1|text|qwen3-1.7b|gpu|bake", ""),
+        ],
+    )
+    def test_four_and_five_field_entries_are_read(self, setup, entry, kept):
+        setup.repo.set_provider_fields(
+            "llm", "custom:gpu", [("pending_pick", "text", entry)]
+        )
+
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["left"] == (1 if kept else 0)
+
+    def test_a_prepare_flag_that_is_not_one_is_refused(self, setup):
+        setup.controller.on_endpoint_install(
+            {
+                "provider": "custom:gpu",
+                "picks": {"text": {"model": "qwen3-1.7b", "mode": "gpu", "prepare": 1}},
+            }
+        )
+
+        assert _pushed(setup.evals, "__snEndpointSetup")["error_code"] == "bad_request"
+
+
+def _with_speed(payload: dict, model: str, mode: str, speed: str, viable=True) -> dict:
+    """``payload`` with one entry carrying omnia-infer 1.1's speed words."""
+    for entry in payload["models"]["text"][mode]:
+        if entry["id"] == model:
+            entry.update(speed=speed, tokens_per_second=31.7, viable=viable)
+    return payload
+
+
+class TestPreparingFromTheCard:
+    def test_a_preparable_model_says_both_sizes_and_what_save_does(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _caps(models=_PREPARABLE),
+            "press('text', 'gpu'); open('text'); const shown = lines();"
+            "fire(rowLabel('Qwen3 1.7B'), 'click');"
+            "out.push({lines: shown, pending: pending()});",
+        )
+
+        assert "Qwen3 1.7B⬇ Prepare + Download · 150 MB + 1.1 GB" in state["lines"]
+        assert state["pending"] == (
+            "Not saved yet: Qwen3 1.7B on GPU (Prepare + Download · 150 MB + 1.1 GB). "
+            "Press Save to prepare the server for it, then download it."
+        )
+
+    def test_save_on_a_remote_card_asks_once_naming_the_server_mode_and_sizes(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _caps(models=_PREPARABLE),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "const sent_ = asked('endpoint_install');"
+            "out.push({questions: questions, picks: sent_[0].picks,"
+            " confirmed: sent_[0].confirmed});",
+        )
+
+        (question,) = state["questions"]
+        assert "http://h/v1" in question
+        assert "Qwen3 1.7B on GPU: runtime 150 MB, then 1.1 GB" in question
+        assert state["picks"] == {
+            "text": {"model": "qwen3-1.7b", "mode": "gpu", "prepare": True}
+        }
+        assert state["confirmed"] is True
+
+    def test_cancel_keeps_the_pick_unsent(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _caps(models=_PREPARABLE),
+            "agree = false; press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "out.push({installs: asked('endpoint_install').length, pending: pending()});",
+        )
+
+        assert state["installs"] == 0
+        assert state["pending"].startswith("Not saved yet: Qwen3 1.7B on GPU")
+
+    def test_this_computers_card_asks_nothing(self, run_in_page, script):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(local=True, text="qwen3-4b", text_mode="cpu"),
+            _caps(models=_PREPARABLE),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "out.push({questions: questions,"
+            " confirmed: asked('endpoint_install')[0].confirmed});",
+        )
+
+        assert state == {"questions": [], "confirmed": False}
+
+    def test_a_running_prepare_is_said_as_one(self, run_in_page, script):
+        (text,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(models=_PREPARABLE),
+            "job({job_id: 'p1', kind: 'prepare', state: 'running', running: true,"
+            " step_label: 'Preparing the runtime', percent: 30, cancellable: true,"
+            " model: 'qwen3-1.7b', row: 'text', left: 1});"
+            "out.push(card().querySelector('.sn-key-setup').textContent);",
+        )
+
+        assert "qwen3-1.7b: Preparing the runtime · 30%" in text
+
+
+class TestTheSpeedOnARow:
+    def test_a_model_says_how_fast_it_runs_there(self, run_in_page, script):
+        payload = _with_speed(_payload(), "qwen3-1.7b", "gpu", "about 32 tokens/s here")
+        (shown,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            f"caps({json.dumps(payload)});",
+            "open('text'); out.push(lines());",
+        )
+
+        assert any(
+            "Qwen3 1.7B" in line and "about 32 tokens/s here" in line for line in shown
+        )
+
+    def test_too_slow_says_its_speed(self, run_in_page, script):
+        payload = _with_speed(
+            _payload(), "qwen3-1.7b", "gpu", "about 3.1 tokens/s here", viable=False
+        )
+        (shown,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            f"caps({json.dumps(payload)});",
+            "open('text'); out.push(lines());",
+        )
+
+        line = next(line for line in shown if "Qwen3 1.7B" in line)
+        assert "too slow here: about 3.1 tokens/s here" in line
+
+
+class TestTechDebtRowsAndPicks:
+    """Two follow-ups from #380's review (td:2c393055, td:9cf1f190)."""
+
+    def test_the_other_mode_keeps_the_pending_model_before_the_cards(
+        self, run_in_page, script
+    ):
+        both_on_cpu = [
+            samples.model(
+                "whisper-large-v3-turbo",
+                "stt",
+                "Whisper large-v3-turbo",
+                1600,
+                {
+                    "cpu": samples.mode(**_INSTALLED, weights_mib=1600),
+                    "gpu": samples.mode(**_INSTALLED, weights_mib=1600),
+                },
+                family="Whisper",
+                installed_mib=1600,
+            ),
+            samples.model(
+                "whisper-large-v3",
+                "stt",
+                "Whisper large-v3",
+                3100,
+                {
+                    "cpu": samples.mode(**_INSTALLED, weights_mib=3100),
+                    "gpu": samples.mode(**_MISSING, weights_mib=3100),
+                },
+                family="Whisper",
+                installed_mib=3100,
+            ),
+        ]
+        (shown,) = _draw(
+            run_in_page,
+            script,
+            _card(stt="whisper-large-v3-turbo", stt_mode="gpu"),
+            _caps(models=both_on_cpu),
+            "pickRow('stt', 'Whisper large-v3'); press('stt', 'cpu');"
+            "out.push(shownOn('stt'));",
+        )
+
+        assert shown == "Whisper large-v3 · Installed · 3.1 GB"
+
+    def test_a_row_whose_download_ended_is_usable_while_another_runs(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _USABLE,
+            _caps(),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B');"
+            "pickRow('stt', 'Whisper small.en'); save();"
+            "job({job_id: 'j1', state: 'running', running: true, step_label: 'Downloading',"
+            " percent: 10, cancellable: true, model: 'qwen3-1.7b', row: 'text', left: 2});"
+            "job({job_id: 'j2', state: 'running', running: true, step_label: 'Downloading',"
+            " percent: 20, cancellable: true, model: 'whisper-small.en', row: 'stt',"
+            " left: 1, remembered: {text_model: 'qwen3-1.7b', text_mode: 'gpu'}});"
+            "out.push({text: usable('text').list, stt: usable('stt').list});",
+        )
+
+        assert state == {"text": True, "stt": False}

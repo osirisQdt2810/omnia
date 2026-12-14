@@ -16,14 +16,19 @@ omnia-infer and a remote one alike:
   voices;
 * ``endpoint_install`` is the card's Save of the rows that picked a model not installed yet:
   one download (``POST /admin/models/{id}/fetch``) per such row, in its mode. A row that picked
-  an installed model is saved by the card's own Save, like any field. ``endpoint_job`` follows
+  a model whose runtime is not prepared yet (``preparable``, omnia-infer 1.1, ADR-100) prepares
+  it first (``POST /admin/models/{id}/prepare``; on a remote card only once the learner
+  confirmed it, ``confirmed``), and its download starts when the prepare is done. A row that
+  picked an installed model is saved by the card's own Save, like any field. ``endpoint_job`` follows
   the downloads (the card asks about once a second) and ``endpoint_job_cancel`` cancels one;
   each pushes to ``window.__snEndpointSetup``. When a download is done, its row's model and mode
   are written onto the card (``text_model`` / ``text_mode``, …), so every feature using the
   endpoint uses them; the payload's ``remembered`` says which (the card's rows follow it). The
-  downloads are kept on the card (``pending_pick``: ``"<job>|<kind>|<model>|<mode>"`` entries
-  joined by ``;``), so one still running when Anki closes is written onto the card when the
-  card next reads it. A download that failed or was cancelled changes nothing.
+  downloads are kept on the card (``pending_pick``: ``"<job>|<kind>|<model>|<mode>|<phase>"``
+  entries joined by ``;``, ``phase`` ``prepare`` or ``fetch``; an entry of four fields, from an
+  older Omnia, is a ``fetch``), so one still running when Anki closes is written onto the card
+  when the card next reads it. A download or a prepare that failed or was cancelled changes
+  nothing.
 
 The key: the card's API key, the one key it has (``can_manage`` says what it may do); the
 managed endpoint's own key is already an admin one. Every refusal shows Omnia's words for its
@@ -73,22 +78,35 @@ _MODE_FIELDS = {
 _ENDED = ("done", "failed", "cancelled")
 
 
+_PHASES = ("prepare", "fetch")
+
+
 @dataclass(frozen=True)
 class _Download:
-    """One download a card's Save started: its job, and the row it goes onto when done."""
+    """One download a card's Save started: its job, the row it goes onto when done, and
+    whether the job prepares the model's runtime (its download follows) or downloads it.
+    """
 
     job_id: str
     kind: str
     model: str
     mode: str
+    phase: str = "fetch"
 
     def entry(self) -> str:
-        return f"{self.job_id}|{self.kind}|{self.model}|{self.mode}"
+        return f"{self.job_id}|{self.kind}|{self.model}|{self.mode}|{self.phase}"
 
     @classmethod
     def read(cls, entry: str) -> Optional[_Download]:
         parts = entry.split("|")
-        if len(parts) != 4 or not parts[0] or parts[1] not in _KIND_FIELDS:
+        if len(parts) == 4:
+            parts.append("fetch")
+        if (
+            len(parts) != 5
+            or not parts[0]
+            or parts[1] not in _KIND_FIELDS
+            or parts[4] not in _PHASES
+        ):
             return None
         return cls(*parts)
 
@@ -174,9 +192,11 @@ class ModelDownloadController:
 
     # --- downloading -----------------------------------------------------------------------
     def on_endpoint_install(self, data: dict[str, Any]) -> None:
-        """Start one download per row that picked a model not installed yet; pushes the first.
+        """Start one download per row that picked a model not installed yet (a prepare first,
+        for one whose runtime is not prepared); pushes the first.
 
-        ``picks``: ``{kind: {model, mode}}``. Anything else is refused whole: nothing is sent.
+        ``picks``: ``{kind: {model, mode, prepare?}}``. Anything else is refused whole: nothing
+        is sent. ``confirmed``: the learner confirmed preparing a remote server (ADR-100).
         """
         provider = str(data.get("provider", ""))
         config = self._card.config_of(provider, data)
@@ -198,6 +218,7 @@ class ModelDownloadController:
             )
             return
         managed = self._is_managed(provider)
+        confirmed = data.get("confirmed") is True
 
         def request() -> dict[str, Any]:
             from omnia.core.intelligence.providers.endpoints import EndpointModelLister
@@ -207,7 +228,13 @@ class ModelDownloadController:
             admin = self._admin(False)
             started: list[_Download] = []
             try:
-                for kind, model, mode in picks:
+                for kind, model, mode, prepare in picks:
+                    if prepare:
+                        job = admin.prepare(
+                            config, model, (mode,), remote_confirmed=confirmed
+                        )
+                        started.append(_Download(job.id, kind, model, mode, "prepare"))
+                        continue
                     job = admin.install(config, model, mode)
                     started.append(_Download(job.id, kind, model, mode))
             finally:
@@ -222,18 +249,24 @@ class ModelDownloadController:
         self._run(provider, request)
 
     @staticmethod
-    def _picks(raw: Any) -> list[tuple[str, str, str]]:
-        """A page's ``picks`` as ``(kind, model, mode)``; ``[]`` when it is not one."""
+    def _picks(raw: Any) -> list[tuple[str, str, str, bool]]:
+        """A page's ``picks`` as ``(kind, model, mode, prepare)``; ``[]`` when it is not one."""
         if not isinstance(raw, dict) or not raw:
             return []
-        picks: list[tuple[str, str, str]] = []
+        picks: list[tuple[str, str, str, bool]] = []
         for kind, value in raw.items():
             if kind not in _KIND_FIELDS or not isinstance(value, dict):
                 return []
             model, mode = value.get("model"), value.get("mode")
-            if not isinstance(model, str) or not model or mode not in _MODES:
+            prepare = value.get("prepare", False)
+            if (
+                not isinstance(model, str)
+                or not model
+                or mode not in _MODES
+                or not isinstance(prepare, bool)
+            ):
                 return []
-            picks.append((kind, model, str(mode)))
+            picks.append((kind, model, str(mode), prepare))
         return picks
 
     def on_endpoint_job(self, data: dict[str, Any]) -> None:
@@ -266,7 +299,9 @@ class ModelDownloadController:
         self, provider: str, config: dict[str, str], admin: InferAdmin
     ) -> dict[str, Any]:
         """Settle every download that ended; the payload of the first still running (with what
-        was written onto the card meanwhile), else of the last that ended, else idle."""
+        was written onto the card meanwhile), else of the last that ended, else idle. A prepare
+        that is done starts its download in its place; one that failed or was cancelled ends
+        there, writing nothing."""
         from omnia.core.intelligence.providers.infer import InferRefusedError
         from omnia.core.system.native_runtimes.omnia_infer import JobStatus
 
@@ -290,6 +325,15 @@ class ModelDownloadController:
             if status.state not in _ENDED:
                 running = running or payload
                 continue
+            if download.phase == "prepare" and status.state == "done":
+                fetch = self._fetch_after(provider, config, admin, download)
+                if fetch is not None:
+                    running = running or {
+                        **fetch,
+                        "model": download.model,
+                        "row": download.kind,
+                    }
+                continue
             if self._forget(provider, download) and status.state == "done":
                 remembered.update(self._remember(provider, download))
             ended = payload
@@ -302,6 +346,35 @@ class ModelDownloadController:
             found["remembered"] = remembered
         found["left"] = len(self._pending(provider))
         return found
+
+    def _fetch_after(
+        self,
+        provider: str,
+        config: dict[str, str],
+        admin: InferAdmin,
+        prepared: _Download,
+    ) -> Optional[dict[str, Any]]:
+        """The download a prepare that is done hands over to: started, and kept on the card in
+        the prepare's place; its job's payload. None when another thread already did it.
+
+        Raises:
+            InferRefusedError: The server refused the download (its words reach the card); the
+                prepare is forgotten, nothing is written.
+        """
+        from omnia.core.system.native_runtimes.omnia_infer import JobStatus
+
+        with type(self)._pending_lock:
+            pending = self._pending(provider)
+            if prepared not in pending:
+                return None
+            try:
+                job = admin.install(config, prepared.model, prepared.mode)
+            except Exception:
+                self._keep(provider, [d for d in pending if d != prepared])
+                raise
+            fetch = _Download(job.id, prepared.kind, prepared.model, prepared.mode)
+            self._keep(provider, [fetch if d == prepared else d for d in pending])
+        return JobStatus.read(job).payload()
 
     def _pending(self, provider: str) -> list[_Download]:
         """The card's downloads not settled yet."""

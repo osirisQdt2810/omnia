@@ -61,6 +61,13 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
      rồi **Lưu**: dòng đó dùng model này.
    - Model chưa cài ghi **⬇ Tải về · 1.1 GB**. Chọn nó: thẻ ghi **Chưa lưu** và phần nó sẽ tải. Bấm
      **Lưu**: nó được tải về, có phần trăm và **Hủy**, và khi cài xong thì dòng đó dùng nó.
+   - Model mà runtime chưa được chuẩn bị ghi **⬇ Chuẩn bị + Tải về · 150 MB + 1.1 GB** (chỉ với key
+     tải về và gỡ được model). Chọn nó và bấm **Lưu**: server chuẩn bị runtime trước, rồi tải model
+     về, có phần trăm và **Hủy**. Với omnia-infer trên máy khác, Omnia hỏi bạn trước, nêu server,
+     chế độ và cả hai dung lượng; bấm **Hủy** ở đó thì lựa chọn của bạn vẫn chưa lưu.
+   - Model văn bản ghi tốc độ trả lời trên server đó: **khoảng 31 token/giây trên máy này**, hoặc
+     **đã đo 31 token/giây trên máy này** khi server đã tự đo (sau khi một chế độ được chuẩn bị và
+     một model được tải về). Model quá chậm ở đó ghi **quá chậm trên máy này** kèm tốc độ.
    - Không có gì được tải trước khi bấm **Lưu**: tới lúc đó bạn cứ chọn model khác hoặc bấm chế độ
      kia. Khi một model đang tải, chỉ dòng của nó phải đợi; các dòng khác vẫn dùng được, và **Hủy**
      trả lại dòng đó ngay.
@@ -104,7 +111,7 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
 
 - **Chuẩn bị ở đây, cài trong 🔑 Key.** [Chuẩn bị](../glossary/README.vi.md#chuẩn-bị) là dựng những gì model cần để chạy; chính model được
   [cài](../glossary/README.vi.md#đã-cài-model) ([trọng số](../glossary/README.vi.md#trọng-số) được tải về) khi bạn chọn nó với **⬇ Tải về** trên thẻ và bấm **Lưu**. Model
-  chưa chuẩn bị thì không có trong danh sách của thẻ.
+  chưa chuẩn bị thì hiện **⬇ Chuẩn bị + Tải về** trên thẻ: **Lưu** sẽ chuẩn bị rồi tải nó về.
 - **Gỡ một model là gỡ nó cho cả CPU và GPU.** Trọng số của nó là cùng các tệp cho cả hai.
 - **Lần dùng đầu sẽ chậm.** Model đã cài được nạp khi có yêu cầu đầu tiên cần nó, và dừng sau một
   thời gian không dùng: yêu cầu kế tiếp phải đợi trong lúc nó được nạp lại.
@@ -125,8 +132,11 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
   **🔑 Key**. Khi cài lại, endpoint dùng key đó tự được trỏ tới **Địa chỉ** mới.
 - **Nâng cấp từ bản trước?** Các model bạn đã chọn trước đây đều đã được cài: chúng ghi **Đã cài**,
   và không phải tải lại.
-- **omnia-infer trên máy khác** là một endpoint bạn tự thêm: người quản trị máy đó chuẩn bị model ở
-  phía họ. Xem [Model tự host](../local-server/README.md).
+- **omnia-infer trên máy khác** là một endpoint bạn tự thêm. Với key tải về và gỡ được model, thẻ của
+  nó cũng chuẩn bị được model ở đó, sau khi bạn xác nhận; nếu không, người quản trị máy đó chuẩn bị
+  model ở phía họ. Xem [Model tự host](../local-server/README.md).
+- **Tốc độ là của chính server đó,** cho máy của nó: cùng một model có thể nhanh trên server này và
+  chậm trên server khác. Nó ghi **đã đo** khi server đã tự chạy thử một model loại đó.
 
 ## Khi có gì đó không đúng
 
@@ -139,7 +149,9 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
 | Chuẩn bị bị lỗi | Dòng nêu lý do (ổ đầy thì ghi cần bao nhiêu). Giải phóng dung lượng, rồi **Thử lại**. |
 | Dòng của một model ghi **Đang hủy…** | Bạn đã bấm Hủy: có thể mất nửa phút. Sau đó dòng ghi **Đã hủy** cho tới khi bạn chuẩn bị lại. |
 | Dòng ghi "omnia-infer này cũ hơn bản Omnia cần: hãy bấm Cập nhật" | Bấm **Cập nhật**. Các model đã chuẩn bị và dữ liệu đã tải vẫn được giữ. |
-| Danh sách trên thẻ trống, hoặc thiếu một model | Runtime của nó chưa được chuẩn bị cho chế độ đó: chuẩn bị nó ở **Model**, rồi mở lại danh sách. |
+| Danh sách trên thẻ trống, hoặc thiếu một model | Runtime của nó chưa được chuẩn bị cho chế độ đó, và key này không chuẩn bị được: chuẩn bị nó ở **Model** (hoặc nhờ người quản trị server), rồi mở lại danh sách. |
+| **Lưu** hỏi "Chuẩn bị … cho các model này?" | Bạn đã chọn một model mà server chưa có runtime. **OK** chuẩn bị nó ở đó, rồi tải model về; **Hủy** thì không gửi gì. |
+| Một model không ghi tốc độ | Server cũ hơn, hoặc không biết GPU của nó: nó sẽ ghi khi đã tự đo. |
 | "… chưa được chuẩn bị trên máy tính này" sau khi **Lưu** | Chuẩn bị nó ở **Model** cho chế độ đó, rồi tải lại. |
 | Tính năng báo chưa thiết lập model văn bản (hay giọng nói) | Thêm nó trong **🔑 Key** nếu chưa thêm, rồi cài một model ở dòng model trên thẻ của nó và **Lưu**. |
 | "Endpoint này chưa cài …" | Model đó đã bị gỡ, hoặc chưa từng được cài: cài nó trên thẻ của endpoint, hoặc chọn model khác. |

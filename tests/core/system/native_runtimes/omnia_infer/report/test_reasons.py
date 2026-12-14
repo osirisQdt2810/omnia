@@ -1,4 +1,5 @@
-"""Omnia's words for every omnia-infer code (``reason_text``, ``refusal_text``)."""
+"""Omnia's words for every omnia-infer code (``reason_text``, ``refusal_text``), a model's
+marks, and a text model's speed (``speed_text``, omnia-infer 1.1)."""
 
 from __future__ import annotations
 
@@ -11,6 +12,8 @@ from omnia.core.system.native_runtimes.omnia_infer.report import (
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
     _REASONS,
     _REFUSALS,
+    prepare_text,
+    speed_text,
 )
 
 #: Engine names the learner never sees (D6).
@@ -104,3 +107,45 @@ class TestNotInstalled:
             "🔑 Keys."
         )
         assert words.vi.startswith("Endpoint này chưa cài kokoro-82m")
+
+
+class TestSpeed:
+    @pytest.mark.parametrize(
+        "rate, measured, english, vietnamese",
+        [
+            (
+                31.7,
+                False,
+                "about 32 tokens/s here",
+                "khoảng 32 token/giây trên máy này",
+            ),
+            (
+                4.46,
+                False,
+                "about 4.5 tokens/s here",
+                "khoảng 4.5 token/giây trên máy này",
+            ),
+            (
+                12.0,
+                True,
+                "measured 12 tokens/s here",
+                "đã đo 12 token/giây trên máy này",
+            ),
+        ],
+    )
+    def test_estimated_or_measured(self, rate, measured, english, vietnamese):
+        words = speed_text(rate, measured)
+
+        assert (str(words), words.vi) == (english, vietnamese)
+
+    def test_names_no_engine(self):
+        words = speed_text(30.0, True)
+
+        assert not any(e in (str(words) + words.vi).lower() for e in _ENGINES)
+
+
+def test_the_prepare_mark_says_both_sizes():
+    words = prepare_text(60, 1500)
+
+    assert str(words) == "Prepare + Download · 60 MB + 1.5 GB"
+    assert words.vi == "Chuẩn bị + Tải về · 60 MB + 1.5 GB"

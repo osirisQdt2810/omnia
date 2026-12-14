@@ -423,10 +423,14 @@
         name: m.name || m.id,
         // The weights' mark is Python's: one wording for the card and every picker.
         mark: m.installed || m.downloading ? {text: m.mark} : {icon: "⬇", text: m.mark},
-        note: m.loaded ? t("Loaded now", "Đã nạp") : "",
-        warn: m.viable === false ? (mode === "cpu"
-          ? t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)")
-          : t("slow here", "chậm trên máy này")) : "",
+        // The speed is Python's words too ("about 31 tokens/s here"; omnia-infer 1.1).
+        note: [m.loaded ? t("Loaded now", "Đã nạp") : "", m.viable === false ? "" : (m.speed || "")]
+          .filter(Boolean).join(" · "),
+        warn: m.viable === false ? (m.speed
+          ? t("too slow here: {speed}", "quá chậm trên máy này: {speed}", {speed: m.speed})
+          : mode === "cpu"
+            ? t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)")
+            : t("slow here", "chậm trên máy này")) : "",
         group: m.family && sizes[m.family] > 1 ? m.family : "",
         disabled: !m.installed && (!editable || m.downloading),
         entry: m,
@@ -483,11 +487,13 @@
         return;
       }
       const entry = entryOf(caps, select.dataset.kind, pick.model, pick.mode, false);
-      box.appendChild(modeNote(t(
-        "Not saved yet: {model} on {mode} ({mark}). Press Save to download it.",
-        "Chưa lưu: {model} trên {mode} ({mark}). Bấm Lưu để tải nó về.",
-        {model: entry ? (entry.name || entry.id) : pick.model, mode: pick.mode.toUpperCase(),
-         mark: entry ? entry.mark : ""})));
+      const words = {model: entry ? (entry.name || entry.id) : pick.model,
+        mode: pick.mode.toUpperCase(), mark: entry ? entry.mark : ""};
+      box.appendChild(modeNote(entry && entry.preparable
+        ? t("Not saved yet: {model} on {mode} ({mark}). Press Save to prepare the server for it, then download it.",
+          "Chưa lưu: {model} trên {mode} ({mark}). Bấm Lưu để chuẩn bị server cho nó, rồi tải nó về.", words)
+        : t("Not saved yet: {model} on {mode} ({mark}). Press Save to download it.",
+          "Chưa lưu: {model} trên {mode} ({mark}). Bấm Lưu để tải nó về.", words)));
     });
   }
 
@@ -501,14 +507,27 @@
    */
   function savePicks(provider, el) {
     const picks = {};
+    const preparing = [];
     let any = false;
     if (el._caps && canChange(el._caps)) {
       catalogRows(el).forEach(function (select) {
         if (select._pick) {
-          picks[select.dataset.kind] = {model: select._pick.model, mode: select._pick.mode};
+          const entry = entryOf(el._caps, select.dataset.kind, select._pick.model, select._pick.mode, false);
+          const prepare = !!(entry && entry.preparable);
+          picks[select.dataset.kind] = {model: select._pick.model, mode: select._pick.mode, prepare: prepare};
+          if (prepare) { preparing.push(entry); }
           any = true;
         }
       });
+    }
+    // Preparing a remote server installs on someone else's machine: asked once, naming the
+    // server, each mode and what it downloads (ADR-100). Cancel sends nothing: the picks stay
+    // "not saved yet".
+    const local = !!el.querySelector(".sn-key-local");
+    const confirmed = preparing.length > 0 && !local;
+    if (confirmed && !window.confirm(prepareQuestion(el, picks, preparing))) {
+      el._picksSent = false;
+      return;
     }
     el._picksSent = any;
     if (!any) {
@@ -533,7 +552,31 @@
     const data = endpointAccess(el);
     data.provider = provider;
     data.picks = picks;
+    data.confirmed = confirmed;
     send("endpoint_install", data, null);
+  }
+
+  /**
+   * The one question before a Save prepares a remote server: the server, and for each model
+   * its mode and what preparing it, then downloading it, takes.
+   * @param {!HTMLElement} el The card element.
+   * @param {!Object} picks The picks about to be sent, by kind.
+   * @param {!Array<!Object>} preparing The entries of the picks that prepare.
+   * @return {string}
+   */
+  function prepareQuestion(el, picks, preparing) {
+    const server = endpointAccess(el).base_url || "";
+    const lines = [t("Prepare {server} for these models? It downloads and installs their runtime on that server first.",
+      "Chuẩn bị {server} cho các model này? Việc này tải về và cài runtime của chúng trên server đó trước.",
+      {server: server})];
+    preparing.forEach(function (entry) {
+      const mode = Object.keys(picks).map(function (kind) { return picks[kind]; })
+        .filter(function (p) { return p.model === entry.id; })[0].mode.toUpperCase();
+      lines.push(t("• {model} on {mode}: runtime {runtime}, then {size}",
+        "• {model} trên {mode}: runtime {runtime}, rồi {size}",
+        {model: entry.name || entry.id, mode: mode, runtime: entry.runtime, size: entry.size}));
+    });
+    return lines.join("\n");
   }
 
   /**
@@ -617,7 +660,10 @@
         .filter(Boolean)[0];
       return entry ? entry.family : "";
     }).filter(Boolean)[0] || "";
-    const chosen = installed.filter(function (m) { return own.indexOf(m.id) >= 0; })[0] ||
+    // The row's own models in their order (the pick before the card's), not the list's.
+    const chosen = own.map(function (id) {
+      return installed.filter(function (m) { return m.id === id; })[0];
+    }).filter(Boolean)[0] ||
       installed.filter(function (m) { return family && m.family === family; })[0] ||
       installed[0];
     if (chosen) {
@@ -888,7 +934,9 @@
     if (res.running) {
       const head = document.createElement("div");
       head.className = "sn-key-models-note";
-      head.textContent = res.percent >= 0
+      head.textContent = res.percent >= 0 && res.kind === "prepare"  // i18n: keep (a job kind)
+        ? t("{model}: {step} · {percent}%", "{model}: {step} · {percent}%", {model: res.model || "", step: res.step_label, percent: res.percent})
+        : res.percent >= 0
         ? t("{model}: Downloading · {percent}%", "{model}: Đang tải · {percent}%", {model: res.model || "", percent: res.percent})
         : (res.model ? t("{model}: {step}", "{model}: {step}", {model: res.model, step: res.step_label}) : res.step_label);
       box.appendChild(head);
@@ -935,6 +983,16 @@
         const rows = setupRows[provider] || {};
         rows[res.row || "*"] = true;
         setupRows[provider] = rows;
+      }
+      if (res.remembered && setupRows[provider]) {
+        // One ended while another runs: its row is usable at once, the running one still waits.
+        Object.keys(res.remembered).forEach(function (key) {
+          const select = el.querySelector('.sn-key-input[data-key="' + key + '"]');
+          const kind = select && /_model$/.test(key) ? select.dataset.kind : "";
+          if (kind && kind !== res.row) {
+            delete setupRows[provider][kind];
+          }
+        });
       }
       lockRows(provider, el);
       return;

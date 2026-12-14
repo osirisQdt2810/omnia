@@ -36,7 +36,12 @@ class TestTheCannedServer:
 
         assert caps.can_setup
         assert caps.mode("cpu").supported and caps.mode("gpu").supported
-        assert [m.installed for m in caps.offered("cpu", "text")] == [True, False]
+        # Installed, Download, and (omnia-infer 1.1, ADR-100) Prepare + Download.
+        assert [(m.installed, m.preparable) for m in caps.offered("cpu", "text")] == [
+            (True, False),
+            (False, False),
+            (False, True),
+        ]
 
     def test_its_text_model_is_loaded_on_the_gpu(self):
         # The per-model modes the guides show (ADR-067).
@@ -79,14 +84,13 @@ class TestTheCannedServer:
 
         assert {item["id"] for item in listed["data"]} >= {"whisper-small"}
 
-    def test_a_model_whose_runtime_is_not_prepared_is_not_offered(self):
-        # Local models lists it with Prepare; no endpoint's list or picker does.
+    def test_a_model_whose_runtime_is_not_prepared_is_only_preparable(self):
+        # The card offers it as Prepare + Download (a managing key, ADR-100); no picker does.
         server = CannedServer()
         listed = server.answer("GET", "/v1/models")
 
-        assert "gemma-2-2b-it" not in [
-            m.id for m in _caps(server).offered("cpu", "text")
-        ]
+        gemma = _caps(server).entry("gemma-2-2b-it", "cpu", "text")
+        assert gemma is not None and gemma.preparable and not gemma.installed
         assert "gemma-2-2b-it" not in {item["id"] for item in listed["data"]}
 
     def test_a_preparing_job_shows_its_runtime_preparing(self):

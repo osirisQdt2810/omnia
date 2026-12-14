@@ -196,7 +196,34 @@ class TestAnOlderServer:
 
 
 class TestPrepareIsLocalOnly:
-    """D7: Omnia never prepares an environment on a remote server."""
+    """D7, amended by ADR-100: Omnia prepares a remote server only once the learner confirmed
+    it on the card."""
+
+    def test_a_confirmed_remote_prepare_is_sent(self):
+        server = FakeInferServer(
+            {"POST /admin/models/qwen3-1.7b/prepare": (202, job("p1", kind="prepare"))}
+        )
+
+        started = _admin(server).prepare(
+            _REMOTE, "qwen3-1.7b", ("gpu",), remote_confirmed=True
+        )
+
+        assert started.id == "p1"
+        assert server.sent("POST", "/admin/models/qwen3-1.7b/prepare") == [
+            {"modes": ["gpu"]}
+        ]
+
+    def test_the_server_still_decides_who_may_prepare(self):
+        server = FakeInferServer(
+            {"POST /admin/models/qwen3-1.7b/prepare": (403, refusal("forbidden"))}
+        )
+
+        with pytest.raises(InferRefusedError) as raised:
+            _admin(server).prepare(
+                _REMOTE, "qwen3-1.7b", ("gpu",), remote_confirmed=True
+            )
+
+        assert raised.value.code == "forbidden"
 
     def test_refuses_an_endpoint_servedendpoints_does_not_recognise(self, config_repo):
         config_repo.add_custom_provider("llm", "elsewhere")

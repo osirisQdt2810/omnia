@@ -16,6 +16,12 @@ omnia-infer 0.8:
 Omnia never widens that list (D7, D8): a model the server does not support in a mode is not
 offered there. No engine name is read (D6): a model is its id, name, size and mode.
 
+Since omnia-infer 1.1 (ADR-100): for a key that may manage models, a model **available** in a
+mode whose runtime is **not prepared** yet is offered too, marked ``preparable`` ("Prepare +
+Download · 60 MB + 1.5 GB"): the card's Save prepares its runtime, then downloads it. And a text
+model says how fast it runs there ("about 31 tokens/s here", "measured …" once the server
+calibrated it); a server older than 1.1 says no speed, and none is shown.
+
 Pure: no ``aqt``/``anki``, no I/O.
 """
 
@@ -27,8 +33,10 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import Text, tr
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
+    prepare_text,
     reason_text,
     size_text,
+    speed_text,
     weights_text,
 )
 
@@ -64,7 +72,9 @@ class CatalogModel:
 
     ``weights_mib`` is what installing it downloads; ``installed_mib`` what its weights folder
     holds now (what removing it frees; ``weights_mib`` when the server says none). ``viable``
-    False: it runs here, but the server does not recommend it (too slow).
+    False: it runs here, but the server does not recommend it (too slow). ``preparable``: its
+    runtime is not prepared yet and the key may prepare it (``runtime_mib`` downloads first).
+    ``tokens_per_second``: a text model's speed there (0: the server said none).
     """
 
     id: str
@@ -82,6 +92,11 @@ class CatalogModel:
     #: Its family ("Whisper"), ``""`` for a model with none: a picker lists a family's sizes
     #: together.
     family: str = ""
+    tokens_per_second: float = 0.0
+    #: Whether the server measured that speed (calibrated) rather than estimated it.
+    speed_measured: bool = False
+    preparable: bool = False
+    runtime_mib: int = 0
 
     @property
     def size_mib(self) -> int:
@@ -89,12 +104,21 @@ class CatalogModel:
         return (self.installed_mib or self.weights_mib) if self.installed else 0
 
     def mark(self) -> Text:
-        """ "Installed · 1.5 GB", "Downloading", or "Download · 1.5 GB" (:func:`weights_text`)."""
+        """ "Installed · 1.5 GB", "Downloading", "Download · 1.5 GB" (:func:`weights_text`), or
+        "Prepare + Download · 60 MB + 1.5 GB" (:func:`prepare_text`)."""
+        if self.preparable:
+            return prepare_text(self.runtime_mib, self.weights_mib)
         if self.installed:
             return weights_text("present", self.installed_mib or self.weights_mib)
         return weights_text(
             "downloading" if self.downloading else "absent", self.weights_mib
         )
+
+    def speed(self) -> Text:
+        """ "about 31 tokens/s here" (:func:`speed_text`); empty when the server said none."""
+        if self.tokens_per_second <= 0:
+            return _EMPTY
+        return speed_text(self.tokens_per_second, self.speed_measured)
 
 
 @dataclass(frozen=True)
@@ -132,7 +156,7 @@ class ServerCapabilities:
             if model.kind not in KINDS:
                 continue
             for mode in MODES:
-                entry = cls._entry(model, mode)
+                entry = cls._entry(model, mode, can_setup)
                 if entry is None or not (can_setup or entry.installed):
                     continue
                 by_kind.setdefault(model.kind, {m: [] for m in MODES})[mode].append(
@@ -161,17 +185,31 @@ class ServerCapabilities:
         )
 
     @staticmethod
-    def _entry(model: LibraryModel, mode: str) -> Optional[CatalogModel]:
-        """``model`` as offered in ``mode``: None unless the server supports it there."""
+    def _entry(
+        model: LibraryModel, mode: str, can_setup: bool = False
+    ) -> Optional[CatalogModel]:
+        """``model`` as offered in ``mode``: None unless the server supports it there, or (a
+        key that may set up) it is available there with its runtime not prepared yet."""
         state = model.modes.get(mode)
-        if state is None or not state.supported:
+        if state is None:
             return None
+        preparable = (
+            can_setup
+            and not state.supported
+            and state.availability == "available"
+            and state.env == "not_prepared"
+        )
+        if not (state.supported or preparable):
+            return None
+        # A server older than 1.1 has no ``speed`` (its client drops what it does not know).
+        speed = getattr(state, "speed", None)
         return CatalogModel(
             id=model.id,
             name=model.name,
             kind=model.kind,
             weights_mib=state.weights_mib or model.size_mib,
-            installed=state.installed,
+            # Weights on disk are not usable before their runtime is prepared.
+            installed=state.installed and not preparable,
             downloading=state.weights == "downloading",
             loaded=state.loaded,
             installed_mib=model.installed_mib,
@@ -180,6 +218,10 @@ class ServerCapabilities:
             default=state.default,
             language=model.language,
             family=model.family,
+            tokens_per_second=float(speed.tokens_per_second) if speed else 0.0,
+            speed_measured=speed is not None and speed.source == "measured",
+            preparable=preparable,
+            runtime_mib=state.env_mib if preparable else 0,
         )
 
     def mode(self, name: str) -> ModeSupport:
@@ -267,4 +309,10 @@ class ServerCapabilities:
             "default": model.default,
             "language": model.language,
             "family": model.family,
+            "tokens_per_second": model.tokens_per_second,
+            "speed_measured": model.speed_measured,
+            "speed": tr(model.speed()),
+            "preparable": model.preparable,
+            "runtime_mib": model.runtime_mib,
+            "runtime": size_text(model.runtime_mib) if model.preparable else "",
         }
