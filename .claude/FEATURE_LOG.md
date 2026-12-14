@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-14 — Smart Notes: derived fields follow their source; AnkiVocabulary 1.6.0 ranking
+
+**What:** A generic opt-in `FieldDep.recompute` flag: when a run changes a source field, a filled dependent with the flag is remade (written only if different, cleared if the source no longer yields anything). AnkiVocabulary 1.6.0 uses it for its relation, audio-filename and relation-TTS rows; ranks synonyms and antonyms by substitutability in the note's sentence, closest first (antonyms now picked first); never lists the head word. Applying the sample update runs a background, undoable pass over existing notes (no LLM). The Browser gets "✨ Omnia · Regenerate fields…" for resumable, chunked full re-runs.
+**Why:** The closest-synonym chip showed a word picked from an older Synonyms list, because filled fields were never recomputed when their source changed.
+**Files:** `src/omnia/plugins/intelligence/smart_notes/engine/…` (FieldDep.recompute, cascade), sample-update refresh pass, Browser regenerate action, `docs/samples/ankivocabulary/{smart_notes.json,sample.md,guide*.md}`; PR #392.
+**How to verify:** `pytest tests/plugins/intelligence/smart_notes -q`; in Anki, Sample Library → AnkiVocabulary → Update → tooltip "updated N field(s) on M note(s)"; the ≈ chip shows the first Synonyms entry.
+**Notes / rollback:** `Word (quiz)` and explained rows never follow automatically (no silent LLM spend). Undo the refresh with Anki's Undo; revert PR #392 to drop the flag.
+
 ## 2026-12-14 — omnia-infer 1.1 pinned: speeds, prepare from the card, native pieces (this PR)
 
 **What:** Omnia's runtime pin moved to omnia-infer 1.1.0. What reaches the learner and the operator:
