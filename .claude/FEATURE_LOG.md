@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-15 — Prepare + Download from the endpoint card, per-machine speeds (omnia-infer 1.1 Part 2)
+
+**What:** The AI settings endpoint card can prepare a model's runtime and download it in one Save (one confirmation on a remote server), and each text model row shows its speed on that machine (estimated before download, measured after prepare). omnia-infer 1.1 D40 provides the estimates and calibration.
+**Why:** A remote model was unusable until its operator prepared the runtime; learners could not tell which models run fast enough on their machine.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/report/{capabilities,reasons}.py`, `core/intelligence/providers/infer/admin/client.py`, `gui/intelligence/settings/.../controllers/installs/download.py`, `web/05-installed-models.js`, `docs/guidance/ai-settings/omnia-infer{,.vi}.md`; ADR-100; PR #387 (omnia-infer #70).
+**How to verify:** `pytest tests/gui/intelligence/settings/test_model_downloads.py tests/core/system/native_runtimes -q`; in Anki, AI settings → an omnia-infer endpoint card → pick a not-prepared model → Save.
+**Notes / rollback:** Speeds appear only after the vendored client pin moves to 1.1.0. `pending_pick` entries gained a fifth field (`phase`); four-field entries still read. Revert PR #387 to undo.
+
 ---
 
 ## 2026-12-14 — omnia-infer 1.0 pinned: a stable contract and rolling upgrades (this PR)

@@ -5175,3 +5175,27 @@ Hands-free mode listens through a second client of the microphone (`LiveMicInput
 - (+) A take is never lost to the live reader, and never graded Again for a stream Omnia could not hear.
 - (−) The exact cause on a given Mac is only known from the log line on that machine; the fix covers every code-level failure mode either way.
 
+
+
+## ADR-100: A key the server lets manage models may prepare that server from its endpoint card (amends ADR-074/076/085)
+**Date:** 2026-12-15
+**Status:** Accepted
+
+### Context
+ADR-074 kept preparing in Native runtimes, never in a settings form; ADR-076 D7 said Omnia never prepares a remote server; ADR-085 made one key whose scope the server decides. omnia-infer 1.1 (D40) reports, per mode, whether a model is available with its runtime not prepared, and gives each text model's speed on its machine.
+
+### Decision
+- For a key the server lets manage models (`can_manage`), the endpoint card offers such a model as "Prepare + Download · runtime + weights"; its Save prepares the runtime, then downloads the model, with progress and Cancel.
+- On a server that is not this computer's, Omnia asks once first, naming the server, the mode and both sizes; Cancel sends nothing. `InferAdmin.prepare` refuses a remote server unless that confirmation was given, and the server still enforces `models.manage`.
+- Native runtimes stays where this computer's runtimes are managed and removed.
+- Each text model's row shows its speed ("about / measured N tokens/s here"), read tolerantly so older servers still work.
+
+### Rationale
+One Save from a remote card goes from nothing to a usable model, without bypassing the server's own permission check.
+
+### Consequences
+- A use-only key sees no change; an older server (no speed) still works; preparing works against any 0.8+ server.
+- Speeds stay hidden until the vendored client pin moves to omnia-infer 1.1.0.
+
+### Alternatives considered
+- Keep preparing only in Native runtimes / on the server: a remote model stays unusable until its operator prepares it.
