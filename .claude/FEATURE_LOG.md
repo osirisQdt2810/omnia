@@ -19,6 +19,24 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-14 — omnia-infer 1.1 pinned: speeds, prepare from the card, native pieces (this PR)
+
+**What:** Omnia's runtime pin moved to omnia-infer 1.1.0. What reaches the learner and the operator:
+- **Per-machine speeds:** each text model in `GET /admin/models` carries an estimated speed for this machine before any download, measured after a prepare. With the vendored client at 1.1.0, the endpoint card's "about N tokens/s here" / "measured N tokens/s here" from #387 now shows.
+- **Prepare from the card** (#387): the card prepares a missing runtime before it downloads, after a confirm.
+- **vllm-metal on the Mac:** Qwen3 4B on a Mac's GPU now prefers vllm-metal (macOS 15+). It batches several answers at once, but a cold start takes about 25 s against llama.cpp's 5 s, and a Mac that served the model on llama.cpp must prepare for GPU again (about 520 MB + 2.3 GB), or keep llama.cpp with `[backends] "text.gpu" = ["llamacpp"]` in the runtime home's `config.toml`.
+- **Rust KV keys:** a server's `[kv]` extra installs `omnia-infer-kv` (abi3 wheels on PyPI) for the KV keys and prefix index. A desktop never installs it.
+- **Go gateway workers:** a server with `[gateway] workers = N` can run `worker = "go"`, which is several times the Python workers' throughput.
+- **Per-platform kit:** each release attaches `omnia-infer-<version>-<os>-<arch>.zip` + `SHA256SUMS`, and the runtime fetches native pieces (the gateway worker, the extension wheels) from its platform's kit.
+
+The vendored client gains the optional `speed` field and nothing is removed. The omnia-infer guide gains a Watch out line on the Mac's engine change (EN + VI).
+**Why:** every omnia-infer install follows the newest tag, and the card's speeds need the 1.1 client.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/**` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py` + `report/test_capabilities.py` (speed built as the real `SpeedInfo`), `docs/guidance/ai-settings/omnia-infer{,.vi}.md`.
+**How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Native runtimes → Update, then the local gateway's `/health` reports `1.1.0` and the Keys card shows a speed on each text model.
+**Notes / rollback:** revert the pin commit, run `python -m scripts.packaging.contract_vendor`, then Update the runtime. To stay on llama.cpp on a Mac's GPU, set `[backends] "text.gpu" = ["llamacpp"]` in the runtime home's `config.toml`.
+
+---
+
 ## 2026-12-14 — Free model reviewers in the review gate: `gemini`, `groq`, `openrouter` (this PR)
 
 **What:** Three new review-chain entries, one per free provider, speak the OpenAI-compatible chat API and review the PR head: the diff is split per file/hunk into chunks that fit each provider, skipped files (lock, vendored, generated, golden/fixture, binary) are named, and the answer is strict JSON findings (path, a real diff line, Critical/Major/Minor/Trivial, title, body) validated by a per-provider parser with one retry. The first entry that can review posts ONE PR review per head (inline threads + a summary naming provider and model); a re-run on the same head reuses it, a later head reviews only files changed since. Unresolved Critical/Major model threads block like CodeRabbit's; Minor/Trivial go to the Tech debt issue with their source. Each entry falls through on its own (no key, 429/quota/token limit, 5xx, timeout, malformed output twice) with its reason in the gate report. Auto-merge now rechecks the blocking threads right before merging (td:543d36db), and a Tech debt run whose comments would not be read back keeps the issue body (td:1e5cc0fb). Cubic's comments are ignored.

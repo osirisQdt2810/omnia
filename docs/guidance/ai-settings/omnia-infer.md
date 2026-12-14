@@ -145,6 +145,10 @@ models on that card, and use it like any other [provider](../glossary/README.md#
   operator prepares them. See [Self-hosted models](../local-server/README.md).
 - **A speed is the server's own,** for its machine: the same model can be fast on one server and
   slow on another. It says **measured** once the server has tried a model of that kind itself.
+- **On a Mac, Qwen3 4B on GPU may move to a faster engine** after an **Update**: it serves several
+  answers at once, but its first answer after a start takes about 25 seconds instead of 5, and
+  its card asks you to **Prepare** for GPU again (about 520 MB, plus 2.3 GB for the model). Prepare
+  it once to keep using the model on GPU.
 
 ## When something looks wrong
 
