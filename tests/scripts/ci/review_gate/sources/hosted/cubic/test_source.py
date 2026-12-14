@@ -281,3 +281,36 @@ class TestSummaryEntries:
 
         pr.file_text = broken
         assert cubic(pr, wait=60)().verdict == BLOCKING
+
+    def test_a_summary_blocker_whose_line_changed_since_is_cleared(self):
+        older = {
+            **review_listing(("app/users.py", 6, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "x\n" * 30}
+        )
+        pr.compares["0" * 40] = [
+            {
+                "filename": "app/users.py",
+                "status": "modified",
+                "patch": "@@ -5,3 +5,3 @@\n a\n-log(token)\n+log(user)\n b\n",
+            }
+        ]
+        assert cubic(pr, wait=60)().verdict is None
+
+    def test_after_a_force_push_the_lines_text_decides(self):
+        older = {
+            **review_listing(("app/users.py", 2, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "a\nsafe()\nb"}
+        )
+        head_text = pr.texts["app/users.py"]
+        pr.file_text = lambda path, ref: (
+            "a\nlog(token)\nb" if ref == "0" * 40 else head_text
+        )
+        assert cubic(pr, wait=60)().verdict is None
+        pr.file_text = lambda path, ref: "a\nlog(token)\nb"
+        assert cubic(pr, wait=60)().verdict == BLOCKING
