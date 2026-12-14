@@ -69,6 +69,7 @@ from review_gate.llm.review import LlmReview, ReviewStats
 from review_gate.llm.thread import LlmThread
 from review_gate.outcome import APPROVE, BLOCKING, Finding, Outcome
 from review_gate.pull_request import ApiError
+from review_gate.rounds.route import RoundRouter
 
 Item = dict[str, Any]
 
@@ -271,10 +272,14 @@ class LlmReviewSource:
     def _reviews(self) -> list[Item]:
         """The PR's reviews, less those posted before a ``/review`` asked for a fresh one."""
         reviews = self._api.reviews()
-        since = self._settings.fresh_since
-        if not since:
+        if not self._settings.fresh_since:
             return reviews
-        return [r for r in reviews if (r.get("submitted_at") or "") >= since]
+        since = RoundRouter.moment(self._settings.fresh_since)
+        return [
+            r
+            for r in reviews
+            if RoundRouter.moment(r.get("submitted_at") or "") >= since
+        ]
 
     def _start(self) -> list[FilePatch]:
         """Fix the head's files in the shared coverage (the first entry of the run reads

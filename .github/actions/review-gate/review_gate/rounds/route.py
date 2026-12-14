@@ -20,6 +20,7 @@ Pure: stdlib only, no I/O.
 
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
@@ -110,4 +111,16 @@ class RoundRouter:
             and c.get("author_association") in cls.TRUSTED
             and cls.command(c.get("body") or "") == action
         ]
-        return max(times, default="")
+        return max(times, key=cls.moment, default="")
+
+    @staticmethod
+    def moment(stamp: str) -> datetime.datetime:
+        """An API timestamp (``2026-12-14T10:00:00Z``, any precision or offset) as an aware
+        time; the earliest time when it is empty or unreadable."""
+        try:
+            moment = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            return datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=datetime.timezone.utc)
+        return moment

@@ -126,7 +126,8 @@ class ResolutionAudit:
         if files is None:
             return False
         first, last = thread.original_lines
-        return FlaggedLines(thread.path, first, last).touched_by(files) is True
+        # ``None`` (the diff cannot tell) is not a fix.
+        return bool(FlaggedLines(thread.path, first, last).touched_by(files))
 
     def _dispute(self, thread: LlmThread) -> Dispute:
         """What the adjudicator is shown, with its cache key (once per thread and run)."""

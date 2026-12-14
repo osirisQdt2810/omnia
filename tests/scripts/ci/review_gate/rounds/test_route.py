@@ -170,3 +170,22 @@ class TestTheWorkflows:
         assert "group: review-rounds-${{ github.event.pull_request.number" in rounds
         assert "cancel-in-progress: false" in rounds
         assert "github.event.sender.type != 'Bot'" in rounds
+
+
+class TestTimestamps:
+    def test_times_compare_as_times_not_strings(self):
+        comments = [
+            {
+                **issue_comment("/review")["comment"],
+                "created_at": "2026-12-14T10:00:00.5+02:00",
+            },
+            {
+                **issue_comment("/review")["comment"],
+                "created_at": "2026-12-14T09:00:00Z",
+            },
+        ]
+        # 10:00:00.5+02:00 is 08:00 UTC: earlier than 09:00Z although it sorts later.
+        assert RoundRouter.latest(comments, REVIEW) == "2026-12-14T09:00:00Z"
+
+    def test_an_unreadable_time_is_the_earliest(self):
+        assert RoundRouter.moment("") < RoundRouter.moment("2000-01-01T00:00:00Z")
