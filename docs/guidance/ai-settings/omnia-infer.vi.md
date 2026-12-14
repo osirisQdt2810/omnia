@@ -137,6 +137,10 @@ Bạn cài nó, [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) các model
   model ở phía họ. Xem [Model tự host](../local-server/README.md).
 - **Tốc độ là của chính server đó,** cho máy của nó: cùng một model có thể nhanh trên server này và
   chậm trên server khác. Nó ghi **đã đo** khi server đã tự chạy thử một model loại đó.
+- **Trên Mac, Qwen3 4B chạy GPU có thể chuyển sang một engine nhanh hơn** sau khi **Cập nhật**: nó
+  trả lời nhiều câu cùng lúc, nhưng câu trả lời đầu tiên sau mỗi lần khởi động mất khoảng 25 giây
+  thay vì 5, và thẻ của nó yêu cầu **Chuẩn bị** lại cho GPU (khoảng 520 MB, thêm 2,3 GB cho model).
+  Chuẩn bị một lần là dùng tiếp được model trên GPU.
 
 ## Khi có gì đó không đúng
 

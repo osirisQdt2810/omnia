@@ -7,8 +7,8 @@ No ``engine`` field (D6): the learner and Omnia name a model and a mode, never a
 Any token may list; a token without the ``admin`` scope sees only what it can use: each model's
 modes that are installed and supported, and no model left with none (``can_manage`` false).
 
-Holds ``BackendInfo``, ``ModelModeState``, ``LibraryModel``, ``DiskUsage``, ``LibraryListing``,
-``PrepareRequest``, ``FetchRequest``.
+Holds ``BackendInfo``, ``SpeedInfo``, ``ModelModeState``, ``LibraryModel``, ``DiskUsage``,
+``LibraryListing``, ``PrepareRequest``, ``FetchRequest``.
 """
 
 from __future__ import annotations
@@ -23,6 +23,19 @@ class BackendInfo:
 
     engine: str
     variant: str = ""
+
+
+@dataclasses.dataclass(frozen=True)
+class SpeedInfo:
+    """How fast a text model runs on this server (1.1): estimated from its hardware before any
+    download, measured once an engine was calibrated here."""
+
+    #: Decoded tokens a second, one request at a time.
+    tokens_per_second: float = 0.0
+    #: Prompt tokens a second; 0 when unknown.
+    prompt_tokens_per_second: float = 0.0
+    #: ``estimated`` | ``measured``.
+    source: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -68,6 +81,9 @@ class ModelModeState:
     kv_cache_type: str = ""
     filtered: bool = False
     backend: Optional[BackendInfo] = None
+    #: A text model's speed here (1.1); None for another kind, a server older than 1.1, or a
+    #: device nothing is known about. ``viable`` false with a speed: too slow here.
+    speed: Optional[SpeedInfo] = None
 
 
 @dataclasses.dataclass(frozen=True)

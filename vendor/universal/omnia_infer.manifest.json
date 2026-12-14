@@ -1,6 +1,6 @@
 {
   "files": {
-    "__init__.py": "80d78ef2fbbd9d0d3ccf302e8c1d26ea9e2baccbb937655d0d1b27c19e01b2c6",
+    "__init__.py": "54b90f79bd83c9e20da87e9f49094292dfca551bf80340d1b000c103ad94c28c",
     "client/__init__.py": "a30f4a5a2b86969c35794fdd9e7e1936950b3cad5fff24dcc6a9becbca9e2d85",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
     "client/api_paths.py": "010afd1e63bacd03aa04dc20a4c89bd1bf183797c4278cd9fab6394d85898493",
@@ -10,8 +10,8 @@
     "client/schemas/__init__.py": "096cfee3bb8cc07d68eece913876b1c9f9b0d8326032cfd076fd65f6dc631308",
     "client/schemas/admin/__init__.py": "a795d7bf2e9fc07dd938b9c157315d55afcbd4cb4d0936e8447d293d365badac",
     "client/schemas/admin/engines.py": "302c0e417a8d2c308c7142856c32e980a4d78b2f5163d6c2ab51690e73816715",
-    "client/schemas/admin/jobs.py": "da31e4ddde98a88b9d4ab03dfb449c898676b27d881eb2cc5c7dff6e3ac1f19e",
-    "client/schemas/admin/library.py": "76e686694c571eb0c7f468025858c7f1195c810e4fa46028ff9ccb7efdb5090b",
+    "client/schemas/admin/jobs.py": "824482807b2ba144b7cb4a43802d4231e73a12a82a39758598655b4acaf6df6b",
+    "client/schemas/admin/library.py": "efc94662fbe146a316245990984433160c209cf7b1e347bce13c8c51352d2e81",
     "client/schemas/admin/machine.py": "ccf456e874b4b2d27e714bc181489003db2e1aa9c70a87ba906e11f325e873b2",
     "client/schemas/admin/settings.py": "96535abc8d55c134de5384208ea6b34502bc9ce49ace73469c593c0bfaa10915",
     "client/schemas/admin/status.py": "58c53840c86db671c6407098a3b72cf4943b7cb0449f06c169460550c28f4d3d",
@@ -26,6 +26,6 @@
     "client/schemas/values.py": "e87f99486eb16e30d357acfe18a04ab7db5c1d3cab31717a371633af3ea9a285",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "b03b123e7ef859ea9aaefb63a9ceb6cb54a27af5f82b2078af78b77497633ea0",
-  "version": "1.0.0"
+  "sha256": "4bd6227dbe03ffd3af7bb8f49e97ba503341b882cf915fc2b60419c0f19af33b",
+  "version": "1.1.0"
 }

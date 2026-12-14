@@ -95,9 +95,13 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.0.0** freezes HTTP ``/v1``, the client, the CLI and the config keys (additive changes only
 #: until a 2.0) and adds rolling upgrades (gateway-worker recycle, agent drain); a desktop
 #: ``serve`` and the wire are unchanged.
-VERSION = "1.0.0"
+#: **1.1.0** gives each text model a per-machine speed (estimated, then measured after a
+#: prepare), runs Qwen3 4B on a Mac's GPU on vllm-metal, ships one kit per platform, and on a
+#: server adds the Go gateway worker and the Rust KV keys; the client gains only the optional
+#: ``speed`` field.
+VERSION = "1.1.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "b03b123e7ef859ea9aaefb63a9ceb6cb54a27af5f82b2078af78b77497633ea0"
+_SHA256 = "4bd6227dbe03ffd3af7bb8f49e97ba503341b882cf915fc2b60419c0f19af33b"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

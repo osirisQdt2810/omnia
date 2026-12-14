@@ -9,7 +9,8 @@ from typing import Optional
 @dataclasses.dataclass(frozen=True)
 class Job:
     id: str
-    #: ``prepare`` | ``fetch`` | ``remove``.
+    #: ``prepare`` | ``fetch`` | ``remove`` (``calibrate``: ``omnia-infer models calibrate``'s
+    #: own, never on the HTTP board).
     kind: str
     #: The model id it acts on.
     target: str
