@@ -6,7 +6,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from tech_debt.collect import FindingCollector
+from tech_debt.collect import TechDebtExporter
 from tech_debt.issue import DebtComment, DebtLedger
 from tech_debt.item import DebtItem
 
@@ -31,7 +31,7 @@ def recorded_ledger() -> DebtLedger:
 
 
 def pr7_findings() -> list[DebtItem]:
-    return FindingCollector(7).collect(
+    return TechDebtExporter(7).collect(
         recorded("threads"), recorded("reviews"), recorded("claude_comments")
     )
 
@@ -167,7 +167,7 @@ class TestTheSplit:
             copy = json.loads(json.dumps(node))
             copy["path"] = f"src/app/queue_{index}.py"
             nodes.append(copy)
-        items = FindingCollector(8).threads(nodes)
+        items = TechDebtExporter(8).threads(nodes)
         ledger = DebtLedger()
         assert len(ledger.add(items, title)) == 250
         comments = ledger.comments()

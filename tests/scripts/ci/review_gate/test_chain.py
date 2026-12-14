@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from review_gate.chain import ReviewChain
-from review_gate.outcome import APPROVE, BLOCKING, DEFERRED, Finding, Outcome
+from review_gate.findings.finding import Finding
+from review_gate.verdict.outcome import APPROVE, BLOCKING, DEFERRED, Outcome
 
 
 def reviewers(coderabbit: Outcome | None = None):
@@ -13,12 +14,13 @@ def reviewers(coderabbit: Outcome | None = None):
 
 
 class TestTheChain:
-    def test_the_default_is_the_models_then_coderabbit_then_off(self):
+    def test_the_default_is_the_hosted_bots_then_the_models_then_off(self):
         assert ReviewChain("").entries == [
+            "cubic",
+            "coderabbit",
             "openrouter",
             "groq",
             "gemini",
-            "coderabbit",
             "off",
         ]
 

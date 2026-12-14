@@ -11,7 +11,7 @@ against the recorded API shapes in the action's ``fixtures/``.
 
 - ``item``: :class:`DebtItem`, one finding as one checklist line, with its stable id.
 - ``claude_notes``: :class:`ClaudeNotes`, the non-blocking notes of a Claude review comment.
-- ``collect``: :class:`FindingCollector`, a merged PR's threads (CodeRabbit's and the model
+- ``collect``: :class:`TechDebtExporter`, a merged PR's threads (CodeRabbit's and the model
   review sources'), review bodies and Claude reviews as debt items.
 - ``issue``: :class:`DebtLedger`, the issue's items across its per-PR comments (migrate the
   old body checklist, add with recurrences, tick fixed, tick obsolete) and its index body.

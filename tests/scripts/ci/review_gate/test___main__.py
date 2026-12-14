@@ -47,3 +47,10 @@ class TestGateRun:
         )
         poller = run.poller()
         assert (poller.idle, poller.busy, poller.interval) == (120, 1200, 5)
+
+    def test_an_unknown_reviewer_fails_loudly(self, monkeypatch, tmp_path, capsys):
+        out = self.run(monkeypatch, tmp_path, REVIEW_CHAIN="cubcik,off")
+        assert out == "verdict=APPROVE\nsource=off\n"
+        printed = capsys.readouterr().out
+        assert "::error::REVIEW_CHAIN: **unknown reviewer** 'cubcik'" in printed
+        assert "registered: " in printed and "cubic" in printed

@@ -5,20 +5,21 @@ The composite action beside this package (``action.yml``) runs it as ``python -m
 this is the only copy of the gate. Tested by ``tests/scripts/ci/review_gate/`` against the
 recorded API shapes in the action's ``fixtures/``.
 
-- ``outcome``: :class:`Outcome` (one entry's verdict, or a fall-through) and :class:`Finding`.
-- ``coderabbit``: the ``coderabbit`` entry: CodeRabbit's review of the head and its threads.
-- ``llm``: the ``gemini``, ``groq`` and ``openrouter`` entries: a free model reviews the head
-  and posts one PR review with inline comments.
-- ``pull_request``: :class:`PullRequestApi`, the PR's endpoints through ``gh`` and the gate's
-  report comments (one per head; older heads' minimised).
+- ``sources/``: the reviewers, one class each, registered by chain id (``ReviewSource`` and
+  its template method; hosted bots, model sources, ``off``).
+- ``findings/``: what a finding is (:class:`Severity`, :class:`RawFinding`,
+  :class:`Finding`, :class:`SourceThread`), how a model answer is parsed and escaped, and
+  how a finding is checked against the code (:class:`FindingVerifier`).
+- ``adjudication/``: a second provider judging a finding: the audit of resolved ones and the
+  confirmation of new ones.
+- ``publish/``: the ONE PR review a model source posts (:class:`Publisher`) and its threads.
+- ``verdict/``: what an entry answered (:class:`Outcome`), the gate's report, the precision
+  tally and the PR review's one verdict (:class:`GateVerdict`).
+- ``rounds/``: review rounds started by a comment or the label (``python -m
+  review_gate.rounds``).
 - ``chain``: :class:`ReviewChain`, the entries tried until one decides.
-- ``report``: :class:`GateReport`, the verdict as the PR comment and the job summary.
-- ``pr_body``: :class:`PullRequestBody`, whether a PR description keeps its template's
-  headings (outside code fences; ``python -m review_gate.pr_body``).
-- ``recheck``: :class:`ThreadRecheck`, the blocking threads read again right before a merge
-  (``python -m review_gate.recheck``).
-- ``decide``: :class:`ReviewVerdict`, the shared PR review's one verdict (PR description,
-  gate and Claude review combined; ``python -m review_gate.decide``).
+- ``pull_request``: :class:`PullRequestApi`, the PR's endpoints through ``gh``.
+- ``pr_body``, ``recheck``, ``decide``: the other entry points (``python -m review_gate.X``).
 
 Stdlib only, Python 3.10+: it runs on the runner's own ``python3``, before anything is
 installed.

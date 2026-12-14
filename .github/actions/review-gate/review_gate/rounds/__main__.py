@@ -18,11 +18,11 @@ import sys
 from collections.abc import Mapping
 
 from review_gate.__main__ import GateRun
-from review_gate.llm.thread import LlmThread
 from review_gate.pull_request import ApiError, PullRequestApi
 from review_gate.rounds.rerun import GateRerun
 from review_gate.rounds.route import ADJUDICATE, IGNORE, MERGE, REPLIES, RoundRouter
 from review_gate.rounds.ruling import ThreadRuling
+from review_gate.sources.threads import SourceThreads
 
 
 class RoundRun:
@@ -66,7 +66,7 @@ class RoundRun:
         gate = GateRun({**self._env, "HEAD_SHA": head, "PR": str(api.number)})
         _, audit = gate.models()
         ruling = ThreadRuling(api, audit)
-        threads = [LlmThread(node) for node in api.review_threads()]
+        threads = SourceThreads.read(api.review_threads())
         if action == REPLIES:
             targets = ruling.pending(threads)
         elif action == ADJUDICATE:

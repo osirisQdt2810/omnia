@@ -1,22 +1,25 @@
-"""A merged PR's open non-blocking findings as debt items (:class:`FindingCollector`).
+"""A merged PR's open non-blocking findings as debt items (:class:`TechDebtExporter`).
 
 Four places hold them:
 
 - CodeRabbit's review **threads** still unresolved and labelled Minor, Trivial or Nitpick
-  (:class:`~review_gate.coderabbit.thread.ReviewThread`);
+  (:class:`~review_gate.sources.hosted.coderabbit.thread.ReviewThread`);
 - CodeRabbit's review **bodies**: the findings listed outside any thread (lines outside the
-  diff, actionable entries, nitpicks; :class:`~review_gate.coderabbit.review_body.ReviewBody`)
+  diff, actionable entries, nitpicks; :class:`~review_gate.sources.hosted.coderabbit.review_body.ReviewBody`)
   labelled Minor, Trivial or Nitpick, or carrying no severity at all: those are named by their
   section, ``Outside diff (no severity)`` or ``Actionable (no severity)``
-  (:attr:`~review_gate.coderabbit.review_body.BodyFinding.label`); the gate never blocks them.
+  (:attr:`~review_gate.sources.hosted.coderabbit.review_body.BodyFinding.label`); the gate never blocks them.
   The "Minor comments: N" / "Nitpick comments: N" sections of a large review count with their
   severity, and so do its file-less architecture findings (no path: never touched or obsolete).
   A body entry with an inline thread of the same path and title on the PR, resolved or not, is
   that thread and is dropped: the thread is the source of truth, so a resolved one never comes
   back through a body. A body finding has no "resolved" state, so every review's body counts
   and the stable id folds repeats into one item;
-- the **model review sources'** threads (``gemini``, ``groq``, ``openrouter``;
-  :class:`~review_gate.llm.thread.LlmThread`) still unresolved and labelled Minor or Trivial,
+- the **model review sources'** and **Cubic's** threads (``gemini``, ``groq``, ``openrouter``,
+  ``cubic``; :class:`~review_gate.sources.threads.SourceThreads`), and a Critical/Major one a
+  second provider did not confirm (as Minor); one an adjudicator ruled not a defect never is;
+  the model sources' threads are
+  :class:`~review_gate.publish.thread.LlmThread`) still unresolved and labelled Minor or Trivial,
   with that source as the item's source; only a ``github-actions`` comment carrying the
   gate's finding marker is one (never Cubic's, CodeRabbit's or a person's);
 - the **Claude review** (comments by ``claude[bot]`` only): each shard's comments in order,
@@ -33,16 +36,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from review_gate.coderabbit.review_body import ReviewBody
-from review_gate.coderabbit.thread import ReviewThread
-from review_gate.llm.thread import LlmThread
+from review_gate.adjudication.verdict import Adjudication
+from review_gate.sources.hosted.coderabbit.review_body import ReviewBody
+from review_gate.sources.hosted.coderabbit.thread import ReviewThread
+from review_gate.sources.threads import SourceThreads
 from tech_debt.claude_notes import ClaudeNotes
 from tech_debt.item import DebtItem
 
 Item = dict[str, Any]
 
 
-class FindingCollector:
+class TechDebtExporter:
     """Collects the debt items of one merged PR."""
 
     #: CodeRabbit's labels that never block.
@@ -52,7 +56,7 @@ class FindingCollector:
     #: shared by every job holding GITHUB_TOKEN, so its comments are never review notes.
     CLAUDE = frozenset({"claude[bot]"})
     #: Every source an item can come from (the model review sources by chain-entry name).
-    SOURCES = ("coderabbit", "claude", "gemini", "groq", "openrouter")
+    SOURCES = ("coderabbit", "claude", "cubic", "gemini", "groq", "openrouter")
 
     def __init__(self, pr: int) -> None:
         self._pr = pr
@@ -92,22 +96,29 @@ class FindingCollector:
         return found
 
     def models(self, nodes: list[Item]) -> list[DebtItem]:
-        """Return the unresolved Minor/Trivial threads of the model review sources."""
+        """Return the unresolved Minor/Trivial threads of the model sources and Cubic, and
+        their Critical/Major ones a second provider did not confirm (as Minor)."""
         found = []
-        for node in nodes:
-            thread = LlmThread(node)
-            if thread.open and thread.severity in self.NON_BLOCKING:
-                found.append(
-                    DebtItem(
-                        thread.title,
-                        thread.path,
-                        thread.line,
-                        thread.severity,
-                        thread.source,
-                        thread.url,
-                        self._pr,
-                    )
+        for thread in SourceThreads.read(nodes):
+            if not thread.open:
+                continue
+            severity = thread.severity
+            if severity not in self.NON_BLOCKING:
+                verdict = Adjudication.latest(thread.replies)
+                if not (verdict and verdict.confirmation and verdict.clears):
+                    continue
+                severity = "Minor"
+            found.append(
+                DebtItem(
+                    thread.title,
+                    thread.path,
+                    thread.line,
+                    severity,
+                    thread.source,
+                    thread.url,
+                    self._pr,
                 )
+            )
         return found
 
     def bodies(

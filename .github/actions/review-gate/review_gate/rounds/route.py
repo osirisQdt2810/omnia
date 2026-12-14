@@ -20,6 +20,7 @@ Pure: stdlib only, no I/O.
 
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
@@ -87,11 +88,29 @@ class RoundRouter:
             return Route(IGNORE, why=f"not the {cls.LABEL} label")
         return Route(MERGE, (payload.get("pull_request") or {}).get("number") or 0)
 
-    @staticmethod
-    def is_bot(user: Mapping[str, Any]) -> bool:
-        """Whether ``user`` is a bot (the workflow token, CodeRabbit …)."""
-        login = user.get("login") or ""
-        return user.get("type") == "Bot" or login.endswith("[bot]")
+    #: Bots whose login may come without the ``[bot]`` suffix (GraphQL drops it) and whose
+    #: account type may read ``User``.
+    BOTS = frozenset(
+        {
+            "github-actions",
+            "coderabbitai",
+            "cubic-dev-ai",
+            "claude",
+            "copilot",
+            "dependabot",
+        }
+    )
+
+    @classmethod
+    def is_bot(cls, user: Mapping[str, Any]) -> bool:
+        """Whether ``user`` is a bot (the workflow token, CodeRabbit, Cubic …)."""
+        login = (user.get("login") or "").lower()
+        return (
+            user.get("type") == "Bot"
+            or login.endswith("[bot]")
+            or login.endswith("-bot")
+            or login in cls.BOTS
+        )
 
     @classmethod
     def command(cls, body: str) -> str:
@@ -110,4 +129,16 @@ class RoundRouter:
             and c.get("author_association") in cls.TRUSTED
             and cls.command(c.get("body") or "") == action
         ]
-        return max(times, default="")
+        return max(times, key=cls.moment, default="")
+
+    @staticmethod
+    def moment(stamp: str) -> datetime.datetime:
+        """An API timestamp (``2026-12-14T10:00:00Z``, any precision or offset) as an aware
+        time; the earliest time when it is empty or unreadable."""
+        try:
+            moment = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        except ValueError:
+            return datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=datetime.timezone.utc)
+        return moment

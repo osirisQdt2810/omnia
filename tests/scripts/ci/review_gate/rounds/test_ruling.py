@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from review_gate.llm.adjudication.adjudicator import Adjudicator
-from review_gate.llm.adjudication.audit import ResolutionAudit
-from review_gate.llm.adjudication.verdict import Adjudication
-from review_gate.llm.thread import LlmThread
+from review_gate.adjudication.adjudicator import Adjudicator
+from review_gate.adjudication.audit import ResolutionAudit
+from review_gate.adjudication.verdict import Adjudication
+from review_gate.publish.thread import LlmThread
 from review_gate.rounds.ruling import ThreadRuling
 
-from tests.scripts.ci.review_gate.llm.adjudication.test_adjudicator import FakeJudge
-from tests.scripts.ci.review_gate.llm.fakes import (
+from tests.scripts.ci.review_gate.adjudication.test_adjudicator import FakeJudge
+from tests.scripts.ci.review_gate.fakes import (
     HEAD,
     OLD,
     PATH,
@@ -60,20 +60,29 @@ class TestPending:
         replied, silent = thread(answers=[REPLY]), thread()
         assert ruling(pr).pending([replied, silent]) == [replied]
 
-    def test_a_verdict_for_the_head_after_the_reply_is_not_asked_again(self):
-        verdict = Adjudication("groq", "valid", "Real.", HEAD).reply()
+    @staticmethod
+    def verdict(pr: RulingPullRequest, head: str, word: str = "valid") -> str:
+        key = ResolutionAudit(pr, HEAD, Adjudicator([])).key(thread(answers=[REPLY]))
+        return Adjudication("groq", word, "Real.", head, key).reply()
+
+    def test_a_verdict_for_the_reply_and_code_is_not_asked_again(self):
+        pr = RulingPullRequest()
+        verdict = self.verdict(pr, HEAD)
         judged = thread(answers=[REPLY, ("github-actions", "NONE", verdict)])
-        assert ruling(RulingPullRequest()).pending([judged]) == []
+        assert ruling(pr).pending([judged]) == []
 
     def test_a_new_push_alone_does_not_ask_again(self):
-        verdict = Adjudication("groq", "invalid", "Fine.", OLD).reply()
+        pr = RulingPullRequest()
+        verdict = self.verdict(pr, OLD, "invalid")
         judged = thread(answers=[REPLY, ("github-actions", "NONE", verdict)])
-        assert ruling(RulingPullRequest()).pending([judged]) == []
+        assert ruling(pr).pending([judged]) == []
 
     def test_a_new_reply_after_the_verdict_is_pending_again(self):
-        verdict = Adjudication("groq", "valid", "Real.", HEAD).reply()
-        again = thread(answers=[REPLY, ("github-actions", "NONE", verdict), REPLY])
-        assert ruling(RulingPullRequest()).pending([again]) == [again]
+        pr = RulingPullRequest()
+        verdict = self.verdict(pr, HEAD)
+        later = ("maintainer", "OWNER", "And the caller checks it too.")
+        again = thread(answers=[REPLY, ("github-actions", "NONE", verdict), later])
+        assert ruling(pr).pending([again]) == [again]
 
     def test_untrusted_replies_and_other_reviewers_threads_are_not_pending(self):
         stranger = thread(answers=[("someone", "NONE", "False positive.")])
@@ -86,9 +95,9 @@ class TestVerdicts:
         pr = RulingPullRequest()
         lines = ruling(pr, FakeJudge("groq", INVALID)).apply([thread(answers=[REPLY])])
         assert pr.states == [("PRRT_5", True)]
-        assert "**invalid**" in pr.replies[0][1]
+        assert "**the finding is not a real defect**" in pr.replies[0][1]
         assert "The name is validated upstream." in pr.replies[0][1]
-        assert lines[0].endswith("groq says invalid")
+        assert lines[0].endswith("cleared: not a defect (groq)")
 
     def test_valid_reopens_a_resolved_thread_and_says_why(self):
         pr = RulingPullRequest()

@@ -2,25 +2,31 @@
 # omnia-web-clipper, omnia-desktop-clipper). Omnia uses it as ./.github/actions/review-gate;
 # the others pin osirisQdt2810/omnia/.github/actions/review-gate@<commit sha>.
 #
-# It tries the review chain (a comma list, e.g. "openrouter,groq,gemini,coderabbit,off") for the
-# PR's head commit and sets `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source`
-# (the entry that decided; `none` when none could); the review_gate package beside this file
-# has the rules. It posts ONE PR comment per head commit (marker
-# <!-- omnia-review-gate head=<sha> -->) with the verdict, its source and the open findings: a
-# re-run on the same head edits it, and the older heads' comments are minimised as outdated. A
-# comment-API error is a warning, never a failure. The model entries (gemini, groq, openrouter)
-# also post ONE PR review per head with inline comments (a re-run on the same head reuses it);
-# each needs its key input, and an entry without one falls through. Each packs as many files
-# per request as its context and per-minute token limit allow; one that stops part-way (its
-# request cap, time budget or quota) hands the files it did not review to the next model entry,
-# and the decisions are merged. A resolved Critical/Major model thread still blocks unless a
-# later commit changed the lines it flagged or another model entry of the chain (never the one
-# that raised it) judges it "invalid"; that verdict is posted as a reply on the thread and
-# reused by re-runs on the same head (a trusted "/review" PR comment makes the next run review
-# the head again in full; review_gate/rounds/ has the comment rounds). The report's Source names every entry that decided and
-# every model source with findings on the PR (`openrouter+groq`). The report says "Reviewed X of Y files (by gemini: a, …)"; files
-# no model entry covered are listed, and the verdict reads "APPROVE (partial review)" while the
-# `verdict` output stays APPROVE (a spent quota must not freeze merges).
+# It tries the review chain (a comma list of registered reviewer ids, e.g.
+# "cubic,coderabbit,openrouter,groq,gemini,off") for the PR's head commit and sets `verdict`
+# (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source` (the entry
+# that decided; `none` when none could); the review_gate package beside this file has the
+# rules (review_gate/sources/: one class per reviewer, registered by id). It posts ONE PR
+# comment per head commit (marker <!-- omnia-review-gate head=<sha> -->) with the verdict, its
+# source and the open findings: a re-run on the same head edits it, and the older heads'
+# comments are minimised as outdated. A comment-API error is a warning, never a failure.
+#
+# Hosted bots review and post on their own: `cubic` is asked on demand ("@cubic-dev-ai review
+# this pull request", once per head) and awaited for `cubic-wait-minutes`; `coderabbit` is
+# awaited. The model entries (openrouter, groq, gemini) post ONE PR review per head with
+# inline comments (a re-run on the same head reuses it); each needs its key input, and an
+# entry without one falls through. One that stops part-way hands the files it did not review
+# to the next model entry, and the decisions are merged. Before a finding blocks it must hold
+# up: its quoted code must be in the file, a symbol or the tests it calls missing must not be
+# there, and a second provider must confirm a Critical/Major one (review_gate/findings/,
+# review_gate/adjudication/). A resolved Critical/Major thread still blocks unless a later
+# commit changed the lines it flagged or another provider judges it not a defect; each verdict
+# is ONE reply on the thread, reused while the code and the replies are unchanged. A trusted
+# "/review" PR comment makes the next run review the head again in full (review_gate/rounds/
+# has the comment rounds). The report's Source names every entry that decided and every
+# source with findings on the PR (`openrouter+groq`); files no model entry covered are listed,
+# and the verdict reads "APPROVE (partial review)" while the `verdict` output stays APPROVE (a
+# spent quota must not freeze merges).
 #
 # It never fails on BLOCKING, so its outputs always reach the caller: the caller fails its own
 # job on `verdict`, and its Auto-merge reads `verdict` / `source`.
@@ -31,8 +37,10 @@ name: Review gate
 description: Decide a PR head's review verdict from the REVIEW_CHAIN (free models, CodeRabbit, Claude, off).
 inputs:
   chain:
-    description: The review chain, a comma list (openrouter, groq, gemini, coderabbit, claude, off).
-    default: openrouter,groq,gemini,coderabbit,off
+    description: >-
+      The review chain, a comma list of registered reviewer ids (cubic, coderabbit,
+      openrouter, groq, gemini, claude, off).
+    default: cubic,coderabbit,openrouter,groq,gemini,off
   github-token:
     description: The token the gate reads the PR with and posts its comment with.
     required: true
@@ -49,6 +57,9 @@ inputs:
       The whole wait never runs past this. Set the job timeout at least 3 minutes above it:
       each poll makes four GitHub reads (up to 60 s each) and the verdict comment follows.
     default: "21"
+  cubic-wait-minutes:
+    description: Minutes the `cubic` entry waits for Cubic's review after asking for it.
+    default: "15"
   poll-seconds:
     description: Seconds between two reads.
     default: "20"
@@ -101,6 +112,7 @@ runs:
         GATE_BUSY_MINUTES: ${{ inputs.busy-minutes }}
         GATE_CAP_MINUTES: ${{ inputs.cap-minutes }}
         GATE_POLL_SECONDS: ${{ inputs.poll-seconds }}
+        CUBIC_WAIT_MINUTES: ${{ inputs.cubic-wait-minutes }}
         GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
         GROQ_API_KEY: ${{ inputs.groq-api-key }}
         OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}

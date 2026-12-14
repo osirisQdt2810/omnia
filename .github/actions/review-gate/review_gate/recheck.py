@@ -2,11 +2,12 @@
 
 The gate reads the threads once; the merge job runs minutes later. A Critical/Major thread
 reopened (or raised) in between must still stop the merge, so the PR pipeline's Auto-merge
-runs ``python -m review_gate.recheck`` (``REPO``, ``PR``, ``GH_TOKEN``) first when the verdict
-came from an entry that reads threads (``coderabbit``, ``gemini``, ``groq``, ``openrouter``):
-it exits 1, listing them, while a CodeRabbit or model thread labelled Critical or Major is
-unresolved. Cubic's and people's threads are never counted, nor a model thread an adjudicator
-ruled ``invalid`` on the head (``HEAD_SHA``) when the bot could not resolve it.
+runs ``python -m review_gate.recheck`` (``REPO``, ``PR``, ``HEAD_SHA``, ``GH_TOKEN``) first when the verdict
+came from an entry that reads threads (``cubic``, ``coderabbit``, ``gemini``, ``groq``,
+``openrouter``): it exits 1, listing them, while a CodeRabbit, Cubic or model thread labelled
+Critical or Major is unresolved. People's threads are never counted, nor a Cubic or model
+thread cleared by an adjudication or confirmation posted for its code and replies as they are
+at the head (a stale verdict, for code that changed since, never clears).
 
 Pure, apart from the entry point: stdlib only.
 """
@@ -14,42 +15,61 @@ Pure, apart from the entry point: stdlib only.
 from __future__ import annotations
 
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
-from review_gate.coderabbit.thread import ReviewThread
-from review_gate.llm.adjudication.verdict import Adjudication
-from review_gate.llm.thread import LlmThread
-from review_gate.outcome import Finding
+from review_gate.adjudication.adjudicator import Adjudicator
+from review_gate.adjudication.audit import ResolutionAudit
+from review_gate.adjudication.verdict import Adjudication
+from review_gate.findings.finding import Finding
+from review_gate.findings.thread import SourceThread
 from review_gate.pull_request import PullRequestApi
+from review_gate.sources.hosted.coderabbit.thread import ReviewThread
+from review_gate.sources.threads import SourceThreads
 
 
 class ThreadRecheck:
     """The PR's review threads, read for the ones that still block."""
 
-    def __init__(self, nodes: Sequence[dict[str, Any]], head: str = "") -> None:
+    def __init__(
+        self,
+        nodes: Sequence[dict[str, Any]],
+        key: Callable[[SourceThread], str] | None = None,
+    ) -> None:
         self._nodes = nodes
-        self._head = head
+        #: The thread's current dispute key (its code at the head and its replies): only a
+        #: verdict posted for that key clears an open thread; without it, none does.
+        self._key = key
 
     def blocking(self) -> list[Finding]:
-        """The unresolved Critical/Major threads of CodeRabbit and the model sources."""
-        found = []
-        for node in self._nodes:
-            model = LlmThread(node)
-            finding = ReviewThread(node).blocking() or model.blocking()
-            verdict = Adjudication.posted(model.replies, self._head)
-            if verdict is not None and verdict.clears:
-                continue
-            if finding:
+        """The unresolved Critical/Major threads of CodeRabbit, Cubic and the model
+        sources."""
+        found = [f for f in (ReviewThread(n).blocking() for n in self._nodes) if f]
+        for thread in SourceThreads.read(self._nodes):
+            finding = thread.blocking()
+            if finding and not self._cleared(thread):
                 found.append(finding)
         return found
+
+    def _cleared(self, thread: SourceThread) -> bool:
+        """Whether a verdict for the thread's current code and replies cleared it."""
+        if self._key is None:
+            return False
+        key = self._key(thread)
+        return any(
+            verdict is not None and verdict.clears
+            for verdict in (
+                Adjudication.posted(thread.replies, key),
+                Adjudication.posted(thread.replies, key, confirmation=True),
+            )
+        )
 
 
 def main() -> int:
     """Exit 1 while a blocking thread is open on the PR the environment names."""
     api = PullRequestApi(os.environ["REPO"], int(os.environ["PR"]))
-    head = os.environ.get("HEAD_SHA", "")
-    blocking = ThreadRecheck(api.review_threads(), head).blocking()
+    audit = ResolutionAudit(api, os.environ["HEAD_SHA"], Adjudicator([]))
+    blocking = ThreadRecheck(api.review_threads(), audit.key).blocking()
     if not blocking:
         print("No unresolved Critical/Major review thread: the merge may go ahead.")
         return 0

@@ -241,10 +241,17 @@ Rules for filling it:
 Every repo's PR pipeline calls the shared review (`.github/workflows/reusable-pr-review.yml`)
 and, after a merge, the shared Tech debt action (`.github/actions/tech-debt`); both live only in
 omnia (shared workflows carry the `reusable-` prefix), and the other repos pin them by commit SHA.
-- **The chain is `REVIEW_CHAIN=openrouter,groq,gemini,coderabbit,off`** (a repo variable on all 4
-  repos; also the default when it is empty). `openrouter` (a `:free` model), `groq`
-  (`openai/gpt-oss-120b`) and `gemini` (Gemini Flash, AI Studio) are free model reviewers, each its own entry with its own parser and
-  severity words (`review_gate/llm/providers/`). The first that can review posts ONE PR review
+- **The chain is `REVIEW_CHAIN=cubic,coderabbit,openrouter,groq,gemini,off`** (a repo variable on
+  all 4 repos; also the default when it is empty): the hosted bots first, then the model APIs.
+  `cubic` is asked on demand (its automatic reviews are off): the gate posts `@cubic-dev-ai
+  review this pull request` once per head and waits up to 15 minutes (`cubic-wait-minutes`)
+  for Cubic's review of that head; P0/P1 are Critical/Major (a finding Cubic rates ≤ 4
+  confident counts as Minor), and a Critical/Major Cubic finding blocks only after the
+  verifier and a second provider's confirmation (posted on its thread). If Cubic does not
+  answer, the entry falls through with the reason. `coderabbit` is awaited as before.
+  `openrouter` (a `:free` model), `groq` (`openai/gpt-oss-120b`) and `gemini` (Gemini Flash,
+  AI Studio) are free model reviewers, each its own entry with its own parser and
+  severity words (`review_gate/sources/models/providers/`). The first that can review posts ONE PR review
   per head with inline comments (a re-run on the same head reuses it; a later head reviews only
   the files changed since) and a summary naming the provider and model. Its unresolved
   Critical/Major threads block exactly like CodeRabbit's; Minor/Trivial go to Tech debt with
@@ -269,13 +276,38 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   listed under "Not reviewed" and the verdict reads `APPROVE (partial review)`; it does not
   block (the `verdict` output stays `APPROVE`), and the next head's review includes them. Lock,
   vendored, generated, golden/fixture and binary files are skipped. Fixing a model finding: push the fix,
-  then resolve its thread (the model does not resolve its own threads). Cubic (`cubic-dev-ai`,
-  on trial) is ignored: its comments are never findings.
+  then resolve its thread (the model does not resolve its own threads).
+- **How to add a reviewer.** The gate's reviewers are classes under
+  `.github/actions/review-gate/review_gate/sources/`, one per chain id, each following the
+  `ReviewSource` template (`review()` = `fetch` → `parse` → `normalise` → `conclude`):
+  subclass `HostedBotSource` for a bot that posts its own review (trigger it if needed, wait,
+  read its threads and bodies; see `hosted/cubic/`), or `ModelSource` for a model API the gate
+  calls and posts for (endpoint, default model, key variable, budgets, parser; see
+  `models/providers/`). Set `NAME` (the id), `LABEL` and `SEVERITIES` (its labels → Critical,
+  Major, Minor, Trivial), decorate the class with `@register`, add tests under the mirrored
+  `tests/scripts/ci/review_gate/sources/` path, and add the id to `REVIEW_CHAIN`. Nothing else
+  changes: the registry discovers the module, and the verifier, the adjudication, the report
+  and the Tech debt export work on every source. If its findings live in threads, add its
+  `SourceThread` subclass to `SourceThreads.KINDS` (`sources/threads.py`) so the recheck, the
+  comment rounds and Tech debt read them.
+- **Precision guards (the free models are mostly false positives).** Every model finding must
+  quote the exact code it criticises; the gate drops one whose quote is not in the file near its
+  line (whitespace ignored), or that calls a backticked symbol or the tests missing when the head
+  has them, as unverifiable. A Critical/Major finding blocks only when a second provider of the
+  chain confirms it at review time; unconfirmed, it is posted as Minor (Tech debt) with a note,
+  and with no second provider available it stays blocking. Requests carry the current files
+  around the hunks and a preamble (today's date, Python 3.10–3.13 all released, never claim a
+  version unreleased or a symbol missing unchecked) at temperature 0. The report's
+  **Precision** footer counts, per source, findings unverifiable, unconfirmed, ruled not a
+  defect and fixed, to tune the chain's order. Adjudication replies say what was judged ("the
+  finding is not a real defect" / "the finding still stands"), one reply per finding, edited
+  rather than reposted, and reused across heads while the code there and the replies are
+  unchanged.
 - **Resolving a blocker is not a fix.** A resolved Critical/Major model thread counts as
   cleared only when a commit after the finding changed the lines it flagged (or the hunk
   around them), or an independent model, a different provider of the chain from the one that
   raised it, judges it `invalid` from the finding, the author's reply and the current code
-  (`review_gate/llm/adjudication/`). Otherwise it keeps blocking and the report says why
+  (`review_gate/adjudication/`). Otherwise it keeps blocking and the report says why
   ("resolved without a fix; adjudicator groq says valid: …", or no adjudicator available
   because of quota); the verdict is posted as a reply on the thread and reused by re-runs on the
   same head. **Agents must fix a Critical/Major blocker (push the change, then resolve), or

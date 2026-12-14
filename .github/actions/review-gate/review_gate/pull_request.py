@@ -172,9 +172,29 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         )
         return self.flatten(answer)[0]
 
+    def comment(self, body: str) -> None:
+        """Post ``body`` as a PR conversation comment (a request to a review bot)."""
+        self._gh(
+            "-X",
+            "POST",
+            f"repos/{self._repo}/issues/{self._number}/comments",
+            "-f",
+            f"body={body}",
+        )
+
     def reply_to_thread(self, thread_id: str, body: str) -> None:
         """Reply ``body`` on the review thread ``thread_id`` (its GraphQL node id)."""
         self._graphql(self.REPLY, thread_id, body=body)
+
+    def edit_review_comment(self, comment_id: int, body: str) -> None:
+        """Replace the body of the review comment ``comment_id`` (one the gate posted)."""
+        self._gh(
+            "-X",
+            "PATCH",
+            f"repos/{self._repo}/pulls/comments/{comment_id}",
+            "-f",
+            f"body={body}",
+        )
 
     def set_resolved(self, thread_id: str, resolved: bool) -> None:
         """Resolve (or unresolve) the review thread ``thread_id``."""

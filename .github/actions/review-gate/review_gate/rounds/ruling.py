@@ -1,8 +1,9 @@
 """The threads a comment asks about, adjudicated and acted on (:class:`ThreadRuling`).
 
-For a reply, the model threads whose newest trusted reply is newer than their newest verdict
-(on any head: a new push alone is not a new argument, and overlapping replies or a re-run
-never judge the same argument twice); for
+For a reply, the model threads with a trusted reply and no verdict yet for their code and
+replies as they are now (:meth:`ResolutionAudit.cached`: a new push that left the code there
+alone is not a new argument, and overlapping replies or a re-run never judge the same one
+twice); for
 ``/adjudicate``, every resolved Critical/Major model thread no later commit fixed. Each is
 judged by another provider (:meth:`ResolutionAudit.rule`), the verdict is posted on the
 thread, and then:
@@ -18,10 +19,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
-from review_gate.llm.adjudication.adjudicator import NoAdjudicatorError
-from review_gate.llm.adjudication.audit import ResolutionAudit
-from review_gate.llm.adjudication.verdict import Adjudication
-from review_gate.llm.thread import LlmThread
+from review_gate.adjudication.adjudicator import NoAdjudicatorError
+from review_gate.adjudication.audit import ResolutionAudit
+from review_gate.adjudication.verdict import Adjudication
+from review_gate.findings.thread import SourceThread
 from review_gate.pull_request import ApiError
 from review_gate.rounds.route import RoundRouter
 
@@ -39,29 +40,28 @@ class ThreadRuling:
         self._api = api
         self._audit = audit
 
-    def pending(self, threads: Sequence[LlmThread]) -> list[LlmThread]:
-        """The model threads with a trusted reply newer than their newest verdict."""
+    def pending(self, threads: Sequence[SourceThread]) -> list[SourceThread]:
+        """The model threads a trusted author replied on, with no verdict yet for their code
+        and replies as they are now."""
         found = []
         for thread in threads:
             if not thread.ours:
                 continue
-            asked = judged = -1
-            for index, (login, association, body) in enumerate(thread.answers):
-                if Adjudication.is_reply(login, body):
-                    judged = index
-                elif association in RoundRouter.TRUSTED and not RoundRouter.is_bot(
-                    {"login": login}
-                ):
-                    asked = index
-            if asked > judged:
+            asked = any(
+                association in RoundRouter.TRUSTED
+                and not RoundRouter.is_bot({"login": login})
+                and not Adjudication.is_reply(login, body)
+                for login, association, body in thread.answers
+            )
+            if asked and self._audit.cached(thread) is None:
                 found.append(thread)
         return found
 
-    def unfixed(self, threads: Sequence[LlmThread]) -> list[LlmThread]:
+    def unfixed(self, threads: Sequence[SourceThread]) -> list[SourceThread]:
         """The resolved Critical/Major model threads no later commit fixed."""
         return [t for t in threads if t.resolved_blocker and not self._audit.fixed(t)]
 
-    def apply(self, threads: Sequence[LlmThread]) -> list[str]:
+    def apply(self, threads: Sequence[SourceThread]) -> list[str]:
         """Judge each thread, post the verdict, resolve or reopen it; return one line per
         thread judged."""
         lines = []
@@ -77,5 +77,5 @@ class ThreadRuling:
                     self._api.set_resolved(thread.node_id, verdict.clears)
                 except ApiError as error:
                     print(f"::warning::could not change {thread.url}: {error}")
-            lines.append(f"{thread.url}: {verdict.provider} says {verdict.verdict}")
+            lines.append(f"{thread.url}: {verdict.outcome} ({verdict.provider})")
         return lines

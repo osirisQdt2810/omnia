@@ -19,6 +19,7 @@ class FakeRuns:
             ]
         )
         self.reran: list[int] = []
+        self.head = HEAD
 
     def pipeline_runs(self, workflow, head):
         if not self.statuses:
@@ -31,6 +32,9 @@ class FakeRuns:
 
     def rerun_job(self, job_id):
         self.reran.append(job_id)
+
+    def pull(self):
+        return {"head": {"sha": self.head}}
 
 
 class FakeClock:
@@ -90,3 +94,11 @@ class TestGateRerun:
         runs = FakeRuns("completed", jobs=[{"name": "Review / Review gate"}])
         text = GateRerun(runs, "pr-pipeline.yml").rerun(HEAD)
         assert runs.reran == [] and "has no 'Review gate' job" in text
+
+
+class TestAMovedHead:
+    def test_an_older_heads_run_is_never_rerun(self):
+        runs = FakeRuns("completed")
+        runs.head = "b" * 40
+        text = GateRerun(runs, "pr-pipeline.yml").rerun(HEAD)
+        assert runs.reran == [] and "moved on to bbbbbbb" in text

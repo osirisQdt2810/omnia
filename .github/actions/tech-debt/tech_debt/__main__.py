@@ -20,7 +20,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from tech_debt.collect import FindingCollector
+from tech_debt.collect import TechDebtExporter
 from tech_debt.github import TechDebtApi
 from tech_debt.issue import DebtLedger
 from tech_debt.item import DebtItem
@@ -35,7 +35,7 @@ class TechDebtRun:
         api: TechDebtApi,
         branch: str,
         dry_run: bool = False,
-        sources: Sequence[str] = FindingCollector.SOURCES,
+        sources: Sequence[str] = TechDebtExporter.SOURCES,
         out: Callable[[str], None] = print,
     ) -> None:
         self._api = api
@@ -55,7 +55,7 @@ class TechDebtRun:
             if not pull.get("merged_at"):
                 self._out(f"#{number} is not merged: nothing to collect.")
                 continue
-            items += FindingCollector(number).collect(*self._api.sources(number))
+            items += TechDebtExporter(number).collect(*self._api.sources(number))
             fixes += [(i, number) for i in DebtLedger.fixes(pull.get("body") or "")]
         issue, ledger = self._api.ledger()
         moved = ledger.migrate(self.title)
@@ -167,7 +167,7 @@ def main(
     parser = argparse.ArgumentParser(prog="python -m tech_debt")
     parser.add_argument("--repo", default=environ.get("REPO", ""))
     parser.add_argument("--seed", type=int, default=0, metavar="N")
-    parser.add_argument("--source", action="append", choices=FindingCollector.SOURCES)
+    parser.add_argument("--source", action="append", choices=TechDebtExporter.SOURCES)
     parser.add_argument("--skip", action="append", type=int, default=[], metavar="PR")
     parser.add_argument("--migrate", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -189,7 +189,7 @@ def main(
             api,
             environ.get("DEFAULT_BRANCH") or "main",
             args.dry_run,
-            args.source or FindingCollector.SOURCES,
+            args.source or TechDebtExporter.SOURCES,
         )
         return run.run([n for n in numbers if n not in args.skip])
     except Exception as error:
