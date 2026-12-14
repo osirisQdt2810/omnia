@@ -1,0 +1,48 @@
+# Review rounds started by a comment or the `automerge` label instead of a push: the shared
+# workflow .github/workflows/reusable-review-rounds.yml (its header has the rules). A reply on a
+# model reviewer's thread is adjudicated, /review re-reviews the head, /adjudicate re-checks
+# every resolved-without-fix blocker, and the label re-runs Auto-merge; each then re-runs the
+# PR pipeline's job on the head, so no new push is needed.
+
+name: Review rounds
+
+on:
+  pull_request_review_comment:
+    types: [created]
+  issue_comment:
+    types: [created]
+  pull_request:
+    types: [labeled]
+    branches: [main]
+
+# One round per PR at a time, queued, never cancelled: overlapping replies must not
+# double-post, and each round judges only the replies no verdict on the head answers yet.
+concurrency:
+  group: review-rounds-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  rounds:
+    name: Rounds
+    # A cheap pre-filter (review_gate.rounds decides): never a bot (the gate's own replies
+    # cannot loop), and only replies, PR commands or the automerge label.
+    if: >-
+      ${{ github.event.sender.type != 'Bot'
+          && ((github.event_name == 'pull_request_review_comment'
+               && github.event.comment.in_reply_to_id)
+              || (github.event_name == 'issue_comment' && github.event.issue.pull_request
+                  && (startsWith(github.event.comment.body, '/review')
+                      || startsWith(github.event.comment.body, '/adjudicate')))
+              || (github.event_name == 'pull_request'
+                  && github.event.label.name == 'automerge')) }}
+    uses: ./.github/workflows/reusable-review-rounds.yml
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: write
+    with:
+      review-chain: ${{ vars.REVIEW_CHAIN }}
+      review-models: ${{ vars.REVIEW_MODELS }}
+      tools-ref: ${{ github.sha }}
+    secrets: inherit

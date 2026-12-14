@@ -97,6 +97,13 @@ class TestSameHead:
         )
         assert gemini(pr, FakeTransport())().verdict == APPROVE
 
+    def test_a_review_command_after_the_review_asks_again_in_full(self):
+        earlier = {**posted_review("gemini"), "submitted_at": "2026-12-14T10:00:00Z"}
+        pr = FakePullRequest(reviews=[earlier])
+        transport = FakeTransport(answer({"findings": []}))
+        gemini(pr, transport, fresh_since="2026-12-14T11:00:00Z")()
+        assert len(transport.requests) == 1 and len(pr.posted) == 1
+
     def test_a_head_another_source_reviewed_falls_through_to_it(self):
         pr = FakePullRequest(reviews=[posted_review("groq")])
         outcome = gemini(pr, FakeTransport())()

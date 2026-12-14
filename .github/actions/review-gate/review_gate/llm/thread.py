@@ -53,6 +53,11 @@ class LlmThread:
         return self.ours and not self._node.get("isResolved")
 
     @property
+    def resolved(self) -> bool:
+        """Whether someone resolved the thread."""
+        return bool(self._node.get("isResolved"))
+
+    @property
     def resolved_blocker(self) -> bool:
         """Whether it is a Critical/Major model finding someone resolved."""
         return (
@@ -76,6 +81,18 @@ class LlmThread:
         """``(login, body)`` of every comment after the finding, in order."""
         return [
             ((c.get("author") or {}).get("login") or "", c.get("body") or "")
+            for c in self._comments[1:]
+        ]
+
+    @property
+    def answers(self) -> list[tuple[str, str, str]]:
+        """``(login, author association, body)`` of every comment after the finding."""
+        return [
+            (
+                (c.get("author") or {}).get("login") or "",
+                c.get("authorAssociation") or "",
+                c.get("body") or "",
+            )
             for c in self._comments[1:]
         ]
 

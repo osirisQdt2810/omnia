@@ -16,7 +16,8 @@
 # and the decisions are merged. A resolved Critical/Major model thread still blocks unless a
 # later commit changed the lines it flagged or another model entry of the chain (never the one
 # that raised it) judges it "invalid"; that verdict is posted as a reply on the thread and
-# reused by re-runs on the same head. The report's Source names every entry that decided and
+# reused by re-runs on the same head (a trusted "/review" PR comment makes the next run review
+# the head again in full; review_gate/rounds/ has the comment rounds). The report's Source names every entry that decided and
 # every model source with findings on the PR (`openrouter+groq`). The report says "Reviewed X of Y files (by gemini: a, …)"; files
 # no model entry covered are listed, and the verdict reads "APPROVE (partial review)" while the
 # `verdict` output stays APPROVE (a spent quota must not freeze merges).

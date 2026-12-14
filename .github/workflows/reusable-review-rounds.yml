@@ -1,0 +1,90 @@
+# The shared review rounds started by a comment or a label instead of a push, for every
+# osirisQdt2810 repo with the PR pipeline (omnia, omnia-infer, omnia-web-clipper,
+# omnia-desktop-clipper). The ONLY copy; Omnia calls it as ./.github/workflows/reusable-review-rounds.yml,
+# the other repos as osirisQdt2810/omnia/.github/workflows/reusable-review-rounds.yml@<commit sha>.
+# The rules are in .github/actions/review-gate/review_gate/rounds/ (python -m review_gate.rounds):
+#   - a reply by the owner, a member or a collaborator on a thread a model reviewer opened
+#     (openrouter, groq, gemini), e.g. "false positive: ...": another provider judges the
+#     finding from the reply and the current code; "invalid" resolves the thread with the
+#     reason, "valid" keeps it open (reopens it when resolved) and says why it still stands.
+#     Then the pipeline's review gate job is re-run on the head, so Auto-merge can go ahead
+#     without a new push;
+#   - "/review" (a PR comment by the same people): the gate job is re-run and reviews the
+#     head again in full, ignoring the same-head cache;
+#   - "/adjudicate": every resolved Critical/Major model thread no commit fixed is judged
+#     again, then the gate job is re-run;
+#   - the `automerge` label: the pipeline's Auto-merge job is re-run once its run finished (the
+#     pipeline does not start on `labeled`, so a label never cancels a run on the same head).
+# A bot's comment (the gate's own replies) never starts a round.
+#
+# Caller contract:
+#   on:
+#     pull_request_review_comment: {types: [created]}
+#     issue_comment: {types: [created]}
+#     pull_request: {types: [labeled], branches: [main]}
+#   concurrency:   # one round per PR at a time; never cancelled (each posts replies)
+#     group: review-rounds-${{ github.event.pull_request.number || github.event.issue.number }}
+#     cancel-in-progress: false
+#   jobs:
+#     rounds:
+#       if: <the same pre-filter as omnia's review-rounds.yml>
+#       uses: osirisQdt2810/omnia/.github/workflows/reusable-review-rounds.yml@<sha>
+#       permissions: {contents: read, pull-requests: write, issues: write, actions: write}
+#       with:
+#         review-chain: ${{ vars.REVIEW_CHAIN }}
+#         review-models: ${{ vars.REVIEW_MODELS }}
+#         tools-ref: <the same sha>
+#       secrets: inherit   # GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY (the judges)
+
+name: Review rounds
+
+on:
+  workflow_call:
+    inputs:
+      review-chain:
+        description: The caller's REVIEW_CHAIN (the judges, in order; empty = the default chain).
+        type: string
+        default: ""
+      review-models:
+        description: The caller's REVIEW_MODELS (model overrides; empty = each entry's default).
+        type: string
+        default: ""
+      tools-ref:
+        description: The osirisQdt2810/omnia commit whose review_gate package runs.
+        type: string
+        required: true
+      pipeline:
+        description: The caller's PR pipeline workflow file, whose jobs are re-run.
+        type: string
+        default: pr-pipeline.yml
+
+jobs:
+  round:
+    name: Review round
+    runs-on: ubuntu-latest
+    # A re-run waits up to 25 minutes for the head's pipeline run to finish.
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      pull-requests: write   # thread replies, resolve / unresolve
+      issues: write          # the reaction on a command
+      actions: write         # re-run the pipeline's job
+    steps:
+      - name: Check out the shared review tools (osirisQdt2810/omnia)
+        uses: actions/checkout@v4
+        with:
+          repository: osirisQdt2810/omnia
+          ref: ${{ inputs.tools-ref }}
+          sparse-checkout: .github/actions
+      - name: Run the round
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REVIEW_CHAIN: ${{ inputs.review-chain }}
+          REVIEW_MODELS: ${{ inputs.review-models }}
+          PIPELINE_WORKFLOW: ${{ inputs.pipeline }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          PYTHONPATH: .github/actions/review-gate
+        run: python3 -P -m review_gate.rounds

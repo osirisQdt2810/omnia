@@ -54,15 +54,14 @@ class Adjudication:
         if self.clears:
             outcome = "the finding is cleared."
         else:
-            outcome = "the finding still blocks the merge until the code is fixed."
+            outcome = "the finding still stands and blocks until the code is fixed."
         marker = self.MARKER.format(
             head=self.head, provider=self.provider, verdict=self.verdict
         )
         return (
             f"**Review gate adjudication** (`{self.provider}`, head `{self.head[:7]}`):"
-            f" **{self.verdict}**. This thread was resolved without a change to the"
-            f" flagged lines, so an independent model was asked; {outcome}\n\n"
-            f"> {self.reason}\n\n{marker}"
+            f" **{self.verdict}**. An independent model read the finding, the replies and"
+            f" the current code; {outcome}\n\n> {self.reason}\n\n{marker}"
         )
 
     @classmethod

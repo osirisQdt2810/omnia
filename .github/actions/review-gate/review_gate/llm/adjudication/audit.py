@@ -79,13 +79,18 @@ class ResolutionAudit:
         verdict = Adjudication.posted(thread.replies, self._head)
         if verdict is None:
             try:
-                verdict = self._adjudicator.adjudicate(self._dispute(thread))
+                verdict = self.rule(thread)
             except NoAdjudicatorError as error:
                 return thread.finding(
                     f"resolved without a fix; no adjudicator available ({error})"
                 )
-            self._reply(thread, verdict)
+            self.post(thread, verdict)
         return None if verdict.clears else thread.finding(verdict.status())
+
+    def rule(self, thread: LlmThread) -> Adjudication:
+        """A fresh verdict on ``thread`` (no cache); :class:`NoAdjudicatorError` when no
+        judge could answer."""
+        return self._adjudicator.adjudicate(self._dispute(thread))
 
     def fixed(self, thread: LlmThread) -> bool:
         """Whether a commit after the finding changed the lines it flagged."""
@@ -130,7 +135,8 @@ class ResolutionAudit:
         end = min(line + self.CONTEXT, len(lines))
         return "\n".join(f"{n:5} {lines[n - 1]}" for n in range(start, end + 1))
 
-    def _reply(self, thread: LlmThread, verdict: Adjudication) -> None:
+    def post(self, thread: LlmThread, verdict: Adjudication) -> None:
+        """Reply ``verdict`` on the thread (a warning when the API refuses)."""
         try:
             self._api.reply_to_thread(thread.node_id, verdict.reply())
         except ApiError as error:

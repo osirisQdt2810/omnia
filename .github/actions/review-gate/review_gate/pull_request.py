@@ -33,6 +33,11 @@ class PullRequestApi:
         "mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input:"
         " {pullRequestReviewThreadId: $id, body: $body}) { comment { id } } }"
     )
+    #: Resolve or unresolve one review thread (``{verb}`` = ``resolve`` / ``unresolve``).
+    THREAD_STATE = (
+        "mutation($id: ID!) {{ {verb}ReviewThread(input: {{threadId: $id}})"
+        " {{ thread {{ isResolved }} }} }}"
+    )
     MINIMIZE = (
         "mutation($id: ID!) { minimizeComment(input: {subjectId: $id,"
         " classifier: OUTDATED}) { minimizedComment { isMinimized } } }"
@@ -41,6 +46,11 @@ class PullRequestApi:
     def __init__(self, repo: str, number: int) -> None:
         self._repo = repo
         self._number = number
+
+    @property
+    def number(self) -> int:
+        """The PR's number."""
+        return self._number
 
     THREADS = """
 query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
@@ -52,7 +62,8 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
           id isResolved isOutdated path line originalLine originalStartLine
           comments(first: 30) {
             nodes {
-              author { login } body url originalCommit { oid abbreviatedOid }
+              author { login } authorAssociation databaseId body url
+              originalCommit { oid abbreviatedOid }
             }
           }
         }
@@ -163,17 +174,45 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
 
     def reply_to_thread(self, thread_id: str, body: str) -> None:
         """Reply ``body`` on the review thread ``thread_id`` (its GraphQL node id)."""
-        answer = self.flatten(
-            self._gh(
-                "graphql",
-                "-f",
-                f"query={self.REPLY}",
-                "-f",
-                f"id={thread_id}",
-                "-f",
-                f"body={body}",
-            )
+        self._graphql(self.REPLY, thread_id, body=body)
+
+    def set_resolved(self, thread_id: str, resolved: bool) -> None:
+        """Resolve (or unresolve) the review thread ``thread_id``."""
+        verb = "resolve" if resolved else "unresolve"
+        self._graphql(self.THREAD_STATE.format(verb=verb), thread_id)
+
+    def react(self, comment_id: int, content: str) -> None:
+        """Add the reaction ``content`` (``eyes``) to the PR conversation comment."""
+        self._gh(
+            "-X",
+            "POST",
+            f"repos/{self._repo}/issues/comments/{comment_id}/reactions",
+            "-f",
+            f"content={content}",
         )
+
+    def pipeline_runs(self, workflow: str, head: str) -> list[Item]:
+        """The ``pull_request`` runs of the caller's ``workflow`` file on commit ``head``,
+        newest first."""
+        pages = self._list(
+            f"actions/workflows/{workflow}/runs?head_sha={head}&event=pull_request"
+        )
+        return [run for page in pages for run in page.get("workflow_runs") or []]
+
+    def run_jobs(self, run_id: int) -> list[Item]:
+        """The jobs of the latest attempt of run ``run_id``."""
+        pages = self._list(f"actions/runs/{run_id}/jobs")
+        return [job for page in pages for job in page.get("jobs") or []]
+
+    def rerun_job(self, job_id: int) -> None:
+        """Re-run job ``job_id`` and the jobs that depend on it."""
+        self._gh("-X", "POST", f"repos/{self._repo}/actions/jobs/{job_id}/rerun")
+
+    def _graphql(self, query: str, node_id: str, **fields: str) -> None:
+        args = ["graphql", "-f", f"query={query}", "-f", f"id={node_id}"]
+        for name, value in fields.items():
+            args += ["-f", f"{name}={value}"]
+        answer = self.flatten(self._gh(*args))
         if any(page.get("errors") for page in answer):
             raise ApiError(f"GraphQL: {answer[0].get('errors')}"[:300])
 

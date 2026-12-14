@@ -93,6 +93,9 @@ class LlmSettings:
     rules: str = ""
     max_requests: int = 8
     max_minutes: float = 6
+    #: When a trusted ``/review`` comment asked for a fresh review (ISO time): the model
+    #: reviews posted before it are ignored, so the head is reviewed again in full.
+    fresh_since: str = ""
 
     @classmethod
     def from_environment(cls, environ: Mapping[str, str]) -> LlmSettings:
@@ -228,7 +231,7 @@ class LlmReviewSource:
             return self._unavailable(f"no {self.KEY_VARIABLE} secret")
         try:
             posted = [
-                r for r in LlmReview.posted(self._api.reviews()) if r.head == self._head
+                r for r in LlmReview.posted(self._reviews()) if r.head == self._head
             ]
             patches = self._start()
         except ApiError as error:
@@ -247,6 +250,14 @@ class LlmReviewSource:
             return self._unavailable(str(error))
         except ApiError as error:
             return self._unavailable(f"GitHub API error: {error}")
+
+    def _reviews(self) -> list[Item]:
+        """The PR's reviews, less those posted before a ``/review`` asked for a fresh one."""
+        reviews = self._api.reviews()
+        since = self._settings.fresh_since
+        if not since:
+            return reviews
+        return [r for r in reviews if (r.get("submitted_at") or "") >= since]
 
     def _start(self) -> list[FilePatch]:
         """Fix the head's files in the shared coverage (the first entry of the run reads
@@ -368,7 +379,7 @@ class LlmReviewSource:
         review, the files changed since it plus those it left unreviewed."""
         files = list(files)
         since = ""
-        posted = LlmReview.posted(self._api.reviews())
+        posted = LlmReview.posted(self._reviews())
         earlier = [r for r in posted if r.head != self._head]
         if earlier:
             base = earlier[-1].head

@@ -281,6 +281,15 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   same head. **Agents must fix a Critical/Major blocker (push the change, then resolve), or
   reply with the reasoning and leave it for adjudication: never just resolve it**, least of all
   on their own PR.
+- **Review rounds without a push** (`review-rounds.yml` → `reusable-review-rounds.yml`,
+  `review_gate/rounds/`; the owner, members and collaborators only, never a bot): a reply on a
+  model reviewer's thread (e.g. "false positive: …") is judged at once by another provider;
+  `invalid` resolves the thread with the reason, `valid` keeps it open (reopens it) and says
+  why. `/review` re-reviews the head in full (the same-head cache ignored), `/adjudicate`
+  re-judges every resolved-without-fix blocker. Each then re-runs the head's pipeline gate job
+  (and so the verdict and Auto-merge). The `automerge` label re-runs only Auto-merge once the
+  run finished: the pipeline no longer starts on `labeled`, and only a new push cancels a
+  pipeline run (a same-head event queues), so the PR list shows no cancelled suite.
 - **Auto-merge rechecks the threads** (`python -m review_gate.recheck`) right before merging when
   the verdict came from an entry that reads threads, so a Critical/Major thread reopened after
   the gate still stops the merge.

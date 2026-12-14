@@ -7,7 +7,8 @@
 #   1. the tests are green on the PR's head commit,
 #   2. the shared review's verdict is APPROVE (the PR description is complete and the review
 #      chain approved),
-#   3. the PR carries the `automerge` label at merge time,
+#   3. the PR carries the `automerge` label at merge time (read live; a label added after the run
+#      finished re-runs only the Auto-merge job, through review-rounds.yml),
 #   4. the head commit at merge time is exactly the one this run checked (--match-head-commit).
 # The repo variable REVIEW_CHAIN (e.g. "openrouter,groq,gemini,coderabbit,off") picks the
 # reviewers; `claude` in it is the only switch for the Claude review. Its secret
@@ -18,12 +19,17 @@ name: PR Pipeline
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    # Not `labeled`: a PR opened with the label fired `opened` and `labeled` at once, and the
+    # second full run cancelled the first on the same head, leaving a cancelled suite in the PR
+    # list. review-rounds.yml handles the label by re-running Auto-merge alone.
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 
+# A new push (`synchronize`) cancels the older head's run; any other same-PR event queues behind
+# the run in progress instead of cancelling it.
 concurrency:
   group: pr-pipeline-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
   # The suite on every supported OS and Python, pre-commit on the PR's changes, and coverage
@@ -76,8 +82,7 @@ jobs:
 
   # The open Tech debt items in the files this PR changes, as ONE sticky PR comment with
   # ready-to-paste `Fixes td:<id>` lines (deleted when none apply). Informational: it never
-  # gates the merge. On every event of this workflow, not just opened/synchronize: a PR opened
-  # with a label fires `labeled` at once, and that run cancels the `opened` one.
+  # gates the merge. On every event of this workflow.
   tech-debt-touched:
     name: Tech debt touched
     runs-on: ubuntu-latest
