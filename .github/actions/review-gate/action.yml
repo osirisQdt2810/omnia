@@ -2,7 +2,7 @@
 # omnia-web-clipper, omnia-desktop-clipper). Omnia uses it as ./.github/actions/review-gate;
 # the others pin osirisQdt2810/omnia/.github/actions/review-gate@<commit sha>.
 #
-# It tries the review chain (a comma list, e.g. "gemini,groq,openrouter,coderabbit,off") for the
+# It tries the review chain (a comma list, e.g. "openrouter,groq,gemini,coderabbit,off") for the
 # PR's head commit and sets `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source`
 # (the entry that decided; `none` when none could); the review_gate package beside this file
 # has the rules. It posts ONE PR comment per head commit (marker
@@ -13,7 +13,12 @@
 # each needs its key input, and an entry without one falls through. Each packs as many files
 # per request as its context and per-minute token limit allow; one that stops part-way (its
 # request cap, time budget or quota) hands the files it did not review to the next model entry,
-# and the decisions are merged. The report says "Reviewed X of Y files (by gemini: a, …)"; files
+# and the decisions are merged. A resolved Critical/Major model thread still blocks unless a
+# later commit changed the lines it flagged or another model entry of the chain (never the one
+# that raised it) judges it "invalid"; that verdict is posted as a reply on the thread and
+# reused by re-runs on the same head (a trusted "/review" PR comment makes the next run review
+# the head again in full; review_gate/rounds/ has the comment rounds). The report's Source names every entry that decided and
+# every model source with findings on the PR (`openrouter+groq`). The report says "Reviewed X of Y files (by gemini: a, …)"; files
 # no model entry covered are listed, and the verdict reads "APPROVE (partial review)" while the
 # `verdict` output stays APPROVE (a spent quota must not freeze merges).
 #
@@ -26,8 +31,8 @@ name: Review gate
 description: Decide a PR head's review verdict from the REVIEW_CHAIN (free models, CodeRabbit, Claude, off).
 inputs:
   chain:
-    description: The review chain, a comma list (gemini, groq, openrouter, coderabbit, claude, off).
-    default: coderabbit,off
+    description: The review chain, a comma list (openrouter, groq, gemini, coderabbit, claude, off).
+    default: openrouter,groq,gemini,coderabbit,off
   github-token:
     description: The token the gate reads the PR with and posts its comment with.
     required: true

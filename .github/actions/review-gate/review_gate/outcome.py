@@ -15,7 +15,8 @@ DEFERRED = "DEFERRED"
 
 @dataclass(frozen=True)
 class Finding:
-    """One open review finding marked Critical or Major."""
+    """One review finding marked Critical or Major that blocks: still open, or resolved
+    without a fix and not cleared by an adjudicator (:attr:`status` says which)."""
 
     severity: str
     title: str
@@ -26,12 +27,14 @@ class Finding:
     commit: str = ""
     #: Who raised it, as the report names it ("CodeRabbit", "Gemini (gemini-3.5-flash)").
     reviewer: str = "CodeRabbit"
+    #: Why it still blocks, as the report says it after the review it came from.
+    status: str = "still unresolved"
 
     def render(self) -> str:
         """Return the finding as one Markdown list item, saying which review raised it."""
         place = f" `{self.where}`" if self.where else ""
         origin = (
-            f" — from {self.reviewer}'s review of `{self.commit}`, still unresolved"
+            f" — from {self.reviewer}'s review of `{self.commit}`, {self.status}"
             if self.commit
             else ""
         )
@@ -55,6 +58,8 @@ class Outcome:
     left: tuple[str, ...] = ()
     #: ``Reviewed X of Y files (by gemini: a, groq: b)``, from the model entries.
     coverage: str = ""
+    #: The model sources whose findings (any severity) are on the PR, in the order seen.
+    sources: tuple[str, ...] = ()
 
     @classmethod
     def fall_through(cls, reason: str) -> Outcome:
@@ -73,6 +78,7 @@ class Outcome:
             later.summary or self.summary,
             later.left,
             later.coverage or self.coverage,
+            tuple(dict.fromkeys((*self.sources, *later.sources))),
         )
 
     @property

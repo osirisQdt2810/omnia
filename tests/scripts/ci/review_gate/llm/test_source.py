@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from review_gate.chain import ReviewChain
+from review_gate.llm.adjudication.adjudicator import Adjudicator
+from review_gate.llm.adjudication.audit import ResolutionAudit
+from review_gate.llm.adjudication.verdict import Adjudication
 from review_gate.llm.coverage import ReviewCoverage
 from review_gate.llm.providers import SOURCES
 from review_gate.llm.providers.gemini import GeminiSource
@@ -10,6 +13,7 @@ from review_gate.llm.review import LlmReview, ReviewStats
 from review_gate.llm.source import LlmSettings
 from review_gate.outcome import APPROVE, BLOCKING, Outcome
 from review_gate.pull_request import ApiError
+from review_gate.report import GateReport
 
 from tests.scripts.ci.review_gate.llm.fakes import (
     HEAD,
@@ -94,6 +98,13 @@ class TestSameHead:
         )
         assert gemini(pr, FakeTransport())().verdict == APPROVE
 
+    def test_a_review_command_after_the_review_asks_again_in_full(self):
+        earlier = {**posted_review("gemini"), "submitted_at": "2026-12-14T10:00:00Z"}
+        pr = FakePullRequest(reviews=[earlier])
+        transport = FakeTransport(answer({"findings": []}))
+        gemini(pr, transport, fresh_since="2026-12-14T11:00:00Z")()
+        assert len(transport.requests) == 1 and len(pr.posted) == 1
+
     def test_a_head_another_source_reviewed_falls_through_to_it(self):
         pr = FakePullRequest(reviews=[posted_review("groq")])
         outcome = gemini(pr, FakeTransport())()
@@ -101,6 +112,98 @@ class TestSameHead:
         assert outcome.reason == "`groq` already reviewed aaaaaaa"
         groq = SOURCES["groq"](pr, HEAD, settings(), FakeTransport())
         assert groq().verdict == APPROVE and pr.posted == []
+
+
+class TestResolvedFindings:
+    """A PR whose author resolved every model blocker with a "not a defect" reply."""
+
+    REPLY = ("maintainer", "Not a defect.")
+
+    def pr(self) -> FakePullRequest:
+        unrelated = "@@ -40,3 +40,3 @@\n a\n-b\n+c\n d\n"
+        return FakePullRequest(
+            reviews=[posted_review("openrouter")],
+            threads=[
+                thread_node(
+                    finding_comment(source, "Major"),
+                    resolved=True,
+                    line=line,
+                    replies=(self.REPLY,),
+                    commit=OLD,
+                )
+                for source, line in (("openrouter", 5), ("groq", 8))
+            ],
+            compares={
+                OLD: [{"filename": PATH, "status": "modified", "patch": unrelated}]
+            },
+        )
+
+    def run(self, pr: FakePullRequest, *answers) -> tuple[Outcome, list[str]]:
+        transports = {name: FakeTransport(*answers) for name in SOURCES}
+        sources = {
+            name: SOURCES[name](
+                pr, HEAD, settings(), transports[name], sleep=lambda _: None
+            )
+            for name in ("openrouter", "groq", "gemini")
+        }
+        audit = ResolutionAudit(pr, HEAD, Adjudicator(list(sources.values())))
+        for source in sources.values():
+            source.audit = audit
+        outcome = sources["openrouter"]()
+        asked = [n for n, t in transports.items() for _ in t.requests]
+        return outcome, asked
+
+    def test_resolving_without_a_fix_still_blocks_when_the_adjudicator_says_valid(
+        self,
+    ):
+        pr = self.pr()
+        valid = answer({"verdict": "valid", "reason": "Real."})
+        outcome, asked = self.run(pr, valid)
+        # openrouter's finding is judged by groq, groq's by openrouter: never their own.
+        assert sorted(asked) == ["groq", "openrouter"]
+        assert outcome.verdict == BLOCKING
+        assert len(outcome.findings) == 2
+        assert "2 resolved Critical/Major model finding(s) still blocking" in (
+            outcome.reason
+        )
+        assert all(
+            "resolved without a fix; adjudicator" in f.status for f in outcome.findings
+        )
+        assert len(pr.replies) == 2
+
+    def test_an_invalid_verdict_clears_and_the_rerun_asks_nothing(self):
+        pr = self.pr()
+        invalid = answer({"verdict": "invalid", "reason": "Handled."})
+        outcome, _ = self.run(pr, invalid)
+        assert outcome.verdict == APPROVE
+        for node in pr.threads:
+            body = next(b for t, b in pr.replies if t == node["id"])
+            node["comments"]["nodes"].append(
+                {"author": {"login": "github-actions"}, "body": body, "url": ""}
+            )
+        rerun, asked = self.run(pr)  # any request would fail the test
+        assert rerun.verdict == APPROVE and asked == []
+
+    def test_an_open_thread_ruled_invalid_on_the_head_no_longer_blocks(self):
+        # The bot could not resolve it (a refused mutation): the verdict still stands.
+        pr = self.pr()
+        verdict = Adjudication("groq", "invalid", "Handled.", HEAD).reply()
+        for node in pr.threads:
+            node["isResolved"] = False
+            node["comments"]["nodes"].append(
+                {"author": {"login": "github-actions"}, "body": verdict, "url": ""}
+            )
+        outcome, asked = self.run(pr)
+        assert outcome.verdict == APPROVE and asked == []
+
+    def test_the_report_names_every_source_with_findings(self):
+        pr = self.pr()
+        outcome, _ = self.run(pr, answer({"verdict": "valid", "reason": "Real."}))
+        chain = ReviewChain("openrouter,groq,gemini,coderabbit,off")
+        result = chain.run({"openrouter": lambda: outcome})
+        text = GateReport(result, HEAD, chain.entries).markdown()
+        assert "**Source:** `openrouter+groq`" in text
+        assert "adjudicator groq says valid: Real." in text
 
 
 class TestALaterHead:

@@ -46,3 +46,12 @@ class TestNotOurs:
 
     def test_an_empty_thread_is_not_one(self):
         assert not LlmThread({"isResolved": False, "comments": {"nodes": []}}).ours
+
+
+class TestReplies:
+    def test_replies_and_answers_are_lists_of_tuples(self):
+        node = thread_node(finding_comment(), replies=(("maintainer", "Not a bug."),))
+        node["comments"]["nodes"][1]["authorAssociation"] = "OWNER"
+        thread = LlmThread(node)
+        assert thread.replies == [("maintainer", "Not a bug.")]
+        assert thread.answers == [("maintainer", "OWNER", "Not a bug.")]

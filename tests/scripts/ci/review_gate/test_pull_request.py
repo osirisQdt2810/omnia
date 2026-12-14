@@ -122,3 +122,35 @@ class TestTheThreads:
         assert PullRequestApi("example/repo", 7).check_runs("abc") == [
             {"name": "CodeRabbit"}
         ]
+
+
+class TestAdjudicationEndpoints:
+    def test_compare_files_are_joined_and_a_force_push_is_none(self, monkeypatch):
+        page = {"status": "ahead", "files": [{"filename": "a.py", "patch": "@@"}]}
+        monkeypatch.setattr(
+            PullRequestApi, "_gh", staticmethod(lambda *a: json.dumps(page))
+        )
+        api = PullRequestApi("example/repo", 7)
+        assert api.compare_files("b" * 40, "a" * 40) == page["files"]
+        assert api.changed_since("b" * 40, "a" * 40) == {"a.py"}
+        page["status"] = "diverged"
+        assert api.compare_files("b" * 40, "a" * 40) is None
+
+    def test_a_thread_reply_is_one_mutation_and_errors_raise(self, monkeypatch):
+        calls = []
+
+        def gh(*args):
+            calls.append(args)
+            return json.dumps({"data": {}})
+
+        monkeypatch.setattr(PullRequestApi, "_gh", staticmethod(gh))
+        PullRequestApi("example/repo", 7).reply_to_thread("PRRT_1", "Verdict.")
+        assert calls[0][0] == "graphql" and "id=PRRT_1" in calls[0]
+        assert "body=Verdict." in calls[0]
+        monkeypatch.setattr(
+            PullRequestApi,
+            "_gh",
+            staticmethod(lambda *a: json.dumps({"errors": [{"message": "no"}]})),
+        )
+        with pytest.raises(ApiError):
+            PullRequestApi("example/repo", 7).reply_to_thread("PRRT_1", "Verdict.")

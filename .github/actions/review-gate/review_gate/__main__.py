@@ -15,18 +15,22 @@ the files.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import sys
 from collections.abc import Mapping
 
 from review_gate.chain import ReviewChain
 from review_gate.coderabbit.poller import CodeRabbitPoller
+from review_gate.llm.adjudication.adjudicator import Adjudicator
+from review_gate.llm.adjudication.audit import ResolutionAudit
 from review_gate.llm.coverage import ReviewCoverage
 from review_gate.llm.providers import SOURCES
-from review_gate.llm.source import LlmSettings
+from review_gate.llm.source import LlmReviewSource, LlmSettings
 from review_gate.outcome import BLOCKING
-from review_gate.pull_request import PullRequestApi
+from review_gate.pull_request import ApiError, PullRequestApi
 from review_gate.report import GateReport
+from review_gate.rounds.route import REVIEW, RoundRouter
 
 
 class GateRun:
@@ -53,10 +57,8 @@ class GateRun:
         """Run the chain, publish the verdict; return the exit code (always 0)."""
         reviewers = ReviewChain.builtin()
         reviewers["coderabbit"] = self.poller()
-        settings = LlmSettings.from_environment(self._env)
-        coverage = ReviewCoverage()
-        for name, source in SOURCES.items():
-            reviewers[name] = source(self.api, self.head, settings, coverage=coverage)
+        sources, _ = self.models(self._fresh_since())
+        reviewers.update(sources)
         result = self.chain.run(reviewers, relay=SOURCES.keys())
         report = GateReport(result, self.head, self.chain.entries).markdown()
         print(report)
@@ -74,6 +76,32 @@ class GateRun:
                 f"::warning::Review gate: partial review, {left} file(s) not reviewed"
             )
         return 0
+
+    def models(
+        self, fresh_since: str = ""
+    ) -> tuple[dict[str, LlmReviewSource], ResolutionAudit]:
+        """The model entries (sharing one coverage) and the audit of resolved findings,
+        whose judges are the chain's model entries in chain order."""
+        settings = LlmSettings.from_environment(self._env)
+        settings = dataclasses.replace(settings, fresh_since=fresh_since)
+        coverage = ReviewCoverage()
+        sources = {
+            name: source(self.api, self.head, settings, coverage=coverage)
+            for name, source in SOURCES.items()
+        }
+        judges = [sources[entry] for entry in self.chain.entries if entry in sources]
+        audit = ResolutionAudit(self.api, self.head, Adjudicator(judges))
+        for source in sources.values():
+            source.audit = audit
+        return sources, audit
+
+    def _fresh_since(self) -> str:
+        """When a trusted ``/review`` comment last asked for a fresh model review."""
+        try:
+            return RoundRouter.latest(self.api.issue_comments(), REVIEW)
+        except ApiError as error:
+            print(f"::warning::could not read the PR's comments: {error}")
+            return ""
 
     def _minutes(self, variable: str, default: float) -> float:
         return float(self._env.get(variable) or default) * 60

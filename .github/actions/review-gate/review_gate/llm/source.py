@@ -25,7 +25,10 @@ the head needs reviewed, and who reviewed which.
    the next model entry of the chain.
 4. **Post** ONE review (inline comments, the files covered and left, a summary) and judge:
    BLOCKING while any model thread labelled Critical or Major is unresolved (any source, any
-   head), APPROVE otherwise.
+   head), or resolved but kept blocking by the run's :class:`ResolutionAudit` (no fix to the
+   flagged lines, and no independent model cleared it); APPROVE otherwise.
+
+A source is also a judge for that audit (:meth:`LlmReviewSource.ask`): one chat request.
 
 The model and the limits come from :class:`LlmSettings` (the action's inputs).
 """
@@ -39,6 +42,7 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar, Protocol
 
 from review_gate.coderabbit.tally import FindingTally
+from review_gate.llm.adjudication.audit import ResolutionAudit
 from review_gate.llm.chat import (
     ChatClient,
     ProviderError,
@@ -52,7 +56,7 @@ from review_gate.llm.findings import FindingParser, LlmFinding, MalformedOutputE
 from review_gate.llm.prompt import ReviewContext, ReviewPrompt
 from review_gate.llm.review import LlmReview, ReviewStats
 from review_gate.llm.thread import LlmThread
-from review_gate.outcome import APPROVE, BLOCKING, Outcome
+from review_gate.outcome import APPROVE, BLOCKING, Finding, Outcome
 from review_gate.pull_request import ApiError
 
 Item = dict[str, Any]
@@ -89,6 +93,9 @@ class LlmSettings:
     rules: str = ""
     max_requests: int = 8
     max_minutes: float = 6
+    #: When a trusted ``/review`` comment asked for a fresh review (ISO time): the model
+    #: reviews posted before it are ignored, so the head is reviewed again in full.
+    fresh_since: str = ""
 
     @classmethod
     def from_environment(cls, environ: Mapping[str, str]) -> LlmSettings:
@@ -143,6 +150,7 @@ class LlmReviewSource:
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
         coverage: ReviewCoverage | None = None,
+        audit: ResolutionAudit | None = None,
     ) -> None:
         self._api = api
         self._head = head
@@ -152,6 +160,8 @@ class LlmReviewSource:
         self._sleep = sleep
         #: Shared by every model entry of the run (a fresh one when this source is alone).
         self.coverage = coverage if coverage is not None else ReviewCoverage()
+        #: Shared by every model entry of the run; ``None`` leaves resolved threads cleared.
+        self.audit = audit
         self.model = settings.models.get(self.NAME) or self.DEFAULT_MODEL
         self.parser = self.PARSER()
 
@@ -185,6 +195,33 @@ class LlmReviewSource:
         """Extra request headers."""
         return {}
 
+    def ask(self, messages: list[dict[str, str]]) -> str:
+        """One chat request's answer text (an adjudication); :class:`ProviderError` when
+        there is no key or the provider cannot answer."""
+        key = self._settings.keys.get(self.KEY_VARIABLE, "")
+        if not key:
+            raise ProviderError(f"no {self.KEY_VARIABLE} secret")
+        answer = self._client(key).complete(
+            self.request(messages), self.tokens(messages)
+        )
+        try:
+            return self.parser.content(answer)
+        except MalformedOutputError as error:
+            raise ProviderError(f"malformed output ({error})") from error
+
+    def _client(self, key: str) -> ChatClient:
+        return ChatClient(
+            self.BASE_URL,
+            key,
+            self._transport,
+            self.TIMEOUT,
+            self.RETRY_AFTER_MAX,
+            self.headers(),
+            self._sleep,
+            self.TOKENS_PER_MINUTE,
+            self._clock,
+        )
+
     # -- the chain entry --------------------------------------------------------------------
 
     def __call__(self) -> Outcome:
@@ -194,7 +231,7 @@ class LlmReviewSource:
             return self._unavailable(f"no {self.KEY_VARIABLE} secret")
         try:
             posted = [
-                r for r in LlmReview.posted(self._api.reviews()) if r.head == self._head
+                r for r in LlmReview.posted(self._reviews()) if r.head == self._head
             ]
             patches = self._start()
         except ApiError as error:
@@ -213,6 +250,14 @@ class LlmReviewSource:
             return self._unavailable(str(error))
         except ApiError as error:
             return self._unavailable(f"GitHub API error: {error}")
+
+    def _reviews(self) -> list[Item]:
+        """The PR's reviews, less those posted before a ``/review`` asked for a fresh one."""
+        reviews = self._api.reviews()
+        since = self._settings.fresh_since
+        if not since:
+            return reviews
+        return [r for r in reviews if (r.get("submitted_at") or "") >= since]
 
     def _start(self) -> list[FilePatch]:
         """Fix the head's files in the shared coverage (the first entry of the run reads
@@ -235,17 +280,7 @@ class LlmReviewSource:
         prompt = ReviewPrompt(context)
         budget = max(self.budget() - prompt.overhead, 2_000)
         chunks = ChunkPlanner(budget).plan(patches)
-        client = ChatClient(
-            self.BASE_URL,
-            key,
-            self._transport,
-            self.TIMEOUT,
-            self.RETRY_AFTER_MAX,
-            self.headers(),
-            self._sleep,
-            self.TOKENS_PER_MINUTE,
-            self._clock,
-        )
+        client = self._client(key)
         open_threads = [t for t in threads if t.open]
         findings, stats = self._ask(client, prompt, chunks, open_threads)
         reviewed = tuple(p.path for p in patches if p.path not in stats.unreviewed)
@@ -344,7 +379,7 @@ class LlmReviewSource:
         review, the files changed since it plus those it left unreviewed."""
         files = list(files)
         since = ""
-        posted = LlmReview.posted(self._api.reviews())
+        posted = LlmReview.posted(self._reviews())
         earlier = [r for r in posted if r.head != self._head]
         if earlier:
             base = earlier[-1].head
@@ -386,24 +421,75 @@ class LlmReviewSource:
     # -- verdicts ---------------------------------------------------------------------------
 
     def _judge(self, why: str, threads: Sequence[LlmThread] | None = None) -> Outcome:
-        """BLOCKING while a model thread labelled Critical/Major is open; else APPROVE (with
-        the shared coverage, and the files still left for the next entry)."""
+        """BLOCKING while a model thread labelled Critical/Major is open, or resolved but
+        kept by the audit; else APPROVE (with the shared coverage, and the files still left
+        for the next entry)."""
         if threads is None:
             threads = [LlmThread(node) for node in self._api.review_threads()]
         ours = [t for t in threads if t.ours]
-        findings = tuple(f for f in (t.blocking() for t in ours) if f)
-        summary = FindingTally.count(ours, []).text()  # type: ignore[arg-type]
+        findings = self._open(ours)
+        kept = self._kept(ours)
+        summary = self._summary(ours, kept)
         reason = f"{self.LABEL} (`{self.model}`) {why}"
-        if findings:
-            reason += f"; {len(findings)} unresolved Critical/Major model finding(s)"
-            return self._covered(Outcome(BLOCKING, reason, findings, summary=summary))
+        sources = self._sources(ours)
+        if findings or kept:
+            if findings:
+                reason += (
+                    f"; {len(findings)} unresolved Critical/Major model finding(s)"
+                )
+            reason += self._kept_reason(kept)
+            return self._covered(
+                Outcome(
+                    BLOCKING,
+                    reason,
+                    findings + kept,
+                    summary=summary,
+                    sources=sources,
+                )
+            )
         return self._covered(
             Outcome(
                 APPROVE,
                 f"{reason}; no unresolved Critical/Major finding",
                 summary=summary,
+                sources=sources,
             )
         )
+
+    def _open(self, ours: Sequence[LlmThread]) -> tuple[Finding, ...]:
+        """The open Critical/Major model findings, less those an adjudicator ruled invalid
+        on this head (when resolving the thread failed)."""
+        findings = []
+        for thread in ours:
+            finding = thread.blocking()
+            if finding and not (self.audit and self.audit.cleared(thread)):
+                findings.append(finding)
+        return tuple(findings)
+
+    def _kept(self, ours: Sequence[LlmThread]) -> tuple[Finding, ...]:
+        """The resolved Critical/Major model findings the audit keeps blocking."""
+        return self.audit.kept(ours) if self.audit is not None else ()
+
+    @staticmethod
+    def _summary(ours: Sequence[LlmThread], kept: Sequence[Finding]) -> str:
+        summary = FindingTally.count(ours, []).text()  # type: ignore[arg-type]
+        if kept:
+            summary += f"; {len(kept)} resolved Critical/Major kept blocking"
+        return summary
+
+    @staticmethod
+    def _kept_reason(kept: Sequence[Finding]) -> str:
+        if not kept:
+            return ""
+        return (
+            f"; {len(kept)} resolved Critical/Major model finding(s) still blocking (no"
+            " fix to the flagged lines, and no independent model cleared them)"
+        )
+
+    @staticmethod
+    def _sources(ours: Sequence[LlmThread]) -> tuple[str, ...]:
+        """The model sources whose findings are on the PR."""
+        return tuple(dict.fromkeys(t.source for t in ours))
 
     def _covered(self, outcome: Outcome) -> Outcome:
         """``outcome`` with the shared coverage line and the files still left."""
@@ -436,13 +522,23 @@ class LlmReviewSource:
                 f"{why}; open model findings could not be checked ({error}),"
                 " so the gate stays blocking",
             )
-        findings = tuple(f for f in (t.blocking() for t in threads) if f)
-        if findings:
+        ours = [t for t in threads if t.ours]
+        findings = self._open(ours)
+        kept = self._kept(ours)
+        if findings or kept:
             reason = (
-                f"{self.LABEL} cannot review this head ({why}), and {len(findings)}"
-                " Critical/Major model finding(s) from earlier reviews are still open"
+                f"{self.LABEL} cannot review this head ({why}), and"
+                f" {len(findings) + len(kept)} Critical/Major model finding(s) from earlier"
+                " reviews still block"
             )
-            ours = [t for t in threads if t.ours]
-            summary = FindingTally.count(ours, []).text()  # type: ignore[arg-type]
-            return self._covered(Outcome(BLOCKING, reason, findings, summary=summary))
+            reason += self._kept_reason(kept)
+            return self._covered(
+                Outcome(
+                    BLOCKING,
+                    reason,
+                    findings + kept,
+                    summary=self._summary(ours, kept),
+                    sources=self._sources(ours),
+                )
+            )
         return Outcome.fall_through(why)
