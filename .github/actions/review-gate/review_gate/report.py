@@ -6,10 +6,14 @@ Pure: stdlib only, no I/O.
 from __future__ import annotations
 
 from review_gate.chain import GateResult
+from review_gate.outcome import APPROVE
 
 
 class GateReport:
     """One run's result, rendered for the PR comment and ``$GITHUB_STEP_SUMMARY``."""
+
+    #: The most unreviewed files listed by name.
+    LISTED = 50
 
     def __init__(self, result: GateResult, head: str, chain: list[str]) -> None:
         self._result = result
@@ -19,14 +23,19 @@ class GateReport:
     def markdown(self) -> str:
         """Return the report: verdict, source, why, the findings and the chain's trail."""
         result = self._result
+        verdict = result.verdict
+        if result.partial and verdict == APPROVE:
+            verdict = f"{APPROVE} (partial review)"
         lines = [
             "## Review gate",
             "",
-            f"**Verdict:** {result.verdict} · **Source:** `{result.source}`"
+            f"**Verdict:** {verdict} · **Source:** `{result.source}`"
             f" · head `{self._head[:7]}` · chain `{','.join(self._chain)}`",
             "",
             result.outcome.reason,
         ]
+        if result.outcome.coverage:
+            lines += ["", f"**Coverage:** {result.outcome.coverage}."]
         if result.outcome.summary:
             lines += ["", f"**Open findings:** {result.outcome.summary}."]
         findings = result.outcome.findings
@@ -48,6 +57,21 @@ class GateReport:
                 "",
             ]
             lines += [note.render() for note in result.outcome.notes]
+        if result.partial:
+            left = result.outcome.left
+            lines += [
+                "",
+                f"### Not reviewed ({len(left)} file(s))",
+                "",
+                "No model reviewer of the chain could cover these files (request caps, time"
+                " budgets or quotas ran out), so nobody has reviewed them. The verdict does"
+                " not block on them; review them by hand, or push again: the next head's"
+                " review includes them.",
+                "",
+            ]
+            lines += [f"- `{path}`" for path in left[: self.LISTED]]
+            if len(left) > self.LISTED:
+                lines.append(f"- … and {len(left) - self.LISTED} more")
         lines += ["", "<details><summary>Chain</summary>", ""]
         for entry, outcome in result.trail:
             answer = outcome.verdict or "fell through"

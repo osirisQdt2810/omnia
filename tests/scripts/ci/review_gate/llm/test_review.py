@@ -47,6 +47,7 @@ class TestThePayload:
             reviewed=(PATH,),
             skipped=(("uv.lock", "lock file"),),
             unreviewed=("big.py",),
+            stopped="request cap (8) reached",
             off_diff=2,
             repeated=1,
             since=OLD,
@@ -63,10 +64,13 @@ class TestThePayload:
         )
         assert "Dropped: 2 not on a diff line, 1 already reported." in body
         assert (
-            "**Not reviewed** (request cap or time budget reached): `big.py`." in body
+            "**Left to the next reviewer** (request cap (8) reached): 1 file(s),"
+            " `big.py`." in body
         )
+        assert f"<summary>Files reviewed (1)</summary>\n\n- `{PATH}`\n" in body
         assert "Skipped by rule: `uv.lock` (lock file)." in body
-        assert body.endswith(LlmReview.MARKER.format(head=HEAD, source="openrouter"))
+        marker = LlmReview.MARKER.format(head=HEAD, source="openrouter")
+        assert body.endswith(f'{marker}\n<!-- omnia-llm-files ["{PATH}"] -->')
 
 
 class TestFindingItAgain:
@@ -84,3 +88,10 @@ class TestFindingItAgain:
             PostedReview(OLD, "gemini"),
             PostedReview(HEAD, "groq"),
         ]
+
+    def test_a_review_names_the_files_it_covered(self):
+        payload = LlmReview("gemini", "Gemini", "m", HEAD).payload(
+            [], ReviewStats(reviewed=(PATH, "b.py"))
+        )
+        review = {"user": {"login": LlmReview.AUTHOR}, "body": payload["body"]}
+        assert LlmReview.posted([review])[0].files == (PATH, "b.py")

@@ -83,3 +83,66 @@ class TestAShortWait:
         )
         with pytest.raises(ProviderError):
             client(transport).complete({})  # retry_after_max 0: never waits
+
+
+#: Gemini's quota 429 as its OpenAI-compatible endpoint sends it (a one-item list, no header).
+GEMINI_QUOTA = [
+    {
+        "error": {
+            "code": 429,
+            "message": (
+                "You exceeded your current quota, please check your plan and billing"
+                " details. For more information on this error, head to:"
+                " https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your"
+                " current usage, head to: https://ai.dev/rate-limit.\n* Quota exceeded"
+                " for metric: generativelanguage.googleapis.com/"
+                "generate_content_free_tier_input_token_count, limit: 250000, model:"
+                " gemini-3.5-flash\nPlease retry in 41.5s."
+            ),
+            "status": "RESOURCE_EXHAUSTED",
+        }
+    }
+]
+
+
+class TestGeminiQuota:
+    def test_the_delay_in_the_body_is_waited_for(self):
+        waits: list[float] = []
+        transport = FakeTransport((429, GEMINI_QUOTA), {"ok": 1})
+        answer = client(transport, retry_after_max=65, sleep=waits.append).complete({})
+        assert answer == {"ok": 1} and waits == [42.0]
+
+    def test_the_reason_keeps_the_limit_it_hit(self):
+        with pytest.raises(ProviderError) as failure:
+            client(FakeTransport((429, GEMINI_QUOTA))).complete({})
+        reason = str(failure.value)
+        assert "generate_content_free_tier_input_token_count, limit: 250000" in reason
+        assert "https://" not in reason
+
+
+class TestPacing:
+    def make(self, now: list[float]) -> ChatClient:
+        return client(
+            FakeTransport(*[{"ok": 1}] * 5),
+            tokens_per_minute=10_000,
+            clock=lambda: now[0],
+        )
+
+    def test_no_limit_never_waits(self):
+        paced = client(FakeTransport({"ok": 1}))
+        paced.complete({}, 50_000)
+        assert paced.delay(50_000) == 0
+
+    def test_a_request_waits_until_the_minute_window_has_room(self):
+        now = [100.0]
+        paced = self.make(now)
+        assert paced.delay(6_000) == 0
+        paced.complete({}, 6_000)
+        now[0] = 110.0
+        assert paced.delay(3_000) == 0
+        paced.complete({}, 3_000)
+        now[0] = 120.0
+        # 9 000 sent in the window: 6 000 more fits once the first leaves it (at 160).
+        assert paced.delay(6_000) == 40.0
+        now[0] = 161.0
+        assert paced.delay(6_000) == 0

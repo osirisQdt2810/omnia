@@ -10,7 +10,12 @@
 # re-run on the same head edits it, and the older heads' comments are minimised as outdated. A
 # comment-API error is a warning, never a failure. The model entries (gemini, groq, openrouter)
 # also post ONE PR review per head with inline comments (a re-run on the same head reuses it);
-# each needs its key input, and an entry without one falls through.
+# each needs its key input, and an entry without one falls through. Each packs as many files
+# per request as its context and per-minute token limit allow; one that stops part-way (its
+# request cap, time budget or quota) hands the files it did not review to the next model entry,
+# and the decisions are merged. The report says "Reviewed X of Y files (by gemini: a, …)"; files
+# no model entry covered are listed, and the verdict reads "APPROVE (partial review)" while the
+# `verdict` output stays APPROVE (a spent quota must not freeze merges).
 #
 # It never fails on BLOCKING, so its outputs always reach the caller: the caller fails its own
 # job on `verdict`, and its Auto-merge reads `verdict` / `source`.
@@ -60,10 +65,13 @@ inputs:
     description: The repo's review rules, sent to the model entries with every request.
     default: ""
   llm-max-requests:
-    description: The most requests one model entry makes for one head (protects the free quotas).
+    description: >-
+      The most requests one model entry makes for one head (protects the free quotas); the files
+      past it go to the next model entry.
     default: "8"
   llm-max-minutes:
-    description: Minutes one model entry may spend on one head before it stops asking.
+    description: >-
+      Minutes one model entry may spend on one head before it stops asking and hands the rest on.
     default: "6"
 outputs:
   verdict:

@@ -254,9 +254,19 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   `secrets: inherit`); the maintainer's local copies live in the git-ignored `.secrets/`.
   Optional model overrides: the repo variable `REVIEW_MODELS`
   (`gemini=<id>,groq=<id>,openrouter=<id>:free`), passed by each caller as `review-models`.
-  Limits per entry and head: 8 requests, 6 minutes (action inputs `llm-max-requests`,
-  `llm-max-minutes`); files past them are named "Not reviewed" in the summary. Lock, vendored,
-  generated, golden/fixture and binary files are skipped. Fixing a model finding: push the fix,
+  Each entry packs as many files per request as its context and per-minute token limit allow
+  (`CONTEXT_TOKENS`, `TOKENS_PER_MINUTE`, `MAX_TOKENS` on each provider class: Gemini about
+  200k tokens a request, Groq about 5k, OpenRouter 60k) and paces its requests to that limit;
+  a quota 429 that names a short delay (a header, or Gemini's "Please retry in 41s" in the body)
+  is waited for. Limits per entry and head: 8 requests, 6 minutes (action inputs
+  `llm-max-requests`, `llm-max-minutes`). An entry that stops part-way (cap, time budget,
+  quota) posts what it reviewed and hands the rest to the next model entry of the chain; the
+  decisions merge (BLOCKING wins) and the gate's `source` names them all (`gemini+groq`). The
+  report's **Coverage** line says "Reviewed X of Y files (by gemini: a, groq: b)", and each
+  model review lists the files it covered and those it left. Files no model entry covered are
+  listed under "Not reviewed" and the verdict reads `APPROVE (partial review)`; it does not
+  block (the `verdict` output stays `APPROVE`), and the next head's review includes them. Lock,
+  vendored, generated, golden/fixture and binary files are skipped. Fixing a model finding: push the fix,
   then resolve its thread (the model does not resolve its own threads). Cubic (`cubic-dev-ai`,
   on trial) is ignored: its comments are never findings.
 - **Auto-merge rechecks the threads** (`python -m review_gate.recheck`) right before merging when

@@ -1,11 +1,12 @@
 """The ``groq`` chain entry: ``openai/gpt-oss-120b`` on Groq's free tier.
 
 Quirks: the free tier allows about 8 000 tokens a minute, prompt and answer together, so a
-request carries a small chunk, asks for ``max_completion_tokens`` (Groq's name) and a low
-reasoning effort, and a 429 that asks to retry within 65 seconds (the minute window) is waited
-for (up to three times). gpt-oss answers with ``high``/``medium``/``low`` or ``error``/``warning``/``info``
-as often as the prompt's words, and puts its reasoning in a separate ``reasoning`` field that
-is never read as the answer.
+request carries what that minute leaves after the answer allowance (about 5 000 tokens) and
+the requests are paced to the minute window. Each asks for ``max_completion_tokens`` (Groq's
+name) and a low reasoning effort, and a 429 that asks to retry within 65 seconds (the minute
+window) is waited for (up to three times). gpt-oss answers with ``high``/``medium``/``low`` or
+``error``/``warning``/``info`` as often as the prompt's words, and puts its reasoning in a
+separate ``reasoning`` field that is never read as the answer.
 
 Pure apart from the HTTP its base makes: stdlib only.
 """
@@ -43,7 +44,8 @@ class GroqSource(LlmReviewSource):
     BASE_URL = "https://api.groq.com/openai/v1"
     DEFAULT_MODEL = "openai/gpt-oss-120b"
     KEY_VARIABLE = "GROQ_API_KEY"
-    BUDGET = 14_000
+    CONTEXT_TOKENS = 120_000
+    TOKENS_PER_MINUTE = 8_000
     TIMEOUT = 90
     RETRY_AFTER_MAX = 65
     MAX_TOKENS = 3_000

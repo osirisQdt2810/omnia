@@ -2,7 +2,10 @@
 
 Quirks: Gemini Flash thinks before it answers, so a request gets ``reasoning_effort: low``, a
 long timeout and a large output allowance (its thinking counts against ``max_tokens``). Its
-context is large, so one request carries a big chunk. Gemini names severities like Gemini Code
+context is about a million tokens and the free tier allows about 250 000 tokens a minute, so one
+request carries up to 200 000 tokens of diff (a typical PR in one or two requests), paced to
+the minute window. A quota 429 names its delay only in the body ("Please retry in 41s"), and
+one within 65 seconds is waited for. Gemini names severities like Gemini Code
 Assist does (``critical``/``high``/``medium``/``low``) as often as the prompt's words, and may
 call the line ``line_number`` and the path ``file``.
 
@@ -47,8 +50,10 @@ class GeminiSource(LlmReviewSource):
     BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
     DEFAULT_MODEL = "gemini-3.5-flash"
     KEY_VARIABLE = "GEMINI_API_KEY"
-    BUDGET = 120_000
+    CONTEXT_TOKENS = 200_000
+    TOKENS_PER_MINUTE = 250_000
     TIMEOUT = 240
+    RETRY_AFTER_MAX = 65
     MAX_TOKENS = 16_384
     PARSER = GeminiParser
 
