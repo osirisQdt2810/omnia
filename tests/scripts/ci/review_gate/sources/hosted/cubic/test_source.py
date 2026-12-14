@@ -176,3 +176,42 @@ class TestItsFindings:
         pr = self.blocker()
         outcome = cubic(pr, FakeJudge("groq", FALSE))()
         assert outcome.precision == "cubic: 1 unconfirmed"
+
+
+def review_listing(*violations: tuple[str, int, str]) -> dict:
+    """A Cubic review of the head whose summary lists ``(path, line, text)``."""
+    entries = "\n".join(
+        f'<violation number="1" location="{path}:{line}">\n{text}</violation>'
+        for path, line, text in violations
+    )
+    body = (
+        "<!-- cubic:review-summary:start -->\n**1 issue found** across 1 file\n"
+        f"<!-- cubic:review-summary:end -->\n{entries}"
+    )
+    return {"user": {"login": "cubic-dev-ai[bot]"}, "commit_id": HEAD, "body": body}
+
+
+class TestSummaryEntries:
+    def test_a_different_finding_near_a_thread_is_kept(self):
+        thread = cubic_thread("P2: Rename this helper.", line=5)
+        review = review_listing(
+            ("app/users.py", 6, "P1: The token is logged."),
+            ("app/users.py", 5, "P2: Rename this helper."),
+        )
+        pr = CubicPullRequest(reviews=[review], threads=[thread])
+        source = cubic(pr)
+        texts = [f.body for f in source.parse(source.fetch())]
+        assert texts == ["Rename this helper.", "The token is logged."]
+        assert source().verdict == BLOCKING
+
+    def test_a_summary_blocker_still_blocks_when_cubic_misses_a_later_head(self):
+        older = {
+            **review_listing(("app/users.py", 6, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(reviews=[older], answers=False)
+        outcome = cubic(pr, wait=60)()
+        assert outcome.verdict == BLOCKING
+        assert (
+            outcome.findings[0].status == "listed in its review summary, with no thread"
+        )

@@ -56,7 +56,7 @@ class TechDebtExporter:
     #: shared by every job holding GITHUB_TOKEN, so its comments are never review notes.
     CLAUDE = frozenset({"claude[bot]"})
     #: Every source an item can come from (the model review sources by chain-entry name).
-    SOURCES = ("coderabbit", "claude", "gemini", "groq", "openrouter")
+    SOURCES = ("coderabbit", "claude", "cubic", "gemini", "groq", "openrouter")
 
     def __init__(self, pr: int) -> None:
         self._pr = pr

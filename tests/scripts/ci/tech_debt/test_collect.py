@@ -290,3 +290,6 @@ class TestCubicsThreads:
             ("cubic", "Minor", "5"),
             ("cubic", "Minor", "8"),
         ]
+
+    def test_cubic_is_an_exported_source(self):
+        assert "cubic" in TechDebtExporter.SOURCES

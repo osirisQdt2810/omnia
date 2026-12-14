@@ -9,8 +9,8 @@ Cubic's automatic reviews are off, so the source asks for one:
    Critical/Major finding still blocks. The request is posted with the workflow token, so if
    Cubic ignores comments by ``github-actions[bot]`` the reason says so.
 2. **parse:** Cubic's open inline findings, and the review summary's ``<violation>`` entries
-   that have no inline thread (a summary entry within three lines of a thread on the same file
-   is that thread).
+   that have no inline thread (a summary entry is a thread only when both are on the same file
+   and say the same thing: a nearby but different finding is kept).
 3. **normalise:** P0 Critical, P1 Major, P2 Minor, P3 Trivial; a finding Cubic rates at most 4
    confident counts as Minor.
 4. **conclude:** a Critical/Major finding blocks only when it holds up: the
@@ -85,8 +85,6 @@ class CubicSource(HostedBotSource):
     MARKER = "<!-- omnia-review-gate cubic-request head={head} -->"
     WAIT = 15 * 60
     INTERVAL = 30
-    #: Lines between a summary violation and a thread on the same file that make them one.
-    SAME = 3
     BLOCKING = ("Critical", "Major")
 
     def __init__(
@@ -173,21 +171,25 @@ class CubicSource(HostedBotSource):
             for t in raw.threads
             if t.open
         ]
-        for violation in raw.review.violations():
-            if not any(
-                self._same(t, violation.path, violation.line) for t in raw.threads
-            ):
-                found.append(
-                    RawFinding(
-                        violation.path,
-                        violation.line,
-                        violation.level,
-                        CubicLevel.title(violation.text),
-                        violation.text,
-                        url=raw.review.url,
-                    )
-                )
+        found += self._summary_only(raw.review, raw.threads)
         return found
+
+    def _summary_only(
+        self, review: CubicReview, threads: Sequence[CubicThread]
+    ) -> list[RawFinding]:
+        """The review's violations no thread holds, as raw findings (P-level kept)."""
+        return [
+            RawFinding(
+                v.path,
+                v.line,
+                v.level,
+                CubicLevel.title(v.text),
+                v.text,
+                url=review.url,
+            )
+            for v in review.violations()
+            if not any(self._same(t, v.path, v.text) for t in threads)
+        ]
 
     def normalise(self, finding: RawFinding) -> RawFinding:
         """P-level to severity, Minor when Cubic is not confident."""
@@ -339,12 +341,11 @@ class CubicSource(HostedBotSource):
         tally.add(self.NAME, "unconfirmed", unconfirmed)
         return tally.text()
 
-    def _same(self, thread: CubicThread, path: str, line: int) -> bool:
-        if thread.path != path:
-            return False
-        first, last = thread.original_lines
-        return any(
-            abs(n - line) <= self.SAME for n in (first, last, thread.current_line)
+    @staticmethod
+    def _same(thread: CubicThread, path: str, text: str) -> bool:
+        """Whether a summary violation is this thread: the same file and the same words."""
+        return thread.path == path and " ".join(thread.text.split()).casefold() == (
+            " ".join(text.split()).casefold()
         )
 
     def _request(self) -> str:
@@ -374,6 +375,7 @@ class CubicSource(HostedBotSource):
             if finding is not None and not self._cleared(thread):
                 still.append(finding)
         kept = self.audit.kept(threads) if self.audit is not None else ()
+        still += self._summary_blockers(threads)
         if still or kept:
             return Outcome(
                 BLOCKING,
@@ -383,3 +385,23 @@ class CubicSource(HostedBotSource):
                 sources=("cubic",),
             )
         return Outcome.fall_through(why)
+
+    def _summary_blockers(self, threads: Sequence[CubicThread]) -> list[Finding]:
+        """The Critical/Major summary-only violations of Cubic's newest review (of any
+        head) that are confirmed (or that nobody can judge): they have no thread to
+        resolve, so they block until a newer Cubic review no longer lists them."""
+        try:
+            reviews = CubicReview.of(self._api.reviews())
+        except ApiError:
+            return []
+        if not reviews:
+            return []
+        newest = reviews[-1]
+        head_files = HeadFiles(self._api, self._head)
+        blocking = []
+        for finding in map(self.normalise, self._summary_only(newest, threads)):
+            if finding.severity in self.BLOCKING and self._confirmed(
+                finding, head_files
+            ):
+                blocking.append(self._summary_finding(newest, finding))
+        return blocking
