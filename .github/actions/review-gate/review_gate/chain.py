@@ -1,6 +1,7 @@
 """The review chain (:class:`ReviewChain`): reviewers tried in order until one decides.
 
-The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as ``coderabbit,off``:
+The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as
+``gemini,groq,openrouter,coderabbit,off``:
 
 - ``claude``: the Claude review jobs decide (DEFERRED); they run only when the chain names
   ``claude``, the only switch for them;
@@ -9,7 +10,11 @@ The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as ``coderabb
   APPROVE once it reviewed the head and none is. It falls through only when CodeRabbit is
   unavailable (a rate/usage-limit notice, an API error, no review in 8 minutes, or 12 once it
   started), never because of findings;
-- ``gemini``: not wired yet, always falls through;
+- ``gemini``, ``groq``, ``openrouter``: a free model reviews the head and posts ONE PR review
+  with inline comments (``review_gate.llm``). BLOCKING while a model thread labelled Critical
+  or Major is unresolved, APPROVE once none is; it falls through when the source cannot review
+  (no key, a 429 or quota error, a 5xx, a timeout, malformed output after a retry), never
+  because of findings;
 - ``off``: APPROVE, no review.
 
 An unknown or empty entry falls through. When every entry falls through the gate is BLOCKING
@@ -53,12 +58,9 @@ class ReviewChain:
 
     @staticmethod
     def builtin() -> dict[str, Reviewer]:
-        """Return the reviewers that need nothing from GitHub: ``claude``, ``gemini``, ``off``."""
+        """Return the reviewers that need nothing from GitHub: ``claude`` and ``off``."""
         return {
             "claude": lambda: Outcome(DEFERRED, "the Claude review jobs decide"),
-            "gemini": lambda: Outcome.fall_through(
-                "Gemini review is not available yet"
-            ),
             "off": lambda: Outcome(APPROVE, "review switched off"),
         }
 

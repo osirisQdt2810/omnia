@@ -7,6 +7,7 @@ import re
 from review_gate.coderabbit.reading import CodeRabbitReading
 from review_gate.outcome import APPROVE, BLOCKING
 
+from tests.scripts.ci.review_gate.llm.fakes import finding_comment, thread_node
 from tests.scripts.ci.review_gate.recorded import SINCE, RecordedPullRequest
 
 
@@ -279,3 +280,27 @@ class TestTheDetails:
         args = list(pr.reading_args())
         args[2] = []
         assert CodeRabbitReading(*args, SINCE).judge() is None
+
+
+class TestOtherReviewers:
+    """Cubic (on trial) and the model review entries never count as CodeRabbit findings."""
+
+    def test_a_cubic_or_model_major_thread_does_not_block_coderabbits_verdict(self):
+        pr = RecordedPullRequest("all_resolved")
+        args = list(pr.reading_args())
+        args[4] = [
+            thread_node(
+                "**<picture></picture> Major** · **Bug**\n\n**Fix it.**",
+                login="cubic-dev-ai",
+            ),
+            thread_node(finding_comment("gemini", "Major")),
+        ]
+        args[2] = args[2] + [
+            {
+                "user": {"login": "cubic-dev-ai[bot]"},
+                "commit_id": pr.head,
+                "body": "Major issue",
+            }
+        ]
+        outcome = CodeRabbitReading(*args, SINCE).judge()
+        assert outcome.verdict == APPROVE and outcome.findings == ()

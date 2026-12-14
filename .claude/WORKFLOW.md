@@ -241,6 +241,27 @@ Rules for filling it:
 Every repo's PR pipeline calls the shared review (`.github/workflows/reusable-pr-review.yml`)
 and, after a merge, the shared Tech debt action (`.github/actions/tech-debt`); both live only in
 omnia (shared workflows carry the `reusable-` prefix), and the other repos pin them by commit SHA.
+- **The chain is `REVIEW_CHAIN=gemini,groq,openrouter,coderabbit,off`** (a repo variable on all 4
+  repos). `gemini` (Gemini Flash, AI Studio), `groq` (`openai/gpt-oss-120b`) and `openrouter`
+  (a `:free` model) are free model reviewers, each its own entry with its own parser and
+  severity words (`review_gate/llm/providers/`). The first that can review posts ONE PR review
+  per head with inline comments (a re-run on the same head reuses it; a later head reviews only
+  the files changed since) and a summary naming the provider and model. Its unresolved
+  Critical/Major threads block exactly like CodeRabbit's; Minor/Trivial go to Tech debt with
+  their source. An entry falls through on its own (no key, a 429/quota/token limit, a 5xx, a
+  timeout, malformed output after a retry) and the gate report lists each entry's reason.
+  Keys: the secrets `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` (repo secrets,
+  `secrets: inherit`); the maintainer's local copies live in the git-ignored `.secrets/`.
+  Optional model overrides: the repo variable `REVIEW_MODELS`
+  (`gemini=<id>,groq=<id>,openrouter=<id>:free`), passed by each caller as `review-models`.
+  Limits per entry and head: 8 requests, 6 minutes (action inputs `llm-max-requests`,
+  `llm-max-minutes`); files past them are named "Not reviewed" in the summary. Lock, vendored,
+  generated, golden/fixture and binary files are skipped. Fixing a model finding: push the fix,
+  then resolve its thread (the model does not resolve its own threads). Cubic (`cubic-dev-ai`,
+  on trial) is ignored: its comments are never findings.
+- **Auto-merge rechecks the threads** (`python -m review_gate.recheck`) right before merging when
+  the verdict came from an entry that reads threads, so a Critical/Major thread reopened after
+  the gate still stops the merge.
 - **The gate blocks only Critical/Major** CodeRabbit findings: an unresolved thread, or one listed
   only in the newest review body ("Outside diff", a large review's "Major comments: N" section,
   where CodeRabbit keeps only Critical inline, or an architecture finding; it has no thread to

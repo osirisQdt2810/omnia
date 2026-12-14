@@ -28,7 +28,7 @@ class TestGateRun:
         self, monkeypatch, tmp_path
     ):
         # The caller fails its job on `verdict`; the gate itself never fails on BLOCKING.
-        out = self.run(monkeypatch, tmp_path, REVIEW_CHAIN="gemini")
+        out = self.run(monkeypatch, tmp_path, REVIEW_CHAIN="nonsense")
         assert out == "verdict=BLOCKING\nsource=none\n"
 
     def test_claude_in_the_chain_defers(self, monkeypatch, tmp_path):

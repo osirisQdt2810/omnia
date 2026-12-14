@@ -30,8 +30,8 @@ class TestTheChain:
         assert (result.verdict, result.source) == (APPROVE, "off")
         assert [entry for entry, _ in result.trail] == ["coderabbit", "off"]
 
-    def test_gemini_unknown_and_empty_entries_fall_through(self):
-        result = ReviewChain("gemini,,nonsense,off").run(reviewers())
+    def test_unknown_and_empty_entries_fall_through(self):
+        result = ReviewChain("nonsense,,unknown,off").run(reviewers())
         assert (result.verdict, result.source) == (APPROVE, "off")
         assert len(result.trail) == 4
 
@@ -40,7 +40,7 @@ class TestTheChain:
         assert (result.verdict, result.source) == (DEFERRED, "claude")
 
     def test_nothing_deciding_is_blocking(self):
-        result = ReviewChain("coderabbit,gemini").run(reviewers())
+        result = ReviewChain("coderabbit,nonsense").run(reviewers())
         assert (result.verdict, result.source) == (BLOCKING, "none")
 
 

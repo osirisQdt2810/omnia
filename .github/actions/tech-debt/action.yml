@@ -5,7 +5,8 @@
 #
 # It adds the merged PR's open non-blocking findings (CodeRabbit Minor/Trivial/Nitpick threads,
 # the findings its review bodies list outside any thread, labelled by section when they carry
-# no severity, the Claude review's non-blocking notes) to the repo's ONE issue titled "Tech debt"
+# no severity, the gemini/groq/openrouter review threads labelled Minor or Trivial, the Claude
+# review's non-blocking notes) to the repo's ONE issue titled "Tech debt"
 # (labelled tech-debt, created and pinned when missing) as a NEW comment per merged PR (marker
 # <!-- tech-debt-pr=N -->, split past GitHub's size limit), ticks the items the PR's body names
 # with `Fixes td:<id>` in whichever comment holds them, and ticks every open item whose file is

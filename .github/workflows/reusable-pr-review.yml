@@ -18,11 +18,13 @@
 #         actions: read         # the review artifacts
 #       with:
 #         review-chain: ${{ vars.REVIEW_CHAIN }}  # the CALLER's variable: vars are not passed
+#         review-models: ${{ vars.REVIEW_MODELS }} # optional model overrides (gemini=<id>,...)
 #         tools-ref: <the same sha>                # this repo's scripts, checked out at that ref
 #         shards: '{"server": ["src/server/"]}'    # optional; empty = Omnia's areas
 #         house-rules: |                           # what the Claude review enforces
 #           - ...
-#       secrets: inherit        # CLAUDE_CODE_OAUTH_TOKEN for the Claude review
+#       secrets: inherit        # CLAUDE_CODE_OAUTH_TOKEN for the Claude review; GEMINI_API_KEY,
+#                               # GROQ_API_KEY, OPENROUTER_API_KEY for the model entries
 #     merge:                    # stays in the caller, with explicit results:
 #       needs: [test, review]
 #       if: !cancelled() && needs.test.result == 'success'
@@ -30,7 +32,8 @@
 #
 # The verdict is APPROVE only when the PR description carries every template section AND the
 # review chain approved. REVIEW_CHAIN is a comma list tried in order until an entry decides
-# (.github/actions/review-gate/review_gate.py has the rules):
+# (e.g. gemini,groq,openrouter,coderabbit,off; the review_gate package beside
+# .github/actions/review-gate/action.yml has the rules):
 #   claude      the Claude review jobs below decide (they run only when the chain names claude),
 #   coderabbit  CodeRabbit's review of the head: BLOCKING at once when it skipped or paused the
 #               head by configuration (a check SKIPPED as "No files to review" is not that: it
@@ -43,7 +46,14 @@
 #               ONLY when CodeRabbit is unavailable: a rate/usage-limit notice, an API error, or no
 #               activity on the head in 8 minutes; a review still running after 12 minutes
 #               (13 at most) is BLOCKING,
-#   gemini      not wired yet: always falls through,
+#   gemini, groq, openrouter
+#               a free model (Gemini Flash, gpt-oss-120b on Groq, a :free OpenRouter model) reviews
+#               the head and posts ONE PR review with inline comments (a re-run on the same head
+#               reuses it; a later head reviews only the files changed since). BLOCKING while a
+#               model thread labelled Critical or Major is unresolved, APPROVE once none is
+#               (Minor/Trivial go to the "Tech debt" issue). Each falls through on its own when
+#               it cannot review: no key secret, a 429 or quota/token-limit error, a 5xx, a
+#               timeout, or malformed output after one retry,
 #   off         APPROVE without a review.
 # An unknown or empty entry falls through; when every entry falls through the gate is BLOCKING.
 #
@@ -57,6 +67,12 @@ on:
     inputs:
       review-chain:
         description: The caller's REVIEW_CHAIN (empty = coderabbit,off).
+        type: string
+        default: ""
+      review-models:
+        description: >-
+          The caller's REVIEW_MODELS: model overrides for the model entries, e.g.
+          "gemini=gemini-3.5-flash,openrouter=<id>:free" (empty = each entry's default).
         type: string
         default: ""
       tools-ref:
@@ -91,7 +107,7 @@ on:
         description: APPROVE or BLOCKING.
         value: ${{ jobs.decide.outputs.verdict }}
       source:
-        description: What decided (coderabbit, claude, off, none, pr-body).
+        description: What decided (gemini, groq, openrouter, coderabbit, claude, off, none, pr-body).
         value: ${{ jobs.decide.outputs.source }}
 
 jobs:
@@ -571,7 +587,9 @@ jobs:
     name: Review gate
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    timeout-minutes: 25 # the wait stops at 21 minutes; in-flight reads and the report fit
+    # Up to 6 minutes per model entry (plus a request in flight), then CodeRabbit's wait stops at
+    # 21 minutes; in-flight reads and the report fit.
+    timeout-minutes: 55
     permissions:
       contents: read
       # Write, not read: the gate's report is a comment on the PR, and the API refuses a PR
@@ -597,6 +615,11 @@ jobs:
         with:
           chain: ${{ inputs.review-chain }}
           github-token: ${{ github.token }}
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+          groq-api-key: ${{ secrets.GROQ_API_KEY }}
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+          models: ${{ inputs.review-models }}
+          house-rules: ${{ inputs.house-rules }}
       - name: Fail on BLOCKING
         if: steps.gate.outputs.verdict == 'BLOCKING'
         run: |

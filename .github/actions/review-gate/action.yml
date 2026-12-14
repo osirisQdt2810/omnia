@@ -2,13 +2,15 @@
 # omnia-web-clipper, omnia-desktop-clipper). Omnia uses it as ./.github/actions/review-gate;
 # the others pin osirisQdt2810/omnia/.github/actions/review-gate@<commit sha>.
 #
-# It tries the review chain (a comma list, e.g. "coderabbit,off") for the PR's head commit and
-# sets `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source`
+# It tries the review chain (a comma list, e.g. "gemini,groq,openrouter,coderabbit,off") for the
+# PR's head commit and sets `verdict` (APPROVE, BLOCKING, or DEFERRED when the chain reached `claude`) and `source`
 # (the entry that decided; `none` when none could); the review_gate package beside this file
 # has the rules. It posts ONE PR comment per head commit (marker
 # <!-- omnia-review-gate head=<sha> -->) with the verdict, its source and the open findings: a
 # re-run on the same head edits it, and the older heads' comments are minimised as outdated. A
-# comment-API error is a warning, never a failure.
+# comment-API error is a warning, never a failure. The model entries (gemini, groq, openrouter)
+# also post ONE PR review per head with inline comments (a re-run on the same head reuses it);
+# each needs its key input, and an entry without one falls through.
 #
 # It never fails on BLOCKING, so its outputs always reach the caller: the caller fails its own
 # job on `verdict`, and its Auto-merge reads `verdict` / `source`.
@@ -16,10 +18,10 @@
 # The calling job needs: contents: read, pull-requests: write (the PR comment; issues: write
 # alone is refused), issues: write, checks: read (CodeRabbit's check run). No checkout needed.
 name: Review gate
-description: Decide a PR head's review verdict from the REVIEW_CHAIN (CodeRabbit, Claude, off).
+description: Decide a PR head's review verdict from the REVIEW_CHAIN (free models, CodeRabbit, Claude, off).
 inputs:
   chain:
-    description: The review chain, a comma list (claude, coderabbit, gemini, off).
+    description: The review chain, a comma list (gemini, groq, openrouter, coderabbit, claude, off).
     default: coderabbit,off
   github-token:
     description: The token the gate reads the PR with and posts its comment with.
@@ -40,12 +42,35 @@ inputs:
   poll-seconds:
     description: Seconds between two reads.
     default: "20"
+  gemini-api-key:
+    description: The `gemini` entry's AI Studio key (empty skips the entry).
+    default: ""
+  groq-api-key:
+    description: The `groq` entry's key (empty skips the entry).
+    default: ""
+  openrouter-api-key:
+    description: The `openrouter` entry's key (empty skips the entry).
+    default: ""
+  models:
+    description: >-
+      Model overrides for the model entries, e.g. "gemini=gemini-3.5-flash,groq=openai/gpt-oss-120b"
+      (empty keeps each entry's default).
+    default: ""
+  house-rules:
+    description: The repo's review rules, sent to the model entries with every request.
+    default: ""
+  llm-max-requests:
+    description: The most requests one model entry makes for one head (protects the free quotas).
+    default: "8"
+  llm-max-minutes:
+    description: Minutes one model entry may spend on one head before it stops asking.
+    default: "6"
 outputs:
   verdict:
     description: APPROVE, BLOCKING or DEFERRED.
     value: ${{ steps.gate.outputs.verdict }}
   source:
-    description: The chain entry that decided (coderabbit, claude, off, none).
+    description: The chain entry that decided (gemini, groq, openrouter, coderabbit, claude, off, none).
     value: ${{ steps.gate.outputs.source }}
 runs:
   using: composite
@@ -63,5 +88,12 @@ runs:
         GATE_BUSY_MINUTES: ${{ inputs.busy-minutes }}
         GATE_CAP_MINUTES: ${{ inputs.cap-minutes }}
         GATE_POLL_SECONDS: ${{ inputs.poll-seconds }}
+        GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
+        GROQ_API_KEY: ${{ inputs.groq-api-key }}
+        OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
+        REVIEW_MODELS: ${{ inputs.models }}
+        REVIEW_HOUSE_RULES: ${{ inputs.house-rules }}
+        LLM_MAX_REQUESTS: ${{ inputs.llm-max-requests }}
+        LLM_MAX_MINUTES: ${{ inputs.llm-max-minutes }}
       # The review_gate package beside this file (stdlib only, the runner's python3).
       run: PYTHONPATH="$GITHUB_ACTION_PATH" python3 -m review_gate

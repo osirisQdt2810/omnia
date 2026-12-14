@@ -7,12 +7,16 @@ recorded API shapes in the action's ``fixtures/``.
 
 - ``outcome``: :class:`Outcome` (one entry's verdict, or a fall-through) and :class:`Finding`.
 - ``coderabbit``: the ``coderabbit`` entry: CodeRabbit's review of the head and its threads.
+- ``llm``: the ``gemini``, ``groq`` and ``openrouter`` entries: a free model reviews the head
+  and posts one PR review with inline comments.
 - ``pull_request``: :class:`PullRequestApi`, the PR's endpoints through ``gh`` and the gate's
   report comments (one per head; older heads' minimised).
 - ``chain``: :class:`ReviewChain`, the entries tried until one decides.
 - ``report``: :class:`GateReport`, the verdict as the PR comment and the job summary.
 - ``pr_body``: :class:`PullRequestBody`, whether a PR description keeps its template's
   headings (outside code fences; ``python -m review_gate.pr_body``).
+- ``recheck``: :class:`ThreadRecheck`, the blocking threads read again right before a merge
+  (``python -m review_gate.recheck``).
 - ``decide``: :class:`ReviewVerdict`, the shared PR review's one verdict (PR description,
   gate and Claude review combined; ``python -m review_gate.decide``).
 

@@ -3,7 +3,9 @@
 Reads its inputs from the environment the action sets: ``REPO``, ``PR``, ``HEAD_SHA``,
 ``REVIEW_CHAIN`` (empty: :attr:`ReviewChain.DEFAULT`), ``GH_TOKEN`` (for ``gh``) and the
 timings ``GATE_IDLE_MINUTES``, ``GATE_BUSY_MINUTES``, ``GATE_CAP_MINUTES``,
-``GATE_POLL_SECONDS``. Writes ``verdict`` and ``source`` to ``$GITHUB_OUTPUT`` and the report
+``GATE_POLL_SECONDS``, and for the model review sources the ``*_API_KEY`` secrets,
+``REVIEW_MODELS``, ``REVIEW_HOUSE_RULES``, ``LLM_MAX_REQUESTS`` and ``LLM_MAX_MINUTES``
+(:class:`LlmSettings`). Writes ``verdict`` and ``source`` to ``$GITHUB_OUTPUT`` and the report
 to ``$GITHUB_STEP_SUMMARY``, and posts the report as the head's gate comment. Exits 0 even on
 BLOCKING: the caller fails its job on the ``verdict`` output, so the outputs always reach it.
 """
@@ -16,6 +18,8 @@ from collections.abc import Mapping
 
 from review_gate.chain import ReviewChain
 from review_gate.coderabbit.poller import CodeRabbitPoller
+from review_gate.llm.providers import SOURCES
+from review_gate.llm.source import LlmSettings
 from review_gate.outcome import BLOCKING
 from review_gate.pull_request import PullRequestApi
 from review_gate.report import GateReport
@@ -45,6 +49,9 @@ class GateRun:
         """Run the chain, publish the verdict; return the exit code (always 0)."""
         reviewers = ReviewChain.builtin()
         reviewers["coderabbit"] = self.poller()
+        settings = LlmSettings.from_environment(self._env)
+        for name, source in SOURCES.items():
+            reviewers[name] = source(self.api, self.head, settings)
         result = self.chain.run(reviewers)
         report = GateReport(result, self.head, self.chain.entries).markdown()
         print(report)
