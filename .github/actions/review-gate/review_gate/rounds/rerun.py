@@ -5,7 +5,9 @@ still running it is waited for (up to ``wait`` seconds), then the job is re-run,
 the jobs that need it. After a comment it is the review gate (then the verdict and
 Auto-merge): the gate reads the threads and the verdicts afresh, so a cleared finding lets the
 merge go ahead without a new push. After the ``automerge`` label it is Auto-merge alone, and a
-run still going is left to read the label itself at merge time.
+run still going is left to read the label itself at merge time. The PR's head is read again
+right before the re-run: a run of a head the PR has moved on from is never re-run (its new
+attempt would cancel the new head's run in the pipeline's concurrency group).
 """
 
 from __future__ import annotations
@@ -25,6 +27,8 @@ class RunApi(Protocol):
     def run_jobs(self, run_id: int) -> list[Item]: ...
 
     def rerun_job(self, job_id: int) -> None: ...
+
+    def pull(self) -> Item: ...
 
 
 class GateRerun:
@@ -65,6 +69,12 @@ class GateRerun:
             if self._clock() >= deadline:
                 return f"run {run.get('id')} is still running: it is left to finish"
             self._sleep(self.POLL)
+        # A re-run attempt rejoins the pipeline's concurrency group as its original event
+        # (a push), so re-running an older head's run would cancel the newer head's run:
+        # re-run only while ``head`` is still the PR's head.
+        current = (self._api.pull().get("head") or {}).get("sha") or ""
+        if current != head:
+            return f"the PR moved on to {current[:7]}: {head[:7]}'s run is left alone"
         run_id = run.get("id")
         if not run_id:
             return f"the newest {self._workflow} run on {head[:7]} has no id"
