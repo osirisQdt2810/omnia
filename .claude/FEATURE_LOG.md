@@ -31,7 +31,7 @@ Format for each entry:
 
 The vendored client gains the optional `speed` field and nothing is removed. The omnia-infer guide gains a Watch out line on the Mac's engine change (EN + VI).
 **Why:** every omnia-infer install follows the newest tag, and the card's speeds need the 1.1 client.
-**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/**` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py` + `report/test_capabilities.py` (speed built as the real `SpeedInfo`), `docs/guidance/ai-settings/omnia-infer{,.vi}.md`.
+**Files:** `src/omnia/core/system/native_runtimes/omnia_infer/spec.py`, `scripts/packaging/contract_vendor.py`, `vendor/universal/omnia_infer/**` + `omnia_infer.manifest.json`, `3rdparty/omnia-infer`, `tests/core/system/native_runtimes/omnia_infer/test_spec.py` + `report/test_capabilities.py` (speed set through `dataclasses.replace` now that the field exists), `docs/guidance/ai-settings/omnia-infer{,.vi}.md`.
 **How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer tests/scripts/packaging -vv`; in Anki, Native runtimes → Update, then the local gateway's `/health` reports `1.1.0` and the Keys card shows a speed on each text model.
 **Notes / rollback:** revert the pin commit, run `python -m scripts.packaging.contract_vendor`, then Update the runtime. To stay on llama.cpp on a Mac's GPU, set `[backends] "text.gpu" = ["llamacpp"]` in the runtime home's `config.toml`.
 

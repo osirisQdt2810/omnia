@@ -10,8 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
-
-from omnia_infer.client.schemas.admin.library import SpeedInfo
+import types
 
 from omnia.core.language.i18n import set_language
 from omnia.core.system.native_runtimes.omnia_infer.report import ServerCapabilities
@@ -274,12 +273,15 @@ class TestPayload:
 
 
 def _with_speed(listing, model_id: str, mode: str, **speed):
-    """``listing`` with one mode carrying omnia-infer 1.1's ``speed`` (``SpeedInfo``)."""
+    """``listing`` with one mode carrying omnia-infer 1.1's ``speed`` (shaped as the client's
+    ``SpeedInfo``; only ``contract`` imports the client's package)."""
     models = []
     for model in listing.models:
         modes = dict(model.modes)
         if model.id == model_id:
-            modes[mode] = dataclasses.replace(modes[mode], speed=SpeedInfo(**speed))
+            modes[mode] = dataclasses.replace(
+                modes[mode], speed=types.SimpleNamespace(**speed)
+            )
         models.append(dataclasses.replace(model, modes=modes))
     return dataclasses.replace(listing, models=tuple(models))
 
