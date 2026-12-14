@@ -1834,3 +1834,68 @@ class TestTheSpeedOnARow:
 
         line = next(line for line in shown if "Qwen3 1.7B" in line)
         assert "too slow here: about 3.1 tokens/s here" in line
+
+
+class TestTechDebtRowsAndPicks:
+    """Two follow-ups from #380's review (td:2c393055, td:9cf1f190)."""
+
+    def test_the_other_mode_keeps_the_pending_model_before_the_cards(
+        self, run_in_page, script
+    ):
+        both_on_cpu = [
+            samples.model(
+                "whisper-large-v3-turbo",
+                "stt",
+                "Whisper large-v3-turbo",
+                1600,
+                {
+                    "cpu": samples.mode(**_INSTALLED, weights_mib=1600),
+                    "gpu": samples.mode(**_INSTALLED, weights_mib=1600),
+                },
+                family="Whisper",
+                installed_mib=1600,
+            ),
+            samples.model(
+                "whisper-large-v3",
+                "stt",
+                "Whisper large-v3",
+                3100,
+                {
+                    "cpu": samples.mode(**_INSTALLED, weights_mib=3100),
+                    "gpu": samples.mode(**_MISSING, weights_mib=3100),
+                },
+                family="Whisper",
+                installed_mib=3100,
+            ),
+        ]
+        (shown,) = _draw(
+            run_in_page,
+            script,
+            _card(stt="whisper-large-v3-turbo", stt_mode="gpu"),
+            _caps(models=both_on_cpu),
+            "pickRow('stt', 'Whisper large-v3'); press('stt', 'cpu');"
+            "out.push(shownOn('stt'));",
+        )
+
+        assert shown == "Whisper large-v3 · Installed · 3.1 GB"
+
+    def test_a_row_whose_download_ended_is_usable_while_another_runs(
+        self, run_in_page, script
+    ):
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="cpu"),
+            _USABLE,
+            _caps(),
+            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B');"
+            "pickRow('stt', 'Whisper small.en'); save();"
+            "job({job_id: 'j1', state: 'running', running: true, step_label: 'Downloading',"
+            " percent: 10, cancellable: true, model: 'qwen3-1.7b', row: 'text', left: 2});"
+            "job({job_id: 'j2', state: 'running', running: true, step_label: 'Downloading',"
+            " percent: 20, cancellable: true, model: 'whisper-small.en', row: 'stt',"
+            " left: 1, remembered: {text_model: 'qwen3-1.7b', text_mode: 'gpu'}});"
+            "out.push({text: usable('text').list, stt: usable('stt').list});",
+        )
+
+        assert state == {"text": True, "stt": False}

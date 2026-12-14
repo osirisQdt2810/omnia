@@ -660,7 +660,10 @@
         .filter(Boolean)[0];
       return entry ? entry.family : "";
     }).filter(Boolean)[0] || "";
-    const chosen = installed.filter(function (m) { return own.indexOf(m.id) >= 0; })[0] ||
+    // The row's own models in their order (the pick before the card's), not the list's.
+    const chosen = own.map(function (id) {
+      return installed.filter(function (m) { return m.id === id; })[0];
+    }).filter(Boolean)[0] ||
       installed.filter(function (m) { return family && m.family === family; })[0] ||
       installed[0];
     if (chosen) {
@@ -980,6 +983,16 @@
         const rows = setupRows[provider] || {};
         rows[res.row || "*"] = true;
         setupRows[provider] = rows;
+      }
+      if (res.remembered && setupRows[provider]) {
+        // One ended while another runs: its row is usable at once, the running one still waits.
+        Object.keys(res.remembered).forEach(function (key) {
+          const select = el.querySelector('.sn-key-input[data-key="' + key + '"]');
+          const kind = select && /_model$/.test(key) ? select.dataset.kind : "";
+          if (kind && kind !== res.row) {
+            delete setupRows[provider][kind];
+          }
+        });
       }
       lockRows(provider, el);
       return;
