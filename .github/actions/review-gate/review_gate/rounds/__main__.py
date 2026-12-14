@@ -65,7 +65,7 @@ class RoundRun:
                 print(f"::warning::could not acknowledge the command: {error}")
         gate = GateRun({**self._env, "HEAD_SHA": head, "PR": str(api.number)})
         _, audit = gate.models()
-        ruling = ThreadRuling(api, audit, head)
+        ruling = ThreadRuling(api, audit)
         threads = [LlmThread(node) for node in api.review_threads()]
         if action == REPLIES:
             targets = ruling.pending(threads)
@@ -87,7 +87,8 @@ def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
-            reconfigure(encoding="utf-8", errors="replace")
+            # Line-buffered: the log shows when each step ran (a re-run waits minutes).
+            reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     return RoundRun(os.environ).run()
 
 

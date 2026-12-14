@@ -1,7 +1,8 @@
 """The threads a comment asks about, adjudicated and acted on (:class:`ThreadRuling`).
 
 For a reply, the model threads whose newest trusted reply is newer than their newest verdict
-on the head (so overlapping replies, or a re-run, never judge the same argument twice); for
+(on any head: a new push alone is not a new argument, and overlapping replies or a re-run
+never judge the same argument twice); for
 ``/adjudicate``, every resolved Critical/Major model thread no later commit fixed. Each is
 judged by another provider (:meth:`ResolutionAudit.rule`), the verdict is posted on the
 thread, and then:
@@ -32,26 +33,22 @@ class ThreadApi(Protocol):
 
 
 class ThreadRuling:
-    """Adjudicates threads for one head and resolves or reopens them."""
+    """Adjudicates threads (for the audit's head) and resolves or reopens them."""
 
-    def __init__(self, api: ThreadApi, audit: ResolutionAudit, head: str) -> None:
+    def __init__(self, api: ThreadApi, audit: ResolutionAudit) -> None:
         self._api = api
         self._audit = audit
-        self._head = head
 
     def pending(self, threads: Sequence[LlmThread]) -> list[LlmThread]:
-        """The model threads with a trusted reply newer than their newest verdict on the
-        head."""
+        """The model threads with a trusted reply newer than their newest verdict."""
         found = []
         for thread in threads:
             if not thread.ours:
                 continue
             asked = judged = -1
             for index, (login, association, body) in enumerate(thread.answers):
-                marker = Adjudication.FOUND.search(body)
                 if Adjudication.is_reply(login, body):
-                    if marker and marker["head"] == self._head:
-                        judged = index
+                    judged = index
                 elif association in RoundRouter.TRUSTED and not RoundRouter.is_bot(
                     {"login": login}
                 ):

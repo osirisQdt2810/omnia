@@ -48,7 +48,7 @@ def thread(resolved=False, answers=(), source="openrouter") -> LlmThread:
 
 
 def ruling(pr: RulingPullRequest, *judges: FakeJudge) -> ThreadRuling:
-    return ThreadRuling(pr, ResolutionAudit(pr, HEAD, Adjudicator(judges)), HEAD)
+    return ThreadRuling(pr, ResolutionAudit(pr, HEAD, Adjudicator(judges)))
 
 
 REPLY = ("maintainer", "OWNER", "False positive: validated upstream.")
@@ -62,6 +62,11 @@ class TestPending:
 
     def test_a_verdict_for_the_head_after_the_reply_is_not_asked_again(self):
         verdict = Adjudication("groq", "valid", "Real.", HEAD).reply()
+        judged = thread(answers=[REPLY, ("github-actions", "NONE", verdict)])
+        assert ruling(RulingPullRequest()).pending([judged]) == []
+
+    def test_a_new_push_alone_does_not_ask_again(self):
+        verdict = Adjudication("groq", "invalid", "Fine.", OLD).reply()
         judged = thread(answers=[REPLY, ("github-actions", "NONE", verdict)])
         assert ruling(RulingPullRequest()).pending([judged]) == []
 
