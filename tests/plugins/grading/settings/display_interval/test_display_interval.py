@@ -55,8 +55,9 @@ class TestFormatInterval:
 class TestButtonInterval:
     """What an answer button's time reads once the graders change what it does."""
 
-    def test_a_button_the_graders_lower_names_the_new_grade(self):
-        assert button_interval(3, 2, 40 * _DAY, 12 * _DAY) == "→ Hard 12d"
+    def test_a_button_the_graders_lower_keeps_ankis_text(self):
+        # The grading-status pill already says the grade will change.
+        assert button_interval(3, 2, 40 * _DAY, 12 * _DAY) is None
 
     def test_a_button_kept_but_rescheduled_shows_before_and_after(self):
         assert button_interval(2, 2, 25 * _DAY, 12 * _DAY) == "25d → 12d"
@@ -65,8 +66,8 @@ class TestButtonInterval:
     def test_a_button_nothing_changes_keeps_ankis_text(self):
         assert button_interval(3, 3, 40 * _DAY, 40 * _DAY) is None
 
-    def test_a_press_turned_into_again(self):
-        assert button_interval(3, 1, 40 * _DAY, 600) == "→ Again 10m"
+    def test_a_press_turned_into_again_keeps_ankis_text(self):
+        assert button_interval(3, 1, 40 * _DAY, 600) is None
 
 
 def _bar_buttons(js: str) -> dict:
@@ -75,7 +76,7 @@ def _bar_buttons(js: str) -> dict:
 
 
 class TestTheAnswerButtons:
-    """On a late card, each button says what pressing it will really do (Overdue Guard)."""
+    """On a late card, only a button that keeps its grade but waits longer is rewritten."""
 
     _ANKI = {1: 600, 2: 25 * _DAY, 3: 40 * _DAY, 4: 60 * _DAY}
 
@@ -110,14 +111,11 @@ class TestTheAnswerButtons:
         [js] = evals
         return js
 
-    def test_hard_and_the_lowered_buttons_are_rewritten(self, monkeypatch):
+    def test_only_hard_is_rewritten(self, monkeypatch):
         js = self._drawn(self._late_card_pipeline(), monkeypatch)
 
-        assert _bar_buttons(js) == {
-            "2": "25d → 12d",
-            "3": "→ Hard 12d",
-            "4": "→ Hard 12d",
-        }
+        # Good and Easy are lowered to Hard: they keep Anki's text (the pill says so).
+        assert _bar_buttons(js) == {"2": "25d → 12d"}
 
     def test_the_label_says_the_capped_interval(self, monkeypatch):
         js = self._drawn(self._late_card_pipeline(), monkeypatch)

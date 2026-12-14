@@ -25,11 +25,12 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 
    ![Thanh trả lời: "interval: 11d" ở góc dưới bên phải](images/02-label.png)
 3. **Gặp một thẻ quá hạn.** Khi Overdue Guard đang bật, một thẻ trễ sẽ bị chấm Hard. Nhãn ghi
-   *interval: 12d*, và thời gian trên các nút cho biết mỗi nút thật sự làm gì: Good và Easy ghi
-   *→ Hard 12d*. [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) của Overdue Guard cũng rút ngắn Hard, nên nút Hard ghi
+   *interval: 12d*. Good và Easy giữ thời gian của Anki: nhãn sau nút **Edit** (*→ Hard do
+   Overdue Guard*) đã cho biết nhấn chúng sẽ thành Hard.
+   [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) của Overdue Guard rút ngắn thời gian chờ của Hard, nên nút Hard ghi
    [interval mới](../glossary/README.vi.md#interval-mới) của Anki, rồi interval đã giới hạn: *1mo → 12d*.
 
-   ![Thanh trả lời của một thẻ quá hạn: Hard ghi "1mo → 12d", Good và Easy ghi "→ Hard 12d", nhãn ghi "interval: 12d"](images/03-overdue.vi.png)
+   ![Thanh trả lời của một thẻ quá hạn: Hard ghi "1mo → 12d", Good và Easy giữ thời gian của Anki, nhãn ghi "interval: 12d"](images/03-overdue.vi.png)
 
 ## Lưu ý
 
@@ -48,8 +49,9 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 |---|---|
 | Không thấy nhãn | Nhãn chỉ hiện ở mặt đáp án. Kiểm tra **Hiện interval** (⚙ Cài đặt: Chấm điểm → Display Interval), rồi mở thẻ tiếp theo. |
 | Nhãn khác thời gian trên nút Good | Bình thường khi một tính năng của Omnia sẽ đổi điểm. Nhãn sau nút **Edit** cho biết tính năng nào. |
-| Thời gian trên một nút ghi *1mo → 12d* hoặc *→ Hard 12d* | Overdue Guard sẽ hạ điểm đó, hoặc giới hạn thời gian chờ của Hard, trên thẻ trễ này. |
-| Thời gian trên một nút trở về như Anki ghi một lát sau khi đáp án hiện ra | Answer Grading, Voice Answer hay bài kiểm tra đã đo câu trả lời: mọi nút giờ cho điểm đó, và nhãn sau nút **Edit** cho biết Overdue Guard làm gì với nó. |
+| Thời gian trên nút Hard ghi *1mo → 12d* | Overdue Guard giới hạn thời gian chờ của Hard trên thẻ trễ này. |
+| Good và Easy hiện thời gian của Anki, nhưng nhãn sau nút **Edit** ghi *→ Hard do Overdue Guard* | Bình thường: nhấn chúng sẽ thành Hard trên thẻ trễ này, và thẻ quay lại sau thời gian ghi trên nút Hard. |
+| Thời gian trên nút Hard trở về như Anki ghi một lát sau khi đáp án hiện ra | Answer Grading, Voice Answer hay bài kiểm tra đã đo câu trả lời: mọi nút giờ cho điểm đó, và nhãn sau nút **Edit** cho biết Overdue Guard làm gì với nó. |
 | Nhãn đổi một lát sau khi đáp án hiện ra | Answer Grading hoặc Voice Answer đã chấm xong, và nhãn giờ hiện [interval](../glossary/README.vi.md#interval) của điểm đó. |
 | Khó đọc trên giao diện của bạn | Chọn **Màu chữ** khác: bản xem trước ghi *dễ đọc* cho giao diện nào đọc rõ. |
 
