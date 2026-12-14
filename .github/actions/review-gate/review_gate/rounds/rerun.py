@@ -65,8 +65,12 @@ class GateRerun:
             if self._clock() >= deadline:
                 return f"run {run.get('id')} is still running: it is left to finish"
             self._sleep(self.POLL)
-        for job in self._api.run_jobs(run["id"]):
-            if (job.get("name") or "").endswith(self._job):
+        run_id = run.get("id")
+        if not run_id:
+            return f"the newest {self._workflow} run on {head[:7]} has no id"
+        for job in self._api.run_jobs(run_id):
+            name = job.get("name") or ""
+            if name.endswith(self._job) and job.get("id"):
                 self._api.rerun_job(job["id"])
-                return f"re-ran {job['name']} of run {run['id']}"
-        return f"run {run['id']} has no {self._job!r} job"
+                return f"re-ran {name} of run {run_id}"
+        return f"run {run_id} has no {self._job!r} job"

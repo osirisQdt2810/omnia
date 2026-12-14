@@ -79,22 +79,17 @@ class LlmThread:
     @property
     def replies(self) -> list[tuple[str, str]]:
         """``(login, body)`` of every comment after the finding, in order."""
-        return [
-            ((c.get("author") or {}).get("login") or "", c.get("body") or "")
-            for c in self._comments[1:]
-        ]
+        return [(login, body) for login, _, body in self.answers]
 
     @property
     def answers(self) -> list[tuple[str, str, str]]:
         """``(login, author association, body)`` of every comment after the finding."""
-        return [
-            (
-                (c.get("author") or {}).get("login") or "",
-                c.get("authorAssociation") or "",
-                c.get("body") or "",
-            )
-            for c in self._comments[1:]
-        ]
+        answers: list[tuple[str, str, str]] = []
+        for comment in self._comments[1:]:
+            login = (comment.get("author") or {}).get("login") or ""
+            association = comment.get("authorAssociation") or ""
+            answers.append((login, association, comment.get("body") or ""))
+        return answers
 
     @property
     def commit_oid(self) -> str:

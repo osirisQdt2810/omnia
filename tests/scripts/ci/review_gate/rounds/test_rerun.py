@@ -85,3 +85,8 @@ class TestGateRerun:
         )
         assert "left to finish" in rerun.rerun(HEAD)
         assert runs.reran == [] and clock.now == 0
+
+    def test_a_job_without_an_id_is_not_rerun(self):
+        runs = FakeRuns("completed", jobs=[{"name": "Review / Review gate"}])
+        text = GateRerun(runs, "pr-pipeline.yml").rerun(HEAD)
+        assert runs.reran == [] and "has no 'Review gate' job" in text
