@@ -83,6 +83,8 @@ class CubicSource(HostedBotSource):
     SEVERITIES = CubicLevel.WORDS
     REQUEST = "@cubic-dev-ai review this pull request"
     MARKER = "<!-- omnia-review-gate cubic-request head={head} -->"
+    #: Who posts the request: the workflow token.
+    REQUESTERS = frozenset({"github-actions[bot]", "github-actions"})
     WAIT = 15 * 60
     INTERVAL = 30
     BLOCKING = ("Critical", "Major")
@@ -352,7 +354,9 @@ class CubicSource(HostedBotSource):
         """Ask Cubic for a review of the head, once; say when it was asked."""
         marker = self.MARKER.format(head=self._head)
         for comment in self._api.issue_comments():
-            if marker in (comment.get("body") or ""):
+            # Only the gate's own request counts: anyone can paste the marker.
+            mine = (comment.get("user") or {}).get("login") in self.REQUESTERS
+            if mine and marker in (comment.get("body") or ""):
                 return f"asked at {comment.get('created_at') or 'an earlier run'}"
         self._api.comment(f"{self.REQUEST}\n\n{marker}")
         return "asked now"

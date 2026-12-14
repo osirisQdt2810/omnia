@@ -83,6 +83,16 @@ class TestTheRequest:
         cubic(pr, wait=60)()
         assert len(pr.comments) == 1
 
+    def test_a_pasted_marker_does_not_suppress_the_request(self):
+        pr = CubicPullRequest(answers=False)
+        marker = CubicSource.MARKER.format(head=HEAD)
+        pr.comments.append({"user": {"login": "someone"}, "body": f"hi {marker}"})
+        cubic(pr, wait=60)()
+        assert [c["user"]["login"] for c in pr.comments] == [
+            "someone",
+            "github-actions[bot]",
+        ]
+
     def test_a_silent_cubic_still_blocks_on_an_open_blocker(self):
         pr = CubicPullRequest(threads=[cubic_thread("P0: The token is logged.")])
         outcome = cubic(pr, wait=60)()
