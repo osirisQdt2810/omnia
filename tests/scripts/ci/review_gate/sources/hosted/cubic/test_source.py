@@ -208,7 +208,9 @@ class TestSummaryEntries:
             ("app/users.py", 6, "P1: The token is logged."),
             ("app/users.py", 5, "P2: Rename this helper."),
         )
-        pr = CubicPullRequest(reviews=[review], threads=[thread])
+        pr = CubicPullRequest(
+            reviews=[review], threads=[thread], texts={"app/users.py": "x\n" * 30}
+        )
         source = cubic(pr)
         texts = [f.body for f in source.parse(source.fetch())]
         assert texts == ["Rename this helper.", "The token is logged."]
