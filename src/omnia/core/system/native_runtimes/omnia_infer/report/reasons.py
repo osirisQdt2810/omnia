@@ -8,7 +8,10 @@ Two families of stable codes come back from omnia-infer 0.8:
   ``/v1`` call (speech, vectors) was answered with an error: :func:`refusal_text`;
 * a model's **install** state: "Installed · 1.5 GB", "Downloading" or "Download · 1.5 GB",
   the ONE mark the card and every picker show (:func:`weights_text`, sizes by
-  :func:`size_text`).
+  :func:`size_text`), and "Prepare + Download · 60 MB + 1.5 GB" for one whose runtime the
+  card's key may prepare first (:func:`prepare_text`, omnia-infer 1.1, ADR-100);
+* a text model's **speed** on the server: "about 31 tokens/s here", or "measured …" once the
+  server calibrated it (:func:`speed_text`, omnia-infer 1.1).
 
 Omnia shows its own sentence for each code, never the server's: the server's English may name
 the engine behind a model, which the learner never sees (D6), and it is English only. A code this build does not know
@@ -213,6 +216,13 @@ def not_installed_text(model: str) -> Text:
 
 
 _INSTALLED = Text("Installed · {size}", "Đã cài · {size}")
+_PREPARE = Text(
+    "Prepare + Download · {runtime} + {size}", "Chuẩn bị + Tải về · {runtime} + {size}"
+)
+_SPEED = Text("about {n} tokens/s here", "khoảng {n} token/giây trên máy này")
+_SPEED_MEASURED = Text(
+    "measured {n} tokens/s here", "đã đo {n} token/giây trên máy này"
+)
 _DOWNLOADING = Text("Downloading", "Đang tải")
 _DOWNLOAD = Text("Download · {size}", "Tải về · {size}")
 
@@ -233,3 +243,18 @@ def weights_text(state: str, mib: int) -> Text:
     if state == "downloading":
         return _DOWNLOADING
     return _DOWNLOAD.format(size=size_text(mib))
+
+
+def prepare_text(runtime_mib: int, weights_mib: int) -> Text:
+    """ "Prepare + Download · 60 MB + 1.5 GB": a model whose runtime is not prepared on the
+    server yet, which the card's key may prepare (its runtime, then its weights)."""
+    return _PREPARE.format(runtime=size_text(runtime_mib), size=size_text(weights_mib))
+
+
+def speed_text(tokens_per_second: float, measured: bool) -> Text:
+    """ "about 31 tokens/s here", or "measured 31 tokens/s here" once the server measured its
+    engine on that machine; a rate under 10 keeps one decimal ("about 4.5 tokens/s here").
+    Never an engine's name (D6)."""
+    rate = tokens_per_second
+    n = f"{rate:.0f}" if rate >= 10 else f"{rate:.1f}"  # i18n: keep (a number)
+    return (_SPEED_MEASURED if measured else _SPEED).format(n=n)

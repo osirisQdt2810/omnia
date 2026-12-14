@@ -61,6 +61,15 @@ models on that card, and use it like any other [provider](../glossary/README.md#
    - A model not installed yet says **⬇ Download · 1.1 GB**. Pick it: the card says **Not saved
      yet** and what it downloads. Press **Save**: it downloads with its percent and **Cancel**,
      and once it is installed the row uses it.
+   - A model whose runtime is not prepared yet says **⬇ Prepare + Download · 150 MB + 1.1 GB**
+     (only with a key that can download and remove models). Pick it and **Save**: the server
+     prepares the runtime first, then downloads the model, with its percent and **Cancel**. On
+     an omnia-infer on another machine, Omnia asks you first, naming the server, the mode and
+     both sizes; **Cancel** there keeps your pick unsaved.
+   - A text model says how fast it answers on that server: **about 31 tokens/s here**, or
+     **measured 31 tokens/s here** once the server has measured itself (it does after a mode is
+     prepared and a model downloaded). A model too slow there says **too slow here** with its
+     speed.
    - Nothing downloads before **Save**: until then you can pick another model or press the other
      mode freely. While a model downloads, only its own row waits; the other rows stay usable,
      and **Cancel** gives the row back at once.
@@ -108,7 +117,8 @@ models on that card, and use it like any other [provider](../glossary/README.md#
 
 - **Prepare here, install in 🔑 Keys.** [Preparing](../glossary/README.md#prepare) sets up what a model needs to run; the model itself is
   [installed](../glossary/README.md#installed-model) (its [weights](../glossary/README.md#weights) downloaded) when you pick it with **⬇ Download** on the card and
-  **Save**. A model you did not prepare is not on the card's lists.
+  **Save**. A model you did not prepare shows **⬇ Prepare + Download** on the card instead:
+  **Save** prepares it, then downloads it.
 - **Removing a model removes it for CPU and GPU.** Its weights are the same files for both.
 - **The first use is slow.** An installed model loads when a request first needs it, and stops
   after it sits idle: the next request waits while it loads again.
@@ -130,8 +140,11 @@ models on that card, and use it like any other [provider](../glossary/README.md#
   new **Address** by itself.
 - **Coming from an earlier version?** Models you picked before are installed: they are listed as
   **Installed**, and nothing downloads twice.
-- **An omnia-infer on another machine** is an endpoint you add: its operator prepares its models
-  there. See [Self-hosted models](../local-server/README.md).
+- **An omnia-infer on another machine** is an endpoint you add. With a key that can download and
+  remove models, its card can also prepare models there, after you confirm; otherwise its
+  operator prepares them. See [Self-hosted models](../local-server/README.md).
+- **A speed is the server's own,** for its machine: the same model can be fast on one server and
+  slow on another. It says **measured** once the server has tried a model of that kind itself.
 
 ## When something looks wrong
 
@@ -144,7 +157,9 @@ models on that card, and use it like any other [provider](../glossary/README.md#
 | A Prepare fails | The row says why (a full disk says how much it needs). Free some space, then **Retry**. |
 | A model's row says **Cancelling…** | Cancel was pressed: it can take half a minute. The row then says **Cancelled** until you prepare it again. |
 | The row says "This omnia-infer is older than this Omnia needs: press Update" | Press **Update**. Your prepared models and downloads are kept. |
-| A card list is empty, or a model is missing from it | Its runtime is not prepared for that mode: prepare it under **Models**, then open the list again. |
+| A card list is empty, or a model is missing from it | Its runtime is not prepared for that mode, and this key cannot prepare it: prepare it under **Models** (or ask the server's operator), then open the list again. |
+| **Save** asked "Prepare … for these models?" | You picked a model whose runtime the server does not have yet. **OK** prepares it there, then downloads the model; **Cancel** sends nothing. |
+| A model says no speed | The server is older, or does not know its GPU: it says one once it has measured itself. |
 | "… is not prepared on this computer yet" after **Save** | Prepare it under **Models** in that mode, then download it again. |
 | A feature says no text (or speech) model is set up | Add it in **🔑 Keys** if you have not, then install one on its card's model row and **Save**. |
 | "This endpoint has not installed …" | That model was removed, or never installed: install it on the endpoint's card, or pick another model. |

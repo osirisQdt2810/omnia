@@ -1,10 +1,16 @@
 """What an omnia-infer 0.8 endpoint can run (``ServerCapabilities``): its modes, its SUPPORTED
 models per kind and mode, each installed ("Installed · 1.1 GB") or what installing it downloads
 ("Download · 1.1 GB"), loaded or not, and whether the key may install and remove. A runtime is
-its engine's: every size of a family on a prepared engine is offered.
+its engine's: every size of a family on a prepared engine is offered. Since omnia-infer 1.1
+(ADR-100), a model available in a mode whose runtime is not prepared is offered to a managing
+key as ``preparable``, and a text model says its speed there.
 """
 
 from __future__ import annotations
+
+import dataclasses
+import json
+import types
 
 from omnia.core.language.i18n import set_language
 from omnia.core.system.native_runtimes.omnia_infer.report import ServerCapabilities
@@ -188,12 +194,17 @@ class TestAFamilyOnAPreparedRuntime:
             "whisper-large-v3": "Download · 3.1 GB",
         }
 
-    def test_a_runtime_not_prepared_offers_none_of_them(self):
-        listing = samples.listing([_whisper("tiny", 75, env="not_prepared")])
+    def test_a_runtime_not_prepared_is_offered_only_to_a_key_that_may_prepare_it(self):
+        models = [_whisper("tiny", 75, env="not_prepared")]
 
-        caps = ServerCapabilities.read(samples.machine(), listing)
+        managing = ServerCapabilities.read(samples.machine(), samples.listing(models))
+        use_only = ServerCapabilities.read(
+            samples.machine(), samples.listing(models, can_manage=False)
+        )
 
-        assert caps.offered("cpu", "stt") == ()
+        (entry,) = managing.offered("cpu", "stt")
+        assert entry.preparable and not entry.installed
+        assert use_only.offered("cpu", "stt") == ()
 
 
 class TestPayload:
@@ -216,6 +227,12 @@ class TestPayload:
             "default": False,
             "language": "",
             "family": "",
+            "tokens_per_second": 0.0,
+            "speed_measured": False,
+            "speed": "",
+            "preparable": False,
+            "runtime_mib": 0,
+            "runtime": "",
         }
         assert payload["control"] == {"can_setup": True}
 
@@ -253,3 +270,136 @@ class TestPayload:
         marks = [m["mark"] for m in _caps().payload()["models"]["text"]["gpu"]]
 
         assert marks == ["Đã cài · 2.4 GB", "Tải về · 1.1 GB"]
+
+
+def _with_speed(listing, model_id: str, mode: str, **speed):
+    """``listing`` with one mode carrying omnia-infer 1.1's ``speed`` (the vendored client of
+    an older pin drops the field, so it is set on the decoded state as 1.1's client would).
+    """
+    models = []
+    for model in listing.models:
+        modes = dict(model.modes)
+        if model.id == model_id:
+            state = modes[mode]
+            fields = {f.name: getattr(state, f.name) for f in dataclasses.fields(state)}
+            modes[mode] = types.SimpleNamespace(
+                **fields, speed=types.SimpleNamespace(**speed)
+            )
+        models.append(dataclasses.replace(model, modes=modes))
+    return dataclasses.replace(listing, models=tuple(models))
+
+
+class TestPreparable:
+    """ADR-100: a key the server lets manage models may prepare a runtime from the card."""
+
+    _NOT_PREPARED = [
+        samples.model(
+            "qwen3-1.7b",
+            "text",
+            "Qwen3 1.7B Instruct",
+            1100,
+            {
+                "cpu": samples.mode(env_mib=150, weights_mib=1100),
+                "gpu": samples.mode(
+                    "blocked", env_mib=870, weights_mib=1100, reason_code="not_viable"
+                ),
+            },
+        )
+    ]
+
+    def test_an_available_mode_with_no_runtime_says_both_sizes(self):
+        caps = _caps(models=self._NOT_PREPARED)
+
+        (entry,) = caps.offered("cpu", "text")
+        assert entry.preparable and entry.runtime_mib == 150
+        assert str(entry.mark()) == "Prepare + Download · 150 MB + 1.1 GB"
+        payload = caps.payload()["models"]["text"]["cpu"][0]
+        assert payload["preparable"] is True and payload["runtime"] == "150 MB"
+        assert payload["mark"] == "Prepare + Download · 150 MB + 1.1 GB"
+
+    def test_a_blocked_mode_is_never_preparable(self):
+        assert _caps(models=self._NOT_PREPARED).offered("gpu", "text") == ()
+
+    def test_a_use_only_key_is_offered_nothing_to_prepare(self):
+        assert _caps(models=self._NOT_PREPARED, can_manage=False).models == {}
+
+    def test_weights_already_there_are_not_installed_before_their_runtime(self):
+        models = [
+            samples.model(
+                "qwen3-1.7b",
+                "text",
+                "Qwen3 1.7B Instruct",
+                1100,
+                {"cpu": samples.mode(weights="present", weights_mib=1100)},
+            )
+        ]
+
+        caps = _caps(models=models)
+
+        assert not caps.offered("cpu", "text")[0].installed
+        assert caps.installed_modes("qwen3-1.7b") == ()
+
+    def test_the_mark_is_in_vietnamese_too(self):
+        set_language("vi")
+
+        entry = _caps(models=self._NOT_PREPARED).payload()["models"]["text"]["cpu"][0]
+
+        assert entry["mark"] == "Chuẩn bị + Tải về · 150 MB + 1.1 GB"
+
+
+class TestSpeed:
+    """omnia-infer 1.1's ``speed``: estimated, then measured; none from an older server."""
+
+    def _listing(self, **speed):
+        return _with_speed(samples.listing(_PREPARED), "qwen3-1.7b", "gpu", **speed)
+
+    def test_an_estimate_is_said_with_about(self):
+        listing = self._listing(
+            tokens_per_second=31.7, prompt_tokens_per_second=0.0, source="estimated"
+        )
+
+        payload = ServerCapabilities.read(samples.machine(), listing).payload()
+        entry = payload["models"]["text"]["gpu"][1]
+
+        assert entry["speed"] == "about 32 tokens/s here"
+        assert entry["tokens_per_second"] == 31.7 and entry["speed_measured"] is False
+
+    def test_a_measurement_is_said_as_one(self):
+        listing = self._listing(
+            tokens_per_second=4.46, prompt_tokens_per_second=0.0, source="measured"
+        )
+
+        entry = ServerCapabilities.read(samples.machine(), listing).payload()
+        entry = entry["models"]["text"]["gpu"][1]
+
+        assert entry["speed"] == "measured 4.5 tokens/s here"
+        assert entry["speed_measured"] is True
+
+    def test_vietnamese_too(self):
+        listing = self._listing(
+            tokens_per_second=12.0, prompt_tokens_per_second=0.0, source="estimated"
+        )
+        set_language("vi")
+
+        entry = ServerCapabilities.read(samples.machine(), listing).payload()
+
+        assert entry["models"]["text"]["gpu"][1]["speed"] == (
+            "khoảng 12 token/giây trên máy này"
+        )
+
+    def test_an_older_server_says_no_speed(self):
+        entry = _caps().payload()["models"]["text"]["gpu"][1]
+
+        assert entry["speed"] == "" and entry["tokens_per_second"] == 0.0
+
+    def test_no_engine_name_reaches_the_card(self):
+        listing = self._listing(
+            tokens_per_second=31.7, prompt_tokens_per_second=0.0, source="measured"
+        )
+
+        text = json.dumps(
+            ServerCapabilities.read(samples.machine(), listing).payload()
+        ).lower()
+
+        for engine in ("llamacpp", "llama.cpp", "vllm", "mlx", "faster_whisper"):
+            assert engine not in text

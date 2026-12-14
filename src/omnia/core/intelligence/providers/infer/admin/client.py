@@ -2,7 +2,8 @@
 (:meth:`InferAdmin.for_endpoint`).
 
 The admin surface every GUI piece needs: the model library (Local models, §5.5), prepare
-(local only, D7), installing and removing a model's weights (an admin key, from the card in
+(this computer's, or a remote server's once the learner confirmed it on the card: ADR-100,
+amending D7), installing and removing a model's weights (an admin key, from the card in
 🔑 Keys), the card's catalog, idle timeouts and Stop GPU.
 ``config`` is the same flattened endpoint dict every ``core/intelligence/providers/infer`` class takes
 (``base_url``, ``api_key``, ``runtime``).
@@ -45,7 +46,8 @@ if TYPE_CHECKING:
 _T = TypeVar("_T")
 
 #: Said when `prepare` is asked of any endpoint `ServedEndpoints` does not recognise as this
-#: computer's own runtime (D7: Omnia never prepares an environment on a remote server).
+#: computer's own runtime and the card's confirmation was not given (D7, ADR-100: a remote
+#: server is prepared only from its card, after the learner confirmed it).
 _REMOTE_PREPARE_REFUSED = Text(
     "Omnia only prepares models on this computer's own omnia-infer. A remote server's "
     "operator prepares its models there.",
@@ -75,7 +77,7 @@ _NOT_PREPARED_THERE = Text(
 
 
 class InferAdmin:
-    """One endpoint's ``/admin`` surface, with the local-only guard on ``prepare`` (D7).
+    """One endpoint's ``/admin`` surface, with the guard on ``prepare`` (D7, ADR-100).
 
     Args:
         repo: A :class:`~omnia.core.components.config.repository.ConfigRepository`-like object, used only
@@ -173,14 +175,23 @@ class InferAdmin:
 
     # --- writes --------------------------------------------------------------------------
     def prepare(
-        self, config: Mapping[str, Any], model_id: str, modes: tuple[str, ...]
+        self,
+        config: Mapping[str, Any],
+        model_id: str,
+        modes: tuple[str, ...],
+        *,
+        remote_confirmed: bool = False,
     ) -> Job:
-        """Install ``model_id``'s environment in ``modes`` (D4): local endpoints only (D7).
+        """Install ``model_id``'s environment in ``modes`` (D4) on this computer's omnia-infer,
+        or on a remote one when ``remote_confirmed`` (the learner confirmed it on the card,
+        ADR-100). The server still decides: a key it does not let manage models is refused
+        there (``403``), never here.
 
         Raises:
-            ProviderError: ``config`` is not this computer's own omnia-infer; nothing is sent.
+            ProviderError: ``config`` is a remote server and ``remote_confirmed`` is False;
+                nothing is sent.
         """
-        if not self.is_local(config):
+        if not (remote_confirmed or self.is_local(config)):
             raise ProviderError(_REMOTE_PREPARE_REFUSED)
         return self._call(lambda client: client.prepare_model(model_id, modes), config)
 
