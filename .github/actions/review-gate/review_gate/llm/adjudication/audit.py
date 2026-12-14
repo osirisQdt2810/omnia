@@ -142,7 +142,11 @@ class ResolutionAudit:
         return "\n".join(f"{n:5} {lines[n - 1]}" for n in range(start, end + 1))
 
     def post(self, thread: LlmThread, verdict: Adjudication) -> None:
-        """Reply ``verdict`` on the thread (a warning when the API refuses)."""
+        """Reply ``verdict`` on the thread (a warning when the API refuses, or when the
+        thread has no GraphQL id to reply to: a URL is not one)."""
+        if not thread.node_id:
+            print(f"::warning::no thread id to post the adjudication on {thread.url}")
+            return
         try:
             self._api.reply_to_thread(thread.node_id, verdict.reply())
         except ApiError as error:

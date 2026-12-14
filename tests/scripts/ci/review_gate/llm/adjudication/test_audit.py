@@ -145,3 +145,14 @@ class TestScope:
         open_major = LlmThread(thread_node(finding_comment("openrouter", "Major")))
         assert audit(FakePullRequest(), judge).kept([minor, open_major]) == ()
         assert judge.asked == []
+
+
+class TestPosting:
+    def test_a_thread_without_an_id_is_not_replied_to(self, capsys):
+        node = thread_node(finding_comment("openrouter", "Major"), resolved=True)
+        node["id"] = ""
+        pr = FakePullRequest(compares={OLD: ELSEWHERE})
+        (kept,) = audit(pr, FakeJudge("groq", VALID)).kept([LlmThread(node)])
+        assert "adjudicator groq says valid" in kept.status
+        assert pr.replies == []
+        assert "no thread id" in capsys.readouterr().out
