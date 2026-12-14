@@ -69,18 +69,18 @@ class GateRerun:
             if self._clock() >= deadline:
                 return f"run {run.get('id')} is still running: it is left to finish"
             self._sleep(self.POLL)
-        # A re-run attempt rejoins the pipeline's concurrency group as its original event
-        # (a push), so re-running an older head's run would cancel the newer head's run:
-        # re-run only while ``head`` is still the PR's head.
-        current = (self._api.pull().get("head") or {}).get("sha") or ""
-        if current != head:
-            return f"the PR moved on to {current[:7]}: {head[:7]}'s run is left alone"
         run_id = run.get("id")
         if not run_id:
             return f"the newest {self._workflow} run on {head[:7]} has no id"
         for job in self._api.run_jobs(run_id):
             name = job.get("name") or ""
             if name.endswith(self._job) and job.get("id"):
+                # A re-run attempt rejoins the pipeline's concurrency group as its original
+                # event (a push), so re-running an older head's run would cancel the newer
+                # head's run: the head is read again as the very last step before it.
+                current = (self._api.pull().get("head") or {}).get("sha") or ""
+                if current != head:
+                    return f"the PR moved on to {current[:7]}: {head[:7]}'s run is left alone"
                 self._api.rerun_job(job["id"])
                 return f"re-ran {name} of run {run_id}"
         return f"run {run_id} has no {self._job!r} job"

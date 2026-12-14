@@ -367,6 +367,7 @@ class CubicSource(HostedBotSource):
             threads = [
                 t for t in map(CubicThread, self._api.review_threads()) if t.ours
             ]
+            summary = self._summary_blockers(threads)
         except ApiError as error:
             return Outcome(
                 BLOCKING,
@@ -379,7 +380,7 @@ class CubicSource(HostedBotSource):
             if finding is not None and not self._cleared(thread):
                 still.append(finding)
         kept = self.audit.kept(threads) if self.audit is not None else ()
-        still += self._summary_blockers(threads)
+        still += summary
         if still or kept:
             return Outcome(
                 BLOCKING,
@@ -394,10 +395,9 @@ class CubicSource(HostedBotSource):
         """The Critical/Major summary-only violations of Cubic's newest review (of any
         head) that are confirmed (or that nobody can judge): they have no thread to
         resolve, so they block until a newer Cubic review no longer lists them."""
-        try:
-            reviews = CubicReview.of(self._api.reviews())
-        except ApiError:
-            return []
+        reviews = CubicReview.of(
+            self._api.reviews()
+        )  # an ApiError fails closed (caller)
         if not reviews:
             return []
         newest = reviews[-1]

@@ -225,3 +225,20 @@ class TestSummaryEntries:
         assert (
             outcome.findings[0].status == "listed in its review summary, with no thread"
         )
+
+    def test_an_unreadable_review_list_keeps_a_silent_cubic_blocking(self):
+        from review_gate.pull_request import ApiError
+
+        pr = CubicPullRequest(answers=False)
+        source = cubic(pr, wait=60)
+        calls = {"n": 0}
+
+        def reviews():
+            calls["n"] += 1
+            if calls["n"] > 2:
+                raise ApiError("HTTP 502")
+            return []
+
+        pr.reviews = reviews
+        outcome = source()
+        assert outcome.verdict == BLOCKING and "could not be checked" in outcome.reason
