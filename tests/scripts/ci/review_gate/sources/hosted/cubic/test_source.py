@@ -219,7 +219,9 @@ class TestSummaryEntries:
             **review_listing(("app/users.py", 6, "P0: The token is logged.")),
             "commit_id": "0" * 40,
         }
-        pr = CubicPullRequest(reviews=[older], answers=False)
+        pr = CubicPullRequest(
+            reviews=[older], answers=False, texts={"app/users.py": "x\n" * 30}
+        )
         outcome = cubic(pr, wait=60)()
         assert outcome.verdict == BLOCKING
         assert (
@@ -254,3 +256,26 @@ class TestSummaryEntries:
             reviews=[older], answers=False, texts={"app/users.py": "def load_rows():"}
         )
         assert cubic(pr, wait=60)().verdict is None
+
+    def test_a_summary_blocker_on_a_deleted_file_is_cleared_by_change(self):
+        older = {
+            **review_listing(("app/gone.py", 6, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(reviews=[older], answers=False)
+        assert cubic(pr, wait=60)().verdict is None
+
+    def test_a_summary_blocker_on_an_unreadable_file_keeps_blocking(self):
+        from review_gate.pull_request import ApiError
+
+        older = {
+            **review_listing(("app/users.py", 6, "P0: The token is logged.")),
+            "commit_id": "0" * 40,
+        }
+        pr = CubicPullRequest(reviews=[older], answers=False)
+
+        def broken(path, ref):
+            raise ApiError("HTTP 502")
+
+        pr.file_text = broken
+        assert cubic(pr, wait=60)().verdict == BLOCKING

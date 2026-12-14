@@ -247,6 +247,8 @@ class CubicSource(HostedBotSource):
                     unconfirmed += 1
                 else:
                     blocking.append(thread.finding())
+            elif head_files.gone(finding.path):
+                continue  # its file was deleted since: cleared by change
             elif self._confirmed(finding, head_files):
                 blocking.append(self._summary_finding(raw.review, finding))
             else:
@@ -411,6 +413,8 @@ class CubicSource(HostedBotSource):
         blocking = []
         for finding in map(self.normalise, self._summary_only(newest, threads)):
             if finding.severity not in self.BLOCKING or verifier.reason(finding):
+                continue
+            if head_files.gone(finding.path):  # its file was deleted: changed since
                 continue
             if self._confirmed(finding, head_files):
                 blocking.append(self._summary_finding(newest, finding))
