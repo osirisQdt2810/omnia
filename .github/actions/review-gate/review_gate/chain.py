@@ -1,8 +1,13 @@
 """The review chain (:class:`ReviewChain`): reviewers tried in order until one decides.
 
 The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as
-``openrouter,groq,gemini,coderabbit,off`` (the default):
+``cubic,coderabbit,openrouter,groq,gemini,off`` (the default). Each id resolves to a
+registered source class (``review_gate.sources``); an id none registers falls through,
+loudly named in the report:
 
+- ``cubic``: Cubic's review of this head, requested on demand (``@cubic-dev-ai review this
+  pull request``) and awaited for 15 minutes; its Critical/Major findings block once
+  verified and confirmed by a second provider; it falls through when Cubic does not answer;
 - ``claude``: the Claude review jobs decide (DEFERRED); they run only when the chain names
   ``claude``, the only switch for them;
 - ``coderabbit``: CodeRabbit's review of this head. BLOCKING when it skipped the head (a
@@ -11,12 +16,12 @@ The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as
   unavailable (a rate/usage-limit notice, an API error, no review in 8 minutes, or 12 once it
   started), never because of findings;
 - ``gemini``, ``groq``, ``openrouter``: a free model reviews the head and posts ONE PR review
-  with inline comments (``review_gate.llm``). BLOCKING while a model thread labelled Critical
+  with inline comments (``review_gate.sources.models``). BLOCKING while a model thread labelled Critical
   or Major is unresolved, APPROVE once none is; it falls through when the source cannot review
   (no key, a 429 or quota error, a 5xx, a timeout, malformed output after a retry), never
   because of findings. A resolved Critical/Major model thread still blocks unless a later
   commit changed its lines or another model entry, as adjudicator, says it is not a defect
-  (``review_gate.llm.adjudication``). When it stops part-way (its request cap, time budget or quota), the
+  (``review_gate.adjudication``). When it stops part-way (its request cap, time budget or quota), the
   files it left go to the next model entries of the chain (the ``relay``), and their
   decisions are merged (:meth:`Outcome.merge`); files still left after the last of them make
   the result a partial review (:attr:`GateResult.partial`), reported as such but not
@@ -32,7 +37,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 
-from review_gate.outcome import APPROVE, BLOCKING, DEFERRED, Outcome
+from review_gate.verdict.outcome import BLOCKING, Outcome
 
 Reviewer = Callable[[], Outcome]
 
@@ -56,7 +61,7 @@ class GateResult:
 class ReviewChain:
     """An ordered list of reviewer names, run against the reviewers available."""
 
-    DEFAULT = "openrouter,groq,gemini,coderabbit,off"
+    DEFAULT = "cubic,coderabbit,openrouter,groq,gemini,off"
 
     def __init__(self, text: str) -> None:
         self.entries = [
@@ -70,10 +75,10 @@ class ReviewChain:
     @staticmethod
     def builtin() -> dict[str, Reviewer]:
         """Return the reviewers that need nothing from GitHub: ``claude`` and ``off``."""
-        return {
-            "claude": lambda: Outcome(DEFERRED, "the Claude review jobs decide"),
-            "off": lambda: Outcome(APPROVE, "review switched off"),
-        }
+        from review_gate.sources.hosted.claude import ClaudeSource
+        from review_gate.sources.off import OffSource
+
+        return {"claude": ClaudeSource(), "off": OffSource()}
 
     def run(
         self, reviewers: Mapping[str, Reviewer], relay: Collection[str] = ()

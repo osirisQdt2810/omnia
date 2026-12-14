@@ -172,6 +172,16 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         )
         return self.flatten(answer)[0]
 
+    def comment(self, body: str) -> None:
+        """Post ``body`` as a PR conversation comment (a request to a review bot)."""
+        self._gh(
+            "-X",
+            "POST",
+            f"repos/{self._repo}/issues/{self._number}/comments",
+            "-f",
+            f"body={body}",
+        )
+
     def reply_to_thread(self, thread_id: str, body: str) -> None:
         """Reply ``body`` on the review thread ``thread_id`` (its GraphQL node id)."""
         self._graphql(self.REPLY, thread_id, body=body)

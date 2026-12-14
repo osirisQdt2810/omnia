@@ -1,10 +1,10 @@
-"""Tests for a merged PR's findings as debt items (:class:`FindingCollector`)."""
+"""Tests for a merged PR's findings as debt items (:class:`TechDebtExporter`)."""
 
 from __future__ import annotations
 
-from tech_debt.collect import FindingCollector
+from tech_debt.collect import TechDebtExporter
 
-from tests.scripts.ci.review_gate.llm.fakes import finding_comment, thread_node
+from tests.scripts.ci.review_gate.fakes import finding_comment, thread_node
 from tests.scripts.ci.review_gate.recorded import RecordedPullRequest
 from tests.scripts.ci.tech_debt.recorded import recorded
 
@@ -16,7 +16,7 @@ def summary(items) -> list[tuple[str, str, str, str]]:
 class TestTheThreads:
     def test_only_open_non_blocking_coderabbit_threads_count(self):
         # Not the resolved Minor, the open Major (the gate blocks on it) or a person's thread.
-        items = FindingCollector(7).threads(recorded("threads"))
+        items = TechDebtExporter(7).threads(recorded("threads"))
         assert summary(items) == [
             (
                 "Minor",
@@ -34,7 +34,7 @@ class TestTheReviewBodies:
     def test_non_blocking_and_severity_less_body_findings_count(self):
         # The Major and Critical outside-diff entries block instead; a person's review is
         # never read.
-        items = FindingCollector(7).bodies(recorded("reviews"))
+        items = TechDebtExporter(7).bodies(recorded("reviews"))
         assert summary(items) == [
             (
                 "Outside diff (no severity)",
@@ -64,7 +64,7 @@ class TestTheCurrentBodyFormat:
     """CodeRabbit's current body: entries with a category and an effort but no severity."""
 
     def test_entries_without_a_thread_are_labelled_by_their_section(self):
-        items = FindingCollector(7).bodies(recorded("current_reviews"), [])
+        items = TechDebtExporter(7).bodies(recorded("current_reviews"), [])
         assert summary(items)[:2] == [
             (
                 "Actionable (no severity)",
@@ -84,7 +84,7 @@ class TestTheCurrentBodyFormat:
     def test_an_entry_with_a_thread_of_the_same_path_and_title_is_dropped(self):
         # One matches an open thread (its title in backticks there), one a resolved thread:
         # the thread is the source of truth, so neither comes back through the body.
-        items = FindingCollector(7).bodies(
+        items = TechDebtExporter(7).bodies(
             recorded("current_reviews"), recorded("threads")
         )
         assert [i.title for i in items] == [
@@ -105,7 +105,7 @@ class TestTheCurrentBodyFormat:
             )
             for node in recorded("threads")
         ]
-        items = FindingCollector(7).bodies(recorded("current_reviews"), threads)
+        items = TechDebtExporter(7).bodies(recorded("current_reviews"), threads)
         assert len(items) == 4
 
 
@@ -113,7 +113,7 @@ class TestALargeReviewsSeveritySections:
     def test_minor_and_trivial_entries_count_with_their_severity(self):
         # omnia-infer #65: the Majors block instead.
         reviews = RecordedPullRequest("severity_sections_major").reviews()
-        items = FindingCollector(65).bodies(reviews, [])
+        items = TechDebtExporter(65).bodies(reviews, [])
         assert [(i.severity, i.where) for i in items] == [
             ("Minor", "src/omnia_infer/server/services/gateway/channel.py:217"),
             ("Minor", "contracts/http/v1/openapi.json:1544"),
@@ -142,7 +142,7 @@ class TestALargeReviewsSeveritySections:
                 ]
             },
         }
-        items = FindingCollector(65).bodies(reviews, [held])
+        items = TechDebtExporter(65).bodies(reviews, [held])
         assert "contracts/reference/go-agent/proxy.go" not in {i.path for i in items}
         assert len(items) == 7
 
@@ -151,7 +151,7 @@ class TestTheClaudeReview:
     def test_each_shards_newest_review_counts_and_nothing_else(self):
         # The older "core" review is superseded; the markers and a person's comment are not
         # reviews.
-        items = FindingCollector(7).claude(recorded("claude_comments"))
+        items = TechDebtExporter(7).claude(recorded("claude_comments"))
         assert [(i.severity, i.where) for i in items] == [
             ("Nit", "src/app/router.py:75"),
             ("Note", "docs/architecture.md:1206"),
@@ -169,7 +169,7 @@ class TestTheClaudeReview:
             claude_review(2, "src/app/router.py:9", ["src/app/router.py"], delta=True),
             claude_review(3, "src/app/router.py:12", ["src/app/router.py"], delta=True),
         ]
-        items = FindingCollector(7).claude(comments)
+        items = TechDebtExporter(7).claude(comments)
         assert [(i.where, i.url[-1]) for i in items] == [
             ("src/app/pool.py:3", "1"),
             ("src/app/router.py:12", "3"),
@@ -182,13 +182,13 @@ class TestTheClaudeReview:
             claude_review(1, "src/app/pool.py:3", ["src/app/pool.py"]),
             claude_review(2, "src/app/router.py:9", ["src/app/router.py"]),
         ]
-        items = FindingCollector(7).claude(comments)
+        items = TechDebtExporter(7).claude(comments)
         assert [i.where for i in items] == ["src/app/router.py:9"]
 
     def test_a_comment_by_the_shared_actions_bot_is_never_a_review(self):
         forged = dict(claude_review(1, "src/app/x.py:1", []))
         forged["user"] = {"login": "github-actions[bot]"}
-        assert FindingCollector(7).claude([forged]) == []
+        assert TechDebtExporter(7).claude([forged]) == []
 
 
 def claude_review(number, note, reviewed, delta=False):
@@ -208,7 +208,7 @@ def claude_review(number, note, reviewed, delta=False):
 class TestTheWholePr:
     def test_every_source_once_per_id(self):
         threads = recorded("threads")
-        items = FindingCollector(7).collect(
+        items = TechDebtExporter(7).collect(
             threads + threads, recorded("reviews"), recorded("claude_comments")
         )
         assert len(items) == 3 + 4 + 4
@@ -231,7 +231,7 @@ class TestTheModelReviewThreads:
             self.node("openrouter", "Major"),  # blocks the merge instead
             self.node("gemini", "Minor", resolved=True),
         ]
-        items = FindingCollector(9).collect(threads, [], [])
+        items = TechDebtExporter(9).collect(threads, [], [])
         assert summary(items) == [
             ("Minor", "gemini", "app/users.py:5", "Problem on line 5"),
             ("Trivial", "groq", "app/users.py:5", "Problem on line 5"),
@@ -244,7 +244,7 @@ class TestTheModelReviewThreads:
             self.node("gemini", "Minor", login="cubic-dev-ai[bot]"),
             self.node("gemini", "Minor", login="coderabbitai"),
         ]
-        assert FindingCollector(9).models(threads) == []
+        assert TechDebtExporter(9).models(threads) == []
 
     def test_cubics_reviews_and_comments_are_not_read(self):
         cubic = {"login": "cubic-dev-ai[bot]"}
@@ -255,7 +255,38 @@ class TestTheModelReviewThreads:
                 "body": "## Claude review\n### Non-blocking notes\n- `a.py` x",
             }
         ]
-        assert FindingCollector(9).collect([], reviews, comments) == []
+        assert TechDebtExporter(9).collect([], reviews, comments) == []
 
     def test_every_source_is_kept_by_default(self):
-        assert set(FindingCollector.SOURCES) >= {"gemini", "groq", "openrouter"}
+        assert set(TechDebtExporter.SOURCES) >= {"gemini", "groq", "openrouter"}
+
+
+class TestCubicsThreads:
+    def test_open_minor_and_unconfirmed_cubic_findings_count(self):
+        from review_gate.adjudication.verdict import Adjudication
+
+        from tests.scripts.ci.review_gate.sources.hosted.cubic.fakes import (
+            cubic_thread,
+        )
+
+        unconfirmed = cubic_thread("P1: Retry drops a row.", line=8)
+        confirmation = Adjudication("groq", "invalid", "Fine.", "a" * 40, "ab", True)
+        unconfirmed["comments"]["nodes"].append(
+            {"author": {"login": "github-actions"}, "body": confirmation.reply()}
+        )
+        ruled_out = cubic_thread("P1: Wrong.", line=9)
+        ruling = Adjudication("groq", "invalid", "Not a bug.", "a" * 40, "ab")
+        ruled_out["comments"]["nodes"].append(
+            {"author": {"login": "github-actions"}, "body": ruling.reply()}
+        )
+        nodes = [
+            cubic_thread("P2: Name is vague.", line=5),
+            unconfirmed,
+            ruled_out,
+            cubic_thread("P0: Token logged.", line=10),
+        ]
+        items = TechDebtExporter(7).models(nodes)
+        assert [(i.source, i.severity, i.line) for i in items] == [
+            ("cubic", "Minor", "5"),
+            ("cubic", "Minor", "8"),
+        ]

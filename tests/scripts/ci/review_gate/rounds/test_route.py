@@ -77,6 +77,11 @@ class TestTheLoopGuard:
         )
         assert route.action == IGNORE and "bot" in route.why
 
+    def test_a_known_bot_without_the_suffix_is_a_bot(self):
+        assert RoundRouter.is_bot({"login": "cubic-dev-ai", "type": "User"})
+        assert RoundRouter.is_bot({"login": "renovate-bot", "type": "User"})
+        assert not RoundRouter.is_bot({"login": "maintainer", "type": "User"})
+
     def test_a_bot_with_a_trusted_association_is_still_ignored(self):
         bot = {"login": "coderabbitai[bot]", "type": "User"}
         payload = issue_comment("/review", user=bot)

@@ -1,0 +1,165 @@
+"""Tests for the ``cubic`` chain entry (:class:`CubicSource`)."""
+
+from __future__ import annotations
+
+from review_gate.adjudication.adjudicator import Adjudicator
+from review_gate.adjudication.audit import ResolutionAudit
+from review_gate.adjudication.confirm import Confirmer
+from review_gate.chain import ReviewChain
+from review_gate.sources.hosted.cubic.source import CubicSource
+from review_gate.verdict.outcome import APPROVE, BLOCKING
+
+from tests.scripts.ci.review_gate.adjudication.test_adjudicator import FakeJudge
+from tests.scripts.ci.review_gate.sources.hosted.cubic.fakes import (
+    HEAD,
+    RECORDED,
+    CubicPullRequest,
+    cubic_thread,
+    recorded_threads,
+)
+
+REAL = '{"verdict": "valid", "reason": "The retry drops the row."}'
+FALSE = '{"verdict": "invalid", "reason": "The row is written before the retry."}'
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+
+def cubic(pr: CubicPullRequest, *judges: FakeJudge, wait: float = 900) -> CubicSource:
+    clock = FakeClock()
+    audit = ResolutionAudit(pr, HEAD, Adjudicator(judges)) if judges else None
+    confirmer = Confirmer(judges) if judges else None
+    return CubicSource(
+        pr,
+        HEAD,
+        wait=wait,
+        interval=30,
+        clock=clock,
+        sleep=clock.sleep,
+        audit=audit,
+        confirmer=confirmer,
+    )
+
+
+class TestTheRequest:
+    def test_a_review_of_the_head_is_read_without_asking(self):
+        pr = CubicPullRequest(reviews=[RECORDED["review"]], threads=recorded_threads())
+        outcome = cubic(pr)()
+        assert pr.comments == []
+        assert outcome.verdict == APPROVE  # its open findings are P2: Tech debt
+        assert outcome.reason.startswith(
+            f"Cubic reviewed {HEAD[:7]}: 7 issues found across 95 files"
+        )
+
+    def test_cubic_is_asked_once_per_head_and_its_review_awaited(self):
+        pr = CubicPullRequest(answers=True)
+        outcome = cubic(pr)()
+        (request,) = pr.comments
+        assert request["body"].startswith("@cubic-dev-ai review this pull request")
+        assert f"cubic-request head={HEAD}" in request["body"]
+        assert outcome.verdict == APPROVE
+
+    def test_a_silent_cubic_falls_through_with_the_reason(self):
+        pr = CubicPullRequest(answers=False)
+        outcome = cubic(pr, wait=120)()
+        assert outcome.verdict is None
+        assert "no Cubic review of" in outcome.reason
+        assert (
+            "may not answer a request posted by github-actions[bot]" in outcome.reason
+        )
+        assert len(pr.comments) == 1  # asked once, not on every poll
+
+    def test_an_earlier_request_is_not_repeated(self):
+        pr = CubicPullRequest(answers=False)
+        cubic(pr, wait=60)()
+        cubic(pr, wait=60)()
+        assert len(pr.comments) == 1
+
+    def test_a_silent_cubic_still_blocks_on_an_open_blocker(self):
+        pr = CubicPullRequest(threads=[cubic_thread("P0: The token is logged.")])
+        outcome = cubic(pr, wait=60)()
+        assert outcome.verdict == BLOCKING and len(outcome.findings) == 1
+
+    def test_the_chain_moves_on_when_cubic_is_silent(self):
+        pr = CubicPullRequest(answers=False)
+        reviewers = {"cubic": cubic(pr, wait=60), **ReviewChain.builtin()}
+        result = ReviewChain("cubic,off").run(reviewers)
+        assert result.source == "off"
+
+
+class TestItsFindings:
+    def blocker(self, **options) -> CubicPullRequest:
+        review = {**RECORDED["review"]}
+        thread = cubic_thread("P1: The retry drops the row.", **options)
+        return CubicPullRequest(
+            reviews=[review], threads=[thread], texts={"app/users.py": "x\n" * 30}
+        )
+
+    def test_a_confirmed_blocker_blocks_and_the_confirmation_is_posted(self):
+        pr = self.blocker()
+        outcome = cubic(pr, FakeJudge("groq", REAL))()
+        assert outcome.verdict == BLOCKING
+        (finding,) = outcome.findings
+        assert finding.severity == "Major" and finding.reviewer == "`cubic`"
+        assert "**the finding is confirmed**" in pr.replies[0][1]
+
+    def test_an_unconfirmed_blocker_goes_to_tech_debt(self):
+        pr = self.blocker()
+        outcome = cubic(pr, FakeJudge("groq", FALSE))()
+        assert outcome.verdict == APPROVE
+        assert "1 not confirmed by a second provider" in outcome.reason
+        assert "**the finding is not confirmed**" in pr.replies[0][1]
+        assert "kind=confirm" in pr.replies[0][1]
+
+    def test_a_rerun_reuses_the_confirmation(self):
+        pr = self.blocker()
+        cubic(pr, FakeJudge("groq", FALSE))()
+        posted = pr.replies[0][1]
+        pr.threads[0]["comments"]["nodes"].append(
+            {"author": {"login": "github-actions"}, "body": posted, "databaseId": 9}
+        )
+        judge = FakeJudge("groq")
+        assert cubic(pr, judge)().verdict == APPROVE
+        assert judge.asked == [] and len(pr.replies) == 1
+
+    def test_no_second_provider_keeps_it_blocking(self):
+        pr = self.blocker()
+        assert cubic(pr)().verdict == BLOCKING
+
+    def test_a_claim_the_head_disproves_is_unverifiable(self):
+        review = {**RECORDED["review"]}
+        thread = cubic_thread("P1: `load_rows` is undefined, so this crashes.")
+        pr = CubicPullRequest(
+            reviews=[review],
+            threads=[thread],
+            texts={"app/users.py": "def load_rows():"},
+        )
+        outcome = cubic(pr, FakeJudge("groq", REAL))()
+        assert outcome.verdict == APPROVE and "1 unverifiable" in outcome.reason
+
+    def test_a_low_confidence_blocker_is_noted_and_never_blocks(self):
+        pr = self.blocker(confidence=3)
+        outcome = cubic(pr)()
+        assert outcome.verdict == APPROVE
+        assert "1 low-confidence (≤4) counted as Minor" in outcome.reason
+
+    def test_summary_violations_with_a_thread_are_not_counted_twice(self):
+        pr = CubicPullRequest(reviews=[RECORDED["review"]], threads=recorded_threads())
+        source = cubic(pr)
+        findings = source.parse(source.fetch())
+        paths = [f.path for f in findings]
+        assert paths.count("tests/test_build_wheels.py") == 1
+        assert "src/omnia_infer/core/deps/render.py" in paths  # summary only
+
+    def test_the_precision_footer_counts_cubic(self):
+        pr = self.blocker()
+        outcome = cubic(pr, FakeJudge("groq", FALSE))()
+        assert outcome.precision == "cubic: 1 unconfirmed"

@@ -3,10 +3,10 @@
 The gate reads the threads once; the merge job runs minutes later. A Critical/Major thread
 reopened (or raised) in between must still stop the merge, so the PR pipeline's Auto-merge
 runs ``python -m review_gate.recheck`` (``REPO``, ``PR``, ``GH_TOKEN``) first when the verdict
-came from an entry that reads threads (``coderabbit``, ``gemini``, ``groq``, ``openrouter``):
-it exits 1, listing them, while a CodeRabbit or model thread labelled Critical or Major is
-unresolved. Cubic's and people's threads are never counted, nor a model thread whose newest
-adjudication (the gate keeps it current) cleared it when the bot could not resolve it.
+came from an entry that reads threads (``cubic``, ``coderabbit``, ``gemini``, ``groq``,
+``openrouter``): it exits 1, listing them, while a CodeRabbit, Cubic or model thread labelled
+Critical or Major is unresolved. People's threads are never counted, nor a Cubic or model
+thread whose newest adjudication or confirmation (the gate keeps it current) cleared it.
 
 Pure, apart from the entry point: stdlib only.
 """
@@ -17,11 +17,11 @@ import os
 from collections.abc import Sequence
 from typing import Any
 
-from review_gate.coderabbit.thread import ReviewThread
-from review_gate.llm.adjudication.verdict import Adjudication
-from review_gate.llm.thread import LlmThread
-from review_gate.outcome import Finding
+from review_gate.adjudication.verdict import Adjudication
+from review_gate.findings.finding import Finding
 from review_gate.pull_request import PullRequestApi
+from review_gate.sources.hosted.coderabbit.thread import ReviewThread
+from review_gate.sources.threads import SourceThreads
 
 
 class ThreadRecheck:
@@ -31,15 +31,13 @@ class ThreadRecheck:
         self._nodes = nodes
 
     def blocking(self) -> list[Finding]:
-        """The unresolved Critical/Major threads of CodeRabbit and the model sources."""
-        found = []
-        for node in self._nodes:
-            model = LlmThread(node)
-            finding = ReviewThread(node).blocking() or model.blocking()
-            verdict = Adjudication.latest(model.replies)
-            if verdict is not None and verdict.clears:
-                continue
-            if finding:
+        """The unresolved Critical/Major threads of CodeRabbit, Cubic and the model
+        sources."""
+        found = [f for f in (ReviewThread(n).blocking() for n in self._nodes) if f]
+        for thread in SourceThreads.read(self._nodes):
+            finding = thread.blocking()
+            verdict = Adjudication.latest(thread.replies)
+            if finding and not (verdict is not None and verdict.clears):
                 found.append(finding)
         return found
 

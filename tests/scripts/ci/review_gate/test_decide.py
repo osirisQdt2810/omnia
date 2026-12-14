@@ -1,12 +1,12 @@
-"""Tests for the shared PR review's one verdict (:class:`ReviewVerdict`)."""
+"""Tests for the shared PR review's one verdict (:class:`GateVerdict`)."""
 
 from __future__ import annotations
 
 import pytest
-from review_gate.decide import ReviewVerdict
+from review_gate.verdict.gate import GateVerdict
 
 
-class TestReviewVerdict:
+class TestGateVerdict:
     @pytest.mark.parametrize(
         "body, gate, source, claude, expected",
         [
@@ -20,4 +20,4 @@ class TestReviewVerdict:
         ],
     )
     def test_the_verdict(self, body, gate, source, claude, expected):
-        assert ReviewVerdict(body, gate, source, claude).decide() == expected
+        assert GateVerdict(body, gate, source, claude).decide() == expected

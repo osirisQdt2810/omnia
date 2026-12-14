@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from review_gate.llm.adjudication.adjudicator import Adjudicator
-from review_gate.llm.adjudication.audit import ResolutionAudit
-from review_gate.llm.adjudication.verdict import Adjudication
-from review_gate.llm.thread import LlmThread
+from review_gate.adjudication.adjudicator import Adjudicator
+from review_gate.adjudication.audit import ResolutionAudit
+from review_gate.adjudication.verdict import Adjudication
+from review_gate.publish.thread import LlmThread
 from review_gate.rounds.ruling import ThreadRuling
 
-from tests.scripts.ci.review_gate.llm.adjudication.test_adjudicator import FakeJudge
-from tests.scripts.ci.review_gate.llm.fakes import (
+from tests.scripts.ci.review_gate.adjudication.test_adjudicator import FakeJudge
+from tests.scripts.ci.review_gate.fakes import (
     HEAD,
     OLD,
     PATH,

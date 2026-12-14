@@ -20,18 +20,18 @@ import os
 import sys
 from collections.abc import Mapping
 
-from review_gate.chain import ReviewChain
-from review_gate.coderabbit.poller import CodeRabbitPoller
-from review_gate.llm.adjudication.adjudicator import Adjudicator
-from review_gate.llm.adjudication.audit import ResolutionAudit
-from review_gate.llm.coverage import ReviewCoverage
-from review_gate.llm.precision.confirm import Confirmer
-from review_gate.llm.providers import SOURCES
-from review_gate.llm.source import LlmReviewSource, LlmSettings
-from review_gate.outcome import BLOCKING
+from review_gate.adjudication.adjudicator import Adjudicator
+from review_gate.adjudication.audit import ResolutionAudit
+from review_gate.adjudication.confirm import Confirmer
+from review_gate.chain import ReviewChain, Reviewer
 from review_gate.pull_request import ApiError, PullRequestApi
-from review_gate.report import GateReport
 from review_gate.rounds.route import REVIEW, RoundRouter
+from review_gate.sources.base import ReviewSource, SourceContext
+from review_gate.sources.models.base import LlmSettings, ModelSource
+from review_gate.sources.models.coverage import ReviewCoverage
+from review_gate.sources.registry import REGISTRY
+from review_gate.verdict.outcome import BLOCKING, Outcome
+from review_gate.verdict.report import GateReport
 
 
 class GateRun:
@@ -43,24 +43,29 @@ class GateRun:
         self.api = PullRequestApi(environ["REPO"], int(environ["PR"]))
         self.chain = ReviewChain(environ.get("REVIEW_CHAIN", ""))
 
-    def poller(self) -> CodeRabbitPoller:
+    def source(self, name: str, context: SourceContext | None = None) -> ReviewSource:
+        """The registered source ``name``, built for this run (``KeyError`` when unknown)."""
+        built = REGISTRY.build(name, context or self.context()[0])
+        if built is None:
+            raise KeyError(name)
+        return built
+
+    def poller(self) -> ReviewSource:
         """Return the ``coderabbit`` entry, with the configured timings."""
-        return CodeRabbitPoller(
-            self.api,
-            self.head,
-            idle=self._minutes("GATE_IDLE_MINUTES", 8),
-            busy=self._minutes("GATE_BUSY_MINUTES", 20),
-            cap=self._minutes("GATE_CAP_MINUTES", 21),
-            interval=float(self._env.get("GATE_POLL_SECONDS") or 20),
-        )
+        return self.source("coderabbit")
 
     def run(self) -> int:
         """Run the chain, publish the verdict; return the exit code (always 0)."""
-        reviewers = ReviewChain.builtin()
-        reviewers["coderabbit"] = self.poller()
-        sources, _ = self.models(self._fresh_since())
-        reviewers.update(sources)
-        result = self.chain.run(reviewers, relay=SOURCES.keys())
+        context, models = self.context(self._fresh_since())
+        reviewers: dict[str, Reviewer] = {}
+        for entry in self.chain.entries:
+            if entry in models:
+                reviewers[entry] = models[entry]
+            elif REGISTRY.get(entry) is not None:
+                reviewers[entry] = self.source(entry, context)
+            elif entry:
+                reviewers[entry] = self._unknown(entry)
+        result = self.chain.run(reviewers, relay=REGISTRY.relay())
         report = GateReport(result, self.head, self.chain.entries).markdown()
         print(report)
         self._append(
@@ -78,26 +83,45 @@ class GateRun:
             )
         return 0
 
-    def models(
+    def context(
         self, fresh_since: str = ""
-    ) -> tuple[dict[str, LlmReviewSource], ResolutionAudit]:
-        """The model entries (sharing one coverage), the audit of resolved findings and the
-        cross-check of new ones, whose judges are the chain's model entries in chain
-        order."""
+    ) -> tuple[SourceContext, dict[str, ModelSource]]:
+        """What every source of this run is built with, and the model entries (sharing one
+        coverage), whose judges (the audit of resolved findings, the cross-check of new
+        ones) are the chain's model entries in chain order."""
         settings = LlmSettings.from_environment(self._env)
         settings = dataclasses.replace(settings, fresh_since=fresh_since)
-        coverage = ReviewCoverage()
-        sources = {
-            name: source(self.api, self.head, settings, coverage=coverage)
-            for name, source in SOURCES.items()
+        context = SourceContext(
+            self.api, self.head, self._env, settings, ReviewCoverage()
+        )
+        models: dict[str, ModelSource] = {
+            name: cls.build(context) for name, cls in REGISTRY.kind(ModelSource).items()
         }
-        judges = [sources[entry] for entry in self.chain.entries if entry in sources]
-        audit = ResolutionAudit(self.api, self.head, Adjudicator(judges))
-        confirmer = Confirmer(judges)
-        for source in sources.values():
-            source.audit = audit
-            source.confirmer = confirmer
-        return sources, audit
+        judges = [models[entry] for entry in self.chain.entries if entry in models]
+        context.audit = ResolutionAudit(self.api, self.head, Adjudicator(judges))
+        context.confirmer = Confirmer(judges)
+        for model in models.values():
+            model.audit = context.audit
+            model.confirmer = context.confirmer
+        return context, models
+
+    def models(
+        self, fresh_since: str = ""
+    ) -> tuple[dict[str, ModelSource], ResolutionAudit]:
+        """The model entries and the audit of resolved findings (the comment rounds')."""
+        context, models = self.context(fresh_since)
+        return models, context.audit
+
+    @staticmethod
+    def _unknown(entry: str) -> Reviewer:
+        """A loud fall-through for an id no source registers."""
+        known = ", ".join(REGISTRY.ids())
+        why = (
+            f"**unknown reviewer** {entry!r}: no source registers this id"
+            f" (registered: {known})"
+        )
+        print(f"::error::REVIEW_CHAIN: {why}")
+        return lambda: Outcome.fall_through(why)
 
     def _fresh_since(self) -> str:
         """When a trusted ``/review`` comment last asked for a fresh model review."""
@@ -106,9 +130,6 @@ class GateRun:
         except ApiError as error:
             print(f"::warning::could not read the PR's comments: {error}")
             return ""
-
-    def _minutes(self, variable: str, default: float) -> float:
-        return float(self._env.get(variable) or default) * 60
 
     def _append(self, variable: str, text: str) -> None:
         path = self._env.get(variable)

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from review_gate.llm.adjudication.verdict import Adjudication
+from review_gate.adjudication.verdict import Adjudication
 from review_gate.recheck import ThreadRecheck
 
-from tests.scripts.ci.review_gate.llm.fakes import finding_comment, thread_node
+from tests.scripts.ci.review_gate.fakes import finding_comment, thread_node
 from tests.scripts.ci.review_gate.recorded import RecordedPullRequest
 
 

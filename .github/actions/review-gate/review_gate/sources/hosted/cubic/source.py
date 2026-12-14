@@ -1,0 +1,367 @@
+"""The ``cubic`` chain entry (:class:`CubicSource`): Cubic reviews the head when asked.
+
+Cubic's automatic reviews are off, so the source asks for one:
+
+1. **fetch:** a Cubic review whose ``commit_id`` is the head is read at once. Otherwise the
+   source posts ``@cubic-dev-ai review this pull request`` (once per head: the comment carries
+   :attr:`CubicSource.MARKER`) and waits up to ``CUBIC_WAIT_MINUTES`` (15) for that review.
+   With none, Cubic is unavailable and the chain falls through, unless an earlier Cubic
+   Critical/Major finding still blocks. The request is posted with the workflow token, so if
+   Cubic ignores comments by ``github-actions[bot]`` the reason says so.
+2. **parse:** Cubic's open inline findings, and the review summary's ``<violation>`` entries
+   that have no inline thread (a summary entry within three lines of a thread on the same file
+   is that thread).
+3. **normalise:** P0 Critical, P1 Major, P2 Minor, P3 Trivial; a finding Cubic rates at most 4
+   confident counts as Minor.
+4. **conclude:** a Critical/Major finding blocks only when it holds up: the
+   :class:`FindingVerifier` drops one that calls a symbol or the tests missing when the head
+   has them, and a second provider must confirm it (:class:`Confirmer`; the verdict is posted
+   on the thread and cached like an adjudication); with no provider available it still
+   blocks. A resolved one is audited like any model finding (a fix, or an adjudicator's
+   "not a defect").
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+from review_gate.adjudication.adjudicator import NoAdjudicatorError
+from review_gate.adjudication.audit import ResolutionAudit
+from review_gate.adjudication.confirm import Confirmer, CrossCheck
+from review_gate.adjudication.verdict import Adjudication
+from review_gate.findings.files import HeadFiles
+from review_gate.findings.finding import Finding, RawFinding
+from review_gate.findings.verifier import FindingVerifier
+from review_gate.pull_request import ApiError
+from review_gate.sources.base import Decided, SourceContext
+from review_gate.sources.hosted.base import HostedBotSource
+from review_gate.sources.hosted.cubic.levels import CubicLevel
+from review_gate.sources.hosted.cubic.review import CubicReview
+from review_gate.sources.hosted.cubic.thread import CubicThread
+from review_gate.sources.registry import register
+from review_gate.verdict.outcome import APPROVE, BLOCKING, Outcome
+from review_gate.verdict.precision import PrecisionTally
+
+Item = dict[str, Any]
+
+
+class CubicApi(Protocol):
+    """What the source reads and posts on the PR; each call may raise :class:`ApiError`."""
+
+    def reviews(self) -> list[Item]: ...
+
+    def review_threads(self) -> list[Item]: ...
+
+    def issue_comments(self) -> list[Item]: ...
+
+    def files(self) -> list[Item]: ...
+
+    def file_text(self, path: str, ref: str) -> str | None: ...
+
+    def comment(self, body: str) -> None: ...
+
+
+@dataclass(frozen=True)
+class CubicSnapshot:
+    """Cubic's review of the head and every thread Cubic opened on the PR."""
+
+    review: CubicReview
+    threads: tuple[CubicThread, ...]
+
+
+@register
+class CubicSource(HostedBotSource):
+    """Asks Cubic to review the head, waits for it, and judges what it found."""
+
+    NAME = "cubic"
+    LABEL = "Cubic"
+    LOGINS = frozenset({"cubic-dev-ai", "cubic-dev-ai[bot]"})
+    SEVERITIES = CubicLevel.WORDS
+    REQUEST = "@cubic-dev-ai review this pull request"
+    MARKER = "<!-- omnia-review-gate cubic-request head={head} -->"
+    WAIT = 15 * 60
+    INTERVAL = 30
+    #: Lines between a summary violation and a thread on the same file that make them one.
+    SAME = 3
+    BLOCKING = ("Critical", "Major")
+
+    def __init__(
+        self,
+        api: CubicApi,
+        head: str,
+        wait: float = WAIT,
+        interval: float = INTERVAL,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        audit: ResolutionAudit | None = None,
+        confirmer: Confirmer | None = None,
+    ) -> None:
+        self._api = api
+        self._head = head
+        self.wait = wait
+        self.interval = interval
+        self._clock = clock
+        self._sleep = sleep
+        self.audit = audit
+        self.confirmer = confirmer
+
+    @classmethod
+    def build(cls, context: SourceContext) -> CubicSource:
+        """Cubic's entry with the run's wait, audit and cross-check."""
+        return cls(
+            context.api,
+            context.head,
+            wait=context.minutes("CUBIC_WAIT_MINUTES", cls.WAIT / 60),
+            interval=float(context.env.get("GATE_POLL_SECONDS") or cls.INTERVAL),
+            clock=cls.clock_of(context),
+            sleep=cls.sleep_of(context),
+            audit=context.audit,
+            confirmer=context.confirmer,
+        )
+
+    # -- the template's steps ---------------------------------------------------------------
+
+    def fetch(self) -> CubicSnapshot:
+        """Cubic's review of the head: read it, or ask for it and wait."""
+        started = self._clock()
+        asked = ""
+        while True:
+            try:
+                mine = [
+                    r
+                    for r in CubicReview.of(self._api.reviews())
+                    if r.commit == self._head
+                ]
+                if mine:
+                    nodes = self._api.review_threads()
+                    threads = tuple(t for t in map(CubicThread, nodes) if t.ours)
+                    return CubicSnapshot(mine[-1], threads)
+                if not asked:
+                    asked = self._request()
+            except ApiError as error:
+                raise Decided(
+                    self._unavailable(f"GitHub API error: {error}")
+                ) from error
+            waited = self._clock() - started
+            if waited >= self.wait:
+                raise Decided(
+                    self._unavailable(
+                        f"no Cubic review of {self._head[:7]} within"
+                        f" {round(self.wait / 60)} min of the request ({asked}); Cubic may"
+                        " not answer a request posted by github-actions[bot]"
+                    )
+                )
+            self._sleep(max(0.0, min(self.interval, self.wait - waited)))
+
+    def parse(self, raw: CubicSnapshot) -> list[RawFinding]:
+        """The open inline findings, then the summary's violations no thread holds."""
+        found = [
+            RawFinding(
+                t.path,
+                t.current_line,
+                t.level,
+                t.title,
+                t.text,
+                confidence=t.confidence,
+                url=t.url,
+            )
+            for t in raw.threads
+            if t.open
+        ]
+        for violation in raw.review.violations():
+            if not any(
+                self._same(t, violation.path, violation.line) for t in raw.threads
+            ):
+                found.append(
+                    RawFinding(
+                        violation.path,
+                        violation.line,
+                        violation.level,
+                        CubicLevel.title(violation.text),
+                        violation.text,
+                        url=raw.review.url,
+                    )
+                )
+        return found
+
+    def normalise(self, finding: RawFinding) -> RawFinding:
+        """P-level to severity, Minor when Cubic is not confident."""
+        severity = CubicLevel.severity(finding.severity, finding.confidence)
+        return RawFinding(
+            finding.path,
+            finding.line,
+            severity,
+            finding.title,
+            finding.body,
+            finding.quote,
+            finding.confidence,
+            finding.url,
+        )
+
+    def conclude(self, raw: CubicSnapshot, findings: list[RawFinding]) -> Outcome:
+        """Block on the Critical/Major findings that hold up, and the audited ones."""
+        try:
+            return self._judge(raw, findings)
+        except ApiError as error:
+            return self._unavailable(f"GitHub API error: {error}")
+
+    # -- judging ----------------------------------------------------------------------------
+
+    def _judge(self, raw: CubicSnapshot, findings: Sequence[RawFinding]) -> Outcome:
+        head_files = HeadFiles(self._api, self._head)
+        paths = [item.get("filename") or "" for item in self._api.files()]
+        verifier = FindingVerifier(head_files, paths, require_quote=False)
+        by_url = {t.url: t for t in raw.threads}
+        blocking: list[Finding] = []
+        unverifiable = unconfirmed = 0
+        for finding in findings:
+            if finding.severity not in self.BLOCKING:
+                continue
+            why = verifier.reason(finding)
+            if why:
+                unverifiable += 1
+                print(
+                    f"::notice::Cubic {finding.path}:{finding.line} not counted: {why}"
+                )
+                continue
+            thread = by_url.get(finding.url) if finding.url != raw.review.url else None
+            if thread is not None:
+                verdict = self._confirmation(thread)
+                if verdict is not None and verdict.clears:
+                    unconfirmed += 1
+                else:
+                    blocking.append(thread.finding())
+            elif self._confirmed(finding, head_files):
+                blocking.append(self._summary_finding(raw.review, finding))
+            else:
+                unconfirmed += 1
+        kept = self.audit.kept(raw.threads) if self.audit is not None else ()
+        low = sum(
+            1
+            for t in raw.threads
+            if t.open
+            and t.level in ("P0", "P1")
+            and t.confidence is not None
+            and t.confidence <= CubicLevel.LOW
+        )
+        reason = (
+            f"Cubic reviewed {self._head[:7]}: {raw.review.summary or 'no summary'}"
+        )
+        notes = []
+        if unverifiable:
+            notes.append(f"{unverifiable} unverifiable")
+        if unconfirmed:
+            notes.append(f"{unconfirmed} not confirmed by a second provider")
+        if low:
+            notes.append(f"{low} low-confidence (≤{CubicLevel.LOW}) counted as Minor")
+        if notes:
+            reason += f" ({', '.join(notes)})"
+        everything = tuple(blocking) + tuple(kept)
+        precision = self._precision(raw.threads, unverifiable, unconfirmed)
+        sources = ("cubic",) if raw.threads else ()
+        if everything:
+            reason += f"; {len(everything)} Critical/Major Cubic finding(s) still block"
+            return Outcome(
+                BLOCKING, reason, everything, sources=sources, precision=precision
+            )
+        return Outcome(
+            APPROVE,
+            f"{reason}; no Critical/Major finding blocks",
+            sources=sources,
+            precision=precision,
+        )
+
+    def _confirmation(self, thread: CubicThread) -> Adjudication | None:
+        """The second provider's verdict on an open thread (cached on the thread); ``None``
+        when none could answer (the finding then still blocks)."""
+        if self.audit is None or self.confirmer is None:
+            return None
+        verdict = self.audit.cached(thread)
+        if verdict is None:
+            try:
+                verdict = self.confirmer.adjudicate(self.audit.dispute(thread))
+            except NoAdjudicatorError as error:
+                print(f"::notice::{thread.url} not cross-checked: {error}")
+                return None
+            self.audit.post(thread, verdict)
+        return verdict
+
+    def _confirmed(self, finding: RawFinding, head_files: HeadFiles) -> bool:
+        """Whether a summary-only finding is confirmed (or nobody can say)."""
+        if self.confirmer is None:
+            return True
+        kept, _ = CrossCheck(self.confirmer, head_files, self._head).screen(
+            [finding], self.NAME
+        )
+        return kept[0].severity in self.BLOCKING
+
+    @staticmethod
+    def _summary_finding(review: CubicReview, finding: RawFinding) -> Finding:
+        return Finding(
+            finding.severity,
+            finding.title,
+            review.url or finding.url,
+            f"{finding.path}:{finding.line}",
+            review.commit[:7],
+            "`cubic`",
+            "listed in its review summary, with no thread",
+        )
+
+    def _precision(
+        self, threads: Sequence[CubicThread], unverifiable: int, unconfirmed: int
+    ) -> str:
+        audit = self.audit
+        fixed = audit.fixed if audit is not None else (lambda thread: False)
+        tally = PrecisionTally.count([], threads, fixed, confirmations=False)
+        tally.add(self.NAME, "unverifiable", unverifiable)
+        tally.add(self.NAME, "unconfirmed", unconfirmed)
+        return tally.text()
+
+    def _same(self, thread: CubicThread, path: str, line: int) -> bool:
+        if thread.path != path:
+            return False
+        first, last = thread.original_lines
+        return any(
+            abs(n - line) <= self.SAME for n in (first, last, thread.current_line)
+        )
+
+    def _request(self) -> str:
+        """Ask Cubic for a review of the head, once; say when it was asked."""
+        marker = self.MARKER.format(head=self._head)
+        for comment in self._api.issue_comments():
+            if marker in (comment.get("body") or ""):
+                return f"asked at {comment.get('created_at') or 'an earlier run'}"
+        self._api.comment(f"{self.REQUEST}\n\n{marker}")
+        return "asked now"
+
+    def _unavailable(self, why: str) -> Outcome:
+        """Fall through, unless an earlier Cubic Critical/Major finding still blocks."""
+        try:
+            threads = [
+                t for t in map(CubicThread, self._api.review_threads()) if t.ours
+            ]
+        except ApiError as error:
+            return Outcome(
+                BLOCKING,
+                f"{why}; open Cubic findings could not be checked ({error}), so the gate"
+                " stays blocking",
+            )
+        still: list[Finding] = []
+        for thread in threads:
+            finding = thread.blocking()
+            cached = self.audit.cached(thread) if self.audit is not None else None
+            if finding is not None and not (cached is not None and cached.clears):
+                still.append(finding)
+        kept = self.audit.kept(threads) if self.audit is not None else ()
+        if still or kept:
+            return Outcome(
+                BLOCKING,
+                f"Cubic cannot review this head ({why}), and"
+                f" {len(still) + len(kept)} Critical/Major Cubic finding(s) still block",
+                tuple(still) + tuple(kept),
+                sources=("cubic",),
+            )
+        return Outcome.fall_through(why)

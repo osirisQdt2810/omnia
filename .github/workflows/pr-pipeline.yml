@@ -10,7 +10,7 @@
 #   3. the PR carries the `automerge` label at merge time (read live; a label added after the run
 #      finished re-runs only the Auto-merge job, through review-rounds.yml),
 #   4. the head commit at merge time is exactly the one this run checked (--match-head-commit).
-# The repo variable REVIEW_CHAIN (e.g. "openrouter,groq,gemini,coderabbit,off") picks the
+# The repo variable REVIEW_CHAIN (e.g. "cubic,coderabbit,openrouter,groq,gemini,off") picks the
 # reviewers; `claude` in it is the only switch for the Claude review. Its secret
 # CLAUDE_CODE_OAUTH_TOKEN and the model entries' GEMINI_API_KEY, GROQ_API_KEY and
 # OPENROUTER_API_KEY reach the shared workflow through `secrets: inherit`.
