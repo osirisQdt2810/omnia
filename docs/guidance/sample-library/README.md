@@ -50,6 +50,9 @@ What a sample's status asks of you:
   and what the update keeps. The Samples list shows the newest change too.
 - **Update replaces the note type's styling (CSS)** with the sample's. Your own styling is not kept.
 - **Nothing is deleted.** [Fields](../glossary/README.md#field), card types and notes stay. Missing fields are added.
+- **Your notes are brought up to date.** Fields the sample works out from other fields, such as a
+  picked synonym and its audio, are worked out again in the background, with no AI cost. A tooltip
+  says how many changed; Edit → Undo takes them back.
 - **Your choices are kept:** the [provider](../glossary/README.md#provider), model and voice of each Smart Notes field, your
   Memory Stages setup and your Voice Answer fields.
 - **A name that differs only in capitals** (*word* and *Word*) makes an update refuse. Rename it in

@@ -349,7 +349,12 @@ class FieldRowCodec:
             if kind not in _DEP_KINDS:
                 kind = "hard"
             result.append(
-                FieldDep(field=field, kind=kind, auto=bool(dep.get("auto", False)))
+                FieldDep(
+                    field=field,
+                    kind=kind,
+                    auto=bool(dep.get("auto", False)),
+                    recompute=bool(dep.get("recompute", False)),
+                )
             )
         return result
 
@@ -416,10 +421,7 @@ class FieldRowCodec:
             # erase the choice. `_speed_for_row` guards the other half of this round trip.
             "speed": row.speed,
             "overwrite": row.overwrite,
-            "depends_on": [
-                {"field": dep.field, "kind": dep.kind, "auto": dep.auto}
-                for dep in row.depends_on
-            ],
+            "depends_on": [dep.dict() for dep in row.depends_on],
             # The ordered tool chain the Tools picker edits, with the LEGACY DEFAULT MADE
             # EXPLICIT: a row whose stored chain is unset generates with `ai`, so that is what the
             # page is shown. Sending the bare [] instead makes the Tools column read "none" and the

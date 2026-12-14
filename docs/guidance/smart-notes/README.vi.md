@@ -63,6 +63,9 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
   đổi đó là một bước undo riêng.
 - **Ghi trạng thái tạo vào một field** thêm một field vào [note type](../glossary/README.vi.md#note-type): lần đồng bộ sau là đồng bộ toàn bộ.
 - **Giọng `google_cloud` cần bật thanh toán** trên project Google Cloud của bạn.
+- **Tạo lại field… chỉ tạo lại những gì bạn tick** trên các note đã chọn, ở chế độ nền. Nó tạm dừng
+  khi bạn thoát Anki và chạy tiếp ở lần mở sau; dừng nó trên thẻ Smart Notes trong *Tools → Omnia*.
+  Field đi theo một field được tạo lại, như từ được chọn và audio của nó, được tạo lại cùng.
 - **Một field chờ đầu vào của nó.** Nó *bị chặn*, và không tốn gì, cho tới khi các field mà prompt của
   nó đọc đã có nội dung.
 
@@ -91,3 +94,4 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 - Một note: **✨** trong trình sửa của Add hoặc Browse, hoặc `Ctrl+Shift+G`.
 - Một field: nhấp phải trong field → **✨ Omnia · Tạo field này**.
 - Nhiều note: Browser → nhấp phải → **✨ Omnia · Tạo field thông minh**.
+- Tạo lại các field đã chọn trên nhiều note: Browser → nhấp phải → **✨ Omnia · Tạo lại field…**.

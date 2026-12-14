@@ -1745,8 +1745,9 @@
 
   /**
    * Set a row's explicit depends_on to exactly `intended` ({field, kind}[]), in lockstep with the
-   * just-applied prompt. Preserves the `auto` flag of an existing same-source entry so a
-   * classifier edge stays auto; a brand-new edge is a user edge (auto=false).
+   * just-applied prompt. Preserves the `auto` and `recompute` flags of an existing same-source
+   * entry so a classifier edge stays auto and a following edge keeps following; a brand-new
+   * edge is a user edge (auto=false) that does not follow.
    * @param {!HTMLElement} tr The dependent row.
    * @param {!Array<!Object>} intended The intended edges ({field, kind}).
    */
@@ -1757,7 +1758,11 @@
     });
     const next = intended.map(function (e) {
       const was = prev[(e.field || "").toLowerCase()];
-      return {field: e.field, kind: e.kind, auto: was ? !!was.auto : false};
+      const edge = {field: e.field, kind: e.kind, auto: was ? !!was.auto : false};
+      if (was && was.recompute) {
+        edge.recompute = true;
+      }
+      return edge;
     });
     tr.dataset.dependsOn = JSON.stringify(next);
   }

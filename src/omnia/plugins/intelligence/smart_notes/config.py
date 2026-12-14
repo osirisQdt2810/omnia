@@ -56,31 +56,31 @@ MAX_NOTES_PER_CALL = 20
 class FieldDep(PersistedModel):
     """An explicit dependency edge from one field onto a prerequisite ``field``.
 
-    ``kind`` carries the semantics: a ``"hard"`` dependency both orders generation AND
-    blocks (the dependent is skipped when the prerequisite is empty/failed); a ``"soft"``
-    dependency orders only and never blocks. An explicit entry for an edge already derived
-    from a prompt ``{{ref}}`` overrides that edge's (default ``"hard"``) kind. The model layer
-    intentionally does NOT validate self/unknown references — a field may legitimately depend
-    on a not-yet-created field; whole-note-type checks live in the engine.
+    ``kind``: a ``"hard"`` edge orders generation AND blocks (the dependent is skipped while the
+    prerequisite is empty/failed); a ``"soft"`` one only orders. An explicit entry overrides the
+    (default ``"hard"``) kind of an edge derived from a prompt ``{{ref}}``. Self/unknown refs are
+    the engine's to check. An unknown ``kind`` is KEPT VERBATIM: every consumer asks "is it
+    ``hard``?", so it degrades to soft and an older device hands it back unchanged.
 
-    ``auto`` is provenance metadata only: ``False`` (the back-compat default) marks a
-    user/explicit edge, ``True`` marks one written by the dependency classifier. It does NOT
-    affect the edge's kind — the graph and engine read only ``field``/``kind`` — but the
-    prompt↔graph reconciler uses it to decide which stale edges it may safely drop (a vanished
-    auto edge is cleaned; a user edge is preserved).
-
-    A ``kind`` this version does not know (a future release's third semantics) is KEPT
-    VERBATIM rather than rejected or rewritten: every consumer asks "is this edge ``hard``?"
-    (``graph.py``'s adjacency + blocking filters), so an unrecognised kind already degrades to
-    the weaker "soft" behaviour — it orders generation but can never block it. Keeping the raw
-    string means an older device hands the edge back to the newer one unchanged. The GUI
-    payload path normalises the kind before it ever builds one of these
-    (``gui/intelligence/smart_notes/document.py``), so a typo cannot arrive from the dialog.
+    ``auto`` is provenance only: ``True`` marks an edge the classifier wrote, which the
+    prompt↔graph reconciler may drop once its ref vanishes; a user edge (``False``) is kept.
+    ``recompute`` makes the dependent FOLLOW this prerequisite: when a run changes its value, the
+    filled dependent is made again in that run, and an identical remake is not written. Meant
+    for cheap rows (a deterministic tool, a free voice). Not ``auto``, which auto-smart sets on
+    every edge it draws: reusing it would make AI rows spend on each change. Stored only if on.
     """
 
     field: str
     kind: str = "hard"
     auto: bool = False
+    recompute: bool = False
+
+    def dict(self, **kwargs: Any) -> dict[str, Any]:
+        """Serialize the edge without ``recompute`` while it is off (existing blobs unchanged)."""
+        data: dict[str, Any] = super().dict(**kwargs)
+        if not data.get("recompute"):
+            data.pop("recompute", None)
+        return data
 
 
 class FieldToolConfig(PersistedModel):

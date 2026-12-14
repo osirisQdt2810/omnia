@@ -50,6 +50,9 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 - **Cập nhật sẽ thay giao diện (CSS) của note type** bằng của mẫu. Giao diện riêng của bạn không
   được giữ.
 - **Không có gì bị xóa.** [Field](../glossary/README.vi.md#field), loại thẻ và note vẫn còn. Field còn thiếu được thêm vào.
+- **Note của bạn được cập nhật theo.** Các field mà mẫu tính ra từ field khác, như từ đồng nghĩa
+  được chọn và audio của nó, được tính lại ở chế độ nền, không tốn AI. Một tooltip cho biết bao
+  nhiêu field đã đổi; Edit → Undo hoàn tác chúng.
 - **Lựa chọn của bạn được giữ:** [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp), model và giọng của từng field Smart Notes, thiết lập
   Memory Stages và các field của Voice Answer.
 - **Tên chỉ khác chữ hoa** (*word* và *Word*) khiến việc cập nhật bị từ chối. Đổi tên trong

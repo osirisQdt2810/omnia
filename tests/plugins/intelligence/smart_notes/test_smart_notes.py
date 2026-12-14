@@ -1682,13 +1682,15 @@ class TestAutoSmartGenerate:
 
 
 class TestSmartNotesPlugin:
-    _HOOKS = (
-        "browser_will_show_context_menu",
-        "browser_sidebar_will_show_context_menu",
-        "editor_did_init_buttons",
-        "editor_will_show_context_menu",
-        "reviewer_did_show_question",
-    )
+    # Each hook mapped to how many handlers Smart Notes adds to it: the Browser's two menus
+    # carry both "Generate Smart Fields" and the resumable "Regenerate fields…".
+    _HOOKS = {
+        "browser_will_show_context_menu": 2,
+        "browser_sidebar_will_show_context_menu": 2,
+        "editor_did_init_buttons": 1,
+        "editor_will_show_context_menu": 1,
+        "reviewer_did_show_question": 1,
+    }
 
     def test_enable_subscribes_all_hooks_disable_removes_them(self, gui_hooks):
         import types
@@ -1702,7 +1704,9 @@ class TestSmartNotesPlugin:
         ctx = types.SimpleNamespace(settings=SmartNotesSettings(), providers=_hub())
         plugin = SmartNotesPlugin()
         plugin.on_enable(ctx)
-        assert all(getattr(gui_hooks, name).count() == 1 for name in self._HOOKS)
+        assert {name: getattr(gui_hooks, name).count() for name in self._HOOKS} == (
+            self._HOOKS
+        )
         assert note_hook.count() == 1  # the integration gateway backend hook
         plugin.on_disable(ctx)
         assert all(getattr(gui_hooks, name).count() == 0 for name in self._HOOKS)

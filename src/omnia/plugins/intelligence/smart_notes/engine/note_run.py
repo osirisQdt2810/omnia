@@ -22,6 +22,15 @@ chains between them are dispatched. That placement is not incidental:
 Having ONE object own this also means the batch runner can overlap many notes without a second
 implementation of the same gates drifting away from this one.
 
+**Following a source** (``FieldDep.recompute``). A field that already holds a value is normally
+skipped, which is right for the expensive rows and wrong for the cheap derived ones: when a run
+remakes ``Synonyms``, a ``Relation (synonym)`` picked from the OLD list would otherwise stay
+behind. A rule with a ``recompute`` edge onto a field whose value this run CHANGED is therefore
+dispatched again even though it is filled (still under the overwrite scope), and its remake is
+only reported when it differs from what the field holds — so a chain of followers stops at the
+first one that came out the same. A follower whose chain now declines (the source no longer
+yields anything) is cleared rather than left describing the old source.
+
 Pure logic — no ``aqt``/``anki``, no threading.
 """
 
@@ -37,17 +46,18 @@ from omnia.plugins.intelligence.smart_notes.engine.dependencies.ordering import 
     order_rule_levels,
     order_rules,
 )
+from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.intelligence.smart_notes.engine.rules import (
     blocking_prerequisites,
     should_skip_rule,
 )
-from omnia.plugins.intelligence.smart_notes.generation.records.provenance import ALWAYS
+from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
+    ALWAYS,
+    unstamp,
+)
 
 if TYPE_CHECKING:
     from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldRule
-    from omnia.plugins.intelligence.smart_notes.engine.generators import (
-        GenerationResult,
-    )
     from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
         PipelineResult,
     )
@@ -160,6 +170,10 @@ class NoteRun:
         # supplies none still leaves them out of ``working``; ``produced`` records the success
         # either way, so a hard prerequisite on a media field stays satisfied.
         self._produced: set[str] = set()
+        # Lower-cased target names whose value this run actually CHANGED, which is what a
+        # ``recompute`` edge follows; and the rules dispatched only because they follow one.
+        self._changed: set[str] = set()
+        self._following: set[int] = set()
 
     @property
     def done(self) -> bool:
@@ -203,7 +217,9 @@ class NoteRun:
                 allow_empty_fields=self._allow_empty_fields,
                 overwrite_scope=self._overwrite_scope,
             ):
-                continue
+                if not self._follows_a_change(rule):
+                    continue
+                self._following.add(id(rule))
             dispatch.append(rule)
         self._dispatched = dispatch
         self._snapshot = MappingProxyType(dict(self.working))
@@ -234,6 +250,12 @@ class NoteRun:
                     )
                 )
                 continue
+            following = id(rule) in self._following
+            if outcome.produced is None and following and not outcome.errored:
+                # It follows a source that no longer yields anything: what it holds was made
+                # from the OLD source, so it is cleared instead of left behind.
+                self._apply(rule, position, GenerationResult("text", text=""))
+                continue
             if outcome.produced is None:
                 # The chain is exhausted: one field's failure must not abort the note. (The
                 # pipeline already logged any tool that raised, with its traceback.)
@@ -251,19 +273,55 @@ class NoteRun:
                 # Not added to results/produced/working, so its hard dependents block
                 # transitively (same as a blocked field).
                 continue
-            result = outcome.produced
-            self._results.append((position, (rule, result)))
-            self._produced.add(rule.target_field.strip().lower())
-            if result.kind == "text" and result.text is not None:
-                self.working[rule.target_field] = result.text
-            elif result.kind in ("image", "tts") and self._materialize is not None:
-                # Media belongs in the working map too — as the REFERENCE the note will hold,
-                # not as bytes. Without it a field reading an audio field sees blank, and
-                # should_skip_rule drops that field before its tools are ever consulted: no
-                # output, no error, nothing to explain it. That is exactly what a tool
-                # extracting a filename out of [sound:…] needs to read.
-                self.working[rule.target_field] = self._materialize(rule, result)
+            self._apply(rule, position, outcome.produced)
         self._dispatched = []
+
+    def _apply(
+        self, rule: SmartNotesFieldRule, position: int, result: GenerationResult
+    ) -> None:
+        """Record one produced result, chain it into the working map, and note a change."""
+        target = rule.target_field.strip().lower()
+        before = str(self.working.get(rule.target_field, ""))
+        value: Optional[str] = None
+        if result.kind == "text" and result.text is not None:
+            value = result.text
+        elif result.kind in ("image", "tts") and self._materialize is not None:
+            # Media belongs in the working map too — as the REFERENCE the note will hold,
+            # not as bytes. Without it a field reading an audio field sees blank, and
+            # should_skip_rule drops that field before its tools are ever consulted: no
+            # output, no error, nothing to explain it. That is exactly what a tool
+            # extracting a filename out of [sound:…] needs to read.
+            value = self._materialize(rule, result)
+        self._produced.add(target)
+        # A media result with no materializer has no reference to compare: count it changed.
+        changed = value is None or _visible(value) != _visible(before)
+        if value is not None:
+            self.working[rule.target_field] = value
+        if changed:
+            self._changed.add(target)
+        elif id(rule) in self._following:
+            return  # remade only to follow a source, and it came out the same: no write
+        self._results.append((position, (rule, result)))
+
+    def _follows_a_change(self, rule: SmartNotesFieldRule) -> bool:
+        """Whether a filled ``rule`` must be made again because a source it follows changed.
+
+        Asked only of a rule the skip predicate has just dropped. It runs again when one of its
+        ``recompute`` edges points at a field this run changed AND the predicate, with the
+        overwrite switch on, would let it — so the overwrite scope still protects what the user
+        wrote, and a rule whose sources are all blank still waits.
+        """
+        follows = {
+            dep.field.strip().lower() for dep in rule.depends_on if dep.recompute
+        }
+        if not follows & self._changed:
+            return False
+        return not should_skip_rule(
+            rule.copy(update={"overwrite": True}),
+            self.working,
+            allow_empty_fields=self._allow_empty_fields,
+            overwrite_scope=self._overwrite_scope,
+        )
 
     def finish(
         self,
@@ -309,3 +367,8 @@ class NoteRun:
             for prereq in blocking_prerequisites(rule)
             if prereq.strip().lower() not in present
         ]
+
+
+def _visible(value: str) -> str:
+    """``value`` as a reader sees it, for "did it change": without Omnia's mark or edge space."""
+    return unstamp(value).strip()

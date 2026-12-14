@@ -11,8 +11,23 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.5.0",
+  "version": "1.6.0",
   "changes": [
+    {
+      "version": "1.6.0",
+      "en": [
+        "The ≈ synonym and ≠ antonym on your cards are the closest word of each list again, never the word itself; Update works them out on the notes you already have, with no AI cost.",
+        "Antonyms are now listed closest first, like synonyms, and new lists rank each word by how well it fits in the word's place in its sentence.",
+        "When Smart Notes makes Synonyms or Antonyms again, the ≈ and ≠ words and their audio follow by themselves.",
+        "To re-rank the lists you already have: Browser → select the notes → ✨ Omnia · Regenerate fields… → tick Synonyms, Antonyms, their explained rows and Word (quiz); each is an AI request."
+      ],
+      "vi": [
+        "Từ đồng nghĩa ≈ và trái nghĩa ≠ trên thẻ lại là từ gần nhất của mỗi danh sách, không bao giờ là chính từ đó; Update tính lại chúng trên các note bạn đã có, không tốn AI.",
+        "Từ trái nghĩa giờ được xếp từ gần nhất trước, như từ đồng nghĩa, và danh sách mới xếp mỗi từ theo mức nó thay được từ đó trong câu.",
+        "Khi Smart Notes tạo lại Synonyms hoặc Antonyms, các từ ≈ và ≠ cùng audio của chúng tự cập nhật theo.",
+        "Để xếp lại các danh sách đã có: Browser → chọn các note → ✨ Omnia · Tạo lại field… → tick Synonyms, Antonyms, hai dòng explained và Word (quiz); mỗi field là một yêu cầu AI."
+      ]
+    },
     {
       "version": "1.5.0",
       "en": [
@@ -344,7 +359,7 @@ Audio
         </div>
         {{/Relation (synonym)}}
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
@@ -398,7 +413,7 @@ Audio
             });
             return vi;
         }
-        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        var list = entries(kind === "syn" ? ".rlSyn" : ".rlAnt");
         if (!list.length) return null;
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
@@ -466,7 +481,7 @@ Audio
             {{/Example 2 (audio filename)}}
             {{#Relation (synonym audio filename)}}
                 <button class="btn-web" type="button" id="bWeb" aria-pressed="false"
-                        title="Also read the closest synonym and the most opposite antonym (on/off)" onclick="toggleWebAudio(this);">≈≠</button>
+                        title="Also read the closest synonym and the closest antonym (on/off)" onclick="toggleWebAudio(this);">≈≠</button>
             {{/Relation (synonym audio filename)}}
             {{#Meaning (vi, audio filename)}}
                 <button class="btn-vi" type="button" id="bVi" aria-pressed="false"
@@ -758,7 +773,7 @@ Audio
 
 <script>
     /* ≈≠ toggle (remembered like VI / Pattern): while on, the autoplay also reads the closest
-       synonym and the most opposite antonym before the Vietnamese meaning. */
+       synonym and the closest antonym before the Vietnamese meaning. */
     function webOn(){ try { return localStorage.getItem("omniaWebAudio") === "1"; } catch(e) { return !!window.omniaWebOn; } }
     function setWebOn(on){ try { localStorage.setItem("omniaWebAudio", on ? "1" : "0"); } catch(e) {} window.omniaWebOn = on; }
     function paintWeb(){ var b = document.getElementById("bWeb"); if (!b) return; b.classList.toggle("on", webOn()); b.setAttribute("aria-pressed", webOn() ? "true" : "false"); }
@@ -882,7 +897,7 @@ Audio
         </div>
         {{/Relation (synonym)}}
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
@@ -936,7 +951,7 @@ Audio
             });
             return vi;
         }
-        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        var list = entries(kind === "syn" ? ".rlSyn" : ".rlAnt");
         if (!list.length) return null;
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
@@ -1278,7 +1293,7 @@ Audio
         <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
         {{#Relation (antonym)}}
         <div class="wwSlot wwAnt" data-slot="ant">
-            <div class="wwSign" title="most opposite antonym">≠</div>
+            <div class="wwSign" title="closest antonym">≠</div>
             <div class="wwBlank" data-answer="{{text:Relation (antonym)}}"></div>
             <div class="wwVi">{{Relation (antonym, vi)}}</div>
             <div class="wwOpts"></div>
@@ -1304,7 +1319,7 @@ Audio
 </div>
 <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
@@ -1358,7 +1373,7 @@ Audio
             });
             return vi;
         }
-        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        var list = entries(kind === "syn" ? ".rlSyn" : ".rlAnt");
         if (!list.length) return null;
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
@@ -1402,7 +1417,7 @@ Audio
     })();
 </script>
 <script>
-/* Word web: closest synonym (≈), most opposite antonym (≠) and a word-family form, as one card.
+/* Word web: closest synonym (≈), closest antonym (≠) and a word-family form, as one card.
    The task is a cue: first letter + Vietnamese gloss, recall silently; auto-flip friendly
    (the choice and typed rounds are kept for a template that asks for them).
    A finished interactive task reports its score so the grade is real, then flips by itself.
@@ -1670,7 +1685,7 @@ Audio
         <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
         {{#Relation (antonym)}}
         <div class="wwSlot wwAnt" data-slot="ant">
-            <div class="wwSign" title="most opposite antonym">≠</div>
+            <div class="wwSign" title="closest antonym">≠</div>
             <div class="wwBlank" data-answer="{{text:Relation (antonym)}}"></div>
             <div class="wwVi">{{Relation (antonym, vi)}}</div>
             <div class="wwOpts"></div>
@@ -1937,7 +1952,7 @@ Audio
 
 <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the most opposite
+    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
@@ -1991,7 +2006,7 @@ Audio
             });
             return vi;
         }
-        var list = kind === "syn" ? entries(".rlSyn") : entries(".rlAnt").reverse();
+        var list = entries(kind === "syn" ? ".rlSyn" : ".rlAnt");
         if (!list.length) return null;
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
@@ -2035,7 +2050,7 @@ Audio
     })();
 </script>
 <script>
-/* Word web: closest synonym (≈), most opposite antonym (≠) and a word-family form, as one card.
+/* Word web: closest synonym (≈), closest antonym (≠) and a word-family form, as one card.
    The task is a cue: first letter + Vietnamese gloss, recall silently; auto-flip friendly
    (the choice and typed rounds are kept for a template that asks for them).
    A finished interactive task reports its score so the grade is real, then flips by itself.
@@ -3287,7 +3302,7 @@ def _field_value(fields, name):
 ### pick-relation
 
 ```python
-# omnia-user-tool: {"prompt": "Lấy 1 từ cho card Word web: synonym gần nghĩa nhất (đầu danh sách), antonym trái nghĩa nhất (cuối danh sách), hoặc các dạng word family.\nVí dụ: Synonyms = benefit, asset, edge -> benefit"}
+# omnia-user-tool: {"prompt": "Lấy 1 từ cho card Word web: synonym gần nghĩa nhất, antonym trái nghĩa gần nhất (cả hai ở đầu danh sách, bỏ qua chính từ đó và từ lặp), hoặc các dạng word family.\nVí dụ: Synonyms = benefit, asset, edge -> benefit"}
 from __future__ import annotations
 
 import html
@@ -3317,9 +3332,9 @@ class PickRelationParams(PersistedModel):
 
     source_field: str = Field("", description="List field: Synonyms, Antonyms or Word (family).")
     explained_field: str = Field("", description="Its explained twin (for the Vietnamese gloss).")
-    which: str = Field("first", description="first (closest synonym) or last (most opposite antonym).")
+    which: str = Field("first", description="first (the closest: both lists are closest first) or last.")
     part: str = Field("word", description="word, vi (its Vietnamese gloss) or family (the other forms).")
-    word_field: str = Field("Word", description="The head word (left out of the family forms).")
+    word_field: str = Field("Word", description="The head word (never picked, and left out of the family forms).")
 
 
 @register_tool("user:pick-relation")
@@ -3328,7 +3343,7 @@ class PickRelationTool(Tool):
 
     name: ClassVar[str] = "user:pick-relation"
     label: ClassVar[str] = "Pick Relation"
-    description: ClassVar[str] = "Closest synonym / most opposite antonym / family forms, as plain text."
+    description: ClassVar[str] = "Closest synonym / closest antonym / family forms, as plain text."
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})
     deterministic: ClassVar[bool] = True
     uses_provider: ClassVar[bool] = False
@@ -3351,8 +3366,8 @@ class PickRelationTool(Tool):
         if not entries:
             return NotApplicable("the source list is empty")
         part = str(p.get("part", "word") or "word")
+        head = _plain(_field_value(request.fields, str(p.get("word_field", "Word")))).lower()
         if part == "family":
-            head = _plain(_field_value(request.fields, str(p.get("word_field", "Word")))).lower()
             forms = []
             for entry in entries:
                 m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\(([^()]*)\))?$", entry)
@@ -3360,14 +3375,21 @@ class PickRelationTool(Tool):
                         and len(m.group(2).split()) <= 3:
                     forms.append(f"{m.group(1).lower()}: {m.group(2).strip()}")
             return Produced(GenerationResult("text", text=" · ".join(forms[:4]))) if forms else Empty("no other forms")
-        words = [re.sub(r"\s*\(.*$", "", e).strip() for e in entries]
+        words = []
+        for entry in entries:
+            # The word itself is never its own synonym, and a word listed twice counts once.
+            word = re.sub(r"\s*\(.*$", "", entry).strip()
+            if word and word.lower() != head and word.lower() not in {w.lower() for w in words}:
+                words.append(word)
+        if not words:
+            return NotApplicable("the list holds only the word itself")
         word = words[-1] if str(p.get("which", "first")) == "last" else words[0]
         if part == "word":
             return Produced(GenerationResult("text", text=word))
         for entry in _items(_field_value(request.fields, str(p.get("explained_field", "")))):
-            head = entry.split(":", 1)[0]
-            if re.sub(r"\s*\(.*$", "", head).strip().lower() == word.lower():
-                parens = re.findall(r"\(([^()]*)\)", head)
+            lead = entry.split(":", 1)[0]
+            if re.sub(r"\s*\(.*$", "", lead).strip().lower() == word.lower():
+                parens = re.findall(r"\(([^()]*)\)", lead)
                 if len(parens) >= 2:
                     return Produced(GenerationResult("text", text=parens[-1].strip()))
         return Empty("no Vietnamese gloss for it")
