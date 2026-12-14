@@ -260,4 +260,4 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
 - **Each PR fixes the open items in the files it touches**, plus at most about 3 small others, and
   lists them in its body as `Fixes td:<id>` (one per line); the merge ticks them. The PR's sticky
   "Tech debt" comment lists them; before pushing, `python -m scripts.dev.tech_debt_touched` does.
-- **Open a cleanup PR when more than 15 items are open.**
+- **Open a cleanup PR when more than 30 items are open.**
