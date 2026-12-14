@@ -99,9 +99,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: prepare), runs Qwen3 4B on a Mac's GPU on vllm-metal, ships one kit per platform, and on a
 #: server adds the Go gateway worker and the Rust KV keys; the client gains only the optional
 #: ``speed`` field.
-VERSION = "1.1.0"
+#: **1.1.1** sizes vllm-metal's KV cache with headroom (a 32768-token window failed to start)
+#: and serves a shorter window where one is beyond the machine's memory; the client is unchanged.
+VERSION = "1.1.1"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "4bd6227dbe03ffd3af7bb8f49e97ba503341b882cf915fc2b60419c0f19af33b"
+_SHA256 = "b94472f5add58ddf71559ecaefc465fb67848987cb63bf977a2a75ed7a6e1ae8"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
