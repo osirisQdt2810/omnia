@@ -218,7 +218,7 @@ def remap_note_type_config(
             if dep_target is None:
                 report.dropped_dependencies.append(f"{rule.field} -> {dep.field}")
                 continue
-            deps.append(FieldDep(field=dep_target, kind=dep.kind, auto=dep.auto))
+            deps.append(dep.copy(update={"field": dep_target}))
 
         prompt = rename_field_refs(rule.prompt, renames)
         for ref in extract_field_refs(prompt):

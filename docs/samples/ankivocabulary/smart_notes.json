@@ -92,7 +92,8 @@
     {
      "auto": false,
      "field": "Word (audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -179,7 +180,8 @@
     {
      "auto": false,
      "field": "Word (pattern audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -301,7 +303,8 @@
     {
      "auto": false,
      "field": "Definition (audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -393,7 +396,8 @@
     {
      "auto": false,
      "field": "Definition (cloze audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -558,7 +562,8 @@
     {
      "auto": false,
      "field": "Meaning (vi, audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -680,7 +685,8 @@
     {
      "auto": false,
      "field": "Example 1 (audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -881,7 +887,7 @@
    "language": "",
    "model": "",
    "overwrite": false,
-   "prompt": "You are a senior lexicographer. List 3 to 5 common English synonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nEach item: word (US IPA without slashes), e.g. <li>appalled (əˈpɔld)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list. If the word has no real synonyms in this sense, output nothing.\n\nOrder the items from the most to the least similar in meaning to {{Word}} in this sense, so the closest synonym comes first.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "You are a senior lexicographer. List 3 to 5 common English synonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nEach item: word (US IPA without slashes), e.g. <li>appalled (əˈpɔld)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list. If the word has no real synonyms in this sense, output nothing.\n\nRank the items by how well each one can take the place of {{Word}}: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning stays the same. The most substitutable synonym comes first; a word that changes the meaning (wider, narrower, or in a different register) comes later.\n\nNever list {{Word}} itself, and never list the same word twice.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -916,7 +922,7 @@
    "language": "",
    "model": "",
    "overwrite": false,
-   "prompt": "Return an HTML list <ul><li>…</li></ul> comparing the English word {{Word}} (sense: {{Definition}}) with each of these synonyms: {{Synonyms}}\n\nOne <li> per synonym: synonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it differs from {{Word}}, e.g. <li>stunned (stʌnd) (sững sờ): stronger, leaves you unable to react</li>. Output only the list.\n\nKeep the synonyms in exactly the order given above.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "Return an HTML list <ul><li>…</li></ul> comparing the English word {{Word}} (sense: {{Definition}}) with each of these synonyms: {{Synonyms}}\n\nOne <li> per synonym: synonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it differs from {{Word}}, e.g. <li>stunned (stʌnd) (sững sờ): stronger, leaves you unable to react</li>. Output only the list.\n\nKeep the synonyms in exactly the order given above. If {{Word}} itself is in that list, leave it out; never add an item for {{Word}}.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -933,12 +939,14 @@
     {
      "auto": false,
      "field": "Synonyms",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     },
     {
      "auto": false,
      "field": "Antonyms",
-     "kind": "soft"
+     "kind": "soft",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -989,7 +997,7 @@
    "language": "",
    "model": "",
    "overwrite": false,
-   "prompt": "Return an HTML list <ul><li>…</li></ul> of 3 to 5 common English antonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\nIf this sentence is non-empty, use the sense the word has there: {{Context}}\n\nOne <li> per antonym: word (US IPA without slashes), e.g. <li>calm (kɑm)</li>. Output only the list, or nothing if there is no real antonym.\n\nOrder the items from the least to the most opposite in meaning to {{Word}} in this sense, so the most direct antonym comes last.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "Return an HTML list <ul><li>…</li></ul> of 3 to 5 common English antonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\nIf this sentence is non-empty, use the sense the word has there: {{Context}}\n\nOne <li> per antonym: word (US IPA without slashes), e.g. <li>calm (kɑm)</li>. Output only the list, or nothing if there is no real antonym.\n\nRank the items by how directly each one is the opposite of {{Word}} in this sense: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning flips to its exact opposite. The closest antonym (the most direct opposite) comes first; a word that is only partly opposite, or opposite in a wider, narrower or different-register sense, comes later.\n\nNever list {{Word}} itself, and never list the same word twice.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -1024,7 +1032,7 @@
    "language": "",
    "model": "",
    "overwrite": false,
-   "prompt": "Return an HTML list <ul><li>…</li></ul> contrasting the English word {{Word}} (sense: {{Definition}}) with each of these antonyms: {{Antonyms}}\n\nOne <li> per antonym: antonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it is the opposite of {{Word}} in this sense, e.g. <li>calm (kɑm) (bình tĩnh): stays relaxed instead of upset</li>. Output only the list.\n\nKeep the antonyms in exactly the order given above.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "Return an HTML list <ul><li>…</li></ul> contrasting the English word {{Word}} (sense: {{Definition}}) with each of these antonyms: {{Antonyms}}\n\nOne <li> per antonym: antonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it is the opposite of {{Word}} in this sense, e.g. <li>calm (kɑm) (bình tĩnh): stays relaxed instead of upset</li>. Output only the list.\n\nKeep the antonyms in exactly the order given above. If {{Word}} itself is in that list, leave it out; never add an item for {{Word}}.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -1181,7 +1189,8 @@
     {
      "auto": false,
      "field": "Synonyms",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1212,12 +1221,14 @@
     {
      "auto": false,
      "field": "Synonyms",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     },
     {
      "auto": false,
      "field": "Synonyms (explained)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1248,7 +1259,8 @@
     {
      "auto": false,
      "field": "Relation (synonym)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1273,7 +1285,8 @@
     {
      "auto": false,
      "field": "Relation (synonym audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1300,7 +1313,8 @@
     {
      "auto": false,
      "field": "Antonyms",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1317,7 +1331,7 @@
       "explained_field": "Antonyms (explained)",
       "part": "word",
       "source_field": "Antonyms",
-      "which": "last",
+      "which": "first",
       "word_field": "Word"
      },
      "tool": "user:pick-relation"
@@ -1331,12 +1345,14 @@
     {
      "auto": false,
      "field": "Antonyms",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     },
     {
      "auto": false,
      "field": "Antonyms (explained)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1353,7 +1369,7 @@
       "explained_field": "Antonyms (explained)",
       "part": "vi",
       "source_field": "Antonyms",
-      "which": "last",
+      "which": "first",
       "word_field": "Word"
      },
      "tool": "user:pick-relation"
@@ -1367,7 +1383,8 @@
     {
      "auto": false,
      "field": "Relation (antonym)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1392,7 +1409,8 @@
     {
      "auto": false,
      "field": "Relation (antonym audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1419,7 +1437,8 @@
     {
      "auto": false,
      "field": "Word (family)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1450,7 +1469,8 @@
     {
      "auto": false,
      "field": "Relation (family)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1475,7 +1495,8 @@
     {
      "auto": false,
      "field": "Relation (family audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1515,7 +1536,7 @@
    "language": "",
    "model": "",
    "overwrite": false,
-   "prompt": "You write multiple-choice options for an English vocabulary card for a Vietnamese learner.\n\nWord: {{Word}} ({{Word (part of speech)}})\nMeaning: {{Definition}}\nDefinition with the word hidden: {{Definition (cloze)}}\nClosest synonym (right answer for the synonym blank): {{Relation (synonym)}} ({{Relation (synonym, vi)}})\nMost opposite antonym (right answer for the antonym blank): {{Relation (antonym)}} ({{Relation (antonym, vi)}})\nWord family forms: {{Relation (family)}}\n\nReturn ONE JSON object, nothing else:\n{\"syn\": {\"answer\": \"<synonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<synonym>\", \"<the antonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"ant\": {\"answer\": \"<antonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<antonym>\", \"<the synonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"family\": {\"sentence\": \"<8-14 word sentence with one ___ where another family form fits>\", \"answer\": \"<that form>\", \"pos\": \"<its part of speech>\", \"options\": [\"<that form>\", \"<3 other real forms or look-alikes that do not fit>\"]},\n \"usage\": {\"answer\": \"{{Word}}\", \"options\": [\"{{Word}}\", \"<a family form or look-alike>\", \"<a near-synonym that does not fit the definition>\", \"<an unrelated word, same part of speech>\"]}}\n\nRules: every wrong option is a real, standard English word, same part of speech, plausible but clearly wrong; no wrong option may be a synonym (for the synonym blank) or an antonym (for the antonym blank) of the word. Leave out \"ant\" when there is no antonym and \"family\" when there are no other forms.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "You write multiple-choice options for an English vocabulary card for a Vietnamese learner.\n\nWord: {{Word}} ({{Word (part of speech)}})\nMeaning: {{Definition}}\nDefinition with the word hidden: {{Definition (cloze)}}\nClosest synonym (right answer for the synonym blank): {{Relation (synonym)}} ({{Relation (synonym, vi)}})\nClosest antonym (right answer for the antonym blank): {{Relation (antonym)}} ({{Relation (antonym, vi)}})\nWord family forms: {{Relation (family)}}\n\nReturn ONE JSON object, nothing else:\n{\"syn\": {\"answer\": \"<synonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<synonym>\", \"<the antonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"ant\": {\"answer\": \"<antonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<antonym>\", \"<the synonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"family\": {\"sentence\": \"<8-14 word sentence with one ___ where another family form fits>\", \"answer\": \"<that form>\", \"pos\": \"<its part of speech>\", \"options\": [\"<that form>\", \"<3 other real forms or look-alikes that do not fit>\"]},\n \"usage\": {\"answer\": \"{{Word}}\", \"options\": [\"{{Word}}\", \"<a family form or look-alike>\", \"<a near-synonym that does not fit the definition>\", \"<an unrelated word, same part of speech>\"]}}\n\nRules: every wrong option is a real, standard English word, same part of speech, plausible but clearly wrong; no wrong option may be a synonym (for the synonym blank) or an antonym (for the antonym blank) of the word. Leave out \"ant\" when there is no antonym and \"family\" when there are no other forms.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -1532,7 +1553,8 @@
     {
      "auto": false,
      "field": "Example 2 (audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,
@@ -1559,7 +1581,8 @@
     {
      "auto": false,
      "field": "Example 1 (cloze audio)",
-     "kind": "hard"
+     "kind": "hard",
+     "recompute": true
     }
    ],
    "enabled": true,

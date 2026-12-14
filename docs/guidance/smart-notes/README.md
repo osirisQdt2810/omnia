@@ -63,6 +63,10 @@ You set up a vocabulary note type, then add *resilient*.
   Its change is its own undo step.
 - **Record generation status in a field** adds a field to the [note type](../glossary/README.md#note-type): the next sync is a full sync.
 - **`google_cloud` voices need billing** on your Google Cloud project.
+- **Regenerate fields… remakes only what you tick** on the selected notes, in the background. It
+  pauses when you quit Anki and goes on at the next start; stop it on the Smart Notes card in
+  *Tools → Omnia*. A field that follows a remade one, such as a picked word and its audio, is
+  remade with it.
 - **A field waits for its inputs.** It is *blocked*, and costs nothing, until the fields its prompt
   reads have content.
 
@@ -91,3 +95,4 @@ You set up a vocabulary note type, then add *resilient*.
 - One note: **✨** in the Add or Browse editor, or `Ctrl+Shift+G`.
 - One field: right-click in it → **✨ Omnia · Generate this field**.
 - Many notes: Browser → right-click → **✨ Omnia · Generate Smart Fields**.
+- Remake chosen fields on many notes: Browser → right-click → **✨ Omnia · Regenerate fields…**.

@@ -39,6 +39,9 @@ from typing import Any
 #: The collection-config key Smart Notes keeps its settings under
 #: (``smart_notes.generation.records.store.SmartNotesStore.KEY``).
 SMART_NOTES_CONFIG_KEY = "omnia:smart_notes"
+#: The service Smart Notes publishes to work a note type's derived fields out again on every
+#: existing note (``smart_notes.generation.derived.DERIVED_REFRESH_SERVICE``).
+DERIVED_REFRESH_SERVICE = "smart_notes.derived_refresh"
 #: The namespace a user tool's registry name lives in
 #: (``smart_notes.toolbox.user.naming.USER_TOOL_PREFIX``).
 USER_TOOL_PREFIX = "user:"

@@ -16,8 +16,9 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Optional
 
+from omnia.core.components import services
 from omnia.core.language import i18n
 from omnia.plugins.samples.sample_library.catalog import Sample, SampleCatalog
 from omnia.plugins.samples.sample_library.install.installer import (
@@ -35,6 +36,9 @@ from omnia.plugins.samples.sample_library.install.ledger import (
     SampleStatus,
 )
 from omnia.plugins.samples.sample_library.install.note_type import NoteTypeNames
+from omnia.plugins.samples.sample_library.install.smart_notes_entry import (
+    DERIVED_REFRESH_SERVICE,
+)
 from omnia.plugins.samples.sample_library.install.tools import (
     ToolAction,
     ToolChange,
@@ -274,6 +278,26 @@ class SampleLibrary:
             mastery_written=mastery_written,
             voice_written=voice_written,
         )
+
+    @staticmethod
+    def refresh_derived_fields(sample: Sample, plan: InstallPlan) -> bool:
+        """After an UPDATE, ask Smart Notes to work the derived fields out again on every note.
+
+        An update can ship a fixed tool or new sources for a derived row (a picker, a filename
+        extractor), and the notes already in the collection would keep the values made the old
+        way. Smart Notes owns that work and is asked for it BY NAME (ADR-019); when it is off
+        there is no one to ask, and nothing happens. Main thread only, and only after Smart
+        Notes has loaded the tools the update wrote.
+
+        Returns:
+            True when Smart Notes started (or queued) a refresh.
+        """
+        if plan.mode is not InstallMode.UPDATE or sample.smart_notes_entry is None:
+            return False
+        refresher: Any = services.lookup(DERIVED_REFRESH_SERVICE)
+        if refresher is None:
+            return False
+        return bool(refresher.refresh_note_type(plan.target_name))
 
     def mark_installed(self, sample: Sample) -> InstalledRecord:
         """Record ``sample`` as installed as the note type of its own name — and change nothing.

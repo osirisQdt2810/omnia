@@ -48,6 +48,10 @@ from omnia.plugins.intelligence.smart_notes.generation.browser_batch import (
     BATCH_PROGRESS,
     BrowserBatch,
 )
+from omnia.plugins.intelligence.smart_notes.generation.derived import (
+    DERIVED_REFRESH_SERVICE,
+    DerivedFieldRefresher,
+)
 from omnia.plugins.intelligence.smart_notes.generation.editor import (
     EditorGeneration,
 )
@@ -59,8 +63,17 @@ from omnia.plugins.intelligence.smart_notes.generation.regen import (
     REGENERATION_SERVICE,
     RegenerationService,
 )
+from omnia.plugins.intelligence.smart_notes.generation.rerun import (
+    RerunJobRunner,
+    RerunJobStore,
+    RerunMenu,
+)
 
 logger = get_logger("smart_notes")
+
+# How long after Smart Notes starts a regeneration job a restart interrupted is picked up again:
+# long enough for the profile, the main window and the sync-on-open to settle first.
+_RESUME_MS = 15_000
 
 
 _BROWSER_HOOK = "browser_will_show_context_menu"
@@ -185,6 +198,9 @@ class SmartNotesPlugin(FeaturePlugin):
         self._user_tools: Optional[UserToolLoader] = None
         self._regen: Optional[RegenerationService] = None
         self._refresher: Optional[ReviewEditRefresher] = None
+        self._derived: Optional[DerivedFieldRefresher] = None
+        self._rerun: Optional[RerunJobRunner] = None
+        self._rerun_menu: Optional[RerunMenu] = None
         # The Browser's batch and the editor's in-place generation, reading this enable's
         # service and the settings as they are when they run.
         self._browser = BrowserBatch(lambda: self._service, lambda: self._settings())
@@ -215,6 +231,26 @@ class SmartNotesPlugin(FeaturePlugin):
         # would need to re-look-up on every tick. An idle tracker answers "nothing running",
         # which is the same thing said without the race.
         services.provide(progress_service(self.id), BATCH_PROGRESS)
+        # Asked for by name after a sample update (the Sample Library), to work the derived
+        # fields of the notes already there out again.
+        self._derived = DerivedFieldRefresher(
+            self._settings, self._service, BATCH_PROGRESS
+        )
+        services.provide(DERIVED_REFRESH_SERVICE, self._derived)
+        # The resumable "Regenerate fields…" job: its own Browser actions, and a resume of a
+        # job a restart interrupted, once the profile has settled.
+        from omnia import addon_user_files_dir
+
+        self._rerun = RerunJobRunner(
+            lambda: self._service,
+            self._settings,
+            RerunJobStore(addon_user_files_dir() / "smart_notes"),
+            BATCH_PROGRESS,
+        )
+        self._rerun_menu = RerunMenu(self._rerun, self._settings)
+        anki_compat.subscribe_hook(_BROWSER_HOOK, self._rerun_menu.on_browser_menu)
+        anki_compat.subscribe_hook(_SIDEBAR_HOOK, self._rerun_menu.on_sidebar_menu)
+        anki_compat.single_shot(_RESUME_MS, self._rerun.resume)
         anki_compat.subscribe_hook(_BROWSER_HOOK, self._browser.on_browser_menu)
         anki_compat.subscribe_hook(_SIDEBAR_HOOK, self._browser.on_sidebar_menu)
         anki_compat.subscribe_hook(_EDITOR_HOOK, self._editor.on_editor_buttons)
@@ -237,6 +273,18 @@ class SmartNotesPlugin(FeaturePlugin):
         flush_pending_writes()
         services.revoke(REGENERATION_SERVICE)
         services.revoke(progress_service(self.id))
+        services.revoke(DERIVED_REFRESH_SERVICE)
+        if self._derived is not None:
+            self._derived.teardown()
+        if self._rerun is not None:
+            self._rerun.teardown()
+        if self._rerun_menu is not None:
+            anki_compat.unsubscribe_hook(
+                _BROWSER_HOOK, self._rerun_menu.on_browser_menu
+            )
+            anki_compat.unsubscribe_hook(
+                _SIDEBAR_HOOK, self._rerun_menu.on_sidebar_menu
+            )
         anki_compat.unsubscribe_hook(_BROWSER_HOOK, self._browser.on_browser_menu)
         anki_compat.unsubscribe_hook(_SIDEBAR_HOOK, self._browser.on_sidebar_menu)
         anki_compat.unsubscribe_hook(_EDITOR_HOOK, self._editor.on_editor_buttons)

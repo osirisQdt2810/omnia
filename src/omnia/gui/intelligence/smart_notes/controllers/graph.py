@@ -249,10 +249,7 @@ class GraphController:
             items.append(
                 {
                     "field": field,
-                    "depends_on": [
-                        {"field": dep.field, "kind": dep.kind, "auto": dep.auto}
-                        for dep in reconciled
-                    ],
+                    "depends_on": [dep.dict() for dep in reconciled],
                 }
             )
         return items
@@ -313,10 +310,7 @@ class GraphController:
             prompt = str(row.get("prompt", ""))
             current = FieldRowCodec.deps_from_payload(row.get("depends_on", []))
             reconciled = reconcile_field_deps(prompt, fresh.get(field, {}), current)
-            result[field] = [
-                {"field": dep.field, "kind": dep.kind, "auto": dep.auto}
-                for dep in reconciled
-            ]
+            result[field] = [dep.dict() for dep in reconciled]
         return result
 
     # --- graph→prompt dependency sync (Feature 2) ------------------------------------

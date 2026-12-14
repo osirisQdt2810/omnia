@@ -314,6 +314,11 @@ class SampleActions:
         if report.loads_tools:
             self._on_tools_written()
         showInfo("\n".join(report.lines()), parent=self._parent, title=sample.title)
+        # After the tools are loaded (above): the refresh must run the update's tools.
+        try:
+            self._library.refresh_derived_fields(sample, plan)
+        except Exception:  # the update itself is done and recorded
+            logger.exception("sample_library: refreshing %r's notes failed", sample.id)
         self._on_done(sample.id)
 
     def _failed(self, sample: Sample, exc: Exception) -> None:
