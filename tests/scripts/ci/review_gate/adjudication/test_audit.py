@@ -210,3 +210,33 @@ class TestKinds:
         thread = resolved(replies=(REPLY, ("github-actions", confirmation)))
         audit(pr, FakeJudge("gemini", VALID)).kept([thread])
         assert pr.edits == [] and len(pr.replies) == 1
+
+
+class TestOutdatedThreads:
+    def outdated(self) -> LlmThread:
+        node = thread_node(
+            finding_comment("openrouter", "Major"), resolved=True, commit=OLD
+        )
+        node["line"], node["originalLine"], node["isOutdated"] = None, 2, True
+        return LlmThread(node)
+
+    def test_an_outdated_line_is_mapped_to_the_head_by_its_text(self):
+        pr = FakePullRequest(compares={OLD: ELSEWHERE})
+        pr.texts[PATH] = "a\nb\nc\nflagged()\nd"
+        old_text = {PATH: "a\nflagged()\nb"}
+        pr.file_text = lambda path, ref: (
+            old_text[path] if ref == OLD else pr.texts.get(path)
+        )
+        judge = FakeJudge("groq", VALID)
+        audit(pr, judge).kept([self.outdated()])
+        assert "    4 flagged()" in judge.asked[0][1]["content"]
+
+    def test_an_unmappable_line_is_never_judged(self):
+        pr = FakePullRequest(compares={OLD: ELSEWHERE})
+        pr.texts[PATH] = "a\nb\nc"
+        pr.file_text = lambda path, ref: (
+            "a\ngone()\nb" if ref == OLD else pr.texts[path]
+        )
+        judge = FakeJudge("groq", INVALID)
+        (kept,) = audit(pr, judge).kept([self.outdated()])
+        assert judge.asked == [] and "no adjudicator available" in kept.status

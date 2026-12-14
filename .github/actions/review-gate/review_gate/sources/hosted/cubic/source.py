@@ -215,6 +215,10 @@ class CubicSource(HostedBotSource):
     def _judge(self, raw: CubicSnapshot, findings: Sequence[RawFinding]) -> Outcome:
         head_files = HeadFiles(self._api, self._head)
         paths = [item.get("filename") or "" for item in self._api.files()]
+        # Every quote Cubic gives (the file context of an inline comment) IS checked against
+        # the head. A missing one is not fatal: requiring it would turn a change in Cubic's
+        # format into silently dropping every Cubic blocker (failing open), so a finding
+        # without a quote (a summary-only violation) must instead be confirmed below.
         verifier = FindingVerifier(head_files, paths, require_quote=False)
         by_url = {t.url: t for t in raw.threads}
         blocking: list[Finding] = []
@@ -222,6 +226,7 @@ class CubicSource(HostedBotSource):
         for finding in findings:
             if finding.severity not in self.BLOCKING:
                 continue
+            inline = finding.url != raw.review.url
             why = verifier.reason(finding)
             if why:
                 unverifiable += 1
@@ -229,7 +234,7 @@ class CubicSource(HostedBotSource):
                     f"::notice::Cubic {finding.path}:{finding.line} not counted: {why}"
                 )
                 continue
-            thread = by_url.get(finding.url) if finding.url != raw.review.url else None
+            thread = by_url.get(finding.url) if inline else None
             if thread is not None:
                 verdict = self._confirmation(thread)
                 if verdict is not None and verdict.clears:

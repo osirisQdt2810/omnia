@@ -144,7 +144,8 @@ class ResolutionAudit:
             for login, body in thread.replies
             if not Adjudication.is_reply(login, body)
         )[: self.REPLIES_LIMIT]
-        window = self._window(thread.path, thread.current_line)
+        line = thread.head_line or self._relocate(thread)
+        window = self._window(thread.path, line) if line else []
         code = "\n".join(f"{n:5} {text}" for n, text in window) or self._missing(
             thread.path
         )
@@ -157,7 +158,7 @@ class ResolutionAudit:
             thread.source,
             thread.severity,
             thread.path,
-            thread.current_line,
+            line or thread.current_line,
             thread.body,
             replies,
             code,
@@ -167,6 +168,28 @@ class ResolutionAudit:
         )
         self._disputes[thread.node_id or thread.url] = dispute
         return dispute
+
+    def _relocate(self, thread: SourceThread) -> int:
+        """Where an outdated thread's flagged line is at the head: the head line with the
+        same text as the original line in the finding's commit, nearest its old number; 0
+        when it cannot be mapped (the dispute is then unreadable, and nobody rules)."""
+        original = thread.original_lines[1]
+        if not original or not thread.commit_oid:
+            return 0
+        try:
+            before = self._api.file_text(thread.path, thread.commit_oid)
+        except ApiError as error:
+            print(
+                f"::warning::could not read {thread.path} at the finding's commit: {error}"
+            )
+            return 0
+        lines = (before or "").splitlines()
+        head = (self._text(thread.path) or "").splitlines()
+        if not 0 < original <= len(lines) or not lines[original - 1].strip():
+            return 0
+        wanted = lines[original - 1].strip()
+        matches = [n for n, text in enumerate(head, 1) if text.strip() == wanted]
+        return min(matches, key=lambda n: abs(n - original)) if matches else 0
 
     def _window(self, path: str, line: int) -> list[tuple[int, str]]:
         """``(number, text)`` of the lines of ``path`` at the head around ``line``."""

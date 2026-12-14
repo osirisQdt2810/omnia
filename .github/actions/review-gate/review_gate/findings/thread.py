@@ -116,6 +116,13 @@ class SourceThread(ABC):
         return min(first, last), last
 
     @property
+    def head_line(self) -> int | None:
+        """The line it sits on at the PR's head; ``None`` once outdated (GitHub could not
+        map it), so nobody reads the original number against the head's file."""
+        line = self._node.get("line")
+        return int(line) if line else None
+
+    @property
     def current_line(self) -> int:
         """The line it sits on at the PR's head (its original line once outdated)."""
         return int(self._node.get("line") or self.original_lines[1])
