@@ -24,9 +24,10 @@ class DebtItem:
     #: The line it is about; empty when unknown.
     line: str
     #: Minor, Trivial, Nitpick, Outside diff (no severity), Actionable (no severity)
-    #: (CodeRabbit), or Nit, Note (Claude).
+    #: (CodeRabbit), Minor, Trivial (a model review source), or Nit, Note (Claude).
     severity: str
-    #: ``coderabbit`` or ``claude``.
+    #: ``coderabbit``, ``claude``, or a model review source (``gemini``, ``groq``,
+    #: ``openrouter``).
     source: str
     #: The comment (thread, review or PR comment) that raised it.
     url: str

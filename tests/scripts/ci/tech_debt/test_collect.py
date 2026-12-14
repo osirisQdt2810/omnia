@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from tech_debt.collect import FindingCollector
 
+from tests.scripts.ci.review_gate.llm.fakes import finding_comment, thread_node
 from tests.scripts.ci.review_gate.recorded import RecordedPullRequest
 from tests.scripts.ci.tech_debt.recorded import recorded
 
@@ -212,3 +213,49 @@ class TestTheWholePr:
         )
         assert len(items) == 3 + 4 + 4
         assert len({i.id for i in items}) == len(items)
+
+
+class TestTheModelReviewThreads:
+    """The gemini/groq/openrouter entries' inline findings, by their marker."""
+
+    @staticmethod
+    def node(source: str, severity: str, login="github-actions", resolved=False):
+        return thread_node(
+            finding_comment(source, severity), login=login, resolved=resolved
+        )
+
+    def test_open_minor_and_trivial_ones_count_with_their_source_and_severity(self):
+        threads = [
+            self.node("gemini", "Minor"),
+            self.node("groq", "Trivial"),
+            self.node("openrouter", "Major"),  # blocks the merge instead
+            self.node("gemini", "Minor", resolved=True),
+        ]
+        items = FindingCollector(9).collect(threads, [], [])
+        assert summary(items) == [
+            ("Minor", "gemini", "app/users.py:5", "Problem on line 5"),
+            ("Trivial", "groq", "app/users.py:5", "Problem on line 5"),
+        ]
+        assert items[0].url.endswith("#discussion_r5") and items[0].pr == 9
+
+    def test_cubic_and_coderabbit_never_count_as_a_model_source(self):
+        threads = [
+            self.node("gemini", "Minor", login="cubic-dev-ai"),
+            self.node("gemini", "Minor", login="cubic-dev-ai[bot]"),
+            self.node("gemini", "Minor", login="coderabbitai"),
+        ]
+        assert FindingCollector(9).models(threads) == []
+
+    def test_cubics_reviews_and_comments_are_not_read(self):
+        cubic = {"login": "cubic-dev-ai[bot]"}
+        reviews = [{"user": cubic, "body": "## Summary\n_🟡 Minor_ **Rename it.**"}]
+        comments = [
+            {
+                "user": cubic,
+                "body": "## Claude review\n### Non-blocking notes\n- `a.py` x",
+            }
+        ]
+        assert FindingCollector(9).collect([], reviews, comments) == []
+
+    def test_every_source_is_kept_by_default(self):
+        assert set(FindingCollector.SOURCES) >= {"gemini", "groq", "openrouter"}

@@ -19,6 +19,16 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-14 — Free model reviewers in the review gate: `gemini`, `groq`, `openrouter` (this PR)
+
+**What:** Three new review-chain entries, one per free provider, speak the OpenAI-compatible chat API and review the PR head: the diff is split per file/hunk into chunks that fit each provider, skipped files (lock, vendored, generated, golden/fixture, binary) are named, and the answer is strict JSON findings (path, a real diff line, Critical/Major/Minor/Trivial, title, body) validated by a per-provider parser with one retry. The first entry that can review posts ONE PR review per head (inline threads + a summary naming provider and model); a re-run on the same head reuses it, a later head reviews only files changed since. Unresolved Critical/Major model threads block like CodeRabbit's; Minor/Trivial go to the Tech debt issue with their source. Each entry falls through on its own (no key, 429/quota/token limit, 5xx, timeout, malformed output twice) with its reason in the gate report. Auto-merge now rechecks the blocking threads right before merging (td:543d36db), and a Tech debt run whose comments would not be read back keeps the issue body (td:1e5cc0fb). Cubic's comments are ignored.
+**Why:** CodeRabbit's quota ran out, Gemini Code Assist's consumer app and GitHub Models are gone, so `coderabbit,off` approved PRs with no review.
+**Files:** `.github/actions/review-gate/review_gate/llm/` (`diff/`, `prompt`, `chat`, `findings`, `review`, `thread`, `source`, `providers/{gemini,groq,openrouter}`), `review_gate/{__main__,chain,outcome,pull_request,recheck}.py`, `.github/actions/review-gate/action.yml`, `.github/workflows/{reusable-pr-review,pr-pipeline}.yml`, `.github/actions/tech-debt/tech_debt/{collect,__main__}.py`, `tests/scripts/ci/review_gate/llm/`.
+**How to verify:** `pytest tests/scripts/ci -q`; on a PR, the gate comment's Chain lists `gemini` (or the entry that answered) and the PR carries a review "Gemini review of `<sha>`" with inline findings.
+**Notes / rollback:** set `REVIEW_CHAIN=coderabbit,off` on a repo to switch the model entries off without a code change; revert this PR to remove them. Defaults: `gemini-3.5-flash`, `openai/gpt-oss-120b`, `nvidia/nemotron-3-ultra-550b-a55b:free` (override with `REVIEW_MODELS`).
+
+---
+
 ## 2026-12-15 — Prepare + Download from the endpoint card, per-machine speeds (omnia-infer 1.1 Part 2)
 
 **What:** The AI settings endpoint card can prepare a model's runtime and download it in one Save (one confirmation on a remote server), and each text model row shows its speed on that machine (estimated before download, measured after prepare). omnia-infer 1.1 D40 provides the estimates and calibration.

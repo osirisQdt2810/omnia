@@ -1,6 +1,6 @@
 """A merged PR's open non-blocking findings as debt items (:class:`FindingCollector`).
 
-Three places hold them:
+Four places hold them:
 
 - CodeRabbit's review **threads** still unresolved and labelled Minor, Trivial or Nitpick
   (:class:`~review_gate.coderabbit.thread.ReviewThread`);
@@ -15,6 +15,10 @@ Three places hold them:
   that thread and is dropped: the thread is the source of truth, so a resolved one never comes
   back through a body. A body finding has no "resolved" state, so every review's body counts
   and the stable id folds repeats into one item;
+- the **model review sources'** threads (``gemini``, ``groq``, ``openrouter``;
+  :class:`~review_gate.llm.thread.LlmThread`) still unresolved and labelled Minor or Trivial,
+  with that source as the item's source; only a ``github-actions`` comment carrying the
+  gate's finding marker is one (never Cubic's, CodeRabbit's or a person's);
 - the **Claude review** (comments by ``claude[bot]`` only): each shard's comments in order,
   read by :class:`ClaudeNotes`. A full review replaces the shard's earlier notes; a delta
   review (its ``Files reviewed`` section says so) re-checks only the files it lists, so an
@@ -31,6 +35,7 @@ from typing import Any
 
 from review_gate.coderabbit.review_body import ReviewBody
 from review_gate.coderabbit.thread import ReviewThread
+from review_gate.llm.thread import LlmThread
 from tech_debt.claude_notes import ClaudeNotes
 from tech_debt.item import DebtItem
 
@@ -46,6 +51,8 @@ class FindingCollector:
     #: Who posts the Claude review comment: the Claude app only. ``github-actions[bot]`` is
     #: shared by every job holding GITHUB_TOKEN, so its comments are never review notes.
     CLAUDE = frozenset({"claude[bot]"})
+    #: Every source an item can come from (the model review sources by chain-entry name).
+    SOURCES = ("coderabbit", "claude", "gemini", "groq", "openrouter")
 
     def __init__(self, pr: int) -> None:
         self._pr = pr
@@ -57,6 +64,7 @@ class FindingCollector:
         items = (
             self.threads(threads)
             + self.bodies(reviews, threads)
+            + self.models(threads)
             + self.claude(comments)
         )
         unique: dict[str, DebtItem] = {}
@@ -77,6 +85,25 @@ class FindingCollector:
                         thread.line,
                         thread.severity,
                         "coderabbit",
+                        thread.url,
+                        self._pr,
+                    )
+                )
+        return found
+
+    def models(self, nodes: list[Item]) -> list[DebtItem]:
+        """Return the unresolved Minor/Trivial threads of the model review sources."""
+        found = []
+        for node in nodes:
+            thread = LlmThread(node)
+            if thread.open and thread.severity in self.NON_BLOCKING:
+                found.append(
+                    DebtItem(
+                        thread.title,
+                        thread.path,
+                        thread.line,
+                        thread.severity,
+                        thread.source,
                         thread.url,
                         self._pr,
                     )

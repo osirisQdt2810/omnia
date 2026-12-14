@@ -35,7 +35,7 @@ class TechDebtRun:
         api: TechDebtApi,
         branch: str,
         dry_run: bool = False,
-        sources: Sequence[str] = ("coderabbit", "claude"),
+        sources: Sequence[str] = FindingCollector.SOURCES,
         out: Callable[[str], None] = print,
     ) -> None:
         self._api = api
@@ -108,16 +108,27 @@ class TechDebtRun:
             self._out(f"Created issue #{issue.get('number')}.")
         number = issue["number"]
         writes = 0
+        untrusted = ""
         for comment in ledger.comments():
             if comment.id is None:
-                comment.posted(self._api.post_comment(number, comment.render()))
+                posted = self._api.post_comment(number, comment.render())
+                if not DebtLedger.trusted(posted, self._api.authors):
+                    untrusted = (posted.get("user") or {}).get("login") or "?"
+                comment.posted(posted)
             elif comment.changed:
                 comment.posted(self._api.edit_comment(comment.id, comment.render()))
             else:
                 continue
             writes += 1
         body = ledger.body()
-        if body != (issue.get("body") or "").replace("\r\n", "\n"):
+        if untrusted:
+            # The next run reads no comment of this login, so an index replacing the old
+            # checklist would hide the items those comments hold: keep the body as it is.
+            self._out(
+                f"::warning::Tech debt comments were posted as {untrusted}, whose comments"
+                " are not read back; the issue body is left unchanged."
+            )
+        elif body != (issue.get("body") or "").replace("\r\n", "\n"):
             self._api.update_issue(number, body)
             writes += 1
         self._out(
@@ -156,7 +167,7 @@ def main(
     parser = argparse.ArgumentParser(prog="python -m tech_debt")
     parser.add_argument("--repo", default=environ.get("REPO", ""))
     parser.add_argument("--seed", type=int, default=0, metavar="N")
-    parser.add_argument("--source", action="append", choices=("coderabbit", "claude"))
+    parser.add_argument("--source", action="append", choices=FindingCollector.SOURCES)
     parser.add_argument("--skip", action="append", type=int, default=[], metavar="PR")
     parser.add_argument("--migrate", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -178,7 +189,7 @@ def main(
             api,
             environ.get("DEFAULT_BRANCH") or "main",
             args.dry_run,
-            args.source or ("coderabbit", "claude"),
+            args.source or FindingCollector.SOURCES,
         )
         return run.run([n for n in numbers if n not in args.skip])
     except Exception as error:

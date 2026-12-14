@@ -15,7 +15,7 @@ DEFERRED = "DEFERRED"
 
 @dataclass(frozen=True)
 class Finding:
-    """One open review thread marked Critical or Major."""
+    """One open review finding marked Critical or Major."""
 
     severity: str
     title: str
@@ -24,12 +24,14 @@ class Finding:
     where: str = ""
     #: The short SHA of the commit whose review raised it.
     commit: str = ""
+    #: Who raised it, as the report names it ("CodeRabbit", "Gemini (gemini-3.5-flash)").
+    reviewer: str = "CodeRabbit"
 
     def render(self) -> str:
         """Return the finding as one Markdown list item, saying which review raised it."""
         place = f" `{self.where}`" if self.where else ""
         origin = (
-            f" — from CodeRabbit's review of `{self.commit}`, still unresolved"
+            f" — from {self.reviewer}'s review of `{self.commit}`, still unresolved"
             if self.commit
             else ""
         )

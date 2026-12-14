@@ -43,6 +43,24 @@ class TestTheFirstRun:
         assert said[0] == "10 added, 0 fixed, 0 obsolete; 10 open."
 
 
+class TestAnUntrustedPoster:
+    def test_the_body_keeps_its_checklist_when_the_comments_would_not_be_read_back(
+        self,
+    ):
+        # td:1e5cc0fb: a local run under a login the next run does not trust.
+        repo = FakeRepo()
+        repo.issue = {
+            "number": 1,
+            "title": "Tech debt",
+            "body": "- [ ] **Old.** — `a.py`",
+        }
+        repo.poster = "someone-else"
+        said = run(repo)
+        assert "update" not in repo.writes
+        assert repo.issue["body"] == "- [ ] **Old.** — `a.py`"
+        assert any("posted as someone-else" in line for line in said)
+
+
 class TestIdempotence:
     def test_a_re_run_writes_nothing(self):
         repo = FakeRepo()

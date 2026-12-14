@@ -96,6 +96,57 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
             threads += pull["reviewThreads"]["nodes"]
         return threads
 
+    def pull(self) -> Item:
+        """Return the PR itself (its title and body)."""
+        return self._list(f"pulls/{self._number}")[0]
+
+    def files(self) -> list[Item]:
+        """Return the PR's changed files, each with its ``patch`` (none when binary)."""
+        return self._list(f"pulls/{self._number}/files?per_page=100")
+
+    def changed_since(self, base: str, head: str) -> set[str] | None:
+        """Return the files changed from ``base`` to ``head``; ``None`` when ``head`` does
+        not descend from ``base`` (a force-push) or the compare fails."""
+        try:
+            pages = self._list(f"compare/{base}...{head}")
+        except ApiError as error:
+            print(f"::warning::could not compare {base[:7]}...{head[:7]}: {error}")
+            return None
+        if not pages or pages[0].get("status") not in ("ahead", "identical"):
+            return None
+        names: set[str] = set()
+        for page in pages:
+            for item in page.get("files") or []:
+                names.add(item.get("filename") or "")
+                if item.get("previous_filename"):
+                    names.add(item["previous_filename"])
+        return names - {""}
+
+    def file_text(self, path: str, ref: str) -> str | None:
+        """Return ``path`` at ``ref`` as text; ``None`` when it does not exist there."""
+        try:
+            return self._gh(
+                "-H",
+                "Accept: application/vnd.github.raw",
+                f"repos/{self._repo}/contents/{path}?ref={ref}",
+            )
+        except ApiError as error:
+            if "404" in str(error) or "Not Found" in str(error):
+                return None
+            raise
+
+    def post_review(self, payload: Item) -> Item:
+        """Post one PR review (its body and inline comments) and return it."""
+        answer = self._gh(
+            "-X",
+            "POST",
+            f"repos/{self._repo}/pulls/{self._number}/reviews",
+            "--input",
+            "-",
+            stdin=json.dumps(payload),
+        )
+        return self.flatten(answer)[0]
+
     def publish_report(self, body: str, head: str) -> None:
         """Post ``head``'s report, or edit the one an earlier run on it posted, then minimise
         the older heads' reports. An API error is printed as a warning, never raised."""
@@ -182,10 +233,11 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         return cls._gh(*args)
 
     @staticmethod
-    def _gh(*args: str) -> str:
+    def _gh(*args: str, stdin: str | None = None) -> str:
         try:
             done = subprocess.run(
                 ["gh", "api", *args],
+                input=stdin,
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

@@ -38,6 +38,9 @@ class FakeRepo:
         self.comments: list[dict[str, Any]] = []
         self.gone = gone
         self.writes: list[str] = []
+        self.authors = AUTHORS
+        #: Who posts this run's comments (``author_association`` NONE: not a trusted one).
+        self.poster = "github-actions[bot]"
 
     def pull(self, number: int) -> dict[str, Any]:
         return self.pulls[number]
@@ -69,7 +72,8 @@ class FakeRepo:
         comment = {
             "id": comment_id,
             "html_url": f"https://github.com/example/repo/issues/1#issuecomment-{comment_id}",
-            "user": {"login": "github-actions[bot]"},
+            "user": {"login": self.poster},
+            "author_association": "NONE",
             "body": body,
         }
         self.comments.append(comment)
