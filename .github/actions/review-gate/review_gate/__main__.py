@@ -8,6 +8,9 @@ timings ``GATE_IDLE_MINUTES``, ``GATE_BUSY_MINUTES``, ``GATE_CAP_MINUTES``,
 (:class:`LlmSettings`). Writes ``verdict`` and ``source`` to ``$GITHUB_OUTPUT`` and the report
 to ``$GITHUB_STEP_SUMMARY``, and posts the report as the head's gate comment. Exits 0 even on
 BLOCKING: the caller fails its job on the ``verdict`` output, so the outputs always reach it.
+A partial model review (files no model entry could cover) still sets ``verdict=APPROVE``, so a
+spent quota never freezes merges; the report names it ``APPROVE (partial review)`` and lists
+the files.
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from collections.abc import Mapping
 
 from review_gate.chain import ReviewChain
 from review_gate.coderabbit.poller import CodeRabbitPoller
+from review_gate.llm.coverage import ReviewCoverage
 from review_gate.llm.providers import SOURCES
 from review_gate.llm.source import LlmSettings
 from review_gate.outcome import BLOCKING
@@ -50,9 +54,10 @@ class GateRun:
         reviewers = ReviewChain.builtin()
         reviewers["coderabbit"] = self.poller()
         settings = LlmSettings.from_environment(self._env)
+        coverage = ReviewCoverage()
         for name, source in SOURCES.items():
-            reviewers[name] = source(self.api, self.head, settings)
-        result = self.chain.run(reviewers)
+            reviewers[name] = source(self.api, self.head, settings, coverage=coverage)
+        result = self.chain.run(reviewers, relay=SOURCES.keys())
         report = GateReport(result, self.head, self.chain.entries).markdown()
         print(report)
         self._append(
@@ -63,6 +68,11 @@ class GateRun:
         if result.verdict == BLOCKING:
             reason = result.outcome.reason
             print(f"::error::Review gate: BLOCKING ({result.source}): {reason}")
+        elif result.partial:
+            left = len(result.outcome.left)
+            print(
+                f"::warning::Review gate: partial review, {left} file(s) not reviewed"
+            )
         return 0
 
     def _minutes(self, variable: str, default: float) -> float:

@@ -14,7 +14,11 @@ The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as
   with inline comments (``review_gate.llm``). BLOCKING while a model thread labelled Critical
   or Major is unresolved, APPROVE once none is; it falls through when the source cannot review
   (no key, a 429 or quota error, a 5xx, a timeout, malformed output after a retry), never
-  because of findings;
+  because of findings. When it stops part-way (its request cap, time budget or quota), the
+  files it left go to the next model entries of the chain (the ``relay``), and their
+  decisions are merged (:meth:`Outcome.merge`); files still left after the last of them make
+  the result a partial review (:attr:`GateResult.partial`), reported as such but not
+  blocking;
 - ``off``: APPROVE, no review.
 
 An unknown or empty entry falls through. When every entry falls through the gate is BLOCKING
@@ -23,7 +27,7 @@ An unknown or empty entry falls through. When every entry falls through the gate
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 
 from review_gate.outcome import APPROVE, BLOCKING, DEFERRED, Outcome
@@ -40,6 +44,11 @@ class GateResult:
     outcome: Outcome
     #: ``(entry, outcome)`` for every entry tried, in order.
     trail: tuple[tuple[str, Outcome], ...]
+
+    @property
+    def partial(self) -> bool:
+        """Whether the decision left files no reviewer covered."""
+        return bool(self.outcome.left)
 
 
 class ReviewChain:
@@ -64,21 +73,38 @@ class ReviewChain:
             "off": lambda: Outcome(APPROVE, "review switched off"),
         }
 
-    def run(self, reviewers: Mapping[str, Reviewer]) -> GateResult:
-        """Try each entry in order; return the first decision, or BLOCKING when none decided."""
+    def run(
+        self, reviewers: Mapping[str, Reviewer], relay: Collection[str] = ()
+    ) -> GateResult:
+        """Try each entry in order; return the first decision, or BLOCKING when none decided.
+
+        A decision from a ``relay`` entry that left files (:attr:`Outcome.left`) is held: the
+        next ``relay`` entries review those files and their decisions are merged in; the first
+        entry outside the relay ends the handoff, and the held decision is the result.
+        """
         trail: list[tuple[str, Outcome]] = []
+        held: Outcome | None = None
+        sources: list[str] = []
         for entry in self.entries:
+            if held is not None and entry not in relay:
+                break
             reviewer = reviewers.get(entry)
             if reviewer is None:
                 outcome = Outcome.fall_through(f"unknown chain entry {entry!r}")
             else:
                 outcome = reviewer()
             trail.append((entry or "(empty)", outcome))
-            if outcome.decided:
-                assert outcome.verdict is not None
-                return GateResult(outcome.verdict, entry, outcome, tuple(trail))
-        last = Outcome(BLOCKING, "no entry of the review chain could decide")
-        return GateResult(BLOCKING, "none", last, tuple(trail))
+            if not outcome.decided:
+                continue
+            held = outcome if held is None else held.merge(outcome)
+            sources.append(entry)
+            if not (outcome.left and entry in relay):
+                break
+        if held is None:
+            last = Outcome(BLOCKING, "no entry of the review chain could decide")
+            return GateResult(BLOCKING, "none", last, tuple(trail))
+        assert held.verdict is not None
+        return GateResult(held.verdict, "+".join(sources), held, tuple(trail))
 
 
 def main() -> int:

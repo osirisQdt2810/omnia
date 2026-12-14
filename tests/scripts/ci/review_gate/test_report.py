@@ -84,3 +84,42 @@ class TestTheOpenFindingsLine:
         )
         text = GateReport(result, HEAD, chain.entries).markdown()
         assert f"\n**Open findings:** {summary}.\n" in text
+
+
+class TestCoverage:
+    def report(self, left: tuple[str, ...]) -> str:
+        coverage = "Reviewed 2 of 4 files (by gemini: 1, groq: 1)"
+        chain = ReviewChain("gemini,off")
+        result = chain.run(
+            {
+                "gemini": lambda: Outcome(
+                    APPROVE, "reviewed", left=left, coverage=coverage
+                )
+            }
+        )
+        return GateReport(result, HEAD, chain.entries).markdown()
+
+    def test_the_coverage_line_names_each_source(self) -> None:
+        text = self.report(())
+        assert (
+            "\n**Coverage:** Reviewed 2 of 4 files (by gemini: 1, groq: 1).\n" in text
+        )
+        assert "**Verdict:** APPROVE ·" in text and "Not reviewed" not in text
+
+    def test_files_left_make_a_partial_approve_that_lists_them(self) -> None:
+        text = self.report(("c.py", "d.py"))
+        assert "**Verdict:** APPROVE (partial review) ·" in text
+        assert "### Not reviewed (2 file(s))" in text
+        assert "\n- `c.py`\n- `d.py`\n" in text
+
+    def test_a_long_list_is_cut(self) -> None:
+        text = self.report(tuple(f"f{n}.py" for n in range(GateReport.LISTED + 3)))
+        assert "- … and 3 more" in text
+
+    def test_a_blocking_verdict_is_never_called_partial(self) -> None:
+        chain = ReviewChain("gemini,off")
+        result = chain.run(
+            {"gemini": lambda: Outcome(BLOCKING, "1 Major", left=("c.py",))}
+        )
+        text = GateReport(result, HEAD, chain.entries).markdown()
+        assert "**Verdict:** BLOCKING ·" in text and "### Not reviewed" in text

@@ -3,7 +3,9 @@
 Quirks: the default free model takes no ``response_format``, so none is sent and the answer
 may wrap its JSON in prose or a ``<think>`` block: the parser keeps the outermost JSON object.
 OpenRouter asks callers to name themselves (``HTTP-Referer``, ``X-Title``). Free models name
-severities freely (``important``, ``suggestion``, ``nitpick`` …), mapped here.
+severities freely (``important``, ``suggestion``, ``nitpick`` …), mapped here. Free models
+set no per-minute token limit (only requests a minute and a day) but are slow on a long
+prompt, so a request carries up to 60 000 tokens.
 
 Pure apart from the HTTP its base makes: stdlib only.
 """
@@ -60,8 +62,8 @@ class OpenRouterSource(LlmReviewSource):
     BASE_URL = "https://openrouter.ai/api/v1"
     DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
     KEY_VARIABLE = "OPENROUTER_API_KEY"
-    BUDGET = 60_000
-    TIMEOUT = 180
+    CONTEXT_TOKENS = 60_000
+    TIMEOUT = 240
     MAX_TOKENS = 8_192
     PARSER = OpenRouterParser
 

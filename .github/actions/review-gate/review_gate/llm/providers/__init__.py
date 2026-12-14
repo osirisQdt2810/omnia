@@ -4,9 +4,9 @@
 - ``groq``: :class:`GroqSource` (``openai/gpt-oss-120b``).
 - ``openrouter``: :class:`OpenRouterSource` (a ``:free`` model).
 
-Each carries its endpoint, default model, key variable, request budget and quirks, and its own
-:class:`~review_gate.llm.findings.FindingParser` subclass (its answer shape and severity
-words); the shared work is :class:`~review_gate.llm.source.LlmReviewSource`. Adding a provider
+Each carries its endpoint, default model, key variable, budgets (context and tokens a minute)
+and quirks, and its own :class:`~review_gate.llm.findings.FindingParser` subclass (its answer
+shape and severity words); the shared work is :class:`~review_gate.llm.source.LlmReviewSource`. Adding a provider
 is one module here and one entry in :data:`SOURCES`.
 """
 

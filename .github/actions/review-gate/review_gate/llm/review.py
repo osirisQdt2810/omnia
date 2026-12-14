@@ -1,10 +1,11 @@
 """The PR review a model review source posts (:class:`LlmReview`), and finding it again.
 
-ONE review per PR head (event ``COMMENT``): an inline comment per finding, so each is a thread
-that can be resolved, and a short body naming the provider and model, what was reviewed, what
-was skipped and why. The body carries :attr:`LlmReview.MARKER` with the head and the source:
-a re-run on the same head finds it (:meth:`LlmReview.posted`) and reuses that result instead of
-asking the model again. Each inline comment opens with its severity
+ONE review per PR head and source (event ``COMMENT``): an inline comment per finding, so each is
+a thread that can be resolved, and a short body naming the provider and model, the files it
+reviewed, those it left to the next reviewer and why, and those skipped by rule. The body
+carries :attr:`LlmReview.MARKER` with the head and the source, and :attr:`LlmReview.FILES` with
+the files it covered: a re-run on the same head finds it (:meth:`LlmReview.posted`) and reuses
+that result instead of asking the model again. Each inline comment opens with its severity
 (``_🟠 Major_ | gemini · `model```), then its bold title, its body and the finding marker
 :attr:`~review_gate.llm.thread.LlmThread.MARKER`.
 
@@ -13,6 +14,7 @@ Pure: stdlib only, no I/O.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -31,6 +33,8 @@ class PostedReview:
     head: str
     source: str
     url: str = ""
+    #: The files it covered; ``None`` when the body does not list them (the whole PR).
+    files: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -41,8 +45,10 @@ class ReviewStats:
     reviewed: tuple[str, ...] = ()
     #: ``(path, why)`` for every changed file no request covered by rule.
     skipped: tuple[tuple[str, str], ...] = ()
-    #: Files left out because the request cap or the time budget ran out.
+    #: Files left for the next reviewer, because the review stopped part-way.
     unreviewed: tuple[str, ...] = ()
+    #: Why it stopped part-way ("request cap (8) reached", a quota error …).
+    stopped: str = ""
     off_diff: int = 0
     invalid: int = 0
     repeated: int = 0
@@ -57,6 +63,8 @@ class LlmReview:
     FOUND = re.compile(
         r"<!-- omnia-llm-review head=(?P<head>[0-9a-f]+) source=(?P<source>[\w-]+) -->"
     )
+    FILES = "<!-- omnia-llm-files {files} -->"
+    FILES_FOUND = re.compile(r"<!-- omnia-llm-files (?P<files>\[.*?\]) -->", re.DOTALL)
     AUTHOR = "github-actions[bot]"
     BADGES: ClassVar[dict[str, str]] = {
         "Critical": "🔴",
@@ -79,14 +87,29 @@ class LlmReview:
         for review in reviews:
             if (review.get("user") or {}).get("login") != cls.AUTHOR:
                 continue
-            marker = cls.FOUND.search(review.get("body") or "")
+            body = review.get("body") or ""
+            marker = cls.FOUND.search(body)
             if marker:
                 found.append(
                     PostedReview(
-                        marker["head"], marker["source"], review.get("html_url") or ""
+                        marker["head"],
+                        marker["source"],
+                        review.get("html_url") or "",
+                        cls._files(body),
                     )
                 )
         return found
+
+    @classmethod
+    def _files(cls, body: str) -> tuple[str, ...] | None:
+        found = cls.FILES_FOUND.search(body)
+        if not found:
+            return None
+        try:
+            files = json.loads(found["files"])
+        except ValueError:
+            return None
+        return tuple(str(f) for f in files) if isinstance(files, list) else None
 
     def comment(self, finding: LlmFinding) -> dict[str, Any]:
         """One inline comment of the review, on the finding's new-file line."""
@@ -132,10 +155,20 @@ class LlmReview:
             dropped.append(f"{stats.repeated} already reported")
         if dropped:
             lines += ["", f"Dropped: {', '.join(dropped)}."]
-        if stats.unreviewed:
+        if stats.reviewed:
             lines += [
                 "",
-                f"**Not reviewed** (request cap or time budget reached):"
+                f"<details><summary>Files reviewed ({len(stats.reviewed)})</summary>",
+                "",
+                *(f"- `{path}`" for path in stats.reviewed),
+                "",
+                "</details>",
+            ]
+        if stats.unreviewed:
+            why = stats.stopped or "stopped part-way"
+            lines += [
+                "",
+                f"**Left to the next reviewer** ({why}): {len(stats.unreviewed)} file(s),"
                 f" {self._listed(stats.unreviewed)}.",
             ]
         if stats.skipped:
@@ -144,7 +177,11 @@ class LlmReview:
             if len(skipped) > self.LISTED:
                 lines[-1] += f" and {len(skipped) - self.LISTED} more"
             lines[-1] += "."
-        lines += ["", self.MARKER.format(head=self.head, source=self.source)]
+        lines += [
+            "",
+            self.MARKER.format(head=self.head, source=self.source),
+            self.FILES.format(files=json.dumps(list(stats.reviewed))),
+        ]
         return "\n".join(lines)
 
     def payload(self, findings: Sequence[LlmFinding], stats: ReviewStats) -> Item:

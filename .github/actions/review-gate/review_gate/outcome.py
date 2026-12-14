@@ -51,11 +51,29 @@ class Outcome:
     notes: tuple[Finding, ...] = ()
     #: What is still open, counted: ``0 Critical/Major open; non-blocking open: 3 Minor``.
     summary: str = ""
+    #: Files no reviewer has covered yet: a model entry hands them to the next model entry.
+    left: tuple[str, ...] = ()
+    #: ``Reviewed X of Y files (by gemini: a, groq: b)``, from the model entries.
+    coverage: str = ""
 
     @classmethod
     def fall_through(cls, reason: str) -> Outcome:
         """Return the answer of an entry that could not decide."""
         return cls(None, reason)
+
+    def merge(self, later: Outcome) -> Outcome:
+        """Combine this decision with a later entry's that reviewed what this one left:
+        BLOCKING when either blocks, the findings of both, the later coverage."""
+        blocking = BLOCKING in (self.verdict, later.verdict)
+        return Outcome(
+            BLOCKING if blocking else later.verdict,
+            f"{self.reason}; then {later.reason}",
+            tuple(dict.fromkeys((*self.findings, *later.findings))),
+            tuple(dict.fromkeys((*self.notes, *later.notes))),
+            later.summary or self.summary,
+            later.left,
+            later.coverage or self.coverage,
+        )
 
     @property
     def decided(self) -> bool:

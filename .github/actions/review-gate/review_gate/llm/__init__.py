@@ -5,6 +5,8 @@
 - ``chat``: :class:`ChatClient`, one OpenAI-compatible endpoint, and why a call failed.
 - ``findings``: :class:`FindingParser`, an answer validated into :class:`LlmFinding`.
 - ``review``: :class:`LlmReview`, the ONE PR review posted per head, and finding it again.
+- ``coverage``: :class:`ReviewCoverage`, which files the model entries reviewed, so the
+  next entry reviews the rest.
 - ``thread``: :class:`LlmThread`, a posted finding read back (blocking while open, or debt).
 - ``source``: :class:`LlmReviewSource`, the shared chain entry each provider subclasses.
 - ``providers``: the sources themselves, each with its parser.

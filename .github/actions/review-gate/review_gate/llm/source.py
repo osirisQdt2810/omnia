@@ -1,29 +1,38 @@
 """A free model reviewing the PR as one review-chain entry (:class:`LlmReviewSource`).
 
 Each provider (``gemini``, ``groq``, ``openrouter``; ``review_gate.llm.providers``) is a
-subclass carrying its endpoint, default model, key variable, request budget, request quirks
-and parser; this base does the shared work, for one head:
+subclass carrying its endpoint, default model, key variable, budgets (``CONTEXT_TOKENS``,
+``TOKENS_PER_MINUTE``, ``MAX_TOKENS``), request quirks and parser; this base does the shared
+work, for one head. Every model entry of one run shares one :class:`ReviewCoverage`: the files
+the head needs reviewed, and who reviewed which.
 
 1. **Already reviewed?** A review this source posted for the head (:meth:`LlmReview.posted`)
-   is reused: no request is made, the verdict comes from the threads. A head another source
-   already reviewed makes this one fall through, so the chain reaches that one.
-2. **Unavailable?** No key (``GEMINI_API_KEY`` …), or every chunk could not be answered (a
-   429, a quota or token limit, a 5xx, a timeout, malformed output twice): the source falls
+   is reused: no request is made, the verdict comes from the threads. Reviews other sources
+   posted on the head count as coverage; when they covered every file, this one falls
+   through so the chain reaches them.
+2. **Unavailable?** No key (``GEMINI_API_KEY`` …), or the first request could not be answered
+   (a 429, a quota or token limit, a 5xx, a timeout, malformed output twice): the source falls
    through with the reason, unless a Critical/Major model finding from an earlier review is
    still open (then it blocks, as CodeRabbit's entry does).
-3. **Review.** The PR's files (only those changed since the newest earlier model review of the
-   PR, when the head descends from it), minus the files skipped by rule
-   (:meth:`FilePatch.skip_reason`), packed into chunks that fit the provider
-   (:class:`ChunkPlanner`); at most ``max_requests`` requests and ``max_minutes`` minutes per
-   head. Findings already open on the PR, or raised twice, are dropped.
-4. **Post** ONE review (inline comments + summary) and judge: BLOCKING while any model thread
-   labelled Critical or Major is unresolved (any source, any head), APPROVE otherwise.
+3. **Review.** The files no source has covered yet (:attr:`ReviewCoverage.remaining`): the
+   PR's files (only those changed since the newest earlier model review of the PR, when the
+   head descends from it, plus those that review left unreviewed), minus the files skipped by
+   rule (:meth:`FilePatch.skip_reason`), packed into as few requests as the provider's context
+   and per-minute token limit allow (:meth:`budget`, :class:`ChunkPlanner`), paced to that
+   limit; at most ``max_requests`` requests and ``max_minutes`` minutes per head. Findings
+   already open on the PR, or raised twice, are dropped. When the cap, the time budget or an
+   error stops it part-way, the files it did not finish are left (:attr:`Outcome.left`) for
+   the next model entry of the chain.
+4. **Post** ONE review (inline comments, the files covered and left, a summary) and judge:
+   BLOCKING while any model thread labelled Critical or Major is unresolved (any source, any
+   head), APPROVE otherwise.
 
 The model and the limits come from :class:`LlmSettings` (the action's inputs).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -36,6 +45,7 @@ from review_gate.llm.chat import (
     Transport,
     urllib_transport,
 )
+from review_gate.llm.coverage import ReviewCoverage
 from review_gate.llm.diff.chunks import ChunkPlanner, ReviewChunk
 from review_gate.llm.diff.patch import FilePatch
 from review_gate.llm.findings import FindingParser, LlmFinding, MalformedOutputError
@@ -108,8 +118,13 @@ class LlmReviewSource:
     BASE_URL: ClassVar[str] = ""
     DEFAULT_MODEL: ClassVar[str] = ""
     KEY_VARIABLE: ClassVar[str] = ""
-    #: The characters of diff one request may carry (the provider's context and rate limits).
-    BUDGET: ClassVar[int] = 40_000
+    #: Prompt tokens one request may carry (the model's context, or less where a big prompt
+    #: is slow or unreliable).
+    CONTEXT_TOKENS: ClassVar[int] = 32_000
+    #: Tokens (prompt and answer) the provider allows a minute; 0 when it sets no such limit.
+    TOKENS_PER_MINUTE: ClassVar[int] = 0
+    #: Characters a token stands for in a numbered diff (a cautious estimate).
+    CHARS_PER_TOKEN: ClassVar[float] = 3.0
     #: Seconds one request may take.
     TIMEOUT: ClassVar[float] = 120
     #: A 429 asking to retry within this many seconds is waited for once.
@@ -127,6 +142,7 @@ class LlmReviewSource:
         transport: Transport = urllib_transport,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        coverage: ReviewCoverage | None = None,
     ) -> None:
         self._api = api
         self._head = head
@@ -134,8 +150,24 @@ class LlmReviewSource:
         self._transport = transport
         self._clock = clock
         self._sleep = sleep
+        #: Shared by every model entry of the run (a fresh one when this source is alone).
+        self.coverage = coverage if coverage is not None else ReviewCoverage()
         self.model = settings.models.get(self.NAME) or self.DEFAULT_MODEL
         self.parser = self.PARSER()
+
+    @classmethod
+    def budget(cls) -> int:
+        """The characters one request may carry: the context, or what the per-minute token
+        limit leaves after the answer, whichever is smaller."""
+        tokens = cls.CONTEXT_TOKENS
+        if cls.TOKENS_PER_MINUTE:
+            tokens = min(tokens, cls.TOKENS_PER_MINUTE - cls.MAX_TOKENS)
+        return int(tokens * cls.CHARS_PER_TOKEN)
+
+    def tokens(self, messages: Sequence[Mapping[str, str]]) -> int:
+        """About how many tokens a request of ``messages`` spends, its answer included."""
+        size = sum(len(m.get("content") or "") for m in messages)
+        return int(size / self.CHARS_PER_TOKEN) + self.MAX_TOKENS
 
     # -- the provider's quirks (subclasses override) ---------------------------------------
 
@@ -164,30 +196,44 @@ class LlmReviewSource:
             posted = [
                 r for r in LlmReview.posted(self._api.reviews()) if r.head == self._head
             ]
+            patches = self._start()
         except ApiError as error:
             return self._unavailable(f"GitHub API error: {error}")
+        for review in posted:
+            self.coverage.absorb(review.source, review.files)
         if any(r.source == self.NAME for r in posted):
             return self._judge(f"already reviewed {self._head[:7]} (result reused)")
-        if posted:
+        if posted and not self.coverage.remaining:
             return self._unavailable(
                 f"`{posted[-1].source}` already reviewed {self._head[:7]}"
             )
         try:
-            return self._review(key)
+            return self._review(key, patches)
         except ProviderError as error:
             return self._unavailable(str(error))
         except ApiError as error:
             return self._unavailable(f"GitHub API error: {error}")
 
-    def _review(self, key: str) -> Outcome:
+    def _start(self) -> list[FilePatch]:
+        """Fix the head's files in the shared coverage (the first entry of the run reads
+        them); return the reviewable patches."""
+        files = [FilePatch.from_api(item) for item in self._api.files()]
+        if not self.coverage.started:
+            reviewable, skipped, since = self._patches(files)
+            self.coverage.start([p.path for p in reviewable], skipped, since)
+        return files
+
+    def _review(self, key: str, files: Sequence[FilePatch]) -> Outcome:
         threads = [LlmThread(node) for node in self._api.review_threads()]
-        patches, skipped, since = self._patches()
+        wanted = set(self.coverage.remaining)
+        patches = [p for p in files if p.path in wanted]
+        since = self.coverage.since
         if not patches:
             why = "no reviewable change" + (f" since {since[:7]}" if since else "")
             return self._judge(f"{why}; nothing to review", threads)
         context = self._context()
         prompt = ReviewPrompt(context)
-        budget = max(self.BUDGET - prompt.overhead, 2_000)
+        budget = max(self.budget() - prompt.overhead, 2_000)
         chunks = ChunkPlanner(budget).plan(patches)
         client = ChatClient(
             self.BASE_URL,
@@ -197,26 +243,28 @@ class LlmReviewSource:
             self.RETRY_AFTER_MAX,
             self.headers(),
             self._sleep,
+            self.TOKENS_PER_MINUTE,
+            self._clock,
         )
         open_threads = [t for t in threads if t.open]
         findings, stats = self._ask(client, prompt, chunks, open_threads)
-        stats = ReviewStats(
-            stats.requests,
-            tuple(p.path for p in patches if p.path not in stats.unreviewed),
-            tuple(skipped),
-            stats.unreviewed,
-            stats.off_diff,
-            stats.invalid,
-            stats.repeated,
-            since,
+        reviewed = tuple(p.path for p in patches if p.path not in stats.unreviewed)
+        stats = dataclasses.replace(
+            stats,
+            reviewed=reviewed,
+            skipped=self.coverage.skipped,
+            since=since,
         )
+        self.coverage.record(self.NAME, reviewed)
         review = LlmReview(self.NAME, self.LABEL, self.model, self._head)
         try:
             self._api.post_review(review.payload(findings, stats))
         except ApiError as error:
             print(f"::warning::{self.NAME}: could not post the review: {error}")
             return self._from_memory(findings, error)
-        counted = f"{len(findings)} finding(s) posted"
+        counted = f"{len(reviewed)} file(s), {len(findings)} finding(s) posted"
+        if stats.stopped:
+            counted += f"; stopped part-way ({stats.stopped})"
         return self._judge(f"reviewed {self._head[:7]}: {counted}")
 
     def _ask(
@@ -226,38 +274,50 @@ class LlmReviewSource:
         chunks: Sequence[ReviewChunk],
         open_threads: Sequence[LlmThread],
     ) -> tuple[list[LlmFinding], ReviewStats]:
-        """Ask the provider about each chunk, within the request and time budget; raise
-        :class:`ProviderError` when a chunk cannot be answered."""
+        """Ask the provider about each chunk, within the request and time budget and paced to
+        its per-minute token limit. A chunk that cannot be answered stops the review: the
+        files of it and of the chunks after it are left unreviewed, with the reason; on the
+        first chunk, :class:`ProviderError` is raised (nothing to post)."""
         started = self._clock()
+        allowed = self._settings.max_minutes * 60
         seen = {(t.path, LlmFinding.fold(t.title)) for t in open_threads}
         findings: list[LlmFinding] = []
         requests = off_diff = invalid = repeated = 0
         unreviewed: list[str] = []
+        stopped = ""
         for index, chunk in enumerate(chunks):
-            out_of_time = self._clock() - started > self._settings.max_minutes * 60
-            if requests >= self._settings.max_requests or out_of_time:
-                done = {p for c in chunks[:index] for p in c.paths}
-                unreviewed = [
-                    p for c in chunks[index:] for p in c.paths if p not in done
-                ]
-                unreviewed = list(dict.fromkeys(unreviewed))
-                break
             known = [t.known() for t in open_threads if t.path in chunk.paths]
             messages = prompt.messages(chunk, known)
+            tokens = self.tokens(messages)
+            wait = client.delay(tokens)
+            if requests >= self._settings.max_requests:
+                stopped = f"request cap ({self._settings.max_requests}) reached"
+            elif self._clock() - started + wait > allowed:
+                stopped = f"time budget ({self._settings.max_minutes:g} min) reached"
+            if not stopped and wait:
+                self._sleep(wait)
             answer = None
             for attempt in (1, 2):
+                if stopped:
+                    break
                 requests += 1
                 try:
                     answer = self.parser.parse(
-                        client.complete(self.request(messages)), chunk
+                        client.complete(self.request(messages), tokens), chunk
                     )
                     break
                 except MalformedOutputError as error:
                     if attempt == 2 or requests >= self._settings.max_requests:
-                        raise ProviderError(
-                            f"malformed output after a retry ({error})"
-                        ) from error
-            assert answer is not None
+                        stopped = f"malformed output after a retry ({error})"
+                except ProviderError as error:
+                    stopped = str(error)
+            if answer is None:
+                if index == 0:
+                    raise ProviderError(stopped)
+                unreviewed = list(
+                    dict.fromkeys(p for c in chunks[index:] for p in c.paths)
+                )
+                break
             off_diff += answer.off_diff
             invalid += answer.invalid
             for finding in answer.findings:
@@ -269,25 +329,35 @@ class LlmReviewSource:
         stats = ReviewStats(
             requests,
             unreviewed=tuple(unreviewed),
+            stopped=stopped,
             off_diff=off_diff,
             invalid=invalid,
             repeated=repeated,
         )
         return findings, stats
 
-    def _patches(self) -> tuple[list[FilePatch], list[tuple[str, str]], str]:
+    def _patches(
+        self, files: Sequence[FilePatch]
+    ) -> tuple[list[FilePatch], list[tuple[str, str]], str]:
         """The files to review, those skipped by rule (``(path, why)``), and the earlier
-        head this review continues from (empty for a full review)."""
-        files = [FilePatch.from_api(item) for item in self._api.files()]
+        head this review continues from (empty for a full review): after an earlier model
+        review, the files changed since it plus those it left unreviewed."""
+        files = list(files)
         since = ""
-        earlier = [
-            r for r in LlmReview.posted(self._api.reviews()) if r.head != self._head
-        ]
+        posted = LlmReview.posted(self._api.reviews())
+        earlier = [r for r in posted if r.head != self._head]
         if earlier:
-            changed = self._api.changed_since(earlier[-1].head, self._head)
+            base = earlier[-1].head
+            changed = self._api.changed_since(base, self._head)
             if changed is not None:
-                since = earlier[-1].head
-                files = [f for f in files if f.path in changed]
+                since = base
+                covered: set[str] = set()
+                for review in (r for r in earlier if r.head == base):
+                    if review.files is None:
+                        covered = {f.path for f in files}
+                        break
+                    covered |= set(review.files)
+                files = [f for f in files if f.path in changed or f.path not in covered]
         reviewable = []
         skipped = []
         for patch in files:
@@ -316,7 +386,8 @@ class LlmReviewSource:
     # -- verdicts ---------------------------------------------------------------------------
 
     def _judge(self, why: str, threads: Sequence[LlmThread] | None = None) -> Outcome:
-        """BLOCKING while a model thread labelled Critical/Major is open; else APPROVE."""
+        """BLOCKING while a model thread labelled Critical/Major is open; else APPROVE (with
+        the shared coverage, and the files still left for the next entry)."""
         if threads is None:
             threads = [LlmThread(node) for node in self._api.review_threads()]
         ours = [t for t in threads if t.ours]
@@ -325,11 +396,19 @@ class LlmReviewSource:
         reason = f"{self.LABEL} (`{self.model}`) {why}"
         if findings:
             reason += f"; {len(findings)} unresolved Critical/Major model finding(s)"
-            return Outcome(BLOCKING, reason, findings, summary=summary)
-        return Outcome(
-            APPROVE,
-            f"{reason}; no unresolved Critical/Major finding",
-            summary=summary,
+            return self._covered(Outcome(BLOCKING, reason, findings, summary=summary))
+        return self._covered(
+            Outcome(
+                APPROVE,
+                f"{reason}; no unresolved Critical/Major finding",
+                summary=summary,
+            )
+        )
+
+    def _covered(self, outcome: Outcome) -> Outcome:
+        """``outcome`` with the shared coverage line and the files still left."""
+        return dataclasses.replace(
+            outcome, left=self.coverage.remaining, coverage=self.coverage.line()
         )
 
     def _from_memory(self, findings: Sequence[LlmFinding], error: Exception) -> Outcome:
@@ -340,10 +419,12 @@ class LlmReviewSource:
             f" not be posted ({error}); re-run the gate"
         )
         if blocking:
-            return Outcome(
-                BLOCKING, f"{reason}; {len(blocking)} Critical/Major finding(s)"
+            return self._covered(
+                Outcome(
+                    BLOCKING, f"{reason}; {len(blocking)} Critical/Major finding(s)"
+                )
             )
-        return Outcome(APPROVE, f"{reason}; no Critical/Major finding")
+        return self._covered(Outcome(APPROVE, f"{reason}; no Critical/Major finding"))
 
     def _unavailable(self, why: str) -> Outcome:
         """Fall through, unless a Critical/Major model finding is still open (BLOCKING)."""
@@ -363,5 +444,5 @@ class LlmReviewSource:
             )
             ours = [t for t in threads if t.ours]
             summary = FindingTally.count(ours, []).text()  # type: ignore[arg-type]
-            return Outcome(BLOCKING, reason, findings, summary=summary)
+            return self._covered(Outcome(BLOCKING, reason, findings, summary=summary))
         return Outcome.fall_through(why)
