@@ -21,6 +21,8 @@ from collections.abc import Mapping
 
 from review_gate.chain import ReviewChain
 from review_gate.coderabbit.poller import CodeRabbitPoller
+from review_gate.llm.adjudication.adjudicator import Adjudicator
+from review_gate.llm.adjudication.audit import ResolutionAudit
 from review_gate.llm.coverage import ReviewCoverage
 from review_gate.llm.providers import SOURCES
 from review_gate.llm.source import LlmSettings
@@ -55,8 +57,16 @@ class GateRun:
         reviewers["coderabbit"] = self.poller()
         settings = LlmSettings.from_environment(self._env)
         coverage = ReviewCoverage()
-        for name, source in SOURCES.items():
-            reviewers[name] = source(self.api, self.head, settings, coverage=coverage)
+        sources = {
+            name: source(self.api, self.head, settings, coverage=coverage)
+            for name, source in SOURCES.items()
+        }
+        # The judges of resolved findings: the chain's model entries, in chain order.
+        judges = [sources[entry] for entry in self.chain.entries if entry in sources]
+        audit = ResolutionAudit(self.api, self.head, Adjudicator(judges))
+        for name, source in sources.items():
+            source.audit = audit
+            reviewers[name] = source
         result = self.chain.run(reviewers, relay=SOURCES.keys())
         report = GateReport(result, self.head, self.chain.entries).markdown()
         print(report)

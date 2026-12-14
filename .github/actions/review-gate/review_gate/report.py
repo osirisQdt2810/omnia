@@ -20,6 +20,13 @@ class GateReport:
         self._head = head
         self._chain = chain
 
+    def sources(self) -> str:
+        """The entries that decided and every model source whose findings are on the PR,
+        ``+``-joined (``openrouter+groq``): a finding one source raised on an earlier head
+        names it even when another entry decided this run."""
+        names = [*self._result.source.split("+"), *self._result.outcome.sources]
+        return "+".join(dict.fromkeys(name for name in names if name))
+
     def markdown(self) -> str:
         """Return the report: verdict, source, why, the findings and the chain's trail."""
         result = self._result
@@ -29,7 +36,7 @@ class GateReport:
         lines = [
             "## Review gate",
             "",
-            f"**Verdict:** {verdict} · **Source:** `{result.source}`"
+            f"**Verdict:** {verdict} · **Source:** `{self.sources()}`"
             f" · head `{self._head[:7]}` · chain `{','.join(self._chain)}`",
             "",
             result.outcome.reason,
@@ -44,7 +51,7 @@ class GateReport:
             if not any(f.commit and self._head.startswith(f.commit) for f in findings):
                 lines += [
                     "None of these was raised on this head: they come from earlier reviews"
-                    " and are still open.",
+                    " and still block.",
                     "",
                 ]
             lines += [finding.render() for finding in findings]

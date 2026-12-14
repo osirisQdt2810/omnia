@@ -13,8 +13,14 @@ def reviewers(coderabbit: Outcome | None = None):
 
 
 class TestTheChain:
-    def test_the_default_is_coderabbit_then_off(self):
-        assert ReviewChain("").entries == ["coderabbit", "off"]
+    def test_the_default_is_the_models_then_coderabbit_then_off(self):
+        assert ReviewChain("").entries == [
+            "openrouter",
+            "groq",
+            "gemini",
+            "coderabbit",
+            "off",
+        ]
 
     def test_entries_are_trimmed_and_lowercased(self):
         assert ReviewChain(" CodeRabbit , off").entries == ["coderabbit", "off"]

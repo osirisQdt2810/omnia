@@ -241,9 +241,9 @@ Rules for filling it:
 Every repo's PR pipeline calls the shared review (`.github/workflows/reusable-pr-review.yml`)
 and, after a merge, the shared Tech debt action (`.github/actions/tech-debt`); both live only in
 omnia (shared workflows carry the `reusable-` prefix), and the other repos pin them by commit SHA.
-- **The chain is `REVIEW_CHAIN=gemini,groq,openrouter,coderabbit,off`** (a repo variable on all 4
-  repos). `gemini` (Gemini Flash, AI Studio), `groq` (`openai/gpt-oss-120b`) and `openrouter`
-  (a `:free` model) are free model reviewers, each its own entry with its own parser and
+- **The chain is `REVIEW_CHAIN=openrouter,groq,gemini,coderabbit,off`** (a repo variable on all 4
+  repos; also the default when it is empty). `openrouter` (a `:free` model), `groq`
+  (`openai/gpt-oss-120b`) and `gemini` (Gemini Flash, AI Studio) are free model reviewers, each its own entry with its own parser and
   severity words (`review_gate/llm/providers/`). The first that can review posts ONE PR review
   per head with inline comments (a re-run on the same head reuses it; a later head reviews only
   the files changed since) and a summary naming the provider and model. Its unresolved
@@ -261,7 +261,9 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   is waited for. Limits per entry and head: 8 requests, 6 minutes (action inputs
   `llm-max-requests`, `llm-max-minutes`). An entry that stops part-way (cap, time budget,
   quota) posts what it reviewed and hands the rest to the next model entry of the chain; the
-  decisions merge (BLOCKING wins) and the gate's `source` names them all (`gemini+groq`). The
+  decisions merge (BLOCKING wins) and the gate's `source` names them all (`gemini+groq`); the
+  report's **Source** line also names every model source with findings on the PR, even one
+  that raised them on an earlier head (`openrouter+groq`). The
   report's **Coverage** line says "Reviewed X of Y files (by gemini: a, groq: b)", and each
   model review lists the files it covered and those it left. Files no model entry covered are
   listed under "Not reviewed" and the verdict reads `APPROVE (partial review)`; it does not
@@ -269,6 +271,16 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   vendored, generated, golden/fixture and binary files are skipped. Fixing a model finding: push the fix,
   then resolve its thread (the model does not resolve its own threads). Cubic (`cubic-dev-ai`,
   on trial) is ignored: its comments are never findings.
+- **Resolving a blocker is not a fix.** A resolved Critical/Major model thread counts as
+  cleared only when a commit after the finding changed the lines it flagged (or the hunk
+  around them), or an independent model, a different provider of the chain from the one that
+  raised it, judges it `invalid` from the finding, the author's reply and the current code
+  (`review_gate/llm/adjudication/`). Otherwise it keeps blocking and the report says why
+  ("resolved without a fix; adjudicator groq says valid: …", or no adjudicator available
+  because of quota); the verdict is posted as a reply on the thread and reused by re-runs on the
+  same head. **Agents must fix a Critical/Major blocker (push the change, then resolve), or
+  reply with the reasoning and leave it for adjudication: never just resolve it**, least of all
+  on their own PR.
 - **Auto-merge rechecks the threads** (`python -m review_gate.recheck`) right before merging when
   the verdict came from an entry that reads threads, so a Critical/Major thread reopened after
   the gate still stops the merge.

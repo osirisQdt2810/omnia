@@ -32,7 +32,7 @@
 #
 # The verdict is APPROVE only when the PR description carries every template section AND the
 # review chain approved. REVIEW_CHAIN is a comma list tried in order until an entry decides
-# (e.g. gemini,groq,openrouter,coderabbit,off; the review_gate package beside
+# (e.g. openrouter,groq,gemini,coderabbit,off; the review_gate package beside
 # .github/actions/review-gate/action.yml has the rules):
 #   claude      the Claude review jobs below decide (they run only when the chain names claude),
 #   coderabbit  CodeRabbit's review of the head: BLOCKING at once when it skipped or paused the
@@ -46,12 +46,13 @@
 #               ONLY when CodeRabbit is unavailable: a rate/usage-limit notice, an API error, or no
 #               activity on the head in 8 minutes; a review still running after 12 minutes
 #               (13 at most) is BLOCKING,
-#   gemini, groq, openrouter
+#   openrouter, groq, gemini
 #               a free model (Gemini Flash, gpt-oss-120b on Groq, a :free OpenRouter model) reviews
 #               the head and posts ONE PR review with inline comments (a re-run on the same head
 #               reuses it; a later head reviews only the files changed since). BLOCKING while a
-#               model thread labelled Critical or Major is unresolved, APPROVE once none is
-#               (Minor/Trivial go to the "Tech debt" issue). Each falls through on its own when
+#               model thread labelled Critical or Major is unresolved, or resolved without a
+#               fix to its lines and not judged "invalid" by another model entry (the
+#               adjudicator), APPROVE once none is (Minor/Trivial go to the "Tech debt" issue). Each falls through on its own when
 #               it cannot review: no key secret, a 429 or quota/token-limit error, a 5xx, a
 #               timeout, or malformed output after one retry,
 #   off         APPROVE without a review.
@@ -66,7 +67,7 @@ on:
   workflow_call:
     inputs:
       review-chain:
-        description: The caller's REVIEW_CHAIN (empty = coderabbit,off).
+        description: The caller's REVIEW_CHAIN (empty = openrouter,groq,gemini,coderabbit,off).
         type: string
         default: ""
       review-models:

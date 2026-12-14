@@ -1,7 +1,7 @@
 """The review chain (:class:`ReviewChain`): reviewers tried in order until one decides.
 
 The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as
-``gemini,groq,openrouter,coderabbit,off``:
+``openrouter,groq,gemini,coderabbit,off`` (the default):
 
 - ``claude``: the Claude review jobs decide (DEFERRED); they run only when the chain names
   ``claude``, the only switch for them;
@@ -14,7 +14,9 @@ The chain is the repo variable ``REVIEW_CHAIN``, a comma list such as
   with inline comments (``review_gate.llm``). BLOCKING while a model thread labelled Critical
   or Major is unresolved, APPROVE once none is; it falls through when the source cannot review
   (no key, a 429 or quota error, a 5xx, a timeout, malformed output after a retry), never
-  because of findings. When it stops part-way (its request cap, time budget or quota), the
+  because of findings. A resolved Critical/Major model thread still blocks unless a later
+  commit changed its lines or another model entry, as adjudicator, says it is not a defect
+  (``review_gate.llm.adjudication``). When it stops part-way (its request cap, time budget or quota), the
   files it left go to the next model entries of the chain (the ``relay``), and their
   decisions are merged (:meth:`Outcome.merge`); files still left after the last of them make
   the result a partial review (:attr:`GateResult.partial`), reported as such but not
@@ -54,7 +56,7 @@ class GateResult:
 class ReviewChain:
     """An ordered list of reviewer names, run against the reviewers available."""
 
-    DEFAULT = "coderabbit,off"
+    DEFAULT = "openrouter,groq,gemini,coderabbit,off"
 
     def __init__(self, text: str) -> None:
         self.entries = [

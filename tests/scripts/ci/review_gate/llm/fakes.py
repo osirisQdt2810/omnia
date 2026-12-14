@@ -89,9 +89,14 @@ def thread_node(
     resolved: bool = False,
     path: str = PATH,
     line: int = 5,
+    replies: tuple[tuple[str, str], ...] = (),
+    node_id: str = "",
+    commit: str = "a" * 40,
 ) -> dict[str, Any]:
-    """One GraphQL review thread whose first comment is ``body`` by ``login``."""
+    """One GraphQL review thread whose first comment is ``body`` by ``login``, then
+    ``replies`` (``(login, body)``), raised on ``commit``."""
     return {
+        "id": node_id or f"PRRT_{line}",
         "isResolved": resolved,
         "isOutdated": False,
         "path": path,
@@ -103,8 +108,12 @@ def thread_node(
                     "author": {"login": login},
                     "body": body,
                     "url": f"https://github.com/example/repo/pull/7#discussion_r{line}",
-                    "originalCommit": {"abbreviatedOid": "aaaaaaa"},
-                }
+                    "originalCommit": {"oid": commit, "abbreviatedOid": commit[:7]},
+                },
+                *(
+                    {"author": {"login": who}, "body": text, "url": ""}
+                    for who, text in replies
+                ),
             ]
         },
     }
@@ -121,6 +130,8 @@ class FakePullRequest:
         reviews: list[dict[str, Any]] | None = None,
         changed: set[str] | None = None,
         rules: str | None = None,
+        compares: dict[str, list[dict[str, Any]] | None] | None = None,
+        texts: dict[str, str] | None = None,
     ) -> None:
         self._files = (
             files
@@ -133,6 +144,11 @@ class FakePullRequest:
         self._rules = rules
         self.posted: list[dict[str, Any]] = []
         self.fail_post = False
+        #: ``base commit -> the compare's files`` to the head (missing: not comparable).
+        self.compares = dict(compares or {})
+        self.texts = dict(texts or {})
+        #: ``(thread id, body)`` of every thread reply posted.
+        self.replies: list[tuple[str, str]] = []
 
     def pull(self):
         return {"title": "Add helpers", "body": "Adds a few helpers."}
@@ -150,7 +166,13 @@ class FakePullRequest:
         return self._changed
 
     def file_text(self, path, ref):
-        return self._rules
+        return self.texts.get(path, self._rules)
+
+    def compare_files(self, base, head):
+        return self.compares.get(base)
+
+    def reply_to_thread(self, thread_id, body):
+        self.replies.append((thread_id, body))
 
     def post_review(self, payload):
         if self.fail_post:

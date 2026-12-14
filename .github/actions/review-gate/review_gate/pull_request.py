@@ -2,10 +2,10 @@
 
 ``gh`` authenticates with ``GH_TOKEN`` (the workflow's ``GITHUB_TOKEN``). Review threads come
 from GraphQL (REST has no "resolved"), the rest from REST. The gate posts nothing but its
-report: ONE issue comment per PR head, carrying :attr:`PullRequestApi.MARKER` with the head's
-SHA. A new head gets a new comment; a re-run on the same head edits that head's comment; the
+report (ONE issue comment per PR head, carrying :attr:`PullRequestApi.MARKER` with the head's
+SHA), the model reviews, and its adjudication replies on resolved model threads. A new head gets a new comment; a re-run on the same head edits that head's comment; the
 older heads' comments (and the sticky one from before, whose marker names no head) are
-minimised as outdated. A comment-API error is a warning: it never fails the gate.
+minimised as outdated. A report-comment API error is a warning: it never fails the gate.
 """
 
 from __future__ import annotations
@@ -29,6 +29,10 @@ class PullRequestApi:
     #: The marker, read back: the head it names (none on the old sticky comment).
     FOUND = re.compile(r"<!-- omnia-review-gate(?: head=(?P<head>[0-9a-f]+))? -->")
     AUTHOR = "github-actions[bot]"
+    REPLY = (
+        "mutation($id: ID!, $body: String!) { addPullRequestReviewThreadReply(input:"
+        " {pullRequestReviewThreadId: $id, body: $body}) { comment { id } } }"
+    )
     MINIMIZE = (
         "mutation($id: ID!) { minimizeComment(input: {subjectId: $id,"
         " classifier: OUTDATED}) { minimizedComment { isMinimized } } }"
@@ -45,9 +49,11 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
       reviewThreads(first: 100, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
         nodes {
-          isResolved isOutdated path line originalLine
-          comments(first: 1) {
-            nodes { author { login } body url originalCommit { abbreviatedOid } }
+          id isResolved isOutdated path line originalLine originalStartLine
+          comments(first: 30) {
+            nodes {
+              author { login } body url originalCommit { oid abbreviatedOid }
+            }
           }
         }
       }
@@ -107,6 +113,20 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
     def changed_since(self, base: str, head: str) -> set[str] | None:
         """Return the files changed from ``base`` to ``head``; ``None`` when ``head`` does
         not descend from ``base`` (a force-push) or the compare fails."""
+        files = self.compare_files(base, head)
+        if files is None:
+            return None
+        names: set[str] = set()
+        for item in files:
+            names.add(item.get("filename") or "")
+            if item.get("previous_filename"):
+                names.add(item["previous_filename"])
+        return names - {""}
+
+    def compare_files(self, base: str, head: str) -> list[Item] | None:
+        """Return the changed files (each with its ``patch``) from ``base`` to ``head``;
+        ``None`` when ``head`` does not descend from ``base`` (a force-push) or the compare
+        fails."""
         try:
             pages = self._list(f"compare/{base}...{head}")
         except ApiError as error:
@@ -114,13 +134,7 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
             return None
         if not pages or pages[0].get("status") not in ("ahead", "identical"):
             return None
-        names: set[str] = set()
-        for page in pages:
-            for item in page.get("files") or []:
-                names.add(item.get("filename") or "")
-                if item.get("previous_filename"):
-                    names.add(item["previous_filename"])
-        return names - {""}
+        return [item for page in pages for item in page.get("files") or []]
 
     def file_text(self, path: str, ref: str) -> str | None:
         """Return ``path`` at ``ref`` as text; ``None`` when it does not exist there."""
@@ -146,6 +160,22 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
             stdin=json.dumps(payload),
         )
         return self.flatten(answer)[0]
+
+    def reply_to_thread(self, thread_id: str, body: str) -> None:
+        """Reply ``body`` on the review thread ``thread_id`` (its GraphQL node id)."""
+        answer = self.flatten(
+            self._gh(
+                "graphql",
+                "-f",
+                f"query={self.REPLY}",
+                "-f",
+                f"id={thread_id}",
+                "-f",
+                f"body={body}",
+            )
+        )
+        if any(page.get("errors") for page in answer):
+            raise ApiError(f"GraphQL: {answer[0].get('errors')}"[:300])
 
     def publish_report(self, body: str, head: str) -> None:
         """Post ``head``'s report, or edit the one an earlier run on it posted, then minimise

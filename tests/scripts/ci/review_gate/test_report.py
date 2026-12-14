@@ -29,6 +29,26 @@ class TestGateReport:
         assert "- `coderabbit`: BLOCKING (1 Major)" in text
 
 
+class TestSourceLine:
+    def test_it_names_every_source_that_contributed_findings(self) -> None:
+        chain = ReviewChain("openrouter,groq,gemini,coderabbit,off")
+        outcome = Outcome(APPROVE, "none open", sources=("openrouter", "groq"))
+        result = chain.run({"openrouter": lambda: outcome})
+        assert result.source == "openrouter"  # the output Auto-merge reads is unchanged
+        text = GateReport(result, HEAD, chain.entries).markdown()
+        assert "**Source:** `openrouter+groq`" in text
+
+    def test_relayed_entries_and_finding_sources_merge_once(self) -> None:
+        first = Outcome(APPROVE, "a", sources=("gemini",), left=("b.py",))
+        later = Outcome(APPROVE, "b", sources=("groq", "gemini"))
+        chain = ReviewChain("gemini,groq,off")
+        result = chain.run(
+            {"gemini": lambda: first, "groq": lambda: later}, ("gemini", "groq")
+        )
+        text = GateReport(result, HEAD, chain.entries).markdown()
+        assert "**Source:** `gemini+groq`" in text
+
+
 class TestFindingOrigins:
     def report(self, commit: str) -> str:
         finding = Finding("Major", "Leak.", "https://example.com/c/2", "b.py:9", commit)
@@ -44,8 +64,8 @@ class TestFindingOrigins:
 
     def test_older_findings_only_are_announced(self) -> None:
         note = (
-            "None of these was raised on this head: they come from earlier reviews and are"
-            " still open."
+            "None of these was raised on this head: they come from earlier reviews and"
+            " still block."
         )
         assert note in self.report("0a1b2c3")
         assert note not in self.report(HEAD[:7])
