@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from review_gate.llm.adjudication.verdict import Adjudication
 from review_gate.recheck import ThreadRecheck
 
 from tests.scripts.ci.review_gate.llm.fakes import finding_comment, thread_node
@@ -31,3 +32,13 @@ class TestTheRecheck:
     def test_resolved_threads_let_the_merge_go(self):
         threads = RecordedPullRequest("all_resolved").review_threads()
         assert ThreadRecheck(threads).blocking() == []
+
+    def test_an_open_model_thread_ruled_invalid_on_the_head_lets_the_merge_go(self):
+        head = "c" * 40
+        verdict = Adjudication("groq", "invalid", "Handled.", head).reply()
+        node = thread_node(
+            finding_comment("openrouter", "Major"),
+            replies=(("github-actions", verdict),),
+        )
+        assert ThreadRecheck([node], head).blocking() == []
+        assert len(ThreadRecheck([node], "d" * 40).blocking()) == 1

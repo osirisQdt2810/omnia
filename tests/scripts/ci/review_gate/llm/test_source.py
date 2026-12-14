@@ -5,6 +5,7 @@ from __future__ import annotations
 from review_gate.chain import ReviewChain
 from review_gate.llm.adjudication.adjudicator import Adjudicator
 from review_gate.llm.adjudication.audit import ResolutionAudit
+from review_gate.llm.adjudication.verdict import Adjudication
 from review_gate.llm.coverage import ReviewCoverage
 from review_gate.llm.providers import SOURCES
 from review_gate.llm.providers.gemini import GeminiSource
@@ -182,6 +183,18 @@ class TestResolvedFindings:
             )
         rerun, asked = self.run(pr)  # any request would fail the test
         assert rerun.verdict == APPROVE and asked == []
+
+    def test_an_open_thread_ruled_invalid_on_the_head_no_longer_blocks(self):
+        # The bot could not resolve it (a refused mutation): the verdict still stands.
+        pr = self.pr()
+        verdict = Adjudication("groq", "invalid", "Handled.", HEAD).reply()
+        for node in pr.threads:
+            node["isResolved"] = False
+            node["comments"]["nodes"].append(
+                {"author": {"login": "github-actions"}, "body": verdict, "url": ""}
+            )
+        outcome, asked = self.run(pr)
+        assert outcome.verdict == APPROVE and asked == []
 
     def test_the_report_names_every_source_with_findings(self):
         pr = self.pr()

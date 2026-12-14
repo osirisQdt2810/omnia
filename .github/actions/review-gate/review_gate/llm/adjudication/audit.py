@@ -87,6 +87,12 @@ class ResolutionAudit:
             self.post(thread, verdict)
         return None if verdict.clears else thread.finding(verdict.status())
 
+    def cleared(self, thread: LlmThread) -> bool:
+        """Whether an adjudicator ruled the thread ``invalid`` on this head: the verdict
+        stands even when the thread could not be resolved."""
+        verdict = Adjudication.posted(thread.replies, self._head)
+        return verdict is not None and verdict.clears
+
     def rule(self, thread: LlmThread) -> Adjudication:
         """A fresh verdict on ``thread`` (no cache); :class:`NoAdjudicatorError` when no
         judge could answer."""

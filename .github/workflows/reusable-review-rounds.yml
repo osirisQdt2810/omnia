@@ -29,7 +29,7 @@
 #     rounds:
 #       if: <the same pre-filter as omnia's review-rounds.yml>
 #       uses: osirisQdt2810/omnia/.github/workflows/reusable-review-rounds.yml@<sha>
-#       permissions: {contents: read, pull-requests: write, issues: write, actions: write}
+#       permissions: {contents: write, pull-requests: write, issues: write, actions: write}
 #       with:
 #         review-chain: ${{ vars.REVIEW_CHAIN }}
 #         review-models: ${{ vars.REVIEW_MODELS }}
@@ -65,7 +65,9 @@ jobs:
     # A re-run waits up to 25 minutes for the head's pipeline run to finish.
     timeout-minutes: 35
     permissions:
-      contents: read
+      # Write: resolveReviewThread / unresolveReviewThread refuse the token without it
+      # ("Resource not accessible by integration"). Nothing is pushed.
+      contents: write
       pull-requests: write   # thread replies, resolve / unresolve
       issues: write          # the reaction on a command
       actions: write         # re-run the pipeline's job

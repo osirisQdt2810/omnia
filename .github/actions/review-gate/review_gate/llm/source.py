@@ -427,7 +427,7 @@ class LlmReviewSource:
         if threads is None:
             threads = [LlmThread(node) for node in self._api.review_threads()]
         ours = [t for t in threads if t.ours]
-        findings = tuple(f for f in (t.blocking() for t in ours) if f)
+        findings = self._open(ours)
         kept = self._kept(ours)
         summary = self._summary(ours, kept)
         reason = f"{self.LABEL} (`{self.model}`) {why}"
@@ -455,6 +455,16 @@ class LlmReviewSource:
                 sources=sources,
             )
         )
+
+    def _open(self, ours: Sequence[LlmThread]) -> tuple[Finding, ...]:
+        """The open Critical/Major model findings, less those an adjudicator ruled invalid
+        on this head (when resolving the thread failed)."""
+        findings = []
+        for thread in ours:
+            finding = thread.blocking()
+            if finding and not (self.audit and self.audit.cleared(thread)):
+                findings.append(finding)
+        return tuple(findings)
 
     def _kept(self, ours: Sequence[LlmThread]) -> tuple[Finding, ...]:
         """The resolved Critical/Major model findings the audit keeps blocking."""
@@ -513,7 +523,7 @@ class LlmReviewSource:
                 " so the gate stays blocking",
             )
         ours = [t for t in threads if t.ours]
-        findings = tuple(f for f in (t.blocking() for t in ours) if f)
+        findings = self._open(ours)
         kept = self._kept(ours)
         if findings or kept:
             reason = (

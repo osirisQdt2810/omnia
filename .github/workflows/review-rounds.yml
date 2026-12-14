@@ -37,7 +37,7 @@ jobs:
                   && github.event.label.name == 'automerge')) }}
     uses: ./.github/workflows/reusable-review-rounds.yml
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
       issues: write
       actions: write
