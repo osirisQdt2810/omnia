@@ -70,6 +70,9 @@ class Adjudicator:
         ' sentences"}.'
     )
     #: A leading reasoning block (only leading: the answer itself may quote such a tag).
+    #: Whether the request shows the author's reply (an adjudication does; a confirmation
+    #: before posting has none).
+    ASKS_REPLY = True
     THINK = re.compile(r"^\s*<think>.*?</think>", re.DOTALL | re.IGNORECASE)
     REASON_LIMIT = 600
 
@@ -97,11 +100,16 @@ class Adjudicator:
 
     def messages(self, dispute: Dispute) -> list[dict[str, str]]:
         """The request: the instructions, then the finding, the reply and the code."""
+        reply = ""
+        if self.ASKS_REPLY:
+            reply = (
+                "Author's reply when resolving it:\n"
+                f"{dispute.replies or '(none: the thread was resolved without a reply)'}"
+                "\n\n"
+            )
         user = (
             f"Finding ({dispute.severity}) on {dispute.path}:{dispute.line}:\n"
-            f"{dispute.finding}\n\n"
-            f"Author's reply when resolving it:\n"
-            f"{dispute.replies or '(none: the thread was resolved without a reply)'}\n\n"
+            f"{dispute.finding}\n\n{reply}"
             f"Current code of {dispute.path} at the head, around line {dispute.line}:\n"
             f"{dispute.code}"
         )

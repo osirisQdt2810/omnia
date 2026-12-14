@@ -143,3 +143,12 @@ class TestCoverage:
         )
         text = GateReport(result, HEAD, chain.entries).markdown()
         assert "**Verdict:** BLOCKING ·" in text and "### Not reviewed" in text
+
+
+class TestPrecisionFooter:
+    def test_the_footer_shows_how_each_source_fared(self) -> None:
+        chain = ReviewChain("openrouter,off")
+        outcome = Outcome(APPROVE, "ok", precision="openrouter: 2 unverifiable")
+        result = chain.run({"openrouter": lambda: outcome})
+        text = GateReport(result, HEAD, chain.entries).markdown()
+        assert "**Precision (this PR):** openrouter: 2 unverifiable." in text

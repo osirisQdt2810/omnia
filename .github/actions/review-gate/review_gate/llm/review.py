@@ -35,6 +35,10 @@ class PostedReview:
     url: str = ""
     #: The files it covered; ``None`` when the body does not list them (the whole PR).
     files: tuple[str, ...] | None = None
+    #: Findings it dropped as unverifiable, and Critical/Major ones it posted as Minor
+    #: because a second provider did not confirm them.
+    unverifiable: int = 0
+    unconfirmed: int = 0
 
 
 @dataclass(frozen=True)
@@ -54,6 +58,10 @@ class ReviewStats:
     repeated: int = 0
     #: The earlier head whose review this one continues (only files changed since).
     since: str = ""
+    #: Findings dropped because their quote or claim did not hold up against the code.
+    unverifiable: int = 0
+    #: Critical/Major findings a second provider did not confirm (posted as Minor).
+    unconfirmed: int = 0
 
 
 class LlmReview:
@@ -65,6 +73,11 @@ class LlmReview:
     )
     FILES = "<!-- omnia-llm-files {files} -->"
     FILES_FOUND = re.compile(r"<!-- omnia-llm-files (?P<files>\[.*?\]) -->", re.DOTALL)
+    PRECISION = "<!-- omnia-llm-precision unverifiable={unverifiable} unconfirmed={unconfirmed} -->"
+    PRECISION_FOUND = re.compile(
+        r"<!-- omnia-llm-precision unverifiable=(?P<unverifiable>\d+)"
+        r" unconfirmed=(?P<unconfirmed>\d+) -->"
+    )
     AUTHOR = "github-actions[bot]"
     BADGES: ClassVar[dict[str, str]] = {
         "Critical": "🔴",
@@ -90,12 +103,15 @@ class LlmReview:
             body = review.get("body") or ""
             marker = cls.FOUND.search(body)
             if marker:
+                precision = cls.PRECISION_FOUND.search(body)
                 found.append(
                     PostedReview(
                         marker["head"],
                         marker["source"],
                         review.get("html_url") or "",
                         cls._files(body),
+                        int(precision["unverifiable"]) if precision else 0,
+                        int(precision["unconfirmed"]) if precision else 0,
                     )
                 )
         return found
@@ -153,8 +169,19 @@ class LlmReview:
             dropped.append(f"{stats.invalid} incomplete")
         if stats.repeated:
             dropped.append(f"{stats.repeated} already reported")
+        if stats.unverifiable:
+            dropped.append(
+                f"{stats.unverifiable} unverifiable (the quoted code or the claim did not"
+                " hold up against the file)"
+            )
         if dropped:
             lines += ["", f"Dropped: {', '.join(dropped)}."]
+        if stats.unconfirmed:
+            lines += [
+                "",
+                f"Posted as Minor: {stats.unconfirmed} Critical/Major finding(s) a second"
+                " provider did not confirm.",
+            ]
         if stats.reviewed:
             lines += [
                 "",
@@ -179,6 +206,9 @@ class LlmReview:
             lines[-1] += "."
         lines += [
             "",
+            self.PRECISION.format(
+                unverifiable=stats.unverifiable, unconfirmed=stats.unconfirmed
+            ),
             self.MARKER.format(head=self.head, source=self.source),
             self.FILES.format(files=json.dumps(list(stats.reviewed))),
         ]

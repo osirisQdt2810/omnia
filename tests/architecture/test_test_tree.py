@@ -63,6 +63,7 @@ UNMIRRORED: frozenset[str] = frozenset(
         "tests/scripts/ci/review_gate/llm",
         "tests/scripts/ci/review_gate/llm/adjudication",
         "tests/scripts/ci/review_gate/llm/diff",
+        "tests/scripts/ci/review_gate/llm/precision",
         "tests/scripts/ci/review_gate/llm/providers",
         "tests/scripts/ci/review_gate/rounds",
         # Likewise the tech-debt collector's, in .github/actions/tech-debt/tech_debt/.

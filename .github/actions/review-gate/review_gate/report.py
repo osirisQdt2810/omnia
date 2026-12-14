@@ -79,6 +79,8 @@ class GateReport:
             lines += [f"- `{path}`" for path in left[: self.LISTED]]
             if len(left) > self.LISTED:
                 lines.append(f"- … and {len(left) - self.LISTED} more")
+        if result.outcome.precision:
+            lines += ["", f"**Precision (this PR):** {result.outcome.precision}."]
         lines += ["", "<details><summary>Chain</summary>", ""]
         for entry, outcome in result.trail:
             answer = outcome.verdict or "fell through"

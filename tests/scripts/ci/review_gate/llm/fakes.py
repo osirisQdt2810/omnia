@@ -1,6 +1,7 @@
 """Fakes for the model review sources: a fake HTTP (:class:`FakeTransport`), a fake PR that
 turns a posted review into threads as GitHub does (:class:`FakePullRequest`), and the provider
-answers recorded in the action's ``fixtures/llm/``."""
+answers recorded in the action's ``fixtures/llm/`` (each finding's ``quote`` was added to
+them when the prompt began asking for it)."""
 
 from __future__ import annotations
 
@@ -36,6 +37,24 @@ PATCH = """@@ -1,6 +1,14 @@
 """
 
 
+#: :data:`PATH` at the head: the new side of :data:`PATCH` (its blank lines are context).
+HEAD_TEXT = "\n".join(
+    line[1:] for line in PATCH.splitlines()[1:] if line == "" or line[:1] in ("+", " ")
+)
+
+
+def head_line(line: object) -> str:
+    """Line ``line`` of :data:`PATH` at the head, stripped; empty for no such line."""
+    lines = HEAD_TEXT.splitlines()
+    if (
+        isinstance(line, bool)
+        or not isinstance(line, int)
+        or not 0 < line <= len(lines)
+    ):
+        return ""
+    return lines[line - 1].strip()
+
+
 def recorded_answer(provider: str) -> dict[str, Any]:
     """A provider's real answer for :data:`PATCH`, recorded (ids and usage stripped)."""
     path = FIXTURES / "llm" / f"{provider}_answer.json"
@@ -56,6 +75,7 @@ def finding(line: int = 5, severity: str = "Major", **fields: Any) -> dict[str, 
         "severity": severity,
         "title": f"Problem on line {line}",
         "body": "Why.",
+        "quote": head_line(line),
         **fields,
     }
 
@@ -151,7 +171,7 @@ class FakePullRequest:
         self.fail_post = False
         #: ``base commit -> the compare's files`` to the head (missing: not comparable).
         self.compares = dict(compares or {})
-        self.texts = dict(texts or {})
+        self.texts = {PATH: HEAD_TEXT, **(texts or {})}
         #: ``(thread id, body)`` of every thread reply posted.
         self.replies: list[tuple[str, str]] = []
         #: ``(comment id, body)`` of every review comment edited.

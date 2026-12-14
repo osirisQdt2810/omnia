@@ -13,7 +13,10 @@
 # each needs its key input, and an entry without one falls through. Each packs as many files
 # per request as its context and per-minute token limit allow; one that stops part-way (its
 # request cap, time budget or quota) hands the files it did not review to the next model entry,
-# and the decisions are merged. A resolved Critical/Major model thread still blocks unless a
+# and the decisions are merged. Before posting, a finding whose quoted code is not in the file
+# (or that calls a symbol or the tests missing when the head has them) is dropped, and a
+# Critical/Major one another model entry does not confirm is posted as Minor
+# (review_gate/llm/precision/). A resolved Critical/Major model thread still blocks unless a
 # later commit changed the lines it flagged or another model entry of the chain (never the one
 # that raised it) judges it "invalid"; that verdict is posted as a reply on the thread and
 # reused by re-runs on the same head (a trusted "/review" PR comment makes the next run review

@@ -271,6 +271,19 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   vendored, generated, golden/fixture and binary files are skipped. Fixing a model finding: push the fix,
   then resolve its thread (the model does not resolve its own threads). Cubic (`cubic-dev-ai`,
   on trial) is ignored: its comments are never findings.
+- **Precision guards (the free models are mostly false positives).** Every model finding must
+  quote the exact code it criticises; the gate drops one whose quote is not in the file near its
+  line (whitespace ignored), or that calls a backticked symbol or the tests missing when the head
+  has them, as unverifiable. A Critical/Major finding blocks only when a second provider of the
+  chain confirms it at review time; unconfirmed, it is posted as Minor (Tech debt) with a note,
+  and with no second provider available it stays blocking. Requests carry the current files
+  around the hunks and a preamble (today's date, Python 3.10–3.13 all released, never claim a
+  version unreleased or a symbol missing unchecked) at temperature 0. The report's
+  **Precision** footer counts, per source, findings unverifiable, unconfirmed, ruled not a
+  defect and fixed, to tune the chain's order. Adjudication replies say what was judged ("the
+  finding is not a real defect" / "the finding still stands"), one reply per finding, edited
+  rather than reposted, and reused across heads while the code there and the replies are
+  unchanged.
 - **Resolving a blocker is not a fix.** A resolved Critical/Major model thread counts as
   cleared only when a commit after the finding changed the lines it flagged (or the hunk
   around them), or an independent model, a different provider of the chain from the one that

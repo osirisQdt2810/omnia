@@ -7,7 +7,13 @@ from review_gate.llm.diff.chunks import ChunkPlanner
 from review_gate.llm.diff.patch import FilePatch
 from review_gate.llm.findings import FindingParser, LlmFinding, MalformedOutputError
 
-from tests.scripts.ci.review_gate.llm.fakes import PATCH, PATH, answer, finding
+from tests.scripts.ci.review_gate.llm.fakes import (
+    PATCH,
+    PATH,
+    answer,
+    finding,
+    head_line,
+)
 
 CHUNK = ChunkPlanner(10_000).plan([FilePatch(PATH, "modified", PATCH)])[0]
 
@@ -20,7 +26,7 @@ class TestStrictJson:
     def test_a_findings_object_is_read(self):
         parsed = parse({"findings": [finding(5, "Critical")]})
         assert parsed.findings == (
-            LlmFinding(PATH, 5, "Critical", "Problem on line 5", "Why."),
+            LlmFinding(PATH, 5, "Critical", "Problem on line 5", "Why.", head_line(5)),
         )
 
     def test_a_code_fence_and_a_bare_list_are_accepted(self):

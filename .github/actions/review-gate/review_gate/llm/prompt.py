@@ -2,17 +2,21 @@
 
 The system message fixes the output: ONE JSON object ``{"findings": [...]}``, each finding
 ``path``, ``line`` (a numbered line of the diff), ``severity`` (Critical, Major, Minor or
-Trivial), ``title`` and ``body``. The user message carries the PR's title and description, the
-repo's review rules (the caller's house rules, and ``.github/review-rules.md`` when the repo has
-one), the findings already open on these files (so they are not raised again) and the chunk.
-Each part is capped so a request stays small.
+Trivial), ``title``, ``body`` and ``quote`` (the exact code it criticises, which the gate checks
+against the file). It opens with the facts free models get wrong (today's date, the released
+Python range) and forbids claims the model did not check. The user message carries the PR's
+title and description, the repo's review rules (the caller's house rules, and
+``.github/review-rules.md`` when the repo has one), the findings already open on these files
+(so they are not raised again), the chunk, and the current files around its hunks (so "missing"
+and "undefined" can be checked). Each part is capped so a request stays small.
 
 Pure: stdlib only, no I/O.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import datetime
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from review_gate.llm.diff.chunks import ReviewChunk
@@ -54,6 +58,11 @@ class ReviewContext:
 class ReviewPrompt:
     """Builds the chat messages for one chunk."""
 
+    PREAMBLE = """Facts: today is {today}. The repo supports Python 3.10 to 3.13; every one of these
+versions is released. Never claim that a Python version, a library or a feature is unreleased
+or unavailable. Never claim that a symbol, function, file or test is missing or undefined
+unless you checked the files you are given and it is not there."""
+
     SYSTEM = """You are a senior code reviewer. Review ONLY the diff you are given.
 
 Report real problems: bugs, wrong logic, security issues, data loss, race conditions, broken
@@ -70,34 +79,85 @@ Severity (use exactly one of these words):
 
 Each diff line starts with its line number in the NEW file ("  42 + code" is an added line 42,
 "  43   code" is an unchanged line 43; a removed "-" line has no number and cannot be commented).
-A finding's "line" MUST be one of those numbers, on the line the problem is.
+A finding's "line" MUST be one of those numbers, on the line the problem is. Its "quote" MUST
+be the exact code it criticises, copied character for character from the diff or the current
+file (one or a few lines, without the line numbers); a finding whose quote is not in the file
+is discarded.
 
 Answer with ONE JSON object and nothing else:
-{"findings": [{"path": "<file path as given>", "line": <number>, "severity": "<Critical|Major|Minor|Trivial>", "title": "<one short sentence>", "body": "<why it is wrong and how to fix it, at most 5 sentences>"}]}"""
+{"findings": [{"path": "<file path as given>", "line": <number>, "severity": "<Critical|Major|Minor|Trivial>", "title": "<one short sentence>", "body": "<why it is wrong and how to fix it, at most 5 sentences>", "quote": "<the exact code criticised>"}]}"""
+    #: Lines of the current file shown either side of each hunk.
+    AROUND = 40
 
     KNOWN_LIMIT = 30
 
-    def __init__(self, context: ReviewContext) -> None:
+    def __init__(
+        self, context: ReviewContext, today: datetime.date | None = None
+    ) -> None:
         self._context = context
+        self._today = today or datetime.date.today()
+
+    @property
+    def system(self) -> str:
+        """The system message: the facts preamble, then the instructions."""
+        return (
+            self.PREAMBLE.format(today=self._today.isoformat()) + "\n\n" + self.SYSTEM
+        )
 
     def messages(
-        self, chunk: ReviewChunk, known: Sequence[str] = ()
+        self,
+        chunk: ReviewChunk,
+        known: Sequence[str] = (),
+        files: Mapping[str, str] | None = None,
+        room: int = 0,
     ) -> list[dict[str, str]]:
         """Return the ``messages`` of one chat request reviewing ``chunk``.
 
         ``known``: one line per finding already open on the chunk's files, not to repeat.
+        ``files``: the current text of the chunk's files at the head; up to ``room``
+        characters of it, around the hunks, go with the diff.
         """
         parts = [self._context.render()]
         if known:
             listed = "\n".join(f"- {line}" for line in known[: self.KNOWN_LIMIT])
             parts.append(f"## Already reported (do not repeat)\n{listed}")
         parts.append(f"## Diff to review\n{chunk.render()}")
+        around = self.around(chunk, files or {}, room)
+        if around:
+            parts.append(
+                "## Current files around the diff (for context; comment only on diff"
+                f" lines)\n{around}"
+            )
         return [
-            {"role": "system", "content": self.SYSTEM},
+            {"role": "system", "content": self.system},
             {"role": "user", "content": "\n\n".join(parts)},
         ]
+
+    def around(self, chunk: ReviewChunk, files: Mapping[str, str], room: int) -> str:
+        """Numbered lines of each file around its hunks, at most ``room`` characters."""
+        blocks: list[str] = []
+        used = 0
+        for path in chunk.paths:
+            text = files.get(path)
+            if not text:
+                continue
+            lines = text.splitlines()
+            wanted: set[int] = set()
+            for hunk in chunk.hunks:
+                numbers = sorted(hunk.commentable) if hunk.path == path else []
+                if numbers:
+                    low = max(numbers[0] - self.AROUND, 1)
+                    high = min(numbers[-1] + self.AROUND, len(lines))
+                    wanted.update(range(low, high + 1))
+            rows = [f"{n:>5}   {lines[n - 1]}" for n in sorted(wanted)]
+            block = f"### Current file: {path}\n" + "\n".join(rows)
+            if used + len(block) > room:
+                break
+            blocks.append(block)
+            used += len(block)
+        return "\n\n".join(blocks)
 
     @property
     def overhead(self) -> int:
         """The characters every request spends before its diff."""
-        return len(self.SYSTEM) + self._context.size + 200
+        return len(self.system) + self._context.size + 200

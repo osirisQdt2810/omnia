@@ -338,6 +338,8 @@ class Small(GeminiSource):
 
     CONTEXT_TOKENS = 5_000
     TOKENS_PER_MINUTE = 0
+    #: The whole budget for the diff: these tests pin how hunks are packed.
+    DIFF_SHARE = 1.0
 
 
 class Paced(GeminiSource):
@@ -346,6 +348,7 @@ class Paced(GeminiSource):
     CONTEXT_TOKENS = 100_000
     TOKENS_PER_MINUTE = 12_000
     MAX_TOKENS = 1_000
+    DIFF_SHARE = 1.0
 
 
 class FakeClock:
@@ -444,7 +447,7 @@ class TestHandoff:
 
     def test_a_quota_error_part_way_posts_what_was_done_and_hands_on(self):
         files = [padded(f"app/m{n}.py") for n in range(3)]
-        pr = FakePullRequest(files=files)
+        pr = FakePullRequest(files=files, texts={"app/m0.py": "import sqlite3"})
         gemini_answers = FakeTransport(
             answer({"findings": [finding(1, "Major", path="app/m0.py")]}),
             (429, {"error": {"message": "quota exceeded"}}),
@@ -533,3 +536,37 @@ class TestSettings:
             "openrouter": "some/model:free",
         }
         assert (found.rules, found.max_requests, found.max_minutes) == ("- rule", 3, 6)
+
+
+class TestPrecisionGuards:
+    def test_a_hallucinated_finding_is_dropped_and_counted(self):
+        pr = FakePullRequest()
+        made_up = finding(5, "Critical", quote='re.compile(r"ueux.*?‼‼")')
+        outcome = gemini(pr, FakeTransport(answer({"findings": [made_up]})))()
+        assert outcome.verdict == APPROVE and pr.posted[0]["comments"] == []
+        assert "Dropped: 1 unverifiable" in pr.posted[0]["body"]
+
+    def test_an_unconfirmed_major_is_posted_as_minor_and_approves(self):
+        from review_gate.llm.precision.confirm import Confirmer
+
+        from tests.scripts.ci.review_gate.llm.adjudication.test_adjudicator import (
+            FakeJudge,
+        )
+
+        pr = FakePullRequest()
+        source = gemini(pr, FakeTransport(answer({"findings": [finding(5, "Major")]})))
+        no = '{"verdict": "invalid", "reason": "The value is validated above."}'
+        source.confirmer = Confirmer([FakeJudge("groq", no)])
+        outcome = source()
+        (comment,) = pr.posted[0]["comments"]
+        assert comment["body"].startswith("_🟡 Minor_")
+        assert "`groq` did not confirm it" in comment["body"]
+        assert outcome.verdict == APPROVE
+        assert "gemini: 1 unconfirmed" in outcome.precision
+
+    def test_requests_ask_deterministically(self):
+        transport = FakeTransport(answer({"findings": []}))
+        gemini(FakePullRequest(), transport)()
+        body = transport.requests[0][2]
+        assert body["temperature"] == 0
+        assert "### Current file: app/users.py" in body["messages"][1]["content"]

@@ -60,6 +60,8 @@ class Outcome:
     coverage: str = ""
     #: The model sources whose findings (any severity) are on the PR, in the order seen.
     sources: tuple[str, ...] = ()
+    #: Per model source, how its findings fared (``openrouter: 2 unverifiable, …``).
+    precision: str = ""
 
     @classmethod
     def fall_through(cls, reason: str) -> Outcome:
@@ -79,6 +81,7 @@ class Outcome:
             later.left,
             later.coverage or self.coverage,
             tuple(dict.fromkeys((*self.sources, *later.sources))),
+            later.precision or self.precision,
         )
 
     @property

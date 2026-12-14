@@ -25,6 +25,7 @@ from review_gate.coderabbit.poller import CodeRabbitPoller
 from review_gate.llm.adjudication.adjudicator import Adjudicator
 from review_gate.llm.adjudication.audit import ResolutionAudit
 from review_gate.llm.coverage import ReviewCoverage
+from review_gate.llm.precision.confirm import Confirmer
 from review_gate.llm.providers import SOURCES
 from review_gate.llm.source import LlmReviewSource, LlmSettings
 from review_gate.outcome import BLOCKING
@@ -80,8 +81,9 @@ class GateRun:
     def models(
         self, fresh_since: str = ""
     ) -> tuple[dict[str, LlmReviewSource], ResolutionAudit]:
-        """The model entries (sharing one coverage) and the audit of resolved findings,
-        whose judges are the chain's model entries in chain order."""
+        """The model entries (sharing one coverage), the audit of resolved findings and the
+        cross-check of new ones, whose judges are the chain's model entries in chain
+        order."""
         settings = LlmSettings.from_environment(self._env)
         settings = dataclasses.replace(settings, fresh_since=fresh_since)
         coverage = ReviewCoverage()
@@ -91,8 +93,10 @@ class GateRun:
         }
         judges = [sources[entry] for entry in self.chain.entries if entry in sources]
         audit = ResolutionAudit(self.api, self.head, Adjudicator(judges))
+        confirmer = Confirmer(judges)
         for source in sources.values():
             source.audit = audit
+            source.confirmer = confirmer
         return sources, audit
 
     def _fresh_since(self) -> str:

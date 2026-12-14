@@ -28,6 +28,13 @@ the head needs reviewed, and who reviewed which.
    head), or resolved but kept blocking by the run's :class:`ResolutionAudit` (no fix to the
    flagged lines, and no independent model cleared it); APPROVE otherwise.
 
+Before posting, the findings are screened for the free models' false positives
+(``review_gate.llm.precision``): one whose quoted code is not in the file, or that calls a
+symbol or the tests missing when the head has them, is dropped as unverifiable; a
+Critical/Major one a second provider does not confirm is posted as Minor. Each request carries
+the current files around its hunks, so such claims can be checked. The judge's verdict
+footer counts, per source, how its findings fared (:class:`PrecisionTally`).
+
 A source is also a judge for that audit (:meth:`LlmReviewSource.ask`): one chat request.
 
 The model and the limits come from :class:`LlmSettings` (the action's inputs).
@@ -53,6 +60,10 @@ from review_gate.llm.coverage import ReviewCoverage
 from review_gate.llm.diff.chunks import ChunkPlanner, ReviewChunk
 from review_gate.llm.diff.patch import FilePatch
 from review_gate.llm.findings import FindingParser, LlmFinding, MalformedOutputError
+from review_gate.llm.precision.confirm import Confirmer, CrossCheck
+from review_gate.llm.precision.evidence import EvidenceCheck
+from review_gate.llm.precision.files import HeadFiles
+from review_gate.llm.precision.tally import PrecisionTally
 from review_gate.llm.prompt import ReviewContext, ReviewPrompt
 from review_gate.llm.review import LlmReview, ReviewStats
 from review_gate.llm.thread import LlmThread
@@ -140,6 +151,9 @@ class LlmReviewSource:
     PARSER: ClassVar[type[FindingParser]] = FindingParser
     #: An optional file of the reviewed repo with its review rules.
     RULES_FILE = ".github/review-rules.md"
+    #: The share of a request's budget the diff may fill; the rest carries the current
+    #: files around its hunks.
+    DIFF_SHARE = 0.6
 
     def __init__(
         self,
@@ -162,6 +176,9 @@ class LlmReviewSource:
         self.coverage = coverage if coverage is not None else ReviewCoverage()
         #: Shared by every model entry of the run; ``None`` leaves resolved threads cleared.
         self.audit = audit
+        #: Asks another provider to confirm a Critical/Major finding before it blocks;
+        #: ``None`` posts them unconfirmed.
+        self.confirmer: Confirmer | None = None
         self.model = settings.models.get(self.NAME) or self.DEFAULT_MODEL
         self.parser = self.PARSER()
 
@@ -186,7 +203,7 @@ class LlmReviewSource:
         return {
             "model": self.model,
             "messages": messages,
-            "temperature": 0.1,
+            "temperature": 0,
             "max_tokens": self.MAX_TOKENS,
             "response_format": {"type": "json_object"},
         }
@@ -279,16 +296,26 @@ class LlmReviewSource:
         context = self._context()
         prompt = ReviewPrompt(context)
         budget = max(self.budget() - prompt.overhead, 2_000)
-        chunks = ChunkPlanner(budget).plan(patches)
+        chunks = ChunkPlanner(int(budget * self.DIFF_SHARE)).plan(patches)
         client = self._client(key)
         open_threads = [t for t in threads if t.open]
-        findings, stats = self._ask(client, prompt, chunks, open_threads)
+        head_files = HeadFiles(self._api, self._head)
+        findings, stats = self._ask(
+            client, prompt, chunks, open_threads, head_files, budget
+        )
+        findings, unverifiable = self._verified(findings, head_files, files)
+        unconfirmed = 0
+        if self.confirmer is not None:
+            check = CrossCheck(self.confirmer, head_files, self._head)
+            findings, unconfirmed = check.screen(findings, self.NAME)
         reviewed = tuple(p.path for p in patches if p.path not in stats.unreviewed)
         stats = dataclasses.replace(
             stats,
             reviewed=reviewed,
             skipped=self.coverage.skipped,
             since=since,
+            unverifiable=unverifiable,
+            unconfirmed=unconfirmed,
         )
         self.coverage.record(self.NAME, reviewed)
         review = LlmReview(self.NAME, self.LABEL, self.model, self._head)
@@ -302,12 +329,31 @@ class LlmReviewSource:
             counted += f"; stopped part-way ({stats.stopped})"
         return self._judge(f"reviewed {self._head[:7]}: {counted}")
 
+    @staticmethod
+    def _verified(
+        findings: Sequence[LlmFinding],
+        head_files: HeadFiles,
+        files: Sequence[FilePatch],
+    ) -> tuple[list[LlmFinding], int]:
+        """The findings that hold up against the head's files, and how many did not."""
+        check = EvidenceCheck(head_files, [f.path for f in files])
+        kept = []
+        for finding in findings:
+            why = check.reason(finding)
+            if why:
+                print(f"::notice::dropped {finding.path}:{finding.line}: {why}")
+            else:
+                kept.append(finding)
+        return kept, len(findings) - len(kept)
+
     def _ask(
         self,
         client: ChatClient,
         prompt: ReviewPrompt,
         chunks: Sequence[ReviewChunk],
         open_threads: Sequence[LlmThread],
+        head_files: HeadFiles,
+        budget: int,
     ) -> tuple[list[LlmFinding], ReviewStats]:
         """Ask the provider about each chunk, within the request and time budget and paced to
         its per-minute token limit. A chunk that cannot be answered stops the review: the
@@ -322,7 +368,9 @@ class LlmReviewSource:
         stopped = ""
         for index, chunk in enumerate(chunks):
             known = [t.known() for t in open_threads if t.path in chunk.paths]
-            messages = prompt.messages(chunk, known)
+            texts = {path: head_files.text(path) or "" for path in chunk.paths}
+            room = max(budget - len(chunk.render()), 0)
+            messages = prompt.messages(chunk, known, texts, room)
             tokens = self.tokens(messages)
             wait = client.delay(tokens)
             if requests >= self._settings.max_requests:
@@ -432,6 +480,7 @@ class LlmReviewSource:
         summary = self._summary(ours, kept)
         reason = f"{self.LABEL} (`{self.model}`) {why}"
         sources = self._sources(ours)
+        precision = self._precision(ours)
         if findings or kept:
             if findings:
                 reason += (
@@ -445,6 +494,7 @@ class LlmReviewSource:
                     findings + kept,
                     summary=summary,
                     sources=sources,
+                    precision=precision,
                 )
             )
         return self._covered(
@@ -453,8 +503,19 @@ class LlmReviewSource:
                 f"{reason}; no unresolved Critical/Major finding",
                 summary=summary,
                 sources=sources,
+                precision=precision,
             )
         )
+
+    def _precision(self, ours: Sequence[LlmThread]) -> str:
+        """How each source's findings fared on the PR (the report's footer)."""
+        try:
+            reviews = LlmReview.posted(self._api.reviews())
+        except ApiError:
+            reviews = []
+        audit = self.audit
+        fixed = audit.fixed if audit is not None else (lambda thread: False)
+        return PrecisionTally.count(reviews, ours, fixed).text()
 
     def _open(self, ours: Sequence[LlmThread]) -> tuple[Finding, ...]:
         """The open Critical/Major model findings, less those an adjudicator ruled invalid

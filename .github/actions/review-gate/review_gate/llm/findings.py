@@ -59,6 +59,9 @@ class LlmFinding:
     severity: str
     title: str
     body: str
+    #: The exact code the finding criticises, as the model copied it (checked against the
+    #: file by :class:`~review_gate.llm.precision.evidence.EvidenceCheck`).
+    quote: str = ""
 
     @property
     def key(self) -> tuple[str, str]:
@@ -93,6 +96,9 @@ class FindingParser:
     FENCE = re.compile(r"^```[\w-]*\s*\n(?P<body>.*?)\n?```\s*$", re.DOTALL)
     TITLE_LIMIT = 120
     BODY_LIMIT = 1500
+    QUOTE_LIMIT = 800
+    #: Where models put the quoted code (the prompt asks for ``quote``).
+    QUOTE_FIELDS = ("quote", "code", "evidence", "snippet")
 
     def content(self, answer: Mapping[str, Any]) -> str:
         """The answer's text: the first choice's ``message.content``."""
@@ -169,6 +175,10 @@ class FindingParser:
         if line is None:
             return None
         body = item.get("body")
+        quote = next(
+            (q for q in (item.get(k) for k in self.QUOTE_FIELDS) if isinstance(q, str)),
+            "",
+        )
         return LlmFinding(
             self._path(path),
             line,
@@ -177,6 +187,7 @@ class FindingParser:
             ModelText.escape(body.strip() if isinstance(body, str) else "")[
                 : self.BODY_LIMIT
             ],
+            quote.strip("\n")[: self.QUOTE_LIMIT],
         )
 
     @staticmethod
