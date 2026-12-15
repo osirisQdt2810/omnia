@@ -668,3 +668,50 @@ class TestThisComputersRuntime:
             wakers.unregister_runtime_waker("omnia_infer")
 
         assert "press Restart" in str(found.error)
+
+
+class TestSoundsModels:
+    """A sounds model (``capabilities`` names ``phonemes``, omnia-infer 1.2) is listed under the
+    ``phonemes`` kind only; ``stt`` keeps the word models (ADR-101)."""
+
+    @staticmethod
+    def _answers():
+        sounds = _prepared(
+            "wav2vec2-phonemes-large",
+            "stt",
+            320,
+            cpu=samples.mode(**_INSTALLED, weights_mib=320),
+        )
+        sounds["capabilities"] = ["phonemes"]
+        words = _prepared(
+            "parakeet-tdt-0.6b-v2",
+            "stt",
+            650,
+            cpu=samples.mode(**_INSTALLED, weights_mib=650),
+        )
+        words["capabilities"] = ["word_timestamps"]
+        return _catalog([words, sounds])
+
+    def test_the_phonemes_kind_lists_only_sounds_models(self):
+        found = _lister(_Http(self._answers())).fetch("custom:gpu", "phonemes")
+        assert [value for value, _ in found.models] == ["wav2vec2-phonemes-large"]
+
+    def test_the_stt_kind_never_lists_a_sounds_model(self):
+        found = _lister(_Http(self._answers())).fetch("custom:gpu", "stt")
+        assert [value for value, _ in found.models] == ["parakeet-tdt-0.6b-v2"]
+
+    def test_an_older_server_s_models_are_word_models(self):
+        found = _lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "phonemes")
+        assert found.models == () and "sounds" in str(found.error)
+        assert len(_lister(_Http(_CAPABILITIES)).fetch("custom:gpu", "stt").models) == 2
+
+    def test_a_server_with_no_catalog_lists_no_sounds_model(self):
+        listing = {"/v1/models": {"data": [{"id": "whisper-1", "object": "model"}]}}
+        found = _lister(_Http(listing)).fetch("custom:gpu", "phonemes")
+        assert found.models == () and str(found.error)
+
+    @pytest.mark.parametrize(
+        "model_id", ["moonshine-base", "distil-whisper-small.en", "canary-180m"]
+    )
+    def test_the_new_speech_families_are_guessed_as_speech(self, model_id):
+        assert EndpointModelLister.guess("stt", [model_id]) == [model_id]

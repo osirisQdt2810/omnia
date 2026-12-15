@@ -15,6 +15,10 @@ endpoint** lists the models that endpoint has for the picker's kind (``text``, `
    that says no ``kind`` (vLLM, Ollama, LM Studio) lists everything as text, so the kind is
    then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
 
+A sounds model (capability ``phonemes``, omnia-infer 1.2, ADR-101) is a speech model that hears
+sounds: the kind ``phonemes`` lists only those, and ``stt`` never does. Only omnia-infer's catalog
+says which they are; an OpenAI listing has none.
+
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
 for an omnia-infer, where to install one: its card for a key that may, its admin otherwise). Answers are kept per endpoint
 and kind until a refresh asks again (the learner opening the picker's list), so drawing a
@@ -58,12 +62,16 @@ _KIND_WORDS = {
     "stt": Text("speech-recognition", "nhận dạng giọng nói"),
     "tts": Text("voice", "giọng đọc"),
     "embeddings": Text("sentence-embedding", "nhúng câu"),
+    "phonemes": Text("sounds", "nghe âm"),
 }
+#: The kind of model the server lists a picker's kind under: a sounds model is a speech one.
+_SERVER_KIND = {"phonemes": "stt"}
 
 #: A model id that names its kind, for a server whose listing says no kind at all.
 _GUESSES = {
     "stt": re.compile(
-        r"whisper|transcri|speech[-_]?to[-_]?text|\bstt\b|\basr\b|parakeet"
+        r"whisper|transcri|speech[-_]?to[-_]?text|\bstt\b|\basr\b|parakeet|moonshine|"
+        r"canary|distil"
     ),
     "tts": re.compile(r"\btts\b|text[-_]?to[-_]?speech|kokoro|piper|xtts"),
     "image": re.compile(
@@ -302,8 +310,11 @@ class EndpointModelLister:
                 _logger.info("providers: could not list %s models: %s", kind, exc)
                 return ModelList(error=_UNREACHABLE.format(reason=exc), hint=hint)
             _logger.info("providers: no omnia-infer catalog (%s); listing models", exc)
-        if caps is not None and kind in caps.models:
+        if caps is not None and _SERVER_KIND.get(kind, kind) in caps.models:
             return self._from_catalog(caps, kind)
+        if kind in _SERVER_KIND:
+            # Only omnia-infer's catalog says which models hear sounds.
+            return ModelList(error=_EMPTY.format(kind=_kind_words(kind)), hint=hint)
         try:
             found = self._from_listing(base_url, token, kind, http)
         except ProviderError as exc:
@@ -344,9 +355,10 @@ class EndpointModelLister:
         )
 
         rows: list[tuple[tuple[bool, bool], str, ModelFacts]] = []
+        sounds = kind == "phonemes"
         for mode in MODES:
-            for model in caps.offered(mode, kind):
-                if not model.installed:
+            for model in caps.offered(mode, _SERVER_KIND.get(kind, kind)):
+                if not model.installed or model.hears_phonemes != sounds:
                     continue
                 size = size_text(model.size_mib)
                 notes: list[Text] = [Text(size, size)]  # i18n: keep (a size)

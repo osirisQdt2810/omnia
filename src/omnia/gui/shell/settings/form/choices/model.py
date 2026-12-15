@@ -209,9 +209,9 @@ def _curated(kind: str) -> Any:
 
 def _registry(kind: str) -> Mapping[str, Any]:
     """The providers of ``kind``: speech-to-text, text-to-speech, none for sentence embedding
-    (only the user's endpoints have it, ADR-071), the language models that make images for
-    ``image``, else every language model."""
-    if kind == "embeddings":
+    and sounds (only the user's endpoints have them, ADR-071, ADR-101), the language models that
+    make images for ``image``, else every language model."""
+    if kind in ("embeddings", "phonemes"):
         return {}
     if kind == "stt":
         from omnia.core.intelligence.providers.stt import STT_REGISTRY

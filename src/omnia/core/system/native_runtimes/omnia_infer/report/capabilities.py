@@ -97,6 +97,14 @@ class CatalogModel:
     speed_measured: bool = False
     preparable: bool = False
     runtime_mib: int = 0
+    #: What a request to it can use (``prompt``, ``word_timestamps``, ``phonemes``; omnia-infer
+    #: 1.2); empty from an older server.
+    capabilities: tuple[str, ...] = ()
+
+    @property
+    def hears_phonemes(self) -> bool:
+        """Whether it hears sounds rather than words (a sounds model, ADR-101)."""
+        return "phonemes" in self.capabilities
 
     @property
     def size_mib(self) -> int:
@@ -222,6 +230,8 @@ class ServerCapabilities:
             speed_measured=speed is not None and speed.source == "measured",
             preparable=preparable,
             runtime_mib=state.env_mib if preparable else 0,
+            # A server older than 1.2 says none (its client drops what it does not know).
+            capabilities=tuple(getattr(model, "capabilities", ()) or ()),
         )
 
     def mode(self, name: str) -> ModeSupport:
