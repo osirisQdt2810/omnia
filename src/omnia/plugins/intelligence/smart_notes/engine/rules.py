@@ -354,6 +354,7 @@ def compile_field_rule(
         overwrite=field_config.overwrite,
         depends_on=list(field_config.depends_on),
         tools=_compile_tools(field_config),
+        list_cleanup=field_config.list_cleanup,
     )
 
 

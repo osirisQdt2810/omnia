@@ -122,6 +122,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 | Sau kỳ nghỉ, thẻ word2mean bị ghi Again | Đó là Overdue Guard với interval dài. Với FSRS, đặt **Again khi Hard vẫn chờ quá** là *Không bao giờ*. |
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
 | mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Relation (synonym)** trống. |
+| Một từ không có từ trái nghĩa ≠ | Từ đó không có từ trái nghĩa thật trong nghĩa này (đa số danh từ cụ thể), nên **Antonyms** được cố ý để trống. |
 | Từ đồng nghĩa xoay vòng không có tiếng | Smart Notes chưa tạo **Synonyms (audio)** cho note này. |
 | Phím số ở mặt hỏi không có tác dụng | Phím 1 đến 4 không chấm gì trước khi thẻ lật. |
 | Samples ghi **Máy tính này thiếu công cụ của mẫu** | Note type đến qua đồng bộ, mà công cụ không đồng bộ. Bấm **Cài công cụ**. |

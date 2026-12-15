@@ -131,6 +131,9 @@ class FieldRowCodec:
             # blob for every field of every note type. None means "leave it unset".
             chain = FieldRowCodec._tools_for_row(row, previous)
             extra: dict[str, object] = {} if chain is None else {"tools": chain}
+            if previous is not None and previous.list_cleanup is not None:
+                # Not on the page: carried forward, or saving the dialog would drop it.
+                extra["list_cleanup"] = previous.list_cleanup
             configs.append(
                 SmartNotesFieldConfig(
                     field=name,
