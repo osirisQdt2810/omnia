@@ -225,6 +225,27 @@ class TestThePanel:
             "medium.en · downloads ~1528 MB",
         ]
 
+    def test_the_recheck_button_lines_up_with_the_selects_not_their_captions(
+        self, run_in_page
+    ):
+        (row,) = self._draw(
+            run_in_page,
+            "const row = panel.querySelector('.omnia-ms').parentNode;"
+            "out.push({cls: row.className,"
+            " last: row.children[row.children.length - 1].textContent});",
+        )
+        assert row == {
+            "cls": "omnia-pron-row omnia-pron-row--picker",
+            "last": "Re-check",
+        }
+        assert re.search(
+            r"\.omnia-pron-row--picker\s*\{\s*align-items:\s*flex-end;", CSS
+        )
+        assert re.search(
+            r"\.omnia-pron-row--picker > \.omnia-pron-btn\s*\{[^}]*height:\s*30px", CSS
+        )
+        assert re.search(r"\.omnia-ms select\s*\{[^}]*height:\s*30px", CSS)
+
     def test_steps_are_disabled_while_one_runs(self, run_in_page):
         busy = {**_PAYLOAD, "busy": "recheck", "status": "Re-checking with medium.en…"}
         (state,) = self._draw(
