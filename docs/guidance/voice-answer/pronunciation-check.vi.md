@@ -39,6 +39,20 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
      hoặc [endpoint](../glossary/README.vi.md#endpoint) cho nó.
 
    ![Kiểm tra lại bằng: một Nhà cung cấp, một Model, và nút Kiểm tra lại](images/p03-recheck.vi.png)
+4. **Nghe các âm của bạn.** Đặt **Kiểm tra phát âm nghe** thành **Âm** và chọn một **Model nghe
+   âm** (cả hai ở *Tools → Omnia* → **Voice Answer**, phần Kiểm tra). Bảng khi đó có thêm một
+   phần, mỗi từ của đáp án là một thẻ:
+   - **âm đúng** là từ đó viết bằng ký hiệu âm (IPA, như */s ɜː v/*); **nghe được** là những gì model
+     nghe âm nghe thấy ở chỗ đó.
+   - Thẻ có viền đỏ là có khác biệt, mỗi khác biệt một dòng: */ɜː/ nghe thành /oʊ/* (bạn phát ra âm
+     khác), *không nghe thấy /f/*, hoặc *thừa /t/* (một âm bạn thêm vào).
+   - *không có âm mẫu* đánh dấu một từ không có âm đã biết (tên riêng, con số): nó được bỏ qua.
+   - **Do tôi hay do model?** cũng gửi giọng đọc tổng hợp cho model nghe âm: nếu nó vẫn nghe ra khác
+     biệt với giọng tổng hợp, thì model nghe âm là chỗ yếu với từ đó.
+
+   Model nghe âm là model nghe âm chứ không nghe từ, cài trên một server của riêng bạn (xem
+   [Server cục bộ](../local-server/README.vi.md#nên-cài-model-giọng-nói-nào)). Trên server từ Omnia 1.2
+   trở lên, nó hiện trong **Model nghe âm** sau khi cài.
 
 ### Ở khu chạy thử
 
@@ -67,9 +81,14 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 | **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định ở *Cài đặt AI* → **Âm thanh**, rồi nhấn **Chạy thử** ở đó. |
 | **Kiểm tra lại** lâu ở lần đầu | Kích cỡ model đó đang được tải về; một cửa sổ tiến trình báo điều đó. |
 | *"Không kiểm tra lại được: …"* | Model chọn ở **Kiểm tra lại bằng** không chạy được; thông báo cho biết lý do. Chọn model khác, hoặc thiết lập nó trong *Cài đặt AI*. |
+| *"Hãy chọn Model nghe âm…"* trong phần Âm | Chọn một model ở **Model nghe âm**. Không có model nào: cài model nhận dạng âm trên thẻ server của bạn trong *Cài đặt AI* → 🔑 **Key**. |
+| *"Server này trả lời mà không có âm…"* | Server cũ hơn 1.2, hoặc model đã chọn nghe từ. Hãy cập nhật server, hoặc chọn model nhận dạng âm. |
+| Nhiều âm bị đánh dấu ở một từ bạn chắc là đúng | Model nghe âm cũng có thể nghe sai: nhấn **Do tôi hay do model?**. Nếu giọng tổng hợp cũng có khác biệt thì đó là do model, không phải do bạn. |
 | Bảng che mất thẻ | Cửa sổ quá hẹp cho cả hai. Mở rộng cửa sổ, hoặc kéo cạnh của bảng cho nó hẹp lại. |
 
 ## Ở đâu
 
 - Ở mặt sau của thẻ bạn trả lời bằng giọng nói: **🗣 Kiểm tra phát âm**, nút 🗣 trên thanh dưới
   cùng, hoặc `Ctrl+Shift+K`.
+- *Tools → Omnia* → **Voice Answer** → **Kiểm tra phát âm nghe** và **Model nghe âm**: Từ hay Âm,
+  và model nghe các âm của bạn.

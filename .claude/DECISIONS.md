@@ -5199,3 +5199,29 @@ One Save from a remote card goes from nothing to a usable model, without bypassi
 
 ### Alternatives considered
 - Keep preparing only in Native runtimes / on the server: a remote model stays unusable until its operator prepares it.
+
+## ADR-101: The Pronunciation check may hear sounds; a prompt goes only to a model that reads one (amends ADR-075)
+**Date:** 2026-12-15
+**Status:** Accepted
+
+### Context
+The Pronunciation check compares words: a take heard as "stove" for "surf" says a word was missed, not which sound. omnia-infer 1.2 (D46) adds a sounds recogniser (wav2vec2, IPA phonemes) and, on a transcription with `reference_text`, the reference's phonemes word by word; every model row now lists `capabilities` (`prompt`, `word_timestamps`, `phonemes`). PR #405 sends the expected answer as a Whisper `prompt`; Parakeet, Moonshine and a sounds model do not read one.
+
+### Decision
+- **Sounds mode.** Voice Answer's `check_listens_to` (`words` | `sounds`, a plain `str`: an unknown value reads as Words) and a `sounds_provider`/`sounds_model`/`sounds_mode` choice (a `model_source` field of the new kind `phonemes`, endpoints only, no Omnia default). In Sounds mode the check also sends the take to the sounds model with the answer as `reference_text`, aligns the heard IPA to the reference by weighted edit distance (`PhonemeAligner`: a swap within a sound class is cheaper than across), and words each difference ("/ɜː/ heard as /oʊ/", "/f/ not heard", "extra /t/"). The voice probe goes through the sounds model too. Words mode is unchanged.
+- **How the check listens is a mode** (`core/intelligence/speech/pronunciation/modes/`: `PronunciationMode` ABC, `MODES` registry), so another (stress, timing) is one class.
+- **`STTProvider.transcribe_phonemes`** grows the provider (ADR-016): the base refuses with a line naming the setting; the OpenAI-compatible provider sends `verbose_json` + `reference_text` and never a prompt.
+- **A prompt only where it is read.** The OpenAI-compatible provider asks `GET /models/{id}` once per server and model; a row that lists `capabilities` without `prompt` gets no prompt. A server that lists no `capabilities` (OpenAI, Groq, omnia-infer before 1.2) keeps getting it, as before. A failed lookup sends it and asks again next time.
+- **Listings.** The `phonemes` kind lists only models whose capabilities include `phonemes`; `stt` never lists them. Only omnia-infer's catalog says which they are.
+
+### Rationale
+A word-level miss cannot say what to practise; the sound-level difference can, and the probe tells a sounds model's own blind spot from the learner's. Gating the prompt on the server's own capability list keeps one code path for every OpenAI-compatible server.
+
+### Consequences
+- New keys (ADR-010): an older build ignores them; an older server answers a sounds request with no phonemes, and the section says to update it.
+- Sounds mode needs omnia-infer 1.2's sounds recogniser on an endpoint of the learner's (a Mac's CPU in 1.2).
+- The shared panel draws a Sounds section when the payload has one; the AI settings playground still checks words only.
+
+### Alternatives considered
+- Phonemise in Omnia (espeak-ng or a dictionary vendored): a binary dependency, against the pure-Python vendoring rule; the server already has it beside the model.
+- Always send the prompt and let the server drop it: a model that tokenises it (sherpa hotwords) could be biased silently; the capability list is the server's own statement.

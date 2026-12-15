@@ -60,6 +60,21 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
 
    ![Thẻ của endpoint: mỗi dòng model có CPU hay GPU, các model đã cài, và một lượt tải đang chạy](images/05-model-rows.vi.png)
 
+### Nên cài model giọng nói nào
+
+Trên omnia-infer 1.2 trở lên, máy Mac chip Apple Silicon chạy được thêm nhiều model giọng nói.
+Lựa chọn tốt nhất, đo trên một máy Mac 16 GB:
+
+| Dùng cho | Cài | Vì sao |
+|---|---|---|
+| Voice Answer (câu trả lời ngắn) | `whisper-small.en` trên **GPU** | nghe một từ đơn lẻ tốt nhất khi Omnia cho nó biết đáp án, trong chưa tới nửa giây |
+| Trả lời bằng cả câu, hoặc bằng một ngôn ngữ châu Âu | `parakeet-tdt-0.6b-v3` trên **CPU** | đúng mọi câu, rất nhanh; nó không dùng đáp án |
+| Chế độ **Âm** của Kiểm tra phát âm | `wav2vec2-phonemes-large` trên **CPU** | nghe âm thay vì nghe từ; chọn nó làm **Model nghe âm** trong Voice Answer |
+| Máy Mac 8 GB | `distil-whisper-small.en` trên **CPU** | chưa tới 1 GB |
+
+Tất cả đều chạy cùng lúc được trên máy Mac 16 GB. Chỉ các model Whisper (và
+`distil-whisper-small.en`) dùng đáp án: Omnia chỉ gửi đáp án cho những model đó.
+
 ## Lưu ý
 
 - **Key chính là quyền truy cập.** Giữ nó cho riêng bạn; mỗi người nên có key riêng.

@@ -38,6 +38,20 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
      key or [endpoint](../glossary/README.md#endpoint).
 
    ![Re-check with: a Provider, a Model, and the Re-check button](images/p03-recheck.png)
+4. **Hear your sounds.** Set **Pronunciation check listens to** to **Sounds** and pick a
+   **Sounds model** (both in *Tools → Omnia* → **Voice Answer**, under Checking). The panel then
+   adds a section with one card per word of the answer:
+   - **should sound** is the word in sound symbols (IPA, such as */s ɜː v/*); **heard** is what the
+     sounds model heard there.
+   - A card with a red edge has differences, one line each: */ɜː/ heard as /oʊ/* (you made another
+     sound), */f/ not heard*, or *extra /t/* (a sound you added).
+   - *no reference sounds* marks a word with no known sounds (a name, a number): it is skipped.
+   - **Is it me or the model?** also sends the synthetic voice to the sounds model: if it hears a
+     difference on the synthetic voice too, the sounds model is the weak link for that word.
+
+   The sounds model is one that hears sounds rather than words, installed on a server of your own
+   (see [Local server](../local-server/README.md#which-speech-models-to-install)). On a server
+   from Omnia 1.2 or newer, it is listed under **Sounds model** once installed.
 
 ### In the playground
 
@@ -66,9 +80,14 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
 | **🔊** or *Is it me or the model?* shows a voice error | Set a default voice in *AI settings* → **Sound**, and press **Run test** there. |
 | **Re-check** takes long the first time | That model size is downloading; a progress window says so. |
 | *"Re-check failed: …"* | The model picked in **Re-check with** could not run; the message says why. Pick another, or set it up in *AI settings*. |
+| *"Choose a Sounds model…"* in the Sounds section | Pick one in **Sounds model**. None listed: install the sound recogniser on your server's card in *AI settings* → 🔑 **Keys**. |
+| *"This server answered without sounds…"* | The server is older than 1.2, or the model picked hears words. Update the server, or pick the sound recogniser. |
+| Many sounds marked on a word you are sure of | The sounds model can mishear too: press **Is it me or the model?**. A difference on the synthetic voice as well is the model's, not yours. |
 | The panel covers the card | The window is too narrow for both. Widen the window, or drag the panel's edge to make it narrower. |
 
 ## Where
 
 - On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
   or `Ctrl+Shift+K`.
+- *Tools → Omnia* → **Voice Answer** → **Pronunciation check listens to** and **Sounds model**:
+  Words or Sounds, and the model that hears your sounds.
