@@ -14,6 +14,9 @@ on a daemon thread of its own, like Voice Answer's listener and the omnia-infer 
   shown.
 * **One request at a time**, each with an id; an event carries its id, and only the current
   request's reach the page.
+* **A profile close stops it** like the Stop button
+  (:data:`~omnia.core.system.concurrency.shutdown.SHUTDOWN`): the stream closes at its next
+  piece, so no model keeps answering into a profile that is gone.
 
 Pure: the thread and the main-thread post are injected (tests run it inline).
 """
@@ -27,6 +30,7 @@ from typing import Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.assistant import AssistantReply, Chunk, Final, ReplyKind
+from omnia.core.system.concurrency.shutdown import SHUTDOWN
 
 logger = get_logger("assistant")
 
@@ -85,6 +89,7 @@ class AnswerWorker:
         stop = threading.Event()
         self._stop = stop
         self._busy = True
+        SHUTDOWN.register(self.stop)
 
         def deliver(event: Any) -> None:
             def on_main() -> None:
@@ -92,6 +97,7 @@ class AnswerWorker:
                     return
                 if isinstance(event, Final):
                     self._busy = False
+                    SHUTDOWN.unregister(self.stop)
                 push(request, event)
 
             self._post(on_main)
@@ -101,6 +107,7 @@ class AnswerWorker:
 
     def stop(self) -> None:
         """Stop the current request: its stream closes at its next piece, its events drop."""
+        SHUTDOWN.unregister(self.stop)
         if self._stop is not None:
             self._stop.set()
         if self._busy:

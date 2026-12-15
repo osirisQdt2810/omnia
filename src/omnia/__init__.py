@@ -120,6 +120,10 @@ def _bootstrap() -> None:
     global _manager, _voice_cache
     if _manager is not None:
         return
+    from omnia.core.system.concurrency.shutdown import SHUTDOWN
+
+    # A profile is open again: long background work may start (a close refused it).
+    SHUTDOWN.reopen()
 
     user_files = _user_files_dir()
     # One env-driven dispatcher resolves every persistence concern's active backend (ADR-006):
@@ -256,6 +260,12 @@ def _open_settings() -> None:
 
 def _teardown() -> None:
     global _manager, _menu_action
+    # FIRST: every long background op is asked to stop at its next safe point. Anki does not
+    # finish closing the profile until each one has returned, so one left looping over
+    # provider calls (or over notes whose collection is already gone) holds Anki open.
+    from omnia.core.system.concurrency.shutdown import SHUTDOWN
+
+    SHUTDOWN.cancel_all()
     # Flush any buffered usage synchronously before we tear down — the coalesced main-thread
     # flush may still be pending, and this is the last safe point on the main thread.
     from omnia.core.intelligence.providers.hub import usage

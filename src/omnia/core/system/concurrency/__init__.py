@@ -12,6 +12,13 @@ The first two modules are split by what they are allowed to import rather than b
 * :mod:`omnia.core.system.concurrency.progress` — a background job's progress as data
   (:class:`~omnia.core.system.concurrency.progress.JobTracker`), published under
   ``progress_service("<plugin_id>")`` for whoever draws it. Pure, no threads of its own.
+* :mod:`omnia.core.system.concurrency.shutdown` — long background ops that must stop when the
+  profile closes (:data:`~omnia.core.system.concurrency.shutdown.SHUTDOWN`): each registers its
+  stop, and ``profile_will_close`` calls them all. Pure.
+* :mod:`omnia.core.system.concurrency.notifier` — the short start / every-100-notes / end
+  tooltips of a long background job (:class:`~omnia.core.system.concurrency.notifier.ProgressNotifier`). Pure.
+
+Modules: ``dispatch``, ``pool``, ``progress``, ``shutdown``, ``notifier``.
 
 Nothing is re-exported here on purpose: importing this package must not drag
 ``concurrent.futures`` into a module that only wanted the protocol.

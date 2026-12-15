@@ -16,6 +16,14 @@ def main_window() -> Any:
     return mw
 
 
+def profile_name() -> str:
+    """The open Anki profile's name, or ``""`` (no main window, or none open: a shutdown)."""
+    try:
+        return str(main_window().pm.name or "")
+    except Exception:
+        return ""
+
+
 def gui_hooks() -> Any:
     """Return the ``aqt.gui_hooks`` module."""
     from aqt import gui_hooks

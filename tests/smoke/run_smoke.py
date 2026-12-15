@@ -816,7 +816,7 @@ def _check_smart_notes_surfaces(smoke: OmniaSmoke) -> None:
             SimpleNamespace(selectedNotes=lambda: [smoke.anki.note.id]), menu
         )
     )
-    assert "✨ Omnia · Generate Smart Fields" in browser, browser
+    assert "✨ Omnia · Generate Smart Fields…" in browser, browser
 
     sidebar = smoke.menu_labels(
         lambda menu: gui_hooks.browser_sidebar_will_show_context_menu(
@@ -830,7 +830,7 @@ def _check_smart_notes_surfaces(smoke: OmniaSmoke) -> None:
             0,
         )
     )
-    assert "✨ Omnia · Generate Smart Fields" in sidebar, sidebar
+    assert "✨ Omnia · Generate Smart Fields…" in sidebar, sidebar
 
     field_menu = smoke.menu_labels(
         lambda menu: gui_hooks.editor_will_show_context_menu(

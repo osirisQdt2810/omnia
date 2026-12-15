@@ -115,8 +115,8 @@ class BatchWriteBack:
         Qt returns to its event loop between one slice and the next, so Anki repaints and answers
         input throughout, and cards appear as they are written instead of all at once.
 
-        ``done`` is called exactly once, on the main thread, whatever happens — the progress
-        surface's refcount depends on it.
+        ``done`` is called exactly once, on the main thread, whatever happens — the caller
+        finishes its progress surface there.
         """
         summary = BatchSummary()
         cursor = {"at": 0}
@@ -156,19 +156,13 @@ class BatchWriteBack:
         def step() -> None:
             if finished["yes"]:
                 return  # a close flushed it while this tick was in the queue
-            if anki_compat.reviewing() and not progress.blocks_input():
+            if anki_compat.reviewing():
                 # HOLD. Any note write makes the reviewer redraw the card on screen — it keys
                 # on "some note changed", not on which one — and the redraw rebuilds the
                 # webview, throwing away a half-typed answer. Someone who started a long batch
                 # so they could carry on studying would be interrupted by the very thing they
                 # started. The media is already on disk; only the field updates wait, and they
                 # go in the moment the reviewer is left.
-                #
-                # NOT when the surface is modal, or the wait deadlocks on its own dialog: it
-                # ends when the reviewer is left, and an ApplicationModal window is precisely
-                # why the reviewer cannot be left. `mw.state` stays "review" while the Browser
-                # is open on top of it, so a foreground generate started from the Browser
-                # mid-review hit this every time and stranded Anki until it was quit.
                 #
                 # Stop still gets out. Otherwise the escape hatch from a hold is a hold away
                 # from a user who is watching nothing happen and being told to wait.
@@ -231,6 +225,7 @@ class BatchWriteBack:
                 # to make here, and that list's consumer DELETES the note.
                 prepared = self._prepare_note(outcome, counted_as_processed=False)
                 summary.failed += 1
+                summary.failed_note_ids.append(outcome.nid)
             elif not outcome.results:
                 self._count(outcome, summary)
                 # A note with only blocked/errored/unfilled fields counts as such, not skipped
@@ -241,6 +236,7 @@ class BatchWriteBack:
                     # Something broke, so we do NOT know there was nothing to make. Keep the
                     # note for a retry instead of offering it to the clip discarder.
                     summary.errored_note_ids.append(outcome.nid)
+                    summary.failed_note_ids.append(outcome.nid)
                 else:
                     summary.empty_note_ids.append(outcome.nid)
                 prepared = self._mark_status(outcome)
@@ -249,8 +245,11 @@ class BatchWriteBack:
                 prepared = self._prepare_note(outcome, counted_as_processed=True)
                 if prepared is not None and prepared.counted_as_processed:
                     summary.processed += 1
+                    if outcome.field_failures:
+                        summary.failed_note_ids.append(outcome.nid)
                 else:
                     summary.failed += 1
+                    summary.failed_note_ids.append(outcome.nid)
             if prepared is not None:
                 pending.append(prepared)
         self._persist(pending, summary)
@@ -318,6 +317,10 @@ class BatchWriteBack:
             logger.exception("smart_notes: writing %d notes failed", len(prepared))
             summary.processed -= sum(1 for p in prepared if p.counted_as_processed)
             summary.failed += sum(1 for p in prepared if p.counted_as_processed)
+            unsaved = [int(p.note.id) for p in prepared]
+            summary.failed_note_ids.extend(
+                nid for nid in unsaved if nid not in summary.failed_note_ids
+            )
             return
         superseded = list(
             dict.fromkeys(name for p in prepared for name in p.superseded)

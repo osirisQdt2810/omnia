@@ -17,7 +17,7 @@ With no note in the editor, step 2 has nothing to reload and the chain never sta
 
 from __future__ import annotations
 
-from omnia.plugins.intelligence.smart_notes.generation.browser_menu import (
+from omnia.plugins.intelligence.smart_notes.generation.browser import (
     release_browser_editor,
 )
 

@@ -95,7 +95,9 @@ class TestBatchGenerator:
         patch_compat(monkeypatch, fake)
         settings = self._settings()
         summaries: list = []
-        BatchGenerator(generator_for(settings), settings).run([1], summaries.append)
+        BatchGenerator(generator_for(settings), settings).run(
+            [1], summaries.append, surface=fake.surface()
+        )
         assert summaries[0] == summaries[0]  # ran
         assert summaries[0].processed == 0
         assert fake.progress == []  # never opened progress for an empty plan
@@ -114,7 +116,7 @@ class TestBatchGenerator:
         settings = self._settings(max_concurrent_generations=3, batch_notes_per_call=1)
         summaries: list = []
         BatchGenerator(generator_for(settings), settings).run(
-            list(range(1, 13)), summaries.append
+            list(range(1, 13)), summaries.append, surface=fake.surface()
         )
         assert summaries[0].cancelled is True
         # Exactly the first cohort (3 = max_concurrent_generations) was generated + written.
@@ -164,7 +166,7 @@ class TestBatchGenerator:
         )
         summaries: list = []
         BatchGenerator(generator_for(settings), settings).run(
-            list(range(1, 13)), summaries.append
+            list(range(1, 13)), summaries.append, surface=fake.surface()
         )
 
         assert summaries[0].cancelled is True
@@ -288,8 +290,7 @@ class TestTheBatchDoesNotHoldAnkisCollectionThread:
 class TestTheProgressThrottle:
     """Publishes are coalesced, and the LAST one escapes the coalescing.
 
-    Load-bearing for the modal surface, which reaches the Qt main thread and would otherwise be
-    handed hundreds of closures a second for a bar nobody can read that fast. The escape is what
+    A bar nobody can read that fast gains nothing from hundreds of updates a second. The escape is what
     stops a batch that ends between ticks leaving its final frame short — which, for a
     background batch nobody is watching in real time, is the frame they actually read.
     """
@@ -443,8 +444,7 @@ class TestTheBatchReportsToWhicheverSurfaceItWasGiven:
         assert ("publish", 1, 1) in surface.calls
 
     def test_it_is_always_told_the_run_is_over(self, monkeypatch):
-        # In a `finally`. The modal surface's start() bumped Anki's GLOBAL progress refcount,
-        # and never finishing leaks it for the session — in every add-on, not just this one.
+        # In a `finally`: a surface left unfinished would keep a bar up over a run that ended.
         notes = {1: FakeNote(1, "Basic", {"Word": "cat", "Def": ""})}
         patch_compat(monkeypatch, FakeCompat(notes))
         surface = self._recorder()
@@ -472,28 +472,26 @@ class TestTheBatchReportsToWhicheverSurfaceItWasGiven:
         assert fake.updated == [], "it generated after being told to stop"
         assert summaries[0].cancelled is True
 
-    def test_the_default_is_still_the_modal_dialog(self, monkeypatch):
-        # Every caller that wants otherwise says so. A default of "background" would silently
-        # change what an existing entry point does.
+    def test_the_default_reports_nowhere(self, monkeypatch):
+        # Every caller that wants a bar passes one (the Browser's job); anything else, such as
+        # a clipper's auto-generation, is silent rather than putting a window over Anki.
         from omnia.plugins.intelligence.smart_notes.generation import (
             batch as batch_module,
         )
-        from omnia.plugins.intelligence.smart_notes.generation.progress import (
-            ModalDialog,
-        )
+        from omnia.plugins.intelligence.smart_notes.generation.progress import Silent
 
         seen: list = []
         monkeypatch.setattr(
             batch_module.generator,
-            "ModalDialog",
-            lambda: seen.append(1) or ModalDialog(),
+            "Silent",
+            lambda: seen.append(1) or Silent(),
         )
         notes = {1: FakeNote(1, "Basic", {"Word": "cat", "Def": ""})}
         patch_compat(monkeypatch, FakeCompat(notes))
 
         BatchGenerator(self._generator(), self._settings()).run([1], lambda _s: None)
 
-        assert seen, "the default surface was not the dialog"
+        assert seen, "the default surface was not the silent one"
 
     def _generator(self):
         return generator_for(self._settings())
@@ -509,7 +507,9 @@ class TestBatchGeneratorDisabledRules:
             regenerate_when_batching=False,
         )
         summaries: list = []
-        BatchGenerator(generator_for(settings), settings).run([1], summaries.append)
+        BatchGenerator(generator_for(settings), settings).run(
+            [1], summaries.append, surface=fake.surface()
+        )
         # No enabled, generatable field → empty plan → nothing happens.
         assert summaries[0].processed == 0
         assert fake.progress == []
@@ -526,7 +526,9 @@ class TestBatchGeneratorDeckScope:
             regenerate_when_batching=False,
         )
         summaries: list = []
-        BatchGenerator(generator_for(settings), settings).run([1], summaries.append)
+        BatchGenerator(generator_for(settings), settings).run(
+            [1], summaries.append, surface=fake.surface()
+        )
         assert summaries[0].processed == 0
         assert summaries[0].skipped == 1
         assert fake.updated == []
@@ -662,6 +664,35 @@ class TestErroredNotesAreKeptForRetry:
 
         assert summary.errored_note_ids == []
         assert "retry" not in summary.message()
+
+
+class TestFailedNotesAreListed:
+    """Every note that failed is listed (for the counts a long job shows, and a retry)."""
+
+    def _apply(self, outcomes):
+        gen = bare_generator()
+        gen._writes._persist = lambda prepared, summary: None  # type: ignore[method-assign]
+        return gen._writes.apply(outcomes)
+
+    def test_a_broken_note_and_one_with_a_field_error_fail_and_a_clean_one_does_not(
+        self, monkeypatch
+    ):
+        monkeypatch.setattr(
+            BatchWriteBack,
+            "_prepare_note",
+            lambda self, o, **kw: _PreparedNote(FakeNote(o.nid, "Basic", {}), True),
+        )
+        summary = self._apply(
+            [
+                outcome_of(31, failed=True),
+                outcome_of(32, field_failures=1, results=[("rule", "result")]),
+                outcome_of(33, results=[("rule", "result")]),
+                outcome_of(34, field_failures=2),
+                outcome_of(35, unfilled=1),  # declined, not broken: not a failure
+            ]
+        )
+
+        assert summary.failed_note_ids == [31, 32, 34]
 
 
 class TestToolChainCounters:

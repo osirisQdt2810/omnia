@@ -87,6 +87,8 @@ class TestWithACannedModel(_AssistantContract):
 
 
 @pytest.mark.llm
+# Asks the shared remote GPU endpoint, which answers 503 while busy: CI leaves it out.
+@pytest.mark.live_endpoint
 class TestWithTheConfiguredModel(_AssistantContract):
     def model(self):
         return real_llm_provider_or_skip()

@@ -2,10 +2,10 @@
 
 * :mod:`.editor` — :class:`EditorGeneration`, the editor's ✨ button and "Generate this field";
 * :mod:`.field_menu` — a field's right-click menu in the editor;
-* :mod:`.browser_menu` — the Browser's context menu and the sidebar's batch actions;
-* :mod:`.browser_batch` — :class:`BrowserBatch`, a batch started from the Browser;
+* :mod:`.browser` — :class:`GenerateMenu`, the Browser's "Generate Smart Fields…", and the
+  resumable job it starts;
 * :mod:`.batch` — :class:`BatchGenerator`, the cancellable, counted batch over many notes;
-* :mod:`.progress` — where a batch reports how far it has got (a modal, a bar, or nothing);
+* :mod:`.progress` — where a batch reports how far it has got (a job's bar, or nothing);
 * :mod:`.review` — :class:`ReviewTimeEvaluator`, pre-generation for the card on screen;
 * :mod:`.review_edit` — :class:`ReviewEditRefresher`, the derived fields refreshed after an edit
   while reviewing;
@@ -21,8 +21,6 @@ Modules:
 
 - ``editor``: :class:`EditorGeneration`, the ✨ button and "Generate this field".
 - ``field_menu``: a field's right-click menu in the editor.
-- ``browser_menu``: the Browser's and the sidebar's "generate" actions.
-- ``browser_batch``: :class:`BrowserBatch`, a batch started from the Browser.
 - ``progress``: where a batch reports how far it has got.
 - ``review``: :class:`ReviewTimeEvaluator`, pre-generation for the card on screen.
 - ``review_edit``: :class:`ReviewEditRefresher`, derived fields refreshed after an edit.
@@ -40,11 +38,8 @@ _EXPORTS: dict[str, str] = {
     "flush_pending_writes": "batch",
     "materialize": "batch",
     "note_materializer": "batch",
-    "BackgroundBar": "progress",
-    "ModalDialog": "progress",
     "ProgressSurface": "progress",
     "Silent": "progress",
-    "surface_for": "progress",
     "REGENERATION_SERVICE": "regen",
     "FieldOutcome": "regen",
     "RegenerationService": "regen",

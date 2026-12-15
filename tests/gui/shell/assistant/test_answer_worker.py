@@ -106,3 +106,48 @@ class TestFailures:
 
         assert seen[-1].reply.kind is ReplyKind.FAILED
         assert seen[-1].reply.detail == ""
+
+
+class TestAProfileClose:
+    def test_stops_the_answer_like_the_stop_button(self, monkeypatch):
+        from omnia.core.system.concurrency import shutdown
+        from omnia.gui.shell.assistant import answer_worker
+
+        registry = shutdown.ShutdownRegistry()
+        monkeypatch.setattr(answer_worker, "SHUTDOWN", registry)
+        held: list = []
+        worker, posted = _worker(spawn=held.append)
+        seen: list = []
+        flags: list = []
+
+        def run(stop):
+            flags.append(stop)
+            yield Chunk("late")
+            yield Final(AssistantReply(ReplyKind.ANSWER))
+
+        worker.ask(run, lambda request, event: seen.append(event))
+        registry.cancel_all()  # profile_will_close
+        held[0]()
+        _drain(posted)
+
+        assert seen == [] and flags[0]() is True and not worker.busy
+
+    def test_a_finished_answer_is_no_longer_stopped_by_a_close(self, monkeypatch):
+        from omnia.core.system.concurrency import shutdown
+        from omnia.gui.shell.assistant import answer_worker
+
+        registry = shutdown.ShutdownRegistry()
+        monkeypatch.setattr(answer_worker, "SHUTDOWN", registry)
+        worker, posted = _worker()
+
+        def run(_stop):
+            yield Final(AssistantReply(ReplyKind.ANSWER))
+
+        stops: list = []
+        monkeypatch.setattr(worker, "stop", lambda: stops.append(True))
+        worker.ask(run, lambda request, event: None)
+        _drain(posted)
+        stops.clear()  # ask() stops the previous request first
+        registry.cancel_all()
+
+        assert stops == []  # the answer that finished let go of its stop

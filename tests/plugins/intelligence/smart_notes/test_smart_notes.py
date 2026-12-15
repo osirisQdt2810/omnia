@@ -1683,10 +1683,10 @@ class TestAutoSmartGenerate:
 
 class TestSmartNotesPlugin:
     # Each hook mapped to how many handlers Smart Notes adds to it: the Browser's two menus
-    # carry both "Generate Smart Fields" and the resumable "Regenerate fields…".
+    # carry its one "Generate Smart Fields…".
     _HOOKS = {
-        "browser_will_show_context_menu": 2,
-        "browser_sidebar_will_show_context_menu": 2,
+        "browser_will_show_context_menu": 1,
+        "browser_sidebar_will_show_context_menu": 1,
         "editor_did_init_buttons": 1,
         "editor_will_show_context_menu": 1,
         "reviewer_did_show_question": 1,
@@ -1723,7 +1723,7 @@ class TestSmartNotesPlugin:
 
         from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
         from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
-        from omnia.plugins.intelligence.smart_notes.generation.browser_batch import (
+        from omnia.plugins.intelligence.smart_notes.generation.browser import (
             BATCH_PROGRESS,
         )
 
@@ -1731,9 +1731,14 @@ class TestSmartNotesPlugin:
         plugin = SmartNotesPlugin()
         plugin.on_enable(ctx)
         BATCH_PROGRESS.start(10)
-        assert not BATCH_PROGRESS.cancelled
-        plugin.on_disable(ctx)
-        assert BATCH_PROGRESS.cancelled
+        try:
+            assert not BATCH_PROGRESS.cancelled
+            plugin.on_disable(ctx)
+            assert BATCH_PROGRESS.cancelled
+        finally:
+            # The tracker is module-level: no batch exists to finish it, and an active one
+            # would make a later test's batch refuse to start.
+            BATCH_PROGRESS.finish()
 
 
 class _FakeNote:

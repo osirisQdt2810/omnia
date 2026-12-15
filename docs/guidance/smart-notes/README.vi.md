@@ -45,12 +45,18 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 
 ### Điền nhiều note
 
-1. **Chọn các note** trong Browser, nhấp phải → **✨ Omnia · Tạo field thông minh**.
-2. **Đọc bản tóm tắt.** Nó đếm số field đã tạo, bỏ qua, bị chặn và bị lỗi.
+1. **Chọn các note** trong Browser, nhấp phải → **✨ Omnia · Tạo field thông minh…**. Trên một deck
+   hay note type ở thanh bên của Browser, nó điền mọi note bên dưới.
+2. **Chọn field và cách ghi đè.** Mọi field đều được tick; bỏ tick những field cần để nguyên.
+   *Không ghi đè* chỉ điền field còn trống. Các lựa chọn còn lại tạo lại các field được tick, theo
+   **Khi ghi đè, thay thế**. Hộp thoại mở sẵn theo tùy chọn của bạn.
+3. **Cứ học tiếp.** Nó chạy nền, mỗi lần 50 note. Một tooltip ngắn hiện khi bắt đầu, sau mỗi 100
+   note và lúc kết thúc, cho biết bao nhiêu note đã tạo và bao nhiêu bị lỗi. Dừng nó trên thẻ Smart
+   Notes trong *Tools → Omnia*. Nếu bạn thoát Anki, nó chạy tiếp ở lần mở sau.
 
    ![Browser: ba note đang chọn và bản tóm tắt đã xử lý 3 note](images/05-batch.vi.png)
 
-3. **Tìm phần còn sót.** Tìm `tag:omnia::gen::failed` hoặc `tag:omnia::gen::blocked` trong Browser.
+4. **Tìm phần còn sót.** Tìm `tag:omnia::gen::failed` hoặc `tag:omnia::gen::blocked` trong Browser.
 
 ## Lưu ý
 
@@ -63,9 +69,9 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
   đổi đó là một bước undo riêng.
 - **Ghi trạng thái tạo vào một field** thêm một field vào [note type](../glossary/README.vi.md#note-type): lần đồng bộ sau là đồng bộ toàn bộ.
 - **Giọng `google_cloud` cần bật thanh toán** trên project Google Cloud của bạn.
-- **Tạo lại field… chỉ tạo lại những gì bạn tick** trên các note đã chọn, ở chế độ nền. Nó tạm dừng
-  khi bạn thoát Anki và chạy tiếp ở lần mở sau; dừng nó trên thẻ Smart Notes trong *Tools → Omnia*.
-  Field đi theo một field được tạo lại, như từ được chọn và audio của nó, được tạo lại cùng.
+- **Field bạn bỏ tick sẽ không được tạo**, kể cả khi đang trống. Field được tick đi theo một field
+  mà lần chạy đã đổi, như từ được chọn và audio của nó, được tạo lại cùng.
+- **Mỗi lần một lượt.** Lượt **Tạo field thông minh…** thứ hai phải chờ lượt đầu kết thúc.
 - **Một field chờ đầu vào của nó.** Nó *bị chặn*, và không tốn gì, cho tới khi các field mà prompt của
   nó đọc đã có nội dung.
 
@@ -93,5 +99,4 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
   **Mở Clipper ↗**, hoặc Tools → Omnia → **AI** → **Tính năng** → **Clipper**.
 - Một note: **✨** trong trình sửa của Add hoặc Browse, hoặc `Ctrl+Shift+G`.
 - Một field: nhấp phải trong field → **✨ Omnia · Tạo field này**.
-- Nhiều note: Browser → nhấp phải → **✨ Omnia · Tạo field thông minh**.
-- Tạo lại các field đã chọn trên nhiều note: Browser → nhấp phải → **✨ Omnia · Tạo lại field…**.
+- Nhiều note: Browser → nhấp phải → **✨ Omnia · Tạo field thông minh…**.

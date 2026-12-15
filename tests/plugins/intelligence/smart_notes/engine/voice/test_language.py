@@ -141,6 +141,8 @@ class TestLanguageDetector:
 
 
 @pytest.mark.llm
+# Asks the shared remote GPU endpoint, which answers 503 while busy: CI leaves it out.
+@pytest.mark.live_endpoint
 class TestLanguageDetectorReal:
     def test_detects_a_two_letter_code(self):
         provider = real_llm_provider_or_skip()

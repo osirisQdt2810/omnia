@@ -10,11 +10,16 @@ and writes only what changed, as one undo step.
 - ``writer``: :class:`DerivedWriter`, the changes written as one undo step.
 - ``refresher``: :class:`DerivedFieldRefresher`, the background run published under
   :data:`DERIVED_REFRESH_SERVICE`.
+- ``pending``: :class:`PendingRefreshes`, the refreshes a close cut short, run again at the next
+  profile load.
 """
 
 from omnia.plugins.intelligence.smart_notes.generation.derived.changes import (
     DerivedPass,
     FieldChange,
+)
+from omnia.plugins.intelligence.smart_notes.generation.derived.pending import (
+    PendingRefreshes,
 )
 from omnia.plugins.intelligence.smart_notes.generation.derived.refresher import (
     DERIVED_REFRESH_SERVICE,
@@ -32,4 +37,5 @@ __all__ = [
     "DerivedRows",
     "DerivedWriter",
     "FieldChange",
+    "PendingRefreshes",
 ]

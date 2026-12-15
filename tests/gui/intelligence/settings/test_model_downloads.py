@@ -548,6 +548,46 @@ class TestFollowingTheDownloads:
         assert _card_of(setup, "custom:gpu").pending_pick == ""
 
 
+class TestAProfileClose:
+    """Anki does not finish closing until a call's op returns: it stops between requests."""
+
+    def _closing_after_the_first_fetch(self, setup, monkeypatch):
+        from omnia.core.system.concurrency import shutdown
+        from omnia.gui.intelligence.settings.controllers.installs import download
+
+        registry = shutdown.ShutdownRegistry()
+        monkeypatch.setattr(download, "SHUTDOWN", registry)
+        answer = setup.server.request
+
+        def request(method, url, **kwargs):
+            reply = answer(method, url, **kwargs)
+            if method == "POST" and url.endswith("/fetch"):
+                registry.cancel_all()  # the profile closes while the first row downloads
+            return reply
+
+        monkeypatch.setattr(setup.server, "request", request)
+
+    def test_a_save_stops_before_the_next_row_and_keeps_the_one_started(
+        self, setup, monkeypatch
+    ):
+        self._closing_after_the_first_fetch(setup, monkeypatch)
+
+        _install(
+            setup,
+            text={"model": "qwen3-1.7b", "mode": "gpu"},
+            stt={"model": "whisper-small.en", "mode": "cpu"},
+        )
+
+        assert setup.server.sent("POST", "/admin/models/qwen3-1.7b/fetch")
+        assert not setup.server.sent("POST", "/admin/models/whisper-small.en/fetch")
+        # The one started goes on downloading on the server, and is settled next time.
+        assert (
+            _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu|fetch"
+        )
+        # ...and no job was asked about on the way out.
+        assert setup.server.asked("GET", "/admin/jobs/j1") == 0
+
+
 # --- the page ---------------------------------------------------------------------------
 
 

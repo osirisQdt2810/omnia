@@ -1,9 +1,6 @@
-"""Where a batch reports, and therefore whether Anki is usable while it runs.
+"""Where a batch reports: the do-nothing surfaces, and the tracker the plugin publishes.
 
-The generation itself was always off the Qt main thread. What froze Anki was the PROGRESS: Anki's
-dialog is ``ApplicationModal``, so while it is up the reviewer accepts no input. Choosing a
-different surface is the whole of the fix, which is why these tests are about the choice and the
-plumbing rather than about generation.
+The Browser's job reports through :class:`JobSlice` (tested beside it, in ``browser/``).
 """
 
 from __future__ import annotations
@@ -11,75 +8,9 @@ from __future__ import annotations
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.system.concurrency.progress import JobTracker
 from omnia.plugins.intelligence.smart_notes.generation.progress import (
-    BackgroundBar,
-    ModalDialog,
     ProgressSurface,
     Silent,
-    surface_for,
 )
-
-
-class TestChoosingTheSurface:
-    def test_background_mode_gets_the_background_bar(self):
-        assert isinstance(
-            surface_for(background=True, tracker=JobTracker()), BackgroundBar
-        )
-
-    def test_the_dialog_is_what_background_mode_off_means(self):
-        assert isinstance(
-            surface_for(background=False, tracker=JobTracker()), ModalDialog
-        )
-
-    def test_background_mode_with_nowhere_to_report_falls_back_to_the_dialog(self):
-        # Silently dropping the progress of a batch the user STARTED would leave them unable to
-        # tell it apart from nothing having happened.
-        assert isinstance(surface_for(background=True, tracker=None), ModalDialog)
-
-
-class TestTheBackgroundBar:
-    def test_it_writes_the_tracker_a_reader_polls(self):
-        tracker = JobTracker("Generating")
-        bar = BackgroundBar(tracker)
-
-        bar.start(8)
-        bar.publish(3, 8)
-
-        assert tracker.snapshot().summary() == "Generating 3 of 8"
-
-    def test_finishing_leaves_the_last_frame_up(self):
-        tracker = JobTracker()
-        bar = BackgroundBar(tracker)
-        bar.start(2)
-        bar.publish(2, 2)
-
-        bar.finish()
-
-        assert (tracker.snapshot().done, tracker.snapshot().active) == (2, False)
-
-    def test_a_cancel_asked_for_by_a_reader_reaches_the_batch(self):
-        # The Stop button on the card writes the tracker; the driver reads it between cohorts.
-        tracker = JobTracker()
-        bar = BackgroundBar(tracker)
-        bar.start(5)
-
-        tracker.cancel()
-
-        assert bar.cancelled() is True
-
-    def test_it_never_touches_the_qt_main_thread(self, monkeypatch):
-        # The reason it can publish on every commit where the dialog has to coalesce — and the
-        # reason a long batch costs the main thread nothing at all.
-        import omnia.core.system.anki_compat as anki_compat
-
-        def boom(_work):
-            raise AssertionError("the background bar marshalled to the main thread")
-
-        monkeypatch.setattr(anki_compat, "run_on_main", boom)
-        bar = BackgroundBar(JobTracker())
-
-        bar.start(3)
-        bar.publish(1, 3)
-        bar.finish()
 
 
 class TestSilence:
@@ -91,6 +22,22 @@ class TestSilence:
         quiet.finish()
 
         assert quiet.cancelled() is False
+
+
+class TestSilenceStopsWhenTheProfileCloses:
+    def test_a_clip_batch_nobody_sees_is_stopped_by_the_close(self, monkeypatch):
+        # Nobody can press Stop on it, and Anki waits for it before it finishes closing.
+        from omnia.core.system.concurrency import shutdown
+        from omnia.plugins.intelligence.smart_notes.generation import progress
+
+        registry = shutdown.ShutdownRegistry()
+        monkeypatch.setattr(progress, "SHUTDOWN", registry)
+        quiet = Silent()
+        assert quiet.cancelled() is False
+
+        registry.cancel_all()
+
+        assert quiet.cancelled() is True
 
 
 class TestTheBaseIsTheSilentOne:

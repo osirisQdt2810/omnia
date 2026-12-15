@@ -317,6 +317,27 @@ class TestTheKeysCardOp:
         error = self._pushed(evals)[1]["error"]
         assert "https://h/models" in error and "/v1" not in error
 
+    def test_a_profile_close_during_the_first_ask_skips_the_second(
+        self, config_dir, monkeypatch
+    ):
+        """Anki waits for this op before it finishes closing: one round trip, not two."""
+        from omnia.core.system.concurrency import shutdown
+        from omnia.gui.intelligence.settings.controllers import endpoints
+
+        registry = shutdown.ShutdownRegistry()
+        monkeypatch.setattr(endpoints, "SHUTDOWN", registry)
+
+        def answer(base_url):
+            registry.cancel_all()  # the profile closes while the server is asked
+            raise ProviderError(f"HTTP 404 from {base_url}/models", status_code=404)
+
+        controller, _evals, seen = self._controller(config_dir, monkeypatch, answer)
+        controller.on_list_endpoint_models(
+            {"provider": "p", "base_url": "https://h", "api_key": "t"}
+        )
+
+        assert seen["tried"] == ["https://h"]
+
 
 #: An endpoint's card as Python sends it: its address, key and three model fields.
 def _endpoint_card(text: str = "", image: str = "", stt: str = "") -> dict:

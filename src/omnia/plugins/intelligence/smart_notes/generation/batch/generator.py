@@ -53,7 +53,6 @@ from omnia.plugins.intelligence.smart_notes.generation.batch.write_back import (
     BatchWriteBack,
 )
 from omnia.plugins.intelligence.smart_notes.generation.progress import (
-    ModalDialog,
     ProgressSurface,
     Silent,
 )
@@ -94,11 +93,9 @@ class _ProgressReporter:
     lock and cannot go backwards — the "bar jumps around" failure mode of overlapping notes is
     designed out rather than patched.
 
-    Publishes are coalesced. That is load-bearing for the modal surface, which has to reach the
-    Qt main thread and would otherwise be handed hundreds of closures a second for a bar nobody
-    can read that fast; it is merely harmless for the background one, which writes two integers
-    under a lock. Keeping the throttle here rather than in each surface is what stops the two
-    from disagreeing about how often "often" is.
+    Publishes are coalesced: a bar nobody can read that fast gains nothing from hundreds of
+    updates a second, and keeping the throttle here rather than in each surface is what stops
+    two surfaces from disagreeing about how often "often" is.
 
     The LAST note always publishes, whatever the clock says — a batch that ends between ticks
     would otherwise leave its final frame one note short for as long as anyone is looking.
@@ -158,7 +155,7 @@ def _cohorts(plans: list[NotePlan], size: int) -> Iterator[list[NotePlan]]:
 
 
 class BatchGenerator:
-    """Runs smart-notes generation over many notes with a cancellable progress dialog."""
+    """Runs smart-notes generation over many notes, cancellable between cohorts."""
 
     def __init__(
         self, service: GenerationService, settings: SmartNotesSettings
@@ -178,23 +175,20 @@ class BatchGenerator:
     ) -> None:
         """Generate smart fields for ``note_ids`` in the background, then call ``on_done``.
 
-        Reads each note's fields + selects its enabled rules on the main thread, opens the
-        progress dialog, then generates off-thread (honouring cancel), and finally writes
+        Reads each note's fields + selects its enabled rules on the main thread, starts the
+        progress surface, then generates off-thread (honouring cancel), and finally writes
         results + reports a summary on the main thread.
 
         Args:
             note_ids: The notes to process (deduped here; cards of one note collapse to it).
             on_done: Main-thread callback receiving the :class:`BatchSummary`.
-            surface: Where to report progress. Defaults to Anki's modal dialog. The choice
-                decides whether Anki is usable while this runs: that dialog is
-                ``ApplicationModal``, so the reviewer accepts no input until the batch is over.
-                A :class:`~omnia.plugins.intelligence.smart_notes.generation.progress.BackgroundBar`
-                leaves the screen alone, which is what a user who started two hundred cards and went
-                back to studying asked for. Background auto-generation passes ``Silent()``
-                rather than a dialog, because a stream of clipped notes would otherwise stack
-                modal windows — a summary tooltip still reports the result.
+            surface: Where to report progress, and whether a Stop was asked for. The Browser's
+                job passes a :class:`~omnia.plugins.intelligence.smart_notes.generation.browser.JobSlice`
+                (the Smart Notes card's bar); background auto-generation reports nowhere
+                (:class:`~omnia.plugins.intelligence.smart_notes.generation.progress.Silent`, the
+                default) — a summary tooltip still reports the result.
         """
-        progress = surface if surface is not None else ModalDialog()
+        progress = surface if surface is not None else Silent()
         plans, deck_skipped = self._build_plans(dedupe_preserving_order(note_ids))
         if not plans:
             on_done(BatchSummary(skipped=deck_skipped))
@@ -238,11 +232,8 @@ class BatchGenerator:
             def finished(summary: BatchSummary) -> None:
                 summary.skipped += deck_skipped
                 summary.cancelled = cancelled
-                # The modal surface's start() incremented Anki's GLOBAL progress refcount, and
-                # never reaching its finish() leaks it permanently — no mw.progress.timer ever
-                # fires again and no dialog ever opens again, for the rest of the session, in
-                # every add-on. So this runs on every path out of the write, which is why
-                # `BatchWriteBack.write` guarantees it is called exactly once.
+                # Runs on every path out of the write (`BatchWriteBack.write` guarantees it is
+                # called exactly once), so a surface is always finished.
                 progress.finish()
                 on_done(summary)
 
@@ -251,7 +242,9 @@ class BatchGenerator:
         def on_failure(exc: Exception) -> None:
             progress.finish()
             logger.exception("smart_notes batch failed")
-            on_done(BatchSummary(failed=total))
+            on_done(
+                BatchSummary(failed=total, failed_note_ids=[plan.nid for plan in plans])
+            )
 
         # uses_collection=False is the whole reason a batch no longer freezes Anki behind a
         # modal "Processing…". Anki serialises every collection operation through ONE thread, so
@@ -328,10 +321,8 @@ class BatchGenerator:
         outcomes: list[NoteOutcome] = []
         counter = _ProgressReporter(total, progress)
         for cohort in _cohorts(plans, cohort_size):
-            # Asked once per cohort and latched. Both surfaces answer this from a plain
-            # thread-safe flag, so it can be read straight from this background thread; the
-            # dialog's is Anki's APP-wide want_cancel(), which is why nothing downstream
-            # re-reads it.
+            # Asked once per cohort and latched. Every surface answers this from a plain
+            # thread-safe flag, so it can be read straight from this background thread.
             if progress.cancelled():
                 return outcomes, True
             outcomes.extend(

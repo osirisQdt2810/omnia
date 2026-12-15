@@ -1,39 +1,17 @@
-"""Smart Notes in Anki's Browser: the branded "generate" action and how a batch is started.
+"""Letting go of the Browser's open note before a background run writes (:func:`release_browser_editor`).
 
-The plugin adds the action to the Browser's row menu and to the deck / note-type sidebar menu;
-these are the pieces both menus share: the action itself, the note ids under a sidebar node, and
-letting go of the Browser's open note before a background batch writes.
+Both of the Browser's menus start the run through this; why it is needed is the function's
+docstring.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, Optional
+from typing import Any
 
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import Text, tr
-from omnia.core.system import anki_compat
 
 logger = get_logger("smart_notes")
-
-# Omnia-branded label + hover tip shared by every "generate" entry point (browser / sidebar
-# context menus) so the action is unmistakably this add-on's, not another's generic "generate".
-GEN_LABEL = Text("✨ Omnia · Generate Smart Fields", "✨ Omnia · Tạo field thông minh")
-GEN_TIP = Text(
-    "[Omnia] Generate AI fields (text · image · audio) for the selected notes",
-    "[Omnia] Tạo field AI (văn bản · hình ảnh · âm thanh) cho các note đã chọn",
-)
-
-
-def branded_gen_action(menu: Any, label: str = GEN_LABEL, tip: str = GEN_TIP) -> Any:
-    """A QAction carrying the Omnia label + a hover tooltip, with menu tooltips made visible."""
-    from aqt.qt import QAction
-
-    action = QAction(tr(label), menu)
-    action.setToolTip(tr(tip))
-    action.setStatusTip(tr(tip))
-    menu.setToolTipsVisible(True)  # QMenu hides action tooltips unless this is on
-    return action
 
 
 def release_browser_editor(browser: Any, then: Callable[[], None]) -> None:
@@ -84,25 +62,3 @@ def release_browser_editor(browser: Any, then: Callable[[], None]) -> None:
     except Exception:  # pragma: no cover - older Anki without this API
         logger.exception("smart_notes: could not save the browser editor")
         cleared()
-
-
-def sidebar_note_ids(sidebar_item: Any) -> Optional[list[int]]:
-    """Return the note ids under a deck/note-type sidebar node, or None for other nodes.
-
-    Anki's ``browser_sidebar_will_show_context_menu`` passes the clicked ``SidebarItem``; a
-    deck node carries a ``full_name`` (search by ``deck:``) and a note-type node a ``name``
-    (search by ``note:``). Any other node type isn't a batch target.
-    """
-    item_type = getattr(sidebar_item, "item_type", None)
-    name = str(getattr(item_type, "name", "")).upper()
-    if "NOTETYPE" in name:
-        term = anki_compat.escape_search_term(str(getattr(sidebar_item, "name", "")))
-        query = f'note:"{term}"'
-    elif "DECK" in name:
-        deck_name = getattr(
-            sidebar_item, "full_name", getattr(sidebar_item, "name", "")
-        )
-        query = f'deck:"{anki_compat.escape_search_term(str(deck_name))}"'
-    else:
-        return None
-    return anki_compat.find_card_note_ids(query)

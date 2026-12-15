@@ -45,12 +45,19 @@ You set up a vocabulary note type, then add *resilient*.
 
 ### Fill many notes
 
-1. **Select notes** in the Browser, right-click → **✨ Omnia · Generate Smart Fields**.
-2. **Read the summary.** It counts the fields generated, skipped, blocked and failed.
+1. **Select notes** in the Browser, right-click → **✨ Omnia · Generate Smart Fields…**. On a deck
+   or note type in the Browser's sidebar, it fills every note under it.
+2. **Pick the fields and the overwrite.** Every field is ticked; untick the ones to leave alone.
+   *Don't overwrite* fills empty fields only. The other choices remake the ticked fields, and
+   follow **When overwriting, replace**. The dialog starts on what your options say.
+3. **Carry on studying.** It runs in the background, 50 notes at a time. A short tooltip shows when
+   it starts, every 100 notes, and at the end, with how many were generated and how many failed.
+   Stop it on the Smart Notes card in *Tools → Omnia*. If you quit Anki, it goes on at the next
+   start.
 
    ![The Browser: three notes selected and the summary, Processed 3 note(s)](images/05-batch.png)
 
-3. **Find what is left.** Search `tag:omnia::gen::failed` or `tag:omnia::gen::blocked` in the Browser.
+4. **Find what is left.** Search `tag:omnia::gen::failed` or `tag:omnia::gen::blocked` in the Browser.
 
 ## Watch out
 
@@ -63,10 +70,9 @@ You set up a vocabulary note type, then add *resilient*.
   Its change is its own undo step.
 - **Record generation status in a field** adds a field to the [note type](../glossary/README.md#note-type): the next sync is a full sync.
 - **`google_cloud` voices need billing** on your Google Cloud project.
-- **Regenerate fields… remakes only what you tick** on the selected notes, in the background. It
-  pauses when you quit Anki and goes on at the next start; stop it on the Smart Notes card in
-  *Tools → Omnia*. A field that follows a remade one, such as a picked word and its audio, is
-  remade with it.
+- **A field you untick is not made**, not even when it is empty. A ticked field that follows one
+  the run changed, such as a picked word and its audio, is remade with it.
+- **One run at a time.** A second **Generate Smart Fields…** waits until the first ends.
 - **A field waits for its inputs.** It is *blocked*, and costs nothing, until the fields its prompt
   reads have content.
 
@@ -94,5 +100,4 @@ You set up a vocabulary note type, then add *resilient*.
   **Advanced** → **Open Clippers ↗**, or Tools → Omnia → **AI** → **Features** → **Clippers**.
 - One note: **✨** in the Add or Browse editor, or `Ctrl+Shift+G`.
 - One field: right-click in it → **✨ Omnia · Generate this field**.
-- Many notes: Browser → right-click → **✨ Omnia · Generate Smart Fields**.
-- Remake chosen fields on many notes: Browser → right-click → **✨ Omnia · Regenerate fields…**.
+- Many notes: Browser → right-click → **✨ Omnia · Generate Smart Fields…**.

@@ -84,14 +84,13 @@
   // Options modal — global Smart Notes flags, seeded from the load response, collected on save.
   /**
    * Seed the option checkboxes from the load response (regenerate defaults to true).
-   * @param {?Object} opts {generate_at_review, batch_in_background, regenerate_when_batching,
+   * @param {?Object} opts {generate_at_review, regenerate_when_batching,
    *     allow_empty_fields, ...}
    */
   function applyOptions(opts) {
     opts = opts || {};
     optGenReview.checked = !!opts.generate_at_review;
     if (optRefreshEdit) optRefreshEdit.checked = !!opts.refresh_after_review_edit;
-    optBatchBackground.checked = !!opts.batch_in_background;
     // Falls back to "always" — what Overwrite did before this setting existed — so a config
     // written by an older Omnia does not land on whichever option happens to be first.
     optOverwriteScope.value = opts.overwrite_scope || "always";
@@ -141,7 +140,6 @@
     // the Clippers page's now: never sent from here, so they keep what is stored.
     const opts = {
       generate_at_review: optGenReview.checked,
-      batch_in_background: optBatchBackground.checked,
       overwrite_scope: optOverwriteScope.value,
       regenerate_when_batching: optRegenBatch.checked,
       allow_empty_fields: optAllowEmpty.checked

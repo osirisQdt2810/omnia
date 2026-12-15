@@ -85,6 +85,10 @@ class BatchSummary:
     # that quietly stops matching would otherwise push every field to the (paid) LLM with no
     # sign of it anywhere but the log.
     tool_fallbacks: int = 0
+    # Every note that FAILED, for a retry: the whole note broke, a field it asked for could not
+    # be made after the chain's fallbacks, or its write did not land. A note is either here or
+    # a success, which is what lets a long job say "296 generated · 4 failed".
+    failed_note_ids: list[int] = field(default_factory=list)
     cancelled: bool = False
 
     def message(self) -> str:

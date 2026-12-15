@@ -220,8 +220,8 @@
         {
           "do": "context_menu",
           "action": [
-            "✨ Omnia · Generate Smart Fields",
-            "✨ Omnia · Tạo field thông minh"
+            "✨ Omnia · Generate Smart Fields…",
+            "✨ Omnia · Tạo field thông minh…"
           ]
         }
       ]

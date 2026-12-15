@@ -10,6 +10,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.endpoints import EndpointModelLister
 from omnia.core.language.i18n import message_of, t
 from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.shutdown import SHUTDOWN
 from omnia.gui.intelligence.settings.context import (
     AiSettingsContext,
     save_failed_message,
@@ -134,19 +135,21 @@ class EndpointController:
                     api_key=api_key, base_url=url, http=http
                 ).list_models()
 
-            try:
-                return listing(base_url), ""
-            except ProviderError as exc:
-                # "HTTP 404 from https://host/models" does not tell anyone that the API is one
-                # level down. Try that once; on success, hand the page the corrected address
-                # to put in the box, so the fix is visible and saved rather than guessed again.
-                corrected = with_api_path(base_url)
-                if exc.status_code != 404 or not corrected:
-                    raise
+            with SHUTDOWN.scope() as stop:
                 try:
-                    return listing(corrected), corrected
-                except ProviderError:
-                    raise exc from None  # the address the user typed is the one to explain
+                    return listing(base_url), ""
+                except ProviderError as exc:
+                    # "HTTP 404 from https://host/models" does not tell anyone that the API is
+                    # one level down. Try that once; on success, hand the page the corrected
+                    # address to put in the box, so the fix is visible and saved rather than
+                    # guessed again. Not while the profile closes: Anki waits for this op.
+                    corrected = with_api_path(base_url)
+                    if exc.status_code != 404 or not corrected or stop.cancelled:
+                        raise
+                    try:
+                        return listing(corrected), corrected
+                    except ProviderError:
+                        raise exc from None  # the address the user typed is the one to explain
 
         anki_compat.run_in_background(
             fetch,

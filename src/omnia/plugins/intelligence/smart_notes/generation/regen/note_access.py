@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional, TypeVar
 
 from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.shutdown import SHUTDOWN
 from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import (
     GenerationStatus,
     NoteMarks,
@@ -34,6 +35,14 @@ _T = TypeVar("_T")
 # HTTP response snappy would charge the user for nothing. A genuinely wedged main thread still
 # degrades to an error instead of parking a worker thread forever.
 _MAIN_THREAD_TIMEOUT_SECONDS = 30.0
+# How often a wait for the main thread looks up to see whether the profile is closing: a close
+# ends the wait at once rather than after the whole timeout.
+_CLOSING_POLL_SECONDS = 0.25
+
+
+class CollectionClosedError(RuntimeError):
+    """The collection is gone (the profile is closing or closed): nothing more can be read
+    or written, so a pass over many notes stops rather than failing on each of them."""
 
 
 @dataclass(frozen=True)
@@ -60,7 +69,11 @@ class NoteAccess:
     over and awaited. Provider calls never come through here: they stay on the calling thread.
     """
 
-    def on_main(self, work: Callable[[], _T]) -> _T:
+    def on_main(
+        self,
+        work: Callable[[], _T],
+        timeout: Optional[float] = None,
+    ) -> _T:
         """Run ``work`` on the Qt main thread and return its value (or re-raise its exception).
 
         Anki's collection may only be touched from the main thread, and the regeneration service is
@@ -68,10 +81,19 @@ class NoteAccess:
         it simply runs inline (``taskman.run_on_main`` emits a same-thread Qt signal, which is a
         direct connection), so there is no deadlock here to avoid.
 
+        Args:
+            work: What to run there.
+            timeout: How long to wait for it, in seconds (default
+                :data:`_MAIN_THREAD_TIMEOUT_SECONDS`).
+
         Raises:
-            TimeoutError: The main thread did not run the work within
-                :data:`_MAIN_THREAD_TIMEOUT_SECONDS`.
+            CollectionClosedError: The profile is closing: nothing is handed over, and a wait
+                already under way ends at once.
+            TimeoutError: The main thread did not run the work within ``timeout``.
         """
+        if SHUTDOWN.closing:
+            raise CollectionClosedError("the profile is closing")
+        limit = _MAIN_THREAD_TIMEOUT_SECONDS if timeout is None else timeout
         box: dict[str, Any] = {}
         done = threading.Event()
 
@@ -84,18 +106,31 @@ class NoteAccess:
                 done.set()
 
         anki_compat.run_on_main(run)
-        if not done.wait(_MAIN_THREAD_TIMEOUT_SECONDS):
-            raise TimeoutError("Anki's main thread did not answer in time")
+        waited = 0.0
+        while not done.wait(min(_CLOSING_POLL_SECONDS, max(0.0, limit - waited))):
+            waited += _CLOSING_POLL_SECONDS
+            if SHUTDOWN.closing:
+                raise CollectionClosedError("the profile is closing")
+            if waited >= limit:
+                raise TimeoutError("Anki's main thread did not answer in time")
         if "error" in box:
             raise box["error"]
         value: _T = box["value"]
         return value
 
     # --- Anki glue: everything below touches the collection ------------------------------------
-    def read(self, note_id: int) -> NoteSnapshot:
-        """Read the note on the Qt main thread and flatten it for use off that thread."""
+    def read(self, note_id: int, timeout: Optional[float] = None) -> NoteSnapshot:
+        """Read the note on the Qt main thread and flatten it for use off that thread.
+
+        Raises:
+            CollectionClosedError: The collection is gone (see :meth:`on_main`).
+            TimeoutError: The main thread did not answer within ``timeout`` seconds (default
+                :data:`_MAIN_THREAD_TIMEOUT_SECONDS`).
+        """
 
         def read() -> NoteSnapshot:
+            if _collection_gone():
+                raise CollectionClosedError("the collection is closed")
             note = anki_compat.get_note(note_id)
             return NoteSnapshot(
                 note_id=note_id,
@@ -105,7 +140,7 @@ class NoteAccess:
                 marks=NoteMarks.read(note),
             )
 
-        return self.on_main(read)
+        return self.on_main(read, timeout)
 
     def write_back(
         self,
@@ -165,3 +200,9 @@ class NoteAccess:
             return applied.written, applied.kept
 
         return self.on_main(write)
+
+
+def _collection_gone() -> bool:
+    """Whether Anki's main window has no collection open (main thread)."""
+    window = anki_compat.main_window()
+    return window is not None and getattr(window, "col", None) is None
