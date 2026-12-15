@@ -1,9 +1,9 @@
 """The Recognition section of Voice Answer's settings: its fields, declared once (pure).
 
-Each field here is assigned to its key in :class:`~..config.VoiceAnswerSettings`, so the form
-draws them in the settings' own order while their words live beside the hint they configure
-(:mod:`.recognition_hint`). Every key is new (ADR-010): an older build ignores them and sends
-no prompt. ``recognition_content`` is a plain ``str`` with ``choices``, so a value a newer
+Each field here is assigned to its key in Voice Answer's settings model
+(:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
+them in the settings' own order while their words live beside the hint they configure
+(:mod:`.hint`). Every key is new (ADR-010): an older build ignores them and sends no prompt. ``recognition_content`` is a plain ``str`` with ``choices``, so a value a newer
 build adds still loads (read as the default).
 
 Pure: no ``aqt``/``anki`` imports.
@@ -16,7 +16,7 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.listening.recognition_hint import (
+from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     ANSWER,
     ANSWER_EXAMPLE,
     CONFIDENCE_FLOOR,
@@ -29,6 +29,22 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition_hint import (
 RECOGNITION = Text("Recognition", "Nhận dạng")
 _ON: dict[str, Any] = {"section": RECOGNITION, "requires": "bias_recognition"}
 
+TIDY = Field(
+    True,
+    title=Text(
+        "Ignore capitalisation and end punctuation from speech",
+        "Bỏ qua chữ hoa và dấu câu cuối từ giọng nói",
+    ),
+    section=RECOGNITION,
+    description=Text(
+        "What you say is typed into a card's answer box with the card's own capitals and "
+        "without the full stop, ! or ? the speech model adds, so “Knitting needle.” is not "
+        "two typing errors for “knitting needle”. An answer that ends with one keeps it.",
+        "Những gì bạn nói được gõ vào ô đáp án của thẻ theo đúng chữ hoa của thẻ và không có "
+        "dấu chấm, ! hay ? mà model nhận dạng thêm vào, nên “Knitting needle.” không bị tính "
+        "hai lỗi gõ so với “knitting needle”. Đáp án tự kết thúc bằng dấu đó thì vẫn giữ.",
+    ),
+)
 BIAS = Field(
     True,
     title=Text(

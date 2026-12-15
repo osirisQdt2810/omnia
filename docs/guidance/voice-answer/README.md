@@ -133,6 +133,14 @@ Again.
   or leave the example out), **Prompt template** (its words; **Reset to default** puts them
   back), **Retry without the prompt** (when the hinted result comes back empty or unsure) and
   whether it is used for grading and for the Pronunciation check.
+- **Capitals and end marks from speech:** with **Ignore capitalisation and end punctuation from
+  speech** on (the default, under **Recognition**), what you say goes into a typing box with the
+  card's own capitals and without the full stop, ! or ? the speech model adds, so "Knitting
+  needle." is not counted wrong against "knitting needle". Typed answers are never changed.
+- **Saying nothing in Auto mode:** each card's **When nothing is heard** (Fields per note type ›
+  the card › **Advanced**) decides: **Show the answer anyway** (the default), or **Stay on the
+  question** until you press to answer again. A wrong answer still shows the answer and is
+  graded.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start

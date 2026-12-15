@@ -6,7 +6,7 @@ import pytest
 
 from omnia.core.intelligence.providers.stt.base import STTProvider, Transcript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.listening.recognition_hint import (
+from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     ANSWER,
     MAX_SENTENCE_PROMPT_CHARS,
     MAX_WORD_PROMPT_CHARS,

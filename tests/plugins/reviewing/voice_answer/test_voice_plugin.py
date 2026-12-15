@@ -742,6 +742,7 @@ class TestSettings:
             "stem",
             "language",
             "mode",
+            "on_silence",
         ]
 
 

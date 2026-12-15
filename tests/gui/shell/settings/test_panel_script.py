@@ -861,6 +861,7 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
+                    "on_silence": "show",
                 },
                 "Gone": {
                     "answer_fields": "Back",
@@ -868,6 +869,7 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
+                    "on_silence": "show",
                 },
             },
             "removed": [],
@@ -914,6 +916,7 @@ class TestThePerNoteTypeMap:
             "stem": True,
             "language": "",
             "mode": "",
+            "on_silence": "show",
         }
 
     def test_the_arrow_keys_reach_the_adders_options_and_come_back(

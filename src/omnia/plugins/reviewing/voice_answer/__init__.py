@@ -28,7 +28,7 @@ confidence, lined up against the expected answer, re-checked by a bigger model, 
 me or the model?" probe. Its button sits in the card under what was heard; the 🗣 in the bottom
 bar (Voice Answer's second bar button) and a shortcut open it from anywhere. Diagnostic only: it
 never touches a grade. Both hear the take with a prompt naming the expected answer (on by
-default: :mod:`.listening.recognition_hint`).
+default: :mod:`.listening.recognition`).
 
 Grading stays the learner's unless they switch on "Grade spoken answers": then covered key
 phrases ÷ phrases is a MEASURED ease (ADR-023, ADR-095) on every card it heard an answer on,
@@ -42,7 +42,8 @@ an ``omnia:voice`` event (cancelable) carries it; a template that draws it itsel
 It follows one take: :mod:`.listening` (the record → transcribe → deliver controller, its
 hands-free turns, whose voice activity detector and turn listener are the speech input seam's,
 ``core/intelligence/speech/listening``, the question-audio gate, the transcript typed into the
-card), :mod:`.matching` (pure: the model answer, the three check tiers and the pluggable
+card, and in ``listening.recognition`` the prompt the speech model is sent),
+:mod:`.matching` (pure: the model answer, the three check tiers and the pluggable
 answer-matching strategies, the coverage grade),
 :mod:`.feedback` (what the learner is told about the take, and the pronunciation check),
 :mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the reviewer bridge over

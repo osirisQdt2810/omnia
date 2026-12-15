@@ -5,7 +5,7 @@ One toggle drives it, from the shortcut or the 🎤 button:
 1. **idle → recording**: Anki's own recorder opens the microphone.
 2. **recording → transcribing**: the recording is handed to the configured speech provider off
    the main thread, told the card's expected answer unless "Bias recognition toward the expected
-   answer" is off (:class:`~.recognition_hint.RecognitionHint`). The first use of a local model
+   answer" is off (:class:`~.recognition.hint.RecognitionHint`). The first use of a local model
    downloads it, under a progress dialog that says so; later ones show only "Transcribing…".
 3. **delivered**, one of two ways:
 
@@ -42,7 +42,7 @@ from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback
 from omnia.plugins.reviewing.voice_answer.feedback.tiers import CheckTiers
-from omnia.plugins.reviewing.voice_answer.listening.recognition_hint import (
+from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     RecognitionHint,
 )
 from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
@@ -489,9 +489,9 @@ class VoiceController:
             self._tiers.start(card, result, self._take, self._card_id, feedback=False)
         else:
             self._feedback.no_answer()
-        typed = SpokenTyping(self._language or language).text_for(
-            text, self._bridge.typed_answer(card)
-        )
+        typed = SpokenTyping(
+            self._language or language, tidy=self._settings.ignore_speech_case
+        ).text_for(text, self._bridge.typed_answer(card))
         self._bridge.eval(
             self._view.fill_js(typed, self._settings.submit_after_transcribing)
         )

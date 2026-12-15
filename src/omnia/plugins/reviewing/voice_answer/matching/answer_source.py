@@ -196,6 +196,10 @@ class ModelAnswerResolver:
             return bool(chosen == AUTO)
         return self._mode == AUTO
 
+    def setup_for(self, note_type: str, template: str = "") -> Mapping[str, Any]:
+        """The card's own setup as stored (``{}`` without one): a value read by its owner."""
+        return self._setup(note_type, template) or {}
+
     def hands_free_anywhere(self) -> bool:
         """Whether any card can be answered hands-free (the mode, or one card's setup)."""
         return self._mode == AUTO or any(

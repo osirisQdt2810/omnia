@@ -14,6 +14,7 @@ from pydantic import Field
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.language.i18n import Text
+from omnia.plugins.reviewing.voice_answer.cards import nothing_heard
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
@@ -38,6 +39,8 @@ MODE_LABELS = {
     MANUAL: Text("Manual", "Thủ công"),
     AUTO: Text("Auto (hands-free)", "Tự động (rảnh tay)"),
 }
+#: The heading of a card setup's rarely changed settings.
+_ADVANCED = Text("Advanced", "Nâng cao")
 #: What an empty field choice means inside a note type's entry: no field at all.
 _NO_FIELD = Text("(none)", "(không có)")
 
@@ -109,5 +112,22 @@ class NoteTypeFields(PersistedModel):
             "Whether this card listens hands-free. As set above: the Mode under Recording.",
             "Thẻ này có tự nghe (rảnh tay) hay không. Như ở trên: theo Chế độ trong phần Ghi "
             "âm.",
+        ),
+    )
+    # A new key (ADR-010), a plain ``str`` with ``choices``: an older build ignores it and
+    # shows the answer, as it always did; a value it does not know reads as that too.
+    on_silence: str = Field(
+        nothing_heard.SHOW,
+        title=Text("When nothing is heard", "Khi không nghe thấy gì"),
+        choices=nothing_heard.CHOICES,
+        choice_labels=nothing_heard.LABELS,
+        section=_ADVANCED,
+        description=Text(
+            "Hands-free, when you say nothing in time (not when the answer is wrong: that "
+            "still shows the answer and is graded).\n"
+            "• Stay on the question: press to answer again.",
+            "Ở chế độ rảnh tay, khi bạn không nói gì kịp lúc (không phải khi trả lời sai: lúc "
+            "đó đáp án vẫn hiện và vẫn được chấm).\n"
+            "• Ở lại câu hỏi: nhấn để trả lời lại.",
         ),
     )

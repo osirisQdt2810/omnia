@@ -5,7 +5,10 @@ number said in words would never match the card: "zero point two five" is not "0
 card's answer is a number, :class:`SpokenTyping` writes a spoken number the way the card writes
 it: the card's own text when the two are the same value ("one quarter" for a card that says
 "1/4"), otherwise the value in digits, with the card's decimal mark. Any other answer is typed as
-it was said: a word that happens to be a number ("one" for "one") stays a word.
+it was said: a word that happens to be a number ("one" for "one") stays a word, and, with
+``tidy`` on ("Ignore capitalisation and end punctuation from speech"), it takes the card's own
+casing wherever its letters match the card's, and loses an end mark (. ! ?) the card's answer
+does not end with: "Knitting needle." for "knitting needle" is typed "knitting needle".
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -23,20 +26,35 @@ class SpokenTyping:
 
     Args:
         language: The answer's language (``"vi"`` reads and writes a comma as the decimal mark).
+        tidy: Match the card's casing letter by letter and drop an end mark it does not have.
     """
 
-    def __init__(self, language: str = "") -> None:
+    def __init__(self, language: str = "", *, tidy: bool = False) -> None:
         self._numbers = SpokenNumber(language)
+        self._tidy = tidy
 
     def text_for(self, said: str, expected: str) -> str:
         """``said`` as it goes in the box, given the card's answer ``expected``."""
         wanted = self._numbers.parse(expected)
         value = self._numbers.parse(said) if wanted is not None else None
         if wanted is None or value is None:
-            return said
+            return _tidied(said, expected) if self._tidy else said
         if math.isclose(value, wanted, rel_tol=1e-9, abs_tol=1e-12):
             return expected.strip()
         return _digits(value, comma="," in expected and "." not in expected)
+
+
+def _tidied(said: str, expected: str) -> str:
+    """``said`` in ``expected``'s casing where their letters match, without an end mark
+    ``expected`` does not end with, trimmed."""
+    said, expected = said.strip(), expected.strip()
+    if not expected.endswith(_END_MARKS):
+        said = said.rstrip("".join(_END_MARKS)).rstrip()
+    cased = (
+        mine if mine.lower() != theirs.lower() else theirs
+        for mine, theirs in zip(said, expected, strict=False)
+    )
+    return "".join(cased) + said[len(expected) :]
 
 
 def _digits(value: float, *, comma: bool) -> str:
@@ -54,6 +72,9 @@ def _digits(value: float, *, comma: bool) -> str:
 # every further rewrite is a guess about what the learner meant.
 
 _SPACES = re.compile(r"\s+")
+#: The marks a speech model ends a sentence with, which a tidy answer drops unless the card's
+#: answer ends with one too.
+_END_MARKS = (".", "!", "?", "…", "。")
 #: Sentence-final dots only (a full stop, an ellipsis, a CJK full stop). ``?`` and ``!`` stay:
 #: an answer that is a question ("How are you?") is typed with its mark.
 _TRAILING_STOPS = ".…。"

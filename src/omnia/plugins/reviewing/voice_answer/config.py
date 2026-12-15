@@ -36,7 +36,9 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     MODE_LABELS,
     NoteTypeFields,
 )
-from omnia.plugins.reviewing.voice_answer.listening import recognition_fields
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    fields as recognition_fields,
+)
 from omnia.plugins.reviewing.voice_answer.matching import grading, strategies
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
@@ -305,6 +307,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
 
     # The Recognition section (new keys, ADR-010), declared beside the hint it configures.
+    ignore_speech_case: bool = recognition_fields.TIDY
     bias_recognition: bool = recognition_fields.BIAS
     recognition_content: str = recognition_fields.CONTENT
     recognition_template: str = recognition_fields.TEMPLATE

@@ -135,6 +135,13 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   gợi ý** (lời của nó; **Đặt lại mặc định** trả về như cũ), **Thử lại không có gợi ý** (khi kết quả
   có gợi ý trống hoặc không chắc chắn) và có dùng nó khi chấm điểm và cho Kiểm tra phát âm hay
   không.
+- **Chữ hoa và dấu câu cuối từ giọng nói:** khi bật **Bỏ qua chữ hoa và dấu câu cuối từ giọng
+  nói** (bật sẵn, trong mục **Nhận dạng**), những gì bạn nói được điền vào ô gõ theo đúng chữ hoa
+  của thẻ và không có dấu chấm, ! hay ? mà model nhận dạng thêm vào, nên "Knitting needle." không
+  bị tính sai so với "knitting needle". Câu trả lời bạn tự gõ không bao giờ bị đổi.
+- **Không nói gì ở chế độ Tự động:** mục **Khi không nghe thấy gì** của từng thẻ (Field theo từng
+  note type › thẻ › **Nâng cao**) quyết định: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại câu
+  hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
   đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.

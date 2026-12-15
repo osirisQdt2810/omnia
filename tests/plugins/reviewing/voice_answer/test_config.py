@@ -152,6 +152,7 @@ class TestTheNoteTypeMap:
             ("stem", "bool"),
             ("language", "choice"),
             ("mode", "choice"),
+            ("on_silence", "choice"),
         ]
 
     def test_a_card_must_name_its_key_phrases_and_may_keep_whole_words(self):

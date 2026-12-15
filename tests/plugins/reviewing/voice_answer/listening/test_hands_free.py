@@ -724,3 +724,66 @@ def _started():
     from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
 
     return TurnEvent(SPEECH_STARTED, 500)
+
+
+def _when_nothing_heard(choice: str) -> VoiceAnswerSettings:
+    return VoiceAnswerSettings(
+        mode="auto", note_types={"Interview": {"on_silence": choice}}
+    )
+
+
+class TestWhenNothingIsHeard:
+    """The card's "When nothing is heard" (Fields per note type › Advanced)."""
+
+    def test_show_the_answer_anyway_flips_as_before(self):
+        rig = _Rig(_when_nothing_heard("show"))
+        rig.listen()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert rig.bridge.answers_shown == 1
+        assert rig.controller.result_for(rig.bridge.card).empty
+
+    def test_stay_on_the_question_neither_flips_nor_listens(self):
+        rig = _Rig(_when_nothing_heard("stay"))
+        rig.listen()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert rig.listener.starts == 1 and rig.phase != LISTENING
+        assert rig.bridge.answers_shown == 0
+        assert rig.controller.result_for(rig.bridge.card) is None
+        assert rig.bridge.tooltips[-1].startswith("Nothing was heard. Press")
+
+    def test_after_staying_a_press_listens_again(self):
+        rig = _Rig(_when_nothing_heard("stay"))
+        rig.listen()
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        rig.controller.toggle()
+
+        assert rig.listener.starts == 2 and rig.phase == LISTENING
+
+    def test_a_take_with_no_words_counts_as_nothing_heard(self):
+        rig = _Rig(_when_nothing_heard("stay"), stt=FakeSTT(text="  "))
+
+        rig.speak()
+
+        assert rig.bridge.answers_shown == 0
+        assert rig.controller.result_for(rig.bridge.card) is None
+
+    def test_a_wrong_answer_still_flips_and_is_graded(self):
+        rig = _Rig(_when_nothing_heard("stay"), stt=FakeSTT(text="Bananas are yellow."))
+
+        rig.speak()
+
+        assert rig.bridge.answers_shown == 1
+        assert rig.controller.result_for(rig.bridge.card).transcript
+
+    def test_a_setting_from_a_newer_build_shows_the_answer(self):
+        rig = _Rig(_when_nothing_heard("vibrate"))
+        rig.listen()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert rig.bridge.answers_shown == 1
