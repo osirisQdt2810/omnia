@@ -19,7 +19,10 @@ in the collection, never synced:
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
   SAME model; :class:`~omnia.core.intelligence.speech.pronunciation.PronunciationJudge` turns the evidence into a
-  verdict per mismatched word.
+  verdict per mismatched word;
+* in **Sounds** mode (``check_listens_to``, ADR-101), the take heard by the chosen sounds model too,
+  its sounds against the answer's (:class:`~omnia.core.intelligence.speech.pronunciation.modes.SoundsMode`);
+  the voice's reading goes through it as well, as a check on the sounds model itself.
 
 What it shows is :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s, the same as the speech
 playground in AI settings. While the panel is open, Auto Flip's answer timer is held, through the
@@ -50,6 +53,7 @@ from omnia.core.intelligence.speech.pronunciation.check import (
     CheckVoice,
     Heard,
 )
+from omnia.core.intelligence.speech.pronunciation.modes import MODES, CheckModels
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
@@ -121,6 +125,7 @@ class PronunciationCheck:
         remember_width: Callable[[int], None] = lambda _width: None,
         remember_choice: Callable[[RecheckChoice], None] = lambda _choice: None,
     ) -> None:
+        self._settings = settings
         self._bridge = bridge
         self._providers = providers
         self._picker = RecheckPicker(settings, providers, remember_choice)
@@ -379,9 +384,13 @@ class PronunciationCheck:
             self._failed(check, exc, PROBING)
             return
 
+        sounds = self._sounds_model()
+
         def work() -> Heard:
             audio, ext = self._clip(check.expected, check)
-            return self._hear(stt, audio, audio_mime(ext), check, check.model)
+            return self._listen(
+                CheckModels(stt, sounds), audio, audio_mime(ext), check, check.model
+            )
 
         self._start(
             check,
@@ -412,6 +421,7 @@ class PronunciationCheck:
             check.model = result.model or check.model
 
         audio, mime = self._take.audio, self._take.mime
+        models = CheckModels(stt, self._sounds_model())
         self._start(
             check,
             OPENING,
@@ -421,8 +431,41 @@ class PronunciationCheck:
                 model=check.model or stt.name,
             ),
             pending,
-            lambda: self._hear(stt, audio, mime, check, check.model),
+            lambda: self._listen(models, audio, mime, check, check.model),
             heard,
+        )
+
+    def _sounds_model(self) -> Any:
+        """The sounds model's provider in Sounds mode (None: Words mode, or none chosen, or one
+        that cannot be built: the Sounds section then says why)."""
+        settings = self._settings
+        if not MODES.create(settings.check_listens_to).hears_sounds:
+            return None
+        if not (settings.sounds_provider and settings.sounds_model):
+            return None
+        try:
+            return self._providers().stt(
+                provider=settings.sounds_provider,
+                model=settings.sounds_model,
+                mode=settings.sounds_mode,
+            )
+        # Boundary: a choice that cannot be built is the same line as none chosen.
+        except Exception:
+            logger.exception("voice_answer: could not build the sounds model")
+            return None
+
+    def _listen(
+        self, models: CheckModels, audio: bytes, mime: str, check: _Check, model: str
+    ) -> Heard:
+        """Hear ``audio`` the way ``check_listens_to`` says (off the Qt thread)."""
+        return MODES.create(self._settings.check_listens_to).listen(
+            models,
+            audio,
+            mime,
+            language=check.language,
+            expected=check.expected,
+            model=model,
+            prompt=check.prompt,
         )
 
     def _start(

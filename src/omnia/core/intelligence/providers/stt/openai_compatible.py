@@ -11,7 +11,15 @@ is then made plainly (words, no timing).
 
 A prompt (:meth:`~.base.STTProvider.with_prompt`) goes as the protocol's ``prompt`` form field,
 which OpenAI, Groq and omnia-infer (faster-whisper's and MLX whisper's ``initial_prompt``) all
-read.
+read. A server that lists a model's ``capabilities`` (omnia-infer 1.2) is sent a prompt only for
+a model that names ``prompt`` among them: Parakeet, Moonshine and a phoneme model get none (asked
+once per server and model, :class:`PromptSupport`). A server that lists none (OpenAI, Groq, an
+older omnia-infer, whose models are all Whisper) is sent it as before.
+
+Sounds (:meth:`~.base.STTProvider.transcribe_phonemes`, ADR-101) come from an omnia-infer phoneme
+model: ``verbose_json`` with ``reference_text``, read from its ``phonemes``,
+``reference_phonemes`` and ``phoneme_inventory``. A reply without them is a server older than 1.2
+or a word model, and says so.
 
 A reply that names another model than the one asked for is refused, never shown: a server that
 answers a request for a model it does not have with one it has (omnia-infer before 0.5.1) would
@@ -22,6 +30,8 @@ from __future__ import annotations
 
 import copy
 import math
+import threading
+import urllib.parse
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
 
@@ -31,11 +41,17 @@ from omnia.core.intelligence.providers.openai_family import (
     require_base_url,
 )
 from omnia.core.intelligence.providers.stt.base import (
+    WORDS_ONLY,
     DetailedTranscript,
     STTProvider,
     TimedWord,
     Transcript,
     audio_filename,
+)
+from omnia.core.intelligence.providers.stt.phonemes import (
+    PhonemeTranscript,
+    TimedPhoneme,
+    WordPhonemes,
 )
 from omnia.core.intelligence.providers.stt.registry import register_stt
 from omnia.core.language.i18n import Text
@@ -74,6 +90,54 @@ _ANOTHER_MODEL = Text(
     "Server này trả lời bằng {answered} thay vì {model}. Hãy chọn một model nó đã cài, hoặc "
     "cài {model} trên thẻ của nó trong Cài đặt AI → 🔑 Key.",
 )
+
+
+_TOO_OLD = Text(
+    "This server answered without sounds: update omnia-infer to 1.2 or later, or pick a sounds "
+    "model.",
+    "Server này trả lời mà không có âm: hãy cập nhật omnia-infer lên 1.2 trở lên, hoặc chọn một "
+    "model nghe âm.",
+)
+
+
+class PromptSupport:
+    """Whether a server's model reads a ``prompt``, asked of the server once per base URL and
+    model (``GET {base}/models/{id}``) and kept for the session.
+
+    A model whose row lists ``capabilities`` reads a prompt only when ``prompt`` is among them;
+    a row with no ``capabilities`` at all (a server that does not say), or a model the server
+    cannot be asked about, keeps the protocol's own behaviour: it is sent.
+    """
+
+    _known: ClassVar[dict[tuple[str, str], bool]] = {}
+    _lock: ClassVar[threading.Lock] = threading.Lock()
+
+    @classmethod
+    def reads_prompt(
+        cls, http: HttpClient, base_url: str, model: str, headers: dict[str, str]
+    ) -> bool:
+        key = (base_url, model)
+        with cls._lock:
+            if key in cls._known:
+                return cls._known[key]
+        try:
+            row = http.get_json(
+                f"{base_url}/models/{urllib.parse.quote(model, safe='')}",
+                headers=headers,
+            )
+        except ProviderError:
+            return True  # not asked now: asked again next time
+        listed = row.get("capabilities") if isinstance(row, dict) else None
+        reads = not isinstance(listed, list) or "prompt" in listed
+        with cls._lock:
+            cls._known[key] = reads
+        return reads
+
+    @classmethod
+    def forget(cls) -> None:
+        """Drop every answer (a test, or a server whose models changed)."""
+        with cls._lock:
+            cls._known.clear()
 
 
 def upload_http_client() -> HttpClient:
@@ -193,7 +257,7 @@ class OpenAICompatibleSTT(STTProvider):
         form = {"model": self._model, "response_format": "json"}
         if language:
             form["language"] = language
-        if self._prompt:
+        if self._prompt and self._reads_prompt():
             form["prompt"] = self._prompt
         form.update(self._extra_fields())
         form.update(fields or {})
@@ -213,6 +277,28 @@ class OpenAICompatibleSTT(STTProvider):
                 _ANOTHER_MODEL.format(model=self._model, answered=answered)
             )
         return response
+
+    def transcribe_phonemes(
+        self,
+        audio: bytes,
+        *,
+        mime: str = "audio/wav",
+        language: str = "",
+        reference: str = "",
+    ) -> PhonemeTranscript:
+        fields = {"response_format": "verbose_json"}
+        if reference.strip():
+            fields["reference_text"] = " ".join(reference.split())[:1000]
+        # A phoneme model never takes a prompt (it must hear what was said, not what was
+        # meant): this provider's prompt, if any, is left out.
+        response = self.with_prompt("")._post(audio, mime, language, fields)
+        return self._phoneme_transcript(response, self._model)
+
+    def _reads_prompt(self) -> bool:
+        """Whether this provider's model reads a prompt (:class:`PromptSupport`)."""
+        return PromptSupport.reads_prompt(
+            self._http, require_base_url(self._base_url), self._model, self._headers()
+        )
 
     def _headers(self) -> dict[str, str]:
         from omnia.core.intelligence.providers.endpoints.mode_header import ModeHeader
@@ -241,6 +327,54 @@ class OpenAICompatibleSTT(STTProvider):
                 float(confidence) if isinstance(confidence, (int, float)) else None
             ),
             language=str(response.get("language") or language or ""),
+        )
+
+    @staticmethod
+    def _phoneme_transcript(response: dict[str, Any], model: str) -> PhonemeTranscript:
+        """Read a phoneme model's ``verbose_json`` reply.
+
+        Raises:
+            ProviderError: A reply with no phonemes (a word model, or omnia-infer before 1.2).
+        """
+        inventory = response.get("phoneme_inventory")
+        if not isinstance(inventory, str):
+            raise ProviderError(
+                WORDS_ONLY
+                if isinstance(response.get("text"), str) and "words" in response
+                else _TOO_OLD
+            )
+        rows = response.get("phonemes")
+        if isinstance(rows, list):
+            heard = tuple(
+                TimedPhoneme(
+                    str(row["phoneme"]),
+                    _seconds(row.get("start")),
+                    _seconds(row.get("end")),
+                    _probability(row.get("probability")),
+                )
+                for row in rows
+                if isinstance(row, dict) and str(row.get("phoneme") or "").strip()
+            )
+        else:
+            heard = tuple(
+                TimedPhoneme(symbol)
+                for symbol in str(response.get("text") or "").split()
+            )
+        reference = tuple(
+            WordPhonemes(
+                str(row.get("word") or ""),
+                tuple(str(p) for p in row.get("phonemes") or () if str(p).strip()),
+            )
+            for row in response.get("reference_phonemes") or ()
+            if isinstance(row, dict)
+        )
+        return PhonemeTranscript(
+            phonemes=heard,
+            reference=reference,
+            inventory=inventory,
+            reference_inventory=str(response.get("reference_inventory") or inventory),
+            model=str(response.get("model") or model),
+            duration=_seconds(response.get("duration")),
         )
 
     @staticmethod

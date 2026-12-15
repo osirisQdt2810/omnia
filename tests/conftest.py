@@ -990,3 +990,13 @@ def config_dir(tmp_path):
     for template in templates:
         shutil.copy(template, target / template.name)
     return target
+
+
+@pytest.fixture(autouse=True)
+def _forget_prompt_support():
+    """Each test asks a server afresh whether its model reads a prompt (a class-level cache)."""
+    from omnia.core.intelligence.providers.stt.openai_compatible import PromptSupport
+
+    PromptSupport.forget()
+    yield
+    PromptSupport.forget()

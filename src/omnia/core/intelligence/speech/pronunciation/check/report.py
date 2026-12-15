@@ -1,7 +1,8 @@
 """One take's Pronunciation check, as the panel draws it (pure).
 
-:class:`CheckState` is what is known about a take: what the grading model heard (:class:`Heard`),
-the synthetic voice's probe and a bigger model's re-check, and the step under way.
+:class:`CheckState` is what is known about a take: what the grading model heard (:class:`Heard`,
+with :class:`HeardSounds` in Sounds mode, ADR-101), the synthetic voice's probe and a bigger
+model's re-check, and the step under way.
 :class:`CheckReport` turns it into the panel's payload, every sentence in the interface language,
 for the shared drawing (``gui/shell/kit/web/pronunciation-panel.js``). Nothing here grades anything.
 """
@@ -12,8 +13,10 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.intelligence.providers.stt.base import DetailedTranscript
+from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
 from omnia.core.intelligence.speech.pronunciation.alignment import Alignment
 from omnia.core.intelligence.speech.pronunciation.payload import SpeechPayload
+from omnia.core.intelligence.speech.pronunciation.phonemes import SoundCheck
 from omnia.core.intelligence.speech.pronunciation.verdict import PronunciationJudge
 from omnia.core.language.i18n import Text, t, tr
 
@@ -48,7 +51,32 @@ PANEL_LABELS = {
     "probe_heard": Text(
         "The synthetic voice was heard as:", "Giọng đọc tổng hợp được nghe thành:"
     ),
+    "sounds_expected": Text("should sound", "âm đúng"),
+    "sounds_heard": Text("heard", "nghe được"),
+    "sounds_unknown": Text("no reference sounds", "không có âm mẫu"),
+    "sounds_right": Text("✓ every sound heard right", "✓ mọi âm đều nghe đúng"),
+    "sounds_help": Text(
+        "IPA: the sounds a sounds model heard, against the sounds the answer should have.",
+        "IPA: các âm một model nghe âm nghe được, so với các âm đáp án nên có.",
+    ),
 }
+
+
+@dataclass(frozen=True)
+class HeardSounds:
+    """What a sounds model heard in a take (Sounds mode), compared with the answer's sounds.
+
+    Attributes:
+        transcript: The model's answer (None when it could not be asked).
+        check: The comparison (None without an expected answer, or without a transcript).
+        model: The sounds model.
+        error: Why there are no sounds, in words (``""``: there are).
+    """
+
+    transcript: Optional[PhonemeTranscript] = None
+    check: Optional[SoundCheck] = None
+    model: str = ""
+    error: str = ""
 
 
 @dataclass
@@ -62,6 +90,8 @@ class Heard:
     transcript: DetailedTranscript
     alignment: Optional[Alignment]
     model: str = ""
+    #: The sounds, in Sounds mode (None in Words mode).
+    sounds: Optional[HeardSounds] = None
 
     @classmethod
     def listen(
@@ -94,7 +124,8 @@ class Heard:
         )
 
     def against(self, expected: str, language: str = "") -> Heard:
-        """The same transcript, lined up against ``expected`` (``""``: against nothing)."""
+        """The same transcript, lined up against ``expected`` (``""``: against nothing). The
+        sounds stay as heard: their reference came with them from the server."""
         alignment = (
             SpeechPayload(language or self.transcript.language).align(
                 expected, self.transcript
@@ -102,7 +133,7 @@ class Heard:
             if expected
             else None
         )
-        return Heard(self.transcript, alignment, self.model)
+        return Heard(self.transcript, alignment, self.model, self.sounds)
 
 
 @dataclass
@@ -196,9 +227,12 @@ class CheckReport:
             "verdicts": [],
             "recheck": self._recheck(state, words, recheck),
             "probe": None,
+            "sounds": None,
         }
         if take is None:
             return payload
+        if take.sounds is not None:
+            payload["sounds"] = self.sounds(take.sounds)
         if show_heard:
             payload["heard"] = self._heard(take, words, state.model)
         expected = payload["expected"]
@@ -223,6 +257,47 @@ class CheckReport:
         if state.probe is not None:
             payload["probe"] = {"words": words.words(state.probe.transcript)}
         return payload
+
+    @staticmethod
+    def sounds(heard: HeardSounds) -> dict[str, Any]:
+        """The Sounds section: a row per expected word (its IPA, what was heard there, each
+        difference in words), or why there is none."""
+        section: dict[str, Any] = {
+            "title": t(
+                "What {model} heard, sound by sound:",
+                "Những âm {model} nghe được:",
+                model=heard.model or "?",
+            ),
+            "error": heard.error,
+            "heard": " ".join(heard.transcript.heard) if heard.transcript else "",
+            "rows": [],
+            "score": "",
+        }
+        if heard.check is None:
+            return section
+        section["rows"] = [
+            {
+                "word": row.word,
+                "expected": " ".join(row.expected),
+                "heard": " ".join(row.heard),
+                "known": row.known,
+                "diffs": [
+                    {"op": diff.op, "line": diff.sentence()} for diff in row.diffs
+                ],
+            }
+            for row in heard.check.words
+        ]
+        alignment = heard.check.alignment
+        if alignment.expected_count and not alignment.differences():
+            section["score"] = tr(PANEL_LABELS["sounds_right"])
+        elif alignment.expected_count:
+            section["score"] = t(
+                "{matched} of {total} sounds heard right",
+                "Nghe đúng {matched}/{total} âm",
+                matched=alignment.matched,
+                total=alignment.expected_count,
+            )
+        return section
 
     def _verdicts(self, state: CheckState, take: Alignment) -> list[dict[str, str]]:
         stronger = state.stronger

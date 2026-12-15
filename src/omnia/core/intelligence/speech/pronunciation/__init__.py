@@ -13,6 +13,8 @@ check. No ``aqt``/``anki`` import; nothing here grades a card.
 * :mod:`.take` — :class:`TakeFile`: the latest recording, kept in the temp folder for replay.
 * :mod:`.check` — the Pronunciation check both pages run on a take: its state, its panel's
   payload and the voice that reads the expected text.
+* :mod:`.modes` — how the check listens: Words, or Sounds (ADR-101).
+* :mod:`.phonemes` — Sounds mode's comparison: a phoneme model's IPA against the answer's.
 
 Modules:
 

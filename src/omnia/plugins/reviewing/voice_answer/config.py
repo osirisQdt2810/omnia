@@ -38,6 +38,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     after_transcribing,
     match_fields,
 )
+from omnia.plugins.reviewing.voice_answer.feedback import sounds_fields
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
@@ -405,6 +406,11 @@ class VoiceAnswerSettings(PersistedModel):
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
         ),
     )
+    # The Pronunciation check's Sounds mode (ADR-101): new keys an older build ignores.
+    check_listens_to: str = sounds_fields.MODE
+    sounds_provider: str = sounds_fields.PROVIDER
+    sounds_mode: str = sounds_fields.RUNS_ON
+    sounds_model: str = sounds_fields.MODEL
     # New keys (ADR-010): an older build ignores them and checks as it always did.
     match_strategy: str = Field(
         strategies.DEFAULT_STRATEGY,

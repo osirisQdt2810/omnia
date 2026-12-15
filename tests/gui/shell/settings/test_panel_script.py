@@ -214,6 +214,7 @@ class TestTheShippedPanel:
             "self_correction_penalty",
             "good_from",
             "penalty_per_try",
+            "sounds_model",
         }
         assert not any(row["greyed"] for row in drawn)
 

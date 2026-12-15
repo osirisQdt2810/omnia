@@ -61,6 +61,21 @@ You connect to a server someone gave you an address and a key for.
 
    ![The endpoint's card: each model row with CPU or GPU, the installed models, and a download in progress](images/05-model-rows.png)
 
+### Which speech models to install
+
+On an omnia-infer 1.2 or newer, a Mac with Apple Silicon can run more speech models. What works
+best, measured on a 16 GB Mac:
+
+| For | Install | Why |
+|---|---|---|
+| Voice Answer (short answers) | `whisper-small.en` on the **GPU** | it hears a single word best once Omnia tells it the expected answer, in under half a second |
+| Answers in whole sentences, or in a European language | `parakeet-tdt-0.6b-v3` on the **CPU** | every sentence right, and very fast; it does not use the expected answer |
+| The Pronunciation check's **Sounds** mode | `wav2vec2-phonemes-large` on the **CPU** | it hears sounds instead of words; pick it as **Sounds model** in Voice Answer |
+| A Mac with 8 GB | `distil-whisper-small.en` on the **CPU** | less than 1 GB |
+
+All of them fit beside each other on a 16 GB Mac. Only the Whisper models (and
+`distil-whisper-small.en`) use the expected answer: Omnia sends it to those and to no other.
+
 ## Watch out
 
 - **The key is the access.** Keep it to yourself; each person should get their own.
