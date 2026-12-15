@@ -601,3 +601,29 @@ class TestTheMatchingSettings:
         i18n.set_language("vi")
 
         assert _rows()["max_attempts"]["label"] == "Số lần thử"
+
+
+class TestFieldsDeclaredInOtherModules:
+    """``x: bool = recognition_fields.BIAS`` is pydantic's ``x: bool = Field(...)``."""
+
+    def test_every_default_is_a_value_not_a_field_object(self):
+        from pydantic.fields import FieldInfo
+
+        settings = VoiceAnswerSettings()
+
+        assert not [
+            name
+            for name in VoiceAnswerSettings.__fields__
+            if isinstance(getattr(settings, name), FieldInfo)
+        ]
+        assert (
+            settings.bias_recognition,
+            settings.recognition_floor,
+            settings.on_silence,
+            settings.word_match,
+            settings.self_correction_penalty,
+        ) == (True, 0.15, "show", 0.8, 0.25)
+
+    def test_their_constraints_hold(self):
+        with pytest.raises(ValueError):
+            VoiceAnswerSettings(recognition_floor=2.0)
