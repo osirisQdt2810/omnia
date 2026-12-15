@@ -16,5 +16,9 @@ Modules:
 - ``semantic``: Tier 2 of the spoken-answer check: similarity of MEANING, from sentence
   embeddings (pure).
 
+Subpackages: ``strategies`` (the pluggable answer-matching strategies: was a short answer said,
+fluently or after correcting itself, or guessed) and ``tokens`` (the transcript cleaner and the
+word scorer they share).
+
 Pure: no ``aqt``/``anki`` import.
 """

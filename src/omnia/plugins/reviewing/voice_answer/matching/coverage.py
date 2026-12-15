@@ -32,10 +32,14 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass, field, replace
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import t
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+
+if TYPE_CHECKING:
+    # Only the annotation: the strategies import this module's word rules.
+    from omnia.plugins.reviewing.voice_answer.matching.strategies import MatchResult
 
 #: A word in any script; English keeps an inner apostrophe so a contraction stays one word.
 _WORD_EN = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
@@ -292,6 +296,9 @@ class CoverageReport:
         feedback: Tier 3's verdict, once it ran (see :class:`.llm_feedback.Feedback`).
         unsupported: The language code when the language cannot be split into words (then
             there is no score of any kind), else ``""``.
+        attempt: The matching strategy's verdict on a short answer (:mod:`.strategies`:
+            fluent, self-corrected, not said, a guess), or None when the answer is no
+            single word, phrase or sentence.
     """
 
     phrases: tuple[PhraseResult, ...] = ()
@@ -299,6 +306,7 @@ class CoverageReport:
     similarity: Optional[float] = None
     feedback: Optional[Any] = field(default=None, compare=False)
     unsupported: str = ""
+    attempt: Optional[MatchResult] = None
 
     @property
     def phrase_coverage(self) -> Optional[float]:
@@ -367,6 +375,7 @@ class CoverageReport:
             "feedback": feedback,
             "summary": self.summary(),
             "unsupported": self.unsupported,
+            "attempt": self.attempt.payload() if self.attempt is not None else None,
         }
 
     def with_paraphrases(self, accepted: dict[str, float]) -> CoverageReport:

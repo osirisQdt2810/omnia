@@ -93,6 +93,10 @@ class TestTheForm:
             "sensitivity": ("mode", "auto"),
             "position": ("show_button", ""),
             "semantic_threshold": ("semantic_check", ""),
+            "max_attempts": ("match_strategy", "tolerant"),
+            "match_coverage": ("match_strategy", "tolerant"),
+            "extra_token_cap": ("match_strategy", "tolerant"),
+            "self_corrected_grade": ("grade_from_coverage", ""),
             "good_from": ("grade_from_coverage", ""),
         }
 
@@ -598,3 +602,36 @@ class TestTheGradeBands:
             "Easy từ",
         ]
         assert "không có model AI" in track["help"]
+
+
+class TestTheMatchingSettings:
+    def test_the_strategies_are_offered_with_tolerant_by_default(self):
+        row = _rows()["match_strategy"]
+
+        assert row["value"] == "tolerant"
+        assert set(row["choices"]) == {"tolerant", "exact"}
+        assert row["section"] == "Checking"
+
+    def test_the_tolerance_defaults(self):
+        settings = VoiceAnswerSettings()
+
+        assert (
+            settings.max_attempts,
+            settings.match_coverage,
+            settings.extra_token_cap,
+            settings.self_corrected_grade,
+        ) == (3, 0.9, 3.0, "hard")
+
+    def test_a_strategy_from_a_newer_build_still_loads(self):
+        # ADR-010: a choice this build does not offer is kept, never refused.
+        assert VoiceAnswerSettings(match_strategy="newer").match_strategy == "newer"
+
+    def test_the_self_corrected_grade_is_under_grading(self):
+        row = _rows()["self_corrected_grade"]
+
+        assert (row["section"], row["choices"]) == ("Grading", ["hard", "good"])
+
+    def test_the_labels_follow_the_language(self):
+        i18n.set_language("vi")
+
+        assert _rows()["max_attempts"]["label"] == "Số lần thử"

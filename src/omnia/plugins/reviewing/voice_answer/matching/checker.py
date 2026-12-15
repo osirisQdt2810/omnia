@@ -1,6 +1,8 @@
 """Runs the three tiers of the spoken-answer check in the order they can answer (pure).
 
-Tier 1 (:class:`.coverage.KeyPhraseCoverage`) is instant and always runs. Tiers 2 and 3 block
+Tier 1 (:class:`.coverage.KeyPhraseCoverage`) is instant and always runs, and with it the
+matching strategy's verdict on a short answer (:meth:`AnswerChecker.attempt`: fluent,
+self-corrected, not said, or a guess). Tiers 2 and 3 block
 (a local model, a remote LLM) and are switched on separately; the controller runs each one off
 the main thread and merges its result into what is already on screen, so the learner sees the
 key phrases at once and the slower verdicts as they arrive. The slow tiers' collaborators are
@@ -10,12 +12,13 @@ its client, and a test passes fakes.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 
 from omnia.core.intelligence.providers.base import Embedder
 from omnia.plugins.reviewing.voice_answer.matching.coverage import (
+    UNSPACED_LANGUAGES,
     CoverageReport,
     KeyPhraseCoverage,
     primary_language,
@@ -29,10 +32,25 @@ from omnia.plugins.reviewing.voice_answer.matching.semantic import (
     SemanticSimilarity,
     reads_every_language,
 )
+from omnia.plugins.reviewing.voice_answer.matching.strategies import (
+    PHRASE,
+    STRATEGIES,
+    WORD,
+    MatchLimits,
+    MatchRequest,
+    MatchResult,
+)
+from omnia.plugins.reviewing.voice_answer.matching.tokens import (
+    DisfluencyCleaner,
+    FuzzyPhoneticScorer,
+)
 
 if TYPE_CHECKING:
     # Only the annotation: the domain does not load the plugin's settings model.
     from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+
+#: The longest answer looked for as one target; past it, only key phrases are checked.
+MAX_TARGET_TOKENS = 15
 
 
 class AnswerChecker:
@@ -74,13 +92,69 @@ class AnswerChecker:
     def first(
         self, transcript: str, answer: ModelAnswer, language: str = ""
     ) -> Optional[CoverageReport]:
-        """Tier 1's report, or None when the note has nothing to compare with."""
+        """Tier 1's report with the strategy's verdict, or None when the note has nothing
+        to compare with."""
         if answer.is_empty():
             return None
         coverage = KeyPhraseCoverage(
             self._settings.phrase_threshold, language, stem=answer.stem
         )
-        return coverage.check(transcript, answer)
+        report = coverage.check(transcript, answer)
+        attempt = self.attempt(transcript, answer, language)
+        return replace(report, attempt=attempt) if attempt is not None else report
+
+    def attempt(
+        self,
+        transcript: str,
+        answer: ModelAnswer,
+        language: str = "",
+        competitors: Sequence[str] = (),
+    ) -> Optional[MatchResult]:
+        """The ``match_strategy``'s verdict on ``transcript``, or None when the answer is no
+        single target.
+
+        The target is the model answer when it is one line of at most
+        :data:`MAX_TARGET_TOKENS` words (a word, a phrase, a sentence); a longer answer is an
+        explanation, which the key-phrase coverage judges on its own. The transcript and the
+        target go through the same cleaner (:mod:`.tokens`), the target keeping its own words.
+
+        Args:
+            transcript: What was said.
+            answer: The card's answer; its text is the target, its ``stem`` says whether
+                another form of a word counts.
+            language: The answer's language (cleaning and the sound rule follow it).
+            competitors: Other answers the card offers; one said as well is a guess.
+        """
+        target_text = answer.text.strip()
+        if (
+            not transcript.strip()
+            or not target_text
+            or "\n" in target_text
+            or primary_language(language) in UNSPACED_LANGUAGES
+        ):
+            return None
+        cleaner = DisfluencyCleaner(language)
+        # The answer keeps its own fillers and cue words ("I'm sorry" is an answer).
+        target = cleaner.clean(target_text, protect=cleaner.words(target_text)).tokens
+        if not target or len(target) > MAX_TARGET_TOKENS:
+            return None
+        heard = cleaner.clean(transcript, protect=target)
+        rivals = tuple(
+            tokens for text in competitors if (tokens := cleaner.clean(text).tokens)
+        )
+        settings = self._settings
+        request = MatchRequest(
+            target,
+            WORD if len(target) == 1 else PHRASE,
+            heard.tokens,
+            rivals,
+            MatchLimits(
+                settings.max_attempts, settings.match_coverage, settings.extra_token_cap
+            ),
+            heard.repairs,
+        )
+        scorer = FuzzyPhoneticScorer(language, forms=answer.stem)
+        return STRATEGIES.create(settings.match_strategy, scorer).match(request)
 
     def meaning(
         self, report: CoverageReport, transcript: str, answer: ModelAnswer

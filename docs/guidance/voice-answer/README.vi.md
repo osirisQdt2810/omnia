@@ -72,6 +72,29 @@ Bạn học một thẻ luyện nói:
   Grading chấm.
 - Thẻ không có ô gõ và không có lựa chọn chỉ do Voice Answer chấm.
 
+### Khi bạn ngập ngừng
+
+Bạn có thể nói một đáp án ngắn (một từ, một cụm từ hoặc một câu) sau vài lần thử sai hoặc nói lại.
+Voice Answer tìm nó trong những gì bạn nói và bỏ qua *uh*, *um*, *sorry*, *I mean* cùng các từ bị
+lặp:
+
+- **Nói đúng ngay lần đầu:** chấm như bình thường.
+- **Đúng sau vài lần thử sai hoặc nói lại:** vẫn đúng, nhưng là *tự sửa*. Mặt sau ghi rõ điều đó
+  dưới điểm. Khi bật **Chấm câu trả lời nói**, điểm cao nhất là **Câu trả lời tự sửa**: mặc định
+  Hard, hoặc Good.
+- **Nằm giữa rất nhiều lần thử:** nhiều hơn **Số lần thử** (3), hoặc nhiều hơn **Số từ thừa trên
+  mỗi từ của đáp án** (3), bị tính là đoán: Again.
+
+Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với cụm từ khóa *resilient*. Bạn nói
+*"Robust… strong… resilient."* Mặt sau ghi *Tự sửa (3 lần thử)* và thẻ được chấm Hard. Nói ngay
+*"Resilient."* là Easy; *"Cat, dog, bird, fish, resilient."* là Again.
+
+- **Cách so đáp án** đặt quy tắc: *Dễ tính* (mặc định, như trên) hoặc *Chính xác*, khi đó chỉ tính
+  đáp án được nói đúng y như đã viết.
+- **Khớp câu** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
+  thứ tự.
+- Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
+
 ### Trả lời rảnh tay
 
 1. **Đặt Chế độ thành Tự động (rảnh tay).** Nó nghe khi audio của câu hỏi đã phát xong và qua
@@ -125,6 +148,8 @@ Bạn học một thẻ luyện nói:
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Thêm [note type](../glossary/README.vi.md#note-type) vào **Field theo từng note type** và chọn **Field đáp án mẫu** của nó. |
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Khớp cụm từ** xuống một chút. |
+| *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án** thành *Chính xác*. |
+| Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Số lần thử** hay **Số từ thừa trên mỗi từ của đáp án**. |
 | Lần chép lời đầu tiên lâu | Server của bạn đang nạp model. Các lần sau chỉ mất vài giây. |
 
 ## Ở đâu

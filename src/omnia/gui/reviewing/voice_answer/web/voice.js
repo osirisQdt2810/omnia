@@ -122,6 +122,10 @@
   var cov = payload.coverage;
   if (cov) {
     add(panel, "div", "omnia-voice-score", cov.summary);
+    if (cov.attempt && cov.attempt.note) {
+      // Self-corrected, or a guess: the matching strategy's one line (resolved in Python).
+      add(panel, "div", "omnia-voice-note", cov.attempt.note);
+    }
     if (cov.phrases && cov.phrases.length) {
       var list = add(panel, "ul", "", "");
       cov.phrases.forEach(function (p) {

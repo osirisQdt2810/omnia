@@ -61,3 +61,15 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
      if it should appear in the picker, and to `KEY_CARD_SPECS` in
      `core/intelligence/providers/hub/views/accounts.py` or it gets no key-entry card in Settings.
 4. Add tests with the HTTP layer mocked — never hit a real API in unit tests.
+
+## Adding a Voice Answer matching strategy
+How a short spoken answer is found in a transcript is pluggable
+(`plugins/reviewing/voice_answer/matching/strategies/`):
+1. Add one module there with a `MatchStrategy` subclass: a unique `id` (stored in the synced
+   `match_strategy` setting, so never renamed), an EN/VI `label` and `help` (`Text`), and
+   `match(request: MatchRequest) -> MatchResult`. Compare words with `self.scorer` and clean text
+   with the shared `matching/tokens/` tools rather than your own.
+2. Decorate it with `@register_strategy` and import the module in the package's `__init__.py`
+   (the package holds at most 7 modules: split before adding an 8th).
+3. The settings offer it at once; `tests/.../matching/strategies/test_contract.py` runs it on the
+   shared fixtures. Add its own tests beside it (`test_<module>.py`).

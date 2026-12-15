@@ -16,6 +16,16 @@ bands, and every band always grades:
 
 Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
 hands-free take that heard nothing in time) is Again, key phrases or not: nothing was recalled.
+
+A short answer (a word, a phrase, a sentence) also carries the matching strategy's verdict
+(``CoverageReport.attempt``, :mod:`.strategies`), which adjusts the band on the same cards:
+
+* fluent -> the band of the better of the coverage and the strategy's own (an ASR near-miss
+  the strategy accepted counts as said);
+* self-corrected -> that band, but no higher than ``self_corrected_grade`` (Hard by default,
+  or Good);
+* a guess (ambiguous: a competing answer, too many tries, too many words) -> Again;
+* not said -> the coverage band, as before.
 """
 
 from __future__ import annotations
@@ -23,6 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.language import i18n
 from omnia.core.language.i18n import t
 from omnia.core.reviewer.ease_pipeline import (
     EASE_NAMES,
@@ -31,11 +42,17 @@ from omnia.core.reviewer.ease_pipeline import (
     MeasuredEase,
 )
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
+from omnia.plugins.reviewing.voice_answer.matching.strategies import (
+    AMBIGUOUS,
+    FLUENT,
+)
 
 EASE_AGAIN = 1
 EASE_HARD = 2
 EASE_GOOD = 3
 EASE_EASY = 4
+#: ``self_corrected_grade``'s values: the highest grade of a self-corrected answer.
+SELF_CORRECTED_GRADES = {"hard": EASE_HARD, "good": EASE_GOOD}
 
 
 @dataclass(frozen=True)
@@ -51,11 +68,17 @@ class CoverageGrader:
     hard_from: float = 0.5
     good_from: float = 0.8
     easy_from: float = 0.95
+    #: The highest grade of a self-corrected answer.
+    self_corrected: int = EASE_HARD
 
     @classmethod
     def from_settings(cls, settings: Any) -> CoverageGrader:
-        """The grader for Voice Answer's settings (its three coverage cutoffs)."""
-        return cls(settings.hard_from, settings.good_from, settings.easy_from)
+        """The grader for Voice Answer's settings (its cutoffs and self-corrected grade).
+
+        A ``self_corrected_grade`` this build does not know reads as Hard.
+        """
+        cap = SELF_CORRECTED_GRADES.get(settings.self_corrected_grade, EASE_HARD)
+        return cls(settings.hard_from, settings.good_from, settings.easy_from, cap)
 
     @classmethod
     def if_enabled(cls, settings: Any) -> Optional[CoverageGrader]:
@@ -72,6 +95,20 @@ class CoverageGrader:
             return EASE_HARD
         return EASE_AGAIN
 
+    def graded(self, report: CoverageReport) -> tuple[int, float]:
+        """``(ease, score)`` of a report with a key-phrase score, the strategy's verdict
+        applied (see the module docstring)."""
+        score = report.grade_score or 0.0
+        attempt = report.attempt
+        if attempt is None or not (attempt.accepted or attempt.verdict == AMBIGUOUS):
+            return self.ease_for(score), score
+        if attempt.verdict == AMBIGUOUS:
+            return EASE_AGAIN, 0.0
+        score = max(score, attempt.coverage)
+        if attempt.verdict == FLUENT:
+            return self.ease_for(score), score
+        return min(self.ease_for(score), self.self_corrected), score
+
     def measure(
         self, report: Optional[CoverageReport], *, empty: bool = False
     ) -> Optional[MeasuredEase]:
@@ -82,9 +119,10 @@ class CoverageGrader:
         """
         if empty:
             return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
-        if report is None or (score := report.grade_score) is None:
+        if report is None or report.grade_score is None:
             return None
-        return MeasuredEase(self.ease_for(score), score, GradeSource.SPOKEN)
+        ease, score = self.graded(report)
+        return MeasuredEase(ease, score, GradeSource.SPOKEN)
 
     def measured_status(
         self,
@@ -121,7 +159,9 @@ class CoverageGrader:
                     "Hãy nói câu trả lời; độ bao phủ cụm từ khóa sẽ quyết định điểm.",
                 ),
             )
-        ease = self.ease_for(report.grade_score)
+        ease, _score = self.graded(report)
+        note = report.attempt.note() if report.attempt is not None else ""
+        summary = i18n.join(" · ", [p for p in (report.summary(), note) if p])
         return GraderStatus(
             plugin_id,
             name,
@@ -130,7 +170,7 @@ class CoverageGrader:
             t(
                 "{summary}; this replaces the button you press.",
                 "{summary}; điểm này thay cho nút bạn nhấn.",
-                summary=report.summary(),
+                summary=summary,
             ),
         )
 

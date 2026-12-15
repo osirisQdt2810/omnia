@@ -71,6 +71,28 @@ You study a [speaking card](terms.md#speaking-card):
   section.
 - A card with no box and no options is graded by Voice Answer alone.
 
+### When you hesitate
+
+You may say a short answer (a word, a phrase or a sentence) with wrong tries or a restart. Voice
+Answer looks for it in what you said and ignores *uh*, *um*, *sorry*, *I mean* and repeated words:
+
+- **Said at the first try:** graded as usual.
+- **Found after wrong tries or a restart:** right, but *self-corrected*. The back says so under
+  the score. With **Grade spoken answers** on, the grade is at most **Self-corrected answers**:
+  Hard by default, or Good.
+- **Listed among many tries:** more than **Tries allowed** (3), or more than **Extra words per
+  answer word** (3), counts as a guess: Again.
+
+Example: a card asks for the word meaning *able to recover quickly*, with the key phrase
+*resilient*. You say *"Robust… strong… resilient."* The back reads *Self-corrected (3 tries)* and
+the card is graded Hard. *"Resilient."* at once is Easy; *"Cat, dog, bird, fish, resilient."* is
+Again.
+
+- **Answer matching** sets the rule: *Tolerant* (the default, as above) or *Exact*, where only the
+  answer said exactly as written counts.
+- **Sentence match** (90%): how much of a phrase or sentence answer you must say, in its order.
+- A long model answer is not looked for as a whole: its key phrases are checked as before.
+
 ### Answer hands-free
 
 1. **Set Mode to Auto (hands-free).** It listens once the question's audio has finished and
@@ -125,6 +147,8 @@ You study a [speaking card](terms.md#speaking-card):
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and choose its **Model answer fields**. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
+| *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
+| Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed** or **Extra words per answer word**. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 
 ## Where

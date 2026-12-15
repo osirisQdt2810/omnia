@@ -41,7 +41,8 @@ an ``omnia:voice`` event (cancelable) carries it; a template that draws it itsel
 It follows one take: :mod:`.listening` (the record → transcribe → deliver controller, its
 hands-free turns, whose voice activity detector and turn listener are the speech input seam's,
 ``core/intelligence/speech/listening``, the question-audio gate, the transcript typed into the
-card), :mod:`.matching` (pure: the model answer and the three check tiers, the coverage grade),
+card), :mod:`.matching` (pure: the model answer, the three check tiers and the pluggable
+answer-matching strategies, the coverage grade),
 :mod:`.feedback` (what the learner is told about the take, and the pronunciation check),
 :mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the reviewer bridge over
 ``anki_compat``, the record key), :mod:`.config` (the settings model; :mod:`.cards` one card's),
