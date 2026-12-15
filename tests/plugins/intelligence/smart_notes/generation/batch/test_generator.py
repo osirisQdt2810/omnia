@@ -935,3 +935,46 @@ class TestAWaveFillsEveryWorker:
 
         # 80 notes = two cohorts of 4 × 10; each wave is 4 calls of 10 notes, one per worker.
         assert waves == [4, 4]
+
+
+class TestGeneratedBeforeWritten:
+    def test_on_generated_fires_while_the_write_waits_for_the_reviewer(
+        self, monkeypatch
+    ):
+        notes = {n: FakeNote(n, "Basic", {"Word": f"w{n}", "Def": ""}) for n in (1, 2)}
+        fake = FakeCompat(notes)
+        fake.in_review = True
+        patch_compat(monkeypatch, fake)
+        settings = SmartNotesSettings(
+            note_types=[note_type_config()], regenerate_when_batching=False
+        )
+        generated: list[bool] = []
+        summaries: list = []
+
+        BatchGenerator(generator_for(settings), settings).run(
+            [1, 2], summaries.append, on_generated=lambda: generated.append(True)
+        )
+
+        assert generated == [True]  # the caller may start its next batch now
+        assert summaries == [] and fake.updated == []  # the write itself still waits
+
+    def test_a_planner_handed_in_is_the_one_used(self, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.engine.batching import SOLO_PLANNER
+
+        notes = {1: FakeNote(1, "Basic", {"Word": "w", "Def": ""})}
+        patch_compat(monkeypatch, FakeCompat(notes))
+        settings = SmartNotesSettings(
+            note_types=[note_type_config()], regenerate_when_batching=False
+        )
+        used: list = []
+
+        class _Planner:
+            def plan(self, works):
+                used.append(len(works))
+                return SOLO_PLANNER.plan(works)
+
+        BatchGenerator(generator_for(settings), settings).run(
+            [1], lambda _s: None, planner=_Planner()
+        )
+
+        assert used == [1]

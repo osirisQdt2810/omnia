@@ -56,8 +56,9 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 
 3. **Cứ học tiếp.** Nó chạy nền, mỗi lần một nhóm note. Một tooltip ngắn hiện khi bắt đầu, khoảng mỗi
    100 note (nhiều nhất 2 phút một lần) và lúc kết thúc, cho biết bao nhiêu note đã tạo và bao
-   nhiêu bị lỗi. Dừng nó trên thẻ Smart Notes trong *Tools → Omnia*. Nếu bạn thoát Anki, nó chạy
-   tiếp ở lần mở sau.
+   nhiêu bị lỗi. Trong lúc bạn ôn, nó vẫn tạo tiếp; phần đã tạo được ghi vào note khi bạn rời màn
+   ôn. Dừng nó trên thẻ Smart Notes trong *Tools → Omnia*. Nếu bạn thoát Anki, nó chạy tiếp ở lần
+   mở sau.
 4. **Tìm phần còn sót.** Tìm `tag:omnia::gen::failed` hoặc `tag:omnia::gen::blocked` trong Browser.
 
 ## Lưu ý

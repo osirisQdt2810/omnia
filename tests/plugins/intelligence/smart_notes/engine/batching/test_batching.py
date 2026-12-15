@@ -368,7 +368,7 @@ class TestIdMatchingNeverUsesPosition:
         # The model answers with "0".."3" instead of the tokens it was given. Every id is
         # unknown, so NOTHING is applied — the notes are generated on their own instead. An
         # answer that arrived but routed nowhere is indistinguishable from a truncated one here,
-        # so it takes the same single halving before the per-note fallback.
+        # so it takes the same straight-to-single-note fallback.
         llm = _BatchingLLM(corrupt="renumber")
 
         notes, _summary, _compat = _run_batch(monkeypatch, llm, notes=4)
@@ -376,7 +376,7 @@ class TestIdMatchingNeverUsesPosition:
         assert [_text(notes[n], "Def") for n in range(1, 5)] == [
             f"solo:Define w{n} clearly." for n in range(1, 5)
         ]
-        assert [len(ids) for ids in llm.batch_calls] == [4, 2, 2]
+        assert [len(ids) for ids in llm.batch_calls] == [4]
         assert len(llm.solo_calls) == 4
 
     def test_every_copy_of_a_duplicated_id_is_discarded(self):
@@ -706,18 +706,16 @@ class TestTheEnvKnobDecides:
 
 
 class TestFallbackLadder:
-    def test_an_unparseable_response_halves_once_then_falls_back_per_note(
-        self, monkeypatch
-    ):
-        # The exact call sequence is the assertion: one chunk of 8, two of 4, then 8 individual
-        # calls. A ladder that halved recursively would issue far more.
+    def test_an_unparseable_response_falls_straight_back_per_note(self, monkeypatch):
+        # The exact call sequence is the assertion: one chunk of 8, then 8 individual calls —
+        # no halved retry first.
         llm = _BatchingLLM(corrupt="not-json")
 
         notes, _summary, _compat = _run_batch(
             monkeypatch, llm, notes=8, notes_per_call=8
         )
 
-        assert [len(ids) for ids in llm.batch_calls] == [8, 4, 4]
+        assert [len(ids) for ids in llm.batch_calls] == [8]
         assert len(llm.solo_calls) == 8
         assert _text(notes[1], "Def") == "solo:Define w1 clearly."
 
@@ -756,8 +754,8 @@ class TestFallbackLadder:
         assert sorted(summary.errored_note_ids) == [1, 2, 3, 4, 5, 6]
         assert all(_text(notes[n], "Def") == "" for n in range(1, 7))
 
-    def test_a_half_that_fails_again_falls_back_rather_than_halving_twice(self):
-        # Driven at the task level so the halving arithmetic is visible: 4 -> 2 + 2 -> solos.
+    def test_an_unusable_chunk_pins_its_field_to_single_note_calls(self):
+        # Driven at the task level: 4 -> solos, and the budget now plans the field one at a time.
         llm = _BatchingLLM(corrupt="not-json")
         works = _works(4, llm)
         task = ChunkTask(
@@ -770,9 +768,10 @@ class TestFallbackLadder:
 
         outcomes = task.run()
 
-        assert [len(ids) for ids in llm.batch_calls] == [4, 2, 2]
+        assert [len(ids) for ids in llm.batch_calls] == [4]
         assert len(llm.solo_calls) == 4
         assert all(outcome.produced is not None for outcome in outcomes)
+        assert task._budget.size_for(("Vocab", "Def", "", "", "Define {{Word}}")) == 1
 
     def test_a_provider_that_raises_something_other_than_a_provider_error_still_falls_back(
         self,
@@ -1074,22 +1073,17 @@ class TestChunkSizing:
 
         assert llm.max_tokens == [1536]  # 3 items x the 512-token first estimate
 
-    def test_a_halving_is_remembered_for_the_rest_of_the_run(self, monkeypatch):
-        # 10 notes, K=5: the first chunk halves and pins 2, so the remaining chunks are 2 wide.
-        #
-        # One worker, pinned, because a cohort is max(workers, K) and this assertion counts
-        # chunks per cohort. At the shipped 8 workers the cohort is 8, so the first wave is
-        # planned as 5 + 3 — and that 3 was sized BEFORE the halving was recorded, which is
-        # correct behaviour and not what this test is about. Pinning the cohort to K keeps the
-        # subject the budget's memory rather than the shipped worker count.
+    def test_single_note_calls_are_sticky_for_the_rest_of_the_run(self, monkeypatch):
+        # 10 notes, K=5, one worker: two cohorts of 5. The first chunk comes back unusable, so
+        # the second cohort makes no batched call at all.
         llm = _BatchingLLM(corrupt="not-json")
 
         _notes, _summary, _compat = _run_batch(
             monkeypatch, llm, notes=10, notes_per_call=5, max_concurrent_generations=1
         )
 
-        assert llm.batch_calls[0] and len(llm.batch_calls[0]) == 5
-        assert max(len(ids) for ids in llm.batch_calls[3:]) <= 2
+        assert [len(ids) for ids in llm.batch_calls] == [5]
+        assert len(llm.solo_calls) == 10
 
 
 class TestPlanning:

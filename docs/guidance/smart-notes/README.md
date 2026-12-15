@@ -56,8 +56,9 @@ You set up a vocabulary note type, then add *resilient*.
 
 3. **Carry on studying.** It runs in the background, a chunk of notes at a time. A short tooltip
    shows when it starts, about every 100 notes (at most every 2 minutes), and at the end, with how
-   many were generated and how many failed. Stop it on the Smart Notes card in *Tools → Omnia*. If
-   you quit Anki, it goes on at the next start.
+   many were generated and how many failed. While you review it keeps generating; what it made is
+   written to your notes when you leave the review. Stop it on the Smart Notes card in
+   *Tools → Omnia*. If you quit Anki, it goes on at the next start.
 
 4. **Find what is left.** Search `tag:omnia::gen::failed` or `tag:omnia::gen::blocked` in the Browser.
 

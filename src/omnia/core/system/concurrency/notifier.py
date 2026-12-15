@@ -11,6 +11,10 @@ short line, that it is working and how far it has got:
   left``, the time left worked out from this session's own pace;
 * **end** — ``Omnia · Generate Smart Fields: done · 4,180 generated · 23 failed``.
 
+A job whose writes lag behind its generation (they wait while the learner reviews) says both:
+``Omnia · Generate Smart Fields: 1,200 / 4,203 generated · 880 written (writes wait until you
+leave review) · 3 failed · about 40 min left``.
+
 Every note done is either a success (``generated``, or the job's own word) or a failure.
 
 Anki's tooltip is not modal and goes away by itself, so the notices show while reviewing too.
@@ -74,9 +78,23 @@ class ProgressNotifier:
             f"{self._first_done:,} / {self._total:,} notes"
         )
 
-    def progress(self, done: int, failed: int = 0) -> None:
+    def progress(
+        self,
+        done: int,
+        failed: int = 0,
+        *,
+        written: Optional[int] = None,
+        waiting: bool = False,
+    ) -> None:
         """``done`` notes are done, ``failed`` of them failed; says so when a hundred more are
-        done, at most every 2 minutes."""
+        done, at most every 2 minutes.
+
+        Args:
+            done: Notes generated so far.
+            failed: Notes that failed, of those written.
+            written: Notes written so far, when that lags behind ``done``.
+            waiting: Whether the writes are held until the learner leaves the reviewer.
+        """
         if done < self._next_at:
             return
         self._next_at = (done // EVERY_NOTES + 1) * EVERY_NOTES
@@ -85,6 +103,13 @@ class ProgressNotifier:
             return
         left = self._time_left(done, now)
         suffix = f" · {left}" if left else ""
+        if written is not None and written < done:
+            held = " (writes wait until you leave review)" if waiting else ""
+            self._emit(
+                f"Omnia · {self._title}: {done:,} / {self._total:,} {self._word} · "
+                f"{written:,} written{held} · {max(0, int(failed)):,} failed{suffix}"
+            )
+            return
         self._emit(
             f"Omnia · {self._title}: {done:,} / {self._total:,} notes · "
             f"{self._counts(done, failed)}{suffix}"

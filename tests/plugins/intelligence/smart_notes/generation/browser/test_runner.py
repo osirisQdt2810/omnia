@@ -37,6 +37,10 @@ _SETTINGS = SmartNotesSettings(
 )
 
 
+#: Stands in for the generation service: the runner only asks it for the job's planner.
+_SERVICE = SimpleNamespace(batch_planner=lambda notes_per_call: "planner")
+
+
 @pytest.fixture(autouse=True)
 def quiet(monkeypatch):
     shown: list[str] = []
@@ -48,38 +52,64 @@ def quiet(monkeypatch):
 
 
 class _Batches:
-    """Stands in for the batch: records each chunk; answers at once unless told to hold."""
+    """Stands in for the batch: records each chunk; answers at once unless told to hold.
 
-    def __init__(self, hold=False, failing=()):
+    ``hold``: nothing comes back until :meth:`release` (generation still running).
+    ``hold_writes``: generation ends at once (``on_generated``), but each chunk's write waits,
+    as it does while the learner reviews, until :meth:`write_next`.
+    """
+
+    def __init__(self, hold=False, failing=(), hold_writes=False):
         self.chunks: list[list[int]] = []
         self.settings: list = []
+        self.planners: list = []
         self.hold = hold
+        self.hold_writes = hold_writes
         self.pending = None
+        self.writes: list = []
         self.failing = set(failing)
 
-    def __call__(self, service, settings, note_ids, on_done, surface):
+    def __call__(
+        self, service, settings, note_ids, on_done, surface, *, on_generated, planner
+    ):
         self.chunks.append(list(note_ids))
         self.settings.append(settings)
+        self.planners.append(planner)
+
+        # A batch decides "cancelled" when its GENERATION ends (cohorts it never started), not
+        # when its write lands: a generated chunk whose write waits is not cancelled by a Stop.
+        generated_cancelled = surface.cancelled() if self.hold_writes else None
 
         def finish():
             # Read when the chunk ENDS, as the batch does between cohorts.
             on_done(
                 SimpleNamespace(
-                    cancelled=surface.cancelled(),
+                    cancelled=(
+                        surface.cancelled()
+                        if generated_cancelled is None
+                        else generated_cancelled
+                    ),
                     message=lambda: "ok",
                     failed_note_ids=[n for n in note_ids if n in self.failing],
                 )
             )
 
         if self.hold:
-            self.pending = finish
+            self.pending = lambda: (on_generated(), finish())
+        elif self.hold_writes:
+            self.writes.append(finish)
+            on_generated()
         else:
+            on_generated()
             finish()
+
+    def write_next(self):
+        self.writes.pop(0)()
 
 
 def _runner(tmp_path, batches, tracker=None, profile="learner"):
     return GenerateJobRunner(
-        lambda: "service",
+        lambda: _SERVICE,
         lambda: _SETTINGS,
         GenerateJobStore(tmp_path),
         tracker or JobTracker(),
@@ -273,7 +303,7 @@ class TestTheCounts:
     def test_the_chunk_size_can_be_set(self, tmp_path):
         batches = _Batches()
         runner = GenerateJobRunner(
-            lambda: "service",
+            lambda: _SERVICE,
             lambda: _SETTINGS,
             GenerateJobStore(tmp_path),
             JobTracker(),
@@ -307,7 +337,7 @@ class TestTheChunkSize:
         batches = _Batches()
         ids = list(range(1, 100))
         runner = GenerateJobRunner(
-            lambda: "service",
+            lambda: _SERVICE,
             lambda: wide,
             GenerateJobStore(tmp_path),
             JobTracker(),
@@ -319,3 +349,142 @@ class TestTheChunkSize:
 
         assert batches.chunks == [ids[:80], ids[80:]]
         assert GenerateJobStore(tmp_path).load("learner") is None
+
+
+class _Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        self.now += 600  # ten minutes between any two reads: never throttled
+        return self.now
+
+
+def _piped(tmp_path, batches, *, reviewing=True, size=10, shown=None):
+    from omnia.core.system.concurrency.notifier import ProgressNotifier
+
+    return GenerateJobRunner(
+        lambda: _SERVICE,
+        lambda: _SETTINGS,
+        GenerateJobStore(tmp_path),
+        JobTracker(),
+        lambda: "learner",
+        run_batch=batches,
+        notifier=ProgressNotifier(
+            "Generate Smart Fields",
+            show=(shown if shown is not None else []).append,
+            clock=_Clock(),
+        ),
+        chunk_size=size,
+        reviewing=lambda: reviewing,
+    )
+
+
+class TestThePipeline:
+    """Generation goes on while the writes wait for the learner to leave the reviewer."""
+
+    def test_the_next_chunks_generate_while_a_write_is_held(self, tmp_path):
+        batches = _Batches(hold_writes=True)
+        ids = list(range(1, 31))
+
+        _piped(tmp_path, batches).start(["Vocab"], ["Synonyms"], ids)
+
+        assert batches.chunks == [ids[:10], ids[10:20], ids[20:]]
+        # Nothing is written yet, so nothing is crossed off: a crash loses no note.
+        assert GenerateJobStore(tmp_path).load("learner").remaining == tuple(ids)
+        assert len(batches.writes) == 3
+
+    def test_leaving_the_reviewer_writes_the_queue_in_order_and_ends_the_job(
+        self, tmp_path
+    ):
+        batches = _Batches(hold_writes=True)
+        ids = list(range(1, 31))
+        tracker = JobTracker()
+        runner = _piped(tmp_path, batches)
+        runner._tracker = tracker
+        runner.start(["Vocab"], ["Synonyms"], ids)
+
+        batches.write_next()
+        assert GenerateJobStore(tmp_path).load("learner").remaining == tuple(ids[10:])
+        batches.write_next()
+        assert GenerateJobStore(tmp_path).load("learner").remaining == tuple(ids[20:])
+        batches.write_next()
+
+        assert GenerateJobStore(tmp_path).load("learner") is None
+        assert not tracker.active
+
+    def test_the_queue_is_bounded(self, tmp_path, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.generation.browser import runner
+
+        monkeypatch.setattr(runner, "MAX_QUEUED_NOTES", 20)
+        batches = _Batches(hold_writes=True)
+        ids = list(range(1, 51))
+
+        _piped(tmp_path, batches).start(["Vocab"], ["Synonyms"], ids)
+
+        assert (
+            len(batches.chunks) == 2
+        )  # 20 notes wait for their write: generation waits
+        batches.write_next()
+        assert len(batches.chunks) == 3  # one chunk written: room for the next
+
+    def test_a_close_writes_the_queue_and_keeps_what_was_not_generated(self, tmp_path):
+        batches = _Batches(hold_writes=True)
+        ids = list(range(1, 31))
+        runner = _piped(tmp_path, batches, size=10)
+        with_bound = list(ids)
+        from omnia.plugins.intelligence.smart_notes.generation.browser import (
+            runner as module,
+        )
+
+        old, module.MAX_QUEUED_NOTES = module.MAX_QUEUED_NOTES, 20
+        try:
+            runner.start(["Vocab"], ["Synonyms"], with_bound)
+            runner.teardown()
+            # flush_pending_writes on profile close: every held write goes in.
+            while batches.writes:
+                batches.write_next()
+        finally:
+            module.MAX_QUEUED_NOTES = old
+
+        kept = GenerateJobStore(tmp_path).load("learner")
+        assert kept is not None and kept.remaining == tuple(ids[20:])
+        assert len(batches.chunks) == 2  # nothing new started on the way out
+
+    def test_after_a_crash_the_unwritten_chunks_run_again_and_none_is_lost(
+        self, tmp_path
+    ):
+        ids = list(range(1, 31))
+        first = _Batches(hold_writes=True)
+        _piped(tmp_path, first).start(["Vocab"], ["Synonyms"], ids)
+        first.write_next()  # one chunk written, two generated but never written: a crash
+
+        again = _Batches()
+        _piped(tmp_path, again).resume()
+
+        assert again.chunks == [ids[10:20], ids[20:]]
+        assert GenerateJobStore(tmp_path).load("learner") is None
+
+    def test_one_planner_serves_the_whole_job(self, tmp_path):
+        batches = _Batches(hold_writes=True)
+
+        _piped(tmp_path, batches).start(["Vocab"], ["Synonyms"], list(range(1, 31)))
+
+        assert batches.planners == ["planner", "planner", "planner"]
+
+    def test_the_notice_says_generated_and_written_while_writes_wait(self, tmp_path):
+        shown: list[str] = []
+        batches = _Batches(hold_writes=True)
+        ids = list(range(1, 301))
+
+        _piped(tmp_path, batches, size=100, shown=shown).start(
+            ["Vocab"], ["Synonyms"], ids
+        )
+
+        assert any(
+            line.startswith(
+                "Omnia · Generate Smart Fields: 300 / 300 generated · 0 written"
+            )
+            and "(writes wait until you leave review)" in line
+            for line in shown
+        ), shown

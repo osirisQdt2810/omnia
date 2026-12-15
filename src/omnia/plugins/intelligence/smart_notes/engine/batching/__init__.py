@@ -30,7 +30,7 @@ situation                    action
 ===========================  =================================================================
 every id matched             done — one call for K notes
 some ids matched             apply those; the rest fall back to individual calls
-nothing usable came back     halve the chunk ONCE, then individual calls
+nothing usable came back     individual calls, and that field stays single-note for the run
 some answers collapsed       those items are dropped; they fall back like any unmatched note
 provider error (not 429)     straight to individual calls — not a shape problem
 provider error, 429          NO fan-out: every note in the chunk gets an ``error`` field

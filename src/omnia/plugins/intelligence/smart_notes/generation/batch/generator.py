@@ -174,6 +174,8 @@ class BatchGenerator:
         on_done: Callable[[BatchSummary], None],
         *,
         surface: Optional[ProgressSurface] = None,
+        on_generated: Optional[Callable[[], None]] = None,
+        planner: Optional[WavePlanner] = None,
     ) -> None:
         """Generate smart fields for ``note_ids`` in the background, then call ``on_done``.
 
@@ -189,6 +191,12 @@ class BatchGenerator:
                 (the Smart Notes card's bar); background auto-generation reports nowhere
                 (:class:`~omnia.plugins.intelligence.smart_notes.generation.progress.Silent`, the
                 default) — a summary tooltip still reports the result.
+            on_generated: Main-thread callback once generation is over and the WRITE begins
+                (which may be held while the learner reviews): a caller running many batches
+                starts the next one here instead of waiting for the write.
+            planner: The wave planner to use (one carried across a caller's batches keeps
+                what it learned, such as a field pinned to single-note calls); a fresh one
+                by default.
         """
         progress = surface if surface is not None else Silent()
         plans, deck_skipped = self._build_plans(dedupe_preserving_order(note_ids))
@@ -209,7 +217,8 @@ class BatchGenerator:
         notes_per_call = self._settings.notes_per_call()
         # One planner for the whole run: it carries the per-field output budget, which is only
         # worth learning if it survives from one chunk to the next.
-        planner = self._service.batch_planner(notes_per_call=notes_per_call)
+        if planner is None:
+            planner = self._service.batch_planner(notes_per_call=notes_per_call)
         progress.start(total)
 
         def op() -> tuple[list[NoteOutcome], bool]:
@@ -239,6 +248,8 @@ class BatchGenerator:
                 progress.finish()
                 on_done(summary)
 
+            if on_generated is not None:
+                on_generated()
             self._writes.write(outcomes, finished, progress)
 
         def on_failure(exc: Exception) -> None:

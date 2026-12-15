@@ -7,13 +7,18 @@ limiter, waits for the reviewer before writing, and honours a cancel between coh
 runner adds is the part a single batch cannot give a run of thousands of notes:
 
 * **resume.** The job is saved before the first chunk and after every chunk is WRITTEN; a
-  restart picks it up again (:meth:`GenerateJobRunner.resume`) and repeats at most the chunk in
-  flight;
+  restart picks it up again (:meth:`GenerateJobRunner.resume`). Only written notes are crossed
+  off, so a crash repeats the chunks in flight and nothing is lost; a normal close writes them
+  first (``flush_pending_writes``), so it repeats nothing;
+* **a pipeline.** A chunk's write waits while the learner reviews (a note write redraws the
+  card and loses a typed answer), but the next chunk does not wait for it: generation goes on
+  and the generated chunks queue, up to :data:`MAX_QUEUED_NOTES` notes, then generation waits
+  too. Leaving the reviewer writes the queue, each chunk sliced on the main thread as ever;
 * **one bar for the whole job.** :data:`BATCH_PROGRESS` is started once with the job's total
   and each chunk reports into it (:class:`~.job_slice.JobSlice`); while the job runs, no other
   batch can start, and Stop on the bar ends the job (its saved state is forgotten);
 * **notices.** A short tooltip when the job starts, every 100 notes and when it ends, with how
-  many notes were generated and how many failed
+  many notes were generated, written and failed
   (:class:`~omnia.core.system.concurrency.notifier.ProgressNotifier`); the failed notes' ids are
   logged once at the end, as a search to retry them by;
 * **closing is not Stop.** :meth:`GenerateJobRunner.teardown` (profile close, Smart Notes
@@ -49,6 +54,7 @@ from omnia.plugins.intelligence.smart_notes.generation.browser.store import (
 if TYPE_CHECKING:
     from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
     from omnia.plugins.intelligence.smart_notes.engine import GenerationService
+    from omnia.plugins.intelligence.smart_notes.engine.batching import WavePlanner
 
 logger = get_logger("smart_notes")
 
@@ -66,6 +72,9 @@ CHUNK_SIZE = 50
 #: A chunk holds this many waves (workers × notes-per-call), so every worker stays busy across
 #: a chunk and the one wave left short at its end costs little.
 _WAVES_PER_CHUNK = 2
+#: How many generated notes may wait for their write (the learner is reviewing) before the
+#: next chunk waits too: bounded memory, and a bounded amount of paid work held unwritten.
+MAX_QUEUED_NOTES = 2_000
 #: The job's name in its notices.
 _TITLE = "Generate Smart Fields"
 
@@ -83,6 +92,8 @@ class GenerateJobRunner:
         notifier: The job's start / progress / end notices (Anki's tooltip by default).
         chunk_size: Notes per chunk; by default worked out from the settings at each chunk
             (:meth:`chunk_size_for`).
+        reviewing: Whether the learner is in the reviewer (the writes wait); Anki's own by
+            default.
     """
 
     def __init__(
@@ -95,6 +106,7 @@ class GenerateJobRunner:
         run_batch: Optional[Callable[..., None]] = None,
         notifier: Optional[ProgressNotifier] = None,
         chunk_size: Optional[int] = None,
+        reviewing: Optional[Callable[[], bool]] = None,
     ) -> None:
         self._service = service
         self._settings = settings
@@ -106,8 +118,13 @@ class GenerateJobRunner:
             _TITLE, show=lambda text: anki_compat.show_tooltip(text, period_ms=6000)
         )
         self._chunk_size = chunk_size
+        self._reviewing = reviewing or anki_compat.reviewing
         self._running = False
         self._closed = False
+        self._job: Optional[GenerateJob] = None
+        self._generating: Optional[list[int]] = None
+        self._queued: list[list[int]] = []
+        self._planner: Optional[WavePlanner] = None
 
     @staticmethod
     def chunk_size_for(settings: SmartNotesSettings) -> int:
@@ -183,70 +200,134 @@ class GenerateJobRunner:
         )
         self._begin(job)
 
-    # --- the chunk loop ----------------------------------------------------------------------
+    # --- the chunk pipeline -----------------------------------------------------------------
     def _begin(self, job: GenerateJob) -> None:
         self._running = True
+        self._job = job
+        self._generating = None
+        self._queued = []
+        self._planner = None
         self._tracker.start(job.total)
         self._tracker.record(job.done)
         self._notifier.started(job.total, job.done)
-        self._next(job)
+        self._pump()
 
-    def _next(self, job: GenerateJob) -> None:
+    def _pump(self) -> None:
+        """Start the next chunk's generation when one may start, or end the job when done.
+
+        One chunk generates at a time; a chunk whose write is held (the learner is reviewing)
+        does not stop the next from generating, up to :data:`MAX_QUEUED_NOTES` written-pending
+        notes. The job ends only once nothing generates and nothing waits to be written.
+        """
+        job = self._job
+        if job is None or self._generating is not None:
+            return
+        idle = not self._queued
         if self._closed:
-            # Profile close / Smart Notes off: kept on disk, the next start resumes it.
-            self._end(job)
+            if idle:
+                self._end(job)  # kept on disk: the next start resumes it
             return
         if self._tracker.cancelled:
-            self._store.clear(job.profile)
-            self._end(job, stopped=True)
+            if idle:
+                self._store.clear(job.profile)
+                self._end(job, stopped=True)
             return
-        if job.finished:
-            self._store.clear(job.profile)
-            self._end(job, finished=True)
+        claimed = {nid for chunk in self._queued for nid in chunk}
+        todo = [nid for nid in job.remaining if nid not in claimed]
+        if not todo:
+            if idle:
+                self._store.clear(job.profile)
+                self._end(job, finished=True)
             return
+        if len(claimed) >= MAX_QUEUED_NOTES:
+            return  # bounded: generation waits for the queued writes
         service, settings = self._service(), self._settings()
         narrowed = job.settings_for(settings) if settings is not None else None
         if service is None or narrowed is None:
-            # Kept on disk: the next start resumes it (note types that lost their config end
-            # it there instead, with nothing left to make).
-            if settings is not None and narrowed is None:
-                self._store.clear(job.profile)
-            self._end(job)
+            if idle:
+                # Kept on disk: the next start resumes it (note types that lost their config
+                # end it there instead, with nothing left to make).
+                if settings is not None and narrowed is None:
+                    self._store.clear(job.profile)
+                self._end(job)
             return
+        if self._planner is None:
+            # One planner for the whole job: what it learns (a field pinned to single-note
+            # calls after an unusable batched answer) holds for every chunk, not just one.
+            self._planner = service.batch_planner(
+                notes_per_call=narrowed.notes_per_call()
+            )
         size = self._chunk_size or self.chunk_size_for(narrowed)
-        chunk = job.next_chunk(max(1, int(size)))
+        chunk = todo[: max(1, int(size))]
+        self._generating = chunk
         self._run_batch(
             service,
             narrowed,
             chunk,
-            lambda summary: self._after(job, chunk, summary),
-            JobSlice(self._tracker, job.done),
+            lambda summary: self._written(chunk, summary),
+            JobSlice(self._tracker, job.done + len(claimed)),
+            on_generated=lambda: self._generated(chunk),
+            planner=self._planner,
         )
 
-    def _after(self, job: GenerateJob, chunk: list[int], summary: BatchSummary) -> None:
-        if summary.cancelled:
-            # The written part of the chunk is in; Stop ends the job, a close keeps it (and
-            # repeats this chunk) — see _next. What failed in that part is still reported.
-            self._next(job.with_failed(getattr(summary, "failed_note_ids", ())))
+    def _generated(self, chunk: list[int]) -> None:
+        """A chunk is generated and its write has begun (maybe held): start the next one."""
+        if self._generating is chunk:
+            self._generating = None
+            self._queued.append(chunk)
+        self._report()
+        self._pump()
+
+    def _written(self, chunk: list[int], summary: BatchSummary) -> None:
+        """A chunk's write is over: cross its notes off (unless it was stopped short)."""
+        if self._generating is chunk:
+            self._generating = (
+                None  # ended without a write (nothing to make, or a failure)
+            )
+        elif chunk in self._queued:
+            self._queued.remove(chunk)
+        job = self._job
+        if job is None:
             return
-        job = job.without(chunk, getattr(summary, "failed_note_ids", ()))
-        self._store.save(job)
-        self._tracker.record(job.done)
-        self._notifier.progress(job.done, len(job.failed))
-        logger.info(
-            "smart_notes: generation of %s — %d of %d note(s) done (%s)",
-            ", ".join(job.fields),
-            job.done,
-            job.total,
-            summary.message(),
+        failed = getattr(summary, "failed_note_ids", ())
+        if summary.cancelled:
+            # The written part is in; the rest is not crossed off (a close repeats it, Stop
+            # ends the job). What failed in that part is still reported.
+            job = job.with_failed(failed)
+        else:
+            job = job.without(chunk, failed)
+            self._store.save(job)
+            logger.info(
+                "smart_notes: generation of %s — %d of %d note(s) written (%s)",
+                ", ".join(job.fields),
+                job.done,
+                job.total,
+                summary.message(),
+            )
+        self._job = job
+        self._report()
+        self._pump()
+
+    def _report(self) -> None:
+        job = self._job
+        if job is None:
+            return
+        generated = job.done + sum(len(chunk) for chunk in self._queued)
+        self._tracker.record(generated)
+        self._notifier.progress(
+            generated,
+            len(job.failed),
+            written=job.done,
+            waiting=bool(self._queued) and self._reviewing(),
         )
-        self._next(job)
 
     def _end(
         self, job: GenerateJob, *, finished: bool = False, stopped: bool = False
     ) -> None:
         """The run is over; says so (and lists what failed) unless it is only paused."""
         self._running = False
+        self._job = None
+        self._planner = None
         self._tracker.finish()
         if not (finished or stopped):
             return  # closed, or Smart Notes off: it resumes, and says so, at the next start
@@ -273,6 +354,11 @@ def _run_batch(
     note_ids: list[int],
     on_done: Callable[[BatchSummary], None],
     surface: Any,
+    *,
+    on_generated: Callable[[], None],
+    planner: Optional[WavePlanner],
 ) -> None:
     """Run one chunk as an ordinary batch."""
-    BatchGenerator(service, settings).run(note_ids, on_done, surface=surface)
+    BatchGenerator(service, settings).run(
+        note_ids, on_done, surface=surface, on_generated=on_generated, planner=planner
+    )

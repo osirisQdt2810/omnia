@@ -117,3 +117,28 @@ class TestThePeriodicNotice:
             "Omnia · Refresh derived fields: 100 / 400 notes · 100 checked · 0 failed"
             " · about 30 min left"
         )
+
+
+class TestWritesThatLag:
+    def test_says_generated_and_written_and_why_the_writes_wait(self):
+        clock, shown = _Clock(), []
+        notifier = _notifier(clock, shown)
+        notifier.started(4203)
+
+        clock.now += 2400
+        notifier.progress(1200, 3, written=880, waiting=True)
+
+        assert shown[-1].startswith(
+            "Omnia · Generate Smart Fields: 1,200 / 4,203 generated · 880 written"
+            " (writes wait until you leave review) · 3 failed · about "
+        )
+
+    def test_writes_caught_up_read_as_usual(self):
+        clock, shown = _Clock(), []
+        notifier = _notifier(clock, shown)
+        notifier.started(400)
+
+        clock.now += 600
+        notifier.progress(100, written=100)
+
+        assert shown[-1].startswith("Omnia · Generate Smart Fields: 100 / 400 notes · ")
