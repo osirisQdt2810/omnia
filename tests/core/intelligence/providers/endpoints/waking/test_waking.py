@@ -1,4 +1,4 @@
-"""Tests for waking a runtime-served endpoint before each call (``endpoints/waking.py``).
+"""Tests for waking a runtime-served endpoint before each call (``endpoints/waking/``).
 
 omnia-infer's endpoint (ADR-049) is a process on this machine that may not be up yet. The hub wraps
 the provider of an endpoint that names its runtime, and every call asks that runtime's waker

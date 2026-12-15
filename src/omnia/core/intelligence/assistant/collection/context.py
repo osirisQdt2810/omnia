@@ -7,7 +7,7 @@ The answer's worker asks two things of it, and only while the learner shares the
    learner's deck and note type names the question uses, so "Why is Longman Picture so slow?"
    reads as a question about Anki. The names never leave the computer.
 2. :meth:`CollectionContext.snapshot`, once the question is in scope: the facts the model is
-   sent (:class:`~.snapshot_builder.SnapshotBuilder`), read once per question and kept.
+   sent (:class:`~.snapshot.SnapshotBuilder`), read once per question and kept.
 3. :meth:`CollectionContext.pools`, once the question is in scope: the learner's card templates
    and notes to pick passages from (ADR-069), from the window's
    :class:`~..knowledge.retrieval.collection_index.CollectionIndex`, refreshed first.
@@ -34,8 +34,8 @@ from omnia.core.intelligence.assistant.collection.applicability import (
     FeatureApplicability,
 )
 from omnia.core.intelligence.assistant.collection.name_resolver import NameResolver
-from omnia.core.intelligence.assistant.collection.snapshot import CollectionSnapshot
-from omnia.core.intelligence.assistant.collection.snapshot_builder import (
+from omnia.core.intelligence.assistant.collection.snapshot import (
+    CollectionSnapshot,
     SnapshotBuilder,
 )
 from omnia.core.intelligence.assistant.collection.view import (

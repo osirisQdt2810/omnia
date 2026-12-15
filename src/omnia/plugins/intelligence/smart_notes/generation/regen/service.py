@@ -217,7 +217,7 @@ class RegenerationService:
         """Remake ``fields`` because a field they depend on was edited while reviewing.
 
         Called by the review-edit refresher
-        (:class:`~omnia.plugins.intelligence.smart_notes.generation.review_edit.ReviewEditRefresher`)
+        (:class:`~omnia.plugins.intelligence.smart_notes.generation.edit_refresh.ReviewEditRefresher`)
         with the stale closure of the user's edit, never with the edited fields themselves. Runs the
         SAME path as :meth:`regenerate` — always overwrites, honours ``overwrite_scope`` and the
         per-field Generate box — with two differences:

@@ -1,6 +1,7 @@
 """A speech-to-text provider for an endpoint a local runtime serves, woken before each call.
 
-The speech twin of :class:`~omnia.core.intelligence.providers.endpoints.waking.RuntimeWakingLLMProvider`:
+The speech twin of :class:`~omnia.core.intelligence.providers.endpoints.waking.RuntimeWakingLLMProvider`
+(this package's main class):
 omnia-infer, installed from AI settings, transcribes at ``/v1/audio/transcriptions`` through the
 same endpoint as its chat models, and its gateway may not be running yet. The hub wraps the
 provider of such an endpoint in :class:`RuntimeWakingSTTProvider`, which asks the runtime's

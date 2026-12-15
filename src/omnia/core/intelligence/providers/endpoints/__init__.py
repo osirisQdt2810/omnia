@@ -6,8 +6,8 @@
   mode in;
 * :mod:`.model_usages` — :class:`ModelUsages`, every place that uses one endpoint model, and
   what each falls back to once it is removed;
-* :mod:`.waking` — the provider of an endpoint a local runtime serves, woken before each call;
-* :mod:`.waking_stt` — the same for its speech recognition.
+* :mod:`.waking` — the provider of an endpoint a local runtime serves, woken before each call
+  (its ``stt`` module: the same for its speech recognition).
 
 Modules:
 
@@ -16,9 +16,7 @@ Modules:
 - ``mode_header``: The header an endpoint request names its mode in.
 - ``model_usages``: Every place that uses one endpoint model, and what it falls back to.
 - ``waking``: A provider for an endpoint a local runtime serves: it wakes the runtime before
-  each call.
-- ``waking_stt``: A speech-to-text provider for an endpoint a local runtime serves, woken before
-  each call.
+  each call; ``waking.stt`` the same for speech to text.
 """
 
 from __future__ import annotations
@@ -32,7 +30,7 @@ from omnia.core.intelligence.providers.endpoints.model_listing import (
 )
 from omnia.core.intelligence.providers.endpoints.model_usages import ModelUsages
 from omnia.core.intelligence.providers.endpoints.waking import RuntimeWakingLLMProvider
-from omnia.core.intelligence.providers.endpoints.waking_stt import (
+from omnia.core.intelligence.providers.endpoints.waking.stt import (
     RuntimeWakingSTTProvider,
 )
 from omnia.core.intelligence.providers.openai_family import (

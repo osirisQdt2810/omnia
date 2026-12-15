@@ -6,7 +6,7 @@ import inspect
 
 import pytest
 
-from omnia.core.intelligence.providers.endpoints.waking_stt import (
+from omnia.core.intelligence.providers.endpoints.waking.stt import (
     RuntimeWakingSTTProvider,
 )
 from omnia.core.intelligence.providers.errors import ProviderError

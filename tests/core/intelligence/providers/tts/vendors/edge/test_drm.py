@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from omnia.core.intelligence.providers.tts.vendors.edge import EdgeProtocolSynthesizer
-from omnia.core.intelligence.providers.tts.vendors.edge_drm import (
+from omnia.core.intelligence.providers.tts.vendors.edge.drm import (
     SecMsGecToken,
     _KeyedSha256,
 )

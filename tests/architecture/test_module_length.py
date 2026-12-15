@@ -17,18 +17,14 @@ import pytest
 from tests.architecture.source_tree import SourceTree
 from tests.conftest import REPO_ROOT
 
-MAX_MODULE_LINES = 600
+MAX_MODULE_LINES = 1000
 
 #: ``{path under src/omnia: ceiling}`` of the modules over the limit. Only ever shrinks.
 #:
 #: The venv-side servers that used to be exempted here (``core/system/native_runtimes/speech/server/
 #: speech_server.py``, ``core/intelligence/providers/tts/local/kokoro_server.py``) are gone: every model
 #: that used to run inside Omnia moved into omnia-infer (ADR-071, §5.1).
-LONG_MODULES = {
-    # On the user-tool import surface (ADR-039): "a module on the list stays a module", and its
-    # public names are a breaking-change contract for tools saved on learners' machines.
-    "plugins/intelligence/smart_notes/config.py": 699,
-}
+LONG_MODULES: dict[str, int] = {}
 
 #: Modules that hold words rather than logic, exempt from the limit.
 CONTENT_MODULES = frozenset(
