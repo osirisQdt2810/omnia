@@ -384,49 +384,6 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ),
     )
-    # New keys (ADR-010): an older build ignores them and checks as it always did.
-    match_strategy: str = Field(
-        strategies.DEFAULT_STRATEGY,
-        title=Text("Answer matching", "Cách so đáp án"),
-        choices=tuple(strategies.STRATEGIES),
-        choice_labels=strategies.STRATEGIES.labels(),
-        choice_help=strategies.STRATEGIES.help(),
-        section=_CHECKING,
-    )
-    max_attempts: int = Field(
-        3,
-        ge=1,
-        le=10,
-        title=Text("Tries allowed", "Số lần thử"),
-        **_TOLERANCE,
-        description=Text(
-            "Tries that count, the right one included (3: “X1, X2, X”).",
-            "Số lần thử được tính, kể cả lần đúng (3: “X1, X2, X”).",
-        ),
-    )
-    match_coverage: float = Field(
-        0.9,
-        ge=0.5,
-        le=1.0,
-        title=Text("Sentence match", "Khớp câu"),
-        format="percent",
-        **_TOLERANCE,
-        description=Text(
-            "How much of a phrase or sentence answer you must say, in its order.",
-            "Bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng thứ tự.",
-        ),
-    )
-    extra_token_cap: float = Field(
-        3.0,
-        ge=0.0,
-        le=10.0,
-        step=0.5,
-        title=Text("Extra words per answer word", "Số từ thừa trên mỗi từ của đáp án"),
-        **_TOLERANCE,
-        description=Text(
-            "More and the answer counts as a guess.", "Nhiều hơn thì bị tính là đoán."
-        ),
-    )
     # The model the Pronunciation check re-checks with: ONE choice in the shared two-source
     # control, stored as a provider id and a model id (ADR-010: new keys an older build
     # ignores). ``recheck_model`` came first, holding a builtin size or "" (the next size up);
@@ -475,6 +432,49 @@ class VoiceAnswerSettings(PersistedModel):
             "Mở hoặc đóng phần Kiểm tra phát âm ở mặt sau của thẻ bạn đã trả lời bằng giọng "
             "nói, như nút 🗣 ở thanh dưới cùng của Anki (chỉ trong màn hình ôn).\n"
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
+        ),
+    )
+    # New keys (ADR-010): an older build ignores them and checks as it always did.
+    match_strategy: str = Field(
+        strategies.DEFAULT_STRATEGY,
+        title=Text("Answer matching", "Cách so đáp án"),
+        choices=tuple(strategies.STRATEGIES),
+        choice_labels=strategies.STRATEGIES.labels(),
+        choice_help=strategies.STRATEGIES.help(),
+        section=_CHECKING,
+    )
+    max_attempts: int = Field(
+        3,
+        ge=1,
+        le=10,
+        title=Text("Tries allowed", "Số lần thử"),
+        **_TOLERANCE,
+        description=Text(
+            "Tries that count, the right one included (3: “X1, X2, X”).",
+            "Số lần thử được tính, kể cả lần đúng (3: “X1, X2, X”).",
+        ),
+    )
+    match_coverage: float = Field(
+        0.9,
+        ge=0.5,
+        le=1.0,
+        title=Text("Sentence match", "Khớp câu"),
+        format="percent",
+        **_TOLERANCE,
+        description=Text(
+            "How much of a phrase or sentence answer you must say, in its order.",
+            "Bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng thứ tự.",
+        ),
+    )
+    extra_token_cap: float = Field(
+        3.0,
+        ge=0.0,
+        le=10.0,
+        step=0.5,
+        title=Text("Extra words per answer word", "Số từ thừa trên mỗi từ của đáp án"),
+        **_TOLERANCE,
+        description=Text(
+            "More and the answer counts as a guess.", "Nhiều hơn thì bị tính là đoán."
         ),
     )
     # The key keeps its first name (ADR-010); only its words changed (ADR-095).

@@ -16,16 +16,7 @@ bands, and every band always grades:
 
 Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
 hands-free take that heard nothing in time) is Again, key phrases or not: nothing was recalled.
-
-A short answer (a word, a phrase, a sentence) also carries the matching strategy's verdict
-(``CoverageReport.attempt``, :mod:`.strategies`), which adjusts the band on the same cards:
-
-* fluent -> the band of the better of the coverage and the strategy's own (an ASR near-miss
-  the strategy accepted counts as said);
-* self-corrected -> that band, but no higher than ``self_corrected_grade`` (Hard by default,
-  or Good);
-* a guess (ambiguous: a competing answer, too many tries, too many words) -> Again;
-* not said -> the coverage band, as before.
+A short answer's matching verdict adjusts the band (:meth:`CoverageGrader.graded`).
 """
 
 from __future__ import annotations
@@ -96,8 +87,18 @@ class CoverageGrader:
         return EASE_AGAIN
 
     def graded(self, report: CoverageReport) -> tuple[int, float]:
-        """``(ease, score)`` of a report with a key-phrase score, the strategy's verdict
-        applied (see the module docstring)."""
+        """``(ease, score)`` of a report with a key-phrase score, the strategy's verdict applied.
+
+        A short answer (a word, a phrase, a sentence) carries the matching strategy's verdict
+        (``CoverageReport.attempt``, :mod:`.strategies`):
+
+        * fluent -> the band of the better of the coverage and the strategy's own (an ASR
+          near-miss the strategy accepted counts as said);
+        * self-corrected -> that band, but no higher than ``self_corrected_grade`` (Hard by
+          default, or Good);
+        * a guess (ambiguous: a competing answer, too many tries, too many words) -> Again;
+        * not said, or no verdict -> the coverage band, as before.
+        """
         score = report.grade_score or 0.0
         attempt = report.attempt
         if attempt is None or not (attempt.accepted or attempt.verdict == AMBIGUOUS):
