@@ -1712,6 +1712,29 @@ class TestSmartNotesPlugin:
         assert all(getattr(gui_hooks, name).count() == 0 for name in self._HOOKS)
         assert note_hook.count() == 0
 
+    def test_disable_cancels_a_running_background_batch(self, gui_hooks):
+        """A background batch is invisible (no modal, nothing polling want_cancel), so with no
+        cancel of its own it runs every remaining cohort to the end — a provider round trip
+        each — and Anki does not finish unloading the profile until that op returns. Disable
+        must ask it to stop so the next cohort boundary, not the batch's natural end, bounds
+        how long a profile close waits on it (see ``SmartNotesPlugin.on_disable``).
+        """
+        import types
+
+        from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesSettings
+        from omnia.plugins.intelligence.smart_notes.generation.browser_batch import (
+            BATCH_PROGRESS,
+        )
+
+        ctx = types.SimpleNamespace(settings=SmartNotesSettings(), providers=_hub())
+        plugin = SmartNotesPlugin()
+        plugin.on_enable(ctx)
+        BATCH_PROGRESS.start(10)
+        assert not BATCH_PROGRESS.cancelled
+        plugin.on_disable(ctx)
+        assert BATCH_PROGRESS.cancelled
+
 
 class _FakeNote:
     """A dict-backed stand-in for an Anki note (keys/__getitem__/__setitem__ + id)."""

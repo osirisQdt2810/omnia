@@ -265,11 +265,22 @@ class SmartNotesPlugin(FeaturePlugin):
         )
 
     def on_disable(self, ctx: PluginContext) -> None:
-        # FIRST, before anything is torn down. A batch whose write-back is waiting for the
-        # reviewer to close is holding generated fields that cost real provider money, and this
-        # runs on profile close — which Anki fires BEFORE it closes the collection
-        # (`AnkiQt.unloadProfile`), so there is still somewhere to put them. Waiting for a
-        # reviewer is a courtesy; throwing the work away because the user quit is not.
+        # FIRST of all: a background batch (``batch_in_background``) is invisible — no modal
+        # dialog, nothing polling Anki's own want_cancel — so with no cancel of its own it runs
+        # every remaining cohort to the end, each one a provider round trip. Anki does not
+        # unload the collection until every op on its no-collection executor has returned
+        # (`AnkiQt.unloadProfile` outlives this hook; ``concurrent.futures.thread`` joins that
+        # executor's workers at interpreter exit), so a clip-triggered batch left running can
+        # hold Anki open for as long as the provider takes, not just this cohort. Cancelling
+        # only ASKS: the cohort already in flight still runs to its end (see
+        # ``BatchGenerator._generate``) and whatever it committed is kept; only the cohorts not
+        # yet started are dropped — the same bound a user's own Cancel click gets.
+        BATCH_PROGRESS.cancel()
+        # A batch whose write-back is waiting for the reviewer to close is holding generated
+        # fields that cost real provider money, and this runs on profile close — which Anki
+        # fires BEFORE it closes the collection (`AnkiQt.unloadProfile`), so there is still
+        # somewhere to put them. Waiting for a reviewer is a courtesy; throwing the work away
+        # because the user quit is not.
         flush_pending_writes()
         services.revoke(REGENERATION_SERVICE)
         services.revoke(progress_service(self.id))
