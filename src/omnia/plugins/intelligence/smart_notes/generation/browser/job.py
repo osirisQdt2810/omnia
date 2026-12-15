@@ -15,7 +15,9 @@ How a job narrows the settings (:meth:`GenerateJob.settings_for`):
   remade only when it follows (``recompute``) a field this run filled, exactly as in any run;
 * **overwrite** — every picked field is made again, under the overwrite scope chosen (what
   Omnia generated only, what it did not, or anything);
-* a field that was not picked is not made at all.
+* a field that was not picked is not made at all — unless it follows (``recompute``) a picked
+  field, or one of those followers: then it is kept in step, remade when its source changes and
+  made where empty, so a picked list never leaves its picked word and audio behind.
 
 Jobs saved before the Browser had one action (the old "Regenerate fields…") carry neither the
 overwrite choice nor ``only_picked``: they are read as what they were — overwrite the picked
@@ -135,14 +137,19 @@ class GenerateJob:
             config = settings.note_type_config(note_type)
             if config is None:
                 continue
+            following = _followers(config.fields, wanted)
             rows = []
             for row in config.fields:
-                if row.field.strip().lower() in wanted:
+                name = row.field.strip().lower()
+                if name in wanted:
                     rows.append(row.copy(update={"overwrite": overwrite}))
-                elif self.only_picked:
-                    rows.append(row.copy(update={"enabled": False}))
-                else:
+                elif not self.only_picked:
                     rows.append(row)
+                elif name in following:
+                    # Follow-only: never overwritten for itself, remade when its source is.
+                    rows.append(row.copy(update={"overwrite": False}))
+                else:
+                    rows.append(row.copy(update={"enabled": False}))
             configs.append(config.copy(update={"fields": rows}))
         if not configs:
             return None
@@ -198,3 +205,27 @@ class GenerateJob:
             )
         except (KeyError, TypeError, ValueError, AttributeError):
             return None
+
+
+def _followers(rows: Sequence[Any], picked: Collection[str]) -> set[str]:
+    """The lower-cased fields that follow (``recompute``) a picked field, directly or through
+    another follower."""
+    kept = set(picked)
+    following: set[str] = set()
+    grew = True
+    while grew:
+        grew = False
+        for row in rows:
+            name = row.field.strip().lower()
+            if name in kept:
+                continue
+            sources = {
+                dep.field.strip().lower()
+                for dep in getattr(row, "depends_on", ())
+                if dep.recompute
+            }
+            if sources & kept:
+                kept.add(name)
+                following.add(name)
+                grew = True
+    return following

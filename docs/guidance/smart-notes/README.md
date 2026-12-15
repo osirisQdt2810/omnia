@@ -72,8 +72,8 @@ You set up a vocabulary note type, then add *resilient*.
   Its change is its own undo step.
 - **Record generation status in a field** adds a field to the [note type](../glossary/README.md#note-type): the next sync is a full sync.
 - **`google_cloud` voices need billing** on your Google Cloud project.
-- **A field you untick is not made**, not even when it is empty. A ticked field that follows one
-  the run changed, such as a picked word and its audio, is remade with it.
+- **A field you untick is not made**, not even when it is empty, unless it follows a ticked one,
+  such as a picked word and its audio: that one is kept in step with it.
 - **One run at a time.** A second **Generate Smart Fields…** is refused while one runs: start it
   again once the first has ended.
 - **A field waits for its inputs.** It is *blocked*, and costs nothing, until the fields its prompt

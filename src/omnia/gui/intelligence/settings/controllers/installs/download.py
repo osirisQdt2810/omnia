@@ -293,7 +293,7 @@ class ModelDownloadController:
 
         def cancel(stop: StopSignal) -> dict[str, Any]:
             admin = self._admin(False)
-            if job_id:
+            if job_id and not stop.cancelled:
                 admin.cancel_job(config, job_id)
             return self._progress(provider, config, admin, stop)
 

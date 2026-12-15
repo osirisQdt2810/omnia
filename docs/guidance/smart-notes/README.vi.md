@@ -70,8 +70,8 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
   đổi đó là một bước undo riêng.
 - **Ghi trạng thái tạo vào một field** thêm một field vào [note type](../glossary/README.vi.md#note-type): lần đồng bộ sau là đồng bộ toàn bộ.
 - **Giọng `google_cloud` cần bật thanh toán** trên project Google Cloud của bạn.
-- **Field bạn bỏ tick sẽ không được tạo**, kể cả khi đang trống. Field được tick đi theo một field
-  mà lần chạy đã đổi, như từ được chọn và audio của nó, được tạo lại cùng.
+- **Field bạn bỏ tick sẽ không được tạo**, kể cả khi đang trống, trừ khi nó đi theo một field được
+  tick, như từ được chọn và audio của nó: field đó luôn được cập nhật theo.
 - **Mỗi lần một lượt.** Lượt **Tạo field thông minh…** thứ hai bị từ chối khi đang có một lượt
   chạy: hãy chạy lại sau khi lượt đầu kết thúc.
 - **Một field chờ đầu vào của nó.** Nó *bị chặn*, và không tốn gì, cho tới khi các field mà prompt của

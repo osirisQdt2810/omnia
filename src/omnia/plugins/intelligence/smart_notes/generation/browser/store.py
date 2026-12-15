@@ -63,7 +63,7 @@ class GenerateJobStore:
         except (OSError, ValueError):
             logger.exception("smart_notes: the saved generation job is unreadable")
             return {}
-        if isinstance(data, dict) and "remaining" in data:
+        if isinstance(data, dict) and isinstance(data.get("remaining"), list):
             # One job, bare, as the old "Regenerate fields…" saved it.
             data = {str(data.get("profile", "")): data}
         if not isinstance(data, dict):

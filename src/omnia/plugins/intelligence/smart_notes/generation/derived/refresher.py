@@ -44,7 +44,7 @@ from typing import TYPE_CHECKING, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, t, tr
 from omnia.core.system import anki_compat
-from omnia.core.system.concurrency.notifier import ProgressNotifier
+from omnia.core.system.concurrency.notifier import EVERY_NOTES, ProgressNotifier
 from omnia.core.system.concurrency.pool import pooled_dispatch
 from omnia.core.system.concurrency.progress import BUSY_RETRY_MS
 from omnia.plugins.intelligence.smart_notes.engine import in_deck_scope
@@ -280,9 +280,10 @@ class DerivedFieldRefresher:
                 found.failed.append(note_id)
             found.done = done
             self._tracker.record(done)
-            anki_compat.run_on_main(
-                functools.partial(self._notifier.progress, done, len(found.failed))
-            )
+            if done % EVERY_NOTES == 0:  # the only counts a notice can be about
+                anki_compat.run_on_main(
+                    functools.partial(self._notifier.progress, done, len(found.failed))
+                )
         return found
 
     def _ended(self, note_type: str, found: _Pass) -> None:

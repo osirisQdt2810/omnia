@@ -58,3 +58,11 @@ class TestTheStore:
         (tmp_path / FILE_NAME).write_text("{ not json", encoding="utf-8")
 
         assert GenerateJobStore(tmp_path).load("learner") is None
+
+    def test_a_profile_named_like_a_job_key_is_still_a_profile(self, tmp_path):
+        store = GenerateJobStore(tmp_path)
+        job = GenerateJob.new("remaining", ["Vocab"], ["Synonyms"], [1])
+
+        store.save(job)
+
+        assert GenerateJobStore(tmp_path).load("remaining") == job

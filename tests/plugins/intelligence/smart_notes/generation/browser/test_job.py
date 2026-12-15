@@ -96,6 +96,48 @@ class TestTheNarrowedSettings:
         ]
         assert narrowed.overwrite_scope == ALWAYS
 
+    def test_an_unpicked_field_following_a_picked_one_is_kept_in_step(self):
+        from omnia.plugins.intelligence.smart_notes.config import FieldDep
+
+        settings = SmartNotesSettings(
+            note_types=[
+                SmartNotesNoteTypeConfig(
+                    note_type="Vocab",
+                    base_field="Word",
+                    fields=[
+                        SmartNotesFieldConfig(field="Synonyms", enabled=True),
+                        SmartNotesFieldConfig(
+                            field="Pick",
+                            enabled=True,
+                            overwrite=True,
+                            depends_on=[FieldDep(field="Synonyms", recompute=True)],
+                        ),
+                        SmartNotesFieldConfig(
+                            field="Pick audio",
+                            enabled=True,
+                            depends_on=[FieldDep(field="Pick", recompute=True)],
+                        ),
+                        SmartNotesFieldConfig(
+                            field="Picture",
+                            enabled=True,
+                            depends_on=[FieldDep(field="Synonyms")],
+                        ),
+                    ],
+                )
+            ]
+        )
+        job = GenerateJob.new("learner", ["Vocab"], ["Synonyms"], [1], ALWAYS)
+
+        narrowed = job.settings_for(settings)
+
+        assert narrowed is not None
+        assert _rows(narrowed) == [
+            ("Synonyms", True, True),
+            ("Pick", True, False),  # follows Synonyms: remade only when it changes
+            ("Pick audio", True, False),  # follows Pick, which follows Synonyms
+            ("Picture", False, False),  # reads Synonyms but does not follow it
+        ]
+
     def test_every_note_type_of_the_job_is_kept(self):
         job = GenerateJob.new("learner", ["Vocab", "Other", "Gone"], ["Synonyms"], [1])
 
