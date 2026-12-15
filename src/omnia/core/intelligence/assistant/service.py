@@ -21,7 +21,7 @@ The flow (ADR-047, ADR-070):
    (:class:`~.answering.query_rewriter.QueryRewriter`, one short call): retrieval searches for
    it; the question is still what is answered. A first question is searched as it is.
 6. A provider that can call tools answers as an agent (:class:`~.answering.agentic.AgentTurn`); any
-   other, or one that refused tools this session, in one call
+   other, or one that refused tools in the last few minutes, in one call
    (:class:`~.answering.one_call.WorkflowTurn`). Both send the conversation's earlier turns as
    chat messages and audit the answer before it is the answer.
 
@@ -381,7 +381,7 @@ class AssistantService:
         if (
             agent is not None
             and getattr(llm, "supports_tools", False) is True
-            and agent.accepts(pick)
+            and agent.accepts(pick, llm)
         ):
             yield from agent.run(request, llm)
         else:

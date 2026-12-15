@@ -20,6 +20,10 @@ In order (ADR-047):
    learner's own collection. [C]": it passes the support check and says nothing; a small model
    wrote exactly that as a whole answer, ADR-069). A paragraph with a number or a yes/no/on/off
    word is always a claim, however short ("Memory Stages is off. [S1]").
+5b. **Every count it states must be a number of what it cites** ("30 cards due" against facts
+   that say 80 is dropped, however many of its words match); years, list ordinals and the
+   question's own numbers are left out (:meth:`~.support_check.SupportCheck.unsupported_numbers`).
+   The log names the numbers that were missing.
 6. A ``[ANKI]`` paragraph survives only when the question is about Anki, whichever model wrote
    it (ADR-058); the reply then carries links to Anki's manual. A ``[C]`` paragraph is checked
    against the collection facts the model was sent, like any other source.
@@ -29,8 +33,9 @@ In order (ADR-047):
    rather than "the guides don't say"), ``UNKNOWN`` when the model itself said ``NO_ANSWER`` or
    wrote nothing; both with the sections retrieval found as suggestions.
 
-What was dropped, by which rule, is logged as counts (and the support shares, as numbers),
-never as text: an answer that vanished can be explained from the log.
+What was dropped, by which rule, is logged as counts (with the support shares and the counts
+no source held, as numbers), never as text: an answer that vanished can be explained from the
+log.
 
 Everything is still Markdown; the page draws it through the guides' renderer, which escapes it
 all, so HTML or a script in an answer is shown as text.
@@ -84,6 +89,7 @@ class _Tally:
     def __init__(self) -> None:
         self.dropped: Counter[str] = Counter()
         self.shares: list[float] = []
+        self.numbers: list[str] = []
         self.kept = 0
 
     def drop(self, rule: str, share: float | None = None) -> None:
@@ -95,11 +101,13 @@ class _Tally:
         if not self.dropped:
             return
         logger.info(
-            "assistant: audit kept %d of %d paragraphs; dropped %s; support shares %s",
+            "assistant: audit kept %d of %d paragraphs; dropped %s; support shares %s; "
+            "unsupported numbers %s",
             self.kept,
             paragraphs,
             dict(sorted(self.dropped.items())),
             self.shares,
+            self.numbers,
         )
 
 
@@ -184,6 +192,13 @@ class AnswerAuditor:
                     continue
                 if not self._support.supported(member.text, cited):
                     tally.drop("unsupported", self._support.share(member.text, cited))
+                    continue
+                numbers = self._support.unsupported_numbers(
+                    member.text, cited, verdict.query
+                )
+                if numbers:
+                    tally.drop("unsupported_number")
+                    tally.numbers.extend(numbers)
                     continue
                 own = set(valid) if member is paragraph else set()
                 kept.append(self._links(ReplyParser.rewrite_markers(member.text, own)))

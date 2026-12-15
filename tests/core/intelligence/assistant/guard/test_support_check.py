@@ -105,3 +105,81 @@ class TestAVietnameseParagraphCitingCode:
             "report mỗi tuần. [S6]",
             [_CODE],
         )
+
+
+_FACTS_80 = (
+    'Deck "Spanish Verbs" (selected): 420 cards; due today 80 cards: 15 new, 4 learning, '
+    "61 review."
+)
+
+
+class TestNumbers:
+    """Every count an answer states must be a number of what it cites."""
+
+    def test_30_due_against_facts_that_say_80_names_every_wrong_number(self):
+        assert _check().unsupported_numbers(
+            "You have 30 cards due today: 10 new, 2 learning, 18 review. [C]",
+            [_FACTS_80],
+        ) == ("30", "10", "2", "18")
+
+    def test_the_right_counts_pass(self):
+        assert (
+            _check().unsupported_numbers(
+                "You have 80 cards due today: 15 new, 4 learning, 61 review. [C]",
+                [_FACTS_80],
+            )
+            == ()
+        )
+
+    def test_a_number_word_is_compared_as_its_digits(self):
+        assert (
+            _check().unsupported_numbers(
+                "Fifteen new cards and four learning [C]", [_FACTS_80]
+            )
+            == ()
+        )
+        assert _check().unsupported_numbers(
+            "Twelve new cards wait. [C]", [_FACTS_80]
+        ) == ("12",)
+
+    def test_a_labelled_count_and_a_number_before_a_marker_are_counts(self):
+        assert _check().unsupported_numbers(
+            "New: 9, and in all 77 [C]", [_FACTS_80]
+        ) == ("9", "77")
+
+    def test_years_ordinals_and_the_question_s_numbers_are_left_out(self):
+        paragraph = (
+            "1. Open the deck you made in 2024 with 50 cards.\n"
+            "2) Study the 7 days ahead. [C]"
+        )
+
+        assert (
+            _check().unsupported_numbers(
+                paragraph, [_FACTS_80], "What about my 7 days and 50 cards?"
+            )
+            == ()
+        )
+
+    def test_a_number_that_counts_nothing_is_not_checked(self):
+        assert (
+            _check().unsupported_numbers(
+                "Press Ctrl+3 or use qwen3 with a 0.5 delay setting. [S1]", [_SOURCE_EN]
+            )
+            == ()
+        )
+
+    def test_one_is_not_read_as_a_count(self):
+        assert (
+            _check().unsupported_numbers(
+                "Auto Flip shows one card at a time. [S1]", [_SOURCE_EN]
+            )
+            == ()
+        )
+
+    def test_thousands_commas_compare_equal(self):
+        assert (
+            _check().unsupported_numbers(
+                "The deck holds 1234 cards. [C]", ["The deck: 1,234 cards."]
+            )
+            == ()
+        )
