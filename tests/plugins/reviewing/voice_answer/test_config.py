@@ -365,6 +365,10 @@ class TestHandsFreeAndOlderBuilds:
             "local_model",
         } <= set(VoiceAnswerSettings.__fields__)
 
+    def test_recognition_is_biased_by_default_and_an_older_section_reads_so_too(self):
+        assert VoiceAnswerSettings().bias_recognition is True
+        assert VoiceAnswerSettings.parse_obj({"shortcut": "F9"}).bias_recognition
+
     def test_a_section_without_them_reads_as_manual(self):
         assert VoiceAnswerSettings.parse_obj({"shortcut": "F9"}).mode == "manual"
 

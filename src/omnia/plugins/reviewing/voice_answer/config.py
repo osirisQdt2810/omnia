@@ -20,7 +20,6 @@ from typing import Any
 from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.components.config.fields import Band, Bands
 from omnia.core.intelligence.providers.stt import available_stt_providers
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
@@ -61,22 +60,6 @@ _TOLERANCE: dict[str, Any] = {
     "requires": f"match_strategy={strategies.DEFAULT_STRATEGY}",
 }
 _SECONDS = Text("s", "giây")
-
-# Coverage's three cutoffs and the four bands between them, drawn as ONE track. Every band is
-# fixed (no key): unlike Answer Grading's, none can be switched to "No", so each always grades.
-# The tones follow Anki's answer buttons: Again red, Hard amber, Good green, Easy blue.
-_BANDS = Bands(
-    title=Text("Grade bands", "Các dải điểm"),
-    cutoffs=("hard_from", "good_from", "easy_from"),
-    bands=(
-        Band("", "Again", tone="danger"),
-        Band("", "Hard", tone="warning"),
-        Band("", "Good", tone="success"),
-        Band("", "Easy", tone="info"),
-    ),
-    # Nothing on this track switches off, so there is no "off" word to show.
-    off_label="",
-)
 
 
 class VoiceAnswerSettings(PersistedModel):
@@ -243,6 +226,25 @@ class VoiceAnswerSettings(PersistedModel):
             "đáp án trước, nên Answer Grading chấm đúng như khi bạn gõ; ở thẻ nói, những gì "
             "bạn đã nói hiện cạnh đáp án mẫu.\n"
             "• Tắt: bản chép lời chờ sẵn; bạn tự nhấn Enter (hoặc Show Answer).",
+        ),
+    )
+    # A new key (ADR-010): an older build ignores it and sends no prompt.
+    bias_recognition: bool = Field(
+        True,
+        title=Text(
+            "Bias recognition toward the expected answer",
+            "Nghiêng phần nhận dạng về phía đáp án",
+        ),
+        section=_RECORDING,
+        description=Text(
+            "Tells the speech model the answer the card expects (for a word, with the card's "
+            "example sentence), so a word said alone is not heard as a more common one "
+            "(“surf” as “stove”). The model still writes what it hears; the Pronunciation "
+            "check hears your take the same way.\n• Off: no hint.",
+            "Cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào (với một từ, kèm "
+            "câu ví dụ của thẻ), để một từ nói riêng lẻ không bị nghe thành từ phổ biến hơn "
+            "(“surf” thành “stove”). Model vẫn chép đúng những gì nó nghe; phần Kiểm tra phát "
+            "âm cũng nghe bản ghi của bạn như vậy.\n• Tắt: không có gợi ý nào.",
         ),
     )
     show_button: bool = Field(
@@ -507,9 +509,9 @@ class VoiceAnswerSettings(PersistedModel):
             "Điểm cao nhất của câu trả lời đúng sau vài lần thử sai hoặc nói lại.",
         ),
     )
-    # The three cutoffs and the four bands between them, drawn as ONE track (``_BANDS``,
-    # declared on ``good_from``, its lead). ``hard_from`` and ``good_from`` keep the keys of
-    # the two sliders they replace; ``easy_from`` is new (ADR-010: an older build ignores it).
+    # The three cutoffs and four bands, ONE track (the grader's ``BANDS``, declared on
+    # ``good_from``, its lead). ``hard_from`` and ``good_from`` keep the keys of the two sliders
+    # they replace; ``easy_from`` is new (ADR-010: an older build ignores it).
     hard_from: float = Field(
         0.5,
         ge=0.0,
@@ -531,7 +533,7 @@ class VoiceAnswerSettings(PersistedModel):
         format="percent",
         section=_GRADING,
         requires="grade_from_coverage",
-        bands=_BANDS,
+        bands=grading.CoverageGrader.BANDS,
         description=Text(
             "Graded from the share of the card's key phrases you said (N of M), on speaking, "
             "typing-box and choice cards alike; no AI model decides the grade. Cards without "

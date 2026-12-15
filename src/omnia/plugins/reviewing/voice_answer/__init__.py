@@ -27,7 +27,8 @@ After a spoken answer, the answer side offers a **Pronunciation check**
 confidence, lined up against the expected answer, re-checked by a bigger model, and the "is it
 me or the model?" probe. Its button sits in the card under what was heard; the 🗣 in the bottom
 bar (Voice Answer's second bar button) and a shortcut open it from anywhere. Diagnostic only: it
-never touches a grade, and the grading transcription is never biased with the expected answer.
+never touches a grade. Both hear the take with a prompt naming the expected answer (on by
+default: :mod:`.listening.recognition_hint`).
 
 Grading stays the learner's unless they switch on "Grade spoken answers": then covered key
 phrases ÷ phrases is a MEASURED ease (ADR-023, ADR-095) on every card it heard an answer on,
@@ -474,11 +475,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def _expected_answer(self, card: Any) -> str:
         """What the check lines a take up against: the typing box's field, or the answer."""
-        if card is None or self._controller is None:
-            return ""
-        if self._bridge.has_typing_box(card):
-            return self._bridge.typed_answer(card)
-        return self._controller.model_answer(card).text
+        return self._controller.expected_answer(card) if self._controller else ""
 
     def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
         """Add the record and check keys to the reviewer's, unless something holds them."""

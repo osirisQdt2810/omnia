@@ -55,6 +55,10 @@ class RuntimeWakingSTTProvider(STTProvider):
         self._waker.wake()
         return self._inner.transcribe_detailed(audio, mime=mime, language=language)
 
+    def with_prompt(self, prompt: str) -> STTProvider:
+        # The same waker in front of the prompted provider: building it starts nothing.
+        return RuntimeWakingSTTProvider(self._inner.with_prompt(prompt), self._waker)
+
     def pending_download(self) -> str:
         # Asking costs nothing and starts nothing: no wake.
         return self._inner.pending_download()

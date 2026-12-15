@@ -37,6 +37,12 @@ class _Stt:
     def __init__(self, name: str, model: str, hears: dict[bytes, str]) -> None:
         self.name, self.model, self.hears = name, model, hears
         self.calls: list[tuple[bytes, str, str]] = []
+        #: The prompt it was asked to send (``with_prompt``), once per transcription.
+        self.prompts: list[str] = []
+
+    def with_prompt(self, prompt: str):
+        self.prompts.append(prompt)
+        return self
 
     def pending_download(self) -> str:
         return ""
@@ -483,14 +489,30 @@ class TestTheSteps:
 
 
 class TestNeverAGrade:
-    def test_the_grading_transcription_is_never_given_the_expected_answer(self, env):
+    def test_without_a_prompt_only_the_language_is_sent(self, env):
         env.check.open()
         env.check.recheck("", "")
         env.check.probe()
         # Every transcription is asked with the answer's language and nothing else.
         for stt in [env.hub.grading, *env.hub.bigger.values()]:
+            assert stt.prompts == []
             for _audio, _mime, language in stt.calls:
                 assert language == "en"
+
+
+class TestThePrompt:
+    def test_every_transcription_carries_the_takes_prompt(self, env):
+        env.check.keep(7, b"RIFF-take", "en", "English vocabulary practice.")
+
+        env.check.open()
+        env.check.recheck("custom:infer", "whisper-large-v3")
+        env.check.probe()
+
+        # The take and the probe by the grading model, the take again by the bigger one.
+        assert env.hub.grading.prompts == ["English vocabulary practice."] * 2
+        assert env.hub.bigger["whisper-large-v3"].prompts == [
+            "English vocabulary practice."
+        ]
 
 
 class TestFromAnywhere:

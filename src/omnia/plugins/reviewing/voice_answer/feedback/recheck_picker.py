@@ -1,0 +1,99 @@
+"""What the Pronunciation check's re-check picker offers, and where it starts (no ``aqt`` import).
+
+The picker is the shared two-source model control: the cloud speech-to-text providers set up on
+this computer, and the learner's own endpoints with the speech model each serves. It starts on
+the model chosen in Voice Answer's settings (:class:`~.recheck_choice.RecheckChoice`) until the
+panel picks another. Anything the provider hub cannot say leaves the picker working with less,
+never failing the panel.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from typing import Any
+
+from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.hub.views import ModelSources
+from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
+
+logger = get_logger("voice_answer")
+
+
+class RecheckPicker:
+    """The re-check picker's sources and its starting choice.
+
+    Args:
+        settings: Voice Answer's settings (the stored re-check model).
+        providers: Returns the plugin's provider hub.
+    """
+
+    def __init__(
+        self, settings: VoiceAnswerSettings, providers: Callable[[], Any]
+    ) -> None:
+        self._settings = settings
+        self._providers = providers
+
+    def payload(self, selected: Mapping[str, str]) -> dict[str, Any]:
+        """The picker as the panel draws it, on ``selected`` (empty: the stored choice)."""
+        sources = ModelSources(
+            self._offered_engines(),
+            self._endpoints(),
+            endpoint_models=self._served_speech,
+            kind="stt",
+            remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
+        )
+        if not selected:
+            stored = self.stored_choice()
+            selected = {
+                "provider": stored.provider,
+                "model": stored.model,
+                "mode": stored.mode,
+            }
+        return {
+            "sources": sources.payload(),
+            "labels": sources.labels(),
+            "selected": dict(selected),
+        }
+
+    def stored_choice(self) -> RecheckChoice:
+        """The re-check model chosen in the settings, made explicit (``RecheckChoice``)."""
+        settings = self._settings
+        return RecheckChoice.stored(
+            settings.recheck_provider,
+            settings.recheck_model,
+            self._providers(),
+            settings.recheck_mode,
+        )
+
+    def _offered_engines(self) -> Mapping[str, Any]:
+        """The cloud speech-to-text providers the re-check offers (``ProviderOffer``)."""
+        try:
+            offered: Mapping[str, Any] = self._providers().offered("stt", STT_REGISTRY)
+            return offered
+        # Boundary: the picker still offers every provider, as before.
+        except Exception:
+            logger.exception("voice_answer: could not tell which engines are set up")
+            return STT_REGISTRY
+
+    def _endpoints(self) -> list[str]:
+        """The user's own endpoints, offered beside the cloud providers (none when the hub
+        cannot say)."""
+        try:
+            return list(self._providers().endpoints())
+        # Boundary: the picker still offers the cloud providers.
+        except Exception:
+            logger.exception(
+                "voice_answer: could not list the endpoints for the re-check"
+            )
+            return []
+
+    def _served_speech(self, endpoint: str) -> list[str]:
+        """The speech model an endpoint serves (chosen on its card), offered under it."""
+        try:
+            return list(self._providers().endpoint_models(endpoint, "stt"))
+        # Boundary: without it the endpoint takes a typed model, as before.
+        except Exception:
+            logger.exception("voice_answer: could not read an endpoint's speech model")
+            return []

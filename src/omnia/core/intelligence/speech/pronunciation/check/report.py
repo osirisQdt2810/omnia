@@ -73,17 +73,21 @@ class Heard:
         language: str,
         expected: str,
         model: str = "",
+        prompt: str = "",
     ) -> Heard:
         """Transcribe ``audio`` word by word and line ``expected`` up against it.
 
-        Slow: called off the Qt thread. The transcription is never biased with ``expected``.
+        Slow: called off the Qt thread.
 
         Args:
             stt: An ``STTProvider`` (``transcribe_detailed``).
             language: The language spoken (``""``: the model detects it).
             expected: The text meant (``""``: nothing to line up).
             model: The model asked for, named on the result when the reply names none.
+            prompt: Sent with the audio (:meth:`STTProvider.with_prompt`); ``""``: none.
         """
+        if prompt:
+            stt = stt.with_prompt(prompt)
         transcript = stt.transcribe_detailed(audio, mime=mime, language=language)
         return cls(transcript, None, transcript.model or model).against(
             expected, language
@@ -108,6 +112,7 @@ class CheckState:
     Attributes:
         language: The language the take is in (``""``: as the model detected it).
         expected: The text meant (``""``: nothing to compare with).
+        prompt: The recognition prompt every transcription of the take is sent (``""``: none).
         model: The model that heard the take (and hears the probe).
         take: The take as that model heard it, once transcribed.
         probe: The expected text read by a synthetic voice, heard by the same model.
@@ -119,6 +124,7 @@ class CheckState:
 
     language: str = ""
     expected: str = ""
+    prompt: str = ""
     model: str = ""
     take: Optional[Heard] = None
     probe: Optional[Heard] = None

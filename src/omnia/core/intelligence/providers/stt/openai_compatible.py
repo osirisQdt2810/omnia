@@ -9,6 +9,10 @@ Words with their timing come the protocol's own way: ``response_format=verbose_j
 one does); OpenAI's does not, and a model that only answers ``json`` refuses the request, which
 is then made plainly (words, no timing).
 
+A prompt (:meth:`~.base.STTProvider.with_prompt`) goes as the protocol's ``prompt`` form field,
+which OpenAI, Groq and omnia-infer (faster-whisper's and MLX whisper's ``initial_prompt``) all
+read.
+
 A reply that names another model than the one asked for is refused, never shown: a server that
 answers a request for a model it does not have with one it has (omnia-infer before 0.5.1) would
 otherwise hand back another model's transcript for the learner's pick.
@@ -16,6 +20,7 @@ otherwise hand back another model's transcript for the learner's pick.
 
 from __future__ import annotations
 
+import copy
 import math
 from collections.abc import Mapping
 from typing import Any, ClassVar, Optional
@@ -121,6 +126,8 @@ class OpenAICompatibleSTT(STTProvider):
         # Where an omnia-infer endpoint runs the model (``cpu``/``gpu``; "" lets it choose),
         # sent with every request as its ``X-Omnia-Mode`` header.
         self._mode = mode
+        # Sent as the ``prompt`` form field when set (:meth:`with_prompt`).
+        self._prompt = ""
 
     @classmethod
     def from_config(
@@ -139,6 +146,11 @@ class OpenAICompatibleSTT(STTProvider):
     @property
     def model(self) -> str:
         return self._model
+
+    def with_prompt(self, prompt: str) -> OpenAICompatibleSTT:
+        prompted = copy.copy(self)
+        prompted._prompt = prompt.strip()
+        return prompted
 
     def transcribe(
         self, audio: bytes, *, mime: str = "audio/wav", language: str = ""
@@ -181,6 +193,8 @@ class OpenAICompatibleSTT(STTProvider):
         form = {"model": self._model, "response_format": "json"}
         if language:
             form["language"] = language
+        if self._prompt:
+            form["prompt"] = self._prompt
         form.update(self._extra_fields())
         form.update(fields or {})
         try:

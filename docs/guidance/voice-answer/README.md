@@ -124,6 +124,12 @@ Again.
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
   **Position**. The 🗣 is in the bar only while the 🎤 is.
+- **Recognising a word said on its own:** use the computer's built-in microphone rather than a
+  Bluetooth headset's. A headset microphone sends low-quality sound that blurs sounds like *s*
+  and *f*, so "surf" can come out as another word. **Bias recognition toward the expected
+  answer** (on by default) tells the speech model which answer the card expects, and for a word
+  the card's example sentence, so it is not heard as a more common word; the model still writes
+  what you said. The Pronunciation check hears your answer the same way.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start
@@ -146,6 +152,7 @@ Again.
 | A card's chip shows ⚠, or it is never graded | Click the chip and pick its **Key phrases field**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and choose its **Model answer fields**. |
+| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and keep **Bias recognition toward the expected answer** on. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed** or **Extra words per answer word**. |

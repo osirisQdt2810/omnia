@@ -516,10 +516,18 @@ class TestTheTakeIsHandedOn:
         )
         return controller, taken
 
-    def test_the_recording_goes_with_its_card_and_language(self):
+    def test_the_recording_goes_with_its_card_language_and_prompt(self):
         controller, taken = self._controller()
         _speak(controller)
-        assert taken == [(42, b"RIFF-said", "en")]
+        assert taken == [
+            (
+                42,
+                b"RIFF-said",
+                "en",
+                "English vocabulary practice. Expected answer: Training pays off in the "
+                "long run.",
+            )
+        ]
 
     def test_nothing_recorded_hands_nothing_on(self):
         controller, taken = self._controller(FakeRecorder(b"", "too short"))
@@ -535,3 +543,68 @@ class TestTheTakeIsHandedOn:
         controller, taken = self._controller(stt=FakeSTT(text="  "))
         _speak(controller)
         assert taken == []
+
+
+class TestRecognitionHint:
+    def test_a_word_card_sends_its_word_and_example(self):
+        bridge = FakeBridge(
+            card=FakeCard(
+                fields={"Front": "ride waves", "Back": "surf", "Example": "We surf."}
+            )
+        )
+        controller, _b, _r, stt, _ = _build(bridge=bridge)
+
+        _speak(controller)
+
+        assert stt.prompts == [
+            "English vocabulary practice. Expected word: surf. Example: We surf."
+        ]
+
+    def test_a_typing_card_sends_the_boxs_answer(self):
+        bridge = FakeBridge(box=True)
+        bridge.expected_typed = "surf"
+        controller, _b, _r, stt, _ = _build(bridge=bridge)
+
+        _speak(controller)
+
+        assert stt.prompts == ["English vocabulary practice. Expected word: surf."]
+
+    def test_a_sentence_card_sends_the_sentence(self):
+        controller, _b, _r, stt, _ = _build()
+
+        _speak(controller)
+
+        assert stt.prompts == [
+            "English vocabulary practice. Expected answer: Training pays off in the "
+            "long run."
+        ]
+
+    def test_the_setting_off_sends_no_prompt(self):
+        controller, _b, _r, stt, _ = _build(
+            settings=VoiceAnswerSettings(bias_recognition=False)
+        )
+
+        _speak(controller)
+
+        assert stt.prompts == [] and len(stt.calls) == 1
+
+    def test_a_card_with_no_answer_sends_no_prompt(self):
+        bridge = FakeBridge(card=FakeCard(fields={"Front": "Say anything"}))
+        controller, _b, _r, stt, _ = _build(bridge=bridge)
+
+        _speak(controller)
+
+        assert stt.prompts == []
+
+    def test_the_log_names_the_word_never_the_example(self, caplog):
+        bridge = FakeBridge(
+            card=FakeCard(fields={"Back": "surf", "Example": "A private sentence."})
+        )
+        controller, *_ = _build(bridge=bridge)
+
+        with caplog.at_level("INFO"):
+            _speak(controller)
+
+        logged = " ".join(record.getMessage() for record in caplog.records)
+        assert "recognition prompt: expected 'surf', with an example" in logged
+        assert "private" not in logged

@@ -22,10 +22,11 @@ A short answer's matching verdict adjusts the band (:meth:`CoverageGrader.graded
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, ClassVar, Optional
 
+from omnia.core.components.config.fields import Band, Bands
 from omnia.core.language import i18n
-from omnia.core.language.i18n import t
+from omnia.core.language.i18n import Text, t
 from omnia.core.reviewer.ease_pipeline import (
     EASE_NAMES,
     GraderStatus,
@@ -61,6 +62,21 @@ class CoverageGrader:
     easy_from: float = 0.95
     #: The highest grade of a self-corrected answer.
     self_corrected: int = EASE_HARD
+    #: The three cutoffs and the four bands between them, drawn as ONE track in the settings.
+    #: Every band is fixed (no key): unlike Answer Grading's, none can be switched to "No", so
+    #: each always grades. The tones follow Anki's answer buttons (Again red … Easy blue).
+    BANDS: ClassVar[Bands] = Bands(
+        title=Text("Grade bands", "Các dải điểm"),
+        cutoffs=("hard_from", "good_from", "easy_from"),
+        bands=(
+            Band("", "Again", tone="danger"),
+            Band("", "Hard", tone="warning"),
+            Band("", "Good", tone="success"),
+            Band("", "Easy", tone="info"),
+        ),
+        # Nothing on this track switches off, so there is no "off" word to show.
+        off_label="",
+    )
 
     @classmethod
     def from_settings(cls, settings: Any) -> CoverageGrader:

@@ -7,6 +7,11 @@ imports; a provider receives the recorded audio as bytes and never touches the r
 :meth:`STTProvider.transcribe_detailed` is the diagnostic twin of ``transcribe`` (a new method,
 never a new keyword: ADR-016): the same audio, with each word's timing and the model's
 probability for it, when the engine can say. Grading never calls it.
+
+:meth:`STTProvider.with_prompt` is how a caller biases recognition (a new method too, ADR-016):
+it returns a provider whose every transcription carries a short text the model reads as what
+came before (Whisper's ``initial_prompt``, the OpenAI protocol's ``prompt``). An isolated word
+has no context, so "surf" is heard as a more common word; a prompt naming it fixes that.
 """
 
 from __future__ import annotations
@@ -164,6 +169,17 @@ class STTProvider(ProviderBase):
         """
         transcript = self.transcribe(audio, mime=mime, language=language)
         return DetailedTranscript.from_transcript(transcript, self.model)
+
+    def with_prompt(self, prompt: str) -> STTProvider:
+        """A provider that sends ``prompt`` with every transcription (``""``: none).
+
+        The prompt is context, not a constraint: the model still writes what it hears, but
+        leans toward the words it names. This default is the provider itself, unchanged: an
+        engine that takes no prompt transcribes as before. A provider that does overrides it
+        and returns a copy, so the provider it was asked on is never changed.
+        """
+        del prompt
+        return self
 
     def pending_download(self) -> str:
         """What the next :meth:`transcribe` will download before it can answer, or ``""``.
