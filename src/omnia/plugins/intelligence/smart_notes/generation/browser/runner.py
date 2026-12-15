@@ -15,7 +15,7 @@ runner adds is the part a single batch cannot give a run of thousands of notes:
   and the generated chunks queue, up to :data:`MAX_QUEUED_NOTES` notes, then generation waits
   too. Leaving the reviewer writes the queue, each chunk sliced on the main thread as ever;
 * **one bar for the whole job.** :data:`BATCH_PROGRESS` is started once with the job's total
-  and each chunk reports into it (:class:`~.job_slice.JobSlice`); while the job runs, no other
+  and each chunk reports into it (:class:`~.job.JobSlice`); while the job runs, no other
   batch can start, and Stop on the bar ends the job (its saved state is forgotten);
 * **notices.** A short tooltip when the job starts, every 100 notes and when it ends, with how
   many notes were generated, written and failed
@@ -45,8 +45,8 @@ from omnia.plugins.intelligence.smart_notes.generation.batch import (
 from omnia.plugins.intelligence.smart_notes.generation.browser.job import (
     NO_OVERWRITE,
     GenerateJob,
+    JobSlice,
 )
-from omnia.plugins.intelligence.smart_notes.generation.browser.job_slice import JobSlice
 from omnia.plugins.intelligence.smart_notes.generation.browser.store import (
     GenerateJobStore,
 )

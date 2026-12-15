@@ -21,7 +21,12 @@ from omnia.plugins.intelligence.smart_notes.config import (
     SmartNotesNoteTypeConfig,
     SmartNotesSettings,
 )
-from omnia.plugins.intelligence.smart_notes.generation import review_edit
+from omnia.plugins.intelligence.smart_notes.generation import edit_refresh
+from omnia.plugins.intelligence.smart_notes.generation.edit_refresh import (
+    _RETRY_MS,
+    _SETTLE_MS,
+    ReviewEditRefresher,
+)
 from omnia.plugins.intelligence.smart_notes.generation.records.note_locks import (
     NoteLocks,
 )
@@ -33,11 +38,6 @@ from omnia.plugins.intelligence.smart_notes.generation.regen import (
     STATUS_GENERATED,
     STATUS_SKIPPED,
     FieldOutcome,
-)
-from omnia.plugins.intelligence.smart_notes.generation.review_edit import (
-    _RETRY_MS,
-    _SETTLE_MS,
-    ReviewEditRefresher,
 )
 
 
@@ -227,10 +227,10 @@ class _Harness:
             "redraw_reviewer_current_card",
         ):
             monkeypatch.setattr(
-                review_edit.anki_compat, name, getattr(self.compat, name)
+                edit_refresh.anki_compat, name, getattr(self.compat, name)
             )
         self.log = _SpyLogger()
-        monkeypatch.setattr(review_edit, "logger", self.log)
+        monkeypatch.setattr(edit_refresh, "logger", self.log)
         self.regen = _SpyRegen(self.notes)
         self.settings = settings
         self.locks = NoteLocks()
@@ -557,7 +557,7 @@ class TestRobustness:
         def boom(nid, col=None):
             raise RuntimeError("collection closed")
 
-        monkeypatch.setattr(review_edit.anki_compat, "get_note_or_none", boom)
+        monkeypatch.setattr(edit_refresh.anki_compat, "get_note_or_none", boom)
         harness.compat.fire_timers()
         assert len(harness.log.exceptions) == 1
         assert harness.regen.calls == []
@@ -578,7 +578,7 @@ class TestRobustness:
         def explode(op, **_kwargs):
             raise RuntimeError("no main window")
 
-        monkeypatch.setattr(review_edit.anki_compat, "run_in_background", explode)
+        monkeypatch.setattr(edit_refresh.anki_compat, "run_in_background", explode)
         harness.review(_FakeCard(10, note), Example="a dog sat")
         harness.compat.fire_timers()
         assert 1 not in harness.locks

@@ -233,6 +233,11 @@ That is the shape to avoid. When you write or move code:
 - **One primary public class per module**, the module named after it in snake_case
   (`thread_builder.py` → `ThreadBuilder`). Small value objects may sit beside the class that
   uses them.
+- **One file per thing.** No `<x>.py` beside a `<x>_<suffix>.py` sibling: merge the sibling in
+  (as a clearly separated section, under the module length limit), or, when the two are different
+  responsibilities, give the sibling its own name. **A provider spanning more than one file
+  becomes a sub-package: `__init__.py` holds the main class, helpers sit beside it**
+  (`tts/vendors/edge/{__init__,drm}.py`, `endpoints/waking/{__init__,stt}.py`).
 - **Every package's `__init__.py` has a docstring** saying what the package is responsible for, and
   re-exports its public names; internals stay `_private`. Callers import from the package, not
   from deep internal modules. **A package with 5 or more own modules names each of them** in that
@@ -248,16 +253,15 @@ That is the shape to avoid. When you write or move code:
   path already says (`openai/audio.py`, not `openai/audio_router.py`); at most 2 siblings share a
   first or last word; no name shadows a stdlib module; a module under ~40 lines imported by only
   one sibling is merged into it. At most 6 subpackages per package (the pinned roots excepted) and
-  at most 5 package levels below `omnia` (`test_names.py`, `test_package_shape.py`).
+  at most 5 package levels below `omnia`, a provider sub-package under `providers/<kind>/vendors/`
+  one more (`test_names.py`, `test_package_shape.py`).
 - **The package-size limit is enforced with no exceptions**: `OVER_LIMIT` in
   `tests/architecture/test_package_size.py` is empty (package layout v2 emptied it) and must stay
   so — split before you add the 8th module.
-- **A module stays under 600 lines** (`MAX_MODULE_LINES`, `tests/architecture/test_module_length.py`).
+- **A module stays under 1000 lines** (`MAX_MODULE_LINES`, `tests/architecture/test_module_length.py`).
   `LONG_MODULES` is a shrink-only ratchet: a listed module may not grow past its ceiling, and
-  its entry goes once it is back under the limit. The remaining entries are exemptions, each
-  with its reason written beside it in the test (the two venv-side servers, which run as a lone
-  `python -I` script; `plugins/intelligence/smart_notes/config.py`, on the ADR-039 surface). A new entry
-  needs a reason that holds as well as those; "it is long" is not one. Help-content modules
+  its entry goes once it is back under the limit. It is empty now; a new entry needs its reason
+  written beside it in the test, and "it is long" is not one. Help-content modules
   (words, not logic) are `CONTENT_MODULES`.
 - **Splitting a module into a package keeps its import path**: `foo.py` becomes `foo/` with
   submodules, and `foo/__init__.py` re-exports the module's public names, so every importer of

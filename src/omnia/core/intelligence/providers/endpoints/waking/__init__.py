@@ -13,6 +13,10 @@ provider, never left to the base class's default: that default would run on this
 call its other methods, bypassing the wrapped provider's own override (the reason the usage
 recorder forwards each one too). A test enumerates the interface to keep it so. Pure: no
 ``aqt``/``anki``.
+
+Modules:
+
+- ``stt``: :class:`~.stt.RuntimeWakingSTTProvider`, the same wrapper for speech to text.
 """
 
 from __future__ import annotations

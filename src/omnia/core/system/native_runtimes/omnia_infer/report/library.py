@@ -7,7 +7,7 @@ a model of (Text, Image, Speech, Voices, Sentence embedding), and the models of 
 kind shown, one card per
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.model_family.ModelFamily` (its
 sizes, each a
-:class:`~omnia.core.system.native_runtimes.omnia_infer.report.library_row.LibraryRow`).
+:class:`~omnia.core.system.native_runtimes.omnia_infer.report.model_row.LibraryRow`).
 
 Page states:
 
@@ -33,10 +33,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import Text, tr
-from omnia.core.system.native_runtimes.omnia_infer.report.library_row import LibraryRow
 from omnia.core.system.native_runtimes.omnia_infer.report.model_family import (
     ModelFamily,
 )
+from omnia.core.system.native_runtimes.omnia_infer.report.model_row import LibraryRow
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import size_text
 
 if TYPE_CHECKING:

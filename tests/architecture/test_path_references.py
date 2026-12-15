@@ -324,7 +324,10 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         # A wire-protocol string/literal filename example, not a Python path: a refused upload
         # content type, an Edge-TTS message header, an OpenAI SSE object type.
         ("src/omnia/core/intelligence/providers/stt/base.py", "audio.bin"),
-        ("src/omnia/core/intelligence/providers/tts/vendors/edge.py", "speech.config"),
+        (
+            "src/omnia/core/intelligence/providers/tts/vendors/edge/__init__.py",
+            "speech.config",
+        ),
         (
             "src/omnia/core/intelligence/providers/llm/openai_compatible/stream_decoder.py",
             "chat.completion.chunk",
