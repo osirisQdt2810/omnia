@@ -22,6 +22,7 @@ from omnia.core.intelligence.providers.stt.base import (
     STTProvider,
     Transcript,
 )
+from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
 from omnia.core.system.native_runtimes.wakers import RuntimeWaker
 
 
@@ -55,6 +56,19 @@ class RuntimeWakingSTTProvider(STTProvider):
     ) -> DetailedTranscript:
         self._waker.wake()
         return self._inner.transcribe_detailed(audio, mime=mime, language=language)
+
+    def transcribe_phonemes(
+        self,
+        audio: bytes,
+        *,
+        mime: str = "audio/wav",
+        language: str = "",
+        reference: str = "",
+    ) -> PhonemeTranscript:
+        self._waker.wake()
+        return self._inner.transcribe_phonemes(
+            audio, mime=mime, language=language, reference=reference
+        )
 
     def with_prompt(self, prompt: str) -> STTProvider:
         # The same waker in front of the prompted provider: building it starts nothing.

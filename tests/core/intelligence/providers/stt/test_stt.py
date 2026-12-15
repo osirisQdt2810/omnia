@@ -178,7 +178,8 @@ class TestOpenAICompatibleSTT:
 
         provider.with_prompt(" Expected word: surf. ").transcribe(b"a")
 
-        assert http.calls[0][2]["fields"]["prompt"] == "Expected word: surf."
+        upload = next(call for call in http.calls if call[0] == "post_multipart")
+        assert upload[2]["fields"]["prompt"] == "Expected word: surf."
 
     def test_a_prompted_copy_leaves_the_provider_it_came_from_unprompted(self):
         http = FakeHttpClient(json={"text": "x"})
@@ -196,7 +197,7 @@ class TestOpenAICompatibleSTT:
 
         provider.with_prompt("Expected word: surf.").transcribe_detailed(b"a")
 
-        fields = http.calls[0][2]["fields"]
+        fields = next(c for c in http.calls if c[0] == "post_multipart")[2]["fields"]
         assert (fields["prompt"], fields["response_format"]) == (
             "Expected word: surf.",
             "verbose_json",

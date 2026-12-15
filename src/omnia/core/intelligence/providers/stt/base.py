@@ -12,6 +12,9 @@ probability for it, when the engine can say. Grading never calls it.
 it returns a provider whose every transcription carries a short text the model reads as what
 came before (Whisper's ``initial_prompt``, the OpenAI protocol's ``prompt``). An isolated word
 has no context, so "surf" is heard as a more common word; a prompt naming it fixes that.
+
+:meth:`STTProvider.transcribe_phonemes` asks a phoneme model what SOUNDS it heard (ADR-101):
+another new method; a word model refuses it.
 """
 
 from __future__ import annotations
@@ -21,6 +24,17 @@ from dataclasses import dataclass
 from typing import ClassVar, Optional
 
 from omnia.core.intelligence.providers.base import ProviderBase
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
+from omnia.core.language.i18n import Text
+
+#: A word model asked for sounds.
+WORDS_ONLY = Text(
+    "This model hears words, not sounds: pick a sounds model in Voice Answer's Checking "
+    "settings.",
+    "Model này nghe từ, không nghe âm: hãy chọn một model nghe âm trong phần cài đặt Kiểm tra "
+    "của Voice Answer.",
+)
 
 #: File extension to send with an upload, by MIME type. Transcription endpoints sniff the
 #: container from the filename as much as from the bytes, so ``audio.bin`` is refused where
@@ -180,6 +194,26 @@ class STTProvider(ProviderBase):
         """
         del prompt
         return self
+
+    def transcribe_phonemes(
+        self,
+        audio: bytes,
+        *,
+        mime: str = "audio/wav",
+        language: str = "",
+        reference: str = "",
+    ) -> PhonemeTranscript:
+        """The SOUNDS heard in ``audio`` (a phoneme model), and ``reference``'s own sounds.
+
+        ``reference`` is the text the take was meant to be: the server only turns it into the
+        sounds it should have, it never hears with it. This default refuses: a word model hears
+        words. Blocking, like ``transcribe``.
+
+        Raises:
+            ProviderError: A model that hears words, a server too old, or an HTTP failure.
+        """
+        del audio, mime, language, reference
+        raise ProviderError(WORDS_ONLY)
 
     def pending_download(self) -> str:
         """What the next :meth:`transcribe` will download before it can answer, or ``""``.
