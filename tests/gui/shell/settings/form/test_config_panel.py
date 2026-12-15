@@ -354,7 +354,7 @@ class TestAgainstTheRealPlugins:
                 plugin_id=plugin.id, name=plugin.name, fields=fields, values={}
             )
             sent = {
-                row["key"]: "=".join(
+                row["key"]: ("!=" if row.get("requiresNot") else "=").join(
                     filter(
                         None, (row.get("requires", ""), row.get("requiresValue", ""))
                     )

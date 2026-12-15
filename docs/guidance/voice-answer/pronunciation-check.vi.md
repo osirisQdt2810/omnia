@@ -34,9 +34,9 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 3. **Kiểm tra lại bằng engine khác.** Chọn một [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) và model ở **Kiểm tra lại bằng** rồi nhấn
    **Kiểm tra lại**: chính bản ghi âm đó được nghe lại. Nếu engine kia nghe đúng, engine đầu tiên là
    chỗ yếu.
-   - **Kiểm tra lại bằng** bắt đầu bằng lựa chọn nhận dạng giọng nói riêng của Voice Answer cho tới
-     khi bạn chọn cái khác; một engine bạn chưa thiết lập sẽ báo lỗi tới khi bạn thêm key hoặc
-     [endpoint](../glossary/README.vi.md#endpoint) cho nó.
+   - **Kiểm tra lại bằng** bắt đầu bằng model bạn đã dùng để kiểm tra lại gần nhất ở đây; lần đầu
+     là model đã nghe bản ghi của bạn. Một engine bạn chưa thiết lập sẽ báo lỗi tới khi bạn thêm key
+     hoặc [endpoint](../glossary/README.vi.md#endpoint) cho nó.
 
    ![Kiểm tra lại bằng: một Nhà cung cấp, một Model, và nút Kiểm tra lại](images/p03-recheck.vi.png)
 
@@ -73,4 +73,3 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 
 - Ở mặt sau của thẻ bạn trả lời bằng giọng nói: **🗣 Kiểm tra phát âm**, nút 🗣 trên thanh dưới
   cùng, hoặc `Ctrl+Shift+K`.
-- *Tools → Omnia* → **Voice Answer** → **Kiểm tra lại bằng**: model mà bảng đưa ra trước tiên.

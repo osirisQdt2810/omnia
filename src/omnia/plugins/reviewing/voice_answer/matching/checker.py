@@ -161,11 +161,16 @@ class AnswerChecker:
             rivals,
             limits
             or MatchLimits(
-                settings.max_attempts, settings.match_coverage, settings.extra_token_cap
+                settings.max_attempts,
+                settings.match_coverage,
+                settings.extra_token_cap,
+                settings.word_match,
             ),
             heard.repairs,
         )
-        scorer = FuzzyPhoneticScorer(language, forms=answer.stem)
+        scorer = FuzzyPhoneticScorer(
+            language, forms=answer.stem, accept=request.settings.word_match
+        )
         strategy = setup.strategy if setup is not None else settings.match_strategy
         result = STRATEGIES.create(strategy, scorer).match(request)
         kept = result.kept or (

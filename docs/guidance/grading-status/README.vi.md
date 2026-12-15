@@ -38,7 +38,10 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    *Hard: 31 ngày → 12 ngày* (*một lựa chọn hoặc bài kiểm tra không thuộc loại câu trả lời đáng tin*). Một
    tính năng bị làm mờ là không tác động lên thẻ này: rê chuột lên nó để xem. Ở mặt đáp án, bảng
    kết thúc bằng *Chấm bởi Answer Grading (câu trả lời gõ)*, hoặc *Chấm theo nút bạn nhấn*, và
-   *Trừ điểm trợ giúp: 5%* khi một gợi ý làm giảm điểm số.
+   *Trừ điểm trợ giúp: 5%* khi một gợi ý làm giảm điểm số. Bên dưới là điểm của từng bộ chấm và phần
+   bị trừ, cùng thay đổi của từng quy tắc: *Voice Answer: 100% − tự sửa 25% = 75% → Hard*, *Overdue
+   Guard: Good → Hard*. Rê chuột lên một bộ chấm để xem các dải điểm của nó (*Again < 50% ≤ Hard <
+   80% ≤ Good < 95% ≤ Easy*).
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.
 
    ![Bảng chi tiết: Auto Flip sẽ chấm Good, Answer Grading đã đo Good với 89%, và trạng thái của Overdue Guard](images/04-panel.vi.png)

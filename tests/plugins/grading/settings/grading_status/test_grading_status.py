@@ -138,7 +138,7 @@ class TestQuestionSide:
             QUESTION, (_OVERDUE,), last=last, last_reason="12 days late"
         )
         assert report.last_line() == {
-            "text": "Last card: Hard by Overdue Guard",
+            "text": "Last card: Hard by Overdue Guard (Good → Hard)",
             "reason": "12 days late",
         }
 
@@ -153,7 +153,10 @@ class TestQuestionSide:
         report = GradingReport(
             QUESTION, (), names={"overdue_guard": "Overdue Guard"}, last=last
         )
-        assert report.last_line()["text"] == "Last card: Hard by Overdue Guard"
+        assert (
+            report.last_line()["text"]
+            == "Last card: Hard by Overdue Guard (Good → Hard)"
+        )
 
 
 class TestAnswerSide:
@@ -216,7 +219,7 @@ class TestWhatGradedAndTheHelp:
         assert report.graded_line() == "Graded by Answer Grading (a typed answer)"
         assert report.penalty_line() == "Help deduction: 8%"
 
-    def test_a_spoken_coverage_grade_says_no_help(self):
+    def test_a_spoken_coverage_grade_pays_the_help_too(self):
         preview = EaseDecision(
             1,
             3,
@@ -226,7 +229,7 @@ class TestWhatGradedAndTheHelp:
         )
         report = GradingReport(ANSWER, (), preview=preview)
 
-        assert report.penalty_line() == ""
+        assert report.penalty_line() == "Help deduction: 5%"
 
     def test_a_press_is_said_and_no_help_says_nothing(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
@@ -254,7 +257,7 @@ class TestWhatGradedAndTheHelp:
         )
 
         assert report.last_line()["text"] == (
-            "Last card: Hard by Overdue Guard, from a typed answer"
+            "Last card: Hard by Overdue Guard, from a typed answer (Good → Hard)"
         )
 
     def test_in_vietnamese(self):
@@ -283,6 +286,7 @@ class TestPayloadAndScript:
             "position",
             "bar",
             "compact",
+            "scores",
             "side",
             "headline",
             "title",
@@ -502,7 +506,9 @@ class TestGradingStatusPlugin:
         seams.guard.on_disable(seams.guard_ctx)
 
         payload = _drawn(seams.web, "question", _card(cid=2))
-        assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"
+        assert (
+            payload["last"]["text"] == "Last card: Hard by Overdue Guard (Good → Hard)"
+        )
         assert payload["note"].startswith("No grading feature is on")
 
     def test_a_failing_report_costs_the_label_not_the_other_scripts(
@@ -530,7 +536,7 @@ class TestGradingStatusPlugin:
 
         payload = _drawn(seams.web, "question", _card(cid=2))
         assert payload["last"] == {
-            "text": "Last card: Hard by Overdue Guard",
+            "text": "Last card: Hard by Overdue Guard (Good → Hard)",
             "reason": (
                 "12 days late on a 10-day interval: a grade nothing measured is lowered "
                 "to Hard."
@@ -811,7 +817,10 @@ class TestAQuestionSidePress:
             assert staged == {2: MeasuredEase(1, 0.0, GradeSource.CHOICE)}
             assert seams.ease.last_decision is last
             payload = _drawn(seams.web, "question", second)
-            assert payload["last"]["text"] == "Last card: Hard by Overdue Guard"
+            assert (
+                payload["last"]["text"]
+                == "Last card: Hard by Overdue Guard (Good → Hard)"
+            )
 
             reviewer.state = "answer"
             reviewer._answerCard(3)  # the real answer is the one the score grades
@@ -916,3 +925,72 @@ class TestTheSwitchItUsedToHave:
             assert "omnia-style-grading_status" in web.collect_js("question")
         finally:
             manager.teardown()
+
+
+class TestTheScores:
+    """Each grader's score and each rule's change, read off the fold's own record."""
+
+    def _report(self, *steps):
+        return GradingReport(
+            ANSWER,
+            (),
+            names={
+                "voice_answer": "Voice Answer",
+                "answer_grading": "Answer Grading",
+                "overdue_guard": "Overdue Guard",
+            },
+            preview=EaseDecision(1, 3, steps[-1].after, tuple(steps)),
+        )
+
+    def test_a_spoken_score_with_its_self_correction(self):
+        step = EaseStep(
+            "voice_answer",
+            3,
+            2,
+            True,
+            0.75,
+            GradeSource.SPOKEN,
+            1.0,
+            (("self-correction", 0.25),),
+        )
+
+        assert self._report(step).score_lines() == [
+            "Voice Answer: 100% − self-correction 25% = 75% → Hard"
+        ]
+
+    def test_a_typed_score_and_the_help_it_paid(self):
+        step = EaseStep(
+            "answer_grading", 3, 3, True, 0.81, GradeSource.TYPED, 0.9, (("help", 0.1),)
+        )
+
+        assert self._report(step).score_lines() == [
+            "Answer Grading: 90% − help 10% = 81% → Good"
+        ]
+
+    def test_a_quiz_share_right(self):
+        step = EaseStep("answer_grading", 3, 2, True, 0.6, GradeSource.CHOICE)
+
+        assert self._report(step).score_lines() == ["Answer Grading: 60% → Hard"]
+
+    def test_a_rule_says_its_change(self):
+        steps = (
+            EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.TYPED),
+            EaseStep("overdue_guard", 3, 2, False),
+        )
+
+        assert self._report(*steps).score_lines() == [
+            "Answer Grading: 100% → Good",
+            "Overdue Guard: Good → Hard",
+        ]
+
+    def test_a_grader_row_tip_names_its_bands(self):
+        status = GraderStatus(
+            "voice_answer",
+            "Voice Answer",
+            "Voice",
+            "measured: Hard",
+            bands="Again < 50% ≤ Hard",
+        )
+        payload = GradingReport(ANSWER, (status,)).payload(position="", compact=False)
+
+        assert payload["graders"][0]["tip"] == "Bands: Again < 50% ≤ Hard"

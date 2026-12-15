@@ -3,7 +3,7 @@
 :class:`WordScan` walks the cleaned transcript in order and scores every word against the
 target (:class:`~..tokens.TokenScorer`: spelling and sound). Each content word is a TRY; words
 that only frame an answer ("the answer is", "I think") are not. The first try that scores
-:data:`~..tokens.ACCEPT` or more decides:
+the request's ``word_match`` (:data:`~..tokens.ACCEPT` by default) or more decides:
 
 * it is the first try -> :data:`~.contract.FLUENT`, unless a later try matches the target
   better (a repair: "handstan… handstand"), which is then the one kept;
@@ -33,7 +33,7 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
     MatchResult,
     TargetMatcher,
 )
-from omnia.plugins.reviewing.voice_answer.matching.tokens import ACCEPT, TokenScorer
+from omnia.plugins.reviewing.voice_answer.matching.tokens import TokenScorer
 
 #: Words that frame an answer rather than try one (with English stopwords).
 FRAMING = STOPWORDS | frozenset(
@@ -52,13 +52,14 @@ class WordScan(TargetMatcher):
         """The verdict on a one-token ``request.target``."""
         target = request.target[0] if request.target else ""
         limits = request.settings
+        accept = limits.word_match
         tries = 0
         for at, token in enumerate(request.transcript_tokens):
             score = self._scorer.score(target, token)
-            if score < ACCEPT and token in FRAMING:
+            if score < accept and token in FRAMING:
                 continue
             tries += 1
-            if score < ACCEPT:
+            if score < accept:
                 continue
             extra = self._tries(request) - 1
             at, score, tries = self._best(request, at, score, tries)
@@ -78,9 +79,10 @@ class WordScan(TargetMatcher):
         """The accepted try at ``at``, or a later one that matches the target better:
         ``(index, score, tries up to it)``."""
         target = request.target[0] if request.target else ""
+        accept = request.settings.word_match
         best = (at, score, tries)
         for later, token in enumerate(request.transcript_tokens[at + 1 :], at + 1):
-            if token in FRAMING and self._scorer.score(target, token) < ACCEPT:
+            if token in FRAMING and self._scorer.score(target, token) < accept:
                 continue
             tries += 1
             better = self._scorer.score(target, token)
@@ -91,8 +93,9 @@ class WordScan(TargetMatcher):
     def _tries(self, request: MatchRequest) -> int:
         """Every try in the transcript, the ones after the accepted word included."""
         target = request.target[0] if request.target else ""
+        accept = request.settings.word_match
         return sum(
             1
             for token in request.transcript_tokens
-            if token not in FRAMING or self._scorer.score(target, token) >= ACCEPT
+            if token not in FRAMING or self._scorer.score(target, token) >= accept
         )

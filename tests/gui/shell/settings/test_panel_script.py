@@ -211,9 +211,9 @@ class TestTheShippedPanel:
             "max_duration_seconds",
             "sensitivity",
             "semantic_threshold",
-            "self_corrected_grade",
+            "self_correction_penalty",
             "good_from",
-            "repair_step",
+            "penalty_per_try",
         }
         assert not any(row["greyed"] for row in drawn)
 
@@ -922,8 +922,9 @@ class TestThePerNoteTypeMap:
                     "match_strategy": "tolerant",
                     "max_attempts": 3,
                     "match_coverage": 0.9,
-                    "self_corrected_grade": "hard",
-                    "repair_step": 0,
+                    "word_match": 0.8,
+                    "self_correction_penalty": 0.25,
+                    "penalty_per_try": False,
                 },
                 "Gone": {
                     "answer_fields": "Back",
@@ -938,8 +939,9 @@ class TestThePerNoteTypeMap:
                     "match_strategy": "tolerant",
                     "max_attempts": 3,
                     "match_coverage": 0.9,
-                    "self_corrected_grade": "hard",
-                    "repair_step": 0,
+                    "word_match": 0.8,
+                    "self_correction_penalty": 0.25,
+                    "penalty_per_try": False,
                 },
             },
             "removed": [],
@@ -993,8 +995,9 @@ class TestThePerNoteTypeMap:
             "match_strategy": "tolerant",
             "max_attempts": 3,
             "match_coverage": 0.9,
-            "self_corrected_grade": "hard",
-            "repair_step": 0,
+            "word_match": 0.8,
+            "self_correction_penalty": 0.25,
+            "penalty_per_try": False,
         }
 
     def test_the_arrow_keys_reach_the_adders_options_and_come_back(
@@ -1392,36 +1395,35 @@ class TestChangesApplyAsTheyAreMade:
         assert ops[-2:] == ["save-config", "set-language"]
 
 
-class _Hub:
-    """Voice Answer's provider view: Omnia's own speech-to-text choice is ``openai``/``whisper-1``."""
-
-    def preset_choice(self, kind):
-        from omnia.core.intelligence.providers.presets import AIChoice
-
-        return AIChoice("openai", "whisper-1")
-
-
 @pytest.fixture
-def old_voice_payload() -> dict:
-    """Voice Answer's panel over a section from before the shared model picker: it names no
-    re-check provider yet, so the form shows Voice Answer's own speech-to-text choice instead
-    (``feedback.recheck_choice.RecheckChoice``)."""
-    plugin = VoiceAnswerPlugin()
-    values = plugin.form_values({"recheck_model": ""}, _Hub())
+def model_payload() -> dict:
+    """A form with one model choice (the shared two-source control) and a switch beside it."""
     return panel_payload(
         plugin_id="va",
-        name="Voice Answer",
-        fields=plugin.config_schema(),
-        values=values,
+        name="Kit",
+        fields=[
+            ConfigField(
+                "model",
+                "Speech model",
+                "model_source",
+                default="",
+                help="The model that hears your answer.",
+                model_kind="stt",
+                provider_key="provider",
+                mode_key="mode",
+            ),
+            ConfigField("other", "Other", "bool", default=False),
+        ],
+        values={"provider": "openai", "model": "whisper-1", "mode": ""},
     )
 
 
-#: The re-check row's cascading model menu: what its button says, and a pick through it by its
-#: entries' words.
+#: The model row's cascading menu: what its button says, and a pick through it by its entries'
+#: words.
 _RECHECK = MENU_STEPS + """
 function recheck() {
   return fields.querySelectorAll(".omnia-field").filter(function (row) {
-    return row.getAttribute("data-key") === "recheck_model";
+    return row.getAttribute("data-key") === "model";
   })[0];
 }
 function recheckShown() { return menuShown(recheck()); }
@@ -1429,22 +1431,20 @@ function recheckPick(path) { menuPick(recheck(), path); }
 """
 
 
-class TestTheReCheckModel:
-    def test_a_section_naming_no_provider_shows_voice_answers_own_speech_choice(
-        self, run_in_page, old_voice_payload
-    ):
+class TestTheModelSourceControl:
+    def test_it_shows_the_stored_choice_on_one_button(self, run_in_page, model_payload):
         (shown,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             "out.push({shown: recheckShown(),"
             " buttons: recheck().querySelectorAll('.omnia-mm-button').length,"
             " selects: recheck().querySelectorAll('select').length});",
         )
 
-        # One button, on the row's line: Voice Answer's own speech-to-text choice.
+        # One button, on the row's line: the stored choice.
         assert shown == {
             "shown": ["OpenAI · whisper-1"],
             "buttons": 1,
@@ -1452,14 +1452,14 @@ class TestTheReCheckModel:
         }
 
     def test_it_sits_on_its_rows_line_not_under_the_label(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
         (parts,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             "out.push(recheck().children.map(function (c) { return c.className; }));",
         )
 
@@ -1472,33 +1472,33 @@ class TestTheReCheckModel:
         ]
 
     def test_a_cloud_provider_is_saved_as_its_provider_and_model(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
         (sent,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             # The provider's models are entries of its level: nothing is typed.
             "recheckPick(['OpenAI', 'gpt-4o-transcribe']);"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
-        assert (values["recheck_provider"], values["recheck_model"]) == (
+        assert (values["provider"], values["model"]) == (
             "openai",
             "gpt-4o-transcribe",
         )
         # The choice's third half (ADR-067) is saved with it: no mode for a cloud API.
-        assert values["recheck_mode"] == ""
+        assert values["mode"] == ""
 
     def test_a_pick_in_a_mode_is_saved_with_its_mode_and_asks_the_endpoint_nothing(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
         # Every request names its mode itself (X-Omnia-Mode): saving the choice is all.
-        payload = json.loads(json.dumps(old_voice_payload))
-        field = next(f for f in payload["fields"] if f["key"] == "recheck_model")
+        payload = json.loads(json.dumps(model_payload))
+        field = next(f for f in payload["fields"] if f["key"] == "model")
         field["sources"]["providers"].append(
             {
                 "id": "custom:gpu",
@@ -1547,41 +1547,41 @@ class TestTheReCheckModel:
 
         assert before == 1  # its list
         assert after == 1  # nothing more once saved
-        assert (values["recheck_provider"], values["recheck_model"]) == (
+        assert (values["provider"], values["model"]) == (
             "custom:gpu",
             "w",
         )
-        assert values["recheck_mode"] == "gpu"
+        assert values["mode"] == "gpu"
 
-    def test_looking_at_the_panel_saves_nothing(self, run_in_page, old_voice_payload):
-        # The translated choice is written only with a change the learner makes.
+    def test_looking_at_the_panel_saves_nothing(self, run_in_page, model_payload):
+        # The choice is written only with a change the learner makes.
         (count,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             "saveNow(); tick(); out.push(saves().length);",
         )
 
         assert count == 0
 
     def test_a_change_elsewhere_writes_the_explicit_choice(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
-        keys = [field["key"] for field in old_voice_payload["fields"]]
+        keys = [field["key"] for field in model_payload["fields"]]
         (sent,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
-            _open(old_voice_payload),
-            f"const box = switchOf({keys.index('submit_after_transcribing')});"
+            _open(model_payload),
+            f"const box = switchOf({keys.index('other')});"
             "box.checked = !box.checked; fire(box, 'change');"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
-        assert (values["recheck_provider"], values["recheck_model"]) == (
+        assert (values["provider"], values["model"]) == (
             "openai",
             "whisper-1",
         )
@@ -1853,3 +1853,32 @@ class TestTheModelRows:
         )
 
         assert ends == [True, False]
+
+
+class TestTheInfoMarkersGuideLink:
+    def test_see_how_opens_the_guide_heading_in_the_pane(
+        self, run_in_page, voice_payload
+    ):
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "const link = fields.querySelector('.omnia-im-link');"
+            "out.push(link ? link.textContent : null);",
+        )
+        assert sent == "See how →"
+
+        (asked,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "fire(fields.querySelector('.omnia-im-link'), 'click');"
+            "out.push(calls.filter(function (m) { return m.indexOf('\"guide-link\"') >= 0; })"
+            ".map(function (m) { return JSON.parse(m.slice('omnia:'.length)).data; }));",
+        )
+        assert asked == [
+            {
+                "path": "voice-answer/README.md",
+                "href": "README.md#how-tolerant-lines-your-words-up-with-the-answer",
+            }
+        ]

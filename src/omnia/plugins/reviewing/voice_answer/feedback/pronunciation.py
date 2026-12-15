@@ -13,8 +13,8 @@ in the collection, never synced:
 * the **expected answer** lined up against it (missing, extra and substituted words marked);
   for a typing card the ``{{type:}}`` field, else the model answer Voice Answer resolves;
 * **re-check** the same take with a stronger model, chosen in the shared model picker (a cloud
-  provider, or one of the learner's own endpoints and its model), starting on the model chosen
-  in Voice Answer's settings
+  provider, or one of the learner's own endpoints and its model), starting on the learner's last
+  pick there (before any, the model that transcribed the take)
   (:class:`~omnia.plugins.reviewing.voice_answer.feedback.recheck_choice.RecheckChoice`);
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
@@ -92,7 +92,7 @@ class PronunciationCheck:
     """Keeps the last take and runs the Pronunciation check panel for the card on screen.
 
     Args:
-        settings: The plugin's settings (the re-check model).
+        settings: The plugin's settings (the last re-check pick).
         bridge: The reviewer operations.
         providers: Returns the plugin's provider hub (its STT choice is the grading one).
         expected: The expected answer of a card, as plain text (``""``: none).
@@ -103,6 +103,7 @@ class PronunciationCheck:
             and its take is kept): the 🗣 in the bottom bar follows it.
         width: The side panel's width in pixels, as stored.
         remember_width: Stores a width the learner dragged the panel to.
+        remember_choice: Stores the model the learner last re-checked with in the panel.
     """
 
     def __init__(
@@ -118,10 +119,11 @@ class PronunciationCheck:
         on_available: Callable[[bool], None] = lambda _available: None,
         width: int = 420,
         remember_width: Callable[[int], None] = lambda _width: None,
+        remember_choice: Callable[[RecheckChoice], None] = lambda _choice: None,
     ) -> None:
         self._bridge = bridge
         self._providers = providers
-        self._picker = RecheckPicker(settings, providers)
+        self._picker = RecheckPicker(settings, providers, remember_choice)
         self._expected = expected
         self._play_file = play_file
         self._play_audio = play_audio
@@ -329,7 +331,9 @@ class PronunciationCheck:
         # The webview's pick, read as a stored one is (a mode Omnia does not know is the
         # server's own choice), so the panel never echoes back what it was sent.
         picked = RecheckChoice.of(provider, model, mode)
-        if not picked.provider:
+        if picked.provider:
+            self._picker.picked(picked)
+        else:
             picked = self._picker.stored_choice()
         provider, chosen, mode = picked.provider, picked.model, picked.mode
         check.selected = {"provider": provider, "model": chosen, "mode": mode}

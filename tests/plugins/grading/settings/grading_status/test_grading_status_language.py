@@ -53,7 +53,7 @@ class TestInVietnamese:
             QUESTION, (_OVERDUE,), last=_CAPPED, last_reason=_OVERDUE.reason
         )
         assert report.last_line() == {
-            "text": "Thẻ trước: Hard do Overdue Guard",
+            "text": "Thẻ trước: Hard do Overdue Guard (Good → Hard)",
             "reason": "Trễ 12 ngày",
         }
 

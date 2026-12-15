@@ -2,15 +2,16 @@
 
 The picker is the shared two-source model control: the cloud speech-to-text providers set up on
 this computer, and the learner's own endpoints with the speech model each serves. It starts on
-the model chosen in Voice Answer's settings (:class:`~.recheck_choice.RecheckChoice`) until the
-panel picks another. Anything the provider hub cannot say leaves the picker working with less,
+the learner's last pick in it, remembered with the settings
+(:class:`~.recheck_choice.RecheckChoice`); before any pick, on the model that transcribed the
+take. Anything the provider hub cannot say leaves the picker working with less,
 never failing the panel.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.hub.views import ModelSources
@@ -25,15 +26,22 @@ class RecheckPicker:
     """The re-check picker's sources and its starting choice.
 
     Args:
-        settings: Voice Answer's settings (the stored re-check model).
+        settings: Voice Answer's settings (the last pick, as it was stored).
         providers: Returns the plugin's provider hub.
+        remember: Stores a pick, for the next panel and the next session.
     """
 
     def __init__(
-        self, settings: VoiceAnswerSettings, providers: Callable[[], Any]
+        self,
+        settings: VoiceAnswerSettings,
+        providers: Callable[[], Any],
+        remember: Callable[[RecheckChoice], None] = lambda _choice: None,
     ) -> None:
         self._settings = settings
         self._providers = providers
+        self._remember = remember
+        # A pick made since the settings were read (they are a snapshot).
+        self._last: Optional[RecheckChoice] = None
 
     def payload(self, selected: Mapping[str, str]) -> dict[str, Any]:
         """The picker as the panel draws it, on ``selected`` (empty: the stored choice)."""
@@ -58,14 +66,22 @@ class RecheckPicker:
         }
 
     def stored_choice(self) -> RecheckChoice:
-        """The re-check model chosen in the settings, made explicit (``RecheckChoice``)."""
+        """The last pick, else the model that transcribed the take (``RecheckChoice``)."""
+        if self._last is not None:
+            return self._last
         settings = self._settings
         return RecheckChoice.stored(
-            settings.recheck_provider,
-            settings.recheck_model,
+            settings.check_provider,
+            settings.check_model,
             self._providers(),
-            settings.recheck_mode,
+            settings.check_mode,
         )
+
+    def picked(self, choice: RecheckChoice) -> None:
+        """The learner re-checked with ``choice`` in the picker: start on it next time."""
+        if choice.provider and choice != self.stored_choice():
+            self._last = choice
+            self._remember(choice)
 
     def _offered_engines(self) -> Mapping[str, Any]:
         """The cloud speech-to-text providers the re-check offers (``ProviderOffer``)."""

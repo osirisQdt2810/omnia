@@ -12,7 +12,9 @@
  *   and stays after a click until a second click, Esc, or a click elsewhere;
  * - it opens under the marker (above it near the window's foot, leftwards near its right edge)
  *   without moving anything around it, and only one is open at a time;
- * - ``code`` in the text is drawn as code, a blank line starts a paragraph.
+ * - ``code`` in the text is drawn as code, a blank line starts a paragraph;
+ * - a page may add one link at its foot ("See how →"), which closes the tooltip and opens what
+ *   the page names (a guide's heading).
  *
  * ES5 and self-contained; the page's `t()` (gui/shell/kit/web/i18n.js) gives its one sentence.
  */
@@ -21,9 +23,10 @@
  * Build the ⓘ for a setting.
  * @param {string} name The setting's name, as its row shows it.
  * @param {string} text What it means (paragraphs separated by a blank line).
+ * @param {?{label: string, open: function()}=} link A link at the tooltip's foot, if any.
  * @return {!Element} The marker: a span holding its button and its tooltip.
  */
-function omniaInfoMarker(name, text) {
+function omniaInfoMarker(name, text, link) {
   omniaInfoMarker.count = (omniaInfoMarker.count || 0) + 1;
   var wrap = document.createElement("span");
   wrap.className = "omnia-im";
@@ -51,6 +54,19 @@ function omniaInfoMarker(name, text) {
     });
     pop.appendChild(block);
   });
+  if (link && link.label && link.open) {
+    var more = document.createElement("button");
+    more.type = "button";
+    more.className = "omnia-im-link";
+    more.textContent = link.label;
+    more.addEventListener("click", function (event) {
+      event.preventDefault();
+      if (event.stopPropagation) { event.stopPropagation(); }
+      close();
+      link.open();
+    });
+    pop.appendChild(more);
+  }
   button.setAttribute("aria-controls", pop.id);
   wrap.appendChild(button);
   wrap.appendChild(pop);

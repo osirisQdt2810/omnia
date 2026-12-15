@@ -102,3 +102,25 @@ class TestPhraseAlignment:
 
     def test_nothing_alike_fails(self):
         assert _align("completely different words").verdict == FAIL
+
+
+class TestTheGuidesWorkedExample:
+    """The numbers the Voice Answer guide shows ("How Tolerant lines your words up")."""
+
+    def test_cat_sat_heard_as_cat_sa_cat_sat(self):
+        from omnia.plugins.reviewing.voice_answer.matching.tokens import ACCEPT
+
+        scorer = FuzzyPhoneticScorer("en")
+        target, heard = ("cat", "sat"), ("cat", "sa", "cat", "sat")
+
+        assert round(scorer.score("sat", "sa"), 2) == 0.67  # under 0.80: no pair
+        alignment = PhraseAlignment(scorer)._align(target, heard, ACCEPT)
+        # sat <-> sat, cat <-> the second cat; the best cell is 2.
+        assert [(t, h) for t, h, _ in alignment.pairs] == [(0, 2), (1, 3)]
+        assert sum(score for _t, _h, score in alignment.pairs) == 2
+        result = PhraseAlignment(scorer).match(MatchRequest(target, PHRASE, heard))
+        assert (result.verdict, result.coverage, result.attempts) == (
+            SELF_CORRECTED,
+            1.0,
+            2,
+        )

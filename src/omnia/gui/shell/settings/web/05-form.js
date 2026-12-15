@@ -265,7 +265,9 @@
     label.appendChild(el("span", "omnia-field-name", field.label));
     // A setting whose help says more than its row's line: the rest is behind an ⓘ after its
     // name (gui/shell/kit/web/info-marker.js), so the row keeps one line of help.
-    if (field.info) { label.appendChild(omniaInfoMarker(field.label, field.info)); }
+    if (field.info) {
+      label.appendChild(omniaInfoMarker(field.label, field.info, guideLink(field, label)));
+    }
     head.appendChild(label);
     const control = (CONTROLS[field.control] || textControl)(field, form);
     // Every control's root names its control, so one can be restyled without knowing how it
@@ -334,6 +336,26 @@
   }
 
   /**
+   * The link at the foot of a field's ⓘ to the guide heading it names (`guideLink`), drawn in
+   * the pane the field is on; null for a field that names none.
+   * @param {!Object} field The field payload.
+   * @param {!Element} near An element of the field's row.
+   * @return {?{label: string, open: function()}}
+   */
+  function guideLink(field, near) {
+    const link = field.guideLink;
+    if (!link) {
+      return null;
+    }
+    return {label: link.label, open: function () {
+      const pane = near.closest(".omnia-pane");
+      if (pane && window.omniaSettings) {
+        window.omniaSettings.showGuideLink(pane.getAttribute("data-pane"), link.path, link.href);
+      }
+    }};
+  }
+
+  /**
    * Hide or show a dependent row. The last row of a group, hidden, would leave the row above it
    * open at its foot: that row closes the group's frame while it is.
    * @param {!Element} row
@@ -386,7 +408,9 @@
       seen[key] = true;
       const value = rows[field.requires].read();
       const wanted = field.requiresValue;
-      const on = wanted === undefined ? !!value : String(value) === wanted;
+      // `requiresNot`: freed by any value but `wanted`.
+      const on = wanted === undefined ? !!value
+        : (String(value) === wanted) !== !!field.requiresNot;
       return on && available(field.requires, seen);
     };
     const follow = function () {
@@ -397,7 +421,8 @@
     const switches = {};
     dependents.forEach(function (field) { switches[field.requires] = rows[field.requires]; });
     Object.keys(switches).forEach(function (key) {
-      ["change", "click", "keyup"].forEach(function (type) {
+      // `input`: a number switch (0 is off) follows its slider as it moves.
+      ["change", "click", "keyup", "input"].forEach(function (type) {
         switches[key].node.addEventListener(type, follow);
       });
     });

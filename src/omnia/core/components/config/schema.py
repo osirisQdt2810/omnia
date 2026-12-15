@@ -24,6 +24,7 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   on_value=7)`` -> what a number counts, how it reads, what its 0 reads as when 0 means
   "never", and what it becomes when switched on from 0,
 * ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
+* ``Field(..., guide="<guide>/README.md#<anchor>")`` -> a "See how →" link in the field's ⓘ,
 * ``Field(..., resettable=True)`` -> a text field the page offers to reset to its default,
 * ``Field(..., requires=…)`` -> hidden while its switch is off (shown again with it), or, with
   ``dim_when_off=True``, greyed with the reason instead,
@@ -167,6 +168,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # Presentation only: only a literal True offers the reset button.
         resettable=field_info.extra.get("resettable") is True,
         dim_when_off=field_info.extra.get("dim_when_off") is True,
+        guide=guide if isinstance(guide := field_info.extra.get("guide"), str) else "",
     )
 
 

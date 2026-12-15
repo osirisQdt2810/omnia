@@ -37,7 +37,9 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    *Hard: 31 days → 12 days* (*a choice or quiz is not a trusted answer*). A dimmed feature is not
    acting on this card: hover it to read so. On the answer side the panel ends with *Graded by
    Answer Grading (a typed answer)*, or *Graded by your press*, and *Help deduction: 5%* when a
-   hint lowered the score.
+   hint lowered the score. Under it, each grader's score and what it paid, and each rule's change:
+   *Voice Answer: 100% − self-correction 25% = 75% → Hard*, *Overdue Guard: Good → Hard*. Hover a
+   grader to read its score bands (*Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy*).
    - Click again, press `Esc` or click the card to close it.
 
    ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](images/04-panel.png)

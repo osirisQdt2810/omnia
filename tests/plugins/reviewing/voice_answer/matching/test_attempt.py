@@ -185,3 +185,43 @@ class TestTheCleanedAnswer:
             checker.attempt("headstand handstand", answer, "en", setup=tight).verdict
             == AMBIGUOUS
         )
+
+
+class TestTheWordMatchSetting:
+    def test_headstand_is_not_handstand_at_0_80(self):
+        assert _judge("headstand", "handstand", "en").verdict == FAIL
+
+    def test_headstand_is_handstand_at_0_75(self):
+        assert _judge("headstand", "handstand", "en", word_match=0.75).verdict == FLUENT
+
+    def test_a_cards_own_word_match_wins(self):
+        from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
+
+        setup = MatchSetup.of(
+            VoiceAnswerSettings(), {"match_override": True, "word_match": 0.75}
+        )
+
+        assert (
+            _checker()
+            .attempt("headstand", ModelAnswer("handstand"), "en", setup=setup)
+            .verdict
+            == FLUENT
+        )
+
+
+class TestTheGuidesBigExample:
+    def test_the_cat_sat_on_the_mat_with_a_restart_and_an_extra_word(self):
+        result = _judge(
+            "um, the cat sa- the cat sat on a the mat", "the cat sat on the mat", "en"
+        )
+
+        assert (result.verdict, result.coverage, result.said) == (
+            SELF_CORRECTED,
+            1.0,
+            "the cat sat on the mat",
+        )
+
+    def test_a_missing_word_is_not_said(self):
+        assert (
+            _judge("the cat on the mat", "the cat sat on the mat", "en").verdict == FAIL
+        )

@@ -27,6 +27,7 @@ from typing import Any, ClassVar, Optional
 
 from omnia.core.language.i18n import Text, t
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
+    ACCEPT,
     FuzzyPhoneticScorer,
     TokenScorer,
 )
@@ -59,11 +60,13 @@ class MatchLimits:
         min_coverage: The share of a phrase's words that must be said, 0..1.
         extra_token_cap: The most extra words per target word: ``3.0`` lets a one-word target
             sit in a transcript of four words.
+        word_match: The score at which a heard word counts as a target word ("Word match").
     """
 
     max_attempts: int = 3
     min_coverage: float = 0.9
     extra_token_cap: float = 3.0
+    word_match: float = ACCEPT
 
 
 @dataclass(frozen=True)

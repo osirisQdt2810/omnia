@@ -47,6 +47,7 @@ _LAST_CARD_FROM = Text(
 _GRADED_BY = Text("Graded by {name} ({source})", "Chấm bởi {name} ({source})")
 _GRADED_BY_PRESS = Text("Graded by your press", "Chấm theo nút bạn nhấn")
 _HELP_DEDUCTION = Text("Help deduction: {percent}%", "Trừ điểm trợ giúp: {percent}%")
+_BANDS = Text("Bands: {bands}", "Các dải: {bands}")
 
 
 def normalize_position(value: Any) -> str:
@@ -109,10 +110,15 @@ class GradingReport:
                     "state": tr(s.state),
                     "reason": tr(s.reason),
                     "applies": s.applies,
-                    "tip": "" if s.applies else tr(_NOT_ACTING),
+                    "tip": (
+                        (tr(_BANDS.format(bands=s.bands)) if s.bands else "")
+                        if s.applies
+                        else tr(_NOT_ACTING)
+                    ),
                 }
                 for s in self.statuses
             ],
+            "scores": self.score_lines(),
             "note": "" if self.statuses else tr(_NO_GRADERS),
             "last": self.last_line(),
             "graded": self.graded_line(),
@@ -172,16 +178,33 @@ class GradingReport:
             )
         )
 
+    def score_lines(self) -> list[str]:
+        """Answer side: each grader's score and each rule's change on the way to the grade.
+
+        ``"Voice Answer: 100% − self-correction 25% = 75% → Hard"``, ``"Overdue Guard: Good →
+        Hard"``, in fold order, from the preview's own record (the graders say nothing else).
+        """
+        if self.side != ANSWER or self.preview is None:
+            return []
+        return [
+            f"{self._name(step.plugin_id)}: {words}"
+            for step in self.preview.steps
+            if (words := step.words())
+        ]
+
     def penalty_line(self) -> str:
         """Answer side: the help deduction the grade paid, when there was one.
 
-        Only a typed answer pays it (a click, a quiz and a spoken coverage grade never do), so
-        a penalty declared for a card graded any other way is not shown.
+        Only a typed or spoken answer pays it (a click and a quiz never do), so a penalty
+        declared for a card graded any other way is not shown.
         """
         if self.side != ANSWER or self.preview is None or self.preview.penalty <= 0:
             return ""
         graded = self.preview.graded
-        if graded is None or graded.source is not GradeSource.TYPED:
+        if graded is None or graded.source not in (
+            GradeSource.TYPED,
+            GradeSource.SPOKEN,
+        ):
             return ""
         return tr(_HELP_DEDUCTION.format(percent=f"{self.preview.penalty * 100:g}"))
 
@@ -209,7 +232,11 @@ class GradingReport:
             if source is GradeSource.BUTTON
             else _LAST_CARD_FROM.format(grade=grade, name=name, source=source.label)
         )
-        return {"text": tr(text), "reason": tr(self.last_reason)}
+        words = step.words()
+        return {
+            "text": tr(text) + (f" ({words})" if words else ""),
+            "reason": tr(self.last_reason),
+        }
 
     def _name(self, plugin_id: str) -> str:
         for status in self.statuses:

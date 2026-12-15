@@ -51,30 +51,33 @@ class TestTheVerdictAdjustsTheBand:
     def test_the_ease(self, covered, verdict, ease):
         assert int(CoverageGrader().measure(_report(covered, verdict))) == ease
 
-    def test_self_corrected_can_be_capped_at_good(self):
-        grader = CoverageGrader(self_corrected=EASE_GOOD)
+    def test_a_smaller_penalty_keeps_good(self):
+        grader = CoverageGrader(self_correction_penalty=0.1)
 
         assert int(grader.measure(_report(True, SELF_CORRECTED))) == EASE_GOOD
 
-    def test_self_corrected_never_raises_a_lower_band(self):
-        # A phrase only partly said: Hard by coverage stays Hard with a Good cap.
-        grader = CoverageGrader(self_corrected=EASE_GOOD)
+    def test_the_penalty_lowers_a_partial_score_too(self):
+        # 60% said, self-corrected: 60% × 0.75 = 45%, under Hard's 50%: Again.
         report = _report(False, SELF_CORRECTED, coverage=0.6)
 
-        assert int(grader.measure(report)) == EASE_HARD
+        assert int(CoverageGrader().measure(report)) == 1
 
     def test_a_guess_scores_nothing(self):
         assert CoverageGrader().measure(_report(True, AMBIGUOUS)).score == 0.0
 
 
 class TestTheSetting:
-    @pytest.mark.parametrize(
-        ("value", "cap"), [("hard", EASE_HARD), ("good", EASE_GOOD), ("odd", EASE_HARD)]
-    )
-    def test_self_corrected_grade_reaches_the_grader(self, value, cap):
-        settings = VoiceAnswerSettings(self_corrected_grade=value)
+    @pytest.mark.parametrize(("value", "per_try"), [(0.4, True), (0.0, False)])
+    def test_the_penalty_reaches_the_grader(self, value, per_try):
+        settings = VoiceAnswerSettings(
+            self_correction_penalty=value, penalty_per_try=per_try
+        )
+        grader = CoverageGrader.from_settings(settings)
 
-        assert CoverageGrader.from_settings(settings).self_corrected == cap
+        assert (grader.self_correction_penalty, grader.penalty_per_try) == (
+            value,
+            per_try,
+        )
 
 
 class TestTheStatus:
@@ -111,37 +114,44 @@ class TestRepairs:
         return CoverageGrader.from_settings(chosen).measure(report, setup=setup)
 
     def test_headstand_handstand_is_hard(self):
-        assert int(self._graded("Headstand Handstand", "handstand")) == 2
+        # The default 25%: 100% × 0.75 = 75%, in the Hard band (50% up to Good's 80%).
+        graded = self._graded("Headstand Handstand", "handstand")
+
+        assert (int(graded), graded.score, graded.raw) == (2, 0.75, 1.0)
+        assert [p for _label, p in graded.deductions] == [0.25]
 
     def test_no_repair_keeps_the_grade(self):
         assert int(self._graded("Handstand", "handstand")) == 4
 
-    def test_two_repairs_reach_the_per_repair_step(self):
-        # Three tries (two repairs), Good at most, one step lower every two repairs: Hard.
-        assert (
-            int(
-                self._graded(
-                    "headstand bandstand handstand",
-                    "handstand",
-                    self_corrected_grade="good",
-                    repair_step=2,
-                )
-            )
-            == 2
+    def test_a_penalty_of_0_is_a_fluent_answer(self):
+        graded = self._graded(
+            "headstand handstand", "handstand", self_correction_penalty=0.0
         )
 
-    def test_one_repair_is_under_the_step(self):
-        assert (
-            int(
-                self._graded(
-                    "headstand handstand",
-                    "handstand",
-                    self_corrected_grade="good",
-                    repair_step=2,
-                )
-            )
-            == 3
+        assert (int(graded), graded.score, graded.deductions) == (4, 1.0, ())
+
+    def test_per_extra_try_stacks_as_independent_deductions(self):
+        # Two wrong tries at 25%: 1 − 0.75² = 43.75% paid, 56.25% left: Hard.
+        graded = self._graded(
+            "headstand bandstand handstand", "handstand", penalty_per_try=True
         )
+
+        assert (int(graded), round(graded.score, 4)) == (2, 0.5625)
+
+    def test_once_without_per_try_whatever_the_tries(self):
+        graded = self._graded("headstand bandstand handstand", "handstand")
+
+        assert graded.score == 0.75
+
+    def test_per_try_never_pays_above_everything(self):
+        graded = self._graded(
+            "headstand bandstand handstand",
+            "handstand",
+            self_correction_penalty=1.0,
+            penalty_per_try=True,
+        )
+
+        assert (int(graded), graded.score) == (1, 0.0)
 
     def test_over_the_tries_allowed_is_again(self):
         assert (
@@ -155,7 +165,29 @@ class TestRepairs:
 
         setup = MatchSetup.of(
             VoiceAnswerSettings(),
-            {"match_override": True, "self_corrected_grade": "good"},
+            {"match_override": True, "self_correction_penalty": 0.1},
         )
 
+        # 100% × 0.9 = 90%: Good.
         assert int(self._graded("headstand handstand", "handstand", setup)) == 3
+
+    def test_it_combines_with_the_declared_help(self):
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+        from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+        from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+
+        chosen = VoiceAnswerSettings(grade_from_coverage=True)
+        checker = AnswerChecker(chosen, embedder=lambda: None, llm=lambda: None)
+        report = checker.first(
+            "headstand handstand", ModelAnswer("handstand", ("handstand",)), "en"
+        )
+        graded = CoverageGrader.from_settings(chosen).measure(report, helped=0.2)
+
+        # 1 − 0.75 × 0.8 = 40% paid: 60%, Hard; both deductions shown.
+        assert (int(graded), round(graded.score, 4)) == (2, 0.6)
+        assert [round(p, 2) for _label, p in graded.deductions] == [0.25, 0.2]
+
+    def test_its_status_names_the_bands(self):
+        assert CoverageGrader().bands() == (
+            "Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy"
+        )

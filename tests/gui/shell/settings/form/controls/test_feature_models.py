@@ -413,7 +413,7 @@ class TestPlacingTheRowsInAForm:
 
         assert keys[keys.index("shortcut") + 1] == "ai_presets.stt"
         assert keys[keys.index("llm_feedback") + 1] == "ai_presets.text"
-        assert keys[keys.index("ai_presets.text") + 1] == "recheck_model"
+        assert keys[keys.index("ai_presets.text") + 1] == "check_shortcut"
         text = rows[keys.index("ai_presets.text")]
         assert (text["requires"], text["requiresHides"]) == ("llm_feedback", True)
 

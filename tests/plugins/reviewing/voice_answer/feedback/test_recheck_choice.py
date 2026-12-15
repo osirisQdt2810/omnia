@@ -29,9 +29,9 @@ class TestWhatAStoredChoiceMeans:
 
     def test_it_is_stored_under_its_three_settings_keys(self):
         assert RecheckChoice("custom:infer", "whisper-1", "gpu").to_values() == {
-            "recheck_provider": "custom:infer",
-            "recheck_model": "whisper-1",
-            "recheck_mode": "gpu",
+            "check_provider": "custom:infer",
+            "check_model": "whisper-1",
+            "check_mode": "gpu",
         }
 
 

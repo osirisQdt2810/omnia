@@ -164,9 +164,11 @@ class ConfigField:
             value the setting needs — 0.95 on a 0.3..0.95 scale, say. ``None``: the kind's.
         section: The heading of the group this field is drawn in (a ``Text`` pair). Fields
             that follow one another with the same section form one group; ``""`` is none.
-        requires: The key of a ``bool`` field in the same form that this one only acts under,
+        requires: The key of a ``bool`` field (or a number, off at 0) in the same form that
+            this one only acts under,
             or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
-            (``"mode=auto"``). While that switch is off (or another value is chosen), this
+            (``"mode=auto"``), or ``"<key>!=<value>"`` for every value but that one. While that
+            switch is off (or another value is chosen), this
             field is hidden (greyed with the reason with :attr:`dim_when_off`); its value is
             kept and saved as it is. ``""``: it always acts.
         allow_new: For a ``deck`` or ``note_type``: a name the collection does not have yet may
@@ -217,6 +219,9 @@ class ConfigField:
             the page marks (the value is still saved; the feature says what it skips).
         resettable: For a text field: the page offers a button that puts :attr:`default` back
             (a long template the learner may want to undo their edits to).
+        guide: The guide heading the field's ⓘ links to ("See how →"), as
+            ``<guide>/README.md#<anchor>`` (the English page; the reader's language follows);
+            ``""``: none.
         dim_when_off: For a field with :attr:`requires`: drawn greyed, with the reason, while
             its switch is off (or another value is chosen). By default such a field is HIDDEN
             then, and shown again with its switch; its value is kept either way. Opt-in, for a
@@ -253,6 +258,7 @@ class ConfigField:
     required: bool = False
     resettable: bool = False
     dim_when_off: bool = False
+    guide: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

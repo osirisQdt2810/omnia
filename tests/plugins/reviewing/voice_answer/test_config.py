@@ -13,7 +13,6 @@ import pytest
 from pydantic import ValidationError
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.gui.shell.settings.form.controls.note_type_map import NoteTypeMap
@@ -98,7 +97,7 @@ class TestTheForm:
             "max_attempts": ("match_strategy", "tolerant"),
             "match_coverage": ("match_strategy", "tolerant"),
             "extra_token_cap": ("match_strategy", "tolerant"),
-            "self_corrected_grade": ("grade_from_coverage", ""),
+            "self_correction_penalty": ("grade_from_coverage", ""),
             "good_from": ("grade_from_coverage", ""),
             "recognition_content": ("bias_recognition", ""),
             "recognition_template": ("bias_recognition", ""),
@@ -107,7 +106,8 @@ class TestTheForm:
             "recognition_in_grading": ("bias_recognition", ""),
             "recognition_in_check": ("bias_recognition", ""),
             "on_silence": ("submit_after_transcribing", ""),
-            "repair_step": ("grade_from_coverage", ""),
+            "penalty_per_try": ("self_correction_penalty", ""),
+            "word_match": ("match_strategy", "tolerant"),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -162,8 +162,9 @@ class TestTheNoteTypeMap:
             ("match_strategy", "choice"),
             ("max_attempts", "int"),
             ("match_coverage", "float"),
-            ("self_corrected_grade", "choice"),
-            ("repair_step", "int"),
+            ("word_match", "float"),
+            ("self_correction_penalty", "float"),
+            ("penalty_per_try", "bool"),
         ]
 
     def test_a_card_must_name_its_key_phrases_and_may_keep_whole_words(self):
@@ -422,126 +423,31 @@ class TestHandsFreeAndOlderBuilds:
         assert written == {"IV": {"cards": {"*": {}}}}
 
 
-class _Hub:
-    """Voice Answer's provider view: its own speech-to-text preset."""
-
-    def __init__(
-        self, provider: str = "openai", model: str = "whisper-1", mode: str = ""
-    ) -> None:
-        self._choice = AIChoice(provider, model, mode)
-
-    def preset_choice(self, kind: str) -> AIChoice:
-        return self._choice
-
-
 class TestTheReCheckModel:
-    """One model choice, a cloud provider or an endpoint; never "the next size up" (ADR-010)."""
+    def test_the_form_offers_no_re_check_row(self):
+        rows = _rows()
 
-    def test_it_is_the_two_source_control_saving_its_provider_beside_it(self):
-        rows = _rows(recheck_provider="custom:infer", recheck_model="whisper-large-v3")
-        row = rows["recheck_model"]
-
-        assert row["control"] == "model_source"
-        assert (row["providerKey"], row["provider"], row["value"]) == (
-            "recheck_provider",
-            "custom:infer",
-            "whisper-large-v3",
-        )
-        assert "recheck_provider" not in rows
-        assert "inherit" not in row["sources"]
-
-    def test_where_an_endpoint_runs_it_is_its_third_half(self):
-        # ADR-067: Remote ▸ endpoint ▸ GPU ▸ model keeps the mode beside the pair.
-        rows = _rows(
-            recheck_provider="custom:infer",
-            recheck_model="whisper-large-v3",
-            recheck_mode="gpu",
-        )
-        row = rows["recheck_model"]
-
-        assert (row["modeKey"], row["mode"]) == ("recheck_mode", "gpu")
-        assert "recheck_mode" not in rows
-
-    def test_a_section_with_nothing_stored_follows_voice_answers_own_choice(self):
-        values = VoiceAnswerPlugin().form_values(
-            {"recheck_model": ""}, _Hub("openai", "whisper-1")
-        )
-
-        assert (values["recheck_provider"], values["recheck_model"]) == (
-            "openai",
-            "whisper-1",
-        )
-
-    def test_a_section_with_nothing_stored_shows_voice_answers_own_mode(self):
-        # The panel re-checks on Voice Answer's own GPU choice: the form shows that mode, so
-        # its Save writes it, not the picker's guess.
-        values = VoiceAnswerPlugin().form_values(
-            {"recheck_model": ""}, _Hub("custom:infer", "whisper-small.en", "gpu")
-        )
-
-        assert values["recheck_mode"] == "gpu"
-
-    def test_an_explicit_choice_keeps_its_stored_mode(self):
-        stored = {
-            "recheck_provider": "custom:infer",
-            "recheck_model": "whisper-small.en",
-            "recheck_mode": "cpu",
+        assert not set(rows) & {
+            "recheck_model",
+            "check_provider",
+            "check_model",
+            "check_mode",
         }
 
-        assert VoiceAnswerPlugin().form_values(stored, _Hub(mode="gpu")) == stored
-        assert VoiceAnswerPlugin().form_values(stored, None) == stored
-
-    def test_a_model_with_no_provider_is_discarded_not_guessed_at(self):
-        # Pre-picker sections stored only a size, implying the local engine — gone now
-        # (§5.1); with no provider to pair it with, it is dropped in favour of Voice
-        # Answer's own current choice.
-        values = VoiceAnswerPlugin().form_values(
-            {"recheck_model": "large-v3"}, _Hub("custom:infer", "whisper-large-v3")
+    def test_the_last_pick_is_three_plain_keys_that_load_anything(self):
+        settings = VoiceAnswerSettings.parse_obj(
+            {
+                "check_provider": "custom:gone",
+                "check_model": "huge",
+                "check_mode": "tpu",
+            }
         )
 
-        assert (values["recheck_provider"], values["recheck_model"]) == (
-            "custom:infer",
-            "whisper-large-v3",
+        assert (settings.check_provider, settings.check_model, settings.check_mode) == (
+            "custom:gone",
+            "huge",
+            "tpu",
         )
-
-    def test_a_chosen_remote_model_is_left_as_it_is(self):
-        stored = {
-            "recheck_provider": "openai",
-            "recheck_model": "whisper-1",
-            "recheck_mode": "",
-            "x": 1,
-        }
-
-        assert VoiceAnswerPlugin().form_values(stored, _Hub()) == stored
-
-    def test_the_rest_of_the_section_is_untouched(self):
-        values = VoiceAnswerPlugin().form_values(
-            {"recheck_model": "", "language": "vi"}, None
-        )
-
-        assert values["language"] == "vi"
-        # Without a hub there is nothing to follow: both stay blank.
-        assert (values["recheck_provider"], values["recheck_model"]) == ("", "")
-
-    def test_an_older_build_still_reads_a_builtin_choice_as_its_size(self):
-        class _Before(PersistedModel):
-            """The re-check setting as the build before this control typed it."""
-
-            recheck_model: str = ""
-
-        settings = VoiceAnswerSettings(
-            recheck_provider="faster_whisper", recheck_model="medium"
-        )
-
-        assert _Before.parse_obj(settings.dict()).recheck_model == "medium"
-
-    def test_the_words_follow_the_language(self):
-        i18n.set_language("vi")
-
-        row = _rows()["recheck_model"]
-
-        assert row["label"] == "Kiểm tra lại bằng"
-        assert row["labels"]["provider"] == "Nhà cung cấp"
 
 
 class TestTheGradeBands:
@@ -643,17 +549,53 @@ class TestTheMatchingSettings:
             settings.max_attempts,
             settings.match_coverage,
             settings.extra_token_cap,
-            settings.self_corrected_grade,
-        ) == (3, 0.9, 3.0, "hard")
+            settings.word_match,
+            settings.self_correction_penalty,
+            settings.penalty_per_try,
+        ) == (3, 0.9, 3.0, 0.8, 0.25, False)
 
     def test_a_strategy_from_a_newer_build_still_loads(self):
         # ADR-010: a choice this build does not offer is kept, never refused.
         assert VoiceAnswerSettings(match_strategy="newer").match_strategy == "newer"
 
-    def test_the_self_corrected_grade_is_under_grading(self):
-        row = _rows()["self_corrected_grade"]
+    def test_the_self_correction_penalty_is_under_grading(self):
+        row = _rows()["self_correction_penalty"]
 
-        assert (row["section"], row["choices"]) == ("Grading", ["hard", "good"])
+        assert (row["section"], row["label"]) == ("Grading", "Self-correction penalty")
+        assert "100% × (1 − 0.25) = 75% → Hard" in row["info"]
+
+    def test_the_word_match_slider(self):
+        row = _rows()["word_match"]
+
+        assert (row["section"], row["label"]) == (
+            "Answer matching",
+            "Word match (spelling + sound)",
+        )
+        assert "0.78" in row["info"]
+
+    def test_every_matching_setting_explains_itself_with_an_example(self):
+        rows = _rows()
+        keys = (
+            "match_strategy",
+            "max_attempts",
+            "match_coverage",
+            "extra_token_cap",
+            "word_match",
+            "self_correction_penalty",
+            "penalty_per_try",
+        )
+
+        assert all(rows[key]["info"] for key in keys)
+        i18n.set_language("vi")
+        assert all(_rows()[key]["info"] for key in keys)
+
+    def test_the_strategy_and_word_match_link_to_the_guide(self):
+        rows = _rows()
+
+        assert rows["match_strategy"]["guideLink"]["label"] == "See how →"
+        assert rows["word_match"]["guideLink"]["href"] == (
+            "README.md#how-tolerant-lines-your-words-up-with-the-answer"
+        )
 
     def test_the_labels_follow_the_language(self):
         i18n.set_language("vi")

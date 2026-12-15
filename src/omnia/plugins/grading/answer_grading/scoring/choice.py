@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.language.i18n import t
+from omnia.core.language.i18n import Text, t
 from omnia.core.reviewer.answer_events import QUIZ, AnswerEvent
 from omnia.core.reviewer.ease_pipeline import (
     EASE_NAMES,
@@ -30,6 +30,8 @@ from omnia.core.reviewer.ease_pipeline import (
 EASE_AGAIN = 1
 EASE_HARD = 2
 EASE_GOOD = 3
+#: What a slow answer's deduction is called where its score shows what it paid.
+SLOW = Text("slow", "chậm")
 
 
 @dataclass(frozen=True)
@@ -94,7 +96,14 @@ class ChoiceBands:
         if not event.asked:
             return None
         score = self.score(event)
-        return MeasuredEase(self.ease_for(score), score, GradeSource.CHOICE)
+        slow = max(0.0, min(1.0, self.slow_penalty)) if self.slow(event) else 0.0
+        return MeasuredEase(
+            self.ease_for(score),
+            score,
+            GradeSource.CHOICE,
+            event.share,
+            ((SLOW, slow),) if slow > 0 else (),
+        )
 
     def status(
         self,
@@ -166,6 +175,13 @@ class ChoiceBands:
             label,
             t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
             reason,
+            bands=GraderStatus.band_words(
+                EASE_NAMES[EASE_AGAIN],
+                [
+                    (min(self.hard_from, self.good_from), EASE_NAMES[EASE_HARD]),
+                    (self.good_from, EASE_NAMES[EASE_GOOD]),
+                ],
+            ),
         )
 
     @staticmethod

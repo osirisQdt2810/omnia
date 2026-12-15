@@ -44,6 +44,7 @@ from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import AnswerEvent, AnswerEvents, reports_quiz
 from omnia.core.reviewer.ease_pipeline import (
+    AnswerPenalties,
     EasePipeline,
     GraderStatus,
     GradeSource,
@@ -334,7 +335,14 @@ class AnswerGradingPlugin(FeaturePlugin):
         """
         graded = self._choice_bands_for(card).grade(event)
         if graded is not None:
-            self._staged.stage_choice(int(card.id), int(graded), graded.score, event)
+            self._staged.stage_choice(
+                int(card.id),
+                int(graded),
+                graded.score,
+                event,
+                graded.raw,
+                graded.deductions,
+            )
         self._announce()
         return {"ease": int(graded) if graded is not None else None}
 
@@ -350,14 +358,20 @@ class AnswerGradingPlugin(FeaturePlugin):
             # A choice graded this card: its box only holds the pick (Memory Stages types
             # it in), which is no typed answer to grade or log.
             return {"ok": True, "skipped": "chose"}  # i18n: keep
-        ratio = float(data.get("ratio", 0.0))
+        raw = ratio = float(data.get("ratio", 0.0))
         card = anki_compat.current_card()
-        if self._ease is not None:
-            # An answer given with help (a hint shown) loses the help it was given (ADR-094):
-            # the lowered score is the one graded, explained and carried by the measured ease.
-            ratio *= 1.0 - self._ease.penalty(card)
+        helped = self._ease.penalty(card) if self._ease is not None else 0.0
+        # An answer given with help (a hint shown) loses the help it was given (ADR-094):
+        # the lowered score is the one graded, explained and carried by the measured ease.
+        ratio *= 1.0 - helped
         # A band switched to "no" stages no ease, so the learner's own press stands.
-        self._staged.stage_typed(cid, self._bands_for(card).ease_for(ratio), ratio)
+        self._staged.stage_typed(
+            cid,
+            self._bands_for(card).ease_for(ratio),
+            ratio,
+            raw,
+            ((AnswerPenalties.LABEL, helped),) if helped > 0 else (),
+        )
 
         # The label in the grading bar was drawn at show-answer, BEFORE this measurement
         # existed, so it is showing the interval for an ungraded Good. Announce the staged

@@ -36,7 +36,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     MODE_LABELS,
     NoteTypeFields,
     after_transcribing,
-    match_setup,
+    match_fields,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
@@ -385,41 +385,11 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ),
     )
-    # The model the Pronunciation check re-checks with: ONE choice in the shared two-source
-    # control, stored as a provider id and a model id (ADR-010: new keys an older build
-    # ignores). ``recheck_model`` came first, holding a builtin size or "" (the next size up);
-    # an older build still reads it as a size. A section that stores no provider is translated
-    # on read into an explicit builtin model (``feedback.recheck_choice.RecheckChoice``).
-    recheck_provider: str = Field(
-        "",
-        title=Text("Re-check provider", "Nhà cung cấp kiểm tra lại"),
-        section=_CHECKING,
-    )
-    # Where an endpoint runs the re-check model (``cpu`` / ``gpu``; "" not said), ADR-067. Shown
-    # and kept with the choice; the panel's picker starts on it, and a re-check names it in its
-    # request's ``X-Omnia-Mode`` header.
-    recheck_mode: str = Field(
-        "",
-        title=Text("Re-check mode", "Chế độ kiểm tra lại"),
-        section=_CHECKING,
-    )
-    recheck_model: str = Field(
-        "",
-        title=Text("Re-check with", "Kiểm tra lại bằng"),
-        renders_as="model_source",
-        model_kind="stt",
-        provider_key="recheck_provider",
-        mode_key="recheck_mode",
-        section=_CHECKING,
-        description=Text(
-            "The model the Pronunciation check offers first to hear your answer again: a "
-            "cloud service's, or one installed on one of your own endpoints (AI settings → "
-            "🔑 Keys).",
-            "Model mà phần Kiểm tra phát âm đề xuất trước để nghe lại câu trả lời của bạn: "
-            "của một dịch vụ trên mạng, hoặc một model đã cài trên một endpoint của riêng bạn "
-            "(Cài đặt AI → 🔑 Key).",
-        ),
-    )
+    # Off the form (``_OFF_FORM_FIELDS``): the Pronunciation check's last pick in its own
+    # picker, which it starts on next time (``feedback.recheck_choice.RecheckChoice``).
+    check_provider: str = ""
+    check_model: str = ""
+    check_mode: str = ""
     # A new key (ADR-010): an older build ignores it.
     check_shortcut: str = Field(
         "Ctrl+Shift+K",
@@ -443,7 +413,8 @@ class VoiceAnswerSettings(PersistedModel):
         choice_labels=strategies.STRATEGIES.labels(),
         choice_help=strategies.STRATEGIES.help(),
         section=_MATCHING,
-        description=match_setup.STRATEGY_HELP,
+        description=match_fields.STRATEGY_HELP,
+        guide=match_fields.TOLERANT_GUIDE,
     )
     max_attempts: int = Field(
         3,
@@ -451,10 +422,7 @@ class VoiceAnswerSettings(PersistedModel):
         le=10,
         title=Text("Tries allowed", "Số lần thử"),
         **_TOLERANCE,
-        description=Text(
-            "Tries that count, the right one included (3: “X1, X2, X”).",
-            "Số lần thử được tính, kể cả lần đúng (3: “X1, X2, X”).",
-        ),
+        description=match_fields.TRIES_HELP,
     )
     match_coverage: float = Field(
         0.9,
@@ -463,10 +431,7 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text("Sentence match", "Khớp câu"),
         format="percent",
         **_TOLERANCE,
-        description=Text(
-            "How much of a phrase or sentence answer you must say, in its order.",
-            "Bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng thứ tự.",
-        ),
+        description=match_fields.SENTENCE_HELP,
     )
     extra_token_cap: float = Field(
         3.0,
@@ -475,10 +440,9 @@ class VoiceAnswerSettings(PersistedModel):
         step=0.5,
         title=Text("Extra words per answer word", "Số từ thừa trên mỗi từ của đáp án"),
         **_TOLERANCE,
-        description=Text(
-            "More and the answer counts as a guess.", "Nhiều hơn thì bị tính là đoán."
-        ),
+        description=match_fields.EXTRA_HELP,
     )
+    word_match: float = match_fields.WORD_MATCH
     # The key keeps its first name (ADR-010); only its words changed (ADR-095).
     grade_from_coverage: bool = Field(
         False,
@@ -497,19 +461,8 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
         ),
     )
-    self_corrected_grade: str = Field(
-        "hard",
-        title=Text("Self-corrected answers", "Câu trả lời tự sửa"),
-        choices=tuple(grading.SELF_CORRECTED_GRADES),
-        choice_labels={"hard": Text("Hard", "Hard"), "good": Text("Good", "Good")},
-        section=_GRADING,
-        requires="grade_from_coverage",
-        description=Text(
-            "The highest grade of an answer found after wrong tries or a restart.",
-            "Điểm cao nhất của câu trả lời đúng sau vài lần thử sai hoặc nói lại.",
-        ),
-    )
-    repair_step: int = match_setup.REPAIR_STEP
+    self_correction_penalty: float = match_fields.PENALTY
+    penalty_per_try: bool = match_fields.PER_TRY
     # Three cutoffs, ONE track (the grader's ``BANDS``, on ``good_from``). ``hard_from`` and
     # ``good_from`` keep the two sliders' keys; ``easy_from`` is new (ADR-010).
     hard_from: float = Field(

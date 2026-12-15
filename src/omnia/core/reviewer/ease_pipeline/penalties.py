@@ -16,6 +16,9 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
+from omnia.core.language.i18n import Text
 from omnia.core.reviewer.ease_pipeline.showing import Showing
 
 
@@ -25,6 +28,9 @@ def _clamped(value: float) -> float:
 
 class AnswerPenalties:
     """Each declarer's penalty, for the showing it was declared for."""
+
+    #: What the declared help is called where a score shows what it paid.
+    LABEL = Text("help", "trợ giúp")
 
     def __init__(self) -> None:
         self._declared: dict[str, tuple[Showing, float]] = {}
@@ -46,10 +52,20 @@ class AnswerPenalties:
 
     def for_showing(self, showing: Showing) -> float:
         """Every declarer's penalty for ``showing``, combined, 0..1 (0: none)."""
+        return self.combined(
+            value for declared, value in self._declared.values() if declared == showing
+        )
+
+    @staticmethod
+    def combined(penalties: Iterable[float]) -> float:
+        """Penalties as independent deductions, ``1 − Π(1 − pᵢ)``, 0..1: two 10 % cost 19 %.
+
+        The one formula every penalty pays by, for a grader that adds one of its own (Voice
+        Answer's self-correction penalty) to the declared help.
+        """
         kept = 1.0
-        for declared, value in self._declared.values():
-            if declared == showing:
-                kept *= 1.0 - value
+        for value in penalties:
+            kept *= 1.0 - _clamped(value)
         # Rounded far below anything a percent shows: one declarer's 0.2 reads back as 0.2.
         return _clamped(round(1.0 - kept, 12))
 

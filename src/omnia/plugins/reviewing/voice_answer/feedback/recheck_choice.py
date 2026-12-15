@@ -1,10 +1,10 @@
 """Which model the Pronunciation check re-checks with: always an explicit one (pure).
 
-The choice is made in the shared two-source control and stored as ``recheck_provider`` +
-``recheck_model`` (+ ``recheck_mode``, where an endpoint runs it). A section written before that control existed (or one an older build wrote)
-names no provider; it is translated on read (ADR-024), never rewritten until the learner saves
-the form: Voice Answer's own speech-to-text choice stands in, read without building a provider
-(:meth:`~omnia.core.intelligence.providers.hub.ProviderHub.preset_choice`).
+The choice is made in the Pronunciation check's own picker (the shared two-source control) and
+remembered as the last pick, ``check_provider`` + ``check_model`` (+ ``check_mode``, where an
+endpoint runs it), which the picker starts on next time. Before the first pick, Voice Answer's
+own speech-to-text choice (the model that transcribed the take) stands in, read without
+building a provider (:meth:`~omnia.core.intelligence.providers.hub.ProviderHub.preset_choice`).
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -54,8 +54,7 @@ class RecheckChoice:
         cls, provider: str, model: str, hub: Any, mode: str = ""
     ) -> RecheckChoice:
         """:meth:`of`, falling back to Voice Answer's own speech-to-text choice (its mode
-        included) when the section names no provider (an older build's, or one written before
-        the picker).
+        included: the model that transcribed the take) when no pick was made yet.
         """
         choice = cls.of(provider, model, mode)
         return choice if choice.provider else cls.of(*cls._default_choice(hub))
@@ -82,7 +81,7 @@ class RecheckChoice:
     def to_values(self) -> dict[str, str]:
         """The settings keys this choice is stored under."""
         return {
-            "recheck_provider": self.provider,
-            "recheck_model": self.model,
-            "recheck_mode": self.mode,
+            "check_provider": self.provider,
+            "check_model": self.model,
+            "check_mode": self.mode,
         }

@@ -78,7 +78,6 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
 )
-from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
     QuestionAudioGate,
 )
@@ -117,13 +116,17 @@ logger = get_logger("voice_answer")
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
-#: the shared answer fields (read when stored), and the check's width (set by dragging it).
+#: the shared answer fields (read when stored), and the check's width (set by dragging it) and
+#: last re-check pick (made in its own picker).
 _OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
     "answer_fields",
     "key_phrases_field",
     "check_panel_width",
+    "check_provider",
+    "check_model",
+    "check_mode",
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
@@ -252,6 +255,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
         self._marks: Optional[CoverageGrader] = None
+        self._helped: Callable[[Any], float] = lambda _card: 0.0
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
@@ -284,24 +288,6 @@ class VoiceAnswerPlugin(FeaturePlugin):
             if field.key not in _OFF_FORM_FIELDS
         ]
 
-    def form_values(
-        self, values: dict[str, Any], providers: Any = None
-    ) -> dict[str, Any]:
-        """The stored values, with the re-check choice made explicit (``RecheckChoice``).
-
-        A section naming no provider (an older build's) shows Voice Answer's own speech
-        choice instead, its mode included, saved when the learner saves the form.
-        """
-        provider = str(values.get("recheck_provider", "") or "")
-        model = str(values.get("recheck_model", "") or "")
-        mode = str(values.get("recheck_mode", "") or "")
-        choice = (
-            RecheckChoice.stored(provider, model, providers, mode)
-            if providers is not None
-            else RecheckChoice.of(provider, model, mode)
-        )
-        return {**values, **choice.to_values()}
-
     def status_summary(
         self,
         values: Mapping[str, Any],
@@ -328,6 +314,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         settings = cast(VoiceAnswerSettings, ctx.settings)
         self._settings = settings
         self._marks = CoverageGrader.if_enabled(settings)
+        self._helped = ctx.ease.penalty
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
@@ -347,6 +334,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             remember_width=lambda w: ctx.config.update_section(
                 self.id, {"check_panel_width": w}
             ),
+            remember_choice=lambda c: ctx.config.update_section(self.id, c.to_values()),
         )
         self._controller = HandsFreeController(
             settings,
@@ -573,7 +561,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """The key-phrase grade, measured (the real answer consumes it; a preview peeks).
 
         On any card it heard an answer on, a typing box included: Answer Grading measures the
-        box as well, and the grading order decides which counts (ADR-095). No help penalty.
+        box as well, and the grading order decides which counts (ADR-095). It pays any help.
         """
         if (controller := self._controller) is None or (marks := self._marks) is None:
             return None
@@ -581,7 +569,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # A card without key phrases (not ticked, or ticked without its field) is not graded.
         if result is None or not result.grades:
             return None
-        return marks.measure(result.report, empty=result.empty, setup=result.setup)
+        helped = self._helped(card)  # the help declared for the card (ADR-094)
+        return marks.measure(
+            result.report, empty=result.empty, setup=result.setup, helped=helped
+        )
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
@@ -596,5 +587,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if result is None:
             return marks.status(self.id, self.name, None)
         return marks.measured_status(
-            self.id, self.name, result.report, empty=result.empty, setup=result.setup
+            self.id,
+            self.name,
+            result.report,
+            empty=result.empty,
+            setup=result.setup,
+            helped=self._helped(card),
         )

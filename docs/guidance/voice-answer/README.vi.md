@@ -80,8 +80,9 @@ lặp:
 
 - **Nói đúng ngay lần đầu:** chấm như bình thường.
 - **Đúng sau vài lần thử sai hoặc nói lại:** vẫn đúng, nhưng là *tự sửa*. Mặt sau ghi rõ điều đó
-  dưới điểm. Khi bật **Chấm câu trả lời nói**, điểm cao nhất là **Câu trả lời tự sửa**: mặc định
-  Hard, hoặc Good.
+  dưới điểm. Khi bật **Chấm câu trả lời nói**, điểm của nó bị trừ **Mức trừ khi tự sửa** (mặc định
+  25%) rồi rơi vào Các dải điểm: câu trả lời đủ sau một lần thử sai được 100% × (1 − 0,25) = 75%, tức
+  Hard. 0%: chấm như câu trả lời trôi chảy.
 - **Nằm giữa rất nhiều lần thử:** nhiều hơn **Số lần thử** (3), hoặc nhiều hơn **Số từ thừa trên
   mỗi từ của đáp án** (3), bị tính là đoán: Again.
 
@@ -96,12 +97,65 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   *Chính xác*, khi đó chỉ tính đáp án được nói đúng y như đã viết.
 - **Khớp câu** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
   thứ tự.
-- **Thấp thêm một bậc sau mỗi … lần sửa** (trong phần Chấm điểm, mặc định tắt): câu trả lời tự sửa
-  bị hạ thêm một bậc sau mỗi chừng ấy lần sửa.
+- **Khớp từ (chữ viết + âm)** (0,80): một từ bạn nói phải giống từ của đáp án tới mức nào.
+  *headstand* so với *handstand* được 0,78: không được chấp nhận ở 0,80, được chấp nhận ở 0,75.
+  Cách mọi thứ khớp với nhau: [Dễ tính xếp lời bạn với đáp án thế nào](#dễ-tính-xếp-lời-bạn-với-đáp-án-thế-nào).
+- **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
+  trừ được tính một lần cho mỗi lần thử sai, không quá 100%. Với 25%, hai lần thử sai trừ 44%: câu trả
+  lời đủ được 56%, tức Hard.
 - **Theo từng note type:** trong Field theo từng note type › thẻ › **Nâng cao**, tick **Đặt riêng
-  cách so đáp án** để thẻ có cách so, số lần thử, khớp câu, điểm tự sửa và bậc trừ riêng. Tắt
+  cách so đáp án** để thẻ có cách so, số lần thử, khớp câu, khớp từ, mức trừ khi tự sửa và cách
+  tính theo lần thử riêng. Tắt
   **Voice Answer chấm note type này** thì vẫn nghe và kiểm tra, nhưng không chấm điểm.
 - Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
+
+### Dễ tính xếp lời bạn với đáp án thế nào
+
+Mỗi từ của đáp án được so với mỗi từ bạn đã nói, theo chữ viết và âm đọc: một điểm từ 0 tới 1.
+Một cặp chỉ được tính khi đạt **Khớp từ** trở lên (mặc định 0,80).
+
+Rồi một bảng được điền, mỗi hàng là một từ của đáp án và mỗi cột là một từ bạn đã nói. Mỗi ô giữ
+nước đi tốt nhất trong ba nước:
+
+- **ghép cặp** hai từ: được điểm của cặp;
+- **bỏ qua một từ bạn nói**: một từ thừa, −0,1;
+- **thiếu một từ của đáp án**: −1,0.
+
+Các từ trước cặp đầu tiên và sau cặp cuối cùng không bị trừ gì, nên đáp án có thể bắt đầu và kết
+thúc ở bất kỳ đâu trong lời bạn nói, nhưng các từ của nó giữ đúng thứ tự. Đọc ngược bảng từ ô tốt
+nhất sẽ biết từ bạn nói nào ghép với từ nào của đáp án:
+
+- **Độ bao phủ** = số từ của đáp án được ghép ÷ số từ của đáp án (phải đạt **Khớp câu**);
+- **số từ thừa** = số từ bạn nói không ghép với từ nào ÷ số từ của đáp án (tối đa **Số từ thừa trên
+  mỗi từ của đáp án**);
+- các từ trước điểm bắt đầu mà mở đầu đáp án lại là **nói lại**: đáp án là *tự sửa*, được chấm theo
+  **Mức trừ khi tự sửa**.
+
+Ví dụ nhỏ: đáp án là *cat sat*, bạn nói *cat sa cat sat*. *sa* so với *sat* được 0,67, dưới 0,80,
+nên không ghép.
+
+|         | –  | cat | sa   | cat | sat   |
+|---------|----|-----|------|-----|-------|
+| –       | 0  | 0   | 0    | 0   | 0     |
+| **cat** | −1 | 1   | 0,9  | 1   | 0,9   |
+| **sat** | −2 | 0   | −0,1 | 0   | **2** |
+
+Ô tốt nhất là 2, dưới *sat*. Đọc ngược, *sat* ghép với *sat* và *cat* với *cat* thứ hai. *cat* đầu
+tiên đứng trước điểm bắt đầu và mở đầu đáp án lại: một lần nói lại, nên là tự sửa. Độ bao phủ 2
+trên 2.
+
+Ví dụ lớn hơn: đáp án là *the cat sat on the mat*, bạn nói *"um, the cat sa- the cat sat on a the
+mat"*.
+
+1. Từ đệm bị bỏ: *the cat sa the cat sat on a the mat*.
+2. Các từ của đáp án được ghép theo thứ tự: *the cat sat on [a] the mat*. *the cat sa* phía trước là
+   một lần nói lại, và *a* ở giữa là một từ thừa.
+3. Độ bao phủ 6 trên 6 = 100%, đạt **Khớp câu** (90%). Số từ thừa 4 (*the, cat, sa, a*) ÷ 6 = 0,7,
+   không quá 3: đã nói.
+4. Có một lần nói lại: tự sửa, nên điểm bị trừ (100% × 0,75 = 75%, mặc định là Hard). Ô đáp án nhận
+   *the cat sat on the mat*.
+
+*"the cat on the mat"* thiếu *sat*: 5 trên 6 = 83%, dưới 90%: chưa nói.
 
 ### Trả lời rảnh tay
 

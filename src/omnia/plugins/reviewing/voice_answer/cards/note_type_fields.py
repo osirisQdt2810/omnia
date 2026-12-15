@@ -19,13 +19,14 @@ from pydantic import Field
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.cards import after_transcribing
+from omnia.plugins.reviewing.voice_answer.cards import after_transcribing, match_fields
 from omnia.plugins.reviewing.voice_answer.matching import grading, strategies
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
     MODES,
 )
+from omnia.plugins.reviewing.voice_answer.matching.tokens import ACCEPT
 
 #: The languages an answer can be in, by code; "" first: let the model detect it. Borrowed
 #: from the TTS voice list (codes and names Omnia already translates): the speech-to-text
@@ -185,6 +186,8 @@ class NoteTypeFields(PersistedModel):
         choice_labels=strategies.STRATEGIES.labels(),
         choice_help=strategies.STRATEGIES.help(),
         **_OVERRIDE,
+        description=match_fields.STRATEGY_HELP,
+        guide=match_fields.TOLERANT_GUIDE,
     )
     max_attempts: int = Field(
         3,
@@ -192,10 +195,7 @@ class NoteTypeFields(PersistedModel):
         le=10,
         title=Text("Tries allowed", "Số lần thử"),
         **_OVERRIDE,
-        description=Text(
-            "Tries per answer word that count, the right one included; more is a fail.",
-            "Số lần thử cho mỗi từ của đáp án được tính, kể cả lần đúng; nhiều hơn là sai.",
-        ),
+        description=match_fields.TRIES_HELP,
     )
     match_coverage: float = Field(
         0.9,
@@ -204,34 +204,32 @@ class NoteTypeFields(PersistedModel):
         title=Text("Sentence match", "Khớp câu"),
         format="percent",
         **_OVERRIDE,
-        description=Text(
-            "How much of a phrase or sentence answer you must say, in its order.",
-            "Bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng thứ tự.",
-        ),
+        description=match_fields.SENTENCE_HELP,
     )
-    self_corrected_grade: str = Field(
-        "hard",
-        title=Text("Self-corrected answers", "Câu trả lời tự sửa"),
-        choices=tuple(grading.SELF_CORRECTED_GRADES),
-        choice_labels={"hard": Text("Hard", "Hard"), "good": Text("Good", "Good")},
+    word_match: float = Field(
+        ACCEPT,
+        ge=match_fields.WORD_MATCH_RANGE[0],
+        le=match_fields.WORD_MATCH_RANGE[1],
+        step=0.05,
+        title=Text("Word match (spelling + sound)", "Khớp từ (chữ viết + âm)"),
         **_OVERRIDE,
-        description=Text(
-            "The highest grade of an answer found after repairs.",
-            "Điểm cao nhất của câu trả lời đúng sau khi tự sửa.",
-        ),
+        description=match_fields.WORD_MATCH_HELP,
+        guide=match_fields.TOLERANT_GUIDE,
     )
-    repair_step: int = Field(
-        0,
-        ge=0,
-        le=5,
-        title=Text(
-            "One step lower every … repairs", "Thấp thêm một bậc sau mỗi … lần sửa"
-        ),
-        off_label=Text("Off", "Tắt"),
-        on_value=2,
+    self_correction_penalty: float = Field(
+        grading.SELF_CORRECTION_PENALTY,
+        ge=0.0,
+        le=1.0,
+        step=0.05,
+        format="percent",
+        title=match_fields.PENALTY_TITLE,
         **_OVERRIDE,
-        description=Text(
-            "A self-corrected answer drops one more grade for every this many repairs.",
-            "Câu trả lời tự sửa bị hạ thêm một bậc sau mỗi chừng này lần sửa.",
-        ),
+        description=match_fields.PENALTY_HELP,
+    )
+    penalty_per_try: bool = Field(
+        False,
+        title=match_fields.PER_TRY_TITLE,
+        section=_ADVANCED,
+        requires="self_correction_penalty",
+        description=match_fields.PER_TRY_HELP,
     )

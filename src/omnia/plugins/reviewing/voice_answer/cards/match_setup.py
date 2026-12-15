@@ -1,14 +1,12 @@
 """How a card's spoken answer is matched and what a repair costs (pure).
 
 :class:`MatchSetup` is one card's answer-matching setup: the strategy, its tolerance
-(:class:`~omnia.plugins.reviewing.voice_answer.matching.strategies.contract.MatchLimits`), the
-highest grade of a self-corrected answer, and the per-repair step. Voice Answer's global
+(:class:`~omnia.plugins.reviewing.voice_answer.matching.strategies.contract.MatchLimits`: tries,
+sentence match, extra words, word match), and what a self-corrected answer pays (the
+self-correction penalty, once or per extra try). Voice Answer's global
 settings are the defaults; a card's setup overrides them all at once under Advanced in Fields
 per note type, with "Override answer matching" ticked (``match_override``). A value this build
 does not know (a newer build's strategy, a number out of range) reads as the global one.
-
-The per-repair step (``repair_step``): ``0`` is off; ``N`` lowers a self-corrected grade one
-more step for every N repairs, down to Again (2: an answer repaired twice drops one step).
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -19,45 +17,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from pydantic import Field
-
-from omnia.core.language.i18n import Text
+from omnia.plugins.reviewing.voice_answer.cards.match_fields import WORD_MATCH_RANGE
 from omnia.plugins.reviewing.voice_answer.matching.grading import (
-    EASE_HARD,
-    SELF_CORRECTED_GRADES,
+    SELF_CORRECTION_PENALTY,
 )
 from omnia.plugins.reviewing.voice_answer.matching.strategies import (
     DEFAULT_STRATEGY,
     STRATEGIES,
     MatchLimits,
-)
-
-#: The global strategy's line on the form.
-STRATEGY_HELP = Text(
-    "How a short answer is found in what you said. A card may override it (Fields per "
-    "note type › Advanced).",
-    "Cách tìm đáp án ngắn trong lời bạn nói. Từng thẻ có thể đặt riêng (Field theo từng "
-    "note type › Nâng cao).",
-)
-#: The most a per-repair step may be.
-MAX_REPAIR_STEP = 5
-#: The global per-repair step, declared here beside what reads it and assigned in the
-#: settings model (a new key, ADR-010: an older build ignores it and has no step).
-REPAIR_STEP = Field(
-    0,
-    ge=0,
-    le=MAX_REPAIR_STEP,
-    title=Text("One step lower every … repairs", "Thấp thêm một bậc sau mỗi … lần sửa"),
-    off_label=Text("Off", "Tắt"),
-    on_value=2,
-    section=Text("Grading", "Chấm điểm"),
-    requires="grade_from_coverage",
-    description=Text(
-        "A self-corrected answer drops one more grade for every this many repairs (2: "
-        "repaired twice, Hard becomes Again). Off: Self-corrected answers alone decides.",
-        "Câu trả lời tự sửa bị hạ thêm một bậc sau mỗi chừng này lần sửa (2: sửa hai lần "
-        "thì Hard thành Again). Tắt: chỉ theo Câu trả lời tự sửa.",
-    ),
 )
 
 
@@ -67,15 +34,15 @@ class MatchSetup:
 
     Attributes:
         strategy: The matching strategy's id.
-        limits: Its tolerance (tries, phrase coverage, extra words).
-        self_corrected: The highest ease of a self-corrected answer (Hard or Good).
-        repair_step: Repairs per extra step down (0: none).
+        limits: Its tolerance (tries, phrase coverage, extra words, word match).
+        penalty: What a self-corrected answer's score pays (0..1).
+        per_try: Whether it is paid once per wrong try.
     """
 
     strategy: str = DEFAULT_STRATEGY
     limits: MatchLimits = field(default_factory=MatchLimits)
-    self_corrected: int = EASE_HARD
-    repair_step: int = 0
+    penalty: float = SELF_CORRECTION_PENALTY
+    per_try: bool = False
 
     @classmethod
     def of(cls, settings: Any, setup: Mapping[str, Any]) -> MatchSetup:
@@ -84,17 +51,22 @@ class MatchSetup:
         strategy = _pick(own, settings, "match_strategy", lambda v: v in STRATEGIES)
         attempts = _pick(own, settings, "max_attempts", lambda v: _int(v) and v >= 1)
         coverage = _pick(own, settings, "match_coverage", lambda v: _num(v, 0.0, 1.0))
-        grade = _pick(own, settings, "self_corrected_grade", SELF_CORRECTED_GRADES.get)
-        step = _pick(
-            own, settings, "repair_step", lambda v: _int(v) and v <= MAX_REPAIR_STEP
+        low, high = WORD_MATCH_RANGE
+        word = _pick(own, settings, "word_match", lambda v: _num(v, low - 1e-9, high))
+        penalty = _pick(
+            own, settings, "self_correction_penalty", lambda v: _num(v, -1e-9, 1.0)
         )
+        per_try = _pick(own, settings, "penalty_per_try", lambda v: isinstance(v, bool))
         return cls(
             strategy if strategy in STRATEGIES else DEFAULT_STRATEGY,
             MatchLimits(
-                int(attempts), float(coverage), float(settings.extra_token_cap)
+                int(attempts),
+                float(coverage),
+                float(settings.extra_token_cap),
+                float(word),
             ),
-            SELF_CORRECTED_GRADES.get(grade, EASE_HARD),
-            max(int(step or 0), 0),
+            max(0.0, min(1.0, float(penalty))),
+            per_try is True,
         )
 
 
