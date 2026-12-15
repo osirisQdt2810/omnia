@@ -80,3 +80,6 @@ references/
 # Private, local-only material (study decks, drafts, figures, scripts). Never committed or published.
 archive/
 .claude/worktrees/
+
+# Private Q&A write-ups for the maintainer (never published)
+docs/user-qa/
