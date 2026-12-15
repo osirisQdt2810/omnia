@@ -11,8 +11,23 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.6.0",
+  "version": "1.6.1",
   "changes": [
+    {
+      "version": "1.6.1",
+      "en": [
+        "Synonyms and Antonyms are asked for more strictly: the same part of speech, only the sense of the definition, true synonyms and true opposites only, and nothing at all when a word has no real antonym.",
+        "Every new list is cleaned by itself, at no AI cost: the word itself and its forms are dropped, a word listed twice counts once, and an antonym that is also a synonym is removed.",
+        "The ≈ and ≠ words now always come from the lists as they stand after a run, even when making a list again failed or gave the same list.",
+        "To make the lists you already have again: Browser → select the notes → ✨ Omnia · Generate Smart Fields… → tick Synonyms, Antonyms and their explained rows, and choose an overwrite; each is an AI request."
+      ],
+      "vi": [
+        "Synonyms và Antonyms được yêu cầu chặt hơn: cùng từ loại, chỉ đúng nghĩa trong định nghĩa, chỉ từ đồng nghĩa thật và trái nghĩa thật, và để trống khi từ không có từ trái nghĩa thật.",
+        "Mỗi danh sách mới tự được làm sạch, không tốn AI: bỏ chính từ đó và các dạng của nó, từ lặp chỉ tính một lần, và bỏ từ trái nghĩa trùng với từ đồng nghĩa.",
+        "Từ ≈ và ≠ giờ luôn lấy từ danh sách sau mỗi lần chạy, kể cả khi tạo lại danh sách bị lỗi hoặc ra đúng danh sách cũ.",
+        "Để tạo lại các danh sách đã có: Browser → chọn các note → ✨ Omnia · Tạo field thông minh… → tick Synonyms, Antonyms và hai dòng explained, rồi chọn một cách ghi đè; mỗi field là một yêu cầu AI."
+      ]
+    },
     {
       "version": "1.6.0",
       "en": [

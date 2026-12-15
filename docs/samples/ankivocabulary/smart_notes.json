@@ -885,9 +885,13 @@
    "enabled": true,
    "field": "Synonyms",
    "language": "",
+   "list_cleanup": {
+    "exclude_field": "",
+    "head_field": ""
+   },
    "model": "",
    "overwrite": false,
-   "prompt": "You are a senior lexicographer. List 3 to 5 common English synonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nEach item: word (US IPA without slashes), e.g. <li>appalled (əˈpɔld)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list. If the word has no real synonyms in this sense, output nothing.\n\nRank the items by how well each one can take the place of {{Word}}: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning stays the same. The most substitutable synonym comes first; a word that changes the meaning (wider, narrower, or in a different register) comes later.\n\nNever list {{Word}} itself, and never list the same word twice.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "You are a senior lexicographer. List up to 5 common English synonyms of {{Word}} ({{Word (part of speech)}}) in exactly this sense: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nRules:\n- Same part of speech as {{Word}} here ({{Word (part of speech)}}): a noun for a noun, a verb for a verb, an adjective for an adjective.\n- This sense only. Ignore every other sense of {{Word}}: a synonym of another of its meanings is wrong here.\n- True synonyms only: a word that can stand in for {{Word}} in this sense without changing the meaning. Never a merely related word, a part of it, one kind of it, a wider category word or an example of it.\n- Never list {{Word}} itself, any inflection or spelling variant of it, or a phrase containing it, and never list the same word twice.\n- If the word has no true synonym in this sense, output nothing.\n\nRank the items by how well each one can take the place of {{Word}}: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning stays the same. The most substitutable synonym comes first; a word that changes the meaning (wider, narrower, or in a different register) comes later.\n\nEach item: word (US IPA without slashes), e.g. <li>appalled (əˈpɔld)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -990,14 +994,23 @@
      "auto": false,
      "field": "Context",
      "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "Synonyms",
+     "kind": "soft"
     }
    ],
    "enabled": true,
    "field": "Antonyms",
    "language": "",
+   "list_cleanup": {
+    "exclude_field": "Synonyms",
+    "head_field": ""
+   },
    "model": "",
    "overwrite": false,
-   "prompt": "Return an HTML list <ul><li>…</li></ul> of 3 to 5 common English antonyms of {{Word}} ({{Word (part of speech)}}) in the sense: {{Definition}}\nIf this sentence is non-empty, use the sense the word has there: {{Context}}\n\nOne <li> per antonym: word (US IPA without slashes), e.g. <li>calm (kɑm)</li>. Output only the list, or nothing if there is no real antonym.\n\nRank the items by how directly each one is the opposite of {{Word}} in this sense: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning flips to its exact opposite. The closest antonym (the most direct opposite) comes first; a word that is only partly opposite, or opposite in a wider, narrower or different-register sense, comes later.\n\nNever list {{Word}} itself, and never list the same word twice.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "You are a senior lexicographer. List up to 5 common English antonyms of {{Word}} ({{Word (part of speech)}}) in exactly this sense: {{Definition}}\n\nIf this sentence is non-empty, use the sense the word has there: {{Context}}\n\nIts synonyms in this sense (none of them may appear as an antonym): {{Synonyms}}\n\nRules:\n- Same part of speech as {{Word}} here ({{Word (part of speech)}}): a noun for a noun, a verb for a verb, an adjective for an adjective.\n- This sense only. Ignore every other sense of {{Word}}: an opposite of another of its meanings is wrong here.\n- True opposites only: a word that turns the meaning of {{Word}} in this sense into its opposite. Never a word that is merely related, a response or counterpart to it (the one who obeys is not the opposite of the one who commands), a result of it, another thing of the same kind, or a synonym.\n- If {{Word}} has a direct opposite formed from it (formal and informal, legal and illegal, appear and disappear) that fits this sense, it comes first.\n- Many words have no true opposite, most concrete nouns among them (a place, a tool, a building, an animal). If {{Word}} has none in this sense, output nothing at all.\n- Never list {{Word}} itself, any inflection or spelling variant of it, or a phrase containing it, and never list the same word twice.\n\nRank the items by how directly each one is the opposite of {{Word}} in this sense: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning flips to its exact opposite. The closest antonym (the most direct opposite) comes first; a word that is only partly opposite, or opposite in a wider, narrower or different-register sense, comes later.\n\nEach item: word (US IPA without slashes), e.g. <li>calm (kɑm)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [

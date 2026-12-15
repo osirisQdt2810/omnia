@@ -103,9 +103,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: and serves a shorter window where one is beyond the machine's memory; the client is unchanged.
 #: **1.1.2** ships fused decode kernels for Qwen3 4B's MLX engine on a Mac (about 1.05x its
 #: decode rate); the client is unchanged.
-VERSION = "1.1.2"
+#: **1.1.3** ignores, with one warning at start, a ``[context]`` key the selected engine does not
+#: use (a llama.cpp table kept after a Mac's GPU text moved to MLX stopped the gateway); the
+#: client's ``ServerStatus`` gains ``warnings``, the lines ``GET /admin/status`` reports.
+VERSION = "1.1.3"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "c1e0e56433e07f6ab599f1dd0f862cb07e958191b09ce3160c37f635f23952aa"
+_SHA256 = "bf533a5b99ccecfe4bae36e660ff2aaa6fd9525b2f26d972c9ef411a9b17b9a4"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

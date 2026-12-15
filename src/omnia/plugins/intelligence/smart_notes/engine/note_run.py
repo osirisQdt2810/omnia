@@ -25,11 +25,20 @@ implementation of the same gates drifting away from this one.
 **Following a source** (``FieldDep.recompute``). A field that already holds a value is normally
 skipped, which is right for the expensive rows and wrong for the cheap derived ones: when a run
 remakes ``Synonyms``, a ``Relation (synonym)`` picked from the OLD list would otherwise stay
-behind. A rule with a ``recompute`` edge onto a field whose value this run CHANGED is therefore
-dispatched again even though it is filled (still under the overwrite scope), and its remake is
-only reported when it differs from what the field holds — so a chain of followers stops at the
-first one that came out the same. A follower whose chain now declines (the source no longer
-yields anything) is cleared rather than left describing the old source.
+behind. A rule with a ``recompute`` edge onto a field this run MADE (dispatched for itself,
+whatever came of it) or CHANGED is therefore dispatched again even though it is filled (still
+under the overwrite scope), and picks from the source as it stands after the run. Following a
+source that was made — not only one that changed — is what keeps a follower right when the
+source came out the same or failed: a pick left over from an older list is put right too,
+instead of waiting for a change that may never come. Its remake is only reported when it
+differs from what the field holds, and a follower is never "made" for this purpose — so a chain
+of followers stops at the first one that came out the same. A follower whose chain now declines
+(the source no longer yields anything) is cleared rather than left describing the old source.
+
+**Cleaning a list** (``list_cleanup``). A text result whose rule carries a
+:class:`~omnia.plugins.intelligence.smart_notes.config.ListCleanup` is cleaned by
+:class:`~omnia.plugins.intelligence.smart_notes.engine.lists.sanitiser.ListSanitiser` before it
+is chained or written, so the batched route and the single-note route clean alike.
 
 Pure logic — no ``aqt``/``anki``, no threading.
 """
@@ -37,7 +46,7 @@ Pure logic — no ``aqt``/``anki``, no threading.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Optional, Union
 
@@ -47,6 +56,7 @@ from omnia.plugins.intelligence.smart_notes.engine.dependencies.ordering import 
     order_rules,
 )
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.lists.sanitiser import ListSanitiser
 from omnia.plugins.intelligence.smart_notes.engine.rules import (
     blocking_prerequisites,
     should_skip_rule,
@@ -170,9 +180,11 @@ class NoteRun:
         # supplies none still leaves them out of ``working``; ``produced`` records the success
         # either way, so a hard prerequisite on a media field stays satisfied.
         self._produced: set[str] = set()
-        # Lower-cased target names whose value this run actually CHANGED, which is what a
-        # ``recompute`` edge follows; and the rules dispatched only because they follow one.
+        # Lower-cased target names whose value this run actually CHANGED, and those dispatched
+        # for THEMSELVES (not as followers) whatever came of it: what a ``recompute`` edge
+        # follows. Then the rules dispatched only because they follow one.
         self._changed: set[str] = set()
+        self._made: set[str] = set()
         self._following: set[int] = set()
 
     @property
@@ -217,9 +229,11 @@ class NoteRun:
                 allow_empty_fields=self._allow_empty_fields,
                 overwrite_scope=self._overwrite_scope,
             ):
-                if not self._follows_a_change(rule):
+                if not self._follows_a_source(rule):
                     continue
                 self._following.add(id(rule))
+            else:
+                self._made.add(rule.target_field.strip().lower())
             dispatch.append(rule)
         self._dispatched = dispatch
         self._snapshot = MappingProxyType(dict(self.working))
@@ -280,6 +294,7 @@ class NoteRun:
         self, rule: SmartNotesFieldRule, position: int, result: GenerationResult
     ) -> None:
         """Record one produced result, chain it into the working map, and note a change."""
+        result = self._cleaned(rule, result)
         target = rule.target_field.strip().lower()
         before = str(self.working.get(rule.target_field, ""))
         value: Optional[str] = None
@@ -293,28 +308,53 @@ class NoteRun:
             # extracting a filename out of [sound:…] needs to read.
             value = self._materialize(rule, result)
         self._produced.add(target)
-        # A media result with no materializer has no reference to compare: count it changed.
-        changed = value is None or _visible(value) != _visible(before)
-        if value is not None:
-            self.working[rule.target_field] = value
+        if value is None:
+            # A media result with no materializer: no reference to chain or compare, so it is
+            # reported but not counted as a change its followers would re-read stale.
+            self._results.append((position, (rule, result)))
+            return
+        changed = _visible(value) != _visible(before)
+        self.working[rule.target_field] = value
         if changed:
             self._changed.add(target)
         elif id(rule) in self._following:
             return  # remade only to follow a source, and it came out the same: no write
         self._results.append((position, (rule, result)))
 
-    def _follows_a_change(self, rule: SmartNotesFieldRule) -> bool:
-        """Whether a filled ``rule`` must be made again because a source it follows changed.
+    def _cleaned(
+        self, rule: SmartNotesFieldRule, result: GenerationResult
+    ) -> GenerationResult:
+        """``result`` with its list cleaned when the rule asks for it (``list_cleanup``)."""
+        cleanup = rule.list_cleanup
+        if cleanup is None or result.kind != "text" or not result.text:
+            return result
+        head = self._value(cleanup.head_field.strip() or rule.base_field)
+        excluded = self._value(cleanup.exclude_field.strip())
+        text = ListSanitiser(head, excluded).clean(result.text)
+        return result if text == result.text else replace(result, text=text)
+
+    def _value(self, name: str) -> str:
+        """A field's value in the working map (case-insensitive), without Omnia's mark."""
+        if not name:
+            return ""
+        wanted = name.lower()
+        for key, value in self.working.items():
+            if key.strip().lower() == wanted:
+                return unstamp(str(value))
+        return ""
+
+    def _follows_a_source(self, rule: SmartNotesFieldRule) -> bool:
+        """Whether a filled ``rule`` must be made again because a source it follows was made.
 
         Asked only of a rule the skip predicate has just dropped. It runs again when one of its
-        ``recompute`` edges points at a field this run changed AND the predicate, with the
-        overwrite switch on, would let it — so the overwrite scope still protects what the user
-        wrote, and a rule whose sources are all blank still waits.
+        ``recompute`` edges points at a field this run made or changed AND the predicate, with
+        the overwrite switch on, would let it — so the overwrite scope still protects what the
+        user wrote, and a rule whose sources are all blank still waits.
         """
         follows = {
             dep.field.strip().lower() for dep in rule.depends_on if dep.recompute
         }
-        if not follows & self._changed:
+        if not follows & (self._changed | self._made):
             return False
         return not should_skip_rule(
             rule.copy(update={"overwrite": True}),

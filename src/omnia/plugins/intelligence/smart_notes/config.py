@@ -83,6 +83,13 @@ class FieldDep(PersistedModel):
         return data
 
 
+class ListCleanup(PersistedModel):
+    """A list row's free clean-up after generation: see ``engine.lists.sanitiser``."""
+
+    head_field: str = ""
+    exclude_field: str = ""
+
+
 class FieldToolConfig(PersistedModel):
     """One entry of a field's ordered tool chain, as persisted on the note-type row.
 
@@ -169,10 +176,7 @@ class SmartNotesFieldRule(StrictModel):
     voice: str = ""
     # TTS language code (e.g. "vi"); empty = auto-detect the spoken text's language.
     language: str = ""
-    # How fast this field's voice speaks, as a multiplier of the voice's natural pace.
-    # ZERO means inherit the central ``[tts] speed``, matching how ``provider``/``voice``/
-    # ``language`` use the empty string — there is then exactly one way to say "not set", and
-    # the row does not have to carry the global default around to stay in step with it.
+    # The voice's pace multiplier; zero inherits ``[tts] speed`` (see the field config's).
     speed: float = 0.0
     # Per-rule overwrite (the note-type config carries the real overwrite flag; the engine
     # threads it onto the compiled rule so skip logic can read it per field).
@@ -184,6 +188,7 @@ class SmartNotesFieldRule(StrictModel):
     # result wins. Defaults to the legacy single-``ai`` chain, so a rule constructed directly
     # (preview / custom-prompt / auto-smart) generates exactly as it did before tools existed.
     tools: tuple[CompiledToolSpec, ...] = Field(default_factory=default_tool_chain)
+    list_cleanup: Optional[ListCleanup] = None  # applied before chaining/writing
 
     @validator("kind")
     def _validate_kind(cls, value: str) -> str:
@@ -236,9 +241,10 @@ class SmartNotesFieldConfig(PersistedModel):
     # legacy single-``ai`` chain — see :func:`default_tool_chain`. Never SERIALIZED while it is
     # empty — see :meth:`dict`.
     tools: list[FieldToolConfig] = Field(default_factory=list)
+    list_cleanup: Optional[ListCleanup] = None  # never serialized while None
 
     def dict(self, **kwargs: Any) -> dict[str, Any]:
-        """Serialize the row, OMITTING ``tools`` and ``speed`` while they are unset.
+        """Serialize the row, OMITTING ``tools``, ``speed`` and ``list_cleanup`` while unset.
 
         An empty chain carries no information — it IS the legacy default — so writing the key
         would only announce this release's schema to the synced collection. That matters
@@ -257,17 +263,14 @@ class SmartNotesFieldConfig(PersistedModel):
         serializes a settings tree would still leak it. Pydantic v1 serializes a NESTED model
         through that model's own ``dict()``, so this one override covers the whole tree.
 
-        ``speed`` is pruned on the same reasoning and for the same reader: zero means "use the
-        central rate", which is what a row with no key has always meant, so writing it would
-        announce this release's schema to every device that syncs the collection for a setting
-        the user never touched.
+        ``speed`` (zero: "use the central rate") and ``list_cleanup`` (None: no clean-up) are
+        pruned on the same reasoning, for the same reader.
 
         Args:
             **kwargs: Passed through to :meth:`pydantic.BaseModel.dict` unchanged.
 
         Returns:
-            The row's serialized form, without a ``tools`` key when the chain is empty and
-            without a ``speed`` key when the field inherits the central rate.
+            The row's serialized form, without the keys above while they are unset.
         """
         data: dict[str, Any] = super().dict(**kwargs)
         if not data.get("tools") and "tools" not in self.__fields_set__:
@@ -276,8 +279,9 @@ class SmartNotesFieldConfig(PersistedModel):
             # save: the key came back absent, which reads as unset, which compiles to the AI
             # default. The field the user had switched off went on generating, and billing.
             data.pop("tools", None)
-        if not data.get("speed"):
-            data.pop("speed", None)
+        for key in ("speed", "list_cleanup"):  # zero / None: unset
+            if not data.get(key):
+                data.pop(key, None)
         return data
 
     def supports_generation(self) -> bool:
