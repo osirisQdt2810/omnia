@@ -90,7 +90,10 @@ class PhraseAlignment(TargetMatcher):
             verdict, reason = AMBIGUOUS, REASON_TOO_MANY_ATTEMPTS
         elif extra > limits.extra_token_cap:
             verdict, reason = AMBIGUOUS, REASON_TOO_LONG
-        return self._result(verdict, reason, score, coverage, attempts, alignment.span)
+        kept = tuple(pair[1] for pair in alignment.pairs)
+        return self._result(
+            verdict, reason, score, coverage, attempts, alignment.span, kept
+        )
 
     def _result(
         self,
@@ -100,9 +103,10 @@ class PhraseAlignment(TargetMatcher):
         coverage: float = 0.0,
         attempts: int = 0,
         span: tuple[int, int] | None = None,
+        kept: tuple[int, ...] = (),
     ) -> MatchResult:
         return MatchResult(
-            verdict, score, coverage, attempts, span, reason, self._strategy
+            verdict, score, coverage, attempts, span, reason, self._strategy, kept
         )
 
     def _restarts(

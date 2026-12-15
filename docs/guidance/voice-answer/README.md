@@ -88,9 +88,17 @@ Example: a card asks for the word meaning *able to recover quickly*, with the ke
 the card is graded Hard. *"Resilient."* at once is Easy; *"Cat, dog, bird, fish, resilient."* is
 Again.
 
-- **Answer matching** sets the rule: *Tolerant* (the default, as above) or *Exact*, where only the
-  answer said exactly as written counts.
+- **Only the answer is kept:** *"Headstand… handstand"* for *handstand* is typed into the box
+  and shown as *handstand*, with a small *heard: Headstand Handstand* note under it, on every
+  card, typing cards included.
+- **Answer matching** (its own group of settings) sets the rule: *Tolerant* (the default, as
+  above) or *Exact*, where only the answer said exactly as written counts.
 - **Sentence match** (90%): how much of a phrase or sentence answer you must say, in its order.
+- **One step lower every … repairs** (under Grading, off by default): a self-corrected answer
+  drops one more grade for every that many repairs.
+- **Per note type:** in Fields per note type › the card › **Advanced**, tick **Override answer
+  matching** to give it its own matching, tries, sentence match, self-corrected grade and repair
+  step. **Voice Answer grades this note type** off still listens and checks, but sets no grade.
 - A long model answer is not looked for as a whole: its key phrases are checked as before.
 
 ### Answer hands-free
@@ -137,10 +145,13 @@ Again.
   speech** on (the default, under **Recognition**), what you say goes into a typing box with the
   card's own capitals and without the full stop, ! or ? the speech model adds, so "Knitting
   needle." is not counted wrong against "knitting needle". Typed answers are never changed.
-- **Saying nothing in Auto mode:** each card's **When nothing is heard** (Fields per note type ›
-  the card › **Advanced**) decides: **Show the answer anyway** (the default), or **Stay on the
-  question** until you press to answer again. A wrong answer still shows the answer and is
-  graded.
+- **Saying nothing in Auto mode:** **When nothing is heard**, under **Show the answer after
+  transcribing** and shown only while it is on, decides: **Show the answer anyway** (the
+  default), or **Stay on the question** until you press to answer again. A wrong answer still
+  shows the answer and is graded. A card can set both its own way under **Advanced**.
+- **Settings appear with their switch:** a setting that only acts under another (Position under
+  **Show the 🎤 button**, the Auto settings under **Mode**) is hidden while that switch is off,
+  and keeps its value. **Start listening after** moves in steps of 0.25 s.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start

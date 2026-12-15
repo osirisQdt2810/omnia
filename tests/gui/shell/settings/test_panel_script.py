@@ -96,7 +96,8 @@ def _open(payload: dict) -> str:
     return _answer(payload) + "fire(configure, 'click');\n"
 
 
-#: Each row as the test reads it: key, its group's heading (or ""), and whether it is greyed.
+#: Each row as the test reads it: its group's heading (or ""), and whether it is greyed or
+#: hidden.
 _READ = """
 function rows() {
   const found = [];
@@ -109,6 +110,7 @@ function rows() {
         control: row.getAttribute("data-control"),
         section: heading,
         greyed: row.getAttribute("aria-disabled") === "true",
+        hidden: row.hidden === true,
         reason: reason && !reason.hidden ? reason.textContent : "",
       });
     });
@@ -171,6 +173,7 @@ class TestTheShippedPanel:
             "Note types",
             "Recognition",
             "Checking",
+            "Answer matching",
             "Grading",
         ]
 
@@ -192,20 +195,16 @@ class TestTheShippedPanel:
             "{language} vocabulary practice. Expected answer: {answer}. {example}"
         )
 
-    def test_a_field_whose_switch_is_off_is_greyed_with_the_reason(
-        self, run_in_page, voice_payload
-    ):
+    def test_a_field_whose_switch_is_off_is_hidden(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
         (drawn,) = run_in_page(
             _PAGE, _script(), _READ, _open(voice_payload), "out.push(rows());"
         )
-        greyed = {
-            key: row for key, row in zip(keys, drawn, strict=True) if row["greyed"]
-        }
+        hidden = {key for key, row in zip(keys, drawn, strict=True) if row["hidden"]}
 
         # Manual mode, the meaning check and coverage grading are the defaults; the 🎤 button
-        # is on.
-        assert set(greyed) == {
+        # and "Show the answer after transcribing" are on.
+        assert hidden == {
             "listen_after_seconds",
             "start_timeout_seconds",
             "end_silence_seconds",
@@ -214,13 +213,68 @@ class TestTheShippedPanel:
             "semantic_threshold",
             "self_corrected_grade",
             "good_from",
+            "repair_step",
         }
-        assert greyed["semantic_threshold"]["reason"] == (
-            "Turn on “Also check meaning” to use this."
+        assert not any(row["greyed"] for row in drawn)
+
+    @pytest.mark.parametrize(
+        "switch, child",
+        [
+            ("show_button", "position"),
+            ("submit_after_transcribing", "on_silence"),
+            ("bias_recognition", "recognition_template"),
+        ],
+    )
+    def test_turning_a_switch_off_hides_its_child_and_on_shows_it(
+        self, run_in_page, voice_payload, switch, child
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        flip = (
+            f"const box = switchOf({keys.index(switch)});\n"
+            "box.checked = false; fire(box, 'change'); out.push(rows());\n"
+            "box.checked = true; fire(box, 'change'); out.push(rows());"
         )
-        assert greyed["sensitivity"]["reason"] == (
-            "Choose “Auto (hands-free)” in “Mode” to use this."
+
+        off, on = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
+
+        assert (off[keys.index(child)]["hidden"], on[keys.index(child)]["hidden"]) == (
+            True,
+            False,
         )
+
+    def test_a_child_of_a_hidden_child_is_hidden_too(self, run_in_page, voice_payload):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        flip = (
+            f"const box = switchOf({keys.index('bias_recognition')});\n"
+            "box.checked = false; fire(box, 'change'); out.push(rows());"
+        )
+
+        (drawn,) = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
+
+        # The retry is still on, but it is hidden: so is the floor that depends on it.
+        assert drawn[keys.index("recognition_floor")]["hidden"] is True
+
+    def test_a_field_that_asks_to_be_dimmed_is_greyed_with_the_reason(
+        self, run_in_page
+    ):
+        payload = panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                ConfigField("main", "Main", "bool", default=False),
+                ConfigField("dim", "Dim", "int", requires="main", dim_when_off=True),
+                ConfigField("gone", "Gone", "int", requires="main"),
+            ],
+            values={},
+        )
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(payload), "out.push(rows());"
+        )
+
+        assert (drawn[1]["greyed"], drawn[1]["hidden"]) == (True, False)
+        assert drawn[1]["reason"] == "Turn on “Main” to use this."
+        assert (drawn[2]["greyed"], drawn[2]["hidden"]) == (False, True)
 
     def test_choosing_auto_frees_the_hands_free_settings(
         self, run_in_page, voice_payload
@@ -240,8 +294,8 @@ class TestTheShippedPanel:
 
         auto, manual = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), pick)
 
-        assert [auto[keys.index(key)]["greyed"] for key in hands_free] == [False] * 4
-        assert [manual[keys.index(key)]["greyed"] for key in hands_free] == [True] * 4
+        assert [auto[keys.index(key)]["hidden"] for key in hands_free] == [False] * 4
+        assert [manual[keys.index(key)]["hidden"] for key in hands_free] == [True] * 4
 
     def test_turning_the_switch_on_frees_the_field(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
@@ -253,7 +307,7 @@ class TestTheShippedPanel:
         (drawn,) = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
         row = drawn[keys.index("semantic_threshold")]
 
-        assert (row["greyed"], row["reason"]) == (False, "")
+        assert (row["greyed"], row["hidden"], row["reason"]) == (False, False, "")
 
     def test_a_change_elsewhere_saves_a_greyed_field_as_it_was(
         self, run_in_page, voice_payload
@@ -861,7 +915,15 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
-                    "on_silence": "show",
+                    "on_silence": "",
+                    "grades": True,
+                    "submit_after_transcribing": "",
+                    "match_override": False,
+                    "match_strategy": "tolerant",
+                    "max_attempts": 3,
+                    "match_coverage": 0.9,
+                    "self_corrected_grade": "hard",
+                    "repair_step": 0,
                 },
                 "Gone": {
                     "answer_fields": "Back",
@@ -869,7 +931,15 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
-                    "on_silence": "show",
+                    "on_silence": "",
+                    "grades": True,
+                    "submit_after_transcribing": "",
+                    "match_override": False,
+                    "match_strategy": "tolerant",
+                    "max_attempts": 3,
+                    "match_coverage": 0.9,
+                    "self_corrected_grade": "hard",
+                    "repair_step": 0,
                 },
             },
             "removed": [],
@@ -916,7 +986,15 @@ class TestThePerNoteTypeMap:
             "stem": True,
             "language": "",
             "mode": "",
-            "on_silence": "show",
+            "on_silence": "",
+            "grades": True,
+            "submit_after_transcribing": "",
+            "match_override": False,
+            "match_strategy": "tolerant",
+            "max_attempts": 3,
+            "match_coverage": 0.9,
+            "self_corrected_grade": "hard",
+            "repair_step": 0,
         }
 
     def test_the_arrow_keys_reach_the_adders_options_and_come_back(

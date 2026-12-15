@@ -318,8 +318,9 @@
       // which can be told about a clash on the panel.
       set: control.set || null,
       warn: control.warn || null,
-      // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
-      // says which switch brings it back. A row that `requiresHides` is hidden instead.
+      // Hidden while its switch is off (`requiresHides`, the default), or greyed with the
+      // reason for a field that asked to be dimmed; read on save either way, so the value is
+      // kept as it is.
       setAvailable: function (on) {
         if (field.requiresHides) {
           hideRow(row, !on);
@@ -360,30 +361,47 @@
   }
 
   /**
-   * Grey each field whose switch is off, and follow the switch while the panel is open.
+   * Hide each field whose switch is off (grey it, for a field that asked to be dimmed), and
+   * follow the switches while the panel is open. A field whose switch is itself hidden is
+   * hidden too, whatever that switch holds: nested dependents follow their whole chain. A
+   * hidden field keeps its value and is still saved as it is.
    * @param {!Array<!Object>} fields The field payloads.
    * @param {!Object<string, !Object>} rows The built rows, by key.
    */
   function linkRequires(fields, rows) {
-    fields.forEach(function (field) {
-      const parent = field.requires ? rows[field.requires] : null;
-      if (!parent) {
-        return;
-      }
-      // Python sends `requires` only when it names a switch on this panel. Its row's reader is
-      // the switch's state, and the checkbox's change bubbles up to the row. A choice
-      // (`requiresValue`) frees the field while that value is picked; its controls are
-      // buttons, so a click or a key (the arrows move a card choice) is what changes it.
-      const wanted = field.requiresValue;
-      const follow = function () {
-        const value = parent.read();
-        rows[field.key].setAvailable(wanted === undefined ? !!value : String(value) === wanted);
-      };
-      ["change", "click", "keyup"].forEach(function (type) {
-        parent.node.addEventListener(type, follow);
-      });
-      follow();
+    // Python sends `requires` only when it names a switch on this panel. Its row's reader is
+    // the switch's state, and the checkbox's change bubbles up to the row. A choice
+    // (`requiresValue`) frees the field while that value is picked; its controls are
+    // buttons, so a click or a key (the arrows move a card choice) is what changes it.
+    const byKey = {};
+    fields.forEach(function (field) { byKey[field.key] = field; });
+    const dependents = fields.filter(function (field) {
+      return field.requires && rows[field.requires];
     });
+    const available = function (key, seen) {
+      const field = byKey[key];
+      if (!field || !field.requires || !rows[field.requires] || seen[key]) {
+        return true;
+      }
+      seen[key] = true;
+      const value = rows[field.requires].read();
+      const wanted = field.requiresValue;
+      const on = wanted === undefined ? !!value : String(value) === wanted;
+      return on && available(field.requires, seen);
+    };
+    const follow = function () {
+      dependents.forEach(function (field) {
+        rows[field.key].setAvailable(available(field.key, {}));
+      });
+    };
+    const switches = {};
+    dependents.forEach(function (field) { switches[field.requires] = rows[field.requires]; });
+    Object.keys(switches).forEach(function (key) {
+      ["change", "click", "keyup"].forEach(function (type) {
+        switches[key].node.addEventListener(type, follow);
+      });
+    });
+    follow();
   }
 
   /**

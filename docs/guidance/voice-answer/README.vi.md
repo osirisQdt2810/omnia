@@ -89,10 +89,18 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 *"Robust… strong… resilient."* Mặt sau ghi *Tự sửa (3 lần thử)* và thẻ được chấm Hard. Nói ngay
 *"Resilient."* là Easy; *"Cat, dog, bird, fish, resilient."* là Again.
 
-- **Cách so đáp án** đặt quy tắc: *Dễ tính* (mặc định, như trên) hoặc *Chính xác*, khi đó chỉ tính
-  đáp án được nói đúng y như đã viết.
+- **Chỉ giữ lại đáp án:** *"Headstand… handstand"* cho đáp án *handstand* được điền vào ô và hiện
+  là *handstand*, kèm một dòng nhỏ *đã nghe: Headstand Handstand* bên dưới, ở mọi thẻ, kể cả thẻ
+  gõ đáp án.
+- **Cách so đáp án** (một nhóm cài đặt riêng) đặt quy tắc: *Dễ tính* (mặc định, như trên) hoặc
+  *Chính xác*, khi đó chỉ tính đáp án được nói đúng y như đã viết.
 - **Khớp câu** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
   thứ tự.
+- **Thấp thêm một bậc sau mỗi … lần sửa** (trong phần Chấm điểm, mặc định tắt): câu trả lời tự sửa
+  bị hạ thêm một bậc sau mỗi chừng ấy lần sửa.
+- **Theo từng note type:** trong Field theo từng note type › thẻ › **Nâng cao**, tick **Đặt riêng
+  cách so đáp án** để thẻ có cách so, số lần thử, khớp câu, điểm tự sửa và bậc trừ riêng. Tắt
+  **Voice Answer chấm note type này** thì vẫn nghe và kiểm tra, nhưng không chấm điểm.
 - Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
 
 ### Trả lời rảnh tay
@@ -139,9 +147,13 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   nói** (bật sẵn, trong mục **Nhận dạng**), những gì bạn nói được điền vào ô gõ theo đúng chữ hoa
   của thẻ và không có dấu chấm, ! hay ? mà model nhận dạng thêm vào, nên "Knitting needle." không
   bị tính sai so với "knitting needle". Câu trả lời bạn tự gõ không bao giờ bị đổi.
-- **Không nói gì ở chế độ Tự động:** mục **Khi không nghe thấy gì** của từng thẻ (Field theo từng
-  note type › thẻ › **Nâng cao**) quyết định: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại câu
-  hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm.
+- **Không nói gì ở chế độ Tự động:** **Khi không nghe thấy gì**, nằm dưới **Hiện đáp án sau khi
+  chép lời** và chỉ hiện khi mục đó bật, quyết định: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại
+  câu hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm.
+  Từng thẻ có thể đặt riêng cả hai trong **Nâng cao**.
+- **Cài đặt hiện theo công tắc của nó:** một cài đặt chỉ có tác dụng khi mục khác bật (Vị trí dưới
+  **Hiện nút 🎤**, các cài đặt Tự động dưới **Chế độ**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
+  trị. **Bắt đầu nghe sau** tăng giảm theo bước 0,25 giây.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
   đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.

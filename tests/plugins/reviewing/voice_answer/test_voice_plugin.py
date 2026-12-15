@@ -462,6 +462,29 @@ class TestGrading:
         assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
         assert env.ctx.ease.describe_all(card) == []
 
+    def test_a_note_type_voice_answer_does_not_grade_is_checked_but_not_graded(
+        self, env
+    ):
+        env.enable(
+            grade_from_coverage=True,
+            note_types={
+                "Interview": {"key_phrases_field": "KeyPhrases", "grades": False}
+            },
+        )
+        card = env.bridge.card
+        assert env.ctx.ease.describe_all(card) == []
+        self._speak(env)
+        assert env.plugin._controller.result_for(card).report is not None
+        assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
+        assert env.ctx.ease.describe_all(card) == []
+
+    def test_a_self_corrected_answer_is_graded_hard(self, env):
+        card = FakeCard(fields={"Back": "handstand", "KeyPhrases": "handstand"})
+        env.enable(grade_from_coverage=True, bridge=FakeBridge(card=card))
+        env.stt.text = "Headstand Handstand"
+        self._speak(env)
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 2
+
     def test_a_language_without_spaces_is_never_graded(self, env):
         env.enable(grade_from_coverage=True, language="ja")
         self._speak(env)
@@ -742,7 +765,15 @@ class TestSettings:
             "stem",
             "language",
             "mode",
+            "grades",
+            "submit_after_transcribing",
             "on_silence",
+            "match_override",
+            "match_strategy",
+            "max_attempts",
+            "match_coverage",
+            "self_corrected_grade",
+            "repair_step",
         ]
 
 

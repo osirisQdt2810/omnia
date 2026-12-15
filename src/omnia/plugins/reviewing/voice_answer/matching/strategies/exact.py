@@ -41,6 +41,13 @@ class ExactMatch(MatchStrategy):
         heard = request.transcript_tokens
         if heard and heard == request.target:
             return MatchResult(
-                FLUENT, 1.0, 1.0, 1, (0, len(heard)), REASON_SAID, self.id
+                FLUENT,
+                1.0,
+                1.0,
+                1,
+                (0, len(heard)),
+                REASON_SAID,
+                self.id,
+                tuple(range(len(heard))),
             )
         return MatchResult(FAIL, reason=REASON_NOT_SAID, strategy=self.id)

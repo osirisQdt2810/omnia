@@ -5,7 +5,8 @@ target (:class:`~..tokens.TokenScorer`: spelling and sound). Each content word i
 that only frame an answer ("the answer is", "I think") are not. The first try that scores
 :data:`~..tokens.ACCEPT` or more decides:
 
-* it is the first try -> :data:`~.contract.FLUENT`;
+* it is the first try -> :data:`~.contract.FLUENT`, unless a later try matches the target
+  better (a repair: "handstan… handstand"), which is then the one kept;
 * it comes after wrong tries ("X1, X2, X") -> :data:`~.contract.SELF_CORRECTED`;
 * it comes after more than ``max_attempts`` tries, or the transcript holds more than
   ``extra_token_cap`` extra tries per target word -> :data:`~.contract.AMBIGUOUS` (spraying
@@ -60,15 +61,32 @@ class WordScan(TargetMatcher):
             if score < ACCEPT:
                 continue
             extra = self._tries(request) - 1
+            at, score, tries = self._best(request, at, score, tries)
             verdict, reason = FLUENT if tries == 1 else SELF_CORRECTED, REASON_SAID
             if tries > limits.max_attempts:
                 verdict, reason = AMBIGUOUS, REASON_TOO_MANY_ATTEMPTS
             elif extra > limits.extra_token_cap:
                 verdict, reason = AMBIGUOUS, REASON_TOO_LONG
             return MatchResult(
-                verdict, score, 1.0, tries, (at, at + 1), reason, self._strategy
+                verdict, score, 1.0, tries, (at, at + 1), reason, self._strategy, (at,)
             )
         return MatchResult(FAIL, 0.0, 0.0, tries, None, REASON_NOT_SAID, self._strategy)
+
+    def _best(
+        self, request: MatchRequest, at: int, score: float, tries: int
+    ) -> tuple[int, float, int]:
+        """The accepted try at ``at``, or a later one that matches the target better:
+        ``(index, score, tries up to it)``."""
+        target = request.target[0] if request.target else ""
+        best = (at, score, tries)
+        for later, token in enumerate(request.transcript_tokens[at + 1 :], at + 1):
+            if token in FRAMING and self._scorer.score(target, token) < ACCEPT:
+                continue
+            tries += 1
+            better = self._scorer.score(target, token)
+            if better > best[1]:
+                best = (later, better, tries)
+        return best
 
     def _tries(self, request: MatchRequest) -> int:
         """Every try in the transcript, the ones after the accepted word included."""

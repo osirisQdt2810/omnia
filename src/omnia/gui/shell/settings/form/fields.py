@@ -364,6 +364,10 @@ def field_payloads(
                 # A choice: the page frees the field while this value is chosen, and names it.
                 payload["requiresValue"] = wanted
                 payload["requiresChoice"] = _choice_labels(switch, [wanted])[0]
+            if not field.dim_when_off:
+                # A child of its switch: hidden while the switch is off (its value kept),
+                # unless it asked to be greyed with the reason instead.
+                payload["requiresHides"] = True
         payloads.append(payload)
     return payloads
 

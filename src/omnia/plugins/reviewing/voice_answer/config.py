@@ -35,6 +35,8 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     LANGUAGE_LABELS,
     MODE_LABELS,
     NoteTypeFields,
+    after_transcribing,
+    match_setup,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
@@ -53,13 +55,14 @@ SPEECH_PROVIDERS = ("", *available_stt_providers())
 _RECORDING = Text("Recording", "Ghi âm")
 _NOTE_TYPES = Text("Note types", "Note type")
 _CHECKING = Text("Checking", "Kiểm tra")
+_MATCHING = Text("Answer matching", "Cách so đáp án")
 _GRADING = Text("Grading", "Chấm điểm")
 
 #: The hands-free settings act only in Auto mode (``requires`` on that choice).
 _IN_AUTO = f"mode={AUTO}"
 #: The tolerance settings act only with the tolerant strategy.
 _TOLERANCE: dict[str, Any] = {
-    "section": _CHECKING,
+    "section": _MATCHING,
     "requires": f"match_strategy={strategies.DEFAULT_STRATEGY}",
 }
 _SECONDS = Text("s", "giây")
@@ -121,6 +124,7 @@ class VoiceAnswerSettings(PersistedModel):
         1.0,
         ge=1.0,
         le=10.0,
+        step=0.25,
         title=Text("Start listening after", "Bắt đầu nghe sau"),
         unit=_SECONDS,
         section=_RECORDING,
@@ -231,6 +235,7 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tắt: bản chép lời chờ sẵn; bạn tự nhấn Enter (hoặc Show Answer).",
         ),
     )
+    on_silence: str = after_transcribing.ON_SILENCE
     show_button: bool = Field(
         True,
         title=Text("Show the 🎤 button", "Hiện nút 🎤"),
@@ -437,7 +442,8 @@ class VoiceAnswerSettings(PersistedModel):
         choices=tuple(strategies.STRATEGIES),
         choice_labels=strategies.STRATEGIES.labels(),
         choice_help=strategies.STRATEGIES.help(),
-        section=_CHECKING,
+        section=_MATCHING,
+        description=match_setup.STRATEGY_HELP,
     )
     max_attempts: int = Field(
         3,
@@ -503,9 +509,9 @@ class VoiceAnswerSettings(PersistedModel):
             "Điểm cao nhất của câu trả lời đúng sau vài lần thử sai hoặc nói lại.",
         ),
     )
-    # The three cutoffs and four bands, ONE track (the grader's ``BANDS``, declared on
-    # ``good_from``, its lead). ``hard_from`` and ``good_from`` keep the keys of the two sliders
-    # they replace; ``easy_from`` is new (ADR-010: an older build ignores it).
+    repair_step: int = match_setup.REPAIR_STEP
+    # Three cutoffs, ONE track (the grader's ``BANDS``, on ``good_from``). ``hard_from`` and
+    # ``good_from`` keep the two sliders' keys; ``easy_from`` is new (ADR-010).
     hard_from: float = Field(
         0.5,
         ge=0.0,

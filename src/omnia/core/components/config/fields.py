@@ -167,8 +167,8 @@ class ConfigField:
         requires: The key of a ``bool`` field in the same form that this one only acts under,
             or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
             (``"mode=auto"``). While that switch is off (or another value is chosen), this
-            field is drawn greyed with the reason; its value is kept and saved as it is.
-            ``""``: it always acts.
+            field is hidden (greyed with the reason with :attr:`dim_when_off`); its value is
+            kept and saved as it is. ``""``: it always acts.
         allow_new: For a ``deck`` or ``note_type``: a name the collection does not have yet may
             be typed, because the feature creates it the first time it is used. Without it,
             only an existing one can be picked (a stored name that has gone is still kept).
@@ -217,6 +217,10 @@ class ConfigField:
             the page marks (the value is still saved; the feature says what it skips).
         resettable: For a text field: the page offers a button that puts :attr:`default` back
             (a long template the learner may want to undo their edits to).
+        dim_when_off: For a field with :attr:`requires`: drawn greyed, with the reason, while
+            its switch is off (or another value is chosen). By default such a field is HIDDEN
+            then, and shown again with its switch; its value is kept either way. Opt-in, for a
+            field whose presence teaches more than its absence.
     """
 
     key: str
@@ -248,6 +252,7 @@ class ConfigField:
     by_card: bool = False
     required: bool = False
     resettable: bool = False
+    dim_when_off: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

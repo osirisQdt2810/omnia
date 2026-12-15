@@ -10,6 +10,12 @@ and how? It receives a :class:`MatchRequest` and returns a :class:`MatchResult` 
 * :data:`AMBIGUOUS` — said, but among guesses: a competing answer said as well, more tries
   than allowed, or a transcript too long for its target. Not counted as correct.
 
+A result also says which transcript words ANSWERED (``kept``): for each word of the target,
+the attempt that matched it best, in the target's order. "headstand handstand" for "handstand"
+keeps "handstand"; "the cat sa the cat sat" for "the cat sat" keeps the second "the cat sat".
+The checker turns them into the cleaned answer (``said``) that is typed and shown, the whole
+transcript staying readable beside it.
+
 Pure: no ``aqt``/``anki`` import.
 """
 
@@ -94,6 +100,11 @@ class MatchResult:
         matched_span: ``(start, end)`` of the transcript tokens the target matched, or None.
         reason: One of the ``REASON_*`` values.
         strategy: The id of the strategy that decided.
+        kept: The transcript indexes of the best attempt of each target word, in the target's
+            order (empty when nothing was matched, or the strategy does not say).
+        said: The cleaned answer, those words joined, set by the checker when an accepted
+            answer came with repairs or other words around it ("headstand handstand" ->
+            "handstand"); ``""`` otherwise.
     """
 
     verdict: str
@@ -103,11 +114,22 @@ class MatchResult:
     matched_span: Optional[tuple[int, int]] = None
     reason: str = REASON_NOT_SAID
     strategy: str = ""
+    kept: tuple[int, ...] = ()
+    said: str = ""
 
     @property
     def accepted(self) -> bool:
         """Whether the target counts as said (fluently or after correcting itself)."""
         return self.verdict in (FLUENT, SELF_CORRECTED)
+
+    @property
+    def repairs(self) -> int:
+        """How many times the answer was repaired: tries before the accepted one, at least one
+        for a self-corrected answer (a restart or a word put in again inside a phrase).
+        """
+        if self.verdict != SELF_CORRECTED:
+            return 0
+        return max(self.attempts - 1, 1)
 
     def note(self) -> str:
         """One short line for the panel and Grading Status (``""`` when there is nothing to
@@ -142,6 +164,7 @@ class MatchResult:
             "reason": self.reason,
             "strategy": self.strategy,
             "note": self.note(),
+            "said": self.said,
         }
 
 

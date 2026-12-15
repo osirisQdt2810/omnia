@@ -92,3 +92,70 @@ class TestTheStatus:
         )
 
         assert status.reason.startswith("1/1 key phrases (100%);")
+
+
+class TestRepairs:
+    """Self-corrected grades, their cap and the per-repair step."""
+
+    @staticmethod
+    def _graded(transcript: str, answer: str, setup=None, **settings):
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+        from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+        from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+
+        chosen = VoiceAnswerSettings(grade_from_coverage=True, **settings)
+        checker = AnswerChecker(chosen, embedder=lambda: None, llm=lambda: None)
+        report = checker.first(
+            transcript, ModelAnswer(answer, (answer,), stem=False), "en", setup
+        )
+        return CoverageGrader.from_settings(chosen).measure(report, setup=setup)
+
+    def test_headstand_handstand_is_hard(self):
+        assert int(self._graded("Headstand Handstand", "handstand")) == 2
+
+    def test_no_repair_keeps_the_grade(self):
+        assert int(self._graded("Handstand", "handstand")) == 4
+
+    def test_two_repairs_reach_the_per_repair_step(self):
+        # Three tries (two repairs), Good at most, one step lower every two repairs: Hard.
+        assert (
+            int(
+                self._graded(
+                    "headstand bandstand handstand",
+                    "handstand",
+                    self_corrected_grade="good",
+                    repair_step=2,
+                )
+            )
+            == 2
+        )
+
+    def test_one_repair_is_under_the_step(self):
+        assert (
+            int(
+                self._graded(
+                    "headstand handstand",
+                    "handstand",
+                    self_corrected_grade="good",
+                    repair_step=2,
+                )
+            )
+            == 3
+        )
+
+    def test_over_the_tries_allowed_is_again(self):
+        assert (
+            int(self._graded("dog cat bird handstand", "handstand", max_attempts=3))
+            == 1
+        )
+
+    def test_a_cards_own_penalty_wins(self):
+        from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+
+        setup = MatchSetup.of(
+            VoiceAnswerSettings(),
+            {"match_override": True, "self_corrected_grade": "good"},
+        )
+
+        assert int(self._graded("headstand handstand", "handstand", setup)) == 3

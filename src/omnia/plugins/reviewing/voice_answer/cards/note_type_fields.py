@@ -2,19 +2,25 @@
 
 :class:`NoteTypeFields` is the schema of one setup, drawn for each ticked card (or All cards)
 of a note type, and the choice tables it shares with the settings model: the answer
-languages and the recording modes, as the form shows them.
+languages and the recording modes, as the form shows them. Under Advanced: whether Voice Answer
+grades the card, what it does once an answer is written down
+(:mod:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing`), and its own answer
+matching (:mod:`~omnia.plugins.reviewing.voice_answer.cards.match_setup`).
 
 Pure: no ``aqt``/``anki`` import.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.cards import nothing_heard
+from omnia.plugins.reviewing.voice_answer.cards import after_transcribing
+from omnia.plugins.reviewing.voice_answer.matching import grading, strategies
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
@@ -41,6 +47,8 @@ MODE_LABELS = {
 }
 #: The heading of a card setup's rarely changed settings.
 _ADVANCED = Text("Advanced", "Nâng cao")
+#: The answer-matching values a card uses only with "Override answer matching" ticked.
+_OVERRIDE: dict[str, Any] = {"section": _ADVANCED, "requires": "match_override"}
 #: What an empty field choice means inside a note type's entry: no field at all.
 _NO_FIELD = Text("(none)", "(không có)")
 
@@ -114,20 +122,116 @@ class NoteTypeFields(PersistedModel):
             "âm.",
         ),
     )
-    # A new key (ADR-010), a plain ``str`` with ``choices``: an older build ignores it and
-    # shows the answer, as it always did; a value it does not know reads as that too.
-    on_silence: str = Field(
-        nothing_heard.SHOW,
-        title=Text("When nothing is heard", "Khi không nghe thấy gì"),
-        choices=nothing_heard.CHOICES,
-        choice_labels=nothing_heard.LABELS,
+    # The Advanced group: new keys (ADR-010), which an older build ignores. Blank choices
+    # read as the global setting; a value this build does not know reads as blank.
+    grades: bool = Field(
+        True,
+        title=Text(
+            "Voice Answer grades this note type", "Voice Answer chấm note type này"
+        ),
         section=_ADVANCED,
         description=Text(
-            "Hands-free, when you say nothing in time (not when the answer is wrong: that "
-            "still shows the answer and is graded).\n"
-            "• Stay on the question: press to answer again.",
-            "Ở chế độ rảnh tay, khi bạn không nói gì kịp lúc (không phải khi trả lời sai: lúc "
-            "đó đáp án vẫn hiện và vẫn được chấm).\n"
-            "• Ở lại câu hỏi: nhấn để trả lời lại.",
+            "Off: Voice Answer still listens, fills the box and shows its check, but sets no "
+            "grade for these cards; another grader or your press decides.",
+            "Tắt: Voice Answer vẫn nghe, điền ô đáp án và hiện phần kiểm tra, nhưng không chấm "
+            "các thẻ này; bộ chấm khác hoặc nút bạn nhấn quyết định.",
+        ),
+    )
+    submit_after_transcribing: str = Field(
+        after_transcribing.AS_SET_ABOVE,
+        title=Text(
+            "Show the answer after transcribing", "Hiện đáp án sau khi chép lời"
+        ),
+        choices=after_transcribing.PARENT_CHOICES,
+        choice_labels=after_transcribing.PARENT_LABELS,
+        section=_ADVANCED,
+        description=Text(
+            "Whether this card flips once your words are written down. As set above: the "
+            "setting under Recording.",
+            "Thẻ này có tự lật khi lời bạn đã được chép xong không. Như ở trên: theo mục "
+            "trong phần Ghi âm.",
+        ),
+    )
+    on_silence: str = Field(
+        after_transcribing.AS_SET_ABOVE,
+        title=Text("When nothing is heard", "Khi không nghe thấy gì"),
+        choices=(after_transcribing.AS_SET_ABOVE, *after_transcribing.SILENCE_CHOICES),
+        choice_labels={
+            after_transcribing.AS_SET_ABOVE: Text("As set above", "Như ở trên"),
+            **after_transcribing.SILENCE_LABELS,
+        },
+        section=_ADVANCED,
+        requires=f"submit_after_transcribing={after_transcribing.ON}",
+        description=Text(
+            "Hands-free, when you say nothing in time. A wrong answer still flips.",
+            "Ở chế độ rảnh tay, khi bạn không nói gì kịp lúc. Trả lời sai vẫn lật thẻ.",
+        ),
+    )
+    match_override: bool = Field(
+        False,
+        title=Text("Override answer matching", "Đặt riêng cách so đáp án"),
+        section=_ADVANCED,
+        description=Text(
+            "On: this card's own matching and repair penalty below. Off: the settings under "
+            "Answer matching and Grading.",
+            "Bật: cách so đáp án và mức trừ khi tự sửa riêng của thẻ này, bên dưới. Tắt: theo "
+            "phần Cách so đáp án và Chấm điểm.",
+        ),
+    )
+    match_strategy: str = Field(
+        strategies.DEFAULT_STRATEGY,
+        title=Text("Answer matching", "Cách so đáp án"),
+        choices=tuple(strategies.STRATEGIES),
+        choice_labels=strategies.STRATEGIES.labels(),
+        choice_help=strategies.STRATEGIES.help(),
+        **_OVERRIDE,
+    )
+    max_attempts: int = Field(
+        3,
+        ge=1,
+        le=10,
+        title=Text("Tries allowed", "Số lần thử"),
+        **_OVERRIDE,
+        description=Text(
+            "Tries per answer word that count, the right one included; more is a fail.",
+            "Số lần thử cho mỗi từ của đáp án được tính, kể cả lần đúng; nhiều hơn là sai.",
+        ),
+    )
+    match_coverage: float = Field(
+        0.9,
+        ge=0.5,
+        le=1.0,
+        title=Text("Sentence match", "Khớp câu"),
+        format="percent",
+        **_OVERRIDE,
+        description=Text(
+            "How much of a phrase or sentence answer you must say, in its order.",
+            "Bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng thứ tự.",
+        ),
+    )
+    self_corrected_grade: str = Field(
+        "hard",
+        title=Text("Self-corrected answers", "Câu trả lời tự sửa"),
+        choices=tuple(grading.SELF_CORRECTED_GRADES),
+        choice_labels={"hard": Text("Hard", "Hard"), "good": Text("Good", "Good")},
+        **_OVERRIDE,
+        description=Text(
+            "The highest grade of an answer found after repairs.",
+            "Điểm cao nhất của câu trả lời đúng sau khi tự sửa.",
+        ),
+    )
+    repair_step: int = Field(
+        0,
+        ge=0,
+        le=5,
+        title=Text(
+            "One step lower every … repairs", "Thấp thêm một bậc sau mỗi … lần sửa"
+        ),
+        off_label=Text("Off", "Tắt"),
+        on_value=2,
+        **_OVERRIDE,
+        description=Text(
+            "A self-corrected answer drops one more grade for every this many repairs.",
+            "Câu trả lời tự sửa bị hạ thêm một bậc sau mỗi chừng này lần sửa.",
         ),
     )

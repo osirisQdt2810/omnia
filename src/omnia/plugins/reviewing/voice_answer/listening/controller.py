@@ -17,7 +17,7 @@ One toggle drives it, from the shortcut or the 🎤 button:
      template (``window.omniaVoice`` + an ``omnia:voice`` event) and shown in a small panel
      with the key-phrase check, unless the template draws it itself.
 
-Only a card Voice Answer runs on is recorded (:meth:`VoiceController.runs_on`): on a note type
+Only a card Voice Answer runs on is recorded (:meth:`~.card_reader.CardReader.runs_on`): on a note type
 with its own entry, the ticked cards.
 
 An answer may be empty: a hands-free take (:mod:`.hands_free`, which extends this controller)
@@ -33,7 +33,6 @@ the same card never stops or fails the recording made after it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -42,6 +41,7 @@ from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback
 from omnia.plugins.reviewing.voice_answer.feedback.tiers import CheckTiers
+from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     RecognitionHint,
 )
@@ -50,11 +50,7 @@ from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
     TranscriptCleaner,
 )
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
-from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
-    ModelAnswerResolver,
-)
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
-from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.panel.record_button import (
     ButtonState,
     CardRecordButton,
@@ -115,7 +111,7 @@ class VoiceController:
         on_take: Callable[[int, bytes, str, str], None] = lambda *_take: None,
     ) -> None:
         self._settings = settings
-        self._answers = ModelAnswerResolver(settings)
+        self._card = CardReader(settings, bridge)
         self._bridge = bridge
         self._recorder = recorder
         self._transcriber = transcriber
@@ -162,45 +158,10 @@ class VoiceController:
         """The latest spoken answer recorded for ``card`` since its question was shown."""
         return self._results.get(getattr(card, "id", None))  # type: ignore[arg-type]
 
-    def model_answer(self, card: Any) -> ModelAnswer:
-        """What a spoken answer to ``card`` is compared with (empty when it cannot be read)."""
-        try:
-            return self._answers.answer(self._bridge.card_view(card))
-        # Boundary: a note that cannot be read still shows what was said.
-        except Exception:
-            logger.exception("voice_answer: could not read the note's answer fields")
-            return ModelAnswer()
-
-    def expected_answer(self, card: Any) -> str:
-        """The answer ``card`` expects as text: its typing box's field, or the model answer."""
-        if card is None:
-            return ""
-        if self._bridge.has_typing_box(card):
-            return self._bridge.typed_answer(card)
-        return self.model_answer(card).text
-
-    def recognition_hint(self, card: Any) -> RecognitionHint:
-        """What the speech model is told before it hears an answer to ``card``, by the
-        Recognition settings (empty when the note cannot be read)."""
-        if card is None:
-            return RecognitionHint()
-        try:
-            return RecognitionHint.for_card(
-                self._settings,
-                self.expected_answer(card),
-                self._bridge.note_fields(card),
-                self._language_of(card),
-            )
-        # Boundary: a note that cannot be read is transcribed without a hint.
-        except Exception:
-            logger.exception("voice_answer: could not read the note for the hint")
-            return RecognitionHint()
-
-    def runs_on(self, card: Any) -> bool:
-        """Whether Voice Answer answers ``card`` (a ticked card, or any on an unset note type)."""
-        return self._answers.runs_on(
-            self._bridge.note_type(card), self._bridge.template_name(card)
-        )
+    @property
+    def card(self) -> CardReader:
+        """What the card on screen expects of a spoken answer (its answer, setup, hint)."""
+        return self._card
 
     def take_result(self, card: Any) -> Optional[VoiceResult]:
         """Remove and return ``card``'s result (the real answer consumes it)."""
@@ -283,7 +244,7 @@ class VoiceController:
         card = self._bridge.current_card()
         if card is None:
             return
-        if not self.runs_on(card):
+        if not self._card.runs_on(card):
             self._bridge.tooltip(
                 t(
                     "Voice Answer is not set up for this card: tick it under Voice Answer → "
@@ -310,7 +271,7 @@ class VoiceController:
         self._take += 1
         self._phase = RECORDING
         self._card_id = int(card.id)
-        self._language = self._language_of(card)
+        self._language = self._card.language(card)
         take = self._take
         shortcut = shortcut_label(self._settings.shortcut)
         self._push(
@@ -392,7 +353,7 @@ class VoiceController:
         card = self._bridge.current_card()
         if card is None or int(card.id) != self._card_id:
             return RecognitionHint()
-        return self.recognition_hint(card)
+        return self._card.hint(card)
 
     def _on_transcribe_failed(self, take: int, exc: Exception) -> None:
         self._busy = False
@@ -471,16 +432,19 @@ class VoiceController:
         same take (the card's key phrases), so either can grade and the order decides. No
         panel is drawn for it, so only the meaning tier (which can change the grade) runs.
         """
-        answer = self._box_answer(card)
-        checked_in = self._language_of(card) or language
-        result = VoiceResult(
+        answer = self._card.box_answer(card)
+        checked_in = self._card.language(card) or language
+        setup = self._card.match_setup(card)
+        result = VoiceResult.taken(
             int(card.id),
             text,
             confidence,
+            report=self._checker.first(text, answer, checked_in, setup),
             typed=True,
             language=checked_in,
             answer=answer,
-            report=self._checker.first(text, answer, checked_in),
+            setup=setup,
+            grades=self._card.grades(card, answer),
         )
         self._results[result.card_id] = result
         self._on_change()
@@ -491,16 +455,10 @@ class VoiceController:
             self._feedback.no_answer()
         typed = SpokenTyping(
             self._language or language, tidy=self._settings.ignore_speech_case
-        ).text_for(text, self._bridge.typed_answer(card))
+        ).text_for(result.transcript, self._bridge.typed_answer(card))
         self._bridge.eval(
-            self._view.fill_js(typed, self._settings.submit_after_transcribing)
+            self._view.fill_js(typed, self._card.after(card).shows_answer)
         )
-
-    def _box_answer(self, card: Any) -> ModelAnswer:
-        """What a take typed into the box is checked against: the box's expected text, with
-        the card's key phrases and stemming (at a Memory Stages choice the hidden box expects
-        the correct option; the key phrases are still the card's own field)."""
-        return replace(self.model_answer(card), text=self._bridge.typed_answer(card))
 
     def _answered_by_page(
         self, card_id: int, text: str, resolution: Resolution
@@ -527,15 +485,18 @@ class VoiceController:
     def _deliver_display(
         self, card: Any, text: str, confidence: Optional[float], language: str = ""
     ) -> None:
-        answer = self.model_answer(card)
-        language = self._language_of(card) or language
-        result = VoiceResult(
+        answer = self._card.model_answer(card)
+        language = self._card.language(card) or language
+        setup = self._card.match_setup(card)
+        result = VoiceResult.taken(
             int(card.id),
             text,
             confidence,
+            report=self._checker.first(text, answer, language, setup),
             answer=answer,
-            report=self._checker.first(text, answer, language),
             language=language,
+            setup=setup,
+            grades=self._card.grades(card, answer),
         )
         self._results[result.card_id] = result
         self._on_change()
@@ -547,14 +508,8 @@ class VoiceController:
             self._feedback.no_answer()
         if self._bridge.side() == "answer":
             self._bridge.eval(self._view.render_js(result.payload()))
-        elif self._settings.submit_after_transcribing:
+        elif self._card.after(card).shows_answer:
             self._bridge.show_answer()
-
-    def _language_of(self, card: Any) -> str:
-        """The language answers on ``card`` are given in (``""``: let the provider detect)."""
-        return self._answers.language_for(
-            self._bridge.note_type(card), self._bridge.template_name(card)
-        )
 
     def _live_result(self, take: int, card_id: Optional[int]) -> Optional[VoiceResult]:
         if take != self._take or card_id is None:

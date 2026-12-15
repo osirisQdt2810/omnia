@@ -713,3 +713,67 @@ class TestEveryRecognitionSettingReachesTheRequest:
         _speak(controller)
 
         assert len(stt.calls) == calls
+
+
+class TestARepairedAnswer:
+    """The matching strategy runs on every path; its cleaned answer is typed and shown."""
+
+    def test_on_a_typing_card_only_the_answer_goes_into_the_box(self):
+        bridge = FakeBridge(
+            card=FakeCard(fields={"Word": "handstand", "KeyPhrases": "handstand"}),
+            box=True,
+        )
+        bridge.expected_typed = "handstand"
+        controller, *_ = _build(bridge=bridge, stt=FakeSTT(text="Headstand Handstand"))
+
+        _speak(controller)
+
+        assert '("handstand", true)' in bridge.evals[-1]
+        result = controller.result_for(bridge.card)
+        assert (result.transcript, result.heard) == ("handstand", "Headstand Handstand")
+        assert result.report.attempt.verdict == "self_corrected"
+
+    def test_on_a_speaking_card_the_panel_shows_the_answer_and_what_was_heard(self):
+        bridge = FakeBridge(card=FakeCard(fields={"Back": "handstand"}))
+        controller, *_ = _build(bridge=bridge, stt=FakeSTT(text="Headstand Handstand"))
+
+        _speak(controller)
+
+        payload = controller.result_for(bridge.card).payload()
+        assert (payload["transcript"], payload["heard"]) == (
+            "handstand",
+            "Headstand Handstand",
+        )
+
+    def test_a_fluent_answer_is_shown_as_said(self):
+        bridge = FakeBridge(card=FakeCard(fields={"Back": "handstand"}))
+        controller, *_ = _build(bridge=bridge, stt=FakeSTT(text="Handstand."))
+
+        _speak(controller)
+
+        result = controller.result_for(bridge.card)
+        assert (result.transcript, result.heard) == ("Handstand", "")
+
+
+class TestTheNoteTypesGradingSwitch:
+    def _result(self, **card):
+        bridge = FakeBridge(
+            card=FakeCard(fields={"Back": "handstand", "KeyPhrases": "handstand"})
+        )
+        settings = VoiceAnswerSettings(
+            grade_from_coverage=True,
+            note_types={"Interview": {"key_phrases_field": "KeyPhrases", **card}},
+        )
+        controller, *_ = _build(
+            bridge=bridge, settings=settings, stt=FakeSTT(text="handstand")
+        )
+        _speak(controller)
+        return controller.result_for(bridge.card)
+
+    def test_on_by_default_voice_answer_grades(self):
+        assert self._result().grades is True
+
+    def test_off_it_still_checks_but_grades_nothing(self):
+        result = self._result(grades=False)
+
+        assert result.grades is False and result.report is not None

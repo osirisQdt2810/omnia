@@ -242,7 +242,7 @@ class TestGradingsSettingsPane:
 
         assert sent == ["open-pane", "save-sections", "open-pane"]
 
-    def test_a_dependent_field_is_greyed_until_its_switch_is_on(
+    def test_a_dependent_field_is_hidden_until_its_switch_is_on(
         self, run_in_page, page
     ):
         greyed, freed = _run(
@@ -251,11 +251,11 @@ class TestGradingsSettingsPane:
             "fire(gear, 'click');"
             "const rows = document.querySelector('[data-fields=\"display_interval\"]')"
             ".querySelectorAll('.omnia-field');"
-            "out.push(rows[1].getAttribute('aria-disabled'));"
-            "change('display_interval', true); out.push(rows[1].getAttribute('aria-disabled'));",
+            "out.push(rows[1].hidden === true);"
+            "change('display_interval', true); out.push(rows[1].hidden === true);",
         )
 
-        assert (greyed, freed) == ("true", "false")
+        assert (greyed, freed) == (True, False)
 
     def test_each_tab_opens_with_its_sections_preview(self, run_in_page, page):
         (shown,) = _run(

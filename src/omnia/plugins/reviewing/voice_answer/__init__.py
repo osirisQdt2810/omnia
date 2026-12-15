@@ -476,7 +476,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def _expected_answer(self, card: Any) -> str:
         """What the check lines a take up against: the typing box's field, or the answer."""
-        return self._controller.expected_answer(card) if self._controller else ""
+        return self._controller.card.expected(card) if self._controller else ""
 
     def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
         """Add the record and check keys to the reviewer's, unless something holds them."""
@@ -579,20 +579,22 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
         # A card without key phrases (not ticked, or ticked without its field) is not graded.
-        if result is None or not result.answer.key_phrases:
+        if result is None or not result.grades:
             return None
-        return marks.measure(result.report, empty=result.empty)
+        return marks.measure(result.report, empty=result.empty, setup=result.setup)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
         if (controller := self._controller) is None or (marks := self._marks) is None:
             return None
         result = controller.result_for(card)
-        answer = result.answer if result is not None else controller.model_answer(card)
-        if not answer.key_phrases:
+        answer = (
+            result.answer if result is not None else controller.card.model_answer(card)
+        )
+        if not controller.card.grades(card, answer):
             return None
         if result is None:
             return marks.status(self.id, self.name, None)
         return marks.measured_status(
-            self.id, self.name, result.report, empty=result.empty
+            self.id, self.name, result.report, empty=result.empty, setup=result.setup
         )

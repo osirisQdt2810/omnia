@@ -73,6 +73,7 @@ class TestTheForm:
             "Note types",
             "Recognition",
             "Checking",
+            "Answer matching",
             "Grading",
         ]
 
@@ -105,6 +106,8 @@ class TestTheForm:
             "recognition_floor": ("recognition_retry", ""),
             "recognition_in_grading": ("bias_recognition", ""),
             "recognition_in_check": ("bias_recognition", ""),
+            "on_silence": ("submit_after_transcribing", ""),
+            "repair_step": ("grade_from_coverage", ""),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -152,7 +155,15 @@ class TestTheNoteTypeMap:
             ("stem", "bool"),
             ("language", "choice"),
             ("mode", "choice"),
+            ("grades", "bool"),
+            ("submit_after_transcribing", "choice"),
             ("on_silence", "choice"),
+            ("match_override", "bool"),
+            ("match_strategy", "choice"),
+            ("max_attempts", "int"),
+            ("match_coverage", "float"),
+            ("self_corrected_grade", "choice"),
+            ("repair_step", "int"),
         ]
 
     def test_a_card_must_name_its_key_phrases_and_may_keep_whole_words(self):
@@ -622,7 +633,8 @@ class TestTheMatchingSettings:
 
         assert row["value"] == "tolerant"
         assert set(row["choices"]) == {"tolerant", "exact"}
-        assert row["section"] == "Checking"
+        assert row["section"] == "Answer matching"
+        assert "A card may override it" in row.get("info", "") + row["help"]
 
     def test_the_tolerance_defaults(self):
         settings = VoiceAnswerSettings()
