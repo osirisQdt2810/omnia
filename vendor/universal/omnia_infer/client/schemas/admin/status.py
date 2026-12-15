@@ -63,6 +63,9 @@ class ServerStatus:
     gpu: Mapping[str, Any] = dataclasses.field(default_factory=dict)
     jobs_running: int = 0
     model_filter: str = ""
+    #: What the server ignored in its config and says so, one line each (a ``[context]`` key
+    #: the selected engine does not use); empty from a server older than 1.1.3.
+    warnings: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
