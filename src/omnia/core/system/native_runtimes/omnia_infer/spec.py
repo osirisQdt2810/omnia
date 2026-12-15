@@ -101,9 +101,11 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: ``speed`` field.
 #: **1.1.1** sizes vllm-metal's KV cache with headroom (a 32768-token window failed to start)
 #: and serves a shorter window where one is beyond the machine's memory; the client is unchanged.
-VERSION = "1.1.1"
+#: **1.1.2** ships fused decode kernels for Qwen3 4B's MLX engine on a Mac (about 1.05x its
+#: decode rate); the client is unchanged.
+VERSION = "1.1.2"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "b94472f5add58ddf71559ecaefc465fb67848987cb63bf977a2a75ed7a6e1ae8"
+_SHA256 = "c1e0e56433e07f6ab599f1dd0f862cb07e958191b09ce3160c37f635f23952aa"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself
