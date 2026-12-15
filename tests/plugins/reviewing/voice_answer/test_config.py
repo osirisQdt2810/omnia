@@ -108,6 +108,7 @@ class TestTheForm:
             "on_silence": ("submit_after_transcribing", ""),
             "penalty_per_try": ("self_correction_penalty", ""),
             "word_match": ("match_strategy", "tolerant"),
+            "sounds_model": ("check_listens_to", "sounds"),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -627,3 +628,31 @@ class TestFieldsDeclaredInOtherModules:
     def test_their_constraints_hold(self):
         with pytest.raises(ValueError):
             VoiceAnswerSettings(recognition_floor=2.0)
+
+
+class TestSoundsSettings:
+    """The Pronunciation check's Sounds settings (ADR-101): new keys, tolerant of a newer
+    build's value, and no sounds model until one is picked (ADR-075)."""
+
+    def test_the_defaults_are_words_and_no_sounds_model(self):
+        settings = VoiceAnswerSettings()
+        assert (
+            settings.check_listens_to,
+            settings.sounds_provider,
+            settings.sounds_model,
+            settings.sounds_mode,
+        ) == ("words", "", "", "")
+
+    def test_an_unknown_mode_loads_and_is_heard_as_words(self):
+        from omnia.core.intelligence.speech.pronunciation.modes import MODES, WordsMode
+
+        settings = VoiceAnswerSettings.parse_obj({"check_listens_to": "a-newer-mode"})
+        assert isinstance(MODES.create(settings.check_listens_to), WordsMode)
+
+    def test_the_sounds_model_is_a_model_source_of_sounds_on_endpoints(self):
+        row = _rows()["sounds_model"]
+        assert row["control"] == "model_source"
+        assert (row["providerKey"], row.get("modeKey")) == (
+            "sounds_provider",
+            "sounds_mode",
+        )

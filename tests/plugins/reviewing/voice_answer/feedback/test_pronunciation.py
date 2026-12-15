@@ -673,3 +673,117 @@ class TestUndo:
         env.check.undone()
         env.check.on_question(FakeCard(7))
         assert env.check.answer_js(FakeCard(7)) == ""
+
+
+class _Sounds(_Stt):
+    """A sounds model: hears /s t oʊ v/ in any audio, and records each reference asked."""
+
+    def __init__(self) -> None:
+        super().__init__("custom:infer", "wav2vec2-phonemes-large", {})
+        self.references: list[str] = []
+
+    def with_prompt(self, prompt: str):  # pragma: no cover - never prompted
+        raise AssertionError("a sounds model was given a prompt")
+
+    def transcribe_phonemes(
+        self, audio, *, mime="audio/wav", language="", reference=""
+    ):
+        from omnia.core.intelligence.providers.stt.phonemes import (
+            PhonemeTranscript,
+            TimedPhoneme,
+            WordPhonemes,
+        )
+
+        self.calls.append((audio, mime, language))
+        self.references.append(reference)
+        return PhonemeTranscript(
+            tuple(TimedPhoneme(s) for s in ["s", "t", "oʊ", "v"]),
+            tuple(WordPhonemes(w, ("s", "ˈɜː", "v")) for w in reference.split()[:1]),
+            "espeak-ipa",
+            model=self.model,
+        )
+
+
+def _sounds_env(tmp_path, **settings) -> _Env:
+    environment = _Env(
+        tmp_path,
+        settings=VoiceAnswerSettings.parse_obj(
+            {"check_listens_to": "sounds", **settings}
+        ),
+    )
+    environment.keep_sounds = _Sounds()
+    hub_stt = environment.hub.stt
+
+    def stt(*, provider="", model="", mode=""):
+        if model == "wav2vec2-phonemes-large":
+            environment.hub.stt_calls.append((provider, model))
+            environment.hub.stt_modes.append(mode)
+            return environment.keep_sounds
+        return hub_stt(provider=provider, model=model, mode=mode)
+
+    environment.hub.stt = stt
+    environment.check.keep(7, b"RIFF-take", "en", prompt="Expected answer: x.")
+    return environment
+
+
+class TestSounds:
+    """Sounds mode (ADR-101): the take heard by the sounds model too, against the answer."""
+
+    def test_the_take_is_heard_by_the_sounds_model_with_the_answer_as_reference(
+        self, tmp_path
+    ):
+        environment = _sounds_env(
+            tmp_path,
+            sounds_provider="custom:infer",
+            sounds_model="wav2vec2-phonemes-large",
+            sounds_mode="cpu",
+        )
+
+        environment.check.open()
+
+        sounds = environment.keep_sounds
+        assert sounds.calls == [(b"RIFF-take", "audio/wav", "en")]
+        assert sounds.references == [EXPECTED]
+        assert ("custom:infer", "wav2vec2-phonemes-large") in environment.hub.stt_calls
+        assert "cpu" in environment.hub.stt_modes
+        assert environment.hub.grading.prompts == ["Expected answer: x."]
+        section = environment.payload()["sounds"]
+        assert section["heard"] == "s t oʊ v" and section["rows"][0]["word"] == "I"
+        assert [d["line"] for d in section["rows"][0]["diffs"]] == [
+            "extra /t/",
+            "/ɜː/ heard as /oʊ/",
+        ]
+
+    def test_no_sounds_model_chosen_says_where_and_the_words_still_show(self, tmp_path):
+        environment = _sounds_env(tmp_path)
+
+        environment.check.open()
+
+        payload = environment.payload()
+        assert "Sounds model" in payload["sounds"]["error"]
+        assert payload["heard"]["title"] == "What small.en heard:"
+
+    def test_words_mode_never_asks_a_sounds_model(self, tmp_path):
+        environment = _sounds_env(
+            tmp_path,
+            check_listens_to="words",
+            sounds_provider="custom:infer",
+            sounds_model="wav2vec2-phonemes-large",
+        )
+
+        environment.check.open()
+
+        assert environment.keep_sounds.calls == []
+        assert environment.payload()["sounds"] is None
+
+    def test_the_probe_s_voice_goes_through_the_sounds_model_too(self, tmp_path):
+        environment = _sounds_env(
+            tmp_path,
+            sounds_provider="custom:infer",
+            sounds_model="wav2vec2-phonemes-large",
+        )
+        environment.check.open()
+
+        environment.check.probe()
+
+        assert environment.keep_sounds.calls[-1][0] == b"SYNTH:" + EXPECTED.encode()

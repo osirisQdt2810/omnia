@@ -21,7 +21,8 @@
 /**
  * The panel, as an element the page puts where it wants.
  * @param {!Object} payload `CheckReport.payload`: labels, legend, busy, status, error, expected,
- *     heard, verdicts, recheck, probe, can_probe.
+ *     heard, verdicts, recheck, probe, can_probe, sounds (Sounds mode: title, error, heard, rows
+ *     of {word, expected, heard, known, diffs[{op, line}]}, score).
  * @param {!Object} act What the page does, each optional: close(), replay(), say(text),
  *     recheck({provider, model}), probe().
  * @return {!Element}
@@ -104,6 +105,10 @@ function omniaPronunciationPanel(payload, act) {
     add(panel, "div", "omnia-pron-note", labels.no_expected);
   }
 
+  if (payload.sounds) {
+    soundsSection(payload.sounds);
+  }
+
   if (payload.verdicts && payload.verdicts.length) {
     add(panel, "div", "omnia-pron-label", labels.verdicts_title);
     var list = add(panel, "ul", "omnia-pron-verdicts", "");
@@ -148,6 +153,41 @@ function omniaPronunciationPanel(payload, act) {
     }
   }
   return panel;
+
+  /**
+   * Sounds mode: one card per expected word, its IPA, what was heard there, and each difference
+   * in words (red: the sound heard otherwise). A word with no reference sounds says so.
+   * @param {!Object} sounds The payload's ``sounds`` block.
+   */
+  function soundsSection(sounds) {
+    add(panel, "div", "omnia-pron-label", sounds.title);
+    if (sounds.error) {
+      add(panel, "div", "omnia-pron-error", sounds.error).setAttribute("role", "alert");
+      return;
+    }
+    if (!sounds.rows || !sounds.rows.length) {
+      add(panel, "div", "omnia-pron-ipa", sounds.heard ? "/" + sounds.heard + "/" : "");
+      return;
+    }
+    add(panel, "div", "omnia-pron-score", sounds.score);
+    add(panel, "div", "omnia-pron-note", labels.sounds_help);
+    var list = add(panel, "ul", "omnia-pron-sounds", "");
+    sounds.rows.forEach(function (row) {
+      var item = add(list, "li", "omnia-pron-sound" +
+        (row.diffs && row.diffs.length ? " omnia-pron-sound--diff" : ""), "");
+      add(item, "span", "omnia-pron-sound-word", row.word);
+      if (!row.known) {
+        add(item, "span", "omnia-pron-note", labels.sounds_unknown);
+        return;
+      }
+      var pair = add(item, "span", "omnia-pron-sound-ipa", "");
+      add(pair, "span", "omnia-pron-ipa", labels.sounds_expected + " /" + row.expected + "/");
+      add(pair, "span", "omnia-pron-ipa", labels.sounds_heard + " /" + row.heard + "/");
+      (row.diffs || []).forEach(function (diff) {
+        add(item, "span", "omnia-pron-sound-diff omnia-pron-sound-diff--" + diff.op, diff.line);
+      });
+    });
+  }
 
   /**
    * The words heard, each a card: the word (marked by its band, as everywhere) and, under it,
