@@ -387,17 +387,8 @@ class TestAFailedWriteRollsBackOnlyWhatItCounted:
         assert "-" not in summary.message(), summary.message()
 
 
-class TestAModalRunNeverWaitsForTheReviewer:
-    """The wait is only coherent on a surface the user can act around.
-
-    `ModalDialog` is `ApplicationModal`. Waiting for the user to leave the reviewer while that
-    window is up waits forever: leaving the reviewer is exactly what the dialog prevents, and
-    `finish()` is only reached once the write completes. The pair deadlocks Anki until it is
-    killed, and the generated content only survives because quitting flushes it.
-
-    `mw.state` stays "review" while the Browser is open on top of it, so the ordinary route in
-    is not exotic: study, press `b`, select notes, generate with background mode off.
-    """
+class TestARunWaitsForTheReviewer:
+    """A note write redraws the card on screen, so a run holds its write-back while reviewing."""
 
     def _settings(self, **kw) -> SmartNotesSettings:
         base = {"note_types": [note_type_config()], "regenerate_when_batching": False}
@@ -419,29 +410,7 @@ class TestAModalRunNeverWaitsForTheReviewer:
         )
         return fake, list(notes), summaries
 
-    def test_the_modal_run_writes_straight_through(self, monkeypatch):
-        from omnia.plugins.intelligence.smart_notes.generation.progress import (
-            ModalDialog,
-        )
-
-        fake, nids, summaries = self._run(monkeypatch, ModalDialog())
-
-        assert fake.updated == nids, "it waited behind its own modal dialog"
-        assert len(summaries) == 1, "the run never reported, so the dialog never closed"
-
-    def test_the_dialog_is_closed_rather_than_left_over_the_reviewer(self, monkeypatch):
-        from omnia.plugins.intelligence.smart_notes.generation.progress import (
-            ModalDialog,
-        )
-
-        fake, _nids, _summaries = self._run(monkeypatch, ModalDialog())
-
-        assert (
-            "finish" in fake.progress
-        ), "Anki was left behind a dialog nothing would ever close"
-
-    def test_a_non_modal_run_still_waits(self, monkeypatch):
-        # The courtesy is not being dropped — it is being confined to where it can be honoured.
+    def test_a_run_waits_while_reviewing(self, monkeypatch):
         from omnia.plugins.intelligence.smart_notes.generation.progress import Silent
 
         fake, _nids, _summaries = self._run(monkeypatch, Silent())
@@ -466,9 +435,7 @@ class TestStopEscapesTheWaitForTheReviewer:
 
     def _waiting(self, monkeypatch, count=4):
         from omnia.core.system.concurrency.progress import JobTracker
-        from omnia.plugins.intelligence.smart_notes.generation.progress import (
-            BackgroundBar,
-        )
+        from omnia.plugins.intelligence.smart_notes.generation.browser import JobSlice
 
         notes = {
             nid: FakeNote(nid, "Basic", {"Word": f"w{nid}", "Def": ""})
@@ -479,9 +446,10 @@ class TestStopEscapesTheWaitForTheReviewer:
         patch_compat(monkeypatch, fake)
         settings = self._settings()
         tracker = JobTracker()
+        tracker.start(count)
         summaries: list = []
         BatchGenerator(generator_for(settings), settings).run(
-            list(notes), summaries.append, surface=BackgroundBar(tracker)
+            list(notes), summaries.append, surface=JobSlice(tracker, 0)
         )
         assert fake.updated == [], "the fixture did not actually wait"
         return fake, tracker, list(notes), summaries
@@ -539,8 +507,6 @@ class TestQuittingWhileAWriteIsWaiting:
         patch_compat(monkeypatch, fake)
         settings = self._settings()
         summaries: list = []
-        # Non-blocking, because a modal run does not defer at all — its dialog is the reason
-        # the reviewer cannot be left, so waiting for that would never end.
         from omnia.plugins.intelligence.smart_notes.generation.progress import Silent
 
         BatchGenerator(generator_for(settings), settings).run(

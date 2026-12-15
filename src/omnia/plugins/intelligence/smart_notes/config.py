@@ -448,14 +448,6 @@ class SmartNotesSettings(PersistedModel):
     # `regenerate_from_clippers` — NOT in `_PRUNE_WHILE_UNSET`: it costs nothing to sync, and
     # another device must see the user's actual answer rather than its own default.
     refresh_after_review_edit: bool = False
-    # Whether a batch started from the Browser reports to Anki's progress dialog or quietly in
-    # the background. The dialog is ApplicationModal — while it is up NOTHING else accepts
-    # input, including the reviewer — so a batch of two hundred cards locks Anki for as long as
-    # the provider takes. Off by default is the wrong default for the case this is for: the
-    # reason to start a long batch is to go and do something else. The dialog remains available
-    # for anyone who would rather watch it, and for whom a bar with a Cancel button on it is
-    # the more obvious thing.
-    batch_in_background: bool = True
     # Gates the per-field / whole-note regenerate buttons the clippers show. A SEPARATE switch
     # from ``regenerate_when_batching``: that one decides whether an automatic batch overwrites
     # what it already filled, while this one decides whether a human sitting in the clipper may
@@ -623,6 +615,10 @@ class SmartNotesSettings(PersistedModel):
         if allowed < 1:
             return 1
         return max(1, min(int(self.batch_notes_per_call), allowed, MAX_NOTES_PER_CALL))
+
+    def wave_width(self) -> int:
+        """Notes in flight at once: every worker with a full K-note call (workers × K)."""
+        return self.workers() * self.notes_per_call()
 
     def dict(self, **kwargs: Any) -> dict[str, Any]:
         """Serialize the settings, OMITTING the performance keys nobody has ever set.

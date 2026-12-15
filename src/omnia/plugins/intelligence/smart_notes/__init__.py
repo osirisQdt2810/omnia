@@ -44,13 +44,16 @@ from omnia.plugins.intelligence.smart_notes.generation import (
     ReviewTimeEvaluator,
 )
 from omnia.plugins.intelligence.smart_notes.generation.batch import flush_pending_writes
-from omnia.plugins.intelligence.smart_notes.generation.browser_batch import (
+from omnia.plugins.intelligence.smart_notes.generation.browser import (
     BATCH_PROGRESS,
-    BrowserBatch,
+    GenerateJobRunner,
+    GenerateJobStore,
+    GenerateMenu,
 )
 from omnia.plugins.intelligence.smart_notes.generation.derived import (
     DERIVED_REFRESH_SERVICE,
     DerivedFieldRefresher,
+    PendingRefreshes,
 )
 from omnia.plugins.intelligence.smart_notes.generation.editor import (
     EditorGeneration,
@@ -63,15 +66,10 @@ from omnia.plugins.intelligence.smart_notes.generation.regen import (
     REGENERATION_SERVICE,
     RegenerationService,
 )
-from omnia.plugins.intelligence.smart_notes.generation.rerun import (
-    RerunJobRunner,
-    RerunJobStore,
-    RerunMenu,
-)
 
 logger = get_logger("smart_notes")
 
-# How long after Smart Notes starts a regeneration job a restart interrupted is picked up again:
+# How long after Smart Notes starts a generation job a restart interrupted is picked up again:
 # long enough for the profile, the main window and the sync-on-open to settle first.
 _RESUME_MS = 15_000
 
@@ -199,11 +197,10 @@ class SmartNotesPlugin(FeaturePlugin):
         self._regen: Optional[RegenerationService] = None
         self._refresher: Optional[ReviewEditRefresher] = None
         self._derived: Optional[DerivedFieldRefresher] = None
-        self._rerun: Optional[RerunJobRunner] = None
-        self._rerun_menu: Optional[RerunMenu] = None
-        # The Browser's batch and the editor's in-place generation, reading this enable's
-        # service and the settings as they are when they run.
-        self._browser = BrowserBatch(lambda: self._service, lambda: self._settings())
+        self._jobs: Optional[GenerateJobRunner] = None
+        self._browser: Optional[GenerateMenu] = None
+        # The editor's in-place generation, reading this enable's service and the settings as
+        # they are when it runs.
         self._editor = EditorGeneration(
             lambda: self._service, lambda: self._settings(), lambda: self._ctx
         )
@@ -232,27 +229,31 @@ class SmartNotesPlugin(FeaturePlugin):
         # which is the same thing said without the race.
         services.provide(progress_service(self.id), BATCH_PROGRESS)
         # Asked for by name after a sample update (the Sample Library), to work the derived
-        # fields of the notes already there out again.
-        self._derived = DerivedFieldRefresher(
-            self._settings, self._service, BATCH_PROGRESS
-        )
-        services.provide(DERIVED_REFRESH_SERVICE, self._derived)
-        # The resumable "Regenerate fields…" job: its own Browser actions, and a resume of a
-        # job a restart interrupted, once the profile has settled.
+        # fields of the notes already there out again; one a close cut short runs again once
+        # the profile has settled.
         from omnia import addon_user_files_dir
 
-        self._rerun = RerunJobRunner(
+        state_dir = addon_user_files_dir() / "smart_notes"
+        self._derived = DerivedFieldRefresher(
+            self._settings,
+            self._service,
+            BATCH_PROGRESS,
+            PendingRefreshes(state_dir),
+        )
+        services.provide(DERIVED_REFRESH_SERVICE, self._derived)
+        anki_compat.single_shot(_RESUME_MS, self._derived.resume_pending)
+        # The Browser's one "Generate Smart Fields…" (row menu and sidebar), its resumable job,
+        # and a resume of a job a restart interrupted, once the profile has settled.
+        self._jobs = GenerateJobRunner(
             lambda: self._service,
             self._settings,
-            RerunJobStore(addon_user_files_dir() / "smart_notes"),
+            GenerateJobStore(state_dir),
             BATCH_PROGRESS,
         )
-        self._rerun_menu = RerunMenu(self._rerun, self._settings)
-        anki_compat.subscribe_hook(_BROWSER_HOOK, self._rerun_menu.on_browser_menu)
-        anki_compat.subscribe_hook(_SIDEBAR_HOOK, self._rerun_menu.on_sidebar_menu)
-        anki_compat.single_shot(_RESUME_MS, self._rerun.resume)
+        self._browser = GenerateMenu(self._jobs, self._settings)
         anki_compat.subscribe_hook(_BROWSER_HOOK, self._browser.on_browser_menu)
         anki_compat.subscribe_hook(_SIDEBAR_HOOK, self._browser.on_sidebar_menu)
+        anki_compat.single_shot(_RESUME_MS, self._jobs.resume)
         anki_compat.subscribe_hook(_EDITOR_HOOK, self._editor.on_editor_buttons)
         anki_compat.subscribe_hook(
             _EDITOR_MENU_HOOK, self._editor.on_editor_context_menu
@@ -265,13 +266,20 @@ class SmartNotesPlugin(FeaturePlugin):
         )
 
     def on_disable(self, ctx: PluginContext) -> None:
-        # FIRST of all: a background batch (``batch_in_background``) is invisible — no modal
-        # dialog, nothing polling Anki's own want_cancel — so with no cancel of its own it runs
-        # every remaining cohort to the end, each one a provider round trip. Anki does not
-        # unload the collection until every op on its no-collection executor has returned
+        # FIRST of all: the Browser's job and the derived refresh are marked closing, so the
+        # stop below keeps their saved state for the next start instead of reading as the
+        # learner's Stop (which forgets it).
+        if self._jobs is not None:
+            self._jobs.teardown()
+        if self._derived is not None:
+            self._derived.teardown()
+        # Then every background batch reporting to the bar is asked to stop. It is invisible —
+        # no modal dialog, nothing polling Anki's own want_cancel — so with no cancel of its own
+        # it runs every remaining cohort to the end, each one a provider round trip. Anki does
+        # not unload the collection until every op on its no-collection executor has returned
         # (`AnkiQt.unloadProfile` outlives this hook; ``concurrent.futures.thread`` joins that
-        # executor's workers at interpreter exit), so a clip-triggered batch left running can
-        # hold Anki open for as long as the provider takes, not just this cohort. Cancelling
+        # executor's workers at interpreter exit), so a batch left running can hold Anki open
+        # for as long as the provider takes, not just this cohort. Cancelling
         # only ASKS: the cohort already in flight still runs to its end (see
         # ``BatchGenerator._generate``) and whatever it committed is kept; only the cohorts not
         # yet started are dropped — the same bound a user's own Cancel click gets.
@@ -285,19 +293,9 @@ class SmartNotesPlugin(FeaturePlugin):
         services.revoke(REGENERATION_SERVICE)
         services.revoke(progress_service(self.id))
         services.revoke(DERIVED_REFRESH_SERVICE)
-        if self._derived is not None:
-            self._derived.teardown()
-        if self._rerun is not None:
-            self._rerun.teardown()
-        if self._rerun_menu is not None:
-            anki_compat.unsubscribe_hook(
-                _BROWSER_HOOK, self._rerun_menu.on_browser_menu
-            )
-            anki_compat.unsubscribe_hook(
-                _SIDEBAR_HOOK, self._rerun_menu.on_sidebar_menu
-            )
-        anki_compat.unsubscribe_hook(_BROWSER_HOOK, self._browser.on_browser_menu)
-        anki_compat.unsubscribe_hook(_SIDEBAR_HOOK, self._browser.on_sidebar_menu)
+        if self._browser is not None:
+            anki_compat.unsubscribe_hook(_BROWSER_HOOK, self._browser.on_browser_menu)
+            anki_compat.unsubscribe_hook(_SIDEBAR_HOOK, self._browser.on_sidebar_menu)
         anki_compat.unsubscribe_hook(_EDITOR_HOOK, self._editor.on_editor_buttons)
         anki_compat.unsubscribe_hook(
             _EDITOR_MENU_HOOK, self._editor.on_editor_context_menu

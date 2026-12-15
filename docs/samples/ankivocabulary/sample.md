@@ -19,13 +19,13 @@
         "The ≈ synonym and ≠ antonym on your cards are the closest word of each list again, never the word itself; Update works them out on the notes you already have, with no AI cost.",
         "Antonyms are now listed closest first, like synonyms, and new lists rank each word by how well it fits in the word's place in its sentence.",
         "When Smart Notes makes Synonyms or Antonyms again, the ≈ and ≠ words and their audio follow by themselves.",
-        "To re-rank the lists you already have: Browser → select the notes → ✨ Omnia · Regenerate fields… → tick Synonyms, Antonyms, their explained rows and Word (quiz); each is an AI request."
+        "To re-rank the lists you already have: Browser → select the notes → ✨ Omnia · Generate Smart Fields… → tick only Synonyms, Antonyms, their explained rows and Word (quiz), and choose an overwrite; each is an AI request."
       ],
       "vi": [
         "Từ đồng nghĩa ≈ và trái nghĩa ≠ trên thẻ lại là từ gần nhất của mỗi danh sách, không bao giờ là chính từ đó; Update tính lại chúng trên các note bạn đã có, không tốn AI.",
         "Từ trái nghĩa giờ được xếp từ gần nhất trước, như từ đồng nghĩa, và danh sách mới xếp mỗi từ theo mức nó thay được từ đó trong câu.",
         "Khi Smart Notes tạo lại Synonyms hoặc Antonyms, các từ ≈ và ≠ cùng audio của chúng tự cập nhật theo.",
-        "Để xếp lại các danh sách đã có: Browser → chọn các note → ✨ Omnia · Tạo lại field… → tick Synonyms, Antonyms, hai dòng explained và Word (quiz); mỗi field là một yêu cầu AI."
+        "Để xếp lại các danh sách đã có: Browser → chọn các note → ✨ Omnia · Tạo field thông minh… → chỉ tick Synonyms, Antonyms, hai dòng explained và Word (quiz), rồi chọn một cách ghi đè; mỗi field là một yêu cầu AI."
       ]
     },
     {

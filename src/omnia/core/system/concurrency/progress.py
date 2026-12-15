@@ -42,6 +42,10 @@ from omnia.core.language.i18n import t, tr
 _PROGRESS_SUFFIX = ".progress"
 
 
+#: How long a job that found the tracker busy (another batch running) waits before asking again.
+BUSY_RETRY_MS = 30_000
+
+
 def progress_service(plugin_id: str) -> str:
     """The service name a plugin publishes its :class:`JobTracker` under."""
     return f"{plugin_id}{_PROGRESS_SUFFIX}"

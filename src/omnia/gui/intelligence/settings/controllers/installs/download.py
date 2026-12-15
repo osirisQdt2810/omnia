@@ -37,8 +37,10 @@ code (``409 model_not_prepared`` says where the model is prepared), never a bare
 The managed server may not be running: a download starts it first (the runtime's waker, which
 refuses with "press Restart" when the learner stopped it); merely drawing the card never does.
 
-Every call runs off the Qt thread (``uses_collection=False``); results come back by push. Only
-loaded inside Anki.
+Every call runs off the Qt thread (``uses_collection=False``); results come back by push. A
+profile close stops a call between two requests to the server
+(:data:`~omnia.core.system.concurrency.shutdown.SHUTDOWN`); the downloads themselves go on on
+the server and are settled the next time the card reads them. Only loaded inside Anki.
 """
 
 from __future__ import annotations
@@ -51,6 +53,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
 from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.shutdown import SHUTDOWN, StopSignal
 from omnia.gui.intelligence.settings.context import AiSettingsContext
 from omnia.gui.intelligence.settings.controllers.installs.card import EndpointCard
 
@@ -220,7 +223,7 @@ class ModelDownloadController:
         managed = self._is_managed(provider)
         confirmed = data.get("confirmed") is True
 
-        def request() -> dict[str, Any]:
+        def request(stop: StopSignal) -> dict[str, Any]:
             from omnia.core.intelligence.providers.endpoints import EndpointModelLister
 
             if managed:
@@ -229,6 +232,8 @@ class ModelDownloadController:
             started: list[_Download] = []
             try:
                 for kind, model, mode, prepare in picks:
+                    if stop.cancelled:
+                        break  # the profile is closing: the rows not started wait for a Save
                     if prepare:
                         job = admin.prepare(
                             config, model, (mode,), remote_confirmed=confirmed
@@ -244,7 +249,7 @@ class ModelDownloadController:
                         self._keep(provider, [*self._pending(provider), *started])
                     # What the server has installed is changing: pickers ask again.
                     EndpointModelLister.forget()
-            return self._progress(provider, config, admin)
+            return self._progress(provider, config, admin, stop)
 
         self._run(provider, request)
 
@@ -275,8 +280,8 @@ class ModelDownloadController:
         provider = str(data.get("provider", ""))
         config = self._card.config_of(provider, data)
 
-        def read() -> dict[str, Any]:
-            return self._progress(provider, config, self._admin(True))
+        def read(stop: StopSignal) -> dict[str, Any]:
+            return self._progress(provider, config, self._admin(True), stop)
 
         self._run(provider, read)
 
@@ -286,17 +291,21 @@ class ModelDownloadController:
         config = self._card.config_of(provider, data)
         job_id = str(data.get("job_id") or "")
 
-        def cancel() -> dict[str, Any]:
+        def cancel(stop: StopSignal) -> dict[str, Any]:
             admin = self._admin(False)
-            if job_id:
+            if job_id and not stop.cancelled:
                 admin.cancel_job(config, job_id)
-            return self._progress(provider, config, admin)
+            return self._progress(provider, config, admin, stop)
 
         self._run(provider, cancel)
 
     # --- following -------------------------------------------------------------------------
     def _progress(
-        self, provider: str, config: dict[str, str], admin: InferAdmin
+        self,
+        provider: str,
+        config: dict[str, str],
+        admin: InferAdmin,
+        stop: Optional[StopSignal] = None,
     ) -> dict[str, Any]:
         """Settle every download that ended; the payload of the first still running (with what
         was written onto the card meanwhile), else of the last that ended, else idle. A prepare
@@ -309,6 +318,8 @@ class ModelDownloadController:
         running: Optional[dict[str, Any]] = None
         ended: Optional[dict[str, Any]] = None
         for download in self._pending(provider):
+            if stop is not None and stop.cancelled:
+                break  # the profile is closing: the rest are settled at the next read
             try:
                 status = JobStatus.read(admin.job(config, download.job_id))
             except InferRefusedError as exc:
@@ -326,6 +337,8 @@ class ModelDownloadController:
                 running = running or payload
                 continue
             if download.phase == "prepare" and status.state == "done":
+                if stop is not None and stop.cancelled:
+                    break  # its download starts at the next read, not on the way out
                 fetch = self._fetch_after(provider, config, admin, download)
                 if fetch is not None:
                     running = running or {
@@ -418,12 +431,25 @@ class ModelDownloadController:
         return wanted
 
     # --- helpers ---------------------------------------------------------------------------
-    def _run(self, provider: str, action: Callable[[], dict[str, Any]]) -> None:
+    def _run(
+        self, provider: str, action: Callable[[StopSignal], dict[str, Any]]
+    ) -> None:
+        """Run ``action`` off the Qt thread with a stop the profile close sets; push its
+        payload to the card."""
+
+        def guarded() -> Optional[dict[str, Any]]:
+            with SHUTDOWN.scope() as stop:
+                if stop.cancelled:
+                    return None  # queued behind the close: nothing is asked or started
+                return action(stop)
+
+        def done(payload: Optional[dict[str, Any]]) -> None:
+            if payload is not None:
+                self._push("__snEndpointSetup", provider, payload)
+
         anki_compat.run_in_background(
-            action,
-            on_success=lambda payload: self._push(
-                "__snEndpointSetup", provider, payload
-            ),
+            guarded,
+            on_success=done,
             on_failure=lambda exc: self._push(
                 "__snEndpointSetup", provider, self._card.failure_of(exc)
             ),

@@ -18,6 +18,10 @@ from omnia.plugins.intelligence.smart_notes.config import (
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.intelligence.smart_notes.generation.derived import (
     DerivedFieldRefresher,
+    PendingRefreshes,
+)
+from omnia.plugins.intelligence.smart_notes.generation.regen import (
+    CollectionClosedError,
 )
 
 _PICK = SmartNotesFieldConfig(
@@ -52,7 +56,7 @@ class _Notes:
     def __init__(self, notes):
         self._notes = notes
 
-    def read(self, note_id):
+    def read(self, note_id, timeout=None):
         return SimpleNamespace(
             note_id=note_id, fields=dict(self._notes[note_id]), deck_ids=[1]
         )
@@ -75,6 +79,7 @@ def anki(monkeypatch):
         return [1, 2]
 
     monkeypatch.setattr(anki_compat, "run_in_background", run_in_background)
+    monkeypatch.setattr(anki_compat, "run_on_main", lambda callback: callback())
     monkeypatch.setattr(anki_compat, "run_collection_op", run_collection_op)
     monkeypatch.setattr(anki_compat, "find_note_ids", find_note_ids)
     monkeypatch.setattr(
@@ -88,9 +93,13 @@ def anki(monkeypatch):
     return seen
 
 
-def _refresher(settings, notes, tracker=None):
+def _refresher(settings, notes, tracker=None, pending=None):
     refresher = DerivedFieldRefresher(
-        lambda: settings, _Service(), tracker or JobTracker()
+        lambda: settings,
+        _Service(),
+        tracker or JobTracker(),
+        pending,
+        lambda: "learner",
     )
     refresher._notes = _Notes(notes)
     return refresher
@@ -135,3 +144,127 @@ class TestARefresh:
         refresher.teardown()
 
         assert refresher.refresh_note_type("Vocab") is False
+
+
+_NOTES = {
+    1: {"Word": "glad", "Synonyms": "cheerful, glad", "Pick": "glad"},
+    2: {"Word": "calm", "Synonyms": "still, quiet", "Pick": "still"},
+}
+
+
+class _ClosingNotes(_Notes):
+    """Reads the first note, then the profile closes (teardown runs on the main thread)."""
+
+    def __init__(self, notes, refresher_box):
+        super().__init__(notes)
+        self._box = refresher_box
+        self.reads = 0
+
+    def read(self, note_id, timeout=None):
+        self.reads += 1
+        self._box["refresher"].teardown()
+        return super().read(note_id, timeout)
+
+
+class _GoneNotes:
+    """A collection that is gone: every read fails the same way."""
+
+    def __init__(self):
+        self.reads = 0
+
+    def read(self, note_id, timeout=None):
+        self.reads += 1
+        raise CollectionClosedError("the collection is closed")
+
+
+class TestACloseOrAGoneCollection:
+    def test_a_close_mid_pass_stops_at_the_next_note_writes_nothing_and_stays_pending(
+        self, anki, tmp_path
+    ):
+        pending = PendingRefreshes(tmp_path)
+        tracker = JobTracker()
+        refresher = _refresher(_settings(_PICK), _NOTES, tracker, pending)
+        notes = _ClosingNotes(_NOTES, {"refresher": refresher})
+        refresher._notes = notes
+
+        assert refresher.refresh_note_type("Vocab") is True
+
+        assert notes.reads == 1  # the second note was never read
+        assert anki.ops == []  # nothing written on the way out
+        assert not tracker.active
+        assert pending.of("learner") == ["Vocab"]
+
+    def test_a_gone_collection_ends_the_pass_at_once_with_one_log_line(
+        self, anki, tmp_path, caplog
+    ):
+        pending = PendingRefreshes(tmp_path)
+        tracker = JobTracker()
+        refresher = _refresher(_settings(_PICK), _NOTES, tracker, pending)
+        notes = _GoneNotes()
+        refresher._notes = notes
+
+        with caplog.at_level("WARNING"):
+            refresher.refresh_note_type("Vocab")
+
+        assert notes.reads == 1
+        assert anki.ops == []
+        assert not tracker.active
+        lines = [
+            r for r in caplog.records if "derived refresh stopped" in r.getMessage()
+        ]
+        assert len(lines) == 1
+        assert not [r for r in caplog.records if r.levelname == "ERROR"]
+        assert pending.of("learner") == ["Vocab"]
+
+    def test_the_learners_stop_writes_what_was_found_and_is_not_rerun(
+        self, anki, tmp_path
+    ):
+        pending = PendingRefreshes(tmp_path)
+        tracker = JobTracker()
+        refresher = _refresher(_settings(_PICK), _NOTES, tracker, pending)
+
+        class _StoppingNotes(_Notes):
+            def read(self, note_id, timeout=None):
+                tracker.cancel()  # Stop pressed on the card while the first note is read
+                return super().read(note_id, timeout)
+
+        refresher._notes = _StoppingNotes(_NOTES)
+        refresher.refresh_note_type("Vocab")
+
+        assert len(anki.ops) == 1
+        assert pending.of("learner") == []
+
+
+class TestARerunAtTheNextLoad:
+    def test_an_unfinished_refresh_runs_again_once_and_is_then_crossed_off(
+        self, anki, tmp_path
+    ):
+        pending = PendingRefreshes(tmp_path)
+        pending.add("learner", "Vocab")  # the last load's pass was cut short
+        refresher = _refresher(_settings(_PICK), _NOTES, None, pending)
+
+        refresher.resume_pending()
+        refresher.resume_pending()  # once per load
+
+        assert anki.queries == ['note:"Vocab"']
+        assert len(anki.ops) == 1
+        assert pending.of("learner") == []
+
+    def test_another_profiles_refresh_is_left_for_it(self, anki, tmp_path):
+        pending = PendingRefreshes(tmp_path)
+        pending.add("someone", "Vocab")
+
+        _refresher(_settings(_PICK), _NOTES, None, pending).resume_pending()
+
+        assert anki.queries == []
+        assert pending.of("someone") == ["Vocab"]
+
+    def test_a_note_type_with_nothing_left_to_refresh_is_crossed_off(
+        self, anki, tmp_path
+    ):
+        pending = PendingRefreshes(tmp_path)
+        pending.add("learner", "Gone")
+
+        _refresher(_settings(_PICK), _NOTES, None, pending).resume_pending()
+
+        assert pending.of("learner") == []

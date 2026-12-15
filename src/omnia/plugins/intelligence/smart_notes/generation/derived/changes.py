@@ -69,6 +69,9 @@ class DerivedPass:
         self._config = config
         self._scope = overwrite_scope
         self._dispatch = dispatch
+        #: The notes on which a row BROKE (its chain errored after its fallbacks), in order. A
+        #: row that only declined (nothing to make) is not a failure.
+        self.failed_notes: list[int] = []
 
     def changes_for(
         self,
@@ -78,9 +81,10 @@ class DerivedPass:
     ) -> list[FieldChange]:
         """The fields of one note whose refreshed value differs from what it holds.
 
-        A field the run blocked or could not make is simply not changed.
+        A field the run blocked or could not make is simply not changed; a note where one broke
+        is listed in :attr:`failed_notes`.
         """
-        results, _blocked, _failed = self._service.generate_note(
+        results, _blocked, failed = self._service.generate_note(
             self._config,
             dict(fields),
             overwrite_scope=self._scope,
@@ -88,6 +92,8 @@ class DerivedPass:
             note_id=note_id,
             dispatch=self._dispatch,
         )
+        if any(getattr(item, "kind", "error") == "error" for item in failed):
+            self.failed_notes.append(note_id)
         changes: list[FieldChange] = []
         for rule, result in results:
             name = rule.target_field

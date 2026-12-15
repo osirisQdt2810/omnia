@@ -93,16 +93,10 @@ class ChunkTask(WaveTask):
     def run(self) -> list[Union[PipelineResult, Exception]]:
         """Resolve every note in the chunk, one way or another, in slot order."""
         resolved: dict[int, PipelineResult] = {}
-        self._resolve(list(range(len(self._works))), resolved, halving=True)
+        self._resolve(list(range(len(self._works))), resolved)
         return [resolved[index] for index in range(len(self._works))]
 
-    def _resolve(
-        self,
-        indexes: list[int],
-        resolved: dict[int, PipelineResult],
-        *,
-        halving: bool,
-    ) -> None:
+    def _resolve(self, indexes: list[int], resolved: dict[int, PipelineResult]) -> None:
         """Fill ``resolved`` for every index in ``indexes``, descending the ladder as needed."""
         attempt = self._send(indexes)
         if attempt.rate_limited:
@@ -122,17 +116,20 @@ class ChunkTask(WaveTask):
         missing = [index for index in indexes if index not in resolved]
         if not missing:
             return
-        if halving and attempt.responded and not attempt.matched and len(missing) > 1:
+        if attempt.responded and not attempt.matched and len(missing) > 1:
             # An answer arrived and none of it could be routed — a truncated reply, a refusal,
-            # or ids we never sent. Halve ONCE and remember the smaller size; halving
-            # recursively would turn one broken provider into a 2K-call storm.
-            self._budget.unusable(self._key, max(1, len(missing) // 2))
-            self._log("unusable response, halving", missing, attempt.error)
-            middle = len(missing) // 2
-            for half in (missing[:middle], missing[middle:]):
-                self._resolve(half, resolved, halving=False)
-            return
-        self._log("falling back per note", missing, attempt.error)
+            # ids we never sent, or (the common case with a small local model) JSON that is
+            # broken for a multi-note answer. Such a model does not get better at it on the
+            # next chunk: the field goes to single-note calls for the rest of the run, at once,
+            # instead of spending a halved retry on every cohort first.
+            self._budget.unusable(self._key, 1)
+            self._log(
+                "unusable response; single-note calls for this field from now on",
+                missing,
+                attempt.error,
+            )
+        else:
+            self._log("falling back per note", missing, attempt.error)
         for index in missing:
             resolved[index] = self._solo(index)
 

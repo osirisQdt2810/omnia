@@ -224,9 +224,6 @@ class ConfigController:
                             settings.refresh_after_review_edit,
                         )
                     ),
-                    "batch_in_background": bool(
-                        opts.get("batch_in_background", settings.batch_in_background)
-                    ),
                     "overwrite_scope": str(
                         opts.get("overwrite_scope", settings.overwrite_scope)
                     ),
@@ -384,7 +381,6 @@ class ConfigController:
         return {
             "generate_at_review": settings.generate_at_review,
             "refresh_after_review_edit": settings.refresh_after_review_edit,
-            "batch_in_background": settings.batch_in_background,
             "overwrite_scope": settings.overwrite_scope,
             "regenerate_when_batching": settings.regenerate_when_batching,
             "allow_empty_fields": settings.allow_empty_fields,

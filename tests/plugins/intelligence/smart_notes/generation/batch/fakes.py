@@ -11,6 +11,7 @@ from omnia.plugins.intelligence.smart_notes.engine import GenerationService
 from omnia.plugins.intelligence.smart_notes.generation.batch import (
     BatchGenerator,
 )
+from omnia.plugins.intelligence.smart_notes.generation.progress import ProgressSurface
 from tests.conftest import FakeLLMProvider
 
 
@@ -140,20 +141,28 @@ class FakeCompat:
         return filename
 
     # progress
-    def progress_start(self, label, maximum):
-        self.progress.append(label)
+    def surface(self) -> ProgressSurface:
+        """A progress surface recording into ``progress``, whose Stop is ``cancel_after``."""
+        fake = self
 
-    def progress_update(self, label, value, maximum):
-        self.progress.append(label)
+        class _Recorder(ProgressSurface):
+            def start(self, total: int) -> None:
+                fake.progress.append("start")
 
-    def progress_finish(self):
-        self.progress.append("finish")
+            def publish(self, done: int, total: int) -> None:
+                fake.progress.append(f"{done}/{total}")
 
-    def progress_was_cancelled(self):
-        self._cancel_polls += 1
-        return (
-            self._cancel_after is not None and self._cancel_polls > self._cancel_after
-        )
+            def finish(self) -> None:
+                fake.progress.append("finish")
+
+            def cancelled(self) -> bool:
+                fake._cancel_polls += 1
+                return (
+                    fake._cancel_after is not None
+                    and fake._cancel_polls > fake._cancel_after
+                )
+
+        return _Recorder()
 
     # reviewer / timers
     def reviewing(self):
@@ -211,10 +220,6 @@ def patch_compat(monkeypatch, fake: FakeCompat) -> None:
         "add_media_file",
         "trash_media_files",
         "media_still_referenced",
-        "progress_start",
-        "progress_update",
-        "progress_finish",
-        "progress_was_cancelled",
         "run_on_main",
         "run_in_background",
         "reviewing",

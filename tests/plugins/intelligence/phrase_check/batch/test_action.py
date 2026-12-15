@@ -103,3 +103,41 @@ class TestThePress:
         assert ops["background"][1]["uses_collection"] is False
         assert len(ops["collection"]) == 1 and len(written[0]) == 2
         assert "2 changed, 0 skipped, 0 failed" in ops["said"][0]
+
+
+class TestAProfileClose:
+    def test_stops_the_check_at_the_next_note_and_writes_nothing(
+        self, ops, monkeypatch
+    ):
+        from omnia.core.system.concurrency import shutdown
+
+        registry = shutdown.ShutdownRegistry()
+        monkeypatch.setattr(action_module, "SHUTDOWN", registry)
+        monkeypatch.setattr(
+            FixPhrasesAction,
+            "snapshots",
+            staticmethod(
+                lambda ids: [
+                    NoteSnapshot(n, "Basic", {"Sentence": "I has", "Fixed": ""})
+                    for n in ids
+                ]
+            ),
+        )
+        asked: list[str] = []
+
+        def checker(sentence):
+            asked.append(sentence)
+            registry.cancel_all()  # the profile closes while the first note is checked
+            return parse(
+                {"rewritten": sentence.replace("has", "have")}, original=sentence
+            )
+
+        rules = RuleBook(
+            [{"note_type": "Basic", "source_field": "Sentence", "dest_field": "Fixed"}]
+        )
+
+        FixPhrasesAction(FixRun(rules, checker)).start(_Browser([1, 2, 3]))
+
+        assert len(asked) == 1  # the other notes were never sent to the model
+        assert ops["collection"] == []  # nothing written on the way out
+        assert ops["said"] == []

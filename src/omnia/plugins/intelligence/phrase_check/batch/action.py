@@ -11,7 +11,9 @@ Three steps, each on the thread it belongs on:
    say what happened: changed, skipped, failed.
 
 A run the learner stopped still writes the notes it finished, as that same one undo step: their
-answers are paid for, and Edit → Undo takes them back if the stop meant "none of it".
+answers are paid for, and Edit → Undo takes them back if the stop meant "none of it". A profile
+close stops it too (:data:`~omnia.core.system.concurrency.shutdown.SHUTDOWN`), at the next note,
+and writes nothing: the collection is on its way out.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from typing import Any
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text, message_of, shortcut_label, t, tr
 from omnia.core.system import anki_compat
+from omnia.core.system.concurrency.shutdown import SHUTDOWN, StopSignal
 from omnia.plugins.intelligence.phrase_check.batch.run import (
     FixPlan,
     FixRun,
@@ -94,12 +97,33 @@ class FixPhrasesAction:
                 ),
             )
             return
+        # Stopped by the profile close as well as by the learner's Esc: one model call per
+        # note, and Anki does not finish closing until this op returns.
+        closing = StopSignal()
+        SHUTDOWN.register(closing.cancel)
+
+        def checked(plan: FixPlan) -> None:
+            SHUTDOWN.unregister(closing.cancel)
+            if closing.cancelled:
+                logger.info("phrase_check: Fix phrases stopped by the profile closing")
+                return
+            self._write(plan, browser)
+
+        def failed(exc: Exception) -> None:
+            SHUTDOWN.unregister(closing.cancel)
+            if closing.cancelled:
+                logger.info("phrase_check: Fix phrases stopped by the profile closing")
+                return
+            self._failed(exc, browser)
+
         anki_compat.run_in_background(
             lambda: self._run.check(
-                notes, cancelled=self._cancelled, report=self._report
+                notes,
+                cancelled=lambda: closing.cancelled or self._cancelled(),
+                report=self._report,
             ),
-            on_success=lambda plan: self._write(plan, browser),
-            on_failure=lambda exc: self._failed(exc, browser),
+            on_success=checked,
+            on_failure=failed,
             parent=browser,
             label=self._progress_text(0, total),
             uses_collection=False,

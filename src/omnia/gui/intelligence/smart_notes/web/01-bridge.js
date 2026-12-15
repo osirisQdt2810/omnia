@@ -57,7 +57,6 @@
   const optionsDone = document.getElementById("sn-options-done");
   const optGenReview = document.getElementById("sn-opt-gen-review");
   const optRefreshEdit = document.getElementById("sn-opt-refresh-edit");
-  const optBatchBackground = document.getElementById("sn-opt-batch-background");
   const optOverwriteScope = document.getElementById("sn-opt-overwrite-scope");
   const optRegenBatch = document.getElementById("sn-opt-regen-batch");
   const optAllowEmpty = document.getElementById("sn-opt-allow-empty");

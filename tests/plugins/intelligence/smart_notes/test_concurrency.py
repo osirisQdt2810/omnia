@@ -34,6 +34,7 @@ from omnia.plugins.intelligence.smart_notes.config import (
 )
 from omnia.plugins.intelligence.smart_notes.engine import GenerationService
 from omnia.plugins.intelligence.smart_notes.generation.batch import BatchGenerator
+from omnia.plugins.intelligence.smart_notes.generation.progress import ProgressSurface
 from tests.conftest import FakeLLMProvider, FakeTTSProvider
 
 
@@ -481,17 +482,18 @@ class _RecordingCompat:
         self.media_threads.append(threading.get_ident())
         return filename
 
-    def progress_start(self, label, maximum):
-        self.progress_values.append(0)
+    def surface(self) -> ProgressSurface:
+        """A progress surface recording every count published into ``progress_values``."""
+        values = self.progress_values
 
-    def progress_update(self, label, value, maximum):
-        self.progress_values.append(value)
+        class _Recorder(ProgressSurface):
+            def start(self, total: int) -> None:
+                values.append(0)
 
-    def progress_finish(self):
-        pass
+            def publish(self, done: int, total: int) -> None:
+                values.append(done)
 
-    def progress_was_cancelled(self):
-        return False
+        return _Recorder()
 
     def run_on_main(self, callback):
         callback()
@@ -519,10 +521,6 @@ def _patch_compat(monkeypatch, fake):
         "update_note",
         "update_notes",
         "add_media_file",
-        "progress_start",
-        "progress_update",
-        "progress_finish",
-        "progress_was_cancelled",
         "run_on_main",
         "run_in_background",
     ):
@@ -566,7 +564,7 @@ class TestCrossNoteOverlap:
         )
         summaries: list = []
         BatchGenerator(service, settings).run(
-            list(range(1, count + 1)), summaries.append
+            list(range(1, count + 1)), summaries.append, surface=fake.surface()
         )
         return fake, summaries[0], notes
 
