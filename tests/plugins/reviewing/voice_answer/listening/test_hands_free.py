@@ -685,8 +685,7 @@ class TestALiveStreamItCannotTrust:
 
         rig.controller.toggle()
 
-        # One take: heard with the card's prompt, then once more without it (it was empty).
-        assert len(rig.stt.calls) == 2 and len(rig.stt.prompts) == 1
+        assert len(rig.stt.calls) == 1
         assert rig.controller.result_for(rig.bridge.card) is None  # no "No answer"
         assert rig.bridge.answers_shown == 0
         assert rig.bridge.tooltips[-1].startswith("Nothing was heard")

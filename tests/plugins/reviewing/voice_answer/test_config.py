@@ -71,6 +71,7 @@ class TestTheForm:
         assert [name for name, _ in groupby(sections)] == [
             "Recording",
             "Note types",
+            "Recognition",
             "Checking",
             "Grading",
         ]
@@ -98,6 +99,12 @@ class TestTheForm:
             "extra_token_cap": ("match_strategy", "tolerant"),
             "self_corrected_grade": ("grade_from_coverage", ""),
             "good_from": ("grade_from_coverage", ""),
+            "recognition_content": ("bias_recognition", ""),
+            "recognition_template": ("bias_recognition", ""),
+            "recognition_retry": ("bias_recognition", ""),
+            "recognition_floor": ("recognition_retry", ""),
+            "recognition_in_grading": ("bias_recognition", ""),
+            "recognition_in_check": ("bias_recognition", ""),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):

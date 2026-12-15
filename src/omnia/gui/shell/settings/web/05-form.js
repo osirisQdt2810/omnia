@@ -111,7 +111,8 @@
   }
 
   /**
-   * A text field. `secret` is the same control with the characters hidden.
+   * A text field. `secret` is the same control with the characters hidden. A field that
+   * carries `reset` ({value, label}) gets a button beside it that puts its default back.
    * @param {!Object} field The field payload.
    * @return {{node: !Element, read: function(): *}}
    */
@@ -120,7 +121,21 @@
     input.type = field.control === "secret" ? "password" : "text";
     input.className = "omnia-input";
     input.value = String(field.value);
-    return {node: input, read: function () { return input.value; }};
+    const read = function () { return input.value; };
+    if (!field.reset) {
+      return {node: input, read: read};
+    }
+    const wrap = el("div", "omnia-text-reset");
+    const button = el("button", "omnia-btn omnia-reset", field.reset.label);
+    button.type = "button";
+    button.addEventListener("click", function () {
+      input.value = String(field.reset.value);
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+      input.dispatchEvent(new Event("change", {bubbles: true}));
+    });
+    wrap.appendChild(input);
+    wrap.appendChild(button);
+    return {node: wrap, read: read};
   }
 
   /**

@@ -115,7 +115,19 @@ class _OptionalScalar(BaseModel):
     note: Optional[int] = None
 
 
+class _Template(BaseModel):
+    template: str = Field("Say {answer}.", resettable=True)
+    plain: str = "x"
+
+
 class TestSchemaEdgeCases:
+    def test_only_a_declared_text_field_is_resettable(self):
+        fields = _by_key(_Template)
+        assert (fields["template"].resettable, fields["plain"].resettable) == (
+            True,
+            False,
+        )
+
     def test_bare_list_and_dict_are_skipped(self):
         assert schema_from_model(_OnlyComplex) == []
 

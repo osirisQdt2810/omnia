@@ -798,6 +798,9 @@ body[data-kind="embedded"] .omnia-content {
   box-shadow: var(--control-shadow);
 }
 .omnia-input::placeholder { color: var(--fg-faint); }
+/* A text field with its default one click away (`reset`): the box, then the button. */
+.omnia-text-reset { display: flex; align-items: center; gap: 8px; }
+.omnia-reset { flex: none; }
 /* An exact number: a stepper — the figures right-aligned so they do not jiggle, the unit
    inside the box, − and + beside it — with its range said before it. */
 .omnia-number { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.stt.base import Transcript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -501,15 +503,18 @@ class TestAttempts:
         assert "omnia-voice-btn" in js and '"phase": "idle"' in js
 
 
+_SURF = "English vocabulary practice. Expected answer: surf."
+
+
 class TestTheTakeIsHandedOn:
     """A recording that heard something reaches ``on_take`` (the Pronunciation check)."""
 
-    def _controller(self, recorder=None, stt=None):
+    def _controller(self, recorder=None, stt=None, settings=None):
         taken: list[tuple] = []
-        settings = VoiceAnswerSettings()
+        settings = settings or VoiceAnswerSettings()
         controller = VoiceController(
             settings,
-            bridge=FakeBridge(FakeCard(42)),
+            bridge=FakeBridge(FakeCard(42, {"Back": "surf"})),
             recorder=recorder or FakeRecorder(b"RIFF-said"),
             transcriber=lambda: stt or FakeSTT(),
             checker=AnswerChecker(settings, embedder=_Vectors, llm=_LLM),
@@ -520,15 +525,25 @@ class TestTheTakeIsHandedOn:
     def test_the_recording_goes_with_its_card_language_and_prompt(self):
         controller, taken = self._controller()
         _speak(controller)
-        assert taken == [
-            (
-                42,
-                b"RIFF-said",
-                "en",
-                "English vocabulary practice. Expected answer: Training pays off in the "
-                "long run.",
-            )
-        ]
+        assert taken == [(42, b"RIFF-said", "en", _SURF)]
+
+    def test_the_check_is_prompted_even_when_grading_is_not(self):
+        stt = FakeSTT()
+        controller, taken = self._controller(
+            stt=stt, settings=VoiceAnswerSettings(recognition_in_grading=False)
+        )
+        _speak(controller)
+        assert stt.prompts == []
+        assert taken == [(42, b"RIFF-said", "en", _SURF)]
+
+    def test_out_of_the_checks_scope_the_take_goes_without_a_prompt(self):
+        stt = FakeSTT()
+        controller, taken = self._controller(
+            stt=stt, settings=VoiceAnswerSettings(recognition_in_check=False)
+        )
+        _speak(controller)
+        assert stt.prompts == [_SURF]
+        assert taken == [(42, b"RIFF-said", "en", "")]
 
     def test_nothing_recorded_hands_nothing_on(self):
         controller, taken = self._controller(FakeRecorder(b"", "too short"))
@@ -557,9 +572,7 @@ class TestRecognitionHint:
 
         _speak(controller)
 
-        assert stt.prompts == [
-            "English vocabulary practice. Expected word: surf. Example: We surf."
-        ]
+        assert stt.prompts == [f"{_SURF} Example: We surf."]
 
     def test_a_typing_card_sends_the_boxs_answer(self):
         bridge = FakeBridge(box=True)
@@ -568,10 +581,19 @@ class TestRecognitionHint:
 
         _speak(controller)
 
-        assert stt.prompts == ["English vocabulary practice. Expected word: surf."]
+        assert stt.prompts == [_SURF]
 
-    def test_a_sentence_card_sends_the_sentence(self):
+    def test_a_sentence_card_sends_nothing_by_default(self):
         controller, _b, _r, stt, _ = _build()
+
+        _speak(controller)
+
+        assert stt.prompts == []
+
+    def test_a_sentence_card_sends_the_sentence_when_asked(self):
+        controller, _b, _r, stt, _ = _build(
+            settings=VoiceAnswerSettings(recognition_content="sentence")
+        )
 
         _speak(controller)
 
@@ -648,3 +670,46 @@ class TestAPromptThatLosesTheWord:
         assert len(stt.calls) == 2
         assert controller.result_for(FakeCard(42)).transcript == "Staroff"
         assert taken == [(42, b"RIFF-said", "en", "")]
+
+
+class TestEveryRecognitionSettingReachesTheRequest:
+    """Each Recognition setting changes what the provider is asked, on a word card."""
+
+    @pytest.mark.parametrize(
+        "settings, prompts",
+        [
+            ({}, [f"{_SURF} Example: We surf."]),
+            ({"bias_recognition": False}, []),
+            ({"recognition_content": "answer"}, [_SURF]),
+            ({"recognition_content": "sentence"}, [f"{_SURF} Example: We surf."]),
+            ({"recognition_template": "Word: {answer}"}, ["Word: surf"]),
+            ({"recognition_in_grading": False}, []),
+            ({"recognition_in_check": False}, [f"{_SURF} Example: We surf."]),
+        ],
+    )
+    def test_the_prompt_sent(self, settings, prompts):
+        bridge = FakeBridge(
+            card=FakeCard(fields={"Back": "surf", "Example": "We surf."})
+        )
+        controller, _b, _r, stt, _ = _build(
+            bridge=bridge, settings=VoiceAnswerSettings(**settings)
+        )
+
+        _speak(controller)
+
+        assert stt.prompts == prompts
+
+    @pytest.mark.parametrize(
+        "settings, calls",
+        [({}, 2), ({"recognition_retry": False}, 1), ({"recognition_floor": 0.0}, 2)],
+    )
+    def test_the_retry_of_an_empty_prompted_take(self, settings, calls):
+        stt = _PromptLosingSTT()
+        bridge = FakeBridge(card=FakeCard(fields={"Back": "surf"}))
+        controller, *_ = _build(
+            bridge=bridge, stt=stt, settings=VoiceAnswerSettings(**settings)
+        )
+
+        _speak(controller)
+
+        assert len(stt.calls) == calls

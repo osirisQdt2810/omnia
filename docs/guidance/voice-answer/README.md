@@ -127,9 +127,12 @@ Again.
 - **Recognising a word said on its own:** use the computer's built-in microphone rather than a
   Bluetooth headset's. A headset microphone sends low-quality sound that blurs sounds like *s*
   and *f*, so "surf" can come out as another word. **Bias recognition toward the expected
-  answer** (on by default) tells the speech model which answer the card expects, and for a word
-  the card's example sentence, so it is not heard as a more common word; the model still writes
-  what you said. The Pronunciation check hears your answer the same way.
+  answer** (on by default, under **Recognition**) tells the speech model which answer the card
+  expects, and for a word the card's example sentence, so it is not heard as a more common word;
+  the model still writes what you said. Below it: **What to send** (add whole sentence answers,
+  or leave the example out), **Prompt template** (its words; **Reset to default** puts them
+  back), **Retry without the prompt** (when the hinted result comes back empty or unsure) and
+  whether it is used for grading and for the Pronunciation check.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start

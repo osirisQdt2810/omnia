@@ -6,7 +6,7 @@ import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.language.i18n import tr
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.settings.form.choices.field import FieldChoice, FieldChoices
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.form.controls.note_type_map import NoteTypeMap
@@ -22,6 +22,9 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config.fields import ConfigField
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
+
+#: The button that puts a resettable text field's default back.
+_RESET = Text("Reset to default", "Đặt lại mặc định")
 
 #: How a stored shortcut reads on screen, when the host has no better way (and in tests): as
 #: stored. The settings dialog passes Qt's, which writes ⇧⌘R on macOS.
@@ -83,6 +86,8 @@ def field_payload(
     }
     if field.required:
         payload["required"] = True
+    if control == "text" and field.resettable:
+        payload["reset"] = {"value": as_json(field.default, field), "label": tr(_RESET)}
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])

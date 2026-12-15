@@ -36,6 +36,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     MODE_LABELS,
     NoteTypeFields,
 )
+from omnia.plugins.reviewing.voice_answer.listening import recognition_fields
 from omnia.plugins.reviewing.voice_answer.matching import grading, strategies
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
@@ -228,25 +229,6 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tắt: bản chép lời chờ sẵn; bạn tự nhấn Enter (hoặc Show Answer).",
         ),
     )
-    # A new key (ADR-010): an older build ignores it and sends no prompt.
-    bias_recognition: bool = Field(
-        True,
-        title=Text(
-            "Bias recognition toward the expected answer",
-            "Nghiêng phần nhận dạng về phía đáp án",
-        ),
-        section=_RECORDING,
-        description=Text(
-            "Tells the speech model the answer the card expects (for a word, with the card's "
-            "example sentence), so a word said alone is not heard as a more common one "
-            "(“surf” as “stove”). The model still writes what it hears; the Pronunciation "
-            "check hears your take the same way.\n• Off: no hint.",
-            "Cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào (với một từ, kèm "
-            "câu ví dụ của thẻ), để một từ nói riêng lẻ không bị nghe thành từ phổ biến hơn "
-            "(“surf” thành “stove”). Model vẫn chép đúng những gì nó nghe; phần Kiểm tra phát "
-            "âm cũng nghe bản ghi của bạn như vậy.\n• Tắt: không có gợi ý nào.",
-        ),
-    )
     show_button: bool = Field(
         True,
         title=Text("Show the 🎤 button", "Hiện nút 🎤"),
@@ -321,6 +303,15 @@ class VoiceAnswerSettings(PersistedModel):
             "sai).",
         ),
     )
+
+    # The Recognition section (new keys, ADR-010), declared beside the hint it configures.
+    bias_recognition: bool = recognition_fields.BIAS
+    recognition_content: str = recognition_fields.CONTENT
+    recognition_template: str = recognition_fields.TEMPLATE
+    recognition_retry: bool = recognition_fields.RETRY
+    recognition_floor: float = recognition_fields.FLOOR
+    recognition_in_grading: bool = recognition_fields.IN_GRADING
+    recognition_in_check: bool = recognition_fields.IN_CHECK
 
     phrase_threshold: float = Field(
         0.6,

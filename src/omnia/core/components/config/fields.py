@@ -215,6 +215,8 @@ class ConfigField:
             (ADR-095).
         required: For a field of a map entry: a blank value leaves the entry incomplete, which
             the page marks (the value is still saved; the feature says what it skips).
+        resettable: For a text field: the page offers a button that puts :attr:`default` back
+            (a long template the learner may want to undo their edits to).
     """
 
     key: str
@@ -245,6 +247,7 @@ class ConfigField:
     per_note_type: bool = False
     by_card: bool = False
     required: bool = False
+    resettable: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

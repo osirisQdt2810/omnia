@@ -96,8 +96,8 @@ class VoiceController:
         voice_input: The voice input seam (``ctx.voice``): a card whose question declared what
             answers it is answered by its own page. None: every card is answered here.
         on_take: Called with ``(card_id, audio, language, prompt)`` for every recording whose
-            transcription heard something (``prompt``: the one its kept transcript was heard
-            with), before it is delivered: the Pronunciation check keeps it for diagnosis. A take that failed or heard nothing is not
+            transcription heard something (``prompt``: the one the check is to send,
+            :meth:`RecognitionHint.check_prompt`), before it is delivered: the Pronunciation check keeps it for diagnosis. A take that failed or heard nothing is not
             handed on, in Manual and Auto mode alike.
     """
 
@@ -180,15 +180,13 @@ class VoiceController:
         return self.model_answer(card).text
 
     def recognition_hint(self, card: Any) -> RecognitionHint:
-        """What the speech model is told before it hears an answer to ``card``.
-
-        Empty (no prompt) when "Bias recognition toward the expected answer" is off, or the
-        note cannot be read.
-        """
-        if card is None or not self._settings.bias_recognition:
+        """What the speech model is told before it hears an answer to ``card``, by the
+        Recognition settings (empty when the note cannot be read)."""
+        if card is None:
             return RecognitionHint()
         try:
             return RecognitionHint.for_card(
+                self._settings,
                 self.expected_answer(card),
                 self._bridge.note_fields(card),
                 self._language_of(card),
@@ -378,13 +376,13 @@ class VoiceController:
         language = self._language
         self._bridge.run_in_background(
             lambda: hint.transcribe(provider, data, language=language),
-            lambda heard: self._on_heard(take, *heard),
+            lambda heard: self._on_heard(take, heard[0], hint.check_prompt(heard[1])),
             lambda exc: self._on_transcribe_failed(take, exc),
             label=label,
         )
 
     def _on_heard(self, take: int, transcript: Any, prompt: str) -> None:
-        """The transcript, and the prompt it was heard with (kept for the check)."""
+        """The transcript, and the prompt the check is to hear its take with."""
         if take == self._take:
             self._prompt = prompt
         self._on_transcribed(take, transcript)

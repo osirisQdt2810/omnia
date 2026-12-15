@@ -166,7 +166,31 @@ class TestTheShippedPanel:
             "out.push(fields.querySelectorAll('h3').map(function (h) "
             "{ return h.textContent; }));",
         )[0]
-        assert headings == ["Recording", "Note types", "Checking", "Grading"]
+        assert headings == [
+            "Recording",
+            "Note types",
+            "Recognition",
+            "Checking",
+            "Grading",
+        ]
+
+    def test_a_resettable_text_field_puts_its_default_back(
+        self, run_in_page, voice_payload
+    ):
+        (value,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "const reset = fields.querySelector('.omnia-reset');"
+            "const box = reset.parentNode.querySelector('.omnia-input');"
+            "box.value = 'Say {answer}.';"
+            "fire(reset, 'click');"
+            "out.push(box.value);",
+        )
+
+        assert value == (
+            "{language} vocabulary practice. Expected answer: {answer}. {example}"
+        )
 
     def test_a_field_whose_switch_is_off_is_greyed_with_the_reason(
         self, run_in_page, voice_payload

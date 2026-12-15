@@ -128,10 +128,13 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   **Vị trí**. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
 - **Nhận dạng một từ nói riêng lẻ:** hãy dùng micro có sẵn của máy tính thay vì micro của tai
   nghe Bluetooth. Micro tai nghe gửi âm thanh chất lượng thấp, làm nhòe các âm như *s* và *f*, nên
-  "surf" có thể thành một từ khác. **Nghiêng phần nhận dạng về phía đáp án** (bật sẵn) cho model
-  nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, và với một từ thì kèm câu ví dụ của thẻ,
-  để nó không bị nghe thành một từ phổ biến hơn; model vẫn chép đúng những gì bạn nói. Phần Kiểm
-  tra phát âm cũng nghe câu trả lời của bạn theo cách này.
+  "surf" có thể thành một từ khác. **Nghiêng phần nhận dạng về phía đáp án** (bật sẵn, trong mục
+  **Nhận dạng**) cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, và với một từ thì
+  kèm câu ví dụ của thẻ, để nó không bị nghe thành một từ phổ biến hơn; model vẫn chép đúng những
+  gì bạn nói. Bên dưới: **Gửi những gì** (thêm đáp án là câu dài, hoặc bỏ câu ví dụ), **Mẫu lời
+  gợi ý** (lời của nó; **Đặt lại mặc định** trả về như cũ), **Thử lại không có gợi ý** (khi kết quả
+  có gợi ý trống hoặc không chắc chắn) và có dùng nó khi chấm điểm và cho Kiểm tra phát âm hay
+  không.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
   đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
