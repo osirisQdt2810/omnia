@@ -122,3 +122,67 @@ class TestCheckReport:
             "Model confidence 80% · 1.5 s of audio"
         )
         assert CheckReport.confidence_line(DetailedTranscript("a")) == ""
+
+
+class TestSounds:
+    def _state(self, sounds):
+        heard = Heard(_transcript("stove"), None, "small.en", sounds)
+        return CheckState(
+            language="en", expected="serve", take=heard.against("serve", "en")
+        )
+
+    def test_the_sounds_section_rows_differences_and_score(self):
+        from omnia.core.intelligence.providers.stt.phonemes import (
+            PhonemeTranscript,
+            TimedPhoneme,
+            WordPhonemes,
+        )
+        from omnia.core.intelligence.speech.pronunciation.check import HeardSounds
+        from omnia.core.intelligence.speech.pronunciation.phonemes import (
+            SoundComparison,
+        )
+
+        transcript = PhonemeTranscript(
+            tuple(TimedPhoneme(s) for s in ["s", "t", "oʊ", "v"]),
+            (WordPhonemes("serve", ("s", "ˈɜː", "v")),),
+            "espeak-ipa",
+            model="w2v",
+        )
+        sounds = HeardSounds(transcript, SoundComparison().compare(transcript), "w2v")
+
+        section = CheckReport().payload(self._state(sounds))["sounds"]
+
+        assert section["heard"] == "s t oʊ v" and "w2v" in section["title"]
+        (row,) = section["rows"]
+        assert (row["word"], row["expected"], row["heard"], row["known"]) == (
+            "serve",
+            "s ɜː v",
+            "s t oʊ v",
+            True,
+        )
+        assert [d["line"] for d in row["diffs"]] == ["extra /t/", "/ɜː/ heard as /oʊ/"]
+        assert section["score"] == "2 of 3 sounds heard right"
+
+    def test_an_error_has_no_rows(self):
+        from omnia.core.intelligence.speech.pronunciation.check import HeardSounds
+
+        section = CheckReport().payload(
+            self._state(HeardSounds(error="no sounds model"))
+        )
+        assert section["sounds"]["error"] == "no sounds model"
+        assert section["sounds"]["rows"] == []
+
+    def test_words_mode_has_no_sounds_section_and_the_labels_say_sounds(self):
+        assert CheckReport().payload(self._state(None))["sounds"] is None
+        assert {"sounds_expected", "sounds_heard", "sounds_unknown"} <= set(
+            PANEL_LABELS
+        )
+
+    def test_realigning_keeps_the_sounds(self):
+        from omnia.core.intelligence.speech.pronunciation.check import HeardSounds
+
+        sounds = HeardSounds(error="x")
+        assert (
+            Heard(_transcript("stove"), None, "m", sounds).against("serve").sounds
+            is sounds
+        )

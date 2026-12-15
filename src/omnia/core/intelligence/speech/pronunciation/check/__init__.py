@@ -6,8 +6,8 @@ re-check, and "is it me or the model?". This package holds what both need, so th
 take the same way; the panel both draw is ``gui/shell/kit/web/pronunciation-panel.js``.
 
 - ``report``: :class:`CheckState` (what is known about one take), :class:`Heard` (a transcript
-  and the expected text lined up against it) and :class:`CheckReport` (the panel's payload,
-  every sentence worded, with :data:`PANEL_LABELS`).
+  and the expected text lined up against it; :class:`HeardSounds` in Sounds mode) and
+  :class:`CheckReport` (the panel's payload, every sentence worded, with :data:`PANEL_LABELS`).
 - ``voice``: :class:`CheckVoice`, a text spoken in the configured TTS voice for its language,
   synthesised once per check.
 """
@@ -19,6 +19,7 @@ from omnia.core.intelligence.speech.pronunciation.check.report import (
     CheckReport,
     CheckState,
     Heard,
+    HeardSounds,
 )
 from omnia.core.intelligence.speech.pronunciation.check.voice import CheckVoice
 
@@ -28,4 +29,5 @@ __all__ = [
     "CheckState",
     "CheckVoice",
     "Heard",
+    "HeardSounds",
 ]
