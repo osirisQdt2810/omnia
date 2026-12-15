@@ -43,3 +43,33 @@ class TestAWordCard:
 
     def test_any_other_answer_is_typed_as_said(self):
         assert SpokenTyping("en").text_for("Der Hund", "der Hund") == "Der Hund"
+
+
+class TestTidy:
+    """With "Ignore capitalisation and end punctuation from speech" on (voice answers only)."""
+
+    def test_a_capital_and_an_end_mark_the_card_lacks_go(self):
+        tidy = SpokenTyping("en", tidy=True)
+
+        assert (
+            tidy.text_for(" Knitting needle. ", "knitting needle") == "knitting needle"
+        )
+        assert tidy.text_for("Knitting needle?", "knitting needle") == "knitting needle"
+
+    def test_a_proper_noun_keeps_its_capital(self):
+        assert SpokenTyping("en", tidy=True).text_for("paris", "Paris") == "Paris"
+
+    def test_an_end_mark_the_card_has_stays(self):
+        assert SpokenTyping("en", tidy=True).text_for("Stop!", "Stop!") == "Stop!"
+
+    def test_a_wrong_answer_keeps_its_own_letters(self):
+        assert (
+            SpokenTyping("en", tidy=True).text_for(
+                "Knitting needles", "knitting needle"
+            )
+            == "knitting needles"
+        )
+        assert SpokenTyping("en", tidy=True).text_for("Lyon", "Paris") == "Lyon"
+
+    def test_off_it_is_typed_as_said(self):
+        assert SpokenTyping("en").text_for("Paris!", "paris") == "Paris!"

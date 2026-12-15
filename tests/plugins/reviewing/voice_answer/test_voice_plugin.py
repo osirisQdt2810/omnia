@@ -462,6 +462,29 @@ class TestGrading:
         assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
         assert env.ctx.ease.describe_all(card) == []
 
+    def test_a_note_type_voice_answer_does_not_grade_is_checked_but_not_graded(
+        self, env
+    ):
+        env.enable(
+            grade_from_coverage=True,
+            note_types={
+                "Interview": {"key_phrases_field": "KeyPhrases", "grades": False}
+            },
+        )
+        card = env.bridge.card
+        assert env.ctx.ease.describe_all(card) == []
+        self._speak(env)
+        assert env.plugin._controller.result_for(card).report is not None
+        assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
+        assert env.ctx.ease.describe_all(card) == []
+
+    def test_a_self_corrected_answer_is_graded_hard(self, env):
+        card = FakeCard(fields={"Back": "handstand", "KeyPhrases": "handstand"})
+        env.enable(grade_from_coverage=True, bridge=FakeBridge(card=card))
+        env.stt.text = "Headstand Handstand"
+        self._speak(env)
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 2
+
     def test_a_language_without_spaces_is_never_graded(self, env):
         env.enable(grade_from_coverage=True, language="ja")
         self._speak(env)
@@ -523,8 +546,9 @@ class TestGrading:
         ("said", "settings", "ease"),
         [
             ("Resilient.", {}, 4),  # fluent: today's grade
-            ("Robust, strong… resilient.", {}, 2),  # self-corrected: Hard at most
-            ("Robust, resilient.", {"self_corrected_grade": "good"}, 3),
+            ("Robust, strong… resilient.", {}, 2),  # self-corrected: 75%, Hard
+            ("Robust, resilient.", {"self_correction_penalty": 0.1}, 3),  # 90%: Good
+            ("Robust, resilient.", {"self_correction_penalty": 0.0}, 4),  # as fluent
             ("Cat, dog, bird, fish, resilient.", {}, 1),  # spraying: a guess
             ("Robust, resilient.", {"match_strategy": "exact"}, 4),  # today's coverage
         ],
@@ -579,16 +603,17 @@ class TestGrading:
             plugin._transform(env.bridge.card, 3, apply=False), MeasuredEase
         )
 
-    def test_the_help_penalty_is_never_applied(self, env):
-        # ADR-094: Voice Answer's score is the coverage alone; a hint costs nothing here.
+    def test_the_declared_help_is_paid_too(self, env):
+        # ADR-094: a spoken score pays the help declared for the card, as a typed one does.
         plugin = env.enable(grade_from_coverage=True)
         env.ctx.ease.declare_penalty("hint", env.bridge.card, 0.5)
         self._speak(env)  # 1 of 2 key phrases
 
         measured = plugin._transform(env.bridge.card, 3, apply=False)
-        assert measured.score == 0.5 and measured.source is GradeSource.SPOKEN
+        assert (measured.score, measured.raw) == (0.25, 0.5)
+        assert measured.source is GradeSource.SPOKEN
         (status,) = env.ctx.ease.describe_all(env.bridge.card)
-        assert status.state == "measured: Hard"
+        assert status.state == "measured: Again"
 
     def test_the_measurement_carries_the_key_phrase_coverage(self, env):
         plugin = env.enable(grade_from_coverage=True)
@@ -742,6 +767,16 @@ class TestSettings:
             "stem",
             "language",
             "mode",
+            "grades",
+            "submit_after_transcribing",
+            "on_silence",
+            "match_override",
+            "match_strategy",
+            "max_attempts",
+            "match_coverage",
+            "word_match",
+            "self_correction_penalty",
+            "penalty_per_try",
         ]
 
 
@@ -1156,17 +1191,3 @@ class TestPronunciationCheckWiring:
         # The grading transcription ran once, with no expected answer handed to it.
         (_audio, options), *_detailed = env.stt.calls
         assert options == {"mime": "audio/wav", "language": "en"}
-
-    def test_the_recheck_choice_is_two_plain_text_keys_that_load_anything(self):
-        # ADR-010: a value another build wrote is never refused; it is translated on read.
-        assert (
-            VoiceAnswerSettings().recheck_provider,
-            VoiceAnswerSettings().recheck_model,
-        ) == ("", "")
-        settings = VoiceAnswerSettings.parse_obj(
-            {"recheck_provider": "custom:gone", "recheck_model": "huge"}
-        )
-        assert (settings.recheck_provider, settings.recheck_model) == (
-            "custom:gone",
-            "huge",
-        )

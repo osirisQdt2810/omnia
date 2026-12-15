@@ -78,8 +78,9 @@ Answer looks for it in what you said and ignores *uh*, *um*, *sorry*, *I mean* a
 
 - **Said at the first try:** graded as usual.
 - **Found after wrong tries or a restart:** right, but *self-corrected*. The back says so under
-  the score. With **Grade spoken answers** on, the grade is at most **Self-corrected answers**:
-  Hard by default, or Good.
+  the score. With **Grade spoken answers** on, its score pays the **Self-correction penalty**
+  (25% by default) and then falls into the Grade bands: a full answer after one wrong try scores
+  100% × (1 − 0.25) = 75%, which is Hard. 0% grades it as a fluent answer.
 - **Listed among many tries:** more than **Tries allowed** (3), or more than **Extra words per
   answer word** (3), counts as a guess: Again.
 
@@ -88,10 +89,70 @@ Example: a card asks for the word meaning *able to recover quickly*, with the ke
 the card is graded Hard. *"Resilient."* at once is Easy; *"Cat, dog, bird, fish, resilient."* is
 Again.
 
-- **Answer matching** sets the rule: *Tolerant* (the default, as above) or *Exact*, where only the
-  answer said exactly as written counts.
+- **Only the answer is kept:** *"Headstand… handstand"* for *handstand* is typed into the box
+  and shown as *handstand*, with a small *heard: Headstand Handstand* note under it, on every
+  card, typing cards included.
+- **Answer matching** (its own group of settings) sets the rule: *Tolerant* (the default, as
+  above) or *Exact*, where only the answer said exactly as written counts.
 - **Sentence match** (90%): how much of a phrase or sentence answer you must say, in its order.
+- **Word match (spelling + sound)** (0.80): how alike a word you said must be to the answer
+  word. *headstand* against *handstand* scores 0.78: not accepted at 0.80, accepted at 0.75. How
+  it all fits together: [How Tolerant lines your words up with the answer](#how-tolerant-lines-your-words-up-with-the-answer).
+- **Per extra try** (under Grading, off by default, shown while the penalty is above 0%): the
+  penalty is paid once per wrong try, never above 100%. At 25%, two wrong tries cost 44%: a full
+  answer scores 56%, which is Hard.
+- **Per note type:** in Fields per note type › the card › **Advanced**, tick **Override answer
+  matching** to give it its own matching, tries, sentence match, word match, self-correction
+  penalty and per-try choice. **Voice Answer grades this note type** off still listens and checks, but sets no grade.
 - A long model answer is not looked for as a whole: its key phrases are checked as before.
+
+### How Tolerant lines your words up with the answer
+
+Every answer word is compared with every word you said, for spelling and sound: a score from 0
+to 1. A pair counts only at **Word match** or more (0.80 by default).
+
+Then a table is filled, one row per answer word and one column per word you said. Each cell
+keeps the best of three moves:
+
+- **pair** the two words: earn their score;
+- **skip a word you said**: an extra word, −0.1;
+- **miss an answer word**: −1.0.
+
+Words before the first pair and after the last cost nothing, so the answer may start and end
+anywhere in what you said, but its words keep their order. Reading the table back from its best
+cell tells which word you said paired with which answer word:
+
+- **Coverage** = paired answer words ÷ answer words (it must reach **Sentence match**);
+- **extra words** = words you said that paired nothing ÷ answer words (at most **Extra words per
+  answer word**);
+- words before the start that open the answer again are **restarts**: the answer is
+  *self-corrected*, and its score pays the **Self-correction penalty**.
+
+A small example: the answer is *cat sat*, you said *cat sa cat sat*. *sa* against *sat* scores
+0.67, under 0.80, so they do not pair.
+
+|         | –  | cat | sa   | cat | sat   |
+|---------|----|-----|------|-----|-------|
+| –       | 0  | 0   | 0    | 0   | 0     |
+| **cat** | −1 | 1   | 0.9  | 1   | 0.9   |
+| **sat** | −2 | 0   | −0.1 | 0   | **2** |
+
+The best cell is 2, under *sat*. Read back, *sat* pairs with *sat* and *cat* with the second
+*cat*. The first *cat* comes before the start and opens the answer again: one restart, so
+self-corrected. Coverage 2 of 2.
+
+A bigger one: the answer is *the cat sat on the mat*, you said *"um, the cat sa- the cat sat on
+a the mat"*.
+
+1. The filler goes: *the cat sa the cat sat on a the mat*.
+2. The answer's words pair in order: *the cat sat on [a] the mat*. *the cat sa* before it is a
+   restart, and *a* inside is an extra word.
+3. Coverage 6 of 6 = 100%, at least **Sentence match** (90%). Extra words 4 (*the, cat, sa, a*)
+   ÷ 6 = 0.7, at most 3: said.
+4. A restart was found: self-corrected, so the score pays the penalty (100% × 0.75 = 75%, Hard by
+   default). The box gets *the cat sat on the mat*.
+
+*"the cat on the mat"* misses *sat*: 5 of 6 = 83%, under 90%: not said.
 
 ### Answer hands-free
 
@@ -124,6 +185,26 @@ Again.
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
   **Position**. The 🗣 is in the bar only while the 🎤 is.
+- **Recognising a word said on its own:** use the computer's built-in microphone rather than a
+  Bluetooth headset's. A headset microphone sends low-quality sound that blurs sounds like *s*
+  and *f*, so "surf" can come out as another word. **Bias recognition toward the expected
+  answer** (on by default, under **Recognition**) tells the speech model which answer the card
+  expects, and for a word the card's example sentence, so it is not heard as a more common word;
+  the model still writes what you said. Below it: **What to send** (add whole sentence answers,
+  or leave the example out), **Prompt template** (its words; **Reset to default** puts them
+  back), **Retry without the prompt** (when the hinted result comes back empty or unsure) and
+  whether it is used for grading and for the Pronunciation check.
+- **Capitals and end marks from speech:** with **Ignore capitalisation and end punctuation from
+  speech** on (the default, under **Recognition**), what you say goes into a typing box with the
+  card's own capitals and without the full stop, ! or ? the speech model adds, so "Knitting
+  needle." is not counted wrong against "knitting needle". Typed answers are never changed.
+- **Saying nothing in Auto mode:** **When nothing is heard**, under **Show the answer after
+  transcribing** and shown only while it is on, decides: **Show the answer anyway** (the
+  default), or **Stay on the question** until you press to answer again. A wrong answer still
+  shows the answer and is graded. A card can set both its own way under **Advanced**.
+- **Settings appear with their switch:** a setting that only acts under another (Position under
+  **Show the 🎤 button**, the Auto settings under **Mode**) is hidden while that switch is off,
+  and keeps its value. **Start listening after** moves in steps of 0.25 s.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start
@@ -146,6 +227,7 @@ Again.
 | A card's chip shows ⚠, or it is never graded | Click the chip and pick its **Key phrases field**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and choose its **Model answer fields**. |
+| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and keep **Bias recognition toward the expected answer** on. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed** or **Extra words per answer word**. |

@@ -96,7 +96,8 @@ def _open(payload: dict) -> str:
     return _answer(payload) + "fire(configure, 'click');\n"
 
 
-#: Each row as the test reads it: key, its group's heading (or ""), and whether it is greyed.
+#: Each row as the test reads it: its group's heading (or ""), and whether it is greyed or
+#: hidden.
 _READ = """
 function rows() {
   const found = [];
@@ -109,6 +110,7 @@ function rows() {
         control: row.getAttribute("data-control"),
         section: heading,
         greyed: row.getAttribute("aria-disabled") === "true",
+        hidden: row.hidden === true,
         reason: reason && !reason.hidden ? reason.textContent : "",
       });
     });
@@ -166,37 +168,113 @@ class TestTheShippedPanel:
             "out.push(fields.querySelectorAll('h3').map(function (h) "
             "{ return h.textContent; }));",
         )[0]
-        assert headings == ["Recording", "Note types", "Checking", "Grading"]
+        assert headings == [
+            "Recording",
+            "Note types",
+            "Recognition",
+            "Checking",
+            "Answer matching",
+            "Grading",
+        ]
 
-    def test_a_field_whose_switch_is_off_is_greyed_with_the_reason(
+    def test_a_resettable_text_field_puts_its_default_back(
         self, run_in_page, voice_payload
     ):
+        (value,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "const reset = fields.querySelector('.omnia-reset');"
+            "const box = reset.parentNode.querySelector('.omnia-input');"
+            "box.value = 'Say {answer}.';"
+            "fire(reset, 'click');"
+            "out.push(box.value);",
+        )
+
+        assert value == (
+            "{language} vocabulary practice. Expected answer: {answer}. {example}"
+        )
+
+    def test_a_field_whose_switch_is_off_is_hidden(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
         (drawn,) = run_in_page(
             _PAGE, _script(), _READ, _open(voice_payload), "out.push(rows());"
         )
-        greyed = {
-            key: row for key, row in zip(keys, drawn, strict=True) if row["greyed"]
-        }
+        hidden = {key for key, row in zip(keys, drawn, strict=True) if row["hidden"]}
 
         # Manual mode, the meaning check and coverage grading are the defaults; the 🎤 button
-        # is on.
-        assert set(greyed) == {
+        # and "Show the answer after transcribing" are on.
+        assert hidden == {
             "listen_after_seconds",
             "start_timeout_seconds",
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
             "semantic_threshold",
-            "self_corrected_grade",
+            "self_correction_penalty",
             "good_from",
+            "penalty_per_try",
         }
-        assert greyed["semantic_threshold"]["reason"] == (
-            "Turn on “Also check meaning” to use this."
+        assert not any(row["greyed"] for row in drawn)
+
+    @pytest.mark.parametrize(
+        "switch, child",
+        [
+            ("show_button", "position"),
+            ("submit_after_transcribing", "on_silence"),
+            ("bias_recognition", "recognition_template"),
+        ],
+    )
+    def test_turning_a_switch_off_hides_its_child_and_on_shows_it(
+        self, run_in_page, voice_payload, switch, child
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        flip = (
+            f"const box = switchOf({keys.index(switch)});\n"
+            "box.checked = false; fire(box, 'change'); out.push(rows());\n"
+            "box.checked = true; fire(box, 'change'); out.push(rows());"
         )
-        assert greyed["sensitivity"]["reason"] == (
-            "Choose “Auto (hands-free)” in “Mode” to use this."
+
+        off, on = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
+
+        assert (off[keys.index(child)]["hidden"], on[keys.index(child)]["hidden"]) == (
+            True,
+            False,
         )
+
+    def test_a_child_of_a_hidden_child_is_hidden_too(self, run_in_page, voice_payload):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        flip = (
+            f"const box = switchOf({keys.index('bias_recognition')});\n"
+            "box.checked = false; fire(box, 'change'); out.push(rows());"
+        )
+
+        (drawn,) = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
+
+        # The retry is still on, but it is hidden: so is the floor that depends on it.
+        assert drawn[keys.index("recognition_floor")]["hidden"] is True
+
+    def test_a_field_that_asks_to_be_dimmed_is_greyed_with_the_reason(
+        self, run_in_page
+    ):
+        payload = panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                ConfigField("main", "Main", "bool", default=False),
+                ConfigField("dim", "Dim", "int", requires="main", dim_when_off=True),
+                ConfigField("gone", "Gone", "int", requires="main"),
+            ],
+            values={},
+        )
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(payload), "out.push(rows());"
+        )
+
+        assert (drawn[1]["greyed"], drawn[1]["hidden"]) == (True, False)
+        assert drawn[1]["reason"] == "Turn on “Main” to use this."
+        assert (drawn[2]["greyed"], drawn[2]["hidden"]) == (False, True)
 
     def test_choosing_auto_frees_the_hands_free_settings(
         self, run_in_page, voice_payload
@@ -216,8 +294,8 @@ class TestTheShippedPanel:
 
         auto, manual = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), pick)
 
-        assert [auto[keys.index(key)]["greyed"] for key in hands_free] == [False] * 4
-        assert [manual[keys.index(key)]["greyed"] for key in hands_free] == [True] * 4
+        assert [auto[keys.index(key)]["hidden"] for key in hands_free] == [False] * 4
+        assert [manual[keys.index(key)]["hidden"] for key in hands_free] == [True] * 4
 
     def test_turning_the_switch_on_frees_the_field(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
@@ -229,7 +307,7 @@ class TestTheShippedPanel:
         (drawn,) = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
         row = drawn[keys.index("semantic_threshold")]
 
-        assert (row["greyed"], row["reason"]) == (False, "")
+        assert (row["greyed"], row["hidden"], row["reason"]) == (False, False, "")
 
     def test_a_change_elsewhere_saves_a_greyed_field_as_it_was(
         self, run_in_page, voice_payload
@@ -837,6 +915,16 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
+                    "on_silence": "",
+                    "grades": True,
+                    "submit_after_transcribing": "",
+                    "match_override": False,
+                    "match_strategy": "tolerant",
+                    "max_attempts": 3,
+                    "match_coverage": 0.9,
+                    "word_match": 0.8,
+                    "self_correction_penalty": 0.25,
+                    "penalty_per_try": False,
                 },
                 "Gone": {
                     "answer_fields": "Back",
@@ -844,6 +932,16 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
+                    "on_silence": "",
+                    "grades": True,
+                    "submit_after_transcribing": "",
+                    "match_override": False,
+                    "match_strategy": "tolerant",
+                    "max_attempts": 3,
+                    "match_coverage": 0.9,
+                    "word_match": 0.8,
+                    "self_correction_penalty": 0.25,
+                    "penalty_per_try": False,
                 },
             },
             "removed": [],
@@ -890,6 +988,16 @@ class TestThePerNoteTypeMap:
             "stem": True,
             "language": "",
             "mode": "",
+            "on_silence": "",
+            "grades": True,
+            "submit_after_transcribing": "",
+            "match_override": False,
+            "match_strategy": "tolerant",
+            "max_attempts": 3,
+            "match_coverage": 0.9,
+            "word_match": 0.8,
+            "self_correction_penalty": 0.25,
+            "penalty_per_try": False,
         }
 
     def test_the_arrow_keys_reach_the_adders_options_and_come_back(
@@ -1287,36 +1395,35 @@ class TestChangesApplyAsTheyAreMade:
         assert ops[-2:] == ["save-config", "set-language"]
 
 
-class _Hub:
-    """Voice Answer's provider view: Omnia's own speech-to-text choice is ``openai``/``whisper-1``."""
-
-    def preset_choice(self, kind):
-        from omnia.core.intelligence.providers.presets import AIChoice
-
-        return AIChoice("openai", "whisper-1")
-
-
 @pytest.fixture
-def old_voice_payload() -> dict:
-    """Voice Answer's panel over a section from before the shared model picker: it names no
-    re-check provider yet, so the form shows Voice Answer's own speech-to-text choice instead
-    (``feedback.recheck_choice.RecheckChoice``)."""
-    plugin = VoiceAnswerPlugin()
-    values = plugin.form_values({"recheck_model": ""}, _Hub())
+def model_payload() -> dict:
+    """A form with one model choice (the shared two-source control) and a switch beside it."""
     return panel_payload(
         plugin_id="va",
-        name="Voice Answer",
-        fields=plugin.config_schema(),
-        values=values,
+        name="Kit",
+        fields=[
+            ConfigField(
+                "model",
+                "Speech model",
+                "model_source",
+                default="",
+                help="The model that hears your answer.",
+                model_kind="stt",
+                provider_key="provider",
+                mode_key="mode",
+            ),
+            ConfigField("other", "Other", "bool", default=False),
+        ],
+        values={"provider": "openai", "model": "whisper-1", "mode": ""},
     )
 
 
-#: The re-check row's cascading model menu: what its button says, and a pick through it by its
-#: entries' words.
+#: The model row's cascading menu: what its button says, and a pick through it by its entries'
+#: words.
 _RECHECK = MENU_STEPS + """
 function recheck() {
   return fields.querySelectorAll(".omnia-field").filter(function (row) {
-    return row.getAttribute("data-key") === "recheck_model";
+    return row.getAttribute("data-key") === "model";
   })[0];
 }
 function recheckShown() { return menuShown(recheck()); }
@@ -1324,22 +1431,20 @@ function recheckPick(path) { menuPick(recheck(), path); }
 """
 
 
-class TestTheReCheckModel:
-    def test_a_section_naming_no_provider_shows_voice_answers_own_speech_choice(
-        self, run_in_page, old_voice_payload
-    ):
+class TestTheModelSourceControl:
+    def test_it_shows_the_stored_choice_on_one_button(self, run_in_page, model_payload):
         (shown,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             "out.push({shown: recheckShown(),"
             " buttons: recheck().querySelectorAll('.omnia-mm-button').length,"
             " selects: recheck().querySelectorAll('select').length});",
         )
 
-        # One button, on the row's line: Voice Answer's own speech-to-text choice.
+        # One button, on the row's line: the stored choice.
         assert shown == {
             "shown": ["OpenAI · whisper-1"],
             "buttons": 1,
@@ -1347,14 +1452,14 @@ class TestTheReCheckModel:
         }
 
     def test_it_sits_on_its_rows_line_not_under_the_label(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
         (parts,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             "out.push(recheck().children.map(function (c) { return c.className; }));",
         )
 
@@ -1367,33 +1472,33 @@ class TestTheReCheckModel:
         ]
 
     def test_a_cloud_provider_is_saved_as_its_provider_and_model(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
         (sent,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             # The provider's models are entries of its level: nothing is typed.
             "recheckPick(['OpenAI', 'gpt-4o-transcribe']);"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
-        assert (values["recheck_provider"], values["recheck_model"]) == (
+        assert (values["provider"], values["model"]) == (
             "openai",
             "gpt-4o-transcribe",
         )
         # The choice's third half (ADR-067) is saved with it: no mode for a cloud API.
-        assert values["recheck_mode"] == ""
+        assert values["mode"] == ""
 
     def test_a_pick_in_a_mode_is_saved_with_its_mode_and_asks_the_endpoint_nothing(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
         # Every request names its mode itself (X-Omnia-Mode): saving the choice is all.
-        payload = json.loads(json.dumps(old_voice_payload))
-        field = next(f for f in payload["fields"] if f["key"] == "recheck_model")
+        payload = json.loads(json.dumps(model_payload))
+        field = next(f for f in payload["fields"] if f["key"] == "model")
         field["sources"]["providers"].append(
             {
                 "id": "custom:gpu",
@@ -1442,41 +1547,41 @@ class TestTheReCheckModel:
 
         assert before == 1  # its list
         assert after == 1  # nothing more once saved
-        assert (values["recheck_provider"], values["recheck_model"]) == (
+        assert (values["provider"], values["model"]) == (
             "custom:gpu",
             "w",
         )
-        assert values["recheck_mode"] == "gpu"
+        assert values["mode"] == "gpu"
 
-    def test_looking_at_the_panel_saves_nothing(self, run_in_page, old_voice_payload):
-        # The translated choice is written only with a change the learner makes.
+    def test_looking_at_the_panel_saves_nothing(self, run_in_page, model_payload):
+        # The choice is written only with a change the learner makes.
         (count,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
             _RECHECK,
-            _open(old_voice_payload),
+            _open(model_payload),
             "saveNow(); tick(); out.push(saves().length);",
         )
 
         assert count == 0
 
     def test_a_change_elsewhere_writes_the_explicit_choice(
-        self, run_in_page, old_voice_payload
+        self, run_in_page, model_payload
     ):
-        keys = [field["key"] for field in old_voice_payload["fields"]]
+        keys = [field["key"] for field in model_payload["fields"]]
         (sent,) = run_in_page(
             _PAGE,
             _script(),
             _READ,
-            _open(old_voice_payload),
-            f"const box = switchOf({keys.index('submit_after_transcribing')});"
+            _open(model_payload),
+            f"const box = switchOf({keys.index('other')});"
             "box.checked = !box.checked; fire(box, 'change');"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
-        assert (values["recheck_provider"], values["recheck_model"]) == (
+        assert (values["provider"], values["model"]) == (
             "openai",
             "whisper-1",
         )
@@ -1748,3 +1853,32 @@ class TestTheModelRows:
         )
 
         assert ends == [True, False]
+
+
+class TestTheInfoMarkersGuideLink:
+    def test_see_how_opens_the_guide_heading_in_the_pane(
+        self, run_in_page, voice_payload
+    ):
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "const link = fields.querySelector('.omnia-im-link');"
+            "out.push(link ? link.textContent : null);",
+        )
+        assert sent == "See how →"
+
+        (asked,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "fire(fields.querySelector('.omnia-im-link'), 'click');"
+            "out.push(calls.filter(function (m) { return m.indexOf('\"guide-link\"') >= 0; })"
+            ".map(function (m) { return JSON.parse(m.slice('omnia:'.length)).data; }));",
+        )
+        assert asked == [
+            {
+                "path": "voice-answer/README.md",
+                "href": "README.md#how-tolerant-lines-your-words-up-with-the-answer",
+            }
+        ]

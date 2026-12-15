@@ -24,6 +24,11 @@
 .omnia-im-pop.omnia-im-pop-end { left: auto; right: -8px; }
 .omnia-im-pop.omnia-im-pop-up { top: auto; bottom: calc(100% + 6px); }
 .omnia-im-para { display: block; }
+.omnia-im-link {
+  align-self: flex-start; padding: 0; font: inherit; color: var(--accent-text, LinkText);
+  background: none; border: 0; cursor: pointer;
+}
+.omnia-im-link:hover { text-decoration: underline; }
 .omnia-im-pop code {
   font-family: var(--mono, monospace); font-size: 0.95em; padding: 0 3px; border-radius: 3px;
   background: var(--hover, rgba(127, 127, 127, .12));

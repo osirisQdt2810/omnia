@@ -80,8 +80,9 @@ lặp:
 
 - **Nói đúng ngay lần đầu:** chấm như bình thường.
 - **Đúng sau vài lần thử sai hoặc nói lại:** vẫn đúng, nhưng là *tự sửa*. Mặt sau ghi rõ điều đó
-  dưới điểm. Khi bật **Chấm câu trả lời nói**, điểm cao nhất là **Câu trả lời tự sửa**: mặc định
-  Hard, hoặc Good.
+  dưới điểm. Khi bật **Chấm câu trả lời nói**, điểm của nó bị trừ **Mức trừ khi tự sửa** (mặc định
+  25%) rồi rơi vào Các dải điểm: câu trả lời đủ sau một lần thử sai được 100% × (1 − 0,25) = 75%, tức
+  Hard. 0%: chấm như câu trả lời trôi chảy.
 - **Nằm giữa rất nhiều lần thử:** nhiều hơn **Số lần thử** (3), hoặc nhiều hơn **Số từ thừa trên
   mỗi từ của đáp án** (3), bị tính là đoán: Again.
 
@@ -89,11 +90,72 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 *"Robust… strong… resilient."* Mặt sau ghi *Tự sửa (3 lần thử)* và thẻ được chấm Hard. Nói ngay
 *"Resilient."* là Easy; *"Cat, dog, bird, fish, resilient."* là Again.
 
-- **Cách so đáp án** đặt quy tắc: *Dễ tính* (mặc định, như trên) hoặc *Chính xác*, khi đó chỉ tính
-  đáp án được nói đúng y như đã viết.
+- **Chỉ giữ lại đáp án:** *"Headstand… handstand"* cho đáp án *handstand* được điền vào ô và hiện
+  là *handstand*, kèm một dòng nhỏ *đã nghe: Headstand Handstand* bên dưới, ở mọi thẻ, kể cả thẻ
+  gõ đáp án.
+- **Cách so đáp án** (một nhóm cài đặt riêng) đặt quy tắc: *Dễ tính* (mặc định, như trên) hoặc
+  *Chính xác*, khi đó chỉ tính đáp án được nói đúng y như đã viết.
 - **Khớp câu** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
   thứ tự.
+- **Khớp từ (chữ viết + âm)** (0,80): một từ bạn nói phải giống từ của đáp án tới mức nào.
+  *headstand* so với *handstand* được 0,78: không được chấp nhận ở 0,80, được chấp nhận ở 0,75.
+  Cách mọi thứ khớp với nhau: [Dễ tính xếp lời bạn với đáp án thế nào](#dễ-tính-xếp-lời-bạn-với-đáp-án-thế-nào).
+- **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
+  trừ được tính một lần cho mỗi lần thử sai, không quá 100%. Với 25%, hai lần thử sai trừ 44%: câu trả
+  lời đủ được 56%, tức Hard.
+- **Theo từng note type:** trong Field theo từng note type › thẻ › **Nâng cao**, tick **Đặt riêng
+  cách so đáp án** để thẻ có cách so, số lần thử, khớp câu, khớp từ, mức trừ khi tự sửa và cách
+  tính theo lần thử riêng. Tắt
+  **Voice Answer chấm note type này** thì vẫn nghe và kiểm tra, nhưng không chấm điểm.
 - Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
+
+### Dễ tính xếp lời bạn với đáp án thế nào
+
+Mỗi từ của đáp án được so với mỗi từ bạn đã nói, theo chữ viết và âm đọc: một điểm từ 0 tới 1.
+Một cặp chỉ được tính khi đạt **Khớp từ** trở lên (mặc định 0,80).
+
+Rồi một bảng được điền, mỗi hàng là một từ của đáp án và mỗi cột là một từ bạn đã nói. Mỗi ô giữ
+nước đi tốt nhất trong ba nước:
+
+- **ghép cặp** hai từ: được điểm của cặp;
+- **bỏ qua một từ bạn nói**: một từ thừa, −0,1;
+- **thiếu một từ của đáp án**: −1,0.
+
+Các từ trước cặp đầu tiên và sau cặp cuối cùng không bị trừ gì, nên đáp án có thể bắt đầu và kết
+thúc ở bất kỳ đâu trong lời bạn nói, nhưng các từ của nó giữ đúng thứ tự. Đọc ngược bảng từ ô tốt
+nhất sẽ biết từ bạn nói nào ghép với từ nào của đáp án:
+
+- **Độ bao phủ** = số từ của đáp án được ghép ÷ số từ của đáp án (phải đạt **Khớp câu**);
+- **số từ thừa** = số từ bạn nói không ghép với từ nào ÷ số từ của đáp án (tối đa **Số từ thừa trên
+  mỗi từ của đáp án**);
+- các từ trước điểm bắt đầu mà mở đầu đáp án lại là **nói lại**: đáp án là *tự sửa*, được chấm theo
+  **Mức trừ khi tự sửa**.
+
+Ví dụ nhỏ: đáp án là *cat sat*, bạn nói *cat sa cat sat*. *sa* so với *sat* được 0,67, dưới 0,80,
+nên không ghép.
+
+|         | –  | cat | sa   | cat | sat   |
+|---------|----|-----|------|-----|-------|
+| –       | 0  | 0   | 0    | 0   | 0     |
+| **cat** | −1 | 1   | 0,9  | 1   | 0,9   |
+| **sat** | −2 | 0   | −0,1 | 0   | **2** |
+
+Ô tốt nhất là 2, dưới *sat*. Đọc ngược, *sat* ghép với *sat* và *cat* với *cat* thứ hai. *cat* đầu
+tiên đứng trước điểm bắt đầu và mở đầu đáp án lại: một lần nói lại, nên là tự sửa. Độ bao phủ 2
+trên 2.
+
+Ví dụ lớn hơn: đáp án là *the cat sat on the mat*, bạn nói *"um, the cat sa- the cat sat on a the
+mat"*.
+
+1. Từ đệm bị bỏ: *the cat sa the cat sat on a the mat*.
+2. Các từ của đáp án được ghép theo thứ tự: *the cat sat on [a] the mat*. *the cat sa* phía trước là
+   một lần nói lại, và *a* ở giữa là một từ thừa.
+3. Độ bao phủ 6 trên 6 = 100%, đạt **Khớp câu** (90%). Số từ thừa 4 (*the, cat, sa, a*) ÷ 6 = 0,7,
+   không quá 3: đã nói.
+4. Có một lần nói lại: tự sửa, nên điểm bị trừ (100% × 0,75 = 75%, mặc định là Hard). Ô đáp án nhận
+   *the cat sat on the mat*.
+
+*"the cat on the mat"* thiếu *sat*: 5 trên 6 = 83%, dưới 90%: chưa nói.
 
 ### Trả lời rảnh tay
 
@@ -126,6 +188,26 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
 - **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤. Chọn một góc ở
   **Vị trí**. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
+- **Nhận dạng một từ nói riêng lẻ:** hãy dùng micro có sẵn của máy tính thay vì micro của tai
+  nghe Bluetooth. Micro tai nghe gửi âm thanh chất lượng thấp, làm nhòe các âm như *s* và *f*, nên
+  "surf" có thể thành một từ khác. **Nghiêng phần nhận dạng về phía đáp án** (bật sẵn, trong mục
+  **Nhận dạng**) cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, và với một từ thì
+  kèm câu ví dụ của thẻ, để nó không bị nghe thành một từ phổ biến hơn; model vẫn chép đúng những
+  gì bạn nói. Bên dưới: **Gửi những gì** (thêm đáp án là câu dài, hoặc bỏ câu ví dụ), **Mẫu lời
+  gợi ý** (lời của nó; **Đặt lại mặc định** trả về như cũ), **Thử lại không có gợi ý** (khi kết quả
+  có gợi ý trống hoặc không chắc chắn) và có dùng nó khi chấm điểm và cho Kiểm tra phát âm hay
+  không.
+- **Chữ hoa và dấu câu cuối từ giọng nói:** khi bật **Bỏ qua chữ hoa và dấu câu cuối từ giọng
+  nói** (bật sẵn, trong mục **Nhận dạng**), những gì bạn nói được điền vào ô gõ theo đúng chữ hoa
+  của thẻ và không có dấu chấm, ! hay ? mà model nhận dạng thêm vào, nên "Knitting needle." không
+  bị tính sai so với "knitting needle". Câu trả lời bạn tự gõ không bao giờ bị đổi.
+- **Không nói gì ở chế độ Tự động:** **Khi không nghe thấy gì**, nằm dưới **Hiện đáp án sau khi
+  chép lời** và chỉ hiện khi mục đó bật, quyết định: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại
+  câu hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm.
+  Từng thẻ có thể đặt riêng cả hai trong **Nâng cao**.
+- **Cài đặt hiện theo công tắc của nó:** một cài đặt chỉ có tác dụng khi mục khác bật (Vị trí dưới
+  **Hiện nút 🎤**, các cài đặt Tự động dưới **Chế độ**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
+  trị. **Bắt đầu nghe sau** tăng giảm theo bước 0,25 giây.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
   đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
@@ -147,6 +229,7 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 | Chip của một thẻ hiện ⚠, hoặc thẻ không bao giờ được chấm | Nhấn chip đó và chọn **Field cụm từ khóa** của nó. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Thêm [note type](../glossary/README.vi.md#note-type) vào **Field theo từng note type** và chọn **Field đáp án mẫu** của nó. |
+| Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và để bật **Nghiêng phần nhận dạng về phía đáp án**. |
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Khớp cụm từ** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Số lần thử** hay **Số từ thừa trên mỗi từ của đáp án**. |

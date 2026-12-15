@@ -134,3 +134,94 @@ class TestTier1CarriesIt:
 
         assert report is not None and report.attempt is None
         assert report.payload()["attempt"] is None
+
+
+class TestTheCleanedAnswer:
+    """What is typed and shown: the best attempt of each answer word, in order."""
+
+    def test_headstand_handstand_is_handstand_self_corrected(self):
+        result = _judge("Headstand Handstand", "handstand", "en")
+
+        assert (result.verdict, result.said, result.repairs) == (
+            SELF_CORRECTED,
+            "handstand",
+            1,
+        )
+
+    def test_a_phrase_repair_keeps_the_second_try(self):
+        result = _judge("the cat sa the cat sat", "the cat sat", "en")
+
+        assert (result.verdict, result.said) == (SELF_CORRECTED, "the cat sat")
+
+    def test_i_go_i_went_keeps_i_went(self):
+        result = _judge("I go, I went", "I went", "en")
+
+        assert (result.verdict, result.said) == (SELF_CORRECTED, "i went")
+
+    def test_a_fluent_answer_is_left_as_said(self):
+        assert _judge("Handstand.", "handstand", "en").said == ""
+
+    def test_more_tries_than_allowed_is_a_guess(self):
+        result = _judge("headstand backstand bandstand handstand", "handstand", "en")
+
+        assert result.verdict == AMBIGUOUS and result.said == ""
+
+    def test_a_cards_own_setup_picks_the_strategy_and_its_tries(self):
+        from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
+
+        settings = VoiceAnswerSettings()
+        exact = MatchSetup.of(
+            settings, {"match_override": True, "match_strategy": "exact"}
+        )
+        tight = MatchSetup.of(settings, {"match_override": True, "max_attempts": 1})
+        checker = _checker()
+        answer = ModelAnswer("handstand")
+
+        assert (
+            checker.attempt("headstand handstand", answer, "en", setup=exact).verdict
+            == FAIL
+        )
+        assert (
+            checker.attempt("headstand handstand", answer, "en", setup=tight).verdict
+            == AMBIGUOUS
+        )
+
+
+class TestTheWordMatchSetting:
+    def test_headstand_is_not_handstand_at_0_80(self):
+        assert _judge("headstand", "handstand", "en").verdict == FAIL
+
+    def test_headstand_is_handstand_at_0_75(self):
+        assert _judge("headstand", "handstand", "en", word_match=0.75).verdict == FLUENT
+
+    def test_a_cards_own_word_match_wins(self):
+        from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
+
+        setup = MatchSetup.of(
+            VoiceAnswerSettings(), {"match_override": True, "word_match": 0.75}
+        )
+
+        assert (
+            _checker()
+            .attempt("headstand", ModelAnswer("handstand"), "en", setup=setup)
+            .verdict
+            == FLUENT
+        )
+
+
+class TestTheGuidesBigExample:
+    def test_the_cat_sat_on_the_mat_with_a_restart_and_an_extra_word(self):
+        result = _judge(
+            "um, the cat sa- the cat sat on a the mat", "the cat sat on the mat", "en"
+        )
+
+        assert (result.verdict, result.coverage, result.said) == (
+            SELF_CORRECTED,
+            1.0,
+            "the cat sat on the mat",
+        )
+
+    def test_a_missing_word_is_not_said(self):
+        assert (
+            _judge("the cat on the mat", "the cat sat on the mat", "en").verdict == FAIL
+        )

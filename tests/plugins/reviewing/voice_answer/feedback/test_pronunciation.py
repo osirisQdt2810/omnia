@@ -37,6 +37,12 @@ class _Stt:
     def __init__(self, name: str, model: str, hears: dict[bytes, str]) -> None:
         self.name, self.model, self.hears = name, model, hears
         self.calls: list[tuple[bytes, str, str]] = []
+        #: The prompt it was asked to send (``with_prompt``), once per transcription.
+        self.prompts: list[str] = []
+
+    def with_prompt(self, prompt: str):
+        self.prompts.append(prompt)
+        return self
 
     def pending_download(self) -> str:
         return ""
@@ -132,6 +138,7 @@ class _Env:
         self.clips: list[tuple[bytes, str]] = []
         self.take = TakeFile("omnia-take-test-", tmp_path)
         self.available: list[bool] = []
+        self.remembered: list = []
         self.check = PronunciationCheck(
             settings or VoiceAnswerSettings(),
             bridge=self.bridge,
@@ -141,6 +148,7 @@ class _Env:
             play_audio=lambda data, ext: self.clips.append((data, ext)),
             take=self.take,
             on_available=self.available.append,
+            remember_choice=self.remembered.append,
         )
 
     def payload(self) -> dict:
@@ -269,11 +277,11 @@ class TestTheSteps:
             "mode": "",
         }
 
-    def test_the_picker_starts_on_the_model_chosen_in_the_settings(self, tmp_path):
+    def test_the_picker_starts_on_the_last_pick(self, tmp_path):
         environment = _Env(
             tmp_path,
             settings=VoiceAnswerSettings(
-                recheck_provider="custom:infer", recheck_model="whisper-large-v3"
+                check_provider="custom:infer", check_model="whisper-large-v3"
             ),
         )
         environment.check.keep(7, b"RIFF-take", "en")
@@ -284,12 +292,11 @@ class TestTheSteps:
             "mode": "",
         }
 
-    def test_an_old_section_with_a_model_but_no_provider_is_discarded(self, tmp_path):
-        # Pre-picker sections stored only a size, implying the local engine — gone now (§5.1).
-        # With no provider to pair it with, the ambiguous old model is dropped in favour of
-        # Voice Answer's own current choice, never guessed at.
+    def test_a_last_pick_with_no_provider_is_discarded(self, tmp_path):
+        # A model with no provider to pair it with is dropped in favour of the model that
+        # transcribed the take (Voice Answer's own choice), never guessed at.
         environment = _Env(
-            tmp_path, settings=VoiceAnswerSettings(recheck_model="large-v3")
+            tmp_path, settings=VoiceAnswerSettings(check_model="large-v3")
         )
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
@@ -299,11 +306,11 @@ class TestTheSteps:
             "mode": "",
         }
 
-    def test_the_setting_chooses_the_recheck_model(self, tmp_path):
+    def test_the_last_pick_is_the_recheck_model(self, tmp_path):
         environment = _Env(
             tmp_path,
             settings=VoiceAnswerSettings(
-                recheck_provider="openai", recheck_model="whisper-1"
+                check_provider="openai", check_model="whisper-1"
             ),
         )
         environment.check.keep(7, b"RIFF-take", "en")
@@ -311,17 +318,43 @@ class TestTheSteps:
         environment.check.recheck("", "")
         assert environment.hub.stt_calls[-1] == ("openai", "whisper-1")
 
-    def test_an_explicit_pin_wins_over_the_setting(self, tmp_path):
+    def test_an_explicit_pin_wins_over_the_last_pick(self, tmp_path):
         environment = _Env(
             tmp_path,
             settings=VoiceAnswerSettings(
-                recheck_provider="openai", recheck_model="whisper-1"
+                check_provider="openai", check_model="whisper-1"
             ),
         )
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
         environment.check.recheck("custom:infer", "whisper-large-v3")
         assert environment.hub.stt_calls[-1] == ("custom:infer", "whisper-large-v3")
+
+    def test_a_pick_in_the_panel_is_remembered_and_the_next_panel_starts_on_it(
+        self, env
+    ):
+        env.check.open()
+        env.check.recheck("custom:infer", "whisper-large-v3", "gpu")
+        env.check.keep(7, b"RIFF-take", "en")  # the next take: a fresh check
+        env.check.open()
+
+        (remembered,) = env.remembered
+        assert remembered.to_values() == {
+            "check_provider": "custom:infer",
+            "check_model": "whisper-large-v3",
+            "check_mode": "gpu",
+        }
+        assert env.payload()["recheck"]["selected"] == {
+            "provider": "custom:infer",
+            "model": "whisper-large-v3",
+            "mode": "gpu",
+        }
+
+    def test_with_no_pick_yet_it_starts_on_the_model_that_heard_the_take(self, env):
+        env.check.open()
+
+        assert env.payload()["recheck"]["selected"]["model"] == "whisper-1"
+        assert env.remembered == []
 
     def test_the_picker_offers_cloud_providers_and_endpoints(self, env):
         env.check.open()
@@ -355,9 +388,9 @@ class TestTheSteps:
         environment = _Env(
             tmp_path,
             settings=VoiceAnswerSettings(
-                recheck_provider="custom:infer",
-                recheck_model="whisper-large-v3",
-                recheck_mode="cpu",
+                check_provider="custom:infer",
+                check_model="whisper-large-v3",
+                check_mode="cpu",
             ),
         )
         environment.check.keep(7, b"RIFF-take", "en")
@@ -483,14 +516,30 @@ class TestTheSteps:
 
 
 class TestNeverAGrade:
-    def test_the_grading_transcription_is_never_given_the_expected_answer(self, env):
+    def test_without_a_prompt_only_the_language_is_sent(self, env):
         env.check.open()
         env.check.recheck("", "")
         env.check.probe()
         # Every transcription is asked with the answer's language and nothing else.
         for stt in [env.hub.grading, *env.hub.bigger.values()]:
+            assert stt.prompts == []
             for _audio, _mime, language in stt.calls:
                 assert language == "en"
+
+
+class TestThePrompt:
+    def test_every_transcription_carries_the_takes_prompt(self, env):
+        env.check.keep(7, b"RIFF-take", "en", "English vocabulary practice.")
+
+        env.check.open()
+        env.check.recheck("custom:infer", "whisper-large-v3")
+        env.check.probe()
+
+        # The take and the probe by the grading model, the take again by the bigger one.
+        assert env.hub.grading.prompts == ["English vocabulary practice."] * 2
+        assert env.hub.bigger["whisper-large-v3"].prompts == [
+            "English vocabulary practice."
+        ]
 
 
 class TestFromAnywhere:

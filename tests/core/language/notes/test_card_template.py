@@ -39,7 +39,7 @@ class TestTheFieldsOnlyTheBackShows:
     def test_basic_answers_with_its_back(self):
         assert answer_only_fields(_BASIC_FRONT, _BASIC_BACK) == ["Back"]
 
-    def test_the_reversed_card_answers_with_its_front(self):
+    def test_the_reversed_card_reader_with_its_front(self):
         back = "{{FrontSide}}\n\n<hr id=answer>\n\n{{Front}}"
 
         assert answer_only_fields("{{Back}}", back) == ["Front"]

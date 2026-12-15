@@ -64,3 +64,22 @@ class TestFuzzyPhoneticScorer:
 
     def test_sound_is_english_only(self):
         assert FuzzyPhoneticScorer("vi").score("receive", "recieve") < ACCEPT
+
+
+class TestTheWordMatchThreshold:
+    """A scorer built for a stricter threshold keeps sound-alikes and forms accepted."""
+
+    def test_headstand_and_handstand_score_0_78(self):
+        assert (
+            round(FuzzyPhoneticScorer("en").score("handstand", "headstand"), 2) == 0.78
+        )
+
+    def test_a_sound_alike_is_raised_to_a_stricter_threshold(self):
+        strict = FuzzyPhoneticScorer("en", accept=0.95)
+
+        assert strict.score("receive", "recieve") >= 0.95
+
+    def test_a_word_form_is_raised_to_it_too(self):
+        strict = FuzzyPhoneticScorer("en", accept=0.95)
+
+        assert strict.score("resilient", "resilience") >= 0.95

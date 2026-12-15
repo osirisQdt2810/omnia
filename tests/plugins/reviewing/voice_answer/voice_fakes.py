@@ -209,6 +209,12 @@ class FakeSTT:
         self.pending = pending
         self.error = error
         self.calls: list[tuple[bytes, dict]] = []
+        # Every prompt it was asked to send (``with_prompt``), in order.
+        self.prompts: list[str] = []
+
+    def with_prompt(self, prompt: str):
+        self.prompts.append(prompt)
+        return self
 
     def pending_download(self) -> str:
         return self.pending

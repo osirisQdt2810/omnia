@@ -144,6 +144,16 @@ class GradingBands:
             return self._stage(self.high_ease, EASE_EASY)
         return self._stage(self.pass_ease, EASE_GOOD)
 
+    def bands(self) -> str:
+        """The bands, in words, for Grading Status' tip (an open Easy band included)."""
+        steps = [
+            (min(self.again_threshold, self.threshold), EASE_NAMES[EASE_HARD]),
+            (self.threshold, EASE_NAMES[EASE_GOOD]),
+        ]
+        if self.easy_open:
+            steps.append((self.high_threshold, EASE_NAMES[EASE_EASY]))
+        return GraderStatus.band_words(EASE_NAMES[EASE_AGAIN], steps)
+
     @staticmethod
     def _stage(toggle: str, ease: int) -> Optional[int]:
         return None if toggle == BAND_OFF else ease
@@ -166,7 +176,9 @@ class GradingBands:
 
         def said(state: str, reason: str, applies: bool = True) -> GraderStatus:
             label = t("Typing", "Gõ")
-            return GraderStatus(plugin_id, name, label, state, reason, applies)
+            return GraderStatus(
+                plugin_id, name, label, state, reason, applies, bands=self.bands()
+            )
 
         if not has_typing_box:
             return said(

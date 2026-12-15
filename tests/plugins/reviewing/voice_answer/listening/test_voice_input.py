@@ -36,10 +36,10 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
 OPTIONS = ("Paris", "Rome", "Madrid")
 
 
-def _manual(stt_text="number two", **bridge):
+def _manual(stt_text="number two", ignore_speech_case=True, **bridge):
     bridge = FakeBridge(**bridge)
     voice = FakeVoiceInput()
-    settings = VoiceAnswerSettings()
+    settings = VoiceAnswerSettings(ignore_speech_case=ignore_speech_case)
     controller = VoiceController(
         settings,
         bridge=bridge,
@@ -134,8 +134,19 @@ class TestTheTypingBox:
 
         assert '("0.25", true)' in bridge.evals[-1]
 
-    def test_words_are_typed_as_said(self):
-        controller, bridge, _voice = _manual(stt_text="Der Hund", box=True)
+    def test_words_take_the_cards_capitals_and_lose_the_speech_models_mark(self):
+        controller, bridge, _voice = _manual(stt_text="Knitting needle.", box=True)
+        bridge.expected_typed = "knitting needle"
+
+        controller.toggle()
+        controller.toggle()
+
+        assert '("knitting needle", true)' in bridge.evals[-1]
+
+    def test_with_the_setting_off_words_are_typed_as_said(self):
+        controller, bridge, _voice = _manual(
+            stt_text="Der Hund", box=True, ignore_speech_case=False
+        )
         bridge.expected_typed = "der Hund"
 
         controller.toggle()

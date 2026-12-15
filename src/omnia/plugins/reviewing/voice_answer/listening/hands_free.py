@@ -14,7 +14,9 @@ base controller answers it). Like a voice chat, a question is answered in turns:
    any other;
 4. nothing said within the start timeout is an **empty answer**: never sent to the speech
    provider, and delivered like any other with "No answer" for a transcript. A take the
-   recogniser found no words in is one too.
+   recogniser found no words in is one too. The card's "When nothing is heard"
+   (:class:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing.AfterTranscribing`) may
+   instead keep the question on screen until the learner presses.
 
 The shortcut or the 🎤 stops a turn early (what was said is transcribed); Esc cancels it
 (:meth:`VoiceController.cancel`). Pressing a control of the card, typing into it, or showing
@@ -37,7 +39,7 @@ and levels, which tells which of those happened.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.listening.endpointing import (
@@ -95,9 +97,7 @@ class HandsFreeController(VoiceController):
 
     def hands_free(self, card: Any) -> bool:
         """Whether ``card`` is answered hands-free (Auto mode, for its card's setup)."""
-        return self._answers.hands_free(
-            self._bridge.note_type(card), self._bridge.template_name(card)
-        )
+        return self._card.hands_free(card)
 
     # --- what the plugin calls --------------------------------------------------------------
     def question_js(self, card: Any) -> str:
@@ -259,7 +259,7 @@ class HandsFreeController(VoiceController):
         self._hands_free = True
         self._fallback = False
         self._card_id = int(card.id)
-        self._language = self._language_of(card)
+        self._language = self._card.language(card)
         if not held and self._bridge.side() == "question":
             self._bridge.hold_auto_flip(self._card_id)
         self._push(
@@ -371,6 +371,23 @@ class HandsFreeController(VoiceController):
         self._deliver(card, "", None, "")
 
     # --- the base controller's hooks ------------------------------------------------------
+    def _deliver(
+        self, card: Any, text: str, confidence: Optional[float], language: str
+    ) -> None:
+        """An empty hands-free answer goes as the card's "When nothing is heard" says: shown
+        (the card flips), or left on the question until the learner presses. Any answer with
+        words in it, right or wrong, is delivered as always."""
+        if text or not self._hands_free or not self._card.after(card).stays_when_silent:
+            super()._deliver(card, text, confidence, language)
+        else:
+            self._fail(
+                t(
+                    "Nothing was heard. Press {shortcut} to answer.",
+                    "Không nghe thấy gì. Nhấn {shortcut} để trả lời.",
+                    shortcut=shortcut_label(self._settings.shortcut),
+                )
+            )
+
     def _accepts_empty(self) -> bool:
         # A press-to-stop take that heard nothing is the microphone's failure: never graded.
         return self._hands_free and not self._fallback

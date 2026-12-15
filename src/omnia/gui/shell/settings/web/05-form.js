@@ -111,7 +111,8 @@
   }
 
   /**
-   * A text field. `secret` is the same control with the characters hidden.
+   * A text field. `secret` is the same control with the characters hidden. A field that
+   * carries `reset` ({value, label}) gets a button beside it that puts its default back.
    * @param {!Object} field The field payload.
    * @return {{node: !Element, read: function(): *}}
    */
@@ -120,7 +121,21 @@
     input.type = field.control === "secret" ? "password" : "text";
     input.className = "omnia-input";
     input.value = String(field.value);
-    return {node: input, read: function () { return input.value; }};
+    const read = function () { return input.value; };
+    if (!field.reset) {
+      return {node: input, read: read};
+    }
+    const wrap = el("div", "omnia-text-reset");
+    const button = el("button", "omnia-btn omnia-reset", field.reset.label);
+    button.type = "button";
+    button.addEventListener("click", function () {
+      input.value = String(field.reset.value);
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+      input.dispatchEvent(new Event("change", {bubbles: true}));
+    });
+    wrap.appendChild(input);
+    wrap.appendChild(button);
+    return {node: wrap, read: read};
   }
 
   /**
@@ -250,7 +265,9 @@
     label.appendChild(el("span", "omnia-field-name", field.label));
     // A setting whose help says more than its row's line: the rest is behind an ⓘ after its
     // name (gui/shell/kit/web/info-marker.js), so the row keeps one line of help.
-    if (field.info) { label.appendChild(omniaInfoMarker(field.label, field.info)); }
+    if (field.info) {
+      label.appendChild(omniaInfoMarker(field.label, field.info, guideLink(field, label)));
+    }
     head.appendChild(label);
     const control = (CONTROLS[field.control] || textControl)(field, form);
     // Every control's root names its control, so one can be restyled without knowing how it
@@ -303,8 +320,9 @@
       // which can be told about a clash on the panel.
       set: control.set || null,
       warn: control.warn || null,
-      // Greyed, not hidden, and still read on save: the value is kept as it is, and the row
-      // says which switch brings it back. A row that `requiresHides` is hidden instead.
+      // Hidden while its switch is off (`requiresHides`, the default), or greyed with the
+      // reason for a field that asked to be dimmed; read on save either way, so the value is
+      // kept as it is.
       setAvailable: function (on) {
         if (field.requiresHides) {
           hideRow(row, !on);
@@ -315,6 +333,26 @@
         if (reason) { reason.hidden = on; }
       },
     };
+  }
+
+  /**
+   * The link at the foot of a field's ⓘ to the guide heading it names (`guideLink`), drawn in
+   * the pane the field is on; null for a field that names none.
+   * @param {!Object} field The field payload.
+   * @param {!Element} near An element of the field's row.
+   * @return {?{label: string, open: function()}}
+   */
+  function guideLink(field, near) {
+    const link = field.guideLink;
+    if (!link) {
+      return null;
+    }
+    return {label: link.label, open: function () {
+      const pane = near.closest(".omnia-pane");
+      if (pane && window.omniaSettings) {
+        window.omniaSettings.showGuideLink(pane.getAttribute("data-pane"), link.path, link.href);
+      }
+    }};
   }
 
   /**
@@ -345,30 +383,50 @@
   }
 
   /**
-   * Grey each field whose switch is off, and follow the switch while the panel is open.
+   * Hide each field whose switch is off (grey it, for a field that asked to be dimmed), and
+   * follow the switches while the panel is open. A field whose switch is itself hidden is
+   * hidden too, whatever that switch holds: nested dependents follow their whole chain. A
+   * hidden field keeps its value and is still saved as it is.
    * @param {!Array<!Object>} fields The field payloads.
    * @param {!Object<string, !Object>} rows The built rows, by key.
    */
   function linkRequires(fields, rows) {
-    fields.forEach(function (field) {
-      const parent = field.requires ? rows[field.requires] : null;
-      if (!parent) {
-        return;
-      }
-      // Python sends `requires` only when it names a switch on this panel. Its row's reader is
-      // the switch's state, and the checkbox's change bubbles up to the row. A choice
-      // (`requiresValue`) frees the field while that value is picked; its controls are
-      // buttons, so a click or a key (the arrows move a card choice) is what changes it.
-      const wanted = field.requiresValue;
-      const follow = function () {
-        const value = parent.read();
-        rows[field.key].setAvailable(wanted === undefined ? !!value : String(value) === wanted);
-      };
-      ["change", "click", "keyup"].forEach(function (type) {
-        parent.node.addEventListener(type, follow);
-      });
-      follow();
+    // Python sends `requires` only when it names a switch on this panel. Its row's reader is
+    // the switch's state, and the checkbox's change bubbles up to the row. A choice
+    // (`requiresValue`) frees the field while that value is picked; its controls are
+    // buttons, so a click or a key (the arrows move a card choice) is what changes it.
+    const byKey = {};
+    fields.forEach(function (field) { byKey[field.key] = field; });
+    const dependents = fields.filter(function (field) {
+      return field.requires && rows[field.requires];
     });
+    const available = function (key, seen) {
+      const field = byKey[key];
+      if (!field || !field.requires || !rows[field.requires] || seen[key]) {
+        return true;
+      }
+      seen[key] = true;
+      const value = rows[field.requires].read();
+      const wanted = field.requiresValue;
+      // `requiresNot`: freed by any value but `wanted`.
+      const on = wanted === undefined ? !!value
+        : (String(value) === wanted) !== !!field.requiresNot;
+      return on && available(field.requires, seen);
+    };
+    const follow = function () {
+      dependents.forEach(function (field) {
+        rows[field.key].setAvailable(available(field.key, {}));
+      });
+    };
+    const switches = {};
+    dependents.forEach(function (field) { switches[field.requires] = rows[field.requires]; });
+    Object.keys(switches).forEach(function (key) {
+      // `input`: a number switch (0 is off) follows its slider as it moves.
+      ["change", "click", "keyup", "input"].forEach(function (type) {
+        switches[key].node.addEventListener(type, follow);
+      });
+    });
+    follow();
   }
 
   /**

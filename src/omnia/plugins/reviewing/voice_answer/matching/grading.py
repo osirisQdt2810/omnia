@@ -6,8 +6,7 @@ stands. With "Grade spoken answers" on, the share of the card's KEY PHRASES cove
 ease pipeline, like a typed answer's accuracy (ADR-023), on any card it heard an answer on
 (ADR-095). A card without key phrases is never graded: the overlap with the model answer's
 words is shown, but it says too little about whether the answer was right to teach FSRS
-anything. No help penalty is applied: the score is the coverage alone. Three cutoffs make four
-bands, and every band always grades:
+anything. Three cutoffs make four bands, and every band always grades:
 
 * score >= ``easy_from`` (default 0.95) -> Easy;
 * score >= ``good_from`` (default 0.8) -> Good;
@@ -16,18 +15,21 @@ bands, and every band always grades:
 
 Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
 hands-free take that heard nothing in time) is Again, key phrases or not: nothing was recalled.
-A short answer's matching verdict adjusts the band (:meth:`CoverageGrader.graded`).
+A short answer's matching verdict adjusts the score (:meth:`CoverageGrader.scored`), and the
+score pays the help declared for the card and any self-correction penalty, ``score × (1 − p)``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
+from omnia.core.components.config.fields import Band, Bands
 from omnia.core.language import i18n
-from omnia.core.language.i18n import t
+from omnia.core.language.i18n import Text, t
 from omnia.core.reviewer.ease_pipeline import (
     EASE_NAMES,
+    AnswerPenalties,
     GraderStatus,
     GradeSource,
     MeasuredEase,
@@ -35,15 +37,21 @@ from omnia.core.reviewer.ease_pipeline import (
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
 from omnia.plugins.reviewing.voice_answer.matching.strategies import (
     AMBIGUOUS,
-    FLUENT,
+    SELF_CORRECTED,
 )
+
+if TYPE_CHECKING:
+    from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
 
 EASE_AGAIN = 1
 EASE_HARD = 2
 EASE_GOOD = 3
 EASE_EASY = 4
-#: ``self_corrected_grade``'s values: the highest grade of a self-corrected answer.
-SELF_CORRECTED_GRADES = {"hard": EASE_HARD, "good": EASE_GOOD}
+#: The self-correction penalty by default: a full answer found after one wrong try scores
+#: 100% × (1 − 0.25) = 75%, in the Hard band (50% up to Good's 80%), as before the setting.
+SELF_CORRECTION_PENALTY = 0.25
+#: What a self-correction and the declared help are called where a score shows its deductions.
+SELF_CORRECTION = Text("self-correction", "tự sửa")
 
 
 @dataclass(frozen=True)
@@ -59,17 +67,36 @@ class CoverageGrader:
     hard_from: float = 0.5
     good_from: float = 0.8
     easy_from: float = 0.95
-    #: The highest grade of a self-corrected answer.
-    self_corrected: int = EASE_HARD
+    #: What a self-corrected answer's score pays (0..1).
+    self_correction_penalty: float = SELF_CORRECTION_PENALTY
+    #: Whether it is paid once per wrong try (``1 − (1 − p)ⁿ``), else once.
+    penalty_per_try: bool = False
+    #: The three cutoffs and the four bands between them, drawn as ONE track in the settings.
+    #: Every band is fixed (no key): unlike Answer Grading's, none can be switched to "No", so
+    #: each always grades. The tones follow Anki's answer buttons (Again red … Easy blue).
+    BANDS: ClassVar[Bands] = Bands(
+        title=Text("Grade bands", "Các dải điểm"),
+        cutoffs=("hard_from", "good_from", "easy_from"),
+        bands=(
+            Band("", "Again", tone="danger"),
+            Band("", "Hard", tone="warning"),
+            Band("", "Good", tone="success"),
+            Band("", "Easy", tone="info"),
+        ),
+        # Nothing on this track switches off, so there is no "off" word to show.
+        off_label="",
+    )
 
     @classmethod
     def from_settings(cls, settings: Any) -> CoverageGrader:
-        """The grader for Voice Answer's settings (its cutoffs and self-corrected grade).
-
-        A ``self_corrected_grade`` this build does not know reads as Hard.
-        """
-        cap = SELF_CORRECTED_GRADES.get(settings.self_corrected_grade, EASE_HARD)
-        return cls(settings.hard_from, settings.good_from, settings.easy_from, cap)
+        """The grader for Voice Answer's settings (its cutoffs and self-correction penalty)."""
+        return cls(
+            settings.hard_from,
+            settings.good_from,
+            settings.easy_from,
+            max(0.0, min(1.0, float(settings.self_correction_penalty))),
+            bool(settings.penalty_per_try),
+        )
 
     @classmethod
     def if_enabled(cls, settings: Any) -> Optional[CoverageGrader]:
@@ -86,32 +113,66 @@ class CoverageGrader:
             return EASE_HARD
         return EASE_AGAIN
 
-    def graded(self, report: CoverageReport) -> tuple[int, float]:
-        """``(ease, score)`` of a report with a key-phrase score, the strategy's verdict applied.
+    def scored(
+        self,
+        report: CoverageReport,
+        setup: Optional[MatchSetup] = None,
+        helped: float = 0.0,
+    ) -> MeasuredEase:
+        """The measured grade of a report with a key-phrase score, its deductions shown.
 
         A short answer (a word, a phrase, a sentence) carries the matching strategy's verdict
         (``CoverageReport.attempt``, :mod:`.strategies`):
 
-        * fluent -> the band of the better of the coverage and the strategy's own (an ASR
-          near-miss the strategy accepted counts as said);
-        * self-corrected -> that band, but no higher than ``self_corrected_grade`` (Hard by
-          default, or Good);
+        * fluent -> the better of the coverage and the strategy's own (an ASR near-miss the
+          strategy accepted counts as said);
+        * self-corrected -> that score, less the self-correction penalty (once, or once per
+          wrong try with "per extra try"), then banded as any score;
         * a guess (ambiguous: a competing answer, too many tries, too many words) -> Again;
-        * not said, or no verdict -> the coverage band, as before.
+        * not said, or no verdict -> the coverage.
+
+        The score also pays ``helped``, the help declared for the card; every deduction is
+        ``score × (1 − p)``, combined as independent ones (``AnswerPenalties.combined``).
+        ``setup`` is the card's own (Fields per note type › Advanced), else these settings.
         """
-        score = report.grade_score or 0.0
+        raw = report.grade_score or 0.0
         attempt = report.attempt
-        if attempt is None or not (attempt.accepted or attempt.verdict == AMBIGUOUS):
-            return self.ease_for(score), score
-        if attempt.verdict == AMBIGUOUS:
-            return EASE_AGAIN, 0.0
-        score = max(score, attempt.coverage)
-        if attempt.verdict == FLUENT:
-            return self.ease_for(score), score
-        return min(self.ease_for(score), self.self_corrected), score
+        if attempt is not None and attempt.verdict == AMBIGUOUS:
+            return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
+        deductions: list[tuple[str, float]] = []
+        if attempt is not None and attempt.accepted:
+            raw = max(raw, attempt.coverage)
+            if attempt.verdict == SELF_CORRECTED:
+                penalty = self.self_correction(attempt.repairs, setup)
+                if penalty > 0:
+                    deductions.append((SELF_CORRECTION, penalty))
+        if helped > 0:
+            deductions.append((AnswerPenalties.LABEL, helped))
+        paid = AnswerPenalties.combined(value for _label, value in deductions)
+        score = raw * (1.0 - paid)
+        return MeasuredEase(
+            self.ease_for(score), score, GradeSource.SPOKEN, raw, tuple(deductions)
+        )
+
+    def self_correction(
+        self, repairs: int, setup: Optional[MatchSetup] = None
+    ) -> float:
+        """What a self-corrected answer with ``repairs`` wrong tries pays (0..1)."""
+        penalty, per_try = (
+            (setup.penalty, setup.per_try)
+            if setup is not None
+            else (self.self_correction_penalty, self.penalty_per_try)
+        )
+        tries = max(repairs, 1) if per_try else 1
+        return AnswerPenalties.combined([penalty] * tries)
 
     def measure(
-        self, report: Optional[CoverageReport], *, empty: bool = False
+        self,
+        report: Optional[CoverageReport],
+        *,
+        empty: bool = False,
+        setup: Optional[MatchSetup] = None,
+        helped: float = 0.0,
     ) -> Optional[MeasuredEase]:
         """The measured grade of an answer to a card with key phrases (None: not graded).
 
@@ -122,8 +183,18 @@ class CoverageGrader:
             return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
         if report is None or report.grade_score is None:
             return None
-        ease, score = self.graded(report)
-        return MeasuredEase(ease, score, GradeSource.SPOKEN)
+        return self.scored(report, setup, helped)
+
+    def bands(self) -> str:
+        """The bands, in words, for Grading Status' tip."""
+        return GraderStatus.band_words(
+            EASE_NAMES[EASE_AGAIN],
+            [
+                (min(self.hard_from, self.good_from), EASE_NAMES[EASE_HARD]),
+                (self.good_from, EASE_NAMES[EASE_GOOD]),
+                (max(self.easy_from, self.good_from), EASE_NAMES[EASE_EASY]),
+            ],
+        )
 
     def measured_status(
         self,
@@ -132,19 +203,23 @@ class CoverageGrader:
         report: Optional[CoverageReport],
         *,
         empty: bool = False,
+        setup: Optional[MatchSetup] = None,
+        helped: float = 0.0,
     ) -> Optional[GraderStatus]:
         """What :meth:`measure` will do, said for Grading Status (None: nothing graded)."""
         if empty:
             return self.empty_status(plugin_id, name)
         if report is None or report.grade_score is None:
             return None
-        return self.status(plugin_id, name, report)
+        return self.status(plugin_id, name, report, setup, helped)
 
     def status(
         self,
         plugin_id: str,
         name: str,
         report: Optional[CoverageReport],
+        setup: Optional[MatchSetup] = None,
+        helped: float = 0.0,
     ) -> GraderStatus:
         """What grading will do to the card on screen (waiting, or the measured grade)."""
         # The grader's tag beside Typing → "Gõ": a spoken answer, not a TTS "Voice" ("Giọng").
@@ -160,7 +235,8 @@ class CoverageGrader:
                     "Hãy nói câu trả lời; độ bao phủ cụm từ khóa sẽ quyết định điểm.",
                 ),
             )
-        ease, _score = self.graded(report)
+        measured = self.scored(report, setup, helped)
+        ease = int(measured)
         note = report.attempt.note() if report.attempt is not None else ""
         summary = i18n.join(" · ", [p for p in (report.summary(), note) if p])
         return GraderStatus(
@@ -173,6 +249,7 @@ class CoverageGrader:
                 "{summary}; điểm này thay cho nút bạn nhấn.",
                 summary=summary,
             ),
+            bands=self.bands(),
         )
 
     @staticmethod

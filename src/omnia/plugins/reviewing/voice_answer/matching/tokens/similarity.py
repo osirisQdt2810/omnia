@@ -15,8 +15,11 @@ scores both, 0..1:
   :data:`MIN_CODE` consonant sounds: Metaphone drops vowels, so "fill" and "fell" share
   ``FL``) and the spellings are not far apart (:data:`MIN_SPELLING`).
 
-:data:`ACCEPT` is the score at which a heard word counts as the target word. The thresholds
-are tuned on the disfluency tests (``tests/.../matching/strategies``).
+:data:`ACCEPT` is the default score at which a heard word counts as the target word; the
+learner may set another ("Word match", carried by ``MatchLimits.word_match``). A scorer built for
+that threshold keeps sound-alikes and word forms at or above it, so a stricter threshold never
+rejects what sounds the same. The thresholds are tuned on the disfluency tests
+(``tests/.../matching/strategies``).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -61,12 +64,18 @@ class FuzzyPhoneticScorer(TokenScorer):
             ``""``).
         forms: Whether another form of the word counts (the card's "Reduce words to their
             stem").
+        accept: The threshold the matcher accepts a word at; :data:`SOUND_ALIKE` and
+            :data:`SAME_WORD` are raised to it, so they stay accepted.
     """
 
-    def __init__(self, language: str = "", *, forms: bool = True) -> None:
+    def __init__(
+        self, language: str = "", *, forms: bool = True, accept: float = ACCEPT
+    ) -> None:
         self._english = primary_language(language) in ("", "en")
         self._forms = forms
         self._stemmer = Stemmer()
+        self._same_word = max(SAME_WORD, accept)
+        self._sound_alike = max(SOUND_ALIKE, accept)
 
     def score(self, expected: str, heard: str) -> float:
         """1.0 for the same word; else the form rule, or the better of the spelling ratio and,
@@ -74,10 +83,10 @@ class FuzzyPhoneticScorer(TokenScorer):
         if expected == heard:
             return 1.0
         if self._english and self._stemmer.stem(expected) == self._stemmer.stem(heard):
-            return SAME_WORD if self._forms else 0.0
+            return self._same_word if self._forms else 0.0
         spelling = levenshtein_ratio(expected, heard)
         if self._english and spelling >= MIN_SPELLING and _sound_alike(expected, heard):
-            return max(spelling, SOUND_ALIKE)
+            return max(spelling, self._sound_alike)
         return spelling
 
 

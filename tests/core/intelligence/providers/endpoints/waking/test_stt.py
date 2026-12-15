@@ -20,8 +20,12 @@ from omnia.core.intelligence.providers.stt.base import (
 class _Inner(STTProvider):
     name = "inner"
 
-    def __init__(self) -> None:
+    def __init__(self, prompt: str = "") -> None:
         self.calls: list[str] = []
+        self.prompt = prompt
+
+    def with_prompt(self, prompt: str) -> STTProvider:
+        return _Inner(prompt)
 
     @property
     def model(self) -> str:
@@ -74,6 +78,17 @@ class TestWaking:
         RuntimeWakingSTTProvider(_Inner(), waker).pending_download()
 
         assert waker.wakes == 0
+
+    def test_a_prompted_provider_is_the_inner_ones_still_woken_first(self):
+        waker = _Waker()
+
+        prompted = RuntimeWakingSTTProvider(_Inner(), waker).with_prompt("surf")
+
+        assert isinstance(prompted, RuntimeWakingSTTProvider)
+        assert prompted._inner.prompt == "surf"  # type: ignore[attr-defined]
+        assert waker.wakes == 0
+        prompted.transcribe(b"x")
+        assert waker.wakes == 1
 
     def test_the_identity_is_the_inner_providers(self):
         provider = RuntimeWakingSTTProvider(_Inner(), _Waker())

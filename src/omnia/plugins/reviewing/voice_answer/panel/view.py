@@ -30,6 +30,7 @@ LABELS = {
     "pending_feedback": Text("Asking the AI for feedback…", "Đang nhờ AI nhận xét…"),
     # Where the transcript goes when a hands-free listen heard nothing in time.
     "no_answer": Text("No answer", "Không có câu trả lời"),
+    "heard_all": Text("heard: {text}", "đã nghe: {text}"),
 }
 #: The heading of the line a card its own page answered shows on its back.
 HEARD_LABEL = Text("Heard:", "Đã nghe:")

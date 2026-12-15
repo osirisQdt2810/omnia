@@ -33,8 +33,9 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
 3. **Re-check with another engine.** Pick a [provider](../glossary/README.md#provider) and model in **Re-check with** and press
    **Re-check**: your same recording is heard again. If the other one hears you right, the first
    was the weak link.
-   - **Re-check with** starts on Voice Answer's own speech-to-text choice until you pick another;
-     an engine you have not set up yet errors until you add its key or [endpoint](../glossary/README.md#endpoint).
+   - **Re-check with** starts on the model you last re-checked with here; the first time, on the
+     model that heard your recording. An engine you have not set up yet errors until you add its
+     key or [endpoint](../glossary/README.md#endpoint).
 
    ![Re-check with: a Provider, a Model, and the Re-check button](images/p03-recheck.png)
 
@@ -71,4 +72,3 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
 
 - On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
   or `Ctrl+Shift+K`.
-- *Tools → Omnia* → **Voice Answer** → **Re-check with**: the model the panel offers first.

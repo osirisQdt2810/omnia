@@ -115,6 +115,10 @@
   add(panel, "div", "omnia-voice-label", labels.heard);
   if (payload.transcript) {
     add(panel, "div", "omnia-voice-heard", "“" + payload.transcript + "”");
+    if (payload.heard && labels.heard_all) {
+      // Only the answer is shown above; what was really said stays readable, for honesty.
+      add(panel, "div", "omnia-voice-note", labels.heard_all.replace("{text}", payload.heard));
+    }
   } else {
     // A hands-free listen that heard nothing in time: an empty answer, said so.
     add(panel, "div", "omnia-voice-heard omnia-voice-empty", labels.no_answer);

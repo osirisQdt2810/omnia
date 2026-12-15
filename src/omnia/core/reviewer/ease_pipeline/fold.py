@@ -19,6 +19,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from omnia.core.language.i18n import tr
 from omnia.core.reviewer.ease_pipeline.sources import GradeSource
 
 # An ease transformer: ``(card, ease, *, apply) -> MeasuredEase | int | None`` (None: pass the
@@ -43,6 +44,8 @@ class EaseStep:
         measured: It measured the answer (a fresh :class:`MeasuredEase`).
         score: The measured score (0..1) of a measured step, else None.
         source: What a measured step was read off, else None.
+        raw: The score before its deductions (a measured step), else None.
+        deductions: ``(label, 0..1)`` the score paid, in order (help, self-correction…).
     """
 
     plugin_id: str
@@ -51,6 +54,33 @@ class EaseStep:
     measured: bool
     score: Optional[float] = None
     source: Optional[GradeSource] = None
+    raw: Optional[float] = None
+    deductions: tuple[tuple[Any, float], ...] = ()
+
+    def words(self) -> str:
+        """What the step did, for Grading Status, in the interface language.
+
+        A measured step shows its score and what it paid: ``"75% → Hard"``, or
+        ``"100% − self-correction 25% = 75% → Hard"``; a rule, the change it made
+        (``"Good → Hard"``); ``""`` for a step that changed nothing and measured nothing.
+        """
+        after = EASE_NAMES.get(self.after, str(self.after))
+        if self.score is None:
+            if self.after == self.before:
+                return ""
+            return f"{EASE_NAMES.get(self.before, str(self.before))} → {after}"
+        paid = "".join(
+            f" − {tr(label)} {_percent(value)}" for label, value in self.deductions
+        )
+        if not paid:
+            return f"{_percent(self.score)} → {after}"
+        raw = self.score if self.raw is None else self.raw
+        return f"{_percent(raw)}{paid} = {_percent(self.score)} → {after}"
+
+
+def _percent(value: float) -> str:
+    """``0.755`` -> ``"75.5%"``: one decimal at most, none when whole."""
+    return f"{round(value * 100, 1):g}%"
 
 
 @dataclass(frozen=True)
@@ -110,21 +140,38 @@ class MeasuredEase(int):
         score: How much of the answer was right, 0..1, as the grader measured it (typed
             accuracy, key-phrase coverage, a quiz's share right). Clamped to 0..1.
         source: What it was read off; a rule of thumb (Overdue Guard) trusts by source.
+        raw: The score before its deductions (:attr:`score` when it paid none).
+        deductions: ``(label, 0..1)``: what the score paid, each as ``score × (1 − p)``, in
+            the interface language's words (a ``Text``): the help it was given, a
+            self-correction, a slow answer. Grading Status shows them.
     """
 
     score: float
     source: GradeSource
+    raw: float
+    deductions: tuple[tuple[Any, float], ...]
 
-    def __new__(cls, ease: int, score: float, source: GradeSource) -> MeasuredEase:
+    def __new__(
+        cls,
+        ease: int,
+        score: float,
+        source: GradeSource,
+        raw: Optional[float] = None,
+        deductions: tuple[tuple[Any, float], ...] = (),
+    ) -> MeasuredEase:
         """The ease ``ease``, measured at ``score`` (0..1) off ``source``."""
         measured = super().__new__(cls, ease)
         measured.score = max(0.0, min(1.0, float(score)))
         measured.source = GradeSource(source)
+        measured.raw = measured.score if raw is None else max(0.0, min(1.0, float(raw)))
+        measured.deductions = tuple(deductions)
         return measured
 
-    def __getnewargs__(self) -> tuple[int, float, GradeSource]:  # type: ignore[override]
-        # A copy or pickle rebuilds it through __new__, which needs the score and source too.
-        return (int(self), self.score, self.source)
+    def __getnewargs__(  # type: ignore[override]
+        self,
+    ) -> tuple[int, float, GradeSource, float, tuple[tuple[Any, float], ...]]:
+        # A copy or pickle rebuilds it through __new__, which needs every part too.
+        return (int(self), self.score, self.source, self.raw, self.deductions)
 
     def __repr__(self) -> str:
         return (
@@ -213,6 +260,13 @@ def trace_ease(
                 fresh,
                 reading.score if fresh and reading is not None else None,
                 reading.source if fresh and reading is not None else None,
+                # The score before deductions, only when it paid some.
+                (
+                    reading.raw
+                    if fresh and reading is not None and reading.deductions
+                    else None
+                ),
+                reading.deductions if fresh and reading is not None else (),
             )
         )
     return EaseDecision(getattr(card, "id", None), requested, int(ease), tuple(steps))

@@ -13,6 +13,7 @@ from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.stt import (
     STT_REGISTRY,
+    STTProvider,
     Transcript,
     available_keyless_stt_providers,
     available_stt_providers_requiring_api,
@@ -98,6 +99,19 @@ class TestMultipartEncoding:
         assert b'filename="a.wav"' in req.data and b"data" in req.data
 
 
+class TestThePromptDefault:
+    def test_an_engine_that_takes_no_prompt_is_itself_unchanged(self):
+        class _NoPrompt(STTProvider):
+            name = "no_prompt"
+
+            def transcribe(self, audio, *, mime="audio/wav", language=""):
+                return Transcript("x")
+
+        provider = _NoPrompt()
+
+        assert provider.with_prompt("Expected word: surf.") is provider
+
+
 class TestOpenAICompatibleSTT:
     def test_posts_multipart_with_model_language_and_the_audio(self):
         http = FakeHttpClient(json={"text": " Hello there. "})
@@ -157,6 +171,36 @@ class TestOpenAICompatibleSTT:
         http = FakeHttpClient(json={"text": "x"})
         OpenAICompatibleSTT("k", "https://h/v1", http=http).transcribe(b"a")
         assert "language" not in http.calls[0][2]["fields"]
+
+    def test_a_prompt_goes_as_the_prompt_form_field(self):
+        http = FakeHttpClient(json={"text": "Surf."})
+        provider = OpenAICompatibleSTT("k", "https://h/v1", http=http)
+
+        provider.with_prompt(" Expected word: surf. ").transcribe(b"a")
+
+        assert http.calls[0][2]["fields"]["prompt"] == "Expected word: surf."
+
+    def test_a_prompted_copy_leaves_the_provider_it_came_from_unprompted(self):
+        http = FakeHttpClient(json={"text": "x"})
+        provider = OpenAICompatibleSTT("k", "https://h/v1", http=http)
+
+        provider.with_prompt("Expected word: surf.")
+        provider.transcribe(b"a")
+        provider.with_prompt("").transcribe(b"a")
+
+        assert all("prompt" not in call[2]["fields"] for call in http.calls)
+
+    def test_the_word_timestamps_request_carries_the_prompt_too(self):
+        http = FakeHttpClient(json={"text": "Surf.", "words": []})
+        provider = OpenAICompatibleSTT("k", "https://h/v1", http=http)
+
+        provider.with_prompt("Expected word: surf.").transcribe_detailed(b"a")
+
+        fields = http.calls[0][2]["fields"]
+        assert (fields["prompt"], fields["response_format"]) == (
+            "Expected word: surf.",
+            "verbose_json",
+        )
 
     def test_a_server_reported_confidence_is_kept(self):
         http = FakeHttpClient(json={"text": "x", "confidence": 0.82, "language": "vi"})

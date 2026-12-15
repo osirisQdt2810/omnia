@@ -5,7 +5,7 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -34,6 +34,8 @@ class GraderStatus:
             ``((2, 12 * 86_400),)``). Empty when it changes none; a display shows Anki's own
             interval for every other ease. Pairs rather than a dict keep the status frozen and
             hashable; read them by ease with :meth:`intervals_by_ease`.
+        bands: The score bands a measuring grader grades by, in words ("Again < 50% ≤ Hard <
+            80% ≤ Good < 95% ≤ Easy"), for Grading Status' tip; ``""``: none.
     """
 
     plugin_id: str
@@ -44,6 +46,21 @@ class GraderStatus:
     applies: bool = True
     presses: Optional[int] = None
     intervals: tuple[tuple[int, int], ...] = ()
+    bands: str = ""
+
+    @staticmethod
+    def band_words(lowest: str, steps: Sequence[tuple[float, str]]) -> str:
+        """The bands a score falls into, in words: ``"Again < 50% ≤ Hard < 80% ≤ Good"``.
+
+        Args:
+            lowest: The grade below the first cutoff.
+            steps: ``(cutoff, grade)`` low to high: a score at or above ``cutoff`` gets
+                ``grade`` (until the next cutoff).
+        """
+        words = lowest
+        for cutoff, grade in steps:
+            words += f" < {cutoff * 100:g}% ≤ {grade}"
+        return words
 
     def intervals_by_ease(self) -> dict[int, int]:
         """:attr:`intervals` keyed by ease, in a fresh dict the caller may change."""

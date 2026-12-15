@@ -13,8 +13,8 @@ in the collection, never synced:
 * the **expected answer** lined up against it (missing, extra and substituted words marked);
   for a typing card the ``{{type:}}`` field, else the model answer Voice Answer resolves;
 * **re-check** the same take with a stronger model, chosen in the shared model picker (a cloud
-  provider, or one of the learner's own endpoints and its model), starting on the model chosen
-  in Voice Answer's settings
+  provider, or one of the learner's own endpoints and its model), starting on the learner's last
+  pick there (before any, the model that transcribed the take)
   (:class:`~omnia.plugins.reviewing.voice_answer.feedback.recheck_choice.RecheckChoice`);
 * **hear** a word, or the whole expected answer, in the configured TTS voice;
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
@@ -29,21 +29,19 @@ The take outlives its card by one question: when the next question is shown it i
 and a question shown right after an Undo, of the card it belongs to, takes it back. Anything
 else lets it go.
 
-Diagnostic only. The grading transcription is never biased with the expected answer (no prompt,
-no hotwords), and nothing here reaches a result, a grade or the ease pipeline. Every slow step
+Diagnostic only: nothing here reaches a result, a grade or the ease pipeline. Every
+transcription (take, re-check, probe) is sent the take's own recognition prompt. Every slow step
 runs off the Qt thread; each result carries the check it belongs to, so a late one never lands
 on the next card.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.hub.views import ModelSources
-from omnia.core.intelligence.providers.stt import CLOUD_STT_MODELS, STT_REGISTRY
 from omnia.core.intelligence.providers.stt.base import audio_mime
 from omnia.core.intelligence.speech.pronunciation import TakeFile
 from omnia.core.intelligence.speech.pronunciation.check import (
@@ -55,6 +53,7 @@ from omnia.core.intelligence.speech.pronunciation.check import (
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
+from omnia.plugins.reviewing.voice_answer.feedback.recheck_picker import RecheckPicker
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     PronunciationView,
 )
@@ -93,7 +92,7 @@ class PronunciationCheck:
     """Keeps the last take and runs the Pronunciation check panel for the card on screen.
 
     Args:
-        settings: The plugin's settings (the re-check model).
+        settings: The plugin's settings (the last re-check pick).
         bridge: The reviewer operations.
         providers: Returns the plugin's provider hub (its STT choice is the grading one).
         expected: The expected answer of a card, as plain text (``""``: none).
@@ -104,6 +103,7 @@ class PronunciationCheck:
             and its take is kept): the 🗣 in the bottom bar follows it.
         width: The side panel's width in pixels, as stored.
         remember_width: Stores a width the learner dragged the panel to.
+        remember_choice: Stores the model the learner last re-checked with in the panel.
     """
 
     def __init__(
@@ -119,10 +119,11 @@ class PronunciationCheck:
         on_available: Callable[[bool], None] = lambda _available: None,
         width: int = 420,
         remember_width: Callable[[int], None] = lambda _width: None,
+        remember_choice: Callable[[RecheckChoice], None] = lambda _choice: None,
     ) -> None:
-        self._settings = settings
         self._bridge = bridge
         self._providers = providers
+        self._picker = RecheckPicker(settings, providers, remember_choice)
         self._expected = expected
         self._play_file = play_file
         self._play_audio = play_audio
@@ -137,8 +138,9 @@ class PronunciationCheck:
         self._undone = False
 
     # --- the take ---------------------------------------------------------------------
-    def keep(self, card_id: int, audio: bytes, language: str) -> None:
-        """Keep a new take of ``card_id``: a recording whose transcription heard something.
+    def keep(self, card_id: int, audio: bytes, language: str, prompt: str = "") -> None:
+        """Keep a new take of ``card_id``: a recording whose transcription heard something,
+        with the recognition ``prompt`` it was sent (``""``: none), sent again by the check.
 
         Only when the card has an answer to check it against: the check lines the take up
         with what was meant, and a card with none (a back that is only a picture, a note type
@@ -158,7 +160,10 @@ class PronunciationCheck:
             logger.exception("voice_answer: could not keep the take for the check")
             return
         self._check = _Check(
-            card_id=card_id, language=language, voice=CheckVoice(self._providers)
+            card_id=card_id,
+            language=language,
+            prompt=prompt,
+            voice=CheckVoice(self._providers),
         )
         logger.info(
             "voice_answer: kept the take of card %s for the Pronunciation check "
@@ -326,8 +331,10 @@ class PronunciationCheck:
         # The webview's pick, read as a stored one is (a mode Omnia does not know is the
         # server's own choice), so the panel never echoes back what it was sent.
         picked = RecheckChoice.of(provider, model, mode)
-        if not picked.provider:
-            picked = self._stored_choice()
+        if picked.provider:
+            self._picker.picked(picked)
+        else:
+            picked = self._picker.stored_choice()
         provider, chosen, mode = picked.provider, picked.model, picked.mode
         check.selected = {"provider": provider, "model": chosen, "mode": mode}
         try:
@@ -461,6 +468,7 @@ class PronunciationCheck:
             language=check.language,
             expected=check.expected,
             model=model,
+            prompt=check.prompt,
         )
 
     @staticmethod
@@ -495,73 +503,12 @@ class PronunciationCheck:
 
     def _payload(self, check: _Check) -> dict[str, Any]:
         """What the panel draws, every sentence in the interface language."""
-        payload = self._report.payload(check, recheck=self._recheck_picker(check))
+        payload = self._report.payload(
+            check, recheck=self._picker.payload(check.selected)
+        )
         payload["reveal"] = check.reveal
         payload["drawer"] = self._view.drawer(self._width)
         return payload
-
-    def _recheck_picker(self, check: _Check) -> dict[str, Any]:
-        sources = ModelSources(
-            self._offered_engines(),
-            self._endpoints(),
-            endpoint_models=self._served_speech,
-            kind="stt",
-            remote_models=lambda name: CLOUD_STT_MODELS.get(name, ()),
-        )
-        selected = check.selected
-        if not selected:
-            stored = self._stored_choice()
-            selected = {
-                "provider": stored.provider,
-                "model": stored.model,
-                "mode": stored.mode,
-            }
-        return {
-            "sources": sources.payload(),
-            "labels": sources.labels(),
-            "selected": selected,
-        }
-
-    def _offered_engines(self) -> Mapping[str, Any]:
-        """The cloud speech-to-text providers the re-check offers (``ProviderOffer``)."""
-        try:
-            offered: Mapping[str, Any] = self._providers().offered("stt", STT_REGISTRY)
-            return offered
-        # Boundary: the picker still offers every provider, as before.
-        except Exception:
-            logger.exception("voice_answer: could not tell which engines are set up")
-            return STT_REGISTRY
-
-    def _endpoints(self) -> list[str]:
-        """The user's own endpoints, offered beside the cloud providers (none when the hub
-        cannot say)."""
-        try:
-            return list(self._providers().endpoints())
-        # Boundary: the picker still offers the cloud providers.
-        except Exception:
-            logger.exception(
-                "voice_answer: could not list the endpoints for the re-check"
-            )
-            return []
-
-    def _served_speech(self, endpoint: str) -> list[str]:
-        """The speech model an endpoint serves (chosen on its card), offered under it."""
-        try:
-            return list(self._providers().endpoint_models(endpoint, "stt"))
-        # Boundary: without it the endpoint takes a typed model, as before.
-        except Exception:
-            logger.exception("voice_answer: could not read an endpoint's speech model")
-            return []
-
-    def _stored_choice(self) -> RecheckChoice:
-        """The re-check model chosen in the settings, made explicit (``RecheckChoice``)."""
-        settings = self._settings
-        return RecheckChoice.stored(
-            settings.recheck_provider,
-            settings.recheck_model,
-            self._providers(),
-            settings.recheck_mode,
-        )
 
     # --- Auto Flip, the take's card -----------------------------------------------------
     def _hold(self, check: _Check) -> None:

@@ -6,7 +6,7 @@ import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.language.i18n import tr
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.settings.form.choices.field import FieldChoice, FieldChoices
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.form.controls.note_type_map import NoteTypeMap
@@ -22,6 +22,11 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.core.components.config.fields import ConfigField
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
+
+#: The button that puts a resettable text field's default back.
+_RESET = Text("Reset to default", "Đặt lại mặc định")
+#: The link at the foot of a field's ⓘ to the guide heading it names.
+_SEE_HOW = Text("See how →", "Xem cách hoạt động →")
 
 #: How a stored shortcut reads on screen, when the host has no better way (and in tests): as
 #: stored. The settings dialog passes Qt's, which writes ⇧⌘R on macOS.
@@ -83,6 +88,15 @@ def field_payload(
     }
     if field.required:
         payload["required"] = True
+    if field.guide and payload["info"]:
+        path, _, anchor = field.guide.partition("#")
+        payload["guideLink"] = {
+            "label": tr(_SEE_HOW),
+            "path": path,
+            "href": f"{path.rsplit('/', 1)[-1]}#{anchor}" if anchor else path,
+        }
+    if control == "text" and field.resettable:
+        payload["reset"] = {"value": as_json(field.default, field), "label": tr(_RESET)}
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])
@@ -359,6 +373,13 @@ def field_payloads(
                 # A choice: the page frees the field while this value is chosen, and names it.
                 payload["requiresValue"] = wanted
                 payload["requiresChoice"] = _choice_labels(switch, [wanted])[0]
+                if "!=" in field.requires:
+                    # Freed by every value BUT this one.
+                    payload["requiresNot"] = True
+            if not field.dim_when_off:
+                # A child of its switch: hidden while the switch is off (its value kept),
+                # unless it asked to be greyed with the reason instead.
+                payload["requiresHides"] = True
         payloads.append(payload)
     return payloads
 
@@ -369,15 +390,17 @@ def _required_switch(
     """The switch ``field`` only acts under and the value it wants (``""`` for a ``bool``).
 
     ``None`` when it names none the page draws. The page greys ``field`` while that switch is
-    off, so the switch has to be a ``bool`` row of the SAME form, or (``"<key>=<value>"``) a
-    ``choice`` row of it offering that value: a key spelt wrong, a value the choice does not
+    off, so the switch has to be a ``bool`` row of the SAME form (or a number, off at 0), or (``"<key>=<value>"``) a
+    ``choice`` row of it offering that value (``"<key>!=<value>"``: any other value): a key
+    spelt wrong, a value the choice does not
     offer, a field the plugin hides, one a track owns, or the field itself would leave the page
     looking for a control that is not there. Not resolving costs the greying, never the field.
     """
-    key, _, wanted = field.requires.partition("=")
+    key, _, wanted = field.requires.replace("!=", "=", 1).partition("=")
     switch = by_key.get(key) if key else None
     if switch is None or switch.key == field.key or switch.key in owned:
         return None
     if wanted:
         return (switch, wanted) if wanted in switch.choices else None
-    return (switch, "") if switch.kind == "bool" else None
+    # A number is a switch too: 0 is off (a penalty of 0% has nothing to pay per try).
+    return (switch, "") if switch.kind in ("bool", "int", "float") else None

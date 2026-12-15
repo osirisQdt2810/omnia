@@ -151,6 +151,24 @@ class TestTheEmptyAnswer:
         assert heard == "“it pays off”"
 
 
+class TestARepairedAnswer:
+    def test_the_answer_is_shown_and_what_was_heard_is_a_small_note(self, run_in_page):
+        (shown,) = run_in_page(
+            _EVENTS,
+            VoiceView.render_js(
+                {
+                    "transcript": "handstand",
+                    "heard": "Headstand Handstand",
+                    "coverage": None,
+                }
+            ),
+            "out.push([document.querySelector('.omnia-voice-heard').textContent,"
+            " document.querySelector('.omnia-voice-note').textContent]);",
+        )
+
+        assert shown == ["“handstand”", "heard: Headstand Handstand"]
+
+
 class TestTheMatchingNote:
     def test_a_self_corrected_answer_says_so_under_the_score(self, run_in_page):
         coverage = {
