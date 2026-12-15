@@ -501,6 +501,32 @@ class TestAFieldsOwnSpeedNeverEntersTheBlobUnasked:
         assert SmartNotesFieldConfig(**stored).speed == 1.25
 
 
+class TestAListCleanupNeverEntersTheBlobUnasked:
+    """``list_cleanup`` follows ``speed``: a row without one writes no key."""
+
+    def test_a_row_without_one_writes_no_key(self):
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
+
+        assert "list_cleanup" not in SmartNotesFieldConfig(field="Antonyms").dict()
+
+    def test_one_survives_the_round_trip_and_reaches_the_rule(self):
+        from omnia.plugins.intelligence.smart_notes.config import (
+            ListCleanup,
+            SmartNotesFieldConfig,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            compile_field_rule,
+        )
+
+        stored = SmartNotesFieldConfig(
+            field="Antonyms", list_cleanup=ListCleanup(exclude_field="Synonyms")
+        ).dict()
+        row = SmartNotesFieldConfig(**stored)
+
+        assert stored["list_cleanup"] == {"head_field": "", "exclude_field": "Synonyms"}
+        assert compile_field_rule(row, "Word").list_cleanup == row.list_cleanup
+
+
 class TestARandomVoiceIsAnOrdinaryVoiceValue:
     """A "Random voice (<Language>)" choice lives in the existing ``voice`` key (ADR-010).
 

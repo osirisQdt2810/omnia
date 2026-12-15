@@ -125,6 +125,7 @@ The days follow your answers. An Again puts that card back on the first row unti
 | After a break, word2mean cards are recorded as Again | That is Overdue Guard on long intervals. With FSRS, set **Again when Hard would wait over** to *Never*. |
 | A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
 | mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Relation (synonym)** is empty. |
+| A word has no ≠ antonym | It has no true opposite in this sense (most concrete nouns), so **Antonyms** is left empty on purpose. |
 | A rotated synonym is silent | Smart Notes has not made **Synonyms (audio)** for this note yet. |
 | A number key on the question side did nothing | Keys 1 to 4 grade nothing before the card flips. |
 | Samples says **Tools missing on this computer** | The note type came by sync, and tools do not sync. Press **Install tools**. |

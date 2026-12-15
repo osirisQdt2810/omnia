@@ -197,6 +197,18 @@ class TestChainPayloadParsing:
 
         assert [entry.tool for entry in rebuilt[0].tools] == ["cloze"]
 
+    def test_a_stored_list_cleanup_survives_a_save(self):
+        # The page does not render it, so a save must carry it forward rather than drop it.
+        from omnia.plugins.intelligence.smart_notes.config import ListCleanup
+
+        stored = SmartNotesFieldConfig(
+            field="Antonyms", list_cleanup=ListCleanup(exclude_field="Synonyms")
+        )
+
+        rebuilt = FieldRowCodec.field_configs_from_payload([_row("Antonyms")], [stored])
+
+        assert rebuilt[0].list_cleanup == stored.list_cleanup
+
     def test_an_unknown_tool_name_is_kept_verbatim(self):
         # A user tool authored on another device: this build cannot run it (the pipeline
         # degrades it to unknown_tool), but dropping the name here would delete it on sync.

@@ -183,8 +183,35 @@ class TestTheSmartNotesEntry:
         assert "Closest antonym" in rows["Word (quiz)"]["prompt"]
         assert "opposite antonym" not in rows["Word (quiz)"]["prompt"]
 
+    def test_the_lists_ask_for_the_sense_the_part_of_speech_and_true_relations(
+        self, sample
+    ):
+        rows = _rows(sample)
+        for name in ("Synonyms", "Antonyms"):
+            prompt = rows[name]["prompt"]
+            assert "Same part of speech" in prompt, name
+            assert "This sense only" in prompt, name
+            assert "inflection or spelling variant" in prompt, name
+        assert "True synonyms only" in rows["Synonyms"]["prompt"]
+        antonyms = rows["Antonyms"]["prompt"]
+        assert "True opposites only" in antonyms
+        assert "output nothing at all" in antonyms
+        assert "{{Synonyms}}" in antonyms
+        assert "direct opposite formed from it" in antonyms
+
+    def test_the_lists_are_cleaned_and_antonyms_wait_for_the_synonyms(self, sample):
+        rows = _rows(sample)
+        assert rows["Synonyms"]["list_cleanup"] == {
+            "exclude_field": "",
+            "head_field": "",
+        }
+        assert rows["Antonyms"]["list_cleanup"]["exclude_field"] == "Synonyms"
+        assert {"auto": False, "field": "Synonyms", "kind": "soft"} in rows["Antonyms"][
+            "depends_on"
+        ]
+
     def test_installed_copies_are_offered_this_update(self, sample):
-        assert sample.manifest.is_newer_than("1.5.0")
+        assert sample.manifest.is_newer_than("1.6.0")
         assert sample.manifest.changes.get(sample.manifest.version) is not None
 
     def test_the_cards_walk_both_lists_from_the_front(self, sample):

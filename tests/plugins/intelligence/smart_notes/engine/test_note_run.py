@@ -136,14 +136,49 @@ class TestAFollowerFollowsAChangedSource:
         assert run.working["Pick"] == "cheerful"
 
 
-class TestNothingFollowsAnUnchangedSource:
-    def test_a_list_remade_identically_remakes_nothing_downstream(self):
+class TestAFollowerFollowsAMadeSource:
+    """A source made this run is followed even when it came out the same, or failed.
+
+    The bug these pin: a pick made from an OLDER list (or by an older rule) stayed on the note
+    whenever the list's own remake failed or came out identical, while the rows following the
+    list's explained twin moved on — the ≈ / ≠ word then disagreed with its own list.
+    """
+
+    def test_a_list_remade_identically_repicks_but_writes_nothing_downstream(self):
         fields = dict(_FILLED, Pick="cheerful", **{"Pick audio": "said: cheerful"})
         run = _run(_config(), fields)
 
         called = _drive(run, _maker(fields["Synonyms"]))
 
-        assert called == ["Synonyms"]
+        assert called == ["Synonyms", "Pick"]
+        assert set(_reported(run)) == {"Synonyms"}
+
+    def test_a_stale_pick_is_corrected_when_the_list_comes_out_the_same(self):
+        fields = dict(_FILLED, Pick="happy", **{"Pick audio": "said: happy"})
+        run = _run(_config(), fields)
+
+        _drive(run, _maker(fields["Synonyms"]))
+
+        assert _reported(run)["Pick"] == "cheerful"
+        assert run.working["Pick audio"] == "said: cheerful"
+
+    def test_a_stale_pick_is_corrected_when_the_list_failed(self):
+        fields = dict(_FILLED, Pick="happy", **{"Pick audio": "said: happy"})
+        run = _run(_config(), fields)
+        maker = _maker("unused")
+
+        def make(field: str, values: Mapping[str, str]) -> PipelineResult:
+            if field == "Synonyms":
+                return PipelineResult(None, (ToolAttempt("ai", "error", "timeout"),))
+            return maker(field, values)
+
+        _drive(run, make)
+
+        assert run.working["Synonyms"] == _FILLED["Synonyms"]
+        assert _reported(run)["Pick"] == "cheerful"
+
+
+class TestNothingFollowsAnUnchangedSource:
 
     def test_a_list_that_is_not_remade_leaves_its_followers_alone(self):
         run = _run(_config(synonyms_overwrite=False), dict(_FILLED))
@@ -221,3 +256,86 @@ class TestTheFlagIsStoredOnlyWhenOn:
 
         assert data["recompute"] is True
         assert FieldDep.parse_obj(data).recompute is True
+
+
+class TestAListIsCleanedBeforeItIsChained:
+    @staticmethod
+    def _cleaning_config() -> SmartNotesNoteTypeConfig:
+        from omnia.plugins.intelligence.smart_notes.config import ListCleanup
+
+        return SmartNotesNoteTypeConfig(
+            note_type="Vocab",
+            base_field="Word",
+            fields=[
+                _row("Synonyms", "Synonyms of {{Word}}", overwrite=True),
+                _row(
+                    "Antonyms",
+                    "Antonyms of {{Word}}, not {{Synonyms}}",
+                    FieldDep(field="Synonyms", kind="soft"),
+                    overwrite=True,
+                    list_cleanup=ListCleanup(exclude_field="Synonyms"),
+                ),
+            ],
+        )
+
+    def test_the_head_word_and_a_synonym_leave_the_antonyms(self):
+        run = _run(
+            self._cleaning_config(), {"Word": "glad", "Synonyms": "", "Antonyms": ""}
+        )
+
+        def make(field: str, fields: Mapping[str, str]) -> PipelineResult:
+            if field == "Synonyms":
+                return _made("<ul><li>happy</li></ul>")
+            return _made("<ul><li>glad</li><li>happy</li><li>sad</li></ul>")
+
+        _drive(run, make)
+
+        assert _reported(run)["Antonyms"] == "<ul><li>sad</li></ul>"
+        assert run.working["Antonyms"] == "<ul><li>sad</li></ul>"
+
+    def test_a_row_without_the_option_is_left_as_made(self):
+        run = _run(_config(), dict(_FILLED, Synonyms=""))
+
+        _drive(run, _maker("<ul><li>glad</li><li>glad</li></ul>"))
+
+        assert _reported(run)["Synonyms"] == "<ul><li>glad</li><li>glad</li></ul>"
+
+
+class TestAMediaResultWithNoMaterializer:
+    def test_is_reported_but_its_followers_do_not_reread_a_stale_reference(self):
+        config = SmartNotesNoteTypeConfig(
+            note_type="Vocab",
+            base_field="Word",
+            fields=[
+                _row("Synonyms", "Synonyms of {{Word}}", overwrite=True),
+                _row(
+                    "Pick", "{{Synonyms}}", FieldDep(field="Synonyms", recompute=True)
+                ),
+                SmartNotesFieldConfig(
+                    field="Pick audio",
+                    type="tts",
+                    prompt="{{Pick}}",
+                    enabled=True,
+                    depends_on=[FieldDep(field="Pick", recompute=True)],
+                ),
+                _row(
+                    "Audio name",
+                    "{{Pick audio}}",
+                    FieldDep(field="Pick audio", recompute=True),
+                ),
+            ],
+        )
+        fields = dict(_FILLED, **{"Pick audio": "[sound:old.mp3]", "Audio name": "old"})
+        run = _run(config, fields)
+        maker = _maker("<ul><li>cheerful</li></ul>")
+
+        def make(field: str, values: Mapping[str, str]) -> PipelineResult:
+            if field == "Pick audio":
+                return PipelineResult(GenerationResult("tts", data=b"x", ext="mp3"), ())
+            return maker(field, values)
+
+        called = _drive(run, make)
+
+        assert called == ["Synonyms", "Pick", "Pick audio"]
+        assert "Pick audio" in _reported(run)
+        assert run.working["Pick audio"] == "[sound:old.mp3]"
