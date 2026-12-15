@@ -106,9 +106,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.1.3** ignores, with one warning at start, a ``[context]`` key the selected engine does not
 #: use (a llama.cpp table kept after a Mac's GPU text moved to MLX stopped the gateway); the
 #: client's ``ServerStatus`` gains ``warnings``, the lines ``GET /admin/status`` reports.
-VERSION = "1.1.3"
+#: **1.2.0** adds Parakeet, Distil-Whisper, Moonshine and a sounds recogniser on a Mac; the
+#: client gains ``capabilities`` on model rows and the transcription's phoneme fields
+#: (``reference_text`` in, ``phonemes``/``reference_phonemes``/``phoneme_inventory`` out).
+VERSION = "1.2.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "bf533a5b99ccecfe4bae36e660ff2aaa6fd9525b2f26d972c9ef411a9b17b9a4"
+_SHA256 = "9e29843c2ac8f311d73a1ea97251d94d21bf936e78128b00bc98f5f7fc59e1fd"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

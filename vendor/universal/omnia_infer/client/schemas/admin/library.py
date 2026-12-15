@@ -103,6 +103,9 @@ class LibraryModel:
     size_label: str = ""
     #: What its weights folder holds on disk right now: what removing its weights frees.
     installed_mib: int = 0
+    #: What a request to it can use (1.2; ``ModelObject.capabilities``); empty from an older
+    #: server.
+    capabilities: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)

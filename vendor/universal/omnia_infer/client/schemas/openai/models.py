@@ -24,6 +24,10 @@ class ModelObject:
     context_tokens: int = 0
     #: The most tokens one request may generate; 0 for no limit beyond ``context_tokens``.
     max_output_tokens: int = 0
+    #: What a request to it can use (1.2): ``prompt`` (a transcription's ``prompt`` biases what
+    #: it hears), ``word_timestamps``, ``phonemes`` (it hears sounds and takes a
+    #: ``reference_text``). Empty for a hand-configured model, and from a server older than 1.2.
+    capabilities: tuple[str, ...] = ()
     object: str = "model"
     owned_by: str = "omnia-infer"
 

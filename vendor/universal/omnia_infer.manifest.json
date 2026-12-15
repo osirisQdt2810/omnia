@@ -1,6 +1,6 @@
 {
   "files": {
-    "__init__.py": "d3f6cf610e0644f560b133429225c789e38f43f968fe4166ba51aa57c7c56cc5",
+    "__init__.py": "aec839f0a54ded4e21e050db73565861647fa07a8479bc40758209b0e9bb6b2e",
     "client/__init__.py": "a30f4a5a2b86969c35794fdd9e7e1936950b3cad5fff24dcc6a9becbca9e2d85",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
     "client/api_paths.py": "010afd1e63bacd03aa04dc20a4c89bd1bf183797c4278cd9fab6394d85898493",
@@ -11,7 +11,7 @@
     "client/schemas/admin/__init__.py": "a795d7bf2e9fc07dd938b9c157315d55afcbd4cb4d0936e8447d293d365badac",
     "client/schemas/admin/engines.py": "302c0e417a8d2c308c7142856c32e980a4d78b2f5163d6c2ab51690e73816715",
     "client/schemas/admin/jobs.py": "824482807b2ba144b7cb4a43802d4231e73a12a82a39758598655b4acaf6df6b",
-    "client/schemas/admin/library.py": "efc94662fbe146a316245990984433160c209cf7b1e347bce13c8c51352d2e81",
+    "client/schemas/admin/library.py": "160c36bc30cc48951bc6433dffb8ded620178a910ace32bc4c7c063cb9240d3a",
     "client/schemas/admin/machine.py": "ccf456e874b4b2d27e714bc181489003db2e1aa9c70a87ba906e11f325e873b2",
     "client/schemas/admin/settings.py": "96535abc8d55c134de5384208ea6b34502bc9ce49ace73469c593c0bfaa10915",
     "client/schemas/admin/status.py": "4375f4c145f9cc01fe6268b76f61cd6502ac41d249424b661763a4a7eb7650f9",
@@ -20,12 +20,12 @@
     "client/schemas/openai/completions.py": "e92a4a58c8d01971701a5523079a755975ade6b078234c3be3dce5df791b12ec",
     "client/schemas/openai/embeddings.py": "0bd77814c9ba3a3e84f82e671ead040290ca20c6fac039ba891c801bef721bed",
     "client/schemas/openai/images.py": "97aa1e58eb1a85832d5f84baacdde2ac658f6e828caff60e22cfc13efd8bc349",
-    "client/schemas/openai/models.py": "566d0e5a4726f63d742319d1c75c77501c770230d684aff66f68a8f07e5a02db",
+    "client/schemas/openai/models.py": "193e156b6314efb41addbb8c28f3fcb8be1936e24eac80330443574c5380623d",
     "client/schemas/openai/speech.py": "8a4ae4c7c29e7ba9c9d8dfec96458799fc93311290b66fa95693dbf2ced6ed84",
-    "client/schemas/openai/transcription.py": "d19318ab9247cf590581d7dc7d19c450fa3edb3953f9db1bfeea08e8fd8fecc1",
+    "client/schemas/openai/transcription.py": "3a76bf9ef4415715a456780fb8ee38ee718a3d15d1a5ec9e00b4283bf075d7eb",
     "client/schemas/values.py": "e87f99486eb16e30d357acfe18a04ab7db5c1d3cab31717a371633af3ea9a285",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "bf533a5b99ccecfe4bae36e660ff2aaa6fd9525b2f26d972c9ef411a9b17b9a4",
-  "version": "1.1.3"
+  "sha256": "9e29843c2ac8f311d73a1ea97251d94d21bf936e78128b00bc98f5f7fc59e1fd",
+  "version": "1.2.0"
 }
