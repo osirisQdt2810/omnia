@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from omnia.core.intelligence.providers.stt.base import STTProvider, Transcript
 from omnia.plugins.reviewing.voice_answer.listening.recognition_hint import (
+    CONFIDENCE_FLOOR,
     MAX_SENTENCE_PROMPT_CHARS,
     MAX_WORD_PROMPT_CHARS,
     RecognitionHint,
@@ -113,3 +115,67 @@ class TestNothingToName:
         hint = RecognitionHint.for_card("  ", {"Example": "They surf."}, "en")
 
         assert (hint.prompt, hint.summary) == ("", "none")
+
+
+class _Stt(STTProvider):
+    """Hears ``plain`` without a prompt and ``prompted`` with one."""
+
+    name = "fake"
+
+    def __init__(self, plain: Transcript, prompted: Transcript, prompt: str = ""):
+        self.plain, self.prompted, self.prompt = plain, prompted, prompt
+        self.heard: list[str] = []
+
+    def with_prompt(self, prompt: str) -> STTProvider:
+        twin = _Stt(self.plain, self.prompted, prompt)
+        twin.heard = self.heard
+        return twin
+
+    def transcribe(self, audio, *, mime="audio/wav", language=""):
+        self.heard.append(self.prompt)
+        return self.prompted if self.prompt else self.plain
+
+
+_HINT = RecognitionHint("surf", language="en")
+_PROMPT = "English vocabulary practice. Expected word: surf."
+
+
+class TestTranscribe:
+    def test_a_sure_prompted_transcript_is_kept_without_a_retry(self):
+        stt = _Stt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.75))
+
+        assert _HINT.transcribe(stt, b"a") == (Transcript("Surf.", 0.75), _PROMPT)
+        assert stt.heard == [_PROMPT]
+
+    def test_an_empty_prompted_transcript_is_heard_again_plainly(self, caplog):
+        stt = _Stt(Transcript("Staroff", 0.507), Transcript("", 0.032))
+
+        with caplog.at_level("INFO"):
+            heard = _HINT.transcribe(stt, b"a", language="en")
+
+        assert heard == (Transcript("Staroff", 0.507), "")
+        assert stt.heard == [_PROMPT, ""]
+        assert "kept the plain one" in caplog.text
+        assert "Staroff" not in caplog.text
+
+    def test_a_prompted_transcript_below_the_floor_loses_to_a_surer_plain_one(self):
+        stt = _Stt(
+            Transcript("Stove.", 0.43), Transcript("Surf.", CONFIDENCE_FLOOR / 2)
+        )
+
+        assert _HINT.transcribe(stt, b"a") == (Transcript("Stove.", 0.43), "")
+
+    def test_a_weak_prompted_transcript_beats_an_empty_plain_one(self, caplog):
+        stt = _Stt(Transcript("  ", 0.9), Transcript("Surf.", 0.1))
+
+        with caplog.at_level("INFO"):
+            heard = _HINT.transcribe(stt, b"a")
+
+        assert heard == (Transcript("Surf.", 0.1), _PROMPT)
+        assert "kept the prompted one" in caplog.text
+
+    def test_without_a_prompt_it_is_heard_once_plainly(self):
+        stt = _Stt(Transcript("", 0.0), Transcript("never", 1.0))
+
+        assert RecognitionHint().transcribe(stt, b"a") == (Transcript("", 0.0), "")
+        assert stt.heard == [""]

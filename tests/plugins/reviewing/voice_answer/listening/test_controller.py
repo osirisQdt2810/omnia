@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.stt.base import Transcript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.tiers import MEANING_ENGLISH_ONLY
 from omnia.plugins.reviewing.voice_answer.listening.controller import (
@@ -608,3 +609,42 @@ class TestRecognitionHint:
         logged = " ".join(record.getMessage() for record in caplog.records)
         assert "recognition prompt: expected 'surf', with an example" in logged
         assert "private" not in logged
+
+
+class _PromptLosingSTT(FakeSTT):
+    """Hears nothing with a prompt (as Whisper did with "surf"), the plain take without."""
+
+    def __init__(self) -> None:
+        super().__init__("Staroff")
+        self.prompted = False
+
+    def with_prompt(self, prompt: str):
+        super().with_prompt(prompt)
+        twin = _PromptLosingSTT()
+        twin.calls, twin.prompts, twin.prompted = self.calls, self.prompts, True
+        return twin
+
+    def transcribe(self, audio: bytes, *, mime="audio/wav", language=""):
+        heard = super().transcribe(audio, mime=mime, language=language)
+        return Transcript("", 0.03) if self.prompted else heard
+
+
+class TestAPromptThatLosesTheWord:
+    def test_the_plain_take_is_used_and_handed_on_without_its_prompt(self):
+        taken: list[tuple] = []
+        settings = VoiceAnswerSettings()
+        stt = _PromptLosingSTT()
+        controller = VoiceController(
+            settings,
+            bridge=FakeBridge(FakeCard(42, {"Back": "surf"})),
+            recorder=FakeRecorder(b"RIFF-said"),
+            transcriber=lambda: stt,
+            checker=AnswerChecker(settings, embedder=_Vectors, llm=_LLM),
+            on_take=lambda *take: taken.append(take),
+        )
+
+        _speak(controller)
+
+        assert len(stt.calls) == 2
+        assert controller.result_for(FakeCard(42)).transcript == "Staroff"
+        assert taken == [(42, b"RIFF-said", "en", "")]

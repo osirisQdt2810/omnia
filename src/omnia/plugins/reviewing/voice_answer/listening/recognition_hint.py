@@ -16,6 +16,9 @@ short neutral frame and the expected answer, in one of two shapes:
 
       English vocabulary practice. Expected answer: Training pays off in the long run.
 
+A prompt can also lead Whisper astray, down to an empty transcript: :meth:`RecognitionHint.
+transcribe` hears a weak prompted result again without the prompt and keeps the better one.
+
 Pure: no ``aqt``/``anki`` imports.
 """
 
@@ -25,9 +28,16 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.stt.base import STTProvider, Transcript
 from omnia.plugins.reviewing.voice_answer.cards import LANGUAGE_LABELS
 from omnia.plugins.reviewing.voice_answer.matching.reference import field_text
 
+logger = get_logger("voice_answer")
+
+#: A prompted transcript less sure than this is heard again without the prompt: a prompt can
+#: lead Whisper to write nothing ("surf" came back empty, at 0.03).
+CONFIDENCE_FLOOR = 0.15
 #: The most words an answer may have to be prompted as a word (with the card's example).
 MAX_WORD_ANSWER_WORDS = 3
 #: The longest prompt for a word: a frame, the word and an example are plenty.
@@ -111,10 +121,50 @@ class RecognitionHint:
         example = ", with an example" if self.example else ""
         return f"expected {self.expected!r}{example}"
 
+    def transcribe(
+        self, stt: STTProvider, audio: bytes, *, language: str = ""
+    ) -> tuple[Transcript, str]:
+        """``audio`` heard with the prompt, and the prompt the kept transcript was heard with.
+
+        Blocking: off the Qt thread. A prompted transcript that is empty, or less sure than
+        :data:`CONFIDENCE_FLOOR`, is heard once more without the prompt, and the transcript
+        that scores higher (words first, then confidence; a tie keeps the prompted one) is
+        kept. Without a prompt, ``audio`` is heard once, plainly.
+        """
+        prompt = self.prompt
+        if not prompt:
+            return stt.transcribe(audio, mime="audio/wav", language=language), ""
+        prompted = stt.with_prompt(prompt).transcribe(
+            audio, mime="audio/wav", language=language
+        )
+        if _score(prompted) >= (True, CONFIDENCE_FLOOR):
+            return prompted, prompt
+        plain = stt.transcribe(audio, mime="audio/wav", language=language)
+        kept_plain = _score(plain) > _score(prompted)
+        logger.info(
+            "voice_answer: the prompted transcript was weak (%s); kept the %s one (%s)",
+            _strength(prompted),
+            "plain" if kept_plain else "prompted",
+            _strength(plain),
+        )
+        return (plain, "") if kept_plain else (prompted, prompt)
+
     def _frame(self) -> str:
         """The neutral first sentence, naming the answer's language when it is set."""
         name = str(LANGUAGE_LABELS.get(self.language, "")) if self.language else ""
         return f"{name} vocabulary practice." if name else "Vocabulary practice."
+
+
+def _score(transcript: Transcript) -> tuple[bool, float]:
+    """How good a transcript is: whether it has words, then its confidence (unknown: 1.0)."""
+    confidence = transcript.confidence
+    return bool(transcript.text.strip()), 1.0 if confidence is None else confidence
+
+
+def _strength(transcript: Transcript) -> str:
+    """A transcript's strength for the log, never its words."""
+    words = "words" if transcript.text.strip() else "empty"
+    return f"{words}, confidence {transcript.confidence}"
 
 
 def _one_line(text: str) -> str:

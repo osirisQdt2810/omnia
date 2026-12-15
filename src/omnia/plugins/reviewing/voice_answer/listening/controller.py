@@ -4,9 +4,9 @@ One toggle drives it, from the shortcut or the 🎤 button:
 
 1. **idle → recording**: Anki's own recorder opens the microphone.
 2. **recording → transcribing**: the recording is handed to the configured speech provider off
-   the main thread, told the card's expected answer first unless "Bias recognition toward the
-   expected answer" is off (:class:`~.recognition_hint.RecognitionHint`). The first use of a local model downloads it, under a progress dialog that
-   says so; every later call shows only the button's "Transcribing…".
+   the main thread, told the card's expected answer unless "Bias recognition toward the expected
+   answer" is off (:class:`~.recognition_hint.RecognitionHint`). The first use of a local model
+   downloads it, under a progress dialog that says so; later ones show only "Transcribing…".
 3. **delivered**, one of two ways:
 
    * a card with a typing box, still on its question: the transcript is typed into the box and
@@ -96,8 +96,8 @@ class VoiceController:
         voice_input: The voice input seam (``ctx.voice``): a card whose question declared what
             answers it is answered by its own page. None: every card is answered here.
         on_take: Called with ``(card_id, audio, language, prompt)`` for every recording whose
-            transcription heard something (``prompt``: the recognition prompt it was sent), before it is delivered: the Pronunciation check
-            keeps it for replay and diagnosis. A take that failed or heard nothing is not
+            transcription heard something (``prompt``: the one its kept transcript was heard
+            with), before it is delivered: the Pronunciation check keeps it for diagnosis. A take that failed or heard nothing is not
             handed on, in Manual and Auto mode alike.
     """
 
@@ -357,11 +357,8 @@ class VoiceController:
             return
         self._recording = data
         hint = self._take_hint()
-        self._prompt = hint.prompt
         try:
             provider = self._transcriber()
-            if hint.prompt:
-                provider = provider.with_prompt(hint.prompt)
             pending = provider.pending_download()
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
@@ -380,11 +377,17 @@ class VoiceController:
         self._busy = True
         language = self._language
         self._bridge.run_in_background(
-            lambda: provider.transcribe(data, mime="audio/wav", language=language),
-            lambda transcript: self._on_transcribed(take, transcript),
+            lambda: hint.transcribe(provider, data, language=language),
+            lambda heard: self._on_heard(take, *heard),
             lambda exc: self._on_transcribe_failed(take, exc),
             label=label,
         )
+
+    def _on_heard(self, take: int, transcript: Any, prompt: str) -> None:
+        """The transcript, and the prompt it was heard with (kept for the check)."""
+        if take == self._take:
+            self._prompt = prompt
+        self._on_transcribed(take, transcript)
 
     def _take_hint(self) -> RecognitionHint:
         """The hint for the card the take was recorded on (none once another is shown)."""
