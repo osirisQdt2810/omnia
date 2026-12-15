@@ -616,6 +616,10 @@ class SmartNotesSettings(PersistedModel):
             return 1
         return max(1, min(int(self.batch_notes_per_call), allowed, MAX_NOTES_PER_CALL))
 
+    def wave_width(self) -> int:
+        """Notes in flight at once: every worker with a full K-note call (workers × K)."""
+        return self.workers() * self.notes_per_call()
+
     def dict(self, **kwargs: Any) -> dict[str, Any]:
         """Serialize the settings, OMITTING the performance keys nobody has ever set.
 

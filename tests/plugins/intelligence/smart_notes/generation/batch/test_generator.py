@@ -889,3 +889,49 @@ class TestToolChainCounters:
         outcome = self._generate_one([(self._rule("ai"), self._result(""))], [])
 
         assert outcome.tool_fallbacks == 0
+
+
+class TestAWaveFillsEveryWorker:
+    """A cohort is workers × notes-per-call, so one wave hands every worker a K-note call.
+
+    The cohort used to be the wider of the two alone (16 for 16 workers and K = 10): a wave of
+    16 notes merged into two calls, and fourteen workers sat idle whatever the setting said.
+    """
+
+    def test_a_wave_dispatches_one_call_per_worker(self, monkeypatch):
+        from contextlib import contextmanager
+
+        from omnia.plugins.intelligence.smart_notes.generation import (
+            batch as batch_module,
+        )
+
+        monkeypatch.setenv("OMNIA_SMART_NOTES_BATCHING", "10")
+        waves: list[int] = []
+
+        class _Recording:
+            def run(self, units):
+                waves.append(len(units))
+                return [RuntimeError("not asked") for _unit in units]
+
+        @contextmanager
+        def recording(_workers):
+            yield _Recording()
+
+        monkeypatch.setattr(batch_module.generator, "pooled_dispatch", recording)
+        notes = {
+            n: FakeNote(n, "Basic", {"Word": f"w{n}", "Def": ""}) for n in range(1, 81)
+        }
+        patch_compat(monkeypatch, FakeCompat(notes))
+        settings = SmartNotesSettings(
+            note_types=[note_type_config()],
+            regenerate_when_batching=False,
+            max_concurrent_generations=4,
+            batch_notes_per_call=10,
+        )
+
+        BatchGenerator(generator_for(settings), settings).run(
+            list(notes), lambda _s: None
+        )
+
+        # 80 notes = two cohorts of 4 × 10; each wave is 4 calls of 10 notes, one per worker.
+        assert waves == [4, 4]

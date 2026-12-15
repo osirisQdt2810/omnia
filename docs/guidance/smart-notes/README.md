@@ -51,13 +51,13 @@ You set up a vocabulary note type, then add *resilient*.
 2. **Pick the fields and the overwrite.** Every field is ticked; untick the ones to leave alone.
    *Don't overwrite* fills empty fields only. The other choices remake the ticked fields, and
    follow **When overwriting, replace**. The dialog starts on what your options say.
-3. **Carry on studying.** It runs in the background, 50 notes at a time. A short tooltip shows when
-   it starts, about every 100 notes (at most every 2 minutes), and at the end, with how many were
-   generated and how many failed.
-   Stop it on the Smart Notes card in *Tools → Omnia*. If you quit Anki, it goes on at the next
-   start.
 
-   ![The Browser: three notes selected and the summary, Processed 3 note(s)](images/05-batch.png)
+   ![Generate Smart Fields on 3 notes: every field ticked, and the overwrite choice](images/05-batch.png)
+
+3. **Carry on studying.** It runs in the background, a chunk of notes at a time. A short tooltip
+   shows when it starts, about every 100 notes (at most every 2 minutes), and at the end, with how
+   many were generated and how many failed. Stop it on the Smart Notes card in *Tools → Omnia*. If
+   you quit Anki, it goes on at the next start.
 
 4. **Find what is left.** Search `tag:omnia::gen::failed` or `tag:omnia::gen::blocked` in the Browser.
 

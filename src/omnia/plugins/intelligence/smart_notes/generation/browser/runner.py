@@ -61,9 +61,11 @@ logger = get_logger("smart_notes")
 #: reports on it has to as well.
 BATCH_PROGRESS = JobTracker(Text("Generating", "Đang tạo"))
 
-#: Notes per chunk: small enough that a restart repeats little, large enough that the batch's
-#: K-note requests stay full.
+#: The fewest notes per chunk: a restart repeats at most one chunk.
 CHUNK_SIZE = 50
+#: A chunk holds this many waves (workers × notes-per-call), so every worker stays busy across
+#: a chunk and the one wave left short at its end costs little.
+_WAVES_PER_CHUNK = 2
 #: The job's name in its notices.
 _TITLE = "Generate Smart Fields"
 
@@ -79,7 +81,8 @@ class GenerateJobRunner:
         profile: Returns the open Anki profile's name (defaults to Anki's own).
         run_batch: Runs one chunk; injected so tests drive the runner without Anki.
         notifier: The job's start / progress / end notices (Anki's tooltip by default).
-        chunk_size: Notes per chunk (:data:`CHUNK_SIZE` by default).
+        chunk_size: Notes per chunk; by default worked out from the settings at each chunk
+            (:meth:`chunk_size_for`).
     """
 
     def __init__(
@@ -91,7 +94,7 @@ class GenerateJobRunner:
         profile: Optional[Callable[[], str]] = None,
         run_batch: Optional[Callable[..., None]] = None,
         notifier: Optional[ProgressNotifier] = None,
-        chunk_size: int = CHUNK_SIZE,
+        chunk_size: Optional[int] = None,
     ) -> None:
         self._service = service
         self._settings = settings
@@ -102,9 +105,15 @@ class GenerateJobRunner:
         self._notifier = notifier or ProgressNotifier(
             _TITLE, show=lambda text: anki_compat.show_tooltip(text, period_ms=6000)
         )
-        self._chunk_size = max(1, int(chunk_size))
+        self._chunk_size = chunk_size
         self._running = False
         self._closed = False
+
+    @staticmethod
+    def chunk_size_for(settings: SmartNotesSettings) -> int:
+        """Notes per chunk: two waves of the settings' width, never fewer than
+        :data:`CHUNK_SIZE`."""
+        return max(CHUNK_SIZE, _WAVES_PER_CHUNK * settings.wave_width())
 
     def teardown(self) -> None:
         """Stop after the cohort in flight; the saved job is kept for the next start.
@@ -204,7 +213,8 @@ class GenerateJobRunner:
                 self._store.clear(job.profile)
             self._end(job)
             return
-        chunk = job.next_chunk(self._chunk_size)
+        size = self._chunk_size or self.chunk_size_for(narrowed)
+        chunk = job.next_chunk(max(1, int(size)))
         self._run_batch(
             service,
             narrowed,

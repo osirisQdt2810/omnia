@@ -80,10 +80,10 @@ class GenerateDialog(QDialog):
         intro = QLabel(
             t(
                 "Generate the ticked fields on {count} note(s). Every field made is a request "
-                "to its provider. It runs in the background, 50 notes at a time, and goes on "
+                "to its provider. It runs in the background, a chunk of notes at a time, and goes on "
                 "after a restart; its progress and Stop are on the Smart Notes card.",
                 "Tạo các field được tick trên {count} note. Mỗi field được tạo là một yêu cầu "
-                "tới provider của nó. Chạy nền, mỗi lần 50 note, và tự chạy tiếp sau khi khởi "
+                "tới provider của nó. Chạy nền, mỗi lần một nhóm note, và tự chạy tiếp sau khi khởi "
                 "động lại; tiến độ và nút Dừng nằm trên thẻ Smart Notes.",
                 count=count,
             )

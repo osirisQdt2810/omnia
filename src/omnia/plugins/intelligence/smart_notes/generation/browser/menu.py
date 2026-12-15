@@ -3,7 +3,7 @@
 Offered on the Browser's row menu (the selected notes) and on a deck / note-type sidebar node
 (every note under it). It asks which fields to make and whether to overwrite what is there
 (:class:`~omnia.gui.intelligence.smart_notes.generate.GenerateDialog`), then starts the
-resumable job (:class:`~.runner.GenerateJobRunner`): 50 notes a chunk, in the background, its
+resumable job (:class:`~.runner.GenerateJobRunner`): a chunk at a time, in the background, its
 progress and Stop on the Smart Notes card, going on after a restart.
 
 Thin Anki glue; the job, its store and its runner test headless.

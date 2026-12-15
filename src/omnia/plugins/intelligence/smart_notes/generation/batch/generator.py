@@ -137,9 +137,11 @@ def _cohorts(plans: list[NotePlan], size: int) -> Iterator[list[NotePlan]]:
     all — every note in a round is then at the same dependency level, so the copies of one field
     that a chunk merges really are the same field with the same template.
 
-    ``size`` is DERIVED, never a setting of its own: it is the wider of the worker count and the
-    notes-per-call, because a cohort narrower than either would starve that mechanism, and one
-    wider than both buys nothing while widening the window a cancel has to drain.
+    ``size`` is DERIVED, never a setting of its own: workers × notes-per-call
+    (:meth:`~omnia.plugins.intelligence.smart_notes.config.SmartNotesSettings.wave_width`), so a
+    wave of K-note calls fills EVERY worker. The wider of the two alone (16 for 16 workers and
+    K = 10) left one or two calls in flight, whatever the worker count said: measured at 6–7
+    notes a minute with the server mostly idle.
     """
     size = max(1, size)
     cohort: list[NotePlan] = []
@@ -223,7 +225,7 @@ class BatchGenerator:
                     progress=progress,
                     dispatch=dispatch,
                     planner=planner,
-                    cohort_size=max(workers, notes_per_call),
+                    cohort_size=self._settings.wave_width(),
                 )
 
         def on_success(result: tuple[list[NoteOutcome], bool]) -> None:
@@ -310,7 +312,7 @@ class BatchGenerator:
         except by regenerating, and which no summary bucket describes.
 
         The price is latency: a cancel now takes up to one cohort (at most
-        ``max(workers, K)`` notes, generated concurrently) to take effect, against the five
+        ``workers × K`` notes, generated concurrently) to take effect, against the five
         sequential notes it took before. Cohorts are what the notes are overlapped in, so this
         is the smallest boundary that is also a note boundary.
 

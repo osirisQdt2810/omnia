@@ -30,7 +30,10 @@ _SETTINGS = SmartNotesSettings(
             base_field="Word",
             fields=[SmartNotesFieldConfig(field="Synonyms")],
         )
-    ]
+    ],
+    # One worker, one note a call: a wave of one, so a chunk is the CHUNK_SIZE floor.
+    max_concurrent_generations=1,
+    batch_notes_per_call=1,
 )
 
 
@@ -282,3 +285,37 @@ class TestTheCounts:
         runner.start(["Vocab"], ["Synonyms"], [1, 2, 3, 4, 5])
 
         assert batches.chunks == [[1, 2], [3, 4], [5]]
+
+
+class TestTheChunkSize:
+    def test_is_two_waves_of_the_settings_and_never_below_the_floor(self, monkeypatch):
+
+        monkeypatch.setenv("OMNIA_SMART_NOTES_BATCHING", "10")
+        wide = SmartNotesSettings(
+            max_concurrent_generations=16, batch_notes_per_call=10
+        )
+
+        assert GenerateJobRunner.chunk_size_for(wide) == 2 * 16 * 10
+        assert GenerateJobRunner.chunk_size_for(_SETTINGS) == CHUNK_SIZE
+
+    def test_a_job_runs_in_chunks_of_that_size(self, tmp_path, monkeypatch):
+
+        monkeypatch.setenv("OMNIA_SMART_NOTES_BATCHING", "10")
+        wide = _SETTINGS.copy(
+            update={"max_concurrent_generations": 4, "batch_notes_per_call": 10}
+        )
+        batches = _Batches()
+        ids = list(range(1, 100))
+        runner = GenerateJobRunner(
+            lambda: "service",
+            lambda: wide,
+            GenerateJobStore(tmp_path),
+            JobTracker(),
+            lambda: "learner",
+            run_batch=batches,
+        )
+
+        runner.start(["Vocab"], ["Synonyms"], ids)
+
+        assert batches.chunks == [ids[:80], ids[80:]]
+        assert GenerateJobStore(tmp_path).load("learner") is None
