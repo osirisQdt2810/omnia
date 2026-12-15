@@ -188,6 +188,7 @@ class TestTheShippedPanel:
             "max_duration_seconds",
             "sensitivity",
             "semantic_threshold",
+            "self_corrected_grade",
             "good_from",
         }
         assert greyed["semantic_threshold"]["reason"] == (

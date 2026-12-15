@@ -501,6 +501,54 @@ class TestGrading:
         assert (right.score, int(right)) == (1.0, 4)
         assert (wrong.score, int(wrong)) == (0.0, 1)
 
+    def _vocab(self, env, **settings):
+        """A one-word card (mean2word-like): its Word is the answer and its key phrase."""
+        section = {
+            "note_types": {
+                "Vocab": {
+                    "cards": {"mean2word": {"key_phrases_field": "Word", "stem": False}}
+                }
+            }
+        }
+        card = FakeCard(fields={"Word": "resilient", "Definition": "bouncing back"})
+        bridge = FakeBridge(card=card, box=True)
+        bridge.note_type_name, bridge.template = "Vocab", "mean2word"
+        bridge.expected_typed = "resilient"
+        plugin = env.enable(
+            grade_from_coverage=True, bridge=bridge, **section, **settings
+        )
+        return plugin, card
+
+    @pytest.mark.parametrize(
+        ("said", "settings", "ease"),
+        [
+            ("Resilient.", {}, 4),  # fluent: today's grade
+            ("Robust, strong… resilient.", {}, 2),  # self-corrected: Hard at most
+            ("Robust, resilient.", {"self_corrected_grade": "good"}, 3),
+            ("Cat, dog, bird, fish, resilient.", {}, 1),  # spraying: a guess
+            ("Robust, resilient.", {"match_strategy": "exact"}, 4),  # today's coverage
+        ],
+    )
+    def test_a_self_corrected_answer_grades_one_step_lower(
+        self, env, said, settings, ease
+    ):
+        plugin, card = self._vocab(env, **settings)
+        env.stt.text = said
+
+        self._speak(env)
+
+        assert int(plugin._transform(card, 3, apply=True)) == ease
+
+    def test_grading_status_says_it_was_self_corrected(self, env):
+        _plugin, card = self._vocab(env)
+        env.stt.text = "Robust, resilient."
+
+        self._speak(env)
+        [status] = env.ctx.ease.describe_all(card)
+
+        assert status.state == "measured: Hard"
+        assert "Self-corrected (2 tries)" in status.reason
+
     def test_a_ticked_card_without_key_phrases_is_heard_but_not_graded(self, env):
         section = {
             "note_types": {"Interview": {"cards": {"*": {"key_phrases_field": ""}}}}

@@ -151,6 +151,38 @@ class TestTheEmptyAnswer:
         assert heard == "“it pays off”"
 
 
+class TestTheMatchingNote:
+    def test_a_self_corrected_answer_says_so_under_the_score(self, run_in_page):
+        coverage = {
+            "summary": "1/1 key phrases (100%)",
+            "phrases": [],
+            "attempt": {
+                "verdict": "self_corrected",
+                "note": "Self-corrected (2 tries)",
+            },
+        }
+        (notes,) = run_in_page(
+            _EVENTS,
+            VoiceView.render_js(
+                {"transcript": "robust resilient", "coverage": coverage}
+            ),
+            "out.push([].map.call(document.querySelectorAll('.omnia-voice-note'),"
+            " function (n) { return n.textContent; }));",
+        )
+
+        assert notes == ["Self-corrected (2 tries)"]
+
+    def test_a_fluent_answer_adds_no_line(self, run_in_page):
+        coverage = {"summary": "1/1", "phrases": [], "attempt": {"note": ""}}
+        (count,) = run_in_page(
+            _EVENTS,
+            VoiceView.render_js({"transcript": "resilient", "coverage": coverage}),
+            "out.push(document.querySelectorAll('.omnia-voice-note').length);",
+        )
+
+        assert count == 0
+
+
 #: Anki's reviewer queue, held: ``flush()`` runs what was queued, as Anki does once the card's
 #: images and stylesheets have loaded and ``#qa`` has been swapped. A rejected action would stop
 #: every later one, as a rejected promise stops Anki's chain.

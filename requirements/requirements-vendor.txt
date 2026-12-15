@@ -23,6 +23,9 @@ pyasn1>=0.6            # unwrap the PKCS#8 service-account private key to PKCS#1
 # (Only needed for gemini_vertex with credentials_path/credentials_json; the access_token
 #  strategy needs nothing vendored.)
 
+# --- Voice Answer's sound-alike matching ------------------------------------------------
+metaphone==0.6         # Double Metaphone codes for ASR near-misses (pure-Python, BSD; one sdist)
+
 # --- omnia-infer's API contract -----------------------------------------------------------
 # Not listed here: from 0.7 it is `omnia_infer/__init__.py` + `omnia_infer/client/` inside the
 # server's own distribution (pip would pull the whole gateway). `vendor_deps` copies exactly those
