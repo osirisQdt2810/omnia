@@ -119,7 +119,8 @@ function omniaPronunciationPanel(payload, act) {
   var recheck = payload.recheck;
   if (recheck && recheck.sources && payload.heard && act.recheck) {
     add(panel, "div", "omnia-pron-label", labels.recheck);
-    var row = add(panel, "div", "omnia-pron-row", "");
+    // Bottom-aligned: the button sits on the selects' line, not their captions'.
+    var row = add(panel, "div", "omnia-pron-row omnia-pron-row--picker", "");
     // The shared two-source picker: Builtin sizes, or a Remote endpoint and its model.
     var picker = omniaModelSource(recheck.sources, recheck.selected, recheck.labels || {});
     row.appendChild(picker.element);

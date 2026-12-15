@@ -38,6 +38,12 @@
 .omnia-pron-panel .omnia-pron-close:hover { background: var(--hover, rgba(127, 127, 127, 0.15)); }
 .omnia-pron-panel .omnia-pron-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.7em 0; }
 .omnia-pron-panel .omnia-pron-row:empty { display: none; }
+/* The re-check row: the selects carry captions above them (model-source.css), so the row lines up
+   on the bottom edge and its button takes the selects' 30px height. */
+.omnia-pron-panel .omnia-pron-row--picker { align-items: flex-end; }
+.omnia-pron-panel .omnia-pron-row--picker > .omnia-pron-btn {
+  box-sizing: border-box; height: 30px; padding-top: 0; padding-bottom: 0;
+}
 .omnia-pron-panel .omnia-pron-label {
   margin-top: 1em; font-size: 0.85em; font-weight: 600; letter-spacing: 0.02em;
   color: var(--fg-muted, inherit); opacity: 0.9;
