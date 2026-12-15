@@ -100,7 +100,7 @@ class GenerateMenu:
             )
             return
         note_types, scoped, fields = _scope(settings, note_ids)
-        if not scoped:
+        if not scoped or not fields:
             anki_compat.show_tooltip(
                 t(
                     "Omnia: no smart_notes config for the selection.",

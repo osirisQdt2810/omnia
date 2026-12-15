@@ -90,6 +90,8 @@ class AnswerWorker:
         self._stop = stop
         self._busy = True
         SHUTDOWN.register(self.stop)
+        if stop.is_set():
+            return request  # the profile is closing: registering stopped it, so nothing runs
 
         def deliver(event: Any) -> None:
             def on_main() -> None:

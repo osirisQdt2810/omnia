@@ -52,6 +52,8 @@ class TestTheRegistry:
 
         assert calls == ["late"]
         assert not registry.closing
+        registry.cancel_all()  # the next profile's close stops what it started
+        assert calls == ["late", "next profile"]
 
     def test_one_broken_stop_does_not_keep_the_others_running(self):
         registry = ShutdownRegistry()
@@ -77,10 +79,15 @@ class TestTheTeardown:
         monkeypatch.setattr(shutdown, "SHUTDOWN", registry)
         monkeypatch.setattr(omnia, "_manager", None)
         monkeypatch.setattr(omnia, "_menu_action", None)
-        stopped: list[bool] = []
-        registry.register(lambda: stopped.append(True))
+        order: list[str] = []
+        registry.register(lambda: order.append("stop"))
+        from omnia.core.intelligence.providers.hub import usage
+
+        monkeypatch.setattr(
+            usage, "flush_default_recorder", lambda: order.append("flush usage")
+        )
 
         omnia._teardown()
 
-        assert stopped == [True]
+        assert order == ["stop", "flush usage"]
         assert registry.closing

@@ -218,7 +218,12 @@ class DerivedFieldRefresher:
                 derived = DerivedPass(
                     self._service, run_config, overwrite_scope=scope, dispatch=dispatch
                 )
-                return self._changes(note_ids, config, derived)
+                found = self._changes(note_ids, config, derived)
+                # A note whose row broke was read fine but is still a failure to report.
+                found.failed = list(
+                    dict.fromkeys([*found.failed, *derived.failed_notes])
+                )
+                return found
 
         anki_compat.run_in_background(
             op,

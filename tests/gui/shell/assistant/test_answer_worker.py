@@ -151,3 +151,17 @@ class TestAProfileClose:
         registry.cancel_all()
 
         assert stops == []  # the answer that finished let go of its stop
+
+    def test_a_question_asked_during_the_close_never_runs(self, monkeypatch):
+        from omnia.core.system.concurrency import shutdown
+        from omnia.gui.shell.assistant import answer_worker
+
+        registry = shutdown.ShutdownRegistry()
+        monkeypatch.setattr(answer_worker, "SHUTDOWN", registry)
+        registry.cancel_all()
+        held: list = []
+        worker, _posted = _worker(spawn=held.append)
+
+        worker.ask(lambda _stop: iter(()), lambda request, event: None)
+
+        assert held == [] and not worker.busy

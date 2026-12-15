@@ -96,8 +96,8 @@ class ProgressNotifier:
         self._emit(f"Omnia · {self._title}: {verdict} · {self._counts(done, failed)}")
 
     def _counts(self, done: int, failed: int) -> str:
-        failed = max(0, min(int(failed), int(done)))
-        return f"{done - failed:,} {self._word} · {failed:,} failed"
+        failed = max(0, int(failed))
+        return f"{max(0, done - failed):,} {self._word} · {failed:,} failed"
 
     def _emit(self, text: str) -> None:
         self._last_shown = self._clock()

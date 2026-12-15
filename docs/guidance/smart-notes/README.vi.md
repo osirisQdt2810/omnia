@@ -46,12 +46,13 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 ### Điền nhiều note
 
 1. **Chọn các note** trong Browser, nhấp phải → **✨ Omnia · Tạo field thông minh…**. Trên một deck
-   hay note type ở thanh bên của Browser, nó điền mọi note bên dưới.
+   hay note type ở thanh bên của Browser, nó điền mọi note bên dưới có note type đã thiết lập trong
+   Smart Notes.
 2. **Chọn field và cách ghi đè.** Mọi field đều được tick; bỏ tick những field cần để nguyên.
    *Không ghi đè* chỉ điền field còn trống. Các lựa chọn còn lại tạo lại các field được tick, theo
    **Khi ghi đè, thay thế**. Hộp thoại mở sẵn theo tùy chọn của bạn.
-3. **Cứ học tiếp.** Nó chạy nền, mỗi lần 50 note. Một tooltip ngắn hiện khi bắt đầu, sau mỗi 100
-   note và lúc kết thúc, cho biết bao nhiêu note đã tạo và bao nhiêu bị lỗi. Dừng nó trên thẻ Smart
+3. **Cứ học tiếp.** Nó chạy nền, mỗi lần 50 note. Một tooltip ngắn hiện khi bắt đầu, khoảng mỗi
+   100 note (nhiều nhất 2 phút một lần) và lúc kết thúc, cho biết bao nhiêu note đã tạo và bao nhiêu bị lỗi. Dừng nó trên thẻ Smart
    Notes trong *Tools → Omnia*. Nếu bạn thoát Anki, nó chạy tiếp ở lần mở sau.
 
    ![Browser: ba note đang chọn và bản tóm tắt đã xử lý 3 note](images/05-batch.vi.png)
@@ -71,7 +72,8 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 - **Giọng `google_cloud` cần bật thanh toán** trên project Google Cloud của bạn.
 - **Field bạn bỏ tick sẽ không được tạo**, kể cả khi đang trống. Field được tick đi theo một field
   mà lần chạy đã đổi, như từ được chọn và audio của nó, được tạo lại cùng.
-- **Mỗi lần một lượt.** Lượt **Tạo field thông minh…** thứ hai phải chờ lượt đầu kết thúc.
+- **Mỗi lần một lượt.** Lượt **Tạo field thông minh…** thứ hai bị từ chối khi đang có một lượt
+  chạy: hãy chạy lại sau khi lượt đầu kết thúc.
 - **Một field chờ đầu vào của nó.** Nó *bị chặn*, và không tốn gì, cho tới khi các field mà prompt của
   nó đọc đã có nội dung.
 

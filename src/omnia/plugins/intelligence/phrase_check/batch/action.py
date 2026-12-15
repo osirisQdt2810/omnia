@@ -111,6 +111,9 @@ class FixPhrasesAction:
 
         def failed(exc: Exception) -> None:
             SHUTDOWN.unregister(closing.cancel)
+            if closing.cancelled:
+                logger.info("phrase_check: Fix phrases stopped by the profile closing")
+                return
             self._failed(exc, browser)
 
         anki_compat.run_in_background(

@@ -115,6 +115,11 @@ class GenerateJob:
             failed=self.failed + tuple(nid for nid in newly if nid not in self.failed),
         )
 
+    def with_failed(self, note_ids: Collection[int]) -> GenerateJob:
+        """The job with ``note_ids`` counted as failed (not crossed off: a stopped chunk)."""
+        added = tuple(nid for nid in dict.fromkeys(note_ids) if nid not in self.failed)
+        return replace(self, failed=self.failed + added) if added else self
+
     def settings_for(
         self, settings: SmartNotesSettings
     ) -> Optional[SmartNotesSettings]:

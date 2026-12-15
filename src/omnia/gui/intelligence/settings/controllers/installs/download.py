@@ -337,6 +337,8 @@ class ModelDownloadController:
                 running = running or payload
                 continue
             if download.phase == "prepare" and status.state == "done":
+                if stop is not None and stop.cancelled:
+                    break  # its download starts at the next read, not on the way out
                 fetch = self._fetch_after(provider, config, admin, download)
                 if fetch is not None:
                     running = running or {
@@ -435,15 +437,19 @@ class ModelDownloadController:
         """Run ``action`` off the Qt thread with a stop the profile close sets; push its
         payload to the card."""
 
-        def guarded() -> dict[str, Any]:
+        def guarded() -> Optional[dict[str, Any]]:
             with SHUTDOWN.scope() as stop:
+                if stop.cancelled:
+                    return None  # queued behind the close: nothing is asked or started
                 return action(stop)
+
+        def done(payload: Optional[dict[str, Any]]) -> None:
+            if payload is not None:
+                self._push("__snEndpointSetup", provider, payload)
 
         anki_compat.run_in_background(
             guarded,
-            on_success=lambda payload: self._push(
-                "__snEndpointSetup", provider, payload
-            ),
+            on_success=done,
             on_failure=lambda exc: self._push(
                 "__snEndpointSetup", provider, self._card.failure_of(exc)
             ),

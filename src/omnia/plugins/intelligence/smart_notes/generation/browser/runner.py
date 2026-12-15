@@ -119,7 +119,7 @@ class GenerateJobRunner:
     @property
     def pending(self) -> Optional[GenerateJob]:
         """The saved job of the open profile, if there is one."""
-        job = self._store.load()
+        job = self._store.load(self._profile())
         return job if job is not None and job.profile == self._profile() else None
 
     def start(
@@ -188,11 +188,11 @@ class GenerateJobRunner:
             self._end(job)
             return
         if self._tracker.cancelled:
-            self._store.clear()
+            self._store.clear(job.profile)
             self._end(job, stopped=True)
             return
         if job.finished:
-            self._store.clear()
+            self._store.clear(job.profile)
             self._end(job, finished=True)
             return
         service, settings = self._service(), self._settings()
@@ -201,7 +201,7 @@ class GenerateJobRunner:
             # Kept on disk: the next start resumes it (note types that lost their config end
             # it there instead, with nothing left to make).
             if settings is not None and narrowed is None:
-                self._store.clear()
+                self._store.clear(job.profile)
             self._end(job)
             return
         chunk = job.next_chunk(self._chunk_size)
@@ -216,8 +216,8 @@ class GenerateJobRunner:
     def _after(self, job: GenerateJob, chunk: list[int], summary: BatchSummary) -> None:
         if summary.cancelled:
             # The written part of the chunk is in; Stop ends the job, a close keeps it (and
-            # repeats this chunk) — see _next.
-            self._next(job)
+            # repeats this chunk) — see _next. What failed in that part is still reported.
+            self._next(job.with_failed(getattr(summary, "failed_note_ids", ())))
             return
         job = job.without(chunk, getattr(summary, "failed_note_ids", ()))
         self._store.save(job)

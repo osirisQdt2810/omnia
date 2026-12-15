@@ -99,7 +99,7 @@ class TestAJob:
         assert batches.chunks == [ids[:CHUNK_SIZE], ids[CHUNK_SIZE:]]
         # A plain generate fills empty fields only.
         assert batches.settings[0].note_types[0].fields[0].overwrite is False
-        assert GenerateJobStore(tmp_path).load() is None
+        assert GenerateJobStore(tmp_path).load("learner") is None
         assert not tracker.active
         assert quiet  # it says it is done
 
@@ -108,10 +108,12 @@ class TestAJob:
         ids = list(range(1, CHUNK_SIZE * 2 + 1))
         _runner(tmp_path, batches).start(["Vocab"], ["Synonyms"], ids)
 
-        assert GenerateJobStore(tmp_path).load().remaining == tuple(ids)
+        assert GenerateJobStore(tmp_path).load("learner").remaining == tuple(ids)
         batches.pending()  # the first chunk is written
 
-        assert GenerateJobStore(tmp_path).load().remaining == tuple(ids[CHUNK_SIZE:])
+        assert GenerateJobStore(tmp_path).load("learner").remaining == tuple(
+            ids[CHUNK_SIZE:]
+        )
 
     def test_a_second_job_is_refused_while_one_runs(self, tmp_path):
         batches = _Batches(hold=True)
@@ -132,7 +134,7 @@ class TestAResume:
         _runner(tmp_path, batches, tracker).resume()
 
         assert batches.chunks == [[2, 3]]
-        assert GenerateJobStore(tmp_path).load() is None
+        assert GenerateJobStore(tmp_path).load("learner") is None
 
     def test_another_profiles_job_is_left_alone(self, tmp_path):
         GenerateJobStore(tmp_path).save(
@@ -143,6 +145,14 @@ class TestAResume:
         _runner(tmp_path, batches).resume()
 
         assert batches.chunks == []
+
+    def test_a_job_started_in_this_profile_keeps_another_profiles_job(self, tmp_path):
+        theirs = GenerateJob.new("someone", ["Vocab"], ["Synonyms"], [1, 2])
+        GenerateJobStore(tmp_path).save(theirs)
+
+        _runner(tmp_path, _Batches()).start(["Vocab"], ["Synonyms"], [7, 8])
+
+        assert GenerateJobStore(tmp_path).load("someone") == theirs
 
     def test_a_close_stops_the_chunk_and_keeps_the_job_for_the_next_start(
         self, tmp_path
@@ -159,7 +169,7 @@ class TestAResume:
 
         # A close is not Stop: the job stays, and the next start repeats this chunk at most.
         assert len(batches.chunks) == 1
-        kept = GenerateJobStore(tmp_path).load()
+        kept = GenerateJobStore(tmp_path).load("learner")
         assert kept is not None and kept.remaining == tuple(ids)
         assert kept.overwrite == ALWAYS
         assert not tracker.active
@@ -192,16 +202,29 @@ class TestAResume:
         batches.pending()
 
         assert batches.chunks[1] == ids[20 + CHUNK_SIZE :]
-        assert GenerateJobStore(tmp_path).load().remaining == tuple(
+        assert GenerateJobStore(tmp_path).load("learner").remaining == tuple(
             ids[20 + CHUNK_SIZE :]
         )
         batches.pending()
 
-        assert GenerateJobStore(tmp_path).load() is None
+        assert GenerateJobStore(tmp_path).load("learner") is None
         assert not tracker.active
 
 
 class TestStop:
+    def test_what_failed_before_the_stop_is_still_reported(self, tmp_path, quiet):
+        batches = _Batches(hold=True, failing={2})
+        tracker = JobTracker()
+        _runner(tmp_path, batches, tracker).start(
+            ["Vocab"], ["Synonyms"], list(range(1, CHUNK_SIZE * 2 + 1))
+        )
+
+        tracker.cancel()
+        batches.pending()
+
+        assert quiet[-1].endswith("· 1 failed")
+        assert quiet[-1].startswith("Omnia · Generate Smart Fields: stopped")
+
     def test_stop_ends_the_job_and_forgets_it(self, tmp_path):
         batches = _Batches(hold=True)
         tracker = JobTracker()
@@ -213,7 +236,7 @@ class TestStop:
         batches.pending()
 
         assert len(batches.chunks) == 1
-        assert GenerateJobStore(tmp_path).load() is None
+        assert GenerateJobStore(tmp_path).load("learner") is None
         assert not tracker.active
 
 
@@ -227,7 +250,7 @@ class TestTheCounts:
         runner.start(["Vocab"], ["Synonyms"], ids)
         batches.pending()  # the first chunk: note 3 failed
 
-        assert GenerateJobStore(tmp_path).load().failed == (3,)
+        assert GenerateJobStore(tmp_path).load("learner").failed == (3,)
         with caplog.at_level("WARNING"):
             batches.pending()  # the second: one more failed, and the job ends
 
