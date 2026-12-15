@@ -43,10 +43,10 @@ _TOKENIZER = Tokenizer()
 _MANUAL = AnkiManualLinks(_TOKENIZER)
 
 
-def _audit(raw: str, *, anki: int = 0, links=(), allowed=None):
+def _audit(raw: str, *, anki: int = 0, links=(), allowed=None, query: str = ""):
     return AnswerAuditor(SupportCheck(_TOKENIZER), _MANUAL).audit(
         ReplyParser().parse(raw),
-        verdict=ScopeVerdict(Verdict.IN_SCOPE, 0.9, 0.9, 1, anki),
+        verdict=ScopeVerdict(Verdict.IN_SCOPE, 0.9, 0.9, 1, anki, query),
         allowed=_ALLOWED if allowed is None else allowed,
         support=_SUPPORT,
         canary=_CANARY,
@@ -239,6 +239,47 @@ class TestWithheld:
         logged = " ".join(r.getMessage() for r in caplog.records)
         assert "'unsupported': 1" in logged and "'uncited': 1" in logged
         assert "records Again" not in logged and "probably" not in logged
+
+
+class TestNumbers:
+    """A count no cited source holds drops its paragraph, however many words match."""
+
+    _WRONG = "Spanish Verbs has 30 cards due today: 10 new, 2 learning, 18 review. [C]"
+
+    def test_30_due_against_facts_that_say_80_is_not_shown(self, caplog):
+        caplog.set_level("INFO", logger="omnia")
+
+        reply = _audit(self._WRONG)
+
+        assert reply.kind is ReplyKind.UNMATCHED and reply.markdown == ""
+        logged = " ".join(r.getMessage() for r in caplog.records)
+        assert "'unsupported_number': 1" in logged
+        assert "unsupported numbers ['30', '10', '2', '18']" in logged
+        assert "Spanish Verbs" not in logged
+
+    def test_the_right_counts_are_kept(self):
+        reply = _audit(
+            "Spanish Verbs has 420 cards; due today 15 new, 4 learning, 61 review. [C]"
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and not reply.trimmed
+
+    def test_a_wrong_count_beside_a_right_paragraph_trims_only_its_own(self):
+        reply = _audit(
+            "The question timer starts when the question appears. [S1]\n\n"
+            + self._WRONG
+        )
+
+        assert reply.kind is ReplyKind.ANSWER and reply.trimmed
+        assert "30" not in reply.markdown
+
+    def test_a_count_the_question_named_is_not_flagged(self):
+        reply = _audit(
+            "Spanish Verbs has 30 cards due today: 15 new, 4 learning. [C]",
+            query="Do I have 30 cards due in Spanish Verbs today?",
+        )
+
+        assert reply.kind is ReplyKind.ANSWER
 
 
 class TestNoClaim:

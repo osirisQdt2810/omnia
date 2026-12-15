@@ -31,7 +31,11 @@ let the question through, and the audit still runs last — the middle is a ReAc
 **Fallback.** A provider that says it can call tools may still refuse them (a llama.cpp server
 started without ``--jinja`` answers the first call with an error): when the first call fails
 before any text or tool, the question is answered the one-call way instead, and a clear refusal
-(400, 422, 501) is remembered for the session, so the next question goes there at once.
+(400, 422, 501) is remembered, so the next question goes there at once. Not for ever: the
+refusal expires after :attr:`AgentTurn.REFUSAL_TTL` seconds (5 minutes), or as soon as the
+provider is built anew (the hub rebuilds it when its settings or endpoint change), and the
+next question tries tools again (logged), so a server fixed meanwhile is used without
+reopening the window.
 
 Logs: the trace's summary (tools, argument NAMES, sizes, times), never an argument's value, a
 result or the answer.
@@ -42,7 +46,8 @@ Pure: no ``aqt``/``anki``.
 from __future__ import annotations
 
 from collections.abc import Callable, Generator, Iterator
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from time import monotonic
 from typing import Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
@@ -82,6 +87,14 @@ _RECITE = (
 )
 
 
+@dataclass(frozen=True)
+class _Refusal:
+    """A provider that refused tools: when, and the provider instance that did."""
+
+    since: float
+    llm: Any
+
+
 class AgentTurn(AnswerTurn):
     """Answers with tools (see the module docstring).
 
@@ -93,8 +106,10 @@ class AgentTurn(AnswerTurn):
         **shared: What every way of answering takes (:class:`AnswerTurn`).
     """
 
-    #: Statuses that say "this endpoint does not take tools": remembered for the session.
+    #: Statuses that say "this endpoint does not take tools": remembered for a while.
     REFUSALS: ClassVar[frozenset[int]] = frozenset({400, 422, 501})
+    #: Seconds a refusal is remembered before tools are tried again.
+    REFUSAL_TTL: ClassVar[float] = 300.0
     #: Statuses worth one try the one-call way, without remembering (a busy or odd server).
     RETRY_PLAIN: ClassVar[frozenset[int]] = frozenset({404, 500})
 
@@ -112,11 +127,31 @@ class AgentTurn(AnswerTurn):
         self._workflow = workflow
         self._policy = policy or AgentPolicy()
         self._screen = screen or ObservationScreen()
-        self._refusing: set[str] = set()
+        self._refusing: dict[str, _Refusal] = {}
 
-    def accepts(self, pick: ModelPick) -> bool:
-        """Whether ``pick``'s provider has not refused tools this session."""
-        return self._key(pick) not in self._refusing
+    def accepts(self, pick: ModelPick, llm: Any) -> bool:
+        """Whether to offer ``llm`` (``pick``'s provider) tools: no refusal remembered.
+
+        A refusal is forgotten (and the re-probe logged) once :attr:`REFUSAL_TTL` has passed
+        or when ``llm`` is not the instance that refused (its settings changed).
+        """
+        key = self._key(pick)
+        refusal = self._refusing.get(key)
+        if refusal is None:
+            return True
+        if llm is not refusal.llm:
+            why = "its settings changed"
+        elif monotonic() - refusal.since >= self.REFUSAL_TTL:
+            why = f"{self.REFUSAL_TTL / 60:g} minutes passed"
+        else:
+            return False
+        del self._refusing[key]
+        logger.info(
+            "assistant: trying tools with %s again (%s since it refused them)",
+            pick.label or "the default provider",
+            why,
+        )
+        return True
 
     def run(self, request: TurnRequest, llm: Any) -> Iterator[AnswerEvent]:
         """Pack, loop, audit (see the module docstring)."""
@@ -159,14 +194,14 @@ class AgentTurn(AnswerTurn):
         )
         logger.info(
             "assistant: asking %s (local=%s) as an agent with %s, %d earlier messages and "
-            "tools %s, about %d tokens of a %s-token window",
+            "tools %s, about %d tokens of %s",
             request.pick.label or "the default provider",
             request.pick.local,
             [slot.passage.id for slot in prompt.sources],
             len(prompt.history),
             list(registry.names),
             ContextBudget.tokens(prompt.text()),
-            window.context_tokens or "an unknown",
+            self._window_phrase(window),
         )
         yield Begin(
             tuple(ledger.allowed().values()),
@@ -195,7 +230,11 @@ class AgentTurn(AnswerTurn):
                 elif isinstance(event, AgentOutcome):
                     outcome = event
         except ProviderError as exc:
-            if steps == 0 and not draft.raw and self._falls_back(request.pick, exc):
+            if (
+                steps == 0
+                and not draft.raw
+                and self._falls_back(request.pick, llm, exc)
+            ):
                 yield from self._workflow.run(request, llm)
                 return
             logger.warning("assistant: the model failed: %s", exc)
@@ -300,7 +339,7 @@ class AgentTurn(AnswerTurn):
         return rewritten or text
 
     # --- helpers ------------------------------------------------------------------------
-    def _falls_back(self, pick: ModelPick, error: ProviderError) -> bool:
+    def _falls_back(self, pick: ModelPick, llm: Any, error: ProviderError) -> bool:
         """Whether a first call that failed means "no tools here" (and to answer plainly).
 
         A request over the server's context is not a refusal of tools: it is not remembered,
@@ -310,11 +349,12 @@ class AgentTurn(AnswerTurn):
             return False
         status = error.status_code
         if status in self.REFUSALS:
-            self._refusing.add(self._key(pick))
+            self._refusing[self._key(pick)] = _Refusal(monotonic(), llm)
             logger.info(
-                "assistant: %s refused tools (HTTP %s); answering in one call from now on",
+                "assistant: %s refused tools (HTTP %s); answering in one call for %g minutes",
                 pick.label or "the default provider",
                 status,
+                self.REFUSAL_TTL / 60,
             )
             return True
         if status in self.RETRY_PLAIN:
@@ -325,6 +365,13 @@ class AgentTurn(AnswerTurn):
             )
             return True
         return False
+
+    @staticmethod
+    def _window_phrase(window: ContextWindow) -> str:
+        """The window as the log line names it: "a window of 8192 tokens", or of unknown size."""
+        if window.context_tokens:
+            return f"a window of {window.context_tokens} tokens"
+        return "a window of unknown size"
 
     @staticmethod
     def _key(pick: ModelPick) -> str:

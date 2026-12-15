@@ -100,6 +100,8 @@ You ask how two features work together, then about one of your decks.
 - **A part without a source is removed.** *Parts without a source were removed* says so.
 - **A draft that does not match its sources is not shown.** *The answer couldn't be matched to its
   sources* says so, and offers sections to read.
+- **A count must come from its sources.** A part that says "30 cards due" when your collection says
+  80 is removed, like a part without a source.
 - **Off-topic questions are refused** before any model is asked, so they cost nothing.
 - **It reads your cards only with Read my cards on.** Then the notes it looks up are sent to the
   model you chose. Pictures and sounds read as *(picture)* and *(sound)*. Turn it off and it no

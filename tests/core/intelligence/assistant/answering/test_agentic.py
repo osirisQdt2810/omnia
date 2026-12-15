@@ -22,6 +22,7 @@ from omnia.core.intelligence.assistant import (
     Step,
 )
 from omnia.core.intelligence.assistant.agent import AgentPolicy
+from omnia.core.intelligence.assistant.answering import agentic
 from omnia.core.intelligence.assistant.answering.prompting import ContextBudget, Turn
 from omnia.core.intelligence.assistant.collection import (
     CollectionContext,
@@ -123,12 +124,12 @@ class _AutoFlip:
     ai_needs = ()
 
 
-def _service(tmp_path, provider) -> AssistantService:
+def _service(tmp_path, provider, hub=None) -> AssistantService:
     return AssistantService.create(
         registry={"auto_flip": _AutoFlip},
         lookup=lambda _name: None,
         chooser=_Chooser(),  # type: ignore[arg-type]
-        hub=lambda: _Hub(provider),
+        hub=lambda: hub or _Hub(provider),
         guides=write_guides(tmp_path / "guides").root,
     )
 
@@ -336,6 +337,46 @@ class TestFallingBack:
         assert first[-1].reply.kind is ReplyKind.ANSWER
         assert len(provider.chats) == 1 and len(provider.streams) == 2
 
+    def test_a_refusal_expires_and_tools_are_tried_again(
+        self, tmp_path, monkeypatch, caplog
+    ):
+        caplog.set_level("INFO", logger="omnia")
+        now = [1000.0]
+        monkeypatch.setattr(agentic, "monotonic", lambda: now[0])
+        provider = _Agent(
+            ProviderError("tools param requires --jinja flag", status_code=400),
+            ChatTurn(_GOOD + " [S1]"),
+            plain=[_GOOD, " [S1]"],
+        )
+        service = _service(tmp_path, provider)
+
+        _events(service, "How do I pause Auto Flip?")
+        now[0] += agentic.AgentTurn.REFUSAL_TTL - 1
+        _events(service, "How do I pause Auto Flip's timer?")
+        assert len(provider.chats) == 1  # still remembered
+        now[0] += 1
+        last = _events(service, "How do I pause the Auto Flip timer?")
+
+        assert len(provider.chats) == 2 and last[-1].reply.kind is ReplyKind.ANSWER
+        assert "trying tools with omnia-infer again (5 minutes passed" in caplog.text
+
+    def test_a_rebuilt_provider_is_tried_with_tools_at_once(self, tmp_path, caplog):
+        caplog.set_level("INFO", logger="omnia")
+        refusing = _Agent(
+            ProviderError("tools param requires --jinja flag", status_code=400),
+            plain=[_GOOD, " [S1]"],
+        )
+        fixed = _Agent(ChatTurn(_GOOD + " [S1]"))
+        hub = _Hub(refusing)
+        service = _service(tmp_path, refusing, hub=hub)
+
+        _events(service, "How do I pause Auto Flip?")
+        hub.provider = fixed  # the settings changed: the hub built a new provider
+        last = _events(service, "How do I pause Auto Flip's timer?")
+
+        assert len(fixed.chats) == 1 and last[-1].reply.kind is ReplyKind.ANSWER
+        assert "again (its settings changed" in caplog.text
+
     def test_a_server_error_answers_in_one_call_without_being_remembered(
         self, tmp_path
     ):
@@ -497,6 +538,21 @@ class TestTheModelsWindow:
 
         assert events[-1].reply.kind is ReplyKind.ANSWER
         assert [chat["max_tokens"] > 3000 for chat in provider.chats] == [True, True]
+
+    def test_the_log_names_the_window_in_plain_words(self, tmp_path, caplog):
+        caplog.set_level("INFO", logger="omnia")
+
+        _events(_service(tmp_path, _Agent(ChatTurn(_GOOD + " [S1]"))), "Auto Flip?")
+        _events(
+            _service(
+                tmp_path, _Agent(ChatTurn(_GOOD + " [S1]"), window=ContextWindow(16384))
+            ),
+            "Auto Flip?",
+        )
+
+        assert "tokens of a window of unknown size" in caplog.text
+        assert "tokens of a window of 16384 tokens" in caplog.text
+        assert "a an" not in caplog.text
 
     def test_an_unknown_window_keeps_the_assumed_8192(self, tmp_path):
         provider = _Agent(ChatTurn(_GOOD + " [S1]"))

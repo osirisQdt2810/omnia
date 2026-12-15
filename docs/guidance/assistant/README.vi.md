@@ -102,6 +102,8 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Phần không có nguồn bị bỏ đi.** *Những phần không có nguồn đã được bỏ đi* báo điều đó.
 - **Bản nháp không khớp với nguồn thì không được hiển thị.** *Câu trả lời không khớp được với nguồn của nó*
   báo điều đó, kèm các mục nên đọc.
+- **Con số phải lấy từ nguồn.** Một phần nói "30 thẻ đến hạn" trong khi bộ sưu tập của bạn ghi 80
+  sẽ bị bỏ, giống một phần không có nguồn.
 - **Câu hỏi ngoài chủ đề bị từ chối** trước khi hỏi model, nên không tốn gì.
 - **Nó chỉ đọc thẻ của bạn khi bật Đọc thẻ.** Khi đó các note nó tra cứu được gửi tới model bạn đã
   chọn. Ảnh và âm thanh được ghi là *(picture)* và *(sound)*. Tắt đi thì nó không tìm hay đọc note của
