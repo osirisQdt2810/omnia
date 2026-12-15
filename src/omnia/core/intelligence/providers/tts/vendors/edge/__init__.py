@@ -13,6 +13,10 @@ The transport is injectable behind the :class:`EdgeSynthesizer` ABC (DIP) so :cl
 stays SOLID and tests can inject a fake without touching the network. Because it targets a
 reverse-engineered Microsoft service, the constants below may need bumping if Microsoft changes
 the endpoint — that is the only maintenance cost of shipping it pure-Python.
+
+Modules:
+
+- ``drm``: The Edge read-aloud ``Sec-MS-GEC`` DRM token, version 2 (pure stdlib, headless).
 """
 
 from __future__ import annotations
@@ -31,7 +35,7 @@ from omnia.core.intelligence.providers.tts import speed as tts_speed
 from omnia.core.intelligence.providers.tts.base import TTSProvider, TTSVoice
 from omnia.core.intelligence.providers.tts.registry import register_tts
 from omnia.core.intelligence.providers.tts.speed import NORMAL
-from omnia.core.intelligence.providers.tts.vendors.edge_drm import SecMsGecToken
+from omnia.core.intelligence.providers.tts.vendors.edge.drm import SecMsGecToken
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.limiter import PROVIDER_LIMITER
 from omnia.core.system.network.transport import RetryPolicy
@@ -208,8 +212,8 @@ class EdgeProtocolSynthesizer(EdgeSynthesizer):
 
     Self-contained — the Edge-specific protocol (endpoint constants, the two request messages,
     binary audio extraction, and long-text splitting) lives here, the ``Sec-MS-GEC`` DRM token
-    in its sibling :mod:`~omnia.core.intelligence.providers.tts.vendors.edge_drm`; only the generic WebSocket
-    transport is shared via the core client.
+    in the package's :mod:`~omnia.core.intelligence.providers.tts.vendors.edge.drm`; only the generic
+    WebSocket transport is shared via the core client.
     """
 
     # Microsoft Edge endpoint constants (kept in sync with the edge-tts package).

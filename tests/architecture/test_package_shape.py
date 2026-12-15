@@ -4,7 +4,9 @@
   the exceptions, pinned at their size: ``omnia.plugins`` holds the seven settings sections and
   ``omnia.gui`` the same seven plus ``shell``.
 - R5: no package sits more than :data:`MAX_DEPTH` levels below ``omnia``
-  (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes).
+  (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes). The one exception is
+  a provider sub-package under a ``providers.<kind>.vendors`` package (a provider spanning more
+  than one file, ``…tts.vendors.edge``): it sits one level deeper.
 """
 
 from __future__ import annotations
@@ -45,12 +47,20 @@ def wide_offenders(tree: SourceTree) -> set[str]:
     }
 
 
+def _is_provider_package(name: str) -> bool:
+    """A provider spanning more than one file, as a sub-package of a ``vendors`` package."""
+    parent = name.rpartition(".")[0]
+    return parent.startswith("omnia.core.intelligence.providers.") and parent.endswith(
+        ".vendors"
+    )
+
+
 def deep_offenders(tree: SourceTree) -> set[str]:
-    """R5: packages deeper than :data:`MAX_DEPTH` below ``omnia``."""
+    """R5: packages deeper than :data:`MAX_DEPTH` below ``omnia`` (provider packages: one more)."""
     return {
         package.name
         for package in tree.packages("omnia")
-        if package.name.count(".") > MAX_DEPTH
+        if package.name.count(".") > MAX_DEPTH + _is_provider_package(package.name)
     }
 
 
@@ -82,3 +92,16 @@ class TestTheRulesBite:
             )
         assert "omnia.core.fake" in wide_offenders(fresh)
         assert "omnia.core.fake.p0.a.b.c" in deep_offenders(fresh)
+
+    def test_only_a_provider_package_may_sit_one_level_deeper(self):
+        fresh = SourceTree(REPO_ROOT)
+        for name in (
+            "omnia.core.intelligence.providers.tts.vendors.fake",
+            "omnia.core.intelligence.providers.tts.vendors.fake.inner",
+        ):
+            fresh.modules[name] = ModuleFile(
+                name, REPO_ROOT / "fake" / "__init__.py", source='"""Fake."""\n'
+            )
+        offenders = deep_offenders(fresh)
+        assert "omnia.core.intelligence.providers.tts.vendors.fake" not in offenders
+        assert "omnia.core.intelligence.providers.tts.vendors.fake.inner" in offenders

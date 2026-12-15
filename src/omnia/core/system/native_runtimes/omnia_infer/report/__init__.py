@@ -8,7 +8,7 @@
   :func:`weights_text`, :func:`prepare_text` and :func:`speed_text`, Omnia's words for every
   code;
 * ``library`` — :class:`ModelLibraryView`, the Local models model list of this computer;
-* ``library_row`` — :class:`LibraryRow`, one model of that list;
+* ``model_row`` — :class:`LibraryRow`, one model of that list;
 * ``model_family`` — :class:`ModelFamily`, the sizes of one family, drawn as one card.
 
 Every reading takes the vendored ``omnia_infer.client``'s typed answers; no engine name is read
@@ -31,10 +31,10 @@ from omnia.core.system.native_runtimes.omnia_infer.report.library import (
     LibraryFilter,
     ModelLibraryView,
 )
-from omnia.core.system.native_runtimes.omnia_infer.report.library_row import LibraryRow
 from omnia.core.system.native_runtimes.omnia_infer.report.model_family import (
     ModelFamily,
 )
+from omnia.core.system.native_runtimes.omnia_infer.report.model_row import LibraryRow
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
     not_installed_text,
     reason_text,

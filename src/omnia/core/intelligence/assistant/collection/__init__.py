@@ -11,14 +11,14 @@ write.
 * :mod:`.name_resolver` — :class:`NameResolver`, the deck and note type names a question uses;
 * :mod:`.applicability` — :class:`FeatureApplicability`, the features acting on a deck or note
   type, and the grading order;
-* :mod:`.snapshot` — :class:`CollectionSnapshot`, the facts and the lines they are sent as;
-* :mod:`.snapshot_builder` — :class:`SnapshotBuilder`, the reads, then the facts within a size;
+* :mod:`.snapshot` — :class:`CollectionSnapshot`, the facts and the lines they are sent as,
+  and :class:`SnapshotBuilder`, the reads, then the facts within a size;
 * :mod:`.context` — :class:`CollectionContext`, one question's reads, on the
   collection thread;
 * :class:`CollectionIndex` (in ``knowledge.retrieval``) — the learner's card templates and
   notes as passages found by relevance (ADR-069).
 
-Seven modules: at the package limit.
+Six modules.
 
 Pure: no ``aqt``/``anki`` at import.
 
@@ -34,9 +34,7 @@ Modules:
 - ``name_resolver``: Which of the learner's decks and note types a question names, however it is
   typed.
 - ``snapshot``: The collection facts one question is answered with: what the model reads,
-  verbatim.
-- ``snapshot_builder``: Builds the collection facts for one question, within a size: targeted
-  first, then an overview.
+  verbatim, and the builder that gathers them within a size: targeted first, then an overview.
 """
 
 from __future__ import annotations
@@ -53,10 +51,8 @@ from omnia.core.intelligence.assistant.collection.snapshot import (
     CardFacts,
     CollectionSnapshot,
     DeckFacts,
-    NoteTypeFacts,
-)
-from omnia.core.intelligence.assistant.collection.snapshot_builder import (
     Gathered,
+    NoteTypeFacts,
     SnapshotBuilder,
 )
 from omnia.core.intelligence.assistant.collection.view import (

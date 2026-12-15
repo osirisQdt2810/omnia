@@ -24,7 +24,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.system.native_runtimes.omnia_infer.report.library_row import (
+from omnia.core.system.native_runtimes.omnia_infer.report.model_row import (
     MODES,
     LibraryRow,
 )

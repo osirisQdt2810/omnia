@@ -7,7 +7,7 @@
 * :mod:`.batch` — :class:`BatchGenerator`, the cancellable, counted batch over many notes;
 * :mod:`.progress` — where a batch reports how far it has got (a job's bar, or nothing);
 * :mod:`.review` — :class:`ReviewTimeEvaluator`, pre-generation for the card on screen;
-* :mod:`.review_edit` — :class:`ReviewEditRefresher`, the derived fields refreshed after an edit
+* :mod:`.edit_refresh` — :class:`ReviewEditRefresher`, the derived fields refreshed after an edit
   while reviewing;
 * :mod:`.regen` — :class:`RegenerationService`, the capability published for other plugins;
 * :mod:`.records` — what a run writes onto notes (status, provenance marks, locks) and the
@@ -23,7 +23,7 @@ Modules:
 - ``field_menu``: a field's right-click menu in the editor.
 - ``progress``: where a batch reports how far it has got.
 - ``review``: :class:`ReviewTimeEvaluator`, pre-generation for the card on screen.
-- ``review_edit``: :class:`ReviewEditRefresher`, derived fields refreshed after an edit.
+- ``edit_refresh``: :class:`ReviewEditRefresher`, derived fields refreshed after an edit.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ _EXPORTS: dict[str, str] = {
     "FieldOutcome": "regen",
     "RegenerationService": "regen",
     "ReviewTimeEvaluator": "review",
-    "ReviewEditRefresher": "review_edit",
+    "ReviewEditRefresher": "edit_refresh",
 }
 
 __all__ = sorted(_EXPORTS)

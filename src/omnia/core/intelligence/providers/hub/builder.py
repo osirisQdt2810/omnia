@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Optional, cast
 
 from omnia.core.intelligence.providers.endpoints.waking import RuntimeWakingLLMProvider
-from omnia.core.intelligence.providers.endpoints.waking_stt import (
+from omnia.core.intelligence.providers.endpoints.waking.stt import (
     RuntimeWakingSTTProvider,
 )
 from omnia.core.intelligence.providers.errors import ProviderError

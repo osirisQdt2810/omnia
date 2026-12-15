@@ -1,6 +1,6 @@
 """The learner's card templates and notes, indexed for the Assistant and kept up to date.
 
-The collection facts (``snapshot_builder``) say what a deck and a note type ARE; a question about
+The collection facts (``SnapshotBuilder``) say what a deck and a note type ARE; a question about
 what a card shows ("what does the back of my mean2word card show?") or about a card's content
 needs the templates and the notes themselves, found by relevance (ADR-069). This index holds
 them for the window's conversation and refreshes before each question, in two steps on two
