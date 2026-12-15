@@ -89,6 +89,11 @@ class TestSounds:
         assert transcript.heard == ("s", "ɜː", "v") and transcript.reference == ()
         assert transcript.reference_inventory == "gruut-ipa"
 
+    def test_a_reply_with_neither_timed_phonemes_nor_text_heard_nothing(self):
+        provider, _http = self._provider({"phoneme_inventory": "espeak-ipa"})
+        transcript = provider.transcribe_phonemes(b"a")
+        assert transcript.heard == () and transcript.inventory == "espeak-ipa"
+
     @pytest.mark.parametrize(
         "reply, said",
         [

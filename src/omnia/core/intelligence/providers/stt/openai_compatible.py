@@ -336,7 +336,8 @@ class OpenAICompatibleSTT(STTProvider):
         Raises:
             ProviderError: A reply with no phonemes (a word model, or omnia-infer before 1.2).
         """
-        if not isinstance(response.get("phoneme_inventory"), str):
+        inventory = response.get("phoneme_inventory")
+        if not isinstance(inventory, str):
             raise ProviderError(
                 WORDS_ONLY
                 if isinstance(response.get("text"), str) and "words" in response
@@ -356,7 +357,8 @@ class OpenAICompatibleSTT(STTProvider):
             )
         else:
             heard = tuple(
-                TimedPhoneme(symbol) for symbol in str(response["text"]).split()
+                TimedPhoneme(symbol)
+                for symbol in str(response.get("text") or "").split()
             )
         reference = tuple(
             WordPhonemes(
@@ -366,7 +368,6 @@ class OpenAICompatibleSTT(STTProvider):
             for row in response.get("reference_phonemes") or ()
             if isinstance(row, dict)
         )
-        inventory = str(response["phoneme_inventory"])
         return PhonemeTranscript(
             phonemes=heard,
             reference=reference,
