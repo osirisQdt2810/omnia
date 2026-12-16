@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-16 — Voice Answer settings cleanup (PR #408)
+
+**What:** Fewer Voice Answer settings. "Show the answer after transcribing" + its child "When nothing is heard" moved to the per-note-type card setup only (Advanced, now a collapsible `Group(collapsible=True)` header); the prompt template, retry switch, retry floor (fixed 0.15), "Use for grading" and "What to send" are gone (the prompt is always the whole expected answer, word or sentence); "Override answer matching" per note type is gone; the self-correction penalty and "Per extra try" live once, under Grading. Pronunciation-check-only settings ("Hint the expected answer", Words/Sounds, the sounds model) moved into the check window, remembered off the form. "Start listening after" steps 0.25 from 0. Grade bands can put Easy at exactly 100% ("100% only"), compared float-safely. Phoneme-only models can never be picked or resolved as an STT model. The Pronunciation check guide explains Words vs Sounds (EN/VI).
+**Why:** The settings page had grown duplicated and confusing options; check-only options belong to the check window.
+**Files:** `src/omnia/plugins/reviewing/voice_answer/{config.py,listening/recognition/,cards/,feedback/}`, `src/omnia/gui/shell/settings/` (collapsible group; the generic reset button removed), the grade-band control and graders, `docs/guidance/` (Voice Answer, Pronunciation check).
+**How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/gui/shell/settings tests/architecture/test_dependent_fields.py -q`.
+**Notes / rollback:** Removed keys are dropped without migration (experimental). Revert the PR to restore the settings.
+
 ## 2026-12-16 — Five speech-model families (omnia-infer 1.2.0) and the Pronunciation check's Sounds mode
 
 **What:** omnia-infer 1.2.0 puts every speech backend behind one `Recogniser` ABC and adds three engines: `parakeet_mlx` (Parakeet TDT v2/v3 on the Apple GPU), `sherpa_onnx` (Parakeet int8 and Moonshine tiny/base on the CPU) and `wav2vec2_onnx` (an IPA phoneme recogniser); Distil-Whisper large-v3 / medium.en / small.en are catalog entries on the existing whisper engines. The transcription API gains additive fields (`reference_text`, `phonemes`, `reference_phonemes`, `phoneme_inventory`) and model listings a `capabilities` field; every variant has a measured `needs_mib` (peak RSS × 1.15) checked by a fit-check script, and the placement counts CPU-mode models instead of treating all RAM as GPU room. Omnia (PR #407) bumps the pin, sends `prompt` only to models that advertise it, and gives the Pronunciation check a **Sounds** mode (`check_listens_to`: Words | Sounds) that aligns your phonemes against the reference and names the sounds that differ (ADR-101).
