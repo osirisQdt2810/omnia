@@ -5304,3 +5304,27 @@ A pipeline reads top to bottom: what runs later sees and may override what ran e
 ### Alternatives considered
 - Keep "first measured wins" and flip the default priorities (rejected: the order would still read opposite to how rules fold).
 - A per-card (card id) order (rejected: ADR-098's card scope is per template; a template is the shape that matters).
+
+## ADR-105: Voice Answer correctness: max(key phrases, answer match); a short answer without key phrases is graded; settings scoped per card (amends ADR-095, ADR-103)
+**Date:** 2026-12-17
+**Status:** Accepted
+
+### Context
+Correctness took the key-phrase mean, lifted by the answer match as `coverage × similarity`, which counted a missing word twice; a card without key phrases was never graded; Voice Answer's settings were partly global, partly a per-note-type map, and listed out of the order an answer is handled.
+
+### Decision
+- **Answer match (B):** the answer's words are aligned with the heard words in order (pair ≥ Word match: + similarity; skip a heard word −0.1; skip an answer word −1.0; the best total wins); X = paired ÷ answer words must reach Sentence match; B = the pairs' similarities ÷ answer words (0 when X falls short). Answers of at most 15 words.
+- **Correctness:** with key phrases, `max(A, B)` (A = the key phrases' mean); without key phrases, B, so a short-answer card is graded; a long answer without key phrases is not.
+- **Choice cards:** voice picks the option (letter, number or its words); Answer Grading grades it; Voice Answer stores no score.
+- **Settings:** the whole Voice Answer block is scoped per note type → card through the shared "Note types / cards" editor, ordered as the flow runs (listening → Word match → Answer matching → Key phrase matching → Grading with the folding Spoken score → after answering); five switches (partial credit, least share, count speed, count hesitation, per-phrase self-correction) and the 🎤 Position are removed. PR #419.
+
+### Rationale
+One explainable path from what was said to the grade; every number in the guide is computed by the code and pinned by tests.
+
+### Consequences
+- (+) Short-answer cards grade without a KeyPhrases field; the guide walks the 7 steps with worked tables.
+- (−) The meaning tier still uses embeddings, which cannot tell negation apart (measured 56–62% on paraphrase/negation pairs); an LLM yes/no judge scored 15/16 and is the candidate if it matters.
+
+### Alternatives considered
+- Correctness = key phrases only (rejected by the maintainer: keep max(A, B)).
+- Voice Answer grading choice cards (proposed, then withdrawn by the maintainer).
