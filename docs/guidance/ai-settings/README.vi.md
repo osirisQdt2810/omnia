@@ -5,7 +5,7 @@
 Một chỗ cho model, giọng và key mà mọi tính năng AI dùng.
 
 - Mọi tính năng dùng **[Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia)**, trừ khi bạn cho nó model riêng trong trang của nó.
-- Model chạy ngay trên máy tính của bạn cũng được cài và [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) ở đây.
+- Model chạy ngay trên máy tính của bạn cũng được liệt kê ở đây (**Model trên máy**) và tải về trên thẻ của chúng trong **🔑 Key**.
 
 Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model riêng.
 
@@ -52,16 +52,13 @@ Bạn thêm key đầu tiên, chạy thử, rồi cho một tính năng model ri
    ![Phrase Check: menu Model, một endpoint, rồi GPU và các model của nó](images/05-cascade.vi.png)
 
 6. **Chạy model trên máy này (không bắt buộc).** Ở **Model trên máy**, bấm **Cài omnia-infer**.
-   - Danh sách **Model** của nó khi đó hiện mọi model máy này chạy được, mỗi loại một tab (**Văn
+   - Danh mục **Model** của nó khi đó hiện mọi model máy này chạy được, mỗi loại một tab (**Văn
      bản**, **Hình ảnh**, **Giọng nói**, **Giọng đọc**, **Nhúng câu (sentence embedding)**),
-     mỗi model có một nhãn **CPU** / **GPU** cho mỗi chế độ; nhãn bị mờ cho biết vì sao chế độ đó
-     không chạy được ở đây. Các cỡ của cùng một model (như của Whisper) nằm chung một thẻ và dùng
-     chung một runtime.
-   - **Chuẩn bị** các model bạn sẽ dùng (nút ghi phần sẽ tải): mỗi thẻ và chế độ một lần, cho mọi
-     cỡ. Trang này chỉ quản lý các runtime đó.
-   - Rồi thêm omnia-infer trong **🔑 Key** bằng địa chỉ và key của nó, và cài model trên thẻ đó:
-     chọn một model có **⬇ Tải về** rồi **Lưu**. Nút 🗑 của một model trong danh sách đó gỡ nó. Xem
-     [omnia-infer](omnia-infer.md).
+     mỗi model có các cỡ, giấy phép, ngôn ngữ, một nhãn **CPU** / **GPU** cho mỗi chế độ (nhãn bị mờ
+     cho biết vì sao chế độ đó không chạy được ở đây) và đã cài hay chưa. Danh mục không có nút nào.
+   - Rồi thêm omnia-infer trong **🔑 Key** bằng địa chỉ và key của nó, và tải model về trên thẻ đó:
+     **⬇ Tải về** trên một model trong danh sách của một dòng (nó cũng dựng runtime của model khi còn
+     thiếu). **🗑 Gỡ** trên một model đã cài gỡ nó khỏi chế độ đó. Xem [omnia-infer](omnia-infer.md).
    - **Runtime khác** bên dưới có bộ mã hóa âm thanh Omnia dùng để cắt âm thanh cloze.
 
    ![Model trên máy: omnia-infer, đã cài, với địa chỉ và key](images/06-native.vi.png)
@@ -108,7 +105,7 @@ khác.
 | "Nhà cung cấp này chưa có Base URL" | Điền **Base URL** trên thẻ [endpoint](../glossary/README.vi.md#endpoint) ở **🔑 Key**, rồi **Lưu**. |
 | Endpoint mới không có trong danh sách chọn của Smart Notes | Đóng cửa sổ cài đặt: Smart Notes làm mới danh sách lúc đó. |
 | "… chưa được cài — hãy bật nó trong … [Model trên máy](../glossary/README.vi.md#model-trên-máy)" | Bật runtime đó ở **Model trên máy** → **Runtime khác**. |
-| Một model không có trong danh sách của [omnia-infer](../glossary/README.vi.md#omnia-infer) | Nó chưa được cài: cài nó trên thẻ của endpoint trong **🔑 Key** (**⬇ Tải về**, rồi **Lưu**). Trên thẻ cũng không có: [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) nó ở **Model trên máy** → **Model**. |
+| Một model không có trong danh sách của [omnia-infer](../glossary/README.vi.md#omnia-infer) | Nó chưa được cài: tải nó về trên thẻ của endpoint trong **🔑 Key** (**⬇ Tải về** trong danh sách của dòng). Trên thẻ ở chế độ đó cũng không có: nó không có bản cho chế độ đó; thử chế độ kia. |
 | Cài xong báo lỗi | Kiểm tra máy có mạng, rồi bật lại công tắc. |
 | Danh sách model báo không kết nối được endpoint | Kiểm tra **Base URL** và **[API key](../glossary/README.vi.md#api-key)** ở **🔑 Key**, rồi mở lại danh sách: mỗi lần mở, danh sách hỏi lại endpoint. |
 | "omnia-infer đang dừng — hãy bấm Khởi động lại" | Bấm **Khởi động lại** trên dòng của nó ở **Model trên máy**. |

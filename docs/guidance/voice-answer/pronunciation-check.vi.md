@@ -53,8 +53,8 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
      biệt với giọng tổng hợp, thì model nghe âm là chỗ yếu với từ đó.
 
    Model nghe âm là model nghe âm chứ không nghe từ, cài trên một server của riêng bạn (xem
-   [Server cục bộ](../local-server/README.vi.md#nên-cài-model-giọng-nói-nào)). Trên server từ Omnia 1.2
-   trở lên, nó hiện trong **Model nghe âm** sau khi cài.
+   [Server cục bộ](../local-server/README.vi.md#nên-cài-model-giọng-nói-nào)). Chưa có: liên kết dưới ô
+   chọn mở **🔑 Key**, nơi bạn **⬇ Tải về** nó trong danh sách **Model giọng nói** của server.
 
 ### Từ và Âm: phần kiểm tra hoạt động thế nào
 
@@ -114,7 +114,7 @@ thay model nhận dạng của Voice Answer.
 | **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định ở *Cài đặt AI* → **Âm thanh**, rồi nhấn **Chạy thử** ở đó. |
 | **Kiểm tra lại** lâu ở lần đầu | Kích cỡ model đó đang được tải về; một cửa sổ tiến trình báo điều đó. |
 | *"Không kiểm tra lại được: …"* | Model chọn ở **Kiểm tra lại bằng** không chạy được; thông báo cho biết lý do. Chọn model khác, hoặc thiết lập nó trong *Cài đặt AI*. |
-| *"Hãy chọn Model nghe âm…"* trong phần Âm | Chọn một model ở **Model nghe âm**. Không có model nào: cài model nhận dạng âm trên thẻ server của bạn trong *Cài đặt AI* → 🔑 **Key**. |
+| *"Hãy chọn một model nghe âm…"* trong phần Âm | Chọn một model ở **Model nghe âm**. Không có model nào: bấm **Tải một model nghe âm trong Cài đặt AI → Key**, rồi **⬇ Tải về** model nhận dạng âm trong danh sách **Model giọng nói** của server. |
 | *"Server này trả lời mà không có âm…"* | Server cũ hơn 1.2, hoặc model đã chọn nghe từ. Hãy cập nhật server, hoặc chọn model nhận dạng âm. |
 | Nhiều âm bị đánh dấu ở một từ bạn chắc là đúng | Model nghe âm cũng có thể nghe sai: nhấn **Do tôi hay do model?**. Nếu giọng tổng hợp cũng có khác biệt thì đó là do model, không phải do bạn. |
 | Bảng che mất thẻ | Cửa sổ quá hẹp cho cả hai. Mở rộng cửa sổ, hoặc kéo cạnh của bảng cho nó hẹp lại. |
@@ -123,5 +123,6 @@ thay model nhận dạng của Voice Answer.
 
 - Ở mặt sau của thẻ bạn trả lời bằng giọng nói: **🗣 Kiểm tra phát âm**, nút 🗣 trên thanh dưới
   cùng, hoặc `Ctrl+Shift+K`.
-- Ngay trong bảng: **Kiểm tra lại bằng** và **Gợi ý đáp án**, **Nghe** (Từ hay Âm) và **Model
-  nghe âm**.
+- Ngay trong bảng: **Kiểm tra lại bằng** và **Gợi ý đáp án**, **Nghe** (Từ hay Âm), **Model
+  nghe âm** và liên kết tới *Cài đặt AI* → 🔑 **Key**.
+- *Cài đặt AI* → **Giọng nói** → **Khu chạy thử**: cùng bảng đó, dưới một bản ghi đã chép lời.

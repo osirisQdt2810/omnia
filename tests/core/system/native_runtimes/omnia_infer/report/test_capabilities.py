@@ -215,6 +215,8 @@ class TestPayload:
         entry = payload["models"]["text"]["gpu"][1]
         assert entry == {
             "mark": "Download · 1.1 GB",
+            "title": "Runtime already installed · weights 1.1 GB",
+            "sounds": False,
             "id": "qwen3-1.7b",
             "name": "Qwen3 1.7B Instruct",
             "size_mb": 1100,
@@ -232,7 +234,6 @@ class TestPayload:
             "speed": "",
             "preparable": False,
             "runtime_mib": 0,
-            "runtime": "",
         }
         assert payload["control"] == {"can_setup": True}
 
@@ -309,10 +310,11 @@ class TestPreparable:
 
         (entry,) = caps.offered("cpu", "text")
         assert entry.preparable and entry.runtime_mib == 150
-        assert str(entry.mark()) == "Prepare + Download · 150 MB + 1.1 GB"
+        assert str(entry.mark()) == "Download · 1.2 GB"
         payload = caps.payload()["models"]["text"]["cpu"][0]
-        assert payload["preparable"] is True and payload["runtime"] == "150 MB"
-        assert payload["mark"] == "Prepare + Download · 150 MB + 1.1 GB"
+        assert payload["preparable"] is True and payload["runtime_mib"] == 150
+        assert payload["mark"] == "Download · 1.2 GB"
+        assert payload["title"] == "Runtime 150 MB + weights 1.1 GB"
 
     def test_a_blocked_mode_is_never_preparable(self):
         assert _caps(models=self._NOT_PREPARED).offered("gpu", "text") == ()
@@ -341,7 +343,7 @@ class TestPreparable:
 
         entry = _caps(models=self._NOT_PREPARED).payload()["models"]["text"]["cpu"][0]
 
-        assert entry["mark"] == "Chuẩn bị + Tải về · 150 MB + 1.1 GB"
+        assert entry["mark"] == "Tải về · 1.2 GB"
 
 
 class TestSpeed:
@@ -400,3 +402,47 @@ class TestSpeed:
 
         for engine in ("llamacpp", "llama.cpp", "vllm", "mlx", "faster_whisper"):
             assert engine not in text
+
+
+class TestDownloadAndSounds:
+    """One Download per model and mode; a sounds model is listed to be downloaded."""
+
+    def _model(self, model_id="wav2vec2-phonemes-large", **state):
+        return samples.model(
+            model_id,
+            "stt",
+            "wav2vec2 sound recogniser",
+            1400,
+            {"cpu": samples.mode(env_mib=200, weights_mib=1200, **state)},
+            family="Sound recogniser",
+            capabilities=["phonemes"],
+        )
+
+    def test_a_sounds_model_is_listed_and_marked(self):
+        payload = _caps(models=[self._model()]).payload()
+
+        (entry,) = payload["models"]["stt"]["cpu"]
+        assert entry["sounds"] is True and entry["family"] == "Sound recogniser"
+        assert entry["mark"] == "Download · 1.4 GB"
+
+    def test_the_breakdown_names_the_runtime_only_when_asked(self):
+        listing = samples.listing([self._model(backend={"engine": "wav2vec2_onnx"})])
+
+        keys = ServerCapabilities.read(samples.machine(), listing, engines=True)
+        picker = ServerCapabilities.read(samples.machine(), listing)
+
+        (entry,) = keys.payload()["models"]["stt"]["cpu"]
+        assert entry["title"] == "Runtime wav2vec2_onnx 200 MB + weights 1.2 GB"
+        assert "wav2vec2_onnx" not in json.dumps(picker.payload())
+
+    def test_a_runtime_being_prepared_reads_downloading(self):
+        caps = _caps(models=[self._model(env="preparing")])
+
+        (entry,) = caps.offered("cpu", "stt")
+        assert entry.downloading and not entry.installed
+        assert str(entry.mark()) == "Downloading"
+
+    def test_a_failed_runtime_is_downloaded_again(self):
+        (entry,) = _caps(models=[self._model(env="failed")]).offered("cpu", "stt")
+
+        assert entry.preparable and str(entry.mark()) == "Download · 1.4 GB"

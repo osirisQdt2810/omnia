@@ -740,8 +740,8 @@
   function saveKeyCard(card, el, status) {
     const fields = [];
     Array.prototype.forEach.call(el.querySelectorAll(".sn-key-input"), function (inp) {
-      // An omnia-infer row's model not installed yet is not one of them: Save downloads it
-      // (savePicks), and it is written onto the card once installed.
+      // An omnia-infer row only ever holds an installed model: one is downloaded by its own
+      // Download in the row's list (05-installed-models.js), never by Save.
       fields.push({key: inp.dataset.key, type: inp.dataset.ftype, value: inp.value});
     });
     status.className = "sn-key-status";
@@ -767,16 +767,12 @@
         if (card.credit === "live") {
           send("account_keys_credit", {}, null);
         }
-        // The rows' models not installed yet are downloaded now (05-installed-models.js).
-        savePicks(card.id, el);
         if (el.querySelector(".sn-key-models")) {
           loadEndpointModels(card.id, el);
           // The address or key may be new (a card's first Save): what the server can run is
           // read again, or the rows would stay the plain listing until the window is
-          // reopened. A download just started reads it again when it ends.
-          if (!pendingSelectionSent(el)) {
-            loadEndpointCapabilities(card.id, el, false);
-          }
+          // reopened.
+          loadEndpointCapabilities(card.id, el, false);
         }
         if (el.querySelector(".sn-key-server")) {
           sendEndpointServer("endpoint_server_settings", card.id, el, {});

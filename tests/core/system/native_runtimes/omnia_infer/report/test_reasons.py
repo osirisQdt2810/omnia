@@ -12,7 +12,8 @@ from omnia.core.system.native_runtimes.omnia_infer.report import (
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
     _REASONS,
     _REFUSALS,
-    prepare_text,
+    breakdown_text,
+    download_text,
     speed_text,
 )
 
@@ -144,8 +145,21 @@ class TestSpeed:
         assert not any(e in (str(words) + words.vi).lower() for e in _ENGINES)
 
 
-def test_the_prepare_mark_says_both_sizes():
-    words = prepare_text(60, 1500)
+def test_the_download_mark_says_one_size_for_runtime_and_weights():
+    words = download_text(60, 1500)
 
-    assert str(words) == "Prepare + Download · 60 MB + 1.5 GB"
-    assert words.vi == "Chuẩn bị + Tải về · 60 MB + 1.5 GB"
+    assert str(words) == "Download · 1.6 GB"
+    assert words.vi == "Tải về · 1.6 GB"
+
+
+def test_the_breakdown_names_the_runtime_and_both_parts():
+    words = breakdown_text(120, 2500, "faster_whisper")
+
+    assert str(words) == "Runtime faster_whisper 120 MB + weights 2.5 GB"
+
+
+def test_the_breakdown_of_a_prepared_runtime_says_only_the_weights():
+    words = breakdown_text(0, 2500, "mlx_whisper")
+
+    assert str(words) == "Runtime mlx_whisper already installed · weights 2.5 GB"
+    assert str(breakdown_text(0, 480)) == "Runtime already installed · weights 480 MB"

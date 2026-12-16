@@ -1,22 +1,19 @@
-"""The AI settings window's model list controller: Local models → Models (§5.5).
+"""The AI settings window's model catalog controller: Local models → Models (§5.5).
 
 This computer's omnia-infer lists every model the machine can run (``GET /admin/models``),
-grouped by kind, and prepares each one's runtime on the learner's click (D4: the environment
-only, never the weights — a model is installed and removed on its endpoint's card in 🔑 Keys).
-This controller
-is the page's door to it, through :class:`~omnia.core.intelligence.providers.infer.InferAdmin` with the key
-saved at install (ADR-068); the words are
+grouped by kind. The page is a read-only catalog: sizes, languages, licences, CPU / GPU badges
+and whether each model is installed. A model is downloaded (its runtime prepared on the way)
+and removed in a mode on an omnia-infer card in 🔑 Keys, never here. This controller is the
+page's door to the server, through
+:class:`~omnia.core.intelligence.providers.infer.InferAdmin` with the key saved at install
+(ADR-068); the words are
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.ModelLibraryView`'s:
 
-* ``model_library`` reads the page: the runtime's state, then — when it runs — the machine, the
-  models and the jobs; the kind shown rides along (``kind``);
-* ``prepare_model`` (``model``, ``modes``), ``remove_model`` (``model``, ``mode``: one mode's
-  runtime) and
-  ``cancel_model_job`` (``job_id``) start or stop a job, then read the page again;
-* the page asks again every second while a job runs, and not at all otherwise.
+* ``model_library`` reads the page: the runtime's state, then — when it runs — the machine and
+  the models; the kind shown rides along (``kind``).
 
 Drawing the page never starts the runtime (the lifecycle rule of ADR-049): a stopped, idle or
-stale (``update_needed``) one shows its last list read-only, with Start (the runtime row's own
+stale (``update_needed``) one shows its last list greyed, with Start (the runtime row's own
 Restart) — the only thing that wakes it is an explicit click there, or the profile-open hook's
 own :meth:`~omnia.core.system.native_runtimes.omnia_infer.control.OmniaInferRuntime.resume`. Every call runs
 off the Qt thread (``uses_collection=False``); each answer is pushed to
@@ -32,14 +29,13 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.language.i18n import Text, t, text_of, tr
+from omnia.core.language.i18n import Text, text_of
 from omnia.core.system import anki_compat
 from omnia.gui.intelligence.settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer import InferAdmin
     from omnia.core.intelligence.providers.infer.contract import (
-        Job,
         LibraryListing,
         MachineReport,
     )
@@ -50,10 +46,6 @@ if TYPE_CHECKING:
     )
 
 logger = get_logger("ai_settings")
-
-_MODES = ("cpu", "gpu")
-#: What a row may remove: a mode's runtime (its weights are the endpoint card's, in 🔑 Keys).
-_PARTS = ("env",)
 
 #: The runtime's states, as the model list reads them (``running`` is read from the server).
 #: ``idle`` is a runtime the learner left running that has not woken yet (the profile-open
@@ -75,16 +67,15 @@ _PAGE_OF_STATE = {
     "failed": "probe_failed",
 }
 
-#: Transient ``/admin/machine`` or ``/admin/jobs`` misses tolerated, in a row, before the page
+#: Transient ``/admin/machine`` or ``/admin/models`` misses tolerated, in a row, before the page
 #: gives up and shows why — the same budget the endpoint card's own setup poll uses
 #: (``SETUP_MISSES_MAX``, ``04-omnia-infer.js``): one blip (a timeout, a 502) must not flip a
-#: running page to ``probe_failed`` — nor, for the once-a-second jobs read, stop the poll —
-#: when the very next one would have answered fine.
+#: running page to ``probe_failed`` when the very next read would have answered fine.
 _MISS_BUDGET = 5
 
 
 class ModelLibraryController:
-    """Local models → Models ops.
+    """Local models → Models: the read-only catalog's one op.
 
     Args:
         ctx: The shared AI settings context (the page push, the repository).
@@ -102,120 +93,33 @@ class ModelLibraryController:
         self._ctx = ctx
         self._runtime_factory = runtime
         self._admin_factory = admin
-        # Guards every field below: a poll and an action each run on their own background
-        # thread (`anki_compat.run_in_background`), so `_last` and `_last_running_ids` must
-        # never be read or written out of step with each other, nor `_cancelling` torn by an
-        # action's write landing between a poll's read and its own write.
+        # Guards the fields below: two reads may run on their own background threads.
         self._lock = threading.Lock()
         # The machine, read once per page: ``/admin/machine`` probes the GPU (nvidia-smi).
         self._machine: Optional[MachineReport] = None
         # Consecutive misses reading it (reset once it answers): see _MISS_BUDGET.
         self._machine_misses = 0
-        # The last jobs read and consecutive misses reading it (reset once it answers): a
-        # per-second read tolerates the same budget as the machine, degrading onto this
-        # instead of discarding the whole page (see _MISS_BUDGET).
-        self._last_jobs: tuple[Job, ...] = ()
-        self._jobs_misses = 0
-        # The last listing, re-drawn with fresh jobs while a job runs. Same miss budget as
-        # the machine and the jobs read (see _MISS_BUDGET).
+        # The last listing, drawn again through a blip, and the misses in a row reading it.
         self._last: Optional[LibraryListing] = None
         self._listing_misses = 0
-        # The running/queued job ids as of that listing: a poll refetches once this set
-        # changes, not only once it empties (a second queued job would else hide a first
-        # job's completion until it, too, is done).
-        self._last_running_ids: frozenset[str] = frozenset()
-        # The jobs asked to cancel and still running: "Cancelling…", with no second Cancel.
-        self._cancelling: set[str] = set()
-        # The modes submitted with a Prepare, by its job id (the Job payload carries none of
-        # its own): lets Retry retry what the learner actually chose rather than guessing.
-        self._job_modes: dict[str, tuple[str, ...]] = {}
-        # The models a Prepare or Remove was clicked for and is still on its way to the
-        # server: their rows offer no second click, whatever an older jobs read says. Its own
-        # lock, never held across I/O: the Qt thread marks a click while a poll holds `_lock`
-        # across HTTP.
-        self._pending_lock = threading.Lock()
-        self._pending: set[str] = set()
         # Pages are numbered as their read starts; one older than a page already drawn is
-        # dropped (a slow poll landing after a newer read). `_drawn` is the Qt thread's own.
+        # dropped (a slow read landing after a newer one). `_drawn` is the Qt thread's own.
         self._seq_lock = threading.Lock()
         self._seq = 0
         self._drawn = 0
 
     def ops(self) -> dict[str, Callable[..., Any]]:
         """The ``{op_name: handler}`` map this controller owns."""
-        return {
-            "model_library": self.on_library,
-            "prepare_model": self.on_prepare,
-            "remove_model": self.on_remove,
-            "cancel_model_job": self.on_cancel,
-        }
+        return {"model_library": self.on_library}
 
     # --- ops --------------------------------------------------------------------------------
     def on_library(self, data: dict[str, Any]) -> None:
-        """Read the page (off-thread) and push it.
-
-        ``poll`` (the page's once-a-second ask while a job runs) reads ``/admin/jobs`` only,
-        re-drawing the last listing with them, until no job runs any more.
-        """
+        """Read the page (off-thread) and push it."""
         self._in_background(lambda: self._read(data))
 
-    def on_prepare(self, data: dict[str, Any]) -> None:
-        """Prepare a model's runtime for ``modes`` (the environment only, D4)."""
-        model = str(data.get("model", ""))
-        raw = data.get("modes")
-        modes = (
-            tuple(str(m) for m in raw if m in _MODES) if isinstance(raw, list) else ()
-        )
-        if not model or not modes:
-            self._push(self._refused())
-            return
-
-        def prepare(admin: InferAdmin, config: dict[str, str]) -> None:
-            job = admin.prepare(config, model, modes)
-            with self._lock:
-                self._job_modes[job.id] = modes
-
-        self._act(data, prepare, model)
-
-    def on_remove(self, data: dict[str, Any]) -> None:
-        """Remove a model's runtime (``part``: ``env``) for ``mode`` (``""``: every mode)."""
-        model = str(data.get("model", ""))
-        mode = str(data.get("mode") or "")
-        part = str(data.get("part") or "env")
-        if not model or part not in _PARTS or (mode and mode not in _MODES):
-            self._push(self._refused())
-            return
-        self._act(
-            data,
-            lambda admin, config: admin.remove_model(
-                config, model, mode=mode, part=part
-            ),
-            model,
-        )
-
-    def on_cancel(self, data: dict[str, Any]) -> None:
-        """Cancel a running job (a prepare, a remove)."""
-        job_id = str(data.get("job_id", ""))
-        if not job_id:
-            self._push(self._refused())
-            return
-
-        def cancel(admin: InferAdmin, config: dict[str, str]) -> None:
-            # Only marked "Cancelling…" once the server has accepted the cancel: a refusal
-            # (e.g. 409 engine_busy) must leave the Cancel button in place, not stick the row
-            # on "Cancelling…" with no way to ask again.
-            admin.cancel_job(config, job_id)
-            with self._lock:
-                self._cancelling.add(job_id)
-
-        self._act(data, cancel)
-
     # --- reading ----------------------------------------------------------------------------
-    def _read(
-        self, data: dict[str, Any], notice: Text | None = None
-    ) -> tuple[int, dict[str, Any]]:
-        """The page as it is now, ``notice`` said above it (a refusal, a failure), with the
-        number it was read under (see :meth:`_draw`)."""
+    def _read(self, data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        """The page as it is now, with the number it was read under (see :meth:`_draw`)."""
         from omnia.core.system.native_runtimes.omnia_infer import (
             UPDATE_NEEDED,
             LibraryFilter,
@@ -242,105 +146,52 @@ class ModelLibraryController:
                 reason = status.failure.reason
         endpoint = runtime.endpoint() if page == "running" else None
         if endpoint is not None:
-            view = self._from_server(endpoint, filters, poll=bool(data.get("poll")))
+            view = self._from_server(endpoint, filters)
         else:
             if page == "running":
                 page = "stopped"
             view = ModelLibraryView(
                 page, filter=filters, platform=status.platform, reason=reason
             )
-        payload = view.payload()
-        if notice is not None:
-            payload["notice"] = tr(notice)
-        return seq, payload
+        return seq, view.payload()
 
     def _from_server(
-        self, endpoint: tuple[str, str], filters: LibraryFilter, *, poll: bool = False
+        self, endpoint: tuple[str, str], filters: LibraryFilter
     ) -> ModelLibraryView:
-        """Read the running server: a machine, jobs or listing read that misses too many
-        times in a row (:data:`_MISS_BUDGET`) is ``probe_failed``, its list still shown with
-        CPU chips only then. One blip alone is tolerated quietly — degrading onto the last
-        jobs/listing known instead, so the list and the poll both survive it (the listing
-        is refetched only when a poll's own reuse does not already apply). A ``poll`` while
-        a job runs otherwise reads the jobs alone.
+        """Read the running server: a listing or machine read that misses too many times in a
+        row (:data:`_MISS_BUDGET`) is ``probe_failed``, its list still shown with CPU badges
+        only then. One blip alone is tolerated quietly, drawing the last listing known.
         """
         from omnia.core.system.native_runtimes.omnia_infer import ModelLibraryView
 
         admin, config = self._admin(), self._config(endpoint)
         with self._lock:
             try:
-                jobs = tuple(admin.jobs(config))
+                listing = admin.models(config)
             except ProviderError as exc:
-                self._jobs_misses += 1
-                if self._jobs_misses >= _MISS_BUDGET:
+                self._listing_misses += 1
+                if self._listing_misses < _MISS_BUDGET and self._last is not None:
                     logger.info(
-                        "ai_settings: omnia-infer did not answer /admin/jobs: %s", exc
+                        "ai_settings: omnia-infer did not answer /admin/models "
+                        "(miss %d/%d): %s",
+                        self._listing_misses,
+                        _MISS_BUDGET,
+                        exc,
+                    )
+                    listing = self._last
+                else:
+                    logger.info(
+                        "ai_settings: omnia-infer did not answer /admin/models: %s", exc
                     )
                     return ModelLibraryView(
                         "probe_failed",
                         listing=self._last,
-                        jobs=self._last_jobs,
                         reason=self._pair(exc),
                         filter=filters,
-                        cancelling=frozenset(self._cancelling),
-                        job_modes=dict(self._job_modes),
-                        pending=self._pending_now(),
                     )
-                logger.info(
-                    "ai_settings: omnia-infer did not answer /admin/jobs "
-                    "(miss %d/%d): %s",
-                    self._jobs_misses,
-                    _MISS_BUDGET,
-                    exc,
-                )
-                jobs = self._last_jobs
             else:
-                self._jobs_misses = 0
-                self._last_jobs = jobs
-            running_ids = frozenset(
-                j.id for j in jobs if j.state in ("queued", "running")
-            )
-            self._cancelling &= running_ids
-            cancelling = frozenset(self._cancelling)
-            if (
-                poll
-                and self._last is not None
-                and running_ids == self._last_running_ids
-            ):
-                listing = self._last
-            else:
-                try:
-                    listing = admin.models(config)
-                except ProviderError as exc:
-                    self._listing_misses += 1
-                    if self._listing_misses < _MISS_BUDGET and self._last is not None:
-                        logger.info(
-                            "ai_settings: omnia-infer did not answer /admin/models "
-                            "(miss %d/%d): %s",
-                            self._listing_misses,
-                            _MISS_BUDGET,
-                            exc,
-                        )
-                        listing = self._last
-                    else:
-                        logger.info(
-                            "ai_settings: omnia-infer did not answer /admin/models: %s",
-                            exc,
-                        )
-                        return ModelLibraryView(
-                            "probe_failed",
-                            listing=self._last,
-                            jobs=jobs,
-                            reason=self._pair(exc),
-                            filter=filters,
-                            cancelling=cancelling,
-                            job_modes=dict(self._job_modes),
-                            pending=self._pending_now(),
-                        )
-                else:
-                    self._listing_misses = 0
-                    self._last = listing
-            self._last_running_ids = running_ids
+                self._listing_misses = 0
+                self._last = listing
             if self._machine is None:
                 try:
                     machine = admin.machine(config)
@@ -354,12 +205,8 @@ class ModelLibraryController:
                         return ModelLibraryView(
                             "probe_failed",
                             listing=listing,
-                            jobs=jobs,
                             reason=self._pair(exc),
                             filter=filters,
-                            cancelling=cancelling,
-                            job_modes=dict(self._job_modes),
-                            pending=self._pending_now(),
                         )
                     logger.info(
                         "ai_settings: omnia-infer did not answer /admin/machine "
@@ -375,55 +222,10 @@ class ModelLibraryController:
                 "running",
                 machine=self._machine,
                 listing=listing,
-                jobs=jobs,
                 filter=filters,
-                cancelling=cancelling,
-                job_modes=dict(self._job_modes),
-                pending=self._pending_now(),
             )
 
     # --- helpers ----------------------------------------------------------------------------
-    def _act(
-        self,
-        data: dict[str, Any],
-        action: Callable[[InferAdmin, dict[str, str]], Any],
-        model: str = "",
-    ) -> None:
-        """Run ``action`` against this computer's server, then read the page again; a
-        refusal is said above the list. ``model``'s row offers no second click while the
-        action is on its way: a poll whose jobs read predates the job draws none for it.
-        """
-        if model:
-            with self._pending_lock:
-                self._pending.add(model)
-
-        def work() -> tuple[int, dict[str, Any]]:
-            notice: Text | None = None
-            try:
-                endpoint = self._runtime().endpoint()
-                if endpoint is None:
-                    notice = Text(
-                        "Start omnia-infer to prepare or remove models.",
-                        "Hãy chạy omnia-infer để chuẩn bị hoặc gỡ model.",
-                    )
-                else:
-                    try:
-                        action(self._admin(), self._config(endpoint))
-                    except ProviderError as exc:
-                        logger.info(
-                            "ai_settings: the model list's action was refused: %s", exc
-                        )
-                        notice = self._pair(exc)
-            finally:
-                # Before the read after it: that read shows the job, or the refusal with
-                # the row's buttons back.
-                if model:
-                    with self._pending_lock:
-                        self._pending.discard(model)
-            return self._read(data, notice)
-
-        self._in_background(work)
-
     def _in_background(self, work: Callable[[], tuple[int, dict[str, Any]]]) -> None:
         anki_compat.run_in_background(
             work,
@@ -432,19 +234,10 @@ class ModelLibraryController:
             uses_collection=False,
         )
 
-    def _pending_now(self) -> frozenset[str]:
-        """The models with a click on its way, read under their own short lock."""
-        with self._pending_lock:
-            return frozenset(self._pending)
-
     def _draw(self, page: tuple[int, dict[str, Any]]) -> None:
-        """Push ``page`` unless a page read after it was drawn already (on the Qt thread).
-
-        A page that says something (a refusal) is always drawn: its words are news even if
-        a newer read beat it to the page.
-        """
+        """Push ``page`` unless a page read after it was drawn already (on the Qt thread)."""
         seq, payload = page
-        if seq < self._drawn and not payload.get("notice"):
+        if seq < self._drawn:
             return
         self._drawn = max(self._drawn, seq)
         self._push(payload)
@@ -456,18 +249,6 @@ class ModelLibraryController:
         from omnia.core.system.native_runtimes.omnia_infer import ModelLibraryView
 
         return ModelLibraryView("probe_failed", reason=self._pair(exc)).payload()
-
-    @staticmethod
-    def _refused() -> dict[str, Any]:
-        """A request the page should never send (an unknown mode or part): said, not sent;
-        the page reads the list again."""
-        return {
-            "notice": t(
-                "That is not possible right now — the list has changed.",
-                "Lúc này không làm được việc đó — danh sách đã thay đổi.",
-            ),
-            "refresh": True,
-        }
 
     @staticmethod
     def _config(endpoint: tuple[str, str]) -> dict[str, str]:
@@ -496,8 +277,8 @@ class ModelLibraryController:
 
     def _admin(self) -> InferAdmin:
         """The admin calls, built with ``wake=False``: its client's own wake step is a no-op,
-        so drawing or acting on the page never starts a runtime — every caller already gated
-        on a running one via ``endpoint() is not None``."""
+        so drawing the page never starts a runtime — every read is already gated on a
+        running one via ``endpoint() is not None``."""
         if self._admin_factory is not None:
             return self._admin_factory()
         from omnia.core.intelligence.providers.infer import InferAdmin

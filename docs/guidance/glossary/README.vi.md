@@ -594,15 +594,16 @@ Khi nó chạy, thêm nó vào **🔑 Key** với **Địa chỉ** và **API key
 
 **Là gì**
 
-Cài runtime mà một model cần trên omnia-infer, cho CPU hoặc GPU: *Model trên máy* → **Model** →
-**Chuẩn bị**. Mọi cỡ trên thẻ của model dùng chung runtime đó. Chỉ model đã chuẩn bị mới
-[cài](#đã-cài-model) được trên thẻ omnia-infer trong **🔑 Key**.
+Cài runtime mà một model cần trên omnia-infer, cho CPU hoặc GPU. Nút **⬇ Tải về** của một model trên
+thẻ omnia-infer trong **🔑 Key** làm việc này trước khi runtime còn thiếu. Một runtime được mọi model
+chạy trên nó dùng chung, nên chỉ chuẩn bị một lần.
 
-![Model: một model đã chuẩn bị, một model đang chuẩn bị có nút Hủy, và nút Chuẩn bị ở model thứ ba](../ai-settings/images/o03-models.vi.png)
+![Model: danh mục, các cỡ của một model, nhãn chế độ và trạng thái của nó](../ai-settings/images/o03-models.vi.png)
 
 **Ví dụ**
 
-**Chuẩn bị cho GPU** trên thẻ của một model tải runtime nó cần, không phải chính model đó.
+**⬇ Tải về · 1.6 GB** của Whisper small trên GPU: ⓘ của nó ghi **Runtime mlx_whisper 120 MB + trọng
+số 1.5 GB**. Tải Whisper base ngay sau đó thì chỉ tải trọng số: runtime đã được chuẩn bị.
 
 ### Đã cài (model)
 
@@ -616,7 +617,7 @@ Model có [trọng số](#trọng-số) nằm trên máy chủ cho một chế �
 **Ví dụ**
 
 Trên thẻ của endpoint trong **🔑 Key**, nó ghi **Đã cài · 2.5 GB**; model chưa cài ghi **⬇ Tải về ·
-2.5 GB** (chọn nó rồi **Lưu** để cài). **🗑 Gỡ** trên dòng của nó gỡ model đó, cho cả CPU và GPU.
+2.5 GB** kèm nút **⬇ Tải về**. **🗑 Gỡ** trên dòng của nó gỡ model đó khỏi chế độ đó.
 
 ### Trọng số
 
@@ -626,5 +627,5 @@ Chính bản thân model: những tệp lớn chứa các con số nó đã họ
 
 **Ví dụ**
 
-omnia-infer tải chúng xuống khi bạn cài một model đã chuẩn bị trên thẻ của nó (**⬇ Tải về**, rồi
-**Lưu**), và xóa chúng khi bạn gỡ model (**🗑**); runtime vẫn ở trạng thái đã chuẩn bị.
+omnia-infer tải chúng xuống khi bạn bấm **⬇ Tải về** của một model trên thẻ của nó, và xóa chúng khi
+bạn gỡ model khỏi chế độ cuối cùng (**🗑 Gỡ**).

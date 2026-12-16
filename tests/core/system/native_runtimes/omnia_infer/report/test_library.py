@@ -1,6 +1,6 @@
-"""The Local models model list (``ModelLibraryView``): every page state in English and
-Vietnamese, the kind tabs (no "All"), the family cards, the filters, and no engine name anywhere
-in its payload (D6)."""
+"""The Local models catalog (``ModelLibraryView``): every page state in English and Vietnamese,
+the kind tabs (no "All"), the family cards, the filters, nothing to press, and no engine name
+anywhere in its payload (D6)."""
 
 from __future__ import annotations
 
@@ -38,7 +38,6 @@ def _running(**kwargs) -> ModelLibraryView:
         "running",
         machine=samples.machine(),
         listing=samples.listing(),
-        jobs=samples.jobs(),
         **kwargs,
     )
 
@@ -88,15 +87,15 @@ class TestPageStates:
             ("probing", "Looking at this computer…", "Đang xem máy tính này…"),
             (
                 "running",
-                "Prepare the runtimes your models run in; install the models themselves on "
-                "the endpoint's card in 🔑 Keys.",
-                "Hãy chuẩn bị runtime mà model của bạn chạy trong đó; cài chính các model trên "
-                "thẻ của endpoint trong 🔑 Key.",
+                "Every model this computer can run. Download and remove them on an "
+                "omnia-infer card in 🔑 Keys.",
+                "Mọi model máy tính này chạy được. Tải về và gỡ chúng trên một thẻ "
+                "omnia-infer trong 🔑 Key.",
             ),
             (
                 "stopped",
-                "Start omnia-infer to prepare or remove models.",
-                "Hãy chạy omnia-infer để chuẩn bị hoặc gỡ model.",
+                "Start omnia-infer to see what this computer can run.",
+                "Hãy chạy omnia-infer để xem máy tính này chạy được gì.",
             ),
             (
                 "probe_failed",
@@ -175,14 +174,16 @@ class TestPageStates:
         assert "vision-only-cuda" not in ids
         assert "gemma-4-26b" in ids  # blocked everywhere: listed, greyed
 
-    def test_a_running_job_makes_the_page_ask_again(self):
-        assert _running().payload()["busy"] is True
-        settled = ModelLibraryView(
-            "running", listing=samples.listing(), jobs=samples.jobs([])
-        )
-        assert settled.payload()["busy"] is False
+    def test_the_catalog_has_nothing_to_press(self):
+        payload = _running().payload()
 
-    def test_a_download_from_keys_shows_on_the_row_with_its_percent(self):
+        assert "busy" not in payload
+        for row in _every_row():
+            assert not {"prepare", "remove", "update", "retry", "job"} & set(row)
+        for family in payload["groups"][0]["families"]:
+            assert set(family) == {"key", "title", "variants", "default"}
+
+    def test_each_row_says_whether_and_where_it_is_installed(self):
         listing = samples.listing(
             [
                 samples.model(
@@ -191,42 +192,31 @@ class TestPageStates:
                     "Q",
                     1000,
                     {
-                        "cpu": samples.mode(
-                            env="prepared", weights="downloading", weights_mib=1000
-                        )
+                        "cpu": samples.mode(env="prepared", weights="present"),
+                        "gpu": samples.mode(env="prepared", weights="present"),
                     },
-                )
-            ]
-        )
-        jobs = samples.jobs(
-            [
-                {
-                    "id": "p",
-                    "kind": "fetch",
-                    "target": "q",
-                    "state": "running",
-                    "percent": 37,
-                }
+                ),
+                samples.model(
+                    "r", "text", "R", 900, {"cpu": samples.mode(weights_mib=900)}
+                ),
             ]
         )
 
-        (card,) = ModelLibraryView("running", listing=listing, jobs=jobs).payload()[
-            "groups"
-        ][0]["families"]
+        rows = _rows(ModelLibraryView("running", listing=listing).payload())
 
-        assert card["runtime"]["status"] == "Downloading weights · 37%"
+        assert [(r["id"], r["installed"], r["status"]) for r in rows] == [
+            ("q", True, "Installed (CPU, GPU)"),
+            (
+                "r",
+                False,
+                "Not installed · download it on an omnia-infer card in 🔑 Keys",
+            ),
+        ]
+        assert [c["installed"] for c in rows[0]["chips"]] == [True, True]
 
     def test_a_model_loaded_now_says_so(self):
-        payload = _running().payload()
+        statuses = [row["status"] for row in _every_row()]
 
-        # Qwen3's sizes are on runtimes of their own: each size says its own state.
-        statuses = [
-            runtime["status"]
-            for group in payload["groups"]
-            for card in group["families"]
-            for runtime in [card["runtime"], *(v["runtime"] for v in card["variants"])]
-            if runtime
-        ]
         assert any(status.endswith("· Loaded now") for status in statuses)
 
     def test_probe_failed_says_why_and_shows_cpu_chips_only(self):
@@ -279,7 +269,7 @@ class TestFilters:
         assert set(payload["filters"]) == {"kinds", "kind"}
         assert set(payload["groups"][0]) == {"kind", "title", "families"}
 
-    def test_a_family_card_opens_on_its_prepared_size(self):
+    def test_a_family_card_opens_on_its_loaded_size(self):
         (group,) = _running().payload()["groups"]
 
         family = group["families"][0]
@@ -344,7 +334,6 @@ class TestNoEngineNames:
             page,
             machine=samples.machine(),
             listing=listing if page in ("running", "probe_failed") else None,
-            jobs=samples.jobs(),
         )
 
         text = json.dumps(_strings(view.payload()), ensure_ascii=False).lower()

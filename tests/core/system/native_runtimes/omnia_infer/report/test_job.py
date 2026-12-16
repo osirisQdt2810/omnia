@@ -5,7 +5,10 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.language.i18n import set_language
-from omnia.core.system.native_runtimes.omnia_infer.report import JobStatus
+from omnia.core.system.native_runtimes.omnia_infer.report import (
+    DownloadShare,
+    JobStatus,
+)
 from tests.core.system.native_runtimes.omnia_infer.report import samples
 
 
@@ -90,3 +93,35 @@ class TestAFailure:
             assert status.payload()["error"].startswith("Server đang bận")
         finally:
             set_language("en")
+
+
+class TestDownloadShare:
+    """A prepare and its fetch drawn as ONE Download, each by its size."""
+
+    def test_the_prepare_fills_the_runtimes_part(self):
+        share = DownloadShare(runtime_mib=100, weights_mib=300)
+
+        status = share.overall(
+            JobStatus.read(_job(kind="prepare", percent=50)), "prepare"
+        )
+
+        assert status.percent == 12 and status.kind == "fetch"
+        assert status.payload()["step_label"] == "Downloading"
+
+    def test_the_fetch_starts_where_the_runtime_ended(self):
+        share = DownloadShare(runtime_mib=100, weights_mib=300)
+
+        assert share.overall(JobStatus.read(_job(percent=0)), "fetch").percent == 25
+        assert share.overall(JobStatus.read(_job(percent=100)), "fetch").percent == 100
+
+    def test_a_download_with_its_runtime_ready_is_its_own_percent(self):
+        status = DownloadShare(0, 300).overall(
+            JobStatus.read(_job(percent=40)), "fetch"
+        )
+
+        assert status.percent == 40
+
+    def test_no_percent_yet_stays_unknown(self):
+        queued = JobStatus.read(_job(state="queued"))
+
+        assert DownloadShare(100, 300).overall(queued, "prepare").percent == -1

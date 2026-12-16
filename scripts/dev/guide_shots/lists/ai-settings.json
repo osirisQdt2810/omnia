@@ -370,8 +370,7 @@
       "surface": "settings",
       "pane": "settings:AI",
       "fakes": {
-        "omnia_infer": "running",
-        "server_job": "preparing"
+        "omnia_infer": "running"
       },
       "steps": [
         {
@@ -382,7 +381,7 @@
         {
           "do": "wait_for",
           "in": "frame",
-          "js": "/42%/.test((document.getElementById('sn-model-library') || {}).textContent || '')"
+          "js": "!!document.querySelector('#sn-model-library .sn-mlib-row')"
         },
         {
           "do": "js",

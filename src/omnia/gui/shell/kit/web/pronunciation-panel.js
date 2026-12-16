@@ -23,10 +23,12 @@
  * @param {!Object} payload `CheckReport.payload`: labels, legend, busy, status, error, expected,
  *     heard, verdicts, recheck, probe, can_probe, sounds (Sounds mode: title, error, heard, rows
  *     of {word, expected, heard, known, diffs[{op, line}]}, score), and, from a page whose
- *     check has picks of its own, options ({labels, hint, listens_to, modes[{id, label, help}],
- *     sounds: the sounds picker's {sources, labels, selected} in Sounds mode, else null}).
+ *     check has picks of its own, options ({labels, hint, listens_to, locked, modes[{id,
+ *     label, help}], sounds: the sounds picker's {sources, labels, selected, empty} in Sounds
+ *     mode, else null}). Both pages pass options: the controls are one implementation.
  * @param {!Object} act What the page does, each optional: close(), replay(), say(text),
- *     recheck({provider, model}), probe(), options({hint?, listens_to?, sounds?}).
+ *     recheck({provider, model}), probe(), options({hint?, listens_to?, sounds?}),
+ *     openKeys() (AI settings → Keys, where a sounds model is downloaded).
  * @return {!Element}
  */
 function omniaPronunciationPanel(payload, act) {
@@ -114,6 +116,9 @@ function omniaPronunciationPanel(payload, act) {
   if (payload.sounds) {
     soundsSection(payload.sounds);
   }
+  if (options && options.sounds && act.openKeys) {
+    keysLink(options);
+  }
 
   if (payload.verdicts && payload.verdicts.length) {
     add(panel, "div", "omnia-pron-label", labels.verdicts_title);
@@ -167,8 +172,9 @@ function omniaPronunciationPanel(payload, act) {
 
   /**
    * The check's own "Listen to": Words or Sounds, and in Sounds the sounds model. A pick is
-   * sent at once (the page remembers it and hears the take again); a sounds model only once it
-   * names a model.
+   * sent at once (the page shows the take as it hears it then, at once when it was heard that
+   * way before); a sounds model only once it names a model. They wait (`locked`) only while a
+   * re-check or a probe runs.
    * @param {!Object} options The payload's ``options`` block.
    */
   function listenSection(options) {
@@ -181,7 +187,7 @@ function omniaPronunciationPanel(payload, act) {
       var on = mode.id === options.listens_to;
       var node = button(modes, mode.label, mode.help, function () {
         if (!on) { act.options({listens_to: mode.id}); }
-      }, busy, on);
+      }, !!options.locked, on);
       node.setAttribute("role", "radio");
       node.setAttribute("aria-checked", String(on));
     });
@@ -211,10 +217,28 @@ function omniaPronunciationPanel(payload, act) {
     var box = document.createElement("input");
     box.type = "checkbox";
     box.checked = !!options.hint;
-    box.disabled = busy;
+    box.disabled = !!options.locked;
     box.addEventListener("change", function () { act.options({hint: !!box.checked}); });
     label.appendChild(box);
     add(label, "span", "", words.hint);
+  }
+
+  /**
+   * Where a sounds model comes from: a link to AI settings → Keys, under the sounds picker
+   * (stressed while no endpoint could serve one yet).
+   * @param {!Object} options The payload's ``options`` block.
+   */
+  function keysLink(options) {
+    var words = options.labels || {};
+    var row = add(panel, "div", "omnia-pron-row omnia-pron-keys" +
+      (options.sounds.empty ? " omnia-pron-keys--empty" : ""), "");
+    var link = add(row, "a", "omnia-pron-link", words.keys_link);
+    link.href = "#";
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      act.openKeys();
+    });
   }
 
   /**

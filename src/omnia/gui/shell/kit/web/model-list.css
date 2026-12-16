@@ -42,6 +42,8 @@
 .omnia-ml-on .omnia-ml-name { font-weight: 600; }
 .omnia-ml-mark, .omnia-ml-note, .omnia-ml-warn { font-size: var(--t-help, 12px); line-height: 1.35; }
 .omnia-ml-mark, .omnia-ml-note { color: var(--fg-muted, GrayText); }
+/* A Download's parts, on hover: a quiet ⓘ beside its mark. */
+.omnia-ml-info { margin-left: 4px; color: var(--fg-muted, GrayText); cursor: help; font-size: 11px; }
 .omnia-ml-warn { color: var(--warn, #b45309); }
 .omnia-ml-note, .omnia-ml-warn { flex-basis: 100%; }
 .omnia-ml-label:hover, .omnia-ml-label:focus {

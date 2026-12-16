@@ -8,8 +8,9 @@ Two families of stable codes come back from omnia-infer 0.8:
   ``/v1`` call (speech, vectors) was answered with an error: :func:`refusal_text`;
 * a model's **install** state: "Installed · 1.5 GB", "Downloading" or "Download · 1.5 GB",
   the ONE mark the card and every picker show (:func:`weights_text`, sizes by
-  :func:`size_text`), and "Prepare + Download · 60 MB + 1.5 GB" for one whose runtime the
-  card's key may prepare first (:func:`prepare_text`, omnia-infer 1.1, ADR-100);
+  :func:`size_text`); for one whose runtime the card's key prepares first (omnia-infer 1.1,
+  ADR-100) the Download says ONE size, runtime and weights together (:func:`download_text`),
+  and its tooltip the two parts (:func:`breakdown_text`);
 * a text model's **speed** on the server: "about 31 tokens/s here", or "measured …" once the
   server calibrated it (:func:`speed_text`, omnia-infer 1.1).
 
@@ -156,8 +157,10 @@ _REFUSALS: dict[str, Text] = {
         "AI → 🔑 Key.",
     ),
     "model_not_prepared": Text(
-        "This model is not prepared on the server yet.",
-        "Model này chưa được chuẩn bị trên server.",
+        "This model's runtime is not on the server yet: download it again from its card in "
+        "AI settings → 🔑 Keys.",
+        "Runtime của model này chưa có trên server: hãy tải lại nó từ thẻ của nó ở Cài đặt "
+        "AI → 🔑 Key.",
     ),
     "too_large": Text(
         "This is too large for the server: send less at once.",
@@ -216,8 +219,13 @@ def not_installed_text(model: str) -> Text:
 
 
 _INSTALLED = Text("Installed · {size}", "Đã cài · {size}")
-_PREPARE = Text(
-    "Prepare + Download · {runtime} + {size}", "Chuẩn bị + Tải về · {runtime} + {size}"
+_BREAKDOWN = Text(
+    "Runtime {engine}{runtime} + weights {size}",
+    "Runtime {engine}{runtime} + trọng số {size}",
+)
+_RUNTIME_THERE = Text(
+    "Runtime {engine}already installed · weights {size}",
+    "Runtime {engine}đã cài · trọng số {size}",
 )
 _SPEED = Text("about {n} tokens/s here", "khoảng {n} token/giây trên máy này")
 _SPEED_MEASURED = Text(
@@ -245,10 +253,24 @@ def weights_text(state: str, mib: int) -> Text:
     return _DOWNLOAD.format(size=size_text(mib))
 
 
-def prepare_text(runtime_mib: int, weights_mib: int) -> Text:
-    """ "Prepare + Download · 60 MB + 1.5 GB": a model whose runtime is not prepared on the
-    server yet, which the card's key may prepare (its runtime, then its weights)."""
-    return _PREPARE.format(runtime=size_text(runtime_mib), size=size_text(weights_mib))
+def download_text(runtime_mib: int, weights_mib: int) -> Text:
+    """ "Download · 1.6 GB": what a Download fetches, its runtime (``0``: prepared already)
+    and its weights as ONE size. One Download prepares the runtime when it is missing, then
+    fetches the weights."""
+    return _DOWNLOAD.format(size=size_text(runtime_mib + weights_mib))
+
+
+def breakdown_text(runtime_mib: int, weights_mib: int, engine: str = "") -> Text:
+    """ "Runtime faster_whisper 120 MB + weights 2.5 GB": a Download's size in its parts (its
+    ⓘ), or "Runtime faster_whisper already installed · weights 2.5 GB" when only the weights
+    are fetched. ``engine``: the runtime's name, when the server said it (an admin key's
+    listing, ``diagnostics``)."""
+    named = f"{engine} " if engine else ""
+    if runtime_mib <= 0:
+        return _RUNTIME_THERE.format(engine=named, size=size_text(weights_mib))
+    return _BREAKDOWN.format(
+        engine=named, runtime=size_text(runtime_mib), size=size_text(weights_mib)
+    )
 
 
 def speed_text(tokens_per_second: float, measured: bool) -> Text:
