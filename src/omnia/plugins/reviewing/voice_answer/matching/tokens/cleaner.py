@@ -11,6 +11,9 @@ that could be an answer:
 3. **repair cues dropped and counted**: ``sorry``, ``I mean``, ``no wait``, ``let me try
    again`` … announce a correction; each one found is a repair the strategies weigh;
 4. **immediate repeats collapsed**: ``the the cat`` -> ``the cat`` (a stutter, not a try).
+   Only within the same sentence: ``Hackstar. Hackstar. Hackstar.`` keeps all three — each
+   full stop marks a separate attempt, not one word said twice in the same breath — so a
+   matching strategy still counts every wrong try.
 
 A cue or a filler that is itself part of the target (a card whose answer is "I'm sorry") is
 kept: the target's own words are ``protect``-ed.
@@ -29,6 +32,8 @@ from dataclasses import dataclass
 from omnia.plugins.reviewing.voice_answer.matching.coverage import primary_language
 
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
+#: A sentence boundary: the repeat collapse never reaches across one (step 4 of the docstring).
+_SENTENCE_END = re.compile(r"[.!?]+")
 
 #: Hesitations, in English and Vietnamese.
 FILLERS = frozenset(
@@ -132,9 +137,18 @@ class DisfluencyCleaner(TokenCleaner):
     def clean(self, text: str, *, protect: Collection[str] = ()) -> CleanedTranscript:
         """See the module docstring for the four steps."""
         kept = frozenset(protect)
-        words = [w for w in self.words(text) if w not in FILLERS or w in kept]
-        words, repairs = self._drop_cues(words, kept)
-        collapsed = [w for at, w in enumerate(words) if at == 0 or w != words[at - 1]]
+        tagged = [
+            (word, sentence)
+            for sentence, chunk in enumerate(_SENTENCE_END.split(text or ""))
+            for word in self.words(chunk)
+        ]
+        tagged = [pair for pair in tagged if pair[0] not in FILLERS or pair[0] in kept]
+        tagged, repairs = self._drop_cues(tagged, kept)
+        collapsed = [
+            word
+            for at, (word, _) in enumerate(tagged)
+            if at == 0 or tagged[at] != tagged[at - 1]
+        ]
         return CleanedTranscript(tuple(collapsed), repairs)
 
     def words(self, text: str) -> list[str]:
@@ -172,11 +186,14 @@ class DisfluencyCleaner(TokenCleaner):
         return out
 
     @staticmethod
-    def _drop_cues(words: list[str], kept: frozenset[str]) -> tuple[list[str], int]:
-        out: list[str] = []
+    def _drop_cues(
+        tagged: list[tuple[str, int]], kept: frozenset[str]
+    ) -> tuple[list[tuple[str, int]], int]:
+        words = [word for word, _ in tagged]
+        out: list[tuple[str, int]] = []
         repairs = 0
         at = 0
-        while at < len(words):
+        while at < len(tagged):
             cue = next(
                 (
                     c
@@ -187,7 +204,7 @@ class DisfluencyCleaner(TokenCleaner):
                 None,
             )
             if cue is None:
-                out.append(words[at])
+                out.append(tagged[at])
                 at += 1
             else:
                 repairs += 1

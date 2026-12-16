@@ -130,8 +130,9 @@ With **Grade spoken answers** on, a spoken answer gets a score from 0% to 100%, 
   only, and never more than the penalty in all.
 
 Each part has its own switch in the **Spoken score** group under Grading, the same for every
-card. Grading Status shows how the score was worked out, for example *correct 100% × speed 0.88
-× hesitation −5% = 83% → Good*.
+card. Grading Status shows how the score was worked out, every factor listed even at 1.00 so the
+whole formula is visible, for example *correct 100% × speed 0.88 × hesitation 0.95 ×
+self-correction 1.00 = 83% → Good*.
 
 #### A worked example, step by step
 
@@ -236,9 +237,9 @@ Grace 2 s, wait 6 s, slow score 75%, default bands.
 |---|---|---|---|
 | *"evoke"* | 1.2 s | 100% | Easy |
 | *"evokes"* | 1.2 s | another form of the word: 0.90 → 90% | Good |
-| *"um… evoke"* | 4 s | speed 0.88 × hesitation −5% (a filler and a pause, one free) → 83% | Good |
-| *"um, uh… evoke"* | 6 s | speed 0.75 × hesitation −10% → 68% | Hard |
-| *"invoke… evoke"* | 3 s | speed 0.94 × self-correction −25% → 70% | Hard |
+| *"um… evoke"* | 4 s | speed 0.88 × hesitation 0.95 × self-correction 1.00 (a filler and a pause, one free) → 83% | Good |
+| *"um, uh… evoke"* | 6 s | speed 0.75 × hesitation 0.90 × self-correction 1.00 → 68% | Hard |
+| *"invoke… evoke"* | 3 s | speed 0.94 × hesitation 1.00 × self-correction 0.75 → 70% | Hard |
 | *"provoke"* | 1.2 s | 0.57, under 0.80: not the word → 0% | Again |
 
 *evokes* counts as *evoke* only while the card's **Reduce words to their stem** is on.

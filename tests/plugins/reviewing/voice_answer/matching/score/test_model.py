@@ -8,6 +8,7 @@ from omnia.core.intelligence.providers.stt.base import TimedWord
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.grading import (
+    EASE_AGAIN,
     EASE_EASY,
     EASE_GOOD,
     EASE_HARD,
@@ -117,6 +118,44 @@ class TestTheWorkedExamples:
         assert (str(graded.raw_label), graded.raw) == ("correct", 1.0)
 
 
+class TestRepeatedWrongWord:
+    """Card 1497443513325 regression: "hacksaw" heard as "Hackstar. Hackstar. Hackstar."
+    (word match 0.80, the maintainer's own setting)."""
+
+    def test_three_failed_tries_of_the_same_wrong_word_score_zero(self):
+        graded = _graded(
+            "Hackstar. Hackstar. Hackstar.",
+            "hacksaw",
+            ("hacksaw",),
+            1.2,
+            word_match=0.8,
+        )
+
+        assert (int(graded), graded.score) == (EASE_AGAIN, 0.0)
+        assert not any(
+            str(label) == "self-correction" for label, _ in graded.deductions
+        )
+
+    def test_two_wrong_tries_then_the_right_word_is_self_corrected(self):
+        # Each "Hackstar." is its own try (a full stop, not a stutter): 2 wrong tries before
+        # the accepted "Hacksaw.", so the self-correction penalty (25%, per-phrase, once) is
+        # paid once, not de-duplicated away by the cleaner's immediate-repeat collapse.
+        chosen = VoiceAnswerSettings(
+            grade_from_coverage=True, word_match=0.8, stem=False
+        )
+        checker = AnswerChecker(chosen, embedder=lambda: None, llm=lambda: None)
+        report = checker.first(
+            "Hackstar. Hackstar. Hacksaw.", ModelAnswer("hacksaw", ("hacksaw",)), "en"
+        )
+        graded = CoverageGrader.from_settings(chosen).measure(
+            report,
+            spoken=SpokenAnswer("Hackstar. Hackstar. Hacksaw.", "en", False, 1.2),
+        )
+
+        assert report.attempt is not None and report.attempt.attempts == 3
+        assert (int(graded), graded.score) == (EASE_HARD, 0.75)
+
+
 class TestTheSwitches:
     def test_every_factor_off_is_the_old_grade(self):
         graded = _graded(
@@ -168,9 +207,10 @@ class TestTheBreakdown:
             spoken=SpokenAnswer("um, uh, evoke", "en", True, 4.0),
         )
 
-        assert "correct 100% × speed 0.88 × hesitation −5% = 83% → Good" in (
-            status.reason
-        )
+        assert (
+            "correct 100% × speed 0.88 × hesitation 0.95 × self-correction 1.00 = 83% "
+            "→ Good"
+        ) in status.reason
 
     def test_a_guess_has_none(self):
         from omnia.plugins.reviewing.voice_answer.matching.score.spoken import (
@@ -178,3 +218,16 @@ class TestTheBreakdown:
         )
 
         assert SpokenScore(guess=True).breakdown("", "") == ""
+
+    def test_every_factor_is_listed_even_at_1_00(self):
+        from omnia.plugins.reviewing.voice_answer.matching.score.spoken import (
+            SpokenScore,
+        )
+
+        # No deduction anywhere but correctness (the hacksaw/hackstar card): hesitation and
+        # self-correction still show their 1.00, so the formula is visible.
+        score = SpokenScore(correctness=0.0, speed=0.75)
+
+        assert score.breakdown("self-correction", "help") == (
+            "correct 0% × speed 0.75 × hesitation 1.00 × self-correction 1.00 = 0%"
+        )

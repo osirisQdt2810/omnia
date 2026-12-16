@@ -235,8 +235,14 @@ class TestOneWord:
         assert f"{SpeedFactor().value(4.0):.2f}" == "0.88"
         assert f"{SpeedFactor().value(3.0):.2f}" == "0.94"
         assert f"{_SCORER.score('evoke', 'provoke'):.2f}" == "0.57"
-        _shown("speed 0.88 × hesitation −5%", "tốc độ 0,88 × ngập ngừng −5%")
-        _shown("speed 0.94 × self-correction −25%", "tốc độ 0,94 × tự sửa −25%")
+        _shown(
+            "speed 0.88 × hesitation 0.95 × self-correction 1.00",
+            "tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00",
+        )
+        _shown(
+            "speed 0.94 × hesitation 1.00 × self-correction 0.75",
+            "tốc độ 0,94 × ngập ngừng 1,00 × tự sửa 0,75",
+        )
 
 
 class TestWrongPhrases:

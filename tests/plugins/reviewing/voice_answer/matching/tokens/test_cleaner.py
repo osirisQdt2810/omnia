@@ -73,6 +73,20 @@ class TestDisfluencies:
     def test_a_filler_between_repeats_still_collapses_them(self):
         assert _tokens("the uh the cat") == ("the", "cat")
 
+    def test_repeats_across_a_full_stop_are_separate_tries(self):
+        # "Hackstar. Hackstar. Hackstar." (three separate attempts at a one-word target): a
+        # full stop is not the same breath as "the the cat", so none collapse.
+        assert _tokens("Hackstar. Hackstar. Hackstar.") == (
+            "hackstar",
+            "hackstar",
+            "hackstar",
+        )
+        assert _tokens("Hackstar. Hackstar. Hacksaw.") == (
+            "hackstar",
+            "hackstar",
+            "hacksaw",
+        )
+
     def test_the_targets_own_words_are_never_dropped(self):
         cleaned = DisfluencyCleaner().clean("I am sorry", protect=("i", "am", "sorry"))
 
