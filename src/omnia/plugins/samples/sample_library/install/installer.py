@@ -490,6 +490,13 @@ class SampleInstaller:
             models.rename_field(model, _field(model, rename.old), rename.new)
         for field_name in diff.fields_to_add:
             models.add_field(model, models.new_field(field_name))
+        if diff.fields_to_remove or diff.fields_to_rename or diff.fields_to_add:
+            # Saved before the templates are written: on save Anki strips every reference to a
+            # removed field from the templates (and renames those to a renamed one). The new
+            # templates use a removed field's name for its successor ({{Synonyms}} once the
+            # explained list takes that name), so written first they would lose it.
+            models.update_dict(model)
+            model = models.by_name(model["name"])
         for spec in self._spec.templates:
             # Exact names: a case-only difference was refused by ``_check``.
             current = next((t for t in model["tmpls"] if t["name"] == spec.name), None)

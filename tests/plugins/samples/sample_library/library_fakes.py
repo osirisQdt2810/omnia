@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -73,7 +74,7 @@ class FakeModels:
         return {"name": name, "ord": None}
 
     def add_field(self, model: dict[str, Any], field: dict[str, Any]) -> None:
-        field["ord"] = len(model["flds"])
+        # As Anki: a new field has no ordinal until the note type is saved.
         model["flds"].append(field)
 
     def remove_field(self, model: dict[str, Any], field: dict[str, Any]) -> None:
@@ -103,6 +104,7 @@ class FakeModels:
         assert model["name"] not in self._by_name, "add_dict over an existing name"
         self._log.append(f"add_dict:{model['name']}")
         stored = copy.deepcopy(model)
+        _number(stored)
         self._next_id += 1
         stored["id"] = self._next_id
         self._by_name[stored["name"]] = stored
@@ -119,8 +121,39 @@ class FakeModels:
         if self.fail_update:
             raise RuntimeError("backend refused the note type")
         self._log.append(f"update_dict:{model['name']}")
-        self._by_name[model["name"]] = copy.deepcopy(model)
+        before = {f["ord"]: f["name"] for f in self._by_name[model["name"]]["flds"]}
+        stored = copy.deepcopy(model)
+        after = {f["ord"]: f["name"] for f in stored["flds"] if f["ord"] is not None}
+        # As Anki's backend on save: fields are matched to the stored ones by ordinal; every
+        # reference to a removed field leaves the templates, and a renamed field's follow it.
+        for template in stored["tmpls"]:
+            for side in ("qfmt", "afmt"):
+                for ord_, old in before.items():
+                    if ord_ not in after:
+                        template[side] = _field_refs(old).sub("", template[side])
+                    elif after[ord_] != old:
+                        template[side] = _field_refs(old).sub(
+                            lambda m, new=after[ord_]: m.group(1) + new + "}}",
+                            template[side],
+                        )
+        _number(stored)
+        self._by_name[model["name"]] = stored
         return "changes"
+
+
+def _field_refs(name: str) -> re.Pattern[str]:
+    """``{{name}}``, ``{{#name}}``, ``{{^name}}``, ``{{/name}}`` and ``{{filter:name}}``."""
+    return re.compile(r"(\{\{[#^/]?(?:[^{}:]*:)*)" + re.escape(name) + r"\}\}")
+
+
+def _number(model: dict[str, Any]) -> None:
+    """Give each new field and template an ordinal, as a save does (kept ones keep theirs)."""
+    for key in ("flds", "tmpls"):
+        taken = [item["ord"] for item in model[key] if item["ord"] is not None]
+        for item in model[key]:
+            if item["ord"] is None:
+                item["ord"] = max(taken, default=-1) + 1
+                taken.append(item["ord"])
 
 
 class FakeNote(dict):

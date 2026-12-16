@@ -51,11 +51,13 @@
       "version": "1.7.1",
       "en": [
         "The ≈ / ≠ word changes from review to review; closer words come up more often (the closest about 4 in 10 reviews, the others less and less). A new card shows the closest one.",
-        "Synonyms and antonyms are written in a new, clearer style when Smart Notes makes them."
+        "Synonyms and antonyms are written in a new, clearer style when Smart Notes makes them.",
+        "On the backs of word2mean and mean2word, the word family is a table at the top left (part of speech, the word with its sound, the Vietnamese), Phrasal Verb is a table, and the Note box moves to the bottom right, below Phrasal Verb. New word families also get each word's sound."
       ],
       "vi": [
         "Từ ≈ / ≠ thay đổi qua mỗi lần ôn; từ càng gần nghĩa càng hay xuất hiện (từ gần nhất khoảng 4/10 số lần, các từ sau ít dần). Thẻ mới hiện từ gần nhất.",
-        "Synonyms và antonyms được viết theo kiểu mới, rõ ràng hơn khi Smart Notes tạo chúng."
+        "Synonyms và antonyms được viết theo kiểu mới, rõ ràng hơn khi Smart Notes tạo chúng.",
+        "Ở mặt sau word2mean và mean2word, word family là bảng ở góc trên bên trái (từ loại, từ kèm phát âm, nghĩa tiếng Việt), Phrasal Verb là bảng, và ô Note chuyển xuống góc dưới bên phải, dưới Phrasal Verb. Word family mới tạo có thêm phát âm của từng từ."
       ]
     },
     {
@@ -398,9 +400,10 @@ Audio
 ```html back
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
-        <div class="sideCell noteCell">
-            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
-            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        <div class="sideCell famCell">
+            {{#Word (family)}}
+                <div class="therasus sideBox famSide">{{edit:Word (family)}}</div>
+            {{/Word (family)}}
         </div>
     </div></div>
 
@@ -639,18 +642,141 @@ Audio
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
-        {{#Word (family)}}
-            <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
-        {{/Word (family)}}
+        <div class="gapAfterVN"></div>
+        <div class="noteLow noteRight">
+            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
+            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        </div>
         {{#Etymology}}
             <div class="gapAfterVN"></div>
             <div class="extraBox etyBox"><div class="etyTitle">Etymology</div>{{edit:Etymology}}</div>
         {{/Etymology}}
     </div>
 </div>
+
+<script>
+/* Word family and Phrasal Verb as tables. A box's lines are its list items (or its plain lines).
+   Word family: part of speech (one pill for a run of rows with the same label) | the word, its IPA
+   under it | the Vietnamese; "Label: word (IPA) (vi)", the IPA being the group with IPA letters or
+   stress marks, any part but the word missing. Phrasal Verb: the phrase | its meaning, split at the
+   first ":" outside brackets. A line that does not read is a plain row; a box with no line is hidden. */
+(function(){
+    function clean(t){ return (t || "").replace(/\s+/g, " ").trim(); }
+    function lines(box){
+        var out = [], items = box.querySelectorAll("li");
+        if (items.length) {
+            items.forEach(function(li){ out.push(li.textContent); });
+        } else {
+            var cur = "";
+            (function walk(node){
+                var kids = node.childNodes || node.children || [];
+                for (var i = 0; i < kids.length; i++) {
+                    var k = kids[i], tag = String(k.tagName || "").toUpperCase();
+                    if (k.nodeType === 3 || tag === "#TEXT") { cur += k.textContent; continue; }
+                    if (tag === "BR") { out.push(cur); cur = ""; continue; }
+                    var block = /^(DIV|P|UL|OL|LI)$/.test(tag);
+                    if (block) { out.push(cur); cur = ""; }
+                    walk(k);
+                    if (block) { out.push(cur); cur = ""; }
+                }
+            })(box);
+            out.push(cur);
+        }
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    function splitColon(text){   /* [before, after] at the first ":" outside brackets; null if they do not close */
+        for (var i = 0, depth = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") { if (--depth < 0) return null; }
+            else if (c === ":" && depth === 0) return [clean(text.slice(0, i)), clean(text.slice(i + 1))];
+        }
+        return depth === 0 ? [text, ""] : null;
+    }
+    function pieces(text){       /* split at "," or ";" outside brackets */
+        var out = [], depth = 0, start = 0;
+        for (var i = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") depth--;
+            else if ((c === "," || c === ";") && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+        }
+        out.push(text.slice(start));
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    var IPA = /[ˈˌəɚɝɛɪʊʌɑɔæθðŋʃʒː]/;
+    function entry(text){        /* "word (IPA) (vi)", or null */
+        var open = text.indexOf("("), word = clean(open < 0 ? text : text.slice(0, open)), ipa = "", vi = "";
+        if (!word) return null;
+        for (var i = open; i >= 0 && i < text.length; ) {
+            if (text.charAt(i) === " ") { i++; continue; }
+            if (text.charAt(i) !== "(") return null;
+            for (var j = i, depth = 0; j < text.length; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= text.length) return null;
+            var group = clean(text.slice(i + 1, j));
+            if (!ipa && IPA.test(group)) ipa = group.replace(/^\/|\/$/g, ""); else if (!vi) vi = group;
+            i = j + 1;
+        }
+        return { word: word, ipa: ipa, vi: vi };
+    }
+    function put(box, table){
+        var list = box.querySelector("ul");
+        if (list) { list.replaceWith(table); return; }
+        var holder = box.querySelector("[contenteditable]") || box, kids = holder.childNodes || holder.children;
+        while (kids.length) holder.removeChild(kids[0]);
+        holder.appendChild(table);
+    }
+    function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
+    function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
+    document.querySelectorAll(".famSide").forEach(function(box){
+        var rows = [];
+        lines(box).forEach(function(text){
+            var parts = splitColon(text), label = "", rest = text;
+            if (parts && parts[1] && /^[A-Za-z]+( [A-Za-z]+)?$/.test(parts[0])) { label = parts[0].toLowerCase(); rest = parts[1]; }
+            var got = parts ? pieces(rest).map(entry) : [];
+            if (!got.length || got.some(function(e){ return !e; })) { rows.push({ text: text }); return; }
+            got.forEach(function(e){ rows.push({ label: label, entry: e }); });
+        });
+        if (!rows.length) { box.style.display = "none"; return; }
+        function same(a, b){ return a && b && a.entry && b.entry && a.label === b.label; }
+        var table = document.createElement("table");
+        table.className = "synTable famTable";
+        rows.forEach(function(row, n){
+            var tr = table.insertRow();
+            if (!row.entry) { plainRow(tr, row.text, 3); return; }
+            if (!same(rows[n - 1], row)) {
+                var span = 1;
+                while (same(rows[n + span], row)) span++;
+                var p = tr.insertCell(); p.className = "p"; p.rowSpan = span;
+                if (row.label) { var pill = document.createElement("span"); pill.className = "famPill"; pill.textContent = row.label; p.appendChild(pill); }
+            }
+            var w = tr.insertCell(); w.className = "w";
+            bold(w, row.entry.word);
+            if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
+            var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
+        });
+        put(box, table);
+    });
+    document.querySelectorAll(".pvList").forEach(function(box){
+        var rows = lines(box);
+        if (!rows.length) { box.style.display = "none"; return; }
+        var table = document.createElement("table");
+        table.className = "synTable pvTable";
+        rows.forEach(function(text){
+            var tr = table.insertRow(), parts = splitColon(text);
+            if (!parts) { plainRow(tr, text, 2); return; }
+            var w = tr.insertCell(); w.className = "w"; bold(w, parts[0]);
+            var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
+        });
+        put(box, table);
+    });
+})();
+</script>
 
 <script>
 /* Note: an empty note folds into a button; pressing it opens the box and puts the cursor in it.
@@ -1007,9 +1133,10 @@ Audio
 ```html back
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
-        <div class="sideCell noteCell">
-            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
-            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        <div class="sideCell famCell">
+            {{#Word (family)}}
+                <div class="therasus sideBox famSide">{{edit:Word (family)}}</div>
+            {{/Word (family)}}
         </div>
     </div></div>
 
@@ -1235,14 +1362,137 @@ Audio
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
-        {{#Word (family)}}
-            <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
-        {{/Word (family)}}
+        <div class="gapAfterVN"></div>
+        <div class="noteLow noteRight">
+            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
+            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        </div>
     </div>
 </div>
+
+<script>
+/* Word family and Phrasal Verb as tables. A box's lines are its list items (or its plain lines).
+   Word family: part of speech (one pill for a run of rows with the same label) | the word, its IPA
+   under it | the Vietnamese; "Label: word (IPA) (vi)", the IPA being the group with IPA letters or
+   stress marks, any part but the word missing. Phrasal Verb: the phrase | its meaning, split at the
+   first ":" outside brackets. A line that does not read is a plain row; a box with no line is hidden. */
+(function(){
+    function clean(t){ return (t || "").replace(/\s+/g, " ").trim(); }
+    function lines(box){
+        var out = [], items = box.querySelectorAll("li");
+        if (items.length) {
+            items.forEach(function(li){ out.push(li.textContent); });
+        } else {
+            var cur = "";
+            (function walk(node){
+                var kids = node.childNodes || node.children || [];
+                for (var i = 0; i < kids.length; i++) {
+                    var k = kids[i], tag = String(k.tagName || "").toUpperCase();
+                    if (k.nodeType === 3 || tag === "#TEXT") { cur += k.textContent; continue; }
+                    if (tag === "BR") { out.push(cur); cur = ""; continue; }
+                    var block = /^(DIV|P|UL|OL|LI)$/.test(tag);
+                    if (block) { out.push(cur); cur = ""; }
+                    walk(k);
+                    if (block) { out.push(cur); cur = ""; }
+                }
+            })(box);
+            out.push(cur);
+        }
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    function splitColon(text){   /* [before, after] at the first ":" outside brackets; null if they do not close */
+        for (var i = 0, depth = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") { if (--depth < 0) return null; }
+            else if (c === ":" && depth === 0) return [clean(text.slice(0, i)), clean(text.slice(i + 1))];
+        }
+        return depth === 0 ? [text, ""] : null;
+    }
+    function pieces(text){       /* split at "," or ";" outside brackets */
+        var out = [], depth = 0, start = 0;
+        for (var i = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") depth--;
+            else if ((c === "," || c === ";") && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+        }
+        out.push(text.slice(start));
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    var IPA = /[ˈˌəɚɝɛɪʊʌɑɔæθðŋʃʒː]/;
+    function entry(text){        /* "word (IPA) (vi)", or null */
+        var open = text.indexOf("("), word = clean(open < 0 ? text : text.slice(0, open)), ipa = "", vi = "";
+        if (!word) return null;
+        for (var i = open; i >= 0 && i < text.length; ) {
+            if (text.charAt(i) === " ") { i++; continue; }
+            if (text.charAt(i) !== "(") return null;
+            for (var j = i, depth = 0; j < text.length; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= text.length) return null;
+            var group = clean(text.slice(i + 1, j));
+            if (!ipa && IPA.test(group)) ipa = group.replace(/^\/|\/$/g, ""); else if (!vi) vi = group;
+            i = j + 1;
+        }
+        return { word: word, ipa: ipa, vi: vi };
+    }
+    function put(box, table){
+        var list = box.querySelector("ul");
+        if (list) { list.replaceWith(table); return; }
+        var holder = box.querySelector("[contenteditable]") || box, kids = holder.childNodes || holder.children;
+        while (kids.length) holder.removeChild(kids[0]);
+        holder.appendChild(table);
+    }
+    function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
+    function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
+    document.querySelectorAll(".famSide").forEach(function(box){
+        var rows = [];
+        lines(box).forEach(function(text){
+            var parts = splitColon(text), label = "", rest = text;
+            if (parts && parts[1] && /^[A-Za-z]+( [A-Za-z]+)?$/.test(parts[0])) { label = parts[0].toLowerCase(); rest = parts[1]; }
+            var got = parts ? pieces(rest).map(entry) : [];
+            if (!got.length || got.some(function(e){ return !e; })) { rows.push({ text: text }); return; }
+            got.forEach(function(e){ rows.push({ label: label, entry: e }); });
+        });
+        if (!rows.length) { box.style.display = "none"; return; }
+        function same(a, b){ return a && b && a.entry && b.entry && a.label === b.label; }
+        var table = document.createElement("table");
+        table.className = "synTable famTable";
+        rows.forEach(function(row, n){
+            var tr = table.insertRow();
+            if (!row.entry) { plainRow(tr, row.text, 3); return; }
+            if (!same(rows[n - 1], row)) {
+                var span = 1;
+                while (same(rows[n + span], row)) span++;
+                var p = tr.insertCell(); p.className = "p"; p.rowSpan = span;
+                if (row.label) { var pill = document.createElement("span"); pill.className = "famPill"; pill.textContent = row.label; p.appendChild(pill); }
+            }
+            var w = tr.insertCell(); w.className = "w";
+            bold(w, row.entry.word);
+            if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
+            var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
+        });
+        put(box, table);
+    });
+    document.querySelectorAll(".pvList").forEach(function(box){
+        var rows = lines(box);
+        if (!rows.length) { box.style.display = "none"; return; }
+        var table = document.createElement("table");
+        table.className = "synTable pvTable";
+        rows.forEach(function(text){
+            var tr = table.insertRow(), parts = splitColon(text);
+            if (!parts) { plainRow(tr, text, 2); return; }
+            var w = tr.insertCell(); w.className = "w"; bold(w, parts[0]);
+            var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
+        });
+        put(box, table);
+    });
+})();
+</script>
 
 <script>
 /* Note: an empty note folds into a button; pressing it opens the box and puts the cursor in it.
@@ -3345,6 +3595,20 @@ border-color: #82c4fd;
 .noteLow{ text-align: left; position: relative; }
 .noteLow .noteBtn, .noteLow .noteBox{ position: static; inset: auto; width: auto; height: auto; }
 
+/* ===== 1.7.1: word2mean / mean2word backs - the word family top-left as a table, phrasal verbs as a
+   table, the note bottom-right ===== */
+.v3 .famCell{ flex: 1; }
+.therasus.famSide{ font-size: 13px; line-height: 1.3; background-color: #f3ecff; border-left-color: #6a1bb5; }
+.nightMode .therasus.famSide{ background-color: #1c1530; color: #eaeaea; border-left-color: #b98cf0; }
+.famTable td.p{ width: 1%; white-space: nowrap; }
+.famTable td.w, .famTable td.v{ white-space: normal; }
+.famPill{ display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 85%; font-weight: 600;
+  background: rgba(106,27,181,.12); color: #6a1bb5; }
+.nightMode .famPill{ background: rgba(185,140,240,.18); color: #d6bbff; }
+.pvTable td.w{ white-space: normal; }
+.noteRight{ text-align: right; }
+.noteRight .noteBox{ text-align: left; }
+
 ```
 
 ## Tools
@@ -3541,7 +3805,8 @@ def _family(source, head):
         return NotApplicable("the source list is empty")
     forms = []
     for entry in entries:
-        m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\(([^()]*)\))?$", entry)
+        # "Label: word (IPA) (vi)": any number of bracket groups after the word, one level nested
+        m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\((?:[^()]|\([^()]*\))*\)\s*)*$", entry)
         if m and m.group(1).lower() in _POS and m.group(2).strip().lower() != head \
                 and len(m.group(2).split()) <= 3:
             forms.append(f"{m.group(1).lower()}: {m.group(2).strip()}")

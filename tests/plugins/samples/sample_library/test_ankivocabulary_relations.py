@@ -171,6 +171,41 @@ class TestTheFirstItemVoice:
         )
 
 
+class TestTheFamilyForms:
+    """wordweb's family row reads Word (family), with or without the IPA the prompt now asks for."""
+
+    @pytest.fixture(scope="class")
+    def picker(self, sample, tmp_path_factory):
+        return _compiled(sample, "pick-relation", tmp_path_factory)
+
+    def _forms(self, picker, family):
+        params = {
+            "part": "family",
+            "source_field": "Word (family)",
+            "word_field": "Word",
+        }
+        request = ToolRequest(
+            rule=_RULE, fields={"Word": "evoke", "Word (family)": family}, params=params
+        )
+        outcome = picker.run(request, SimpleNamespace(providers=None, detector=None))
+        return outcome.result.text if isinstance(outcome, Produced) else outcome
+
+    def test_the_ipa_and_a_nested_gloss_do_not_hide_a_form(self, picker):
+        family = _ul(
+            "Noun: evocation (ˌɛvəˈkeɪʃən) (sự gợi nhớ)",
+            "Verb: evoke (ɪˈvoʊk) (gợi lên)",
+            "Adjective: evocative (ɪˈvɑkətɪv) (gợi (cảm xúc))",
+            "Related: reevoke (gợi lại)",
+        )
+
+        assert self._forms(picker, family) == "noun: evocation · adjective: evocative"
+
+    def test_the_old_shape_still_reads(self, picker):
+        family = _ul("Noun: evocation (sự gợi nhớ)", "Verb: evoke (gợi lên)")
+
+        assert self._forms(picker, family) == "noun: evocation"
+
+
 class TestTheSmartNotesEntry:
     def test_the_cheap_derived_rows_follow_their_sources(self, sample):
         for name, row in _rows(sample).items():

@@ -867,6 +867,7 @@ class TestInterviewSpeakingFigure:
         assert [f["name"] for f in model["flds"]] == [*_FIELDS_1_1, "Figure", "Parts"]
         assert col.log == [
             f"undo_entry:Install sample: {sample.title}",
+            f"update_dict:{name}",  # the new fields, saved before the templates
             f"update_dict:{name}",
             "merge_undo:7",
         ]
