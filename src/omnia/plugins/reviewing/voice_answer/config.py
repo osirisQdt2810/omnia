@@ -437,11 +437,11 @@ class VoiceAnswerSettings(PersistedModel):
             "On any card where an answer was heard, the share of its key phrases you said "
             "grades the card, not the button you press, by the Grade bands below.\n"
             "• On a typing-box or choice card, Answer Grading measures it too: the grader "
-            "higher in Grading Status › Grading order decides.\n"
+            "lower in Grading Status › Grading order wins.\n"
             "• Off: what you said is only shown; your own press grades the card.",
             "Ở mọi thẻ mà câu trả lời được nghe thấy, tỷ lệ cụm từ khóa bạn đã nói chấm điểm "
             "thẻ, không phải nút bạn nhấn, theo Các dải điểm bên dưới.\n"
-            "• Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng cao hơn "
+            "• Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng thấp hơn "
             "trong Grading Status › Thứ tự chấm quyết định.\n"
             "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
         ),

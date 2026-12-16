@@ -147,8 +147,11 @@ class FactSheet:
                     what = "only describes"
                 described.append(f"{slot.plugin_id} ({what})")
             lines.append(
-                "Graders running now, in the order the grade is decided (the first measured "
-                "grade wins; rules fold after it): " + "; ".join(described) + "."
+                "Graders running now, in the order the grade is decided (top to bottom: a "
+                "grader that measured replaces the grade so far, so the last one wins; "
+                "rules fold over the grade at their place): "
+                + "; ".join(described)
+                + "."
             )
         else:
             lines.append("No grader is running now.")

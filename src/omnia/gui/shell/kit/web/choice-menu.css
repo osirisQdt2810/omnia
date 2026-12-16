@@ -1,0 +1,6 @@
+/* The choice menu (web/choice-menu.js): drawn with the model picker's button and level
+   (model-menu.css); only what is its own is here. */
+.omnia-cm { flex-wrap: nowrap; justify-content: flex-start; }
+.omnia-cm .omnia-mm-button { max-width: 22em; }
+/* An entry under the one before it (a card type under its note type). */
+.omnia-mm-item.omnia-cm-indent > .omnia-mm-line { padding-left: 16px; }

@@ -61,9 +61,9 @@ You study a vocabulary card that asks you to type the word:
 - On a card with a typing box, including a Memory Stages choice, your words go into the box. The
   **Typing** section checks them letter by letter; Voice Answer also checks them, by the card's key
   phrases.
-- The grader higher in Grading Status › **Grading order** decides. Answer Grading is higher by
-  default. Move Voice Answer up to let the spoken score decide, for example when spelling should
-  not count.
+- The grader lower in Grading Status › **Grading order** decides. Voice Answer is lower by
+  default. Move Answer Grading down to let the typed score decide, for example when spelling
+  should count.
 - A click on an option, or a tap in a template's quiz, is graded by the **Choice** section.
 - A card with no box and no options is graded by Voice Answer alone, from the key phrases you said.
 - A hint (a Memory Stages cue) costs its **Help deduction** before a typed answer is graded:
@@ -75,8 +75,8 @@ You study a vocabulary card that asks you to type the word:
 
 - **Your button does not count** on a [measured](../glossary/README.md#measured-grade) card: the band's grade replaces it, Auto Flip's
   Good included. Easy after a perfect answer is Good while there is no Easy band.
-- **Other graders:** when two graders measured the same answer, the one higher in Grading Status'
-  [grading order](../glossary/README.md#grading-order) decides (Answer Grading by default). On an overdue card, Overdue
+- **Other graders:** when two graders measured the same answer, the one lower in Grading Status'
+  [grading order](../glossary/README.md#grading-order) replaces the other's grade (Voice Answer by default). On an overdue card, Overdue
   Guard keeps a typed grade (a [trusted answer](../glossary/README.md#trusted-answers)); a choice's Good or Easy becomes Hard
   unless you tick **Choices and quizzes** there.
 - **Only Anki's own typing box counts.** A template's own boxes are not seen. The box Memory

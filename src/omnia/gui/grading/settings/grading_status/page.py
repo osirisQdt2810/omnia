@@ -1,21 +1,24 @@
-"""Grading Status' Grading order page: which grader decides, and where the rules run (ADR-094).
+"""Grading Status' Grading order page: the order the graders run in, and the rules (ADR-094).
 
 Drawn in a frame under Grading Status' tab of the Grading settings (``PanePages.under_forms``).
-It lists the graders and rules registered now, in the order the grade is decided, in two
-groups (graders, then what runs after grading); the learner drags a row, or moves it with ↑/↓.
-A rule moved before a grader is allowed, with a warning. The order is kept for every note type,
-or for one note type of its own (picked at the top); Reset puts the default places back.
+It lists the graders and rules registered now, in the order the grade is decided (top to
+bottom: a lower grader that measured replaces the grade above it, ADR-104), in two groups
+(graders, then what runs after grading); the learner drags a row, or moves it with ↑/↓. A rule
+moved before a grader is allowed, with a warning. The order is kept for every note type, for
+one note type, or for one card template of a note type (its scope, picked at the top); a scope
+without its own uses its parent's until it is customised, and Reset clears that scope only.
 
 Ops (namespace ``grading_status``):
 
-* ``order`` — ``{noteType}`` → the rows, the warnings, the note types and whether the one
-  picked has an order of its own;
-* ``order_set`` — ``{ids, noteType}`` → writes the order (``[]``: the default places), as one
-  Undo step, and answers ``{warnings, summary}`` or ``{error}``.
+* ``order`` — ``{noteType, template}`` → the rows, the warnings, the note types (each with its
+  templates), the parent the scope inherits from and whether it has an order of its own;
+* ``order_set`` — ``{ids, noteType, template}`` → writes the scope's order (``[]``: none of its
+  own), as one Undo step, and answers ``{warnings, summary}`` or ``{error}``.
 
 The default order is the section's ``grader_order``; a note type's own is ``grader_order`` in
-its ``note_type_overrides`` entry (ADR-090). Both are merged onto what is stored: an entry for a
-feature that is off now is kept.
+its ``note_type_overrides`` entry (ADR-090); a template's own is in ``template_overrides``
+(``{note type id: {template name: order}}``, ADR-104). Each is merged onto what is stored: an
+entry for a feature that is off now is kept.
 
 Imports no ``aqt`` at load: the document is string building, and the collection is read through
 :mod:`omnia.core.system.anki_compat`, lazily.
@@ -37,6 +40,7 @@ from omnia.core.language.i18n import Text, t, tr
 from omnia.core.reviewer.ease_pipeline import GraderSlot, GradeSource
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import (
+    choice_menu,
     read_asset,
     script_safe,
     with_i18n,
@@ -51,6 +55,8 @@ logger = get_logger("grading_status")
 
 _PLUGIN_ID = "grading_status"
 _KEY = "grader_order"
+_TEMPLATES = "template_overrides"
+_EVERY_NOTE_TYPE = Text("every note type", "mọi note type")
 
 #: What a grader's row says it measures, by source.
 _MEASURES = {
@@ -96,12 +102,12 @@ class GradingOrderPage(EmbeddedPage):
         """The page, in Omnia's language and Anki's theme."""
         from aqt.theme import theme_manager
 
-        return build_order_html(self.payload(""), dark=theme_manager.night_mode)
+        return build_order_html(self.payload("", ""), dark=theme_manager.night_mode)
 
     def ops(self) -> Mapping[str, PageOp]:
         """``order`` and ``order_set``."""
         return {
-            "order": lambda data: self.payload(str(data.get("noteType", "") or "")),
+            "order": lambda data: self.payload(*_scope(data)),
             "order_set": self.save,
         }
 
@@ -110,13 +116,20 @@ class GradingOrderPage(EmbeddedPage):
         self._host.eval_js("window.gradingOrder && window.gradingOrder.refresh();")
 
     # --- what the page draws ------------------------------------------------------------
-    def payload(self, note_type: str) -> dict[str, Any]:
-        """The order of every note type (``""``) or of one, as the page draws it."""
-        order, own = self._order(note_type)
+    def payload(self, note_type: str, template: str = "") -> dict[str, Any]:
+        """The order of a scope, as the page draws it.
+
+        The scope is every note type (``note_type`` ``""``), one note type, or one of its card
+        templates (``template``). ``parent`` names whose order a scope without its own uses.
+        """
+        order, own = self._order(note_type, template)
+        note_types = self._note_types()
         return {
             "noteType": note_type,
+            "template": template if note_type else "",
             "own": own,
-            "noteTypes": self._note_types(),
+            "parent": self._parent(note_type, template, note_types),
+            "noteTypes": note_types,
             "rows": [
                 {
                     "id": row.plugin_id,
@@ -132,13 +145,24 @@ class GradingOrderPage(EmbeddedPage):
             "warnings": [tr(w) for w in order.warnings(order.ids())],
         }
 
-    def _order(self, note_type: str) -> tuple[GraderOrder, bool]:
-        """The order on ``note_type`` (``""``: every note type), and whether it is its own."""
+    def _order(self, note_type: str, template: str = "") -> tuple[GraderOrder, bool]:
+        """The order of a scope, and whether it is the scope's own.
+
+        A template's own over its note type's own over every note type's, as the pipeline
+        resolves a card's order.
+        """
         order = GraderOrder(self._slots(), self._names())
         if not note_type:
             return order, False
         own = self._own(note_type)
-        return (order.with_overrides(own), True) if own is not None else (order, False)
+        if own is not None:
+            order = order.with_overrides(own)
+        if not template:
+            return order, own is not None
+        template_own = self._template_own(note_type, template)
+        if template_own is None:
+            return order, False
+        return order.with_overrides(template_own), True
 
     def _own(self, note_type: str) -> Optional[dict[str, Any]]:
         """``note_type``'s own stored order, or None when it has none."""
@@ -148,26 +172,54 @@ class GradingOrderPage(EmbeddedPage):
         value = overrides.values_for(note_type).get(_KEY)
         return dict(value) if isinstance(value, Mapping) else None
 
+    def _template_own(self, note_type: str, template: str) -> Optional[dict[str, Any]]:
+        """``template``'s own stored order on ``note_type``, or None when it has none."""
+        value = _templates_of(self._repo.raw_section(_PLUGIN_ID), note_type).get(
+            template
+        )
+        return dict(value) if isinstance(value, Mapping) else None
+
     @staticmethod
-    def _note_types() -> list[dict[str, str]]:
-        """Every note type of the collection, ``{id, name}`` (none when it cannot be read)."""
+    def _parent(
+        note_type: str, template: str, note_types: Sequence[Mapping[str, Any]]
+    ) -> str:
+        """Whose order a scope without its own uses: its note type's, or every note type's."""
+        if not note_type:
+            return ""
+        if not template:
+            return tr(_EVERY_NOTE_TYPE)
+        return next(
+            (str(e["name"]) for e in note_types if e["id"] == note_type), note_type
+        )
+
+    @staticmethod
+    def _note_types() -> list[dict[str, Any]]:
+        """Every note type of the collection, ``{id, name, templates}`` (none when unreadable)."""
         try:
-            pairs = anki_compat.note_type_id_names()
+            return [
+                {
+                    "id": str(ntid),
+                    "name": name,
+                    "templates": anki_compat.note_type_template_names(name),
+                }
+                for ntid, name in anki_compat.note_type_id_names()
+            ]
         # Broad at this boundary: no collection open, or a profile closing under the window.
         except Exception:
             logger.exception("grading_status: could not read the note types")
             return []
-        return [{"id": str(ntid), "name": name} for ntid, name in pairs]
 
     # --- a change -------------------------------------------------------------------------
     def save(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Write the order the page sent (``ids``; ``[]``: the default places back)."""
+        """Write the scope's order the page sent (``ids``; ``[]``: none of its own)."""
         ids = [str(i) for i in data.get("ids") or [] if isinstance(i, (str, int))]
-        note_type = str(data.get("noteType", "") or "")
-        order, _own = self._order(note_type)
+        note_type, template = _scope(data)
+        order, _own = self._order(note_type, template)
         new = order.moved(ids) if ids else GraderOrder.reset()
         section = self._repo.raw_section(_PLUGIN_ID)
-        if note_type:
+        if template:
+            problem = self._write_template(note_type, template, section, new)
+        elif note_type:
             problem = self._write_note_type(note_type, section, new)
         else:
             stored = section.get(_KEY)
@@ -175,7 +227,7 @@ class GradingOrderPage(EmbeddedPage):
             problem = self._write({_KEY: {**kept, **new}}, None)
         if problem:
             return problem
-        shown, _own = self._order(note_type)
+        shown, _own = self._order(note_type, template)
         return {
             "warnings": [tr(w) for w in shown.warnings(shown.ids())],
             "summary": (
@@ -199,19 +251,62 @@ class GradingOrderPage(EmbeddedPage):
             table = overrides.without(note_type)
         return self._write({OVERRIDES_KEY: table}, {OVERRIDES_KEY: overrides.raw()})
 
+    def _write_template(
+        self,
+        note_type: str,
+        template: str,
+        section: Mapping[str, Any],
+        new: dict[str, int],
+    ) -> dict[str, Any]:
+        """Write ``template``'s own order on ``note_type`` (``{}``: none), merged onto it."""
+        stored = section.get(_TEMPLATES)
+        table = {
+            str(ntid): dict(templates)
+            for ntid, templates in (
+                stored if isinstance(stored, Mapping) else {}
+            ).items()
+            if isinstance(templates, Mapping)
+        }
+        templates = table.pop(note_type, {})
+        if new:
+            own = self._template_own(note_type, template) or {}
+            templates[template] = {**own, **new}
+        else:
+            templates.pop(template, None)
+        if templates:
+            table[note_type] = templates
+        return self._write({_TEMPLATES: table}, None)
+
     def _name_of(self, note_type: str) -> str:
         for entry in self._note_types():
             if entry["id"] == note_type:
-                return entry["name"]
+                return str(entry["name"])
         return note_type
+
+
+def _scope(data: Mapping[str, Any]) -> tuple[str, str]:
+    """``(note type id, template name)`` a message names; ``""`` for what it leaves out."""
+    note_type = str(data.get("noteType", "") or "")
+    template = str(data.get("template", "") or "") if note_type else ""
+    return note_type, template
+
+
+def _templates_of(section: Mapping[str, Any], note_type: str) -> Mapping[str, Any]:
+    """``note_type``'s stored template orders (``{template name: order}``), or ``{}``."""
+    stored = section.get(_TEMPLATES)
+    templates = stored.get(note_type) if isinstance(stored, Mapping) else None
+    return templates if isinstance(templates, Mapping) else {}
 
 
 def build_order_html(payload: Mapping[str, Any], *, dark: bool) -> str:
     """The page's document: its shell, sheet and script, with ``payload`` baked in."""
+    menu_css, menu_js = choice_menu()
     return read_asset(__file__, "web", "order.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=feature_style(_PLUGIN_ID, "Grading").hue,
-        css=with_tokens(read_asset(__file__, "web", "order.css")),
+        css=with_tokens(menu_css + "\n" + read_asset(__file__, "web", "order.css")),
         payload=script_safe(json.dumps(payload)),
-        js=with_i18n(with_sender(read_asset(__file__, "web", "order.js"))),
+        js=with_i18n(
+            with_sender(menu_js + "\n" + read_asset(__file__, "web", "order.js"))
+        ),
     )

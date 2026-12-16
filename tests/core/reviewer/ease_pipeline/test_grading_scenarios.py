@@ -1,4 +1,4 @@
-"""How the graders and the rule meet on one card (ADR-094), with stand-ins shaped like them.
+"""How the graders and the rule meet on one card (ADR-094, ADR-104), with stand-ins like them.
 
 No plugin is imported: each stand-in registers as its feature does (Answer Grading at 100
 measuring typed answers and choices, Voice Answer at 105 measuring speech, Overdue Guard at 200
@@ -87,20 +87,64 @@ def _decide(pipe: EasePipeline, press: int = EASE_GOOD):
 
 
 class TestTwoGradersOnOneAnswer:
-    """A spoken answer typed into the box: both measure it, the higher one decides."""
+    """A spoken answer typed into the box: both measure it, the lower one decides (ADR-104)."""
 
-    def test_the_higher_priority_decides_and_the_other_swaps_in(self):
+    def test_by_default_voice_answer_replaces_answer_grading(self):
         pipe, answers, speech, guard = _setup()
         guard.overdue = False
         answers.typed, speech.coverage = 1.0, 0.6
 
-        first = _decide(pipe)
-        pipe.set_order_overrides({"speech": 90})
-        swapped = _decide(pipe)
+        decision = _decide(pipe)
 
-        assert (first.final, first.source) == (EASE_EASY, GradeSource.TYPED)
-        assert (swapped.final, swapped.source) == (EASE_HARD, GradeSource.SPOKEN)
-        assert [step.plugin_id for step in swapped.steps] == ["speech"]
+        assert (decision.final, decision.source) == (EASE_HARD, GradeSource.SPOKEN)
+        typed, spoken = decision.steps
+        assert decision.replaced_by(typed) is spoken
+
+    def test_moved_below_voice_answer_answer_grading_decides(self):
+        pipe, answers, speech, guard = _setup()
+        guard.overdue = False
+        answers.typed, speech.coverage = 1.0, 0.6
+        pipe.set_order_overrides({"answers": 110})
+
+        decision = _decide(pipe)
+
+        assert (decision.final, decision.source) == (EASE_EASY, GradeSource.TYPED)
+        assert [step.plugin_id for step in decision.steps] == ["speech", "answers"]
+
+    def test_a_lower_grader_that_heard_nothing_leaves_the_typed_grade(self):
+        pipe, answers, _speech, guard = _setup()
+        guard.overdue = False
+        answers.typed = 1.0
+
+        decision = _decide(pipe)
+
+        assert (decision.final, decision.source) == (EASE_EASY, GradeSource.TYPED)
+
+    def test_overdue_guard_folds_after_over_the_grade_that_stood(self):
+        # Spoken is not trusted here: the guard lowers the spoken Good that replaced the typed.
+        pipe, answers, speech, _guard = _setup(trusted=frozenset({GradeSource.TYPED}))
+        answers.typed, speech.coverage = 1.0, 0.9
+
+        decision = _decide(pipe)
+
+        assert decision.final == EASE_HARD
+        assert decision.decided_by.plugin_id == "guard"
+        assert decision.source is GradeSource.SPOKEN
+
+    def test_a_note_types_own_order_puts_answer_grading_last(self, monkeypatch):
+        from omnia.core.system import anki_compat
+
+        pipe, answers, speech, guard = _setup()
+        guard.overdue = False
+        answers.typed, speech.coverage = 1.0, 0.6
+        pipe.set_order_overrides({}, {"77": {"answers": 110}})
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
+
+        own = pipe.decide(types.SimpleNamespace(id=2, ntid=77), EASE_GOOD, ease_max=4)
+        other = pipe.decide(types.SimpleNamespace(id=3, ntid=5), EASE_GOOD, ease_max=4)
+
+        assert own.source is GradeSource.TYPED and own.final == EASE_EASY
+        assert other.source is GradeSource.SPOKEN and other.final == EASE_HARD
 
 
 class TestOverdueGuard:
@@ -170,11 +214,13 @@ class TestTheHelpPenalty:
     ("typed", "choice", "coverage"),
     [(1.0, None, None), (None, 1.0, None), (None, None, 0.9), (1.0, None, 0.9)],
 )
-class TestNoDoubleGrading:
-    def test_exactly_one_step_measured(self, typed, choice, coverage):
+class TestOneMeasurementStands:
+    def test_only_the_last_measurement_is_not_replaced(self, typed, choice, coverage):
         pipe, answers, speech, _guard = _setup()
         answers.typed, answers.choice, speech.coverage = typed, choice, coverage
 
         decision = _decide(pipe)
 
-        assert sum(step.measured for step in decision.steps) == 1
+        measured = [step for step in decision.steps if step.measured]
+        standing = [step for step in measured if decision.replaced_by(step) is None]
+        assert standing == [measured[-1]] == [decision.graded]

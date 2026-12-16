@@ -31,6 +31,14 @@ body {
   gap: 8px;
   margin: 8px 0;
 }
+.go-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.go-row-line[hidden],
+.go-button[hidden] {
+  display: none;
+}
 .go-warning {
   margin: 8px 0;
   padding: 6px 8px;

@@ -348,13 +348,14 @@ class TestOrderOverrides:
         return p
 
     def test_by_default_the_registered_priorities_decide(self):
-        assert self._graders().compute_ease(object(), 3) == 4
+        # The last measuring grader (spoken, 105) wins (ADR-104).
+        assert self._graders().compute_ease(object(), 3) == 2
 
     def test_an_override_changes_the_order_and_the_describers(self):
         p = self._graders()
         p.set_order_overrides({"spoken": 90})
 
-        assert p.compute_ease(object(), 3) == 2
+        assert p.compute_ease(object(), 3) == 4
         assert [s.plugin_id for s in p.describe_all(object())] == ["spoken", "typed"]
         assert p.order_overrides() == {"spoken": 90}
 
@@ -364,20 +365,22 @@ class TestOrderOverrides:
         p.add_transformer("early", lambda c, e, **_: MeasuredEase(4, 1.0, "typed"), 10)
         p.add_transformer("late", lambda c, e, **_: MeasuredEase(1, 0.0, "typed"), 200)
 
-        assert p.compute_ease(object(), 3) == 1
+        assert (
+            p.compute_ease(object(), 3) == 4
+        )  # "late" runs first, "early" replaces it
 
     def test_an_empty_map_restores_the_defaults(self):
         p = self._graders()
         p.set_order_overrides({"spoken": 90})
         p.set_order_overrides({})
 
-        assert p.compute_ease(object(), 3) == 4
+        assert p.compute_ease(object(), 3) == 2
 
     def test_entries_that_are_not_whole_numbers_are_ignored(self):
         p = self._graders()
         p.set_order_overrides({"spoken": "first", "typed": True})
 
-        assert p.compute_ease(object(), 3) == 4
+        assert p.compute_ease(object(), 3) == 2
         assert p.order_overrides() == {}
 
     def test_a_note_type_with_its_own_order_flips_only_its_cards(self, monkeypatch):
@@ -387,11 +390,45 @@ class TestOrderOverrides:
         p.set_order_overrides({}, {"77": {"spoken": 90}})
         monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
 
-        assert p.compute_ease(types.SimpleNamespace(ntid=77), 3) == 2
-        assert p.compute_ease(types.SimpleNamespace(ntid=5), 3) == 4
+        assert p.compute_ease(types.SimpleNamespace(ntid=77), 3) == 4
+        assert p.compute_ease(types.SimpleNamespace(ntid=5), 3) == 2
         assert [
             s.plugin_id for s in p.grader_order(types.SimpleNamespace(ntid=77))
         ] == ["spoken", "typed"]
 
         p.set_order_overrides({})
-        assert p.compute_ease(types.SimpleNamespace(ntid=77), 3) == 4
+        assert p.compute_ease(types.SimpleNamespace(ntid=77), 3) == 2
+
+    def test_a_card_templates_order_wins_over_its_note_types(self, monkeypatch):
+        from omnia.core.system import anki_compat
+
+        p = self._graders()
+        p.set_order_overrides(
+            {"typed": 200},  # every note type: typed last, so typed (4) wins
+            {"77": {"typed": 50}},  # the note type: typed first, spoken (2) wins
+            {"77": {"mean2word": {"typed": 300}, "bad": "x"}, "junk": 1},
+        )
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
+        monkeypatch.setattr(anki_compat, "card_template_name", lambda card: card.tpl)
+
+        def card(ntid: int, tpl: str):
+            return types.SimpleNamespace(ntid=ntid, tpl=tpl)
+
+        assert p.compute_ease(card(77, "mean2word"), 3) == 4  # the template's own
+        assert p.compute_ease(card(77, "word2mean"), 3) == 2  # the note type's
+        assert p.compute_ease(card(5, "mean2word"), 3) == 4  # every note type's
+        assert [s.plugin_id for s in p.grader_order(card(77, "mean2word"))] == [
+            "spoken",
+            "typed",
+        ]
+
+    def test_a_card_whose_template_cannot_be_read_uses_its_note_types(
+        self, monkeypatch
+    ):
+        from omnia.core.system import anki_compat
+
+        p = self._graders()
+        p.set_order_overrides({}, {}, {"77": {"mean2word": {"typed": 300}}})
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: 77)
+
+        assert p.compute_ease(types.SimpleNamespace(), 3) == 2

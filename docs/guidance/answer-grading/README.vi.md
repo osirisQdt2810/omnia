@@ -61,9 +61,9 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
 - Ở thẻ có ô gõ, kể cả choice của Memory Stages, lời bạn nói được điền vào ô. Phần **Gõ** so từng
   chữ; Voice Answer cũng kiểm tra chúng, theo cụm từ khóa của thẻ.
-- Bộ chấm đứng cao hơn trong Grading Status › **Thứ tự chấm** quyết định. Mặc định Answer Grading
-  đứng cao hơn. Đưa Voice Answer lên trên để điểm nói quyết định, ví dụ khi chính tả không nên
-  bị tính.
+- Bộ chấm đứng thấp hơn trong Grading Status › **Thứ tự chấm** quyết định. Mặc định Voice Answer
+  đứng thấp hơn. Đưa Answer Grading xuống dưới để điểm gõ quyết định, ví dụ khi chính tả cần
+  được tính.
 - Một cú bấm vào lựa chọn, hoặc một cú chạm trong bài kiểm tra của template, do phần **Chọn** chấm.
 - Thẻ không có ô gõ và không có lựa chọn chỉ do Voice Answer chấm, theo các cụm từ khóa bạn nói.
 - Một gợi ý (cue của Memory Stages) bị **Trừ điểm trợ giúp** trước khi câu gõ được chấm: gõ đúng
@@ -75,8 +75,8 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
 - **Nút bạn bấm không được tính** trên thẻ [đã đo](../glossary/README.vi.md#điểm-đã-đo): điểm của dải thay cho nó, kể cả Good của Auto
   Flip. Easy sau một câu gõ đúng hoàn toàn vẫn là Good khi chưa có dải Easy.
-- **Các tính năng chấm điểm khác:** khi hai bộ chấm cùng đo một câu trả lời, bộ chấm đứng cao hơn
-  trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) của Grading Status quyết định (mặc định là Answer Grading). Trên
+- **Các tính năng chấm điểm khác:** khi hai bộ chấm cùng đo một câu trả lời, bộ chấm đứng thấp hơn
+  trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) của Grading Status thay điểm của bộ kia (mặc định là Voice Answer). Trên
   thẻ quá hạn, Overdue Guard giữ điểm gõ (một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin)); Good hay Easy
   của một lựa chọn thành Hard trừ khi bạn tick **Lựa chọn và bài kiểm tra** ở đó.
 - **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template không

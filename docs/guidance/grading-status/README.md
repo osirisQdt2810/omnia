@@ -44,17 +44,22 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 
    ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
 5. **Change the grading order.** Under the tab's settings, **Grading order** lists the graders,
-   then what runs after grading. When two graders measured the same answer, the one higher in the
-   list decides. Drag a row, or use its ↑ and ↓; **Order for** picks one note type to give its own
-   order. **Reset to defaults** puts every feature back in its place.
+   then what runs after grading. Graders run top to bottom: a grader lower in the list that
+   measured the answer replaces the grade above it. Drag a row, or use its ↑ and ↓. **Reset to
+   defaults** puts every feature back in its place.
+   - **Order for** picks one note type, or one of its card types (indented under it, such as
+     *Vocabulary › mean2word*), to give its own order. A card type uses its note type's order, and a
+     note type the order of every note type, until you press **Customise for this card type** (or
+     move a row); **Reset to defaults** then clears only that one.
    - Moving Overdue Guard above a grader is allowed, with a warning: on an overdue card the
      measured grade then replaces the capped one, so the card loses its protection.
 
 ## Watch out
 
 - **Which feature wins.** Several features can change the grade of one card. They act in the
-  [grading order](../glossary/README.md#grading-order) (the order page above): **the first grader that measured your answer
-  decides**, and Overdue Guard then weighs it. Memory Stages grades nothing: it asks the question,
+  [grading order](../glossary/README.md#grading-order) (the order page above): graders run top to bottom, and **each
+  grader that measured your answer replaces the grade so far, so the lowest one that measured
+  decides**; Overdue Guard then weighs it. Memory Stages grades nothing: it asks the question,
   and a hint it gave lowers a typed score by its [help deduction](../glossary/README.md#help-deduction).
 
   | Priority | Feature | Applies to | Kind of grade |
@@ -66,8 +71,10 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 
   Two rules settle every case:
 
-  - **The first measured grade wins.** A later grader is not asked once one has measured the
-    answer.
+  - **The last measured grade wins.** A grader lower in the order that measured the answer
+    replaces the grade above it; one that measured nothing leaves it as it is. The panel marks a
+    replaced score *replaced by Voice Answer*. By default a spoken answer typed into the box is
+    decided by Voice Answer.
   - **A [measured grade](../glossary/README.md#measured-grade) from a [trusted answer](../glossary/README.md#trusted-answers) stands** on an overdue card (typed and
     spoken by default). From any other answer, Overdue Guard lowers Good or Easy to Hard, never to
     Again.

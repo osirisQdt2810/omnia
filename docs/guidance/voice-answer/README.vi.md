@@ -67,9 +67,9 @@ Bạn học một thẻ luyện nói:
 
 - Ở thẻ có ô gõ, kể cả choice của Memory Stages, lời bạn nói được điền vào ô. Answer Grading
   so từng chữ; Voice Answer cũng kiểm tra chúng, theo cụm từ khóa của thẻ.
-- Bộ chấm đứng cao hơn trong Grading Status › **Thứ tự chấm** quyết định. Mặc định Answer Grading
-  đứng cao hơn. Đưa Voice Answer lên trên để điểm nói quyết định, ví dụ khi chính tả không nên
-  bị tính.
+- Bộ chấm đứng thấp hơn trong Grading Status › **Thứ tự chấm** quyết định. Mặc định Voice Answer
+  đứng thấp hơn. Đưa Answer Grading xuống dưới để điểm gõ quyết định, ví dụ khi chính tả cần
+  được tính.
 - Một lần nhấn vào lựa chọn, hoặc một lần chạm trong quiz của template, do phần **Chọn** của Answer
   Grading chấm.
 - Thẻ không có ô gõ và không có lựa chọn chỉ do Voice Answer chấm.
@@ -318,7 +318,7 @@ mat"*.
 - **Auto Flip:** ở chế độ *Thủ công*, đồng hồ của nó vẫn chạy khi bạn ghi âm. Tạm dừng bằng
   `Ctrl+J`, hoặc dùng *Tự động (rảnh tay)*, chế độ này giữ Auto Flip lại tới khi bạn trả lời xong.
 - **Thẻ gõ** được đo hai lần: bởi Answer Grading (ô gõ) và bởi Voice Answer (cụm từ khóa). Chỉ bộ
-  chấm đứng cao hơn trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) được tính.
+  chấm đứng thấp hơn trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) được tính.
 - **Overdue Guard** giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) trên thẻ quá hạn khi **Câu trả lời nói** được tick trong
   các [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
 - **Không có Field cụm từ khóa** thì thẻ không được chấm. Câu trả lời tiếng Nhật, tiếng Trung hay

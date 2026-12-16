@@ -5044,7 +5044,7 @@ ADR-091 gave each card template one front swap (`swap_from`/`swap_to`) and three
 
 ## ADR-094: The ease pipeline folds the first measured grade; Memory Stages grades nothing; answers arrive as core events; a number-only help penalty; Typing Accuracy becomes Answer Grading; Overdue Guard trusts by source (supersedes ADR-033; amends ADR-084, ADR-091, ADR-092; one exception to ADR-010)
 **Date:** 2026-12-10
-**Status:** Accepted. Amended by ADR-095 and ADR-096.
+**Status:** Accepted. Amended by ADR-095, ADR-096 and ADR-104 (the fold rule: the last measuring grader wins).
 
 ### Context
 Four plugins chose a `priority` (Typing Accuracy 100, Voice Answer 105, Memory Stages 110, Overdue Guard 200) and each overwrote the running ease, so a later grader silently replaced an earlier measured grade. Memory Stages graded clicks, self-marks and template quizzes on its own scale and lowered other graders' scores through ADR-092's free-form `add_score_adjuster`. Overdue Guard trusted any measured grade at one score mark, whatever measured it.
@@ -5280,3 +5280,27 @@ Response latency and fluency are the signals that separate Easy/Good/Hard for re
 ### Alternatives considered
 - Per-note-type overrides of the score settings (rejected by the maintainer: global only).
 - Folding pronunciation (phoneme error) into the score (rejected: recall and pronunciation stay separate; the Pronunciation check is diagnostic).
+
+## ADR-104: The fold rule: the last measuring grader wins (amends ADR-094)
+**Date:** 2026-12-16
+**Status:** Accepted
+
+### Context
+ADR-094 folded the graders in the learner's Grading order and let the FIRST grader that measured the answer decide, skipping every grader after it. The maintainer reads the order as a pipeline, top to bottom, where a later step refines what came before: with the default order (Answer Grading → Voice Answer → Overdue Guard) a spoken answer typed into the box was decided by its spelling, not by what was said. A note type's order was also too coarse: one note type's card templates (e.g. AnkiVocabulary's mean2word and word2mean) may need different graders to decide.
+
+### Decision
+- **Fold rule** (`core/reviewer/ease_pipeline/fold.py`): every grader is called, in order. A grader that measured the answer (a fresh `MeasuredEase`) REPLACES the grade so far; one that returns None leaves it untouched. So the lowest measuring grader in the order wins: 1 → 2 → 3 means 2 overrides 1 and 3 overrides 2. Rules (Overdue Guard) are unchanged: always called at their position, folding over the grade so far, after the graders unless the learner moves them. Default priorities are unchanged, so by default Voice Answer decides an answer both graders measured.
+- `EaseDecision.graded` is the LAST measured step; `EaseDecision.replaced_by(step)` names the later measured step that replaced a measurement. Grading Status' "Graded by …" line names the grade that stood, and a replaced grader's score row ends "(replaced by <grader>)".
+- **A card template may have its own order**: Grading Status' `template_overrides` (`{note type id: {template name: {plugin id: priority}}}`) beside `grader_order` and the note types' `note_type_overrides`; `EasePipeline.set_order_overrides(default, by_note_type, by_template)` resolves a card's order as template → note type → every note type (layered per entry), reading `card.template()["name"]`. The Grading order page's "Order for" lists every note type, each note type and, indented, its card templates; a scope without its own says "Uses <parent>'s order" with a Customise button, and Reset clears only that scope. The picker is the kit's styled choice menu (`gui/shell/kit/web/choice-menu.*`, drawn with the model menu's classes), not a native `<select>`.
+
+### Rationale
+A pipeline reads top to bottom: what runs later sees and may override what ran earlier, as a rule already did. The learner sets which grader is authoritative by putting it last, the same way they place Overdue Guard.
+
+### Consequences
+- (+) The order means one thing for graders and rules alike; every grader runs, so a staged answer is always consumed.
+- (+) Per-card-type orders fit sample note types with mixed card shapes.
+- (−) Learners who relied on Answer Grading deciding typed-and-spoken answers by default now get Voice Answer's grade until they move Answer Grading down (no users yet, no migration).
+
+### Alternatives considered
+- Keep "first measured wins" and flip the default priorities (rejected: the order would still read opposite to how rules fold).
+- A per-card (card id) order (rejected: ADR-098's card scope is per template; a template is the shape that matters).

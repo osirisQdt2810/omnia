@@ -24,9 +24,10 @@ JS, ``position:fixed`` outside Anki's ``#qa`` so the card's layout never moves. 
 (``ctx.bar``, ADR-038) the label is the bar's button and the card webview holds only the panel,
 which the bar's popover opens; both are drawn from the same report.
 
-It also owns the learner's ORDER of the graders and rules (ADR-094): its ``grader_order`` (and
-a note type's own, under its override entry) is handed to the pipeline on enable, whether the
-label is shown or not (``ctx.ease.set_order_overrides``); the pipeline never reads the section.
+It also owns the learner's ORDER of the graders and rules (ADR-094, ADR-104): its
+``grader_order`` (a note type's own, under its override entry, and a card template's own, under
+``template_overrides``) is handed to the pipeline on enable, whether the label is shown or not
+(``ctx.ease.set_order_overrides``); the pipeline never reads the section.
 
 Always on, with no card in the settings grid: it explains the pipeline rather than being a
 feature to choose. Its settings — including ``show_label``, which replaced the old on/off switch
@@ -174,7 +175,9 @@ class GradingStatusSetting(SectionSetting):
         self._names = {pid: cls.name for pid, cls in get_registered().items()}
         # The learner's order grades the cards whether the label shows or not.
         ctx.ease.set_order_overrides(
-            self._settings.grader_order, self.orders_by_note_type(ctx)
+            self._settings.grader_order,
+            self.orders_by_note_type(ctx),
+            self._settings.template_overrides,
         )
         if not self._settings.show_label:
             return  # hidden: nothing to draw, so nothing is hooked (on_disable is idempotent)
@@ -193,7 +196,8 @@ class GradingStatusSetting(SectionSetting):
     def orders_by_note_type(ctx: PluginContext) -> dict[str, Any]:
         """Each note type's own order, as stored in its override entry (``grader_order``).
 
-        Note-type level only: a card scope (ADR-098) has no order of its own.
+        Note-type level only: a card scope (ADR-098) has no order of its own; a card
+        template's is ``template_overrides`` (ADR-104).
         """
         reader = getattr(getattr(ctx, "config", None), "raw_section", None)
         section = reader(ctx.plugin_id) if callable(reader) else {}

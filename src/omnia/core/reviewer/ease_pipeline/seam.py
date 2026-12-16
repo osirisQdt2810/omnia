@@ -52,6 +52,14 @@ def _orders(values: Mapping[Any, Any]) -> dict[str, int]:
     }
 
 
+def _template_name(card: Any) -> str:
+    """The name of ``card``'s template, or ``""`` when it cannot be read (no note, a stub)."""
+    try:
+        return anki_compat.card_template_name(card)
+    except (AttributeError, KeyError, TypeError):
+        return ""
+
+
 class EasePipeline:
     """Owns the single ``Reviewer._answerCard`` wrap and what the grade is folded through."""
 
@@ -59,6 +67,7 @@ class EasePipeline:
         self._registered: dict[str, _Registration] = {}
         self._order: dict[str, int] = {}
         self._order_by_note_type: dict[str, dict[str, int]] = {}
+        self._order_by_template: dict[str, dict[str, dict[str, int]]] = {}
         self._penalties = AnswerPenalties()
         self._listeners: dict[str, Callable[[], None]] = {}
         self._last_decision: Optional[EaseDecision] = None
@@ -83,7 +92,7 @@ class EasePipeline:
             fn: ``(card, ease, *, apply) -> MeasuredEase | int | None``.
             priority: Where it runs unless the learner moved it; lower runs earlier.
             rule: A rule of thumb, folded over the running ease whatever measured it. False:
-                a grader, called only while nothing has measured the answer (see ``fold``).
+                a grader, whose measurement replaces the grade so far (see ``fold``).
             measures: What a grader can measure, for whoever says what grades a card.
             describer: What it says about the card on screen, listed at its place.
         """
@@ -104,22 +113,34 @@ class EasePipeline:
         self,
         default: Mapping[str, int],
         by_note_type: Mapping[str, Mapping[str, int]] | None = None,
+        by_template: Mapping[str, Mapping[str, Mapping[str, int]]] | None = None,
     ) -> None:
-        """Replace the learner's order: ``{plugin id: priority}``, and per note type.
+        """Replace the learner's order: ``{plugin id: priority}``, per note type and template.
 
-        A feature's priority on a card is its note type's entry, else ``default``'s, else the
-        one it registered. An id with no feature registered is kept, so a feature switched on
-        later takes its place; an entry that is not a whole number is ignored.
+        A feature's priority on a card is its card template's entry, else its note type's,
+        else ``default``'s, else the one it registered. An id with no feature registered is
+        kept, so a feature switched on later takes its place; an entry that is not a whole
+        number is ignored.
 
         Args:
             default: The order every note type reads.
             by_note_type: ``{note type id (str): {plugin id: priority}}``.
+            by_template: ``{note type id (str): {template name: {plugin id: priority}}}``.
         """
         self._order = _orders(default)
         self._order_by_note_type = {
             str(note_type): _orders(values)
             for note_type, values in (by_note_type or {}).items()
             if isinstance(values, Mapping)
+        }
+        self._order_by_template = {
+            str(note_type): {
+                str(name): _orders(values)
+                for name, values in templates.items()
+                if isinstance(values, Mapping)
+            }
+            for note_type, templates in (by_template or {}).items()
+            if isinstance(templates, Mapping)
         }
 
     def order_overrides(self) -> dict[str, int]:
@@ -129,8 +150,8 @@ class EasePipeline:
     def grader_order(self, card: Any = None) -> tuple[GraderSlot, ...]:
         """Every registered feature in the order the grade is decided; read-only.
 
-        On ``card``'s note type when one is given (its own order, if it has one), else the
-        order every note type reads. Ties break on the plugin id, as the fold itself does.
+        On ``card``'s card template and note type when one is given (their own orders, if they
+        have one), else the order every note type reads. Ties break on the plugin id, as the fold itself does.
         Only features registered now appear, so a switched-off grader is absent.
         """
         overrides = self._overrides_for(card)
@@ -147,12 +168,17 @@ class EasePipeline:
         )
 
     def _overrides_for(self, card: Any) -> dict[str, int]:
-        """The order ``card`` is folded in: its note type's over the default."""
-        if card is None or not self._order_by_note_type:
+        """The order ``card`` is folded in: its template's over its note type's over the default."""
+        if card is None or not (self._order_by_note_type or self._order_by_template):
             return self._order
         note_type = anki_compat.card_note_type_id(card)
-        own = self._order_by_note_type.get(str(note_type)) if note_type else None
-        return {**self._order, **own} if own else self._order
+        if not note_type:
+            return self._order
+        merged = {**self._order, **self._order_by_note_type.get(str(note_type), {})}
+        templates = self._order_by_template.get(str(note_type))
+        if templates:
+            merged.update(templates.get(_template_name(card), {}))
+        return merged
 
     def _ordered(self, overrides: Mapping[str, int]) -> list[_Registration]:
         return sorted(

@@ -46,6 +46,8 @@ _LAST_CARD_FROM = Text(
 )
 _GRADED_BY = Text("Graded by {name} ({source})", "Chấm bởi {name} ({source})")
 _GRADED_BY_PRESS = Text("Graded by your press", "Chấm theo nút bạn nhấn")
+#: A grader's row whose measurement a grader lower in the order replaced (ADR-104).
+_REPLACED = Text("replaced by {name}", "bị {name} thay thế")
 _HELP_DEDUCTION = Text("Help deduction: {percent}%", "Trừ điểm trợ giúp: {percent}%")
 _BANDS = Text("Bands: {bands}", "Các dải: {bands}")
 
@@ -165,8 +167,9 @@ class GradingReport:
         return f"→ {tr(_NOTHING_APPLIES)}"
 
     def graded_line(self) -> str:
-        """Answer side: what measured the answer (``"Graded by Answer Grading (a typed
-        answer)"``), or the press; ``""`` on the question side."""
+        """Answer side: whose measurement stood (``"Graded by Voice Answer (a spoken
+        answer)"``: the last grader that measured, ADR-104), or the press; ``""`` on the
+        question side."""
         if self.side != ANSWER or self.preview is None:
             return ""
         graded = self.preview.graded
@@ -183,14 +186,22 @@ class GradingReport:
 
         ``"Voice Answer: 100% − self-correction 25% = 75% → Hard"``, ``"Overdue Guard: Good →
         Hard"``, in fold order, from the preview's own record (the graders say nothing else).
+        A measurement a later grader replaced says so: ``"Answer Grading: 100% → Easy
+        (replaced by Voice Answer)"``.
         """
         if self.side != ANSWER or self.preview is None:
             return []
-        return [
-            f"{self._name(step.plugin_id)}: {words}"
-            for step in self.preview.steps
-            if (words := step.words())
-        ]
+        lines = []
+        for step in self.preview.steps:
+            words = step.words()
+            if not words:
+                continue
+            later = self.preview.replaced_by(step)
+            if later is not None:
+                replaced = _REPLACED.format(name=self._name(later.plugin_id))
+                words = f"{words} ({tr(replaced)})"
+            lines.append(f"{self._name(step.plugin_id)}: {words}")
+        return lines
 
     def penalty_line(self) -> str:
         """Answer side: the help deduction the grade paid, when there was one.

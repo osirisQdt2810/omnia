@@ -89,9 +89,25 @@ class GradingStatusSettings(PersistedModel):
         default_factory=dict,
         title=Text("Grading order", "Thứ tự chấm"),
         description=Text(
-            "Which grader decides when two measured the same answer, and where Overdue "
-            "Guard runs. Set on the Grading order page below.",
-            "Bộ chấm nào quyết định khi hai bộ chấm cùng đo một câu trả lời, và Overdue Guard "
-            "chạy ở đâu. Đặt ở trang Thứ tự chấm bên dưới.",
+            "The order the graders run in, top to bottom (a lower grader that measured the "
+            "answer replaces the grade above it), and where Overdue Guard runs. Set on the "
+            "Grading order page below.",
+            "Thứ tự các bộ chấm chạy, từ trên xuống (bộ chấm đứng thấp hơn đã đo câu trả lời "
+            "sẽ thay điểm phía trên), và Overdue Guard chạy ở đâu. Đặt ở trang Thứ tự chấm "
+            "bên dưới.",
+        ),
+    )
+    # A card template's own order (ADR-104): ``{note type id: {template name: {plugin id:
+    # priority}}}``, written by the order page; it wins over its note type's order, which wins
+    # over ``grader_order``. Values another build wrote that are not numbers are ignored where
+    # they are read, never refused here (ADR-010).
+    template_overrides: dict[str, Any] = Field(
+        default_factory=dict,
+        title=Text("Grading order per card type", "Thứ tự chấm theo loại thẻ"),
+        description=Text(
+            "A card type's own grading order, over its note type's. Set on the Grading "
+            "order page below.",
+            "Thứ tự chấm riêng của một loại thẻ, thay cho thứ tự của note type. Đặt ở trang "
+            "Thứ tự chấm bên dưới.",
         ),
     )
