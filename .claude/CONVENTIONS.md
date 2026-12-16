@@ -430,6 +430,11 @@ a debug string — with `# i18n: keep` (Python), `// i18n: keep` (JS) or `<!-- i
   Say what the learner will notice on their cards, never how it was built. The sample's pane
   shows these before Update; `test_bundled_samples.TestEveryVersionSaysWhatChanged` fails a
   bump without one.
+- **Card templates work fully without Omnia; Omnia only adds features.** A sample's cards must
+  render and play (▶ buttons, quizzes, type-in, auto-advance) on Anki desktop with no add-on,
+  AnkiDroid, AnkiMobile and AnkiWeb. Every `pycmd(` call sits behind `typeof pycmd ===
+  "function"`, and no template depends on Omnia-injected JS; the sample template tests render
+  each side with no `pycmd` and no Omnia script and fail otherwise.
 
 ## Logging
 - Use the add-on logger from `core/components/logs`. Include the plugin id in messages.
