@@ -360,6 +360,7 @@ class TestFieldRename:
         assert col.log == [
             "undo_entry:Install sample: Vocab",
             "update_notes:[2, 4]",
+            "update_dict:Vocab",  # the fields, saved before the templates are written
             "update_dict:Vocab",
             f"set_config:{SMART_NOTES_CONFIG_KEY}:undoable=True",
             "merge_undo:7",
@@ -374,6 +375,38 @@ class TestFieldRename:
         assert (
             fields[1]["ord"] == 2
         )  # the long field itself, renamed: its content stays
+
+    def test_the_templates_keep_every_reference_to_a_renamed_fields_new_name(
+        self, col, existing, tmp_path
+    ):
+        # Anki strips a removed field's references from the templates on save; the new
+        # templates name its successor ({{Meaning}} after the rename), so they come last.
+        templates = [
+            {
+                "name": "Recognise",
+                "front": "{{Word}}{{#Meaning}}<i>{{text:Meaning}}</i>{{/Meaning}}",
+                "back": "{{FrontSide}}{{^Meaning}}none{{/Meaning}}{{Meaning}}",
+            },
+            {"name": "Recall", "front": "{{Meaning}}", "back": "{{Word}}"},
+        ]
+        write_sample(
+            tmp_path,
+            manifest={"field_renames": [{"from": "Meaning (long)", "to": "Meaning"}]},
+            note_type={
+                "name": "Vocab",
+                "fields": ["Word", "Meaning", "Example", "Word (audio)"],
+                "templates": templates,
+                "css": ".card { color: red; }",
+                "sort_field": "Word",
+            },
+        )
+
+        _install(col, SampleCatalog(tmp_path).get("vocab"), InstallMode.UPDATE)
+
+        stored = col.models.by_name("Vocab")["tmpls"]
+        assert [(t["name"], t["qfmt"], t["afmt"]) for t in stored] == [
+            (t["name"], t["front"], t["back"]) for t in templates
+        ]
 
     def test_no_note_to_carry_writes_no_notes(self, col, renamed):
         model = col.models.add_existing(

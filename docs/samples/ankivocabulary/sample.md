@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.7.0",
+  "version": "1.7.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -47,6 +47,19 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.7.1",
+      "en": [
+        "The ≈ / ≠ word changes from review to review; closer words come up more often (the closest about 4 in 10 reviews, the others less and less). A new card shows the closest one.",
+        "Synonyms and antonyms are written in a new, clearer style when Smart Notes makes them.",
+        "On the backs of word2mean and mean2word, the word family is a table at the top left (part of speech, the word with its sound, the Vietnamese), Phrasal Verb is a table, and the Note box moves to the bottom right, below Phrasal Verb. New word families also get each word's sound."
+      ],
+      "vi": [
+        "Từ ≈ / ≠ thay đổi qua mỗi lần ôn; từ càng gần nghĩa càng hay xuất hiện (từ gần nhất khoảng 4/10 số lần, các từ sau ít dần). Thẻ mới hiện từ gần nhất.",
+        "Synonyms và antonyms được viết theo kiểu mới, rõ ràng hơn khi Smart Notes tạo chúng.",
+        "Ở mặt sau word2mean và mean2word, word family là bảng ở góc trên bên trái (từ loại, từ kèm phát âm, nghĩa tiếng Việt), Phrasal Verb là bảng, và ô Note chuyển xuống góc dưới bên phải, dưới Phrasal Verb. Word family mới tạo có thêm phát âm của từng từ."
+      ]
+    },
     {
       "version": "1.7.0",
       "en": [
@@ -387,9 +400,10 @@ Audio
 ```html back
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
-        <div class="sideCell noteCell">
-            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
-            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        <div class="sideCell famCell">
+            {{#Word (family)}}
+                <div class="therasus sideBox famSide">{{edit:Word (family)}}</div>
+            {{/Word (family)}}
         </div>
     </div></div>
 
@@ -415,12 +429,40 @@ Audio
         </div>
         {{/Synonyms}}
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
+       balanced groups, so a gloss may hold its own "(...)" or ":" (giữ (lời hứa)); the why starts at the
+       first ":" after them. A lone group is the gloss when it has Vietnamese letters, the IPA otherwise.
+       Returns null for text of another shape. */
+    function omniaRelParse(text){
+        var n = text.length, open = text.indexOf("("), colon = text.indexOf(":");
+        var i = Math.min(open < 0 ? n : open, colon < 0 ? n : colon), word = text.slice(0, i).trim(), groups = [];
+        while (i < n) {
+            while (text.charAt(i) === " ") i++;
+            if (text.charAt(i) !== "(") break;
+            for (var j = i, depth = 0; j < n; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= n) return null;
+            groups.push(text.slice(i + 1, j).trim()); i = j + 1;
+        }
+        if (i < n && text.charAt(i) !== ":") return null;
+        if (!word) return null;
+        var vietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+        var ipa = groups.length >= 2 || (groups.length && !vietnamese.test(groups[0])) ? groups[0] : "";
+        var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
+        return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
+    }
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
+           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -445,7 +487,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -462,10 +513,8 @@ Audio
         function gloss(sel, word){
             var vi = "";
             box.querySelectorAll(sel + " li").forEach(function(li){
-                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
-                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
-                var p = head.match(/\(([^()]*)\)/g);
-                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+                var item = omniaRelParse((li.textContent || "").replace(/\s+/g, " ").trim());
+                if (item && !vi && item.word.toLowerCase() === word.toLowerCase()) vi = item.vi;
             });
             return vi;
         }
@@ -474,7 +523,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
@@ -593,18 +642,141 @@ Audio
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
-        {{#Word (family)}}
-            <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
-        {{/Word (family)}}
+        <div class="gapAfterVN"></div>
+        <div class="noteLow noteRight">
+            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
+            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        </div>
         {{#Etymology}}
             <div class="gapAfterVN"></div>
             <div class="extraBox etyBox"><div class="etyTitle">Etymology</div>{{edit:Etymology}}</div>
         {{/Etymology}}
     </div>
 </div>
+
+<script>
+/* Word family and Phrasal Verb as tables. A box's lines are its list items (or its plain lines).
+   Word family: part of speech (one pill for a run of rows with the same label) | the word, its IPA
+   under it | the Vietnamese; "Label: word (IPA) (vi)", the IPA being the group with IPA letters or
+   stress marks, any part but the word missing. Phrasal Verb: the phrase | its meaning, split at the
+   first ":" outside brackets. A line that does not read is a plain row; a box with no line is hidden. */
+(function(){
+    function clean(t){ return (t || "").replace(/\s+/g, " ").trim(); }
+    function lines(box){
+        var out = [], items = box.querySelectorAll("li");
+        if (items.length) {
+            items.forEach(function(li){ out.push(li.textContent); });
+        } else {
+            var cur = "";
+            (function walk(node){
+                var kids = node.childNodes || node.children || [];
+                for (var i = 0; i < kids.length; i++) {
+                    var k = kids[i], tag = String(k.tagName || "").toUpperCase();
+                    if (k.nodeType === 3 || tag === "#TEXT") { cur += k.textContent; continue; }
+                    if (tag === "BR") { out.push(cur); cur = ""; continue; }
+                    var block = /^(DIV|P|UL|OL|LI)$/.test(tag);
+                    if (block) { out.push(cur); cur = ""; }
+                    walk(k);
+                    if (block) { out.push(cur); cur = ""; }
+                }
+            })(box);
+            out.push(cur);
+        }
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    function splitColon(text){   /* [before, after] at the first ":" outside brackets; null if they do not close */
+        for (var i = 0, depth = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") { if (--depth < 0) return null; }
+            else if (c === ":" && depth === 0) return [clean(text.slice(0, i)), clean(text.slice(i + 1))];
+        }
+        return depth === 0 ? [text, ""] : null;
+    }
+    function pieces(text){       /* split at "," or ";" outside brackets */
+        var out = [], depth = 0, start = 0;
+        for (var i = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") depth--;
+            else if ((c === "," || c === ";") && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+        }
+        out.push(text.slice(start));
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    var IPA = /[ˈˌəɚɝɛɪʊʌɑɔæθðŋʃʒː]/;
+    function entry(text){        /* "word (IPA) (vi)", or null */
+        var open = text.indexOf("("), word = clean(open < 0 ? text : text.slice(0, open)), ipa = "", vi = "";
+        if (!word) return null;
+        for (var i = open; i >= 0 && i < text.length; ) {
+            if (text.charAt(i) === " ") { i++; continue; }
+            if (text.charAt(i) !== "(") return null;
+            for (var j = i, depth = 0; j < text.length; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= text.length) return null;
+            var group = clean(text.slice(i + 1, j));
+            if (!ipa && IPA.test(group)) ipa = group.replace(/^\/|\/$/g, ""); else if (!vi) vi = group;
+            i = j + 1;
+        }
+        return { word: word, ipa: ipa, vi: vi };
+    }
+    function put(box, table){
+        var list = box.querySelector("ul");
+        if (list) { list.replaceWith(table); return; }
+        var holder = box.querySelector("[contenteditable]") || box, kids = holder.childNodes || holder.children;
+        while (kids.length) holder.removeChild(kids[0]);
+        holder.appendChild(table);
+    }
+    function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
+    function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
+    document.querySelectorAll(".famSide").forEach(function(box){
+        var rows = [];
+        lines(box).forEach(function(text){
+            var parts = splitColon(text), label = "", rest = text;
+            if (parts && parts[1] && /^[A-Za-z]+( [A-Za-z]+)?$/.test(parts[0])) { label = parts[0].toLowerCase(); rest = parts[1]; }
+            var got = parts ? pieces(rest).map(entry) : [];
+            if (!got.length || got.some(function(e){ return !e; })) { rows.push({ text: text }); return; }
+            got.forEach(function(e){ rows.push({ label: label, entry: e }); });
+        });
+        if (!rows.length) { box.style.display = "none"; return; }
+        function same(a, b){ return a && b && a.entry && b.entry && a.label === b.label; }
+        var table = document.createElement("table");
+        table.className = "synTable famTable";
+        rows.forEach(function(row, n){
+            var tr = table.insertRow();
+            if (!row.entry) { plainRow(tr, row.text, 3); return; }
+            if (!same(rows[n - 1], row)) {
+                var span = 1;
+                while (same(rows[n + span], row)) span++;
+                var p = tr.insertCell(); p.className = "p"; p.rowSpan = span;
+                if (row.label) { var pill = document.createElement("span"); pill.className = "famPill"; pill.textContent = row.label; p.appendChild(pill); }
+            }
+            var w = tr.insertCell(); w.className = "w";
+            bold(w, row.entry.word);
+            if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
+            var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
+        });
+        put(box, table);
+    });
+    document.querySelectorAll(".pvList").forEach(function(box){
+        var rows = lines(box);
+        if (!rows.length) { box.style.display = "none"; return; }
+        var table = document.createElement("table");
+        table.className = "synTable pvTable";
+        rows.forEach(function(text){
+            var tr = table.insertRow(), parts = splitColon(text);
+            if (!parts) { plainRow(tr, text, 2); return; }
+            var w = tr.insertCell(); w.className = "w"; bold(w, parts[0]);
+            var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
+        });
+        put(box, table);
+    });
+})();
+</script>
 
 <script>
 /* Note: an empty note folds into a button; pressing it opens the box and puts the cursor in it.
@@ -810,34 +982,55 @@ Audio
 
 <script>
 (function(){
+        /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
+           balanced groups, so a gloss may hold its own "(...)" or ":" (giữ (lời hứa)); the why starts at the
+           first ":" after them. A lone group is the gloss when it has Vietnamese letters, the IPA otherwise.
+           Returns null for text of another shape. */
+        function omniaRelParse(text){
+            var n = text.length, open = text.indexOf("("), colon = text.indexOf(":");
+            var i = Math.min(open < 0 ? n : open, colon < 0 ? n : colon), word = text.slice(0, i).trim(), groups = [];
+            while (i < n) {
+                while (text.charAt(i) === " ") i++;
+                if (text.charAt(i) !== "(") break;
+                for (var j = i, depth = 0; j < n; j++) {
+                    if (text.charAt(j) === "(") depth++;
+                    else if (text.charAt(j) === ")" && --depth === 0) break;
+                }
+                if (j >= n) return null;
+                groups.push(text.slice(i + 1, j).trim()); i = j + 1;
+            }
+            if (i < n && text.charAt(i) !== ":") return null;
+            if (!word) return null;
+            var vietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+            var ipa = groups.length >= 2 || (groups.length && !vietnamese.test(groups[0])) ? groups[0] : "";
+            var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
+            return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
+        }
     document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
-        var items = box.querySelectorAll("li");
-        if (!items.length) return;
+        var rows = [];
+        box.querySelectorAll("li").forEach(function(li){
+            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
+            if (text) rows.push({ text: text, item: omniaRelParse(text) });
+        });
+        /* a table once one item is explained (a gloss or a why); an item that does not read is a plain row */
+        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) return;
         var table = document.createElement("table");
         table.className = "synTable";
-        var made = 0;
-        items.forEach(function(li){
-            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
-            var m = text.match(/^(.+?)\s*((?:\([^)]*\)\s*)+):\s*(.+)$/);
-            if (!m) return;
-            var parens = m[2].match(/\(([^)]*)\)/g).map(function(x){ return x.slice(1, -1); });
-            var vi = parens.pop();
-            var tr = table.insertRow();
+        rows.forEach(function(row){
+            var text = row.text, item = row.item, tr = table.insertRow();
+            if (!item) { var whole = tr.insertCell(); whole.className = "d"; whole.colSpan = 3; whole.textContent = text; return; }
             var w = tr.insertCell(); w.className = "w";
-            var b = document.createElement("b"); b.textContent = m[1]; w.appendChild(b);
-            if (parens.length) {
+            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b);
+            if (item.ipa) {
                 var ipa = document.createElement("span"); ipa.className = "ipaSmall";
-                ipa.textContent = "/" + parens.join(" ") + "/"; w.appendChild(ipa);
+                ipa.textContent = "/" + item.ipa + "/"; w.appendChild(ipa);
             }
-            [[vi, "v"], [m[3], "d"]].forEach(function(cell){
+            [[item.vi, "v"], [item.why, "d"]].forEach(function(cell){
                 var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
             });
-            made++;
         });
-        if (made === items.length) {
-            var list = box.querySelector("ul");
-            if (list) list.replaceWith(table);
-        }
+        var list = box.querySelector("ul");
+        if (list) list.replaceWith(table);
     });
 })();
 </script>
@@ -940,9 +1133,10 @@ Audio
 ```html back
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
-        <div class="sideCell noteCell">
-            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
-            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        <div class="sideCell famCell">
+            {{#Word (family)}}
+                <div class="therasus sideBox famSide">{{edit:Word (family)}}</div>
+            {{/Word (family)}}
         </div>
     </div></div>
 
@@ -968,12 +1162,40 @@ Audio
         </div>
         {{/Synonyms}}
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
+       balanced groups, so a gloss may hold its own "(...)" or ":" (giữ (lời hứa)); the why starts at the
+       first ":" after them. A lone group is the gloss when it has Vietnamese letters, the IPA otherwise.
+       Returns null for text of another shape. */
+    function omniaRelParse(text){
+        var n = text.length, open = text.indexOf("("), colon = text.indexOf(":");
+        var i = Math.min(open < 0 ? n : open, colon < 0 ? n : colon), word = text.slice(0, i).trim(), groups = [];
+        while (i < n) {
+            while (text.charAt(i) === " ") i++;
+            if (text.charAt(i) !== "(") break;
+            for (var j = i, depth = 0; j < n; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= n) return null;
+            groups.push(text.slice(i + 1, j).trim()); i = j + 1;
+        }
+        if (i < n && text.charAt(i) !== ":") return null;
+        if (!word) return null;
+        var vietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+        var ipa = groups.length >= 2 || (groups.length && !vietnamese.test(groups[0])) ? groups[0] : "";
+        var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
+        return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
+    }
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
+           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -998,7 +1220,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -1015,10 +1246,8 @@ Audio
         function gloss(sel, word){
             var vi = "";
             box.querySelectorAll(sel + " li").forEach(function(li){
-                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
-                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
-                var p = head.match(/\(([^()]*)\)/g);
-                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+                var item = omniaRelParse((li.textContent || "").replace(/\s+/g, " ").trim());
+                if (item && !vi && item.word.toLowerCase() === word.toLowerCase()) vi = item.vi;
             });
             return vi;
         }
@@ -1027,7 +1256,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
@@ -1133,14 +1362,137 @@ Audio
         {{#Example 2 (vi)}}<div class="example exampleVN">{{edit:Example 2 (vi)}}</div>{{/Example 2 (vi)}}
         {{#Phrasal Verb}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox">{{edit:Phrasal Verb}}</div>
+            <div class="extraBox pvBox pvList">{{edit:Phrasal Verb}}</div>
         {{/Phrasal Verb}}
-        {{#Word (family)}}
-            <div class="gapAfterVN"></div>
-            <div class="extraBox wfBox">{{edit:Word (family)}}</div>
-        {{/Word (family)}}
+        <div class="gapAfterVN"></div>
+        <div class="noteLow noteRight">
+            <button type="button" class="noteBtn hidden" title="Add a note">📝 Note</button>
+            <div class="noteBox"><div class="noteTitle">Note</div>{{edit:Note}}</div>
+        </div>
     </div>
 </div>
+
+<script>
+/* Word family and Phrasal Verb as tables. A box's lines are its list items (or its plain lines).
+   Word family: part of speech (one pill for a run of rows with the same label) | the word, its IPA
+   under it | the Vietnamese; "Label: word (IPA) (vi)", the IPA being the group with IPA letters or
+   stress marks, any part but the word missing. Phrasal Verb: the phrase | its meaning, split at the
+   first ":" outside brackets. A line that does not read is a plain row; a box with no line is hidden. */
+(function(){
+    function clean(t){ return (t || "").replace(/\s+/g, " ").trim(); }
+    function lines(box){
+        var out = [], items = box.querySelectorAll("li");
+        if (items.length) {
+            items.forEach(function(li){ out.push(li.textContent); });
+        } else {
+            var cur = "";
+            (function walk(node){
+                var kids = node.childNodes || node.children || [];
+                for (var i = 0; i < kids.length; i++) {
+                    var k = kids[i], tag = String(k.tagName || "").toUpperCase();
+                    if (k.nodeType === 3 || tag === "#TEXT") { cur += k.textContent; continue; }
+                    if (tag === "BR") { out.push(cur); cur = ""; continue; }
+                    var block = /^(DIV|P|UL|OL|LI)$/.test(tag);
+                    if (block) { out.push(cur); cur = ""; }
+                    walk(k);
+                    if (block) { out.push(cur); cur = ""; }
+                }
+            })(box);
+            out.push(cur);
+        }
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    function splitColon(text){   /* [before, after] at the first ":" outside brackets; null if they do not close */
+        for (var i = 0, depth = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") { if (--depth < 0) return null; }
+            else if (c === ":" && depth === 0) return [clean(text.slice(0, i)), clean(text.slice(i + 1))];
+        }
+        return depth === 0 ? [text, ""] : null;
+    }
+    function pieces(text){       /* split at "," or ";" outside brackets */
+        var out = [], depth = 0, start = 0;
+        for (var i = 0; i < text.length; i++) {
+            var c = text.charAt(i);
+            if (c === "(") depth++;
+            else if (c === ")") depth--;
+            else if ((c === "," || c === ";") && depth === 0) { out.push(text.slice(start, i)); start = i + 1; }
+        }
+        out.push(text.slice(start));
+        return out.map(clean).filter(function(t){ return !!t; });
+    }
+    var IPA = /[ˈˌəɚɝɛɪʊʌɑɔæθðŋʃʒː]/;
+    function entry(text){        /* "word (IPA) (vi)", or null */
+        var open = text.indexOf("("), word = clean(open < 0 ? text : text.slice(0, open)), ipa = "", vi = "";
+        if (!word) return null;
+        for (var i = open; i >= 0 && i < text.length; ) {
+            if (text.charAt(i) === " ") { i++; continue; }
+            if (text.charAt(i) !== "(") return null;
+            for (var j = i, depth = 0; j < text.length; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= text.length) return null;
+            var group = clean(text.slice(i + 1, j));
+            if (!ipa && IPA.test(group)) ipa = group.replace(/^\/|\/$/g, ""); else if (!vi) vi = group;
+            i = j + 1;
+        }
+        return { word: word, ipa: ipa, vi: vi };
+    }
+    function put(box, table){
+        var list = box.querySelector("ul");
+        if (list) { list.replaceWith(table); return; }
+        var holder = box.querySelector("[contenteditable]") || box, kids = holder.childNodes || holder.children;
+        while (kids.length) holder.removeChild(kids[0]);
+        holder.appendChild(table);
+    }
+    function plainRow(tr, text, span){ var td = tr.insertCell(); td.className = "d"; td.colSpan = span; td.textContent = text; }
+    function bold(td, text){ var b = document.createElement("b"); b.textContent = text; td.appendChild(b); }
+    document.querySelectorAll(".famSide").forEach(function(box){
+        var rows = [];
+        lines(box).forEach(function(text){
+            var parts = splitColon(text), label = "", rest = text;
+            if (parts && parts[1] && /^[A-Za-z]+( [A-Za-z]+)?$/.test(parts[0])) { label = parts[0].toLowerCase(); rest = parts[1]; }
+            var got = parts ? pieces(rest).map(entry) : [];
+            if (!got.length || got.some(function(e){ return !e; })) { rows.push({ text: text }); return; }
+            got.forEach(function(e){ rows.push({ label: label, entry: e }); });
+        });
+        if (!rows.length) { box.style.display = "none"; return; }
+        function same(a, b){ return a && b && a.entry && b.entry && a.label === b.label; }
+        var table = document.createElement("table");
+        table.className = "synTable famTable";
+        rows.forEach(function(row, n){
+            var tr = table.insertRow();
+            if (!row.entry) { plainRow(tr, row.text, 3); return; }
+            if (!same(rows[n - 1], row)) {
+                var span = 1;
+                while (same(rows[n + span], row)) span++;
+                var p = tr.insertCell(); p.className = "p"; p.rowSpan = span;
+                if (row.label) { var pill = document.createElement("span"); pill.className = "famPill"; pill.textContent = row.label; p.appendChild(pill); }
+            }
+            var w = tr.insertCell(); w.className = "w";
+            bold(w, row.entry.word);
+            if (row.entry.ipa) { var ipa = document.createElement("span"); ipa.className = "ipaSmall"; ipa.textContent = "/" + row.entry.ipa + "/"; w.appendChild(ipa); }
+            var v = tr.insertCell(); v.className = "v"; v.textContent = row.entry.vi;
+        });
+        put(box, table);
+    });
+    document.querySelectorAll(".pvList").forEach(function(box){
+        var rows = lines(box);
+        if (!rows.length) { box.style.display = "none"; return; }
+        var table = document.createElement("table");
+        table.className = "synTable pvTable";
+        rows.forEach(function(text){
+            var tr = table.insertRow(), parts = splitColon(text);
+            if (!parts) { plainRow(tr, text, 2); return; }
+            var w = tr.insertCell(); w.className = "w"; bold(w, parts[0]);
+            var d = tr.insertCell(); d.className = "d"; d.textContent = parts[1];
+        });
+        put(box, table);
+    });
+})();
+</script>
 
 <script>
 /* Note: an empty note folds into a button; pressing it opens the box and puts the cursor in it.
@@ -1292,34 +1644,55 @@ Audio
 
 <script>
 (function(){
+        /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
+           balanced groups, so a gloss may hold its own "(...)" or ":" (giữ (lời hứa)); the why starts at the
+           first ":" after them. A lone group is the gloss when it has Vietnamese letters, the IPA otherwise.
+           Returns null for text of another shape. */
+        function omniaRelParse(text){
+            var n = text.length, open = text.indexOf("("), colon = text.indexOf(":");
+            var i = Math.min(open < 0 ? n : open, colon < 0 ? n : colon), word = text.slice(0, i).trim(), groups = [];
+            while (i < n) {
+                while (text.charAt(i) === " ") i++;
+                if (text.charAt(i) !== "(") break;
+                for (var j = i, depth = 0; j < n; j++) {
+                    if (text.charAt(j) === "(") depth++;
+                    else if (text.charAt(j) === ")" && --depth === 0) break;
+                }
+                if (j >= n) return null;
+                groups.push(text.slice(i + 1, j).trim()); i = j + 1;
+            }
+            if (i < n && text.charAt(i) !== ":") return null;
+            if (!word) return null;
+            var vietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+            var ipa = groups.length >= 2 || (groups.length && !vietnamese.test(groups[0])) ? groups[0] : "";
+            var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
+            return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
+        }
     document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
-        var items = box.querySelectorAll("li");
-        if (!items.length) return;
+        var rows = [];
+        box.querySelectorAll("li").forEach(function(li){
+            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
+            if (text) rows.push({ text: text, item: omniaRelParse(text) });
+        });
+        /* a table once one item is explained (a gloss or a why); an item that does not read is a plain row */
+        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) return;
         var table = document.createElement("table");
         table.className = "synTable";
-        var made = 0;
-        items.forEach(function(li){
-            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
-            var m = text.match(/^(.+?)\s*((?:\([^)]*\)\s*)+):\s*(.+)$/);
-            if (!m) return;
-            var parens = m[2].match(/\(([^)]*)\)/g).map(function(x){ return x.slice(1, -1); });
-            var vi = parens.pop();
-            var tr = table.insertRow();
+        rows.forEach(function(row){
+            var text = row.text, item = row.item, tr = table.insertRow();
+            if (!item) { var whole = tr.insertCell(); whole.className = "d"; whole.colSpan = 3; whole.textContent = text; return; }
             var w = tr.insertCell(); w.className = "w";
-            var b = document.createElement("b"); b.textContent = m[1]; w.appendChild(b);
-            if (parens.length) {
+            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b);
+            if (item.ipa) {
                 var ipa = document.createElement("span"); ipa.className = "ipaSmall";
-                ipa.textContent = "/" + parens.join(" ") + "/"; w.appendChild(ipa);
+                ipa.textContent = "/" + item.ipa + "/"; w.appendChild(ipa);
             }
-            [[vi, "v"], [m[3], "d"]].forEach(function(cell){
+            [[item.vi, "v"], [item.why, "d"]].forEach(function(cell){
                 var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
             });
-            made++;
         });
-        if (made === items.length) {
-            var list = box.querySelector("ul");
-            if (list) list.replaceWith(table);
-        }
+        var list = box.querySelector("ul");
+        if (list) list.replaceWith(table);
     });
 })();
 </script>
@@ -1401,12 +1774,40 @@ Audio
 </div>
 <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
+       balanced groups, so a gloss may hold its own "(...)" or ":" (giữ (lời hứa)); the why starts at the
+       first ":" after them. A lone group is the gloss when it has Vietnamese letters, the IPA otherwise.
+       Returns null for text of another shape. */
+    function omniaRelParse(text){
+        var n = text.length, open = text.indexOf("("), colon = text.indexOf(":");
+        var i = Math.min(open < 0 ? n : open, colon < 0 ? n : colon), word = text.slice(0, i).trim(), groups = [];
+        while (i < n) {
+            while (text.charAt(i) === " ") i++;
+            if (text.charAt(i) !== "(") break;
+            for (var j = i, depth = 0; j < n; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= n) return null;
+            groups.push(text.slice(i + 1, j).trim()); i = j + 1;
+        }
+        if (i < n && text.charAt(i) !== ":") return null;
+        if (!word) return null;
+        var vietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+        var ipa = groups.length >= 2 || (groups.length && !vietnamese.test(groups[0])) ? groups[0] : "";
+        var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
+        return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
+    }
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
+           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -1431,7 +1832,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -1448,10 +1858,8 @@ Audio
         function gloss(sel, word){
             var vi = "";
             box.querySelectorAll(sel + " li").forEach(function(li){
-                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
-                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
-                var p = head.match(/\(([^()]*)\)/g);
-                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+                var item = omniaRelParse((li.textContent || "").replace(/\s+/g, " ").trim());
+                if (item && !vi && item.word.toLowerCase() === word.toLowerCase()) vi = item.vi;
             });
             return vi;
         }
@@ -1460,7 +1868,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
@@ -2016,46 +2424,95 @@ Audio
 
 <script>
 (function(){
+        /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
+           balanced groups, so a gloss may hold its own "(...)" or ":" (giữ (lời hứa)); the why starts at the
+           first ":" after them. A lone group is the gloss when it has Vietnamese letters, the IPA otherwise.
+           Returns null for text of another shape. */
+        function omniaRelParse(text){
+            var n = text.length, open = text.indexOf("("), colon = text.indexOf(":");
+            var i = Math.min(open < 0 ? n : open, colon < 0 ? n : colon), word = text.slice(0, i).trim(), groups = [];
+            while (i < n) {
+                while (text.charAt(i) === " ") i++;
+                if (text.charAt(i) !== "(") break;
+                for (var j = i, depth = 0; j < n; j++) {
+                    if (text.charAt(j) === "(") depth++;
+                    else if (text.charAt(j) === ")" && --depth === 0) break;
+                }
+                if (j >= n) return null;
+                groups.push(text.slice(i + 1, j).trim()); i = j + 1;
+            }
+            if (i < n && text.charAt(i) !== ":") return null;
+            if (!word) return null;
+            var vietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+            var ipa = groups.length >= 2 || (groups.length && !vietnamese.test(groups[0])) ? groups[0] : "";
+            var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
+            return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
+        }
     document.querySelectorAll(".synExplained, .antSide").forEach(function(box){
-        var items = box.querySelectorAll("li");
-        if (!items.length) return;
+        var rows = [];
+        box.querySelectorAll("li").forEach(function(li){
+            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
+            if (text) rows.push({ text: text, item: omniaRelParse(text) });
+        });
+        /* a table once one item is explained (a gloss or a why); an item that does not read is a plain row */
+        if (!rows.some(function(r){ return r.item && (r.item.vi || r.item.why); })) return;
         var table = document.createElement("table");
         table.className = "synTable";
-        var made = 0;
-        items.forEach(function(li){
-            var text = (li.textContent || "").replace(/\s+/g, " ").trim();
-            var m = text.match(/^(.+?)\s*((?:\([^)]*\)\s*)+):\s*(.+)$/);
-            if (!m) return;
-            var parens = m[2].match(/\(([^)]*)\)/g).map(function(x){ return x.slice(1, -1); });
-            var vi = parens.pop();
-            var tr = table.insertRow();
+        rows.forEach(function(row){
+            var text = row.text, item = row.item, tr = table.insertRow();
+            if (!item) { var whole = tr.insertCell(); whole.className = "d"; whole.colSpan = 3; whole.textContent = text; return; }
             var w = tr.insertCell(); w.className = "w";
-            var b = document.createElement("b"); b.textContent = m[1]; w.appendChild(b);
-            if (parens.length) {
+            var b = document.createElement("b"); b.textContent = item.word; w.appendChild(b);
+            if (item.ipa) {
                 var ipa = document.createElement("span"); ipa.className = "ipaSmall";
-                ipa.textContent = "/" + parens.join(" ") + "/"; w.appendChild(ipa);
+                ipa.textContent = "/" + item.ipa + "/"; w.appendChild(ipa);
             }
-            [[vi, "v"], [m[3], "d"]].forEach(function(cell){
+            [[item.vi, "v"], [item.why, "d"]].forEach(function(cell){
                 var td = tr.insertCell(); td.className = cell[1]; td.textContent = cell[0];
             });
-            made++;
         });
-        if (made === items.length) {
-            var list = box.querySelector("ul");
-            if (list) list.replaceWith(table);
-        }
+        var list = box.querySelector("ul");
+        if (list) list.replaceWith(table);
     });
 })();
 </script>
 
 <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
+    /* One list item, "word (IPA) (Vietnamese): why", read into its parts. The parentheses are read as
+       balanced groups, so a gloss may hold its own "(...)" or ":" (giữ (lời hứa)); the why starts at the
+       first ":" after them. A lone group is the gloss when it has Vietnamese letters, the IPA otherwise.
+       Returns null for text of another shape. */
+    function omniaRelParse(text){
+        var n = text.length, open = text.indexOf("("), colon = text.indexOf(":");
+        var i = Math.min(open < 0 ? n : open, colon < 0 ? n : colon), word = text.slice(0, i).trim(), groups = [];
+        while (i < n) {
+            while (text.charAt(i) === " ") i++;
+            if (text.charAt(i) !== "(") break;
+            for (var j = i, depth = 0; j < n; j++) {
+                if (text.charAt(j) === "(") depth++;
+                else if (text.charAt(j) === ")" && --depth === 0) break;
+            }
+            if (j >= n) return null;
+            groups.push(text.slice(i + 1, j).trim()); i = j + 1;
+        }
+        if (i < n && text.charAt(i) !== ":") return null;
+        if (!word) return null;
+        var vietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+        var ipa = groups.length >= 2 || (groups.length && !vietnamese.test(groups[0])) ? groups[0] : "";
+        var vi = groups.length >= 2 ? groups[1] : (groups.length && !ipa ? groups[0] : "");
+        return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
+    }
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
+           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -2080,7 +2537,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -2097,10 +2563,8 @@ Audio
         function gloss(sel, word){
             var vi = "";
             box.querySelectorAll(sel + " li").forEach(function(li){
-                var t = (li.textContent || "").replace(/\s+/g, " ").trim(), head = t.split(":")[0];
-                if (head.replace(/\s*\(.*$/, "").trim().toLowerCase() !== word.toLowerCase()) return;
-                var p = head.match(/\(([^()]*)\)/g);
-                if (p && p.length >= 2) vi = p[p.length - 1].slice(1, -1);
+                var item = omniaRelParse((li.textContent || "").replace(/\s+/g, " ").trim());
+                if (item && !vi && item.word.toLowerCase() === word.toLowerCase()) vi = item.vi;
             });
             return vi;
         }
@@ -2109,7 +2573,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
@@ -3131,6 +3595,20 @@ border-color: #82c4fd;
 .noteLow{ text-align: left; position: relative; }
 .noteLow .noteBtn, .noteLow .noteBox{ position: static; inset: auto; width: auto; height: auto; }
 
+/* ===== 1.7.1: word2mean / mean2word backs - the word family top-left as a table, phrasal verbs as a
+   table, the note bottom-right ===== */
+.v3 .famCell{ flex: 1; }
+.therasus.famSide{ font-size: 13px; line-height: 1.3; background-color: #f3ecff; border-left-color: #6a1bb5; }
+.nightMode .therasus.famSide{ background-color: #1c1530; color: #eaeaea; border-left-color: #b98cf0; }
+.famTable td.p{ width: 1%; white-space: nowrap; }
+.famTable td.w, .famTable td.v{ white-space: normal; }
+.famPill{ display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 85%; font-weight: 600;
+  background: rgba(106,27,181,.12); color: #6a1bb5; }
+.nightMode .famPill{ background: rgba(185,140,240,.18); color: #d6bbff; }
+.pvTable td.w{ white-space: normal; }
+.noteRight{ text-align: right; }
+.noteRight .noteBox{ text-align: left; }
+
 ```
 
 ## Tools
@@ -3327,7 +3805,8 @@ def _family(source, head):
         return NotApplicable("the source list is empty")
     forms = []
     for entry in entries:
-        m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\(([^()]*)\))?$", entry)
+        # "Label: word (IPA) (vi)": any number of bracket groups after the word, one level nested
+        m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\((?:[^()]|\([^()]*\))*\)\s*)*$", entry)
         if m and m.group(1).lower() in _POS and m.group(2).strip().lower() != head \
                 and len(m.group(2).split()) <= 3:
             forms.append(f"{m.group(1).lower()}: {m.group(2).strip()}")

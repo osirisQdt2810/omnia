@@ -72,6 +72,10 @@ Object.defineProperty(Node.prototype, "lastChild", {
 });
 Node.prototype.insertRow = function () { return make(this, "tr", {}); };
 Node.prototype.insertCell = function () { return make(this, "td", {}); };
+Node.prototype.replaceWith = function (other) {
+  this.parentNode.insertBefore(other, this);
+  this.parentNode.removeChild(this);
+};
 Node.prototype.play = function () { return null; };
 Node.prototype.pause = function () {};
 Node.prototype.load = function () {};
@@ -130,7 +134,7 @@ def _value(field: str) -> str:
     if "audio" in name:
         return "[sound:file.mp3]"
     if name in ("synonyms", "antonyms"):
-        return "<ul><li>alpha (ˈælfə) (an pha): first</li><li>beta</li></ul>"
+        return "<ul><li>alpha (ˈælfə) (an pha): first</li><li>beta (ˈbeɪtə) (bê ta)</li></ul>"
     return f"{field} text"
 
 

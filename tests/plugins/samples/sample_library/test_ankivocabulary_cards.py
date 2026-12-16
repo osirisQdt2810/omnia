@@ -280,3 +280,325 @@ class TestWordwebSaysWhenItAsksNothing:
         (sent,) = run_in_page(*_flip(cards["wordweb"], mastery), "out.push(scores());")
 
         assert sent == []
+
+
+class TestTheChipWordFavoursCloserWords:
+    """The ≈ / ≠ word is a draw over the list, weight (2/3)^index, the same on every side."""
+
+    _FIVE = "<ul><li>tough</li><li>hardy</li><li>sturdy</li><li>robust</li><li>firm</li></ul>"
+
+    @pytest.fixture(scope="class")
+    def sides(self) -> list[CardTemplate]:
+        """Every side that defines ``omniaRelPick``, each to be run in a page of its own."""
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        found = [
+            CardTemplate(t[side])
+            for t in sample.note_type["templates"]
+            for side in ("front", "back")
+            if "window.omniaRelPick = " in t[side]
+        ]
+        assert len(found) >= 2
+        return found
+
+    @staticmethod
+    def _picks(run_in_page, side, kind, reps, **fields):
+        """``omniaRelPick(kind).word`` (or null) for each review count in ``reps``."""
+        page = side.render({**_FIELDS, **fields})
+        (words,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            f"""
+            out.push({json.dumps(list(reps))}.map(function (r) {{
+              window.omniaCard.reps = r;
+              var p = window.omniaRelPick({json.dumps(kind)});
+              return p ? p.word : null;
+            }}));
+            """,
+        )
+        return words
+
+    def test_a_new_card_shows_the_closest_word(self, run_in_page, sides):
+        for side in sides:
+            assert self._picks(run_in_page, side, "syn", [0], Synonyms=self._FIVE) == [
+                "tough"
+            ]
+            assert self._picks(run_in_page, side, "ant", [0]) == ["weak"]
+
+    def test_closer_words_come_up_more_often(self, run_in_page, sides):
+        words = self._picks(
+            run_in_page, sides[0], "syn", range(1, 2001), Synonyms=self._FIVE
+        )
+        share = [words.count(w) / len(words) for w in ("tough", "hardy", "sturdy")]
+        rest = [words.count(w) / len(words) for w in ("robust", "firm")]
+
+        assert 0.32 <= share[0] <= 0.44, share
+        assert share[0] > share[1] > share[2] > rest[0] > rest[1] > 0, share + rest
+
+    def test_every_side_picks_the_same_word(self, run_in_page, sides):
+        reps = range(30)
+        for kind in ("syn", "ant"):
+            picked = [
+                self._picks(run_in_page, side, kind, reps, Synonyms=self._FIVE)
+                for side in sides
+            ]
+            assert all(p == picked[0] for p in picked), kind
+
+    def test_one_word_is_always_that_word(self, run_in_page, sides):
+        words = self._picks(
+            run_in_page, sides[0], "ant", range(40), Antonyms="<ul><li>weak</li></ul>"
+        )
+
+        assert words == ["weak"] * 40
+
+    def test_an_empty_list_gives_nothing(self, run_in_page, sides):
+        assert self._picks(run_in_page, sides[0], "ant", [0, 3], Antonyms="") == [
+            None,
+            None,
+        ]
+
+    def test_the_quiz_answer_is_always_one_of_the_right_answers(
+        self, run_in_page, sides
+    ):
+        page = sides[0].render({**_FIELDS, "Synonyms": self._FIVE})
+        (ok,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            """
+            var ok = true;
+            for (var r = 0; r < 60; r++) {
+              window.omniaCard.reps = r;
+              var p = window.omniaRelPick("syn");
+              ok = ok && p.answers.indexOf(p.word) >= 0 && p.answers.length <= 4;
+            }
+            out.push(ok);
+            """,
+        )
+
+        assert ok
+
+    def test_the_decay_is_one_constant_alike_on_every_side(self, sides):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        walks = {
+            re.search(r"function omniaRelWalk.*?\n    }\n", t[side], re.S).group(0)
+            for t in sample.note_type["templates"]
+            for side in ("front", "back")
+            if "function omniaRelWalk" in t[side]
+        }
+        (walk,) = walks
+        assert "var DECAY = 2 / 3;" in walk
+
+
+#: The table API the list scripts use beyond ``fake_dom.js``, and ``rows(sel)``: each row's cells.
+_TABLES = r"""
+Node.prototype.insertRow = function () { return make(this, "tr", {}); };
+Node.prototype.insertCell = function () { return make(this, "td", {}); };
+Node.prototype.replaceWith = function (other) {
+  this.parentNode.insertBefore(other, this);
+  this.parentNode.removeChild(this);
+};
+function rows(sel) {
+  var table = document.querySelectorAll(sel)[0];
+  if (!table) { return null; }
+  return table.children.map(function (tr) {
+    return tr.children.map(function (td) { return td.textContent; });
+  });
+}
+"""
+
+
+class TestTheListTableReadsEveryItem:
+    """The explained Synonyms list becomes a table (word | IPA | vi | why), item by item."""
+
+    _LIST = (
+        "<ul><li>keep (ˈkip) (giữ (lời hứa)): used with promises</li>"
+        "<li>hold (ˈhoʊld) (nắm: giữ chặt): firmer</li>"
+        "<li>retain (rɪˈteɪn): more formal</li>"
+        "<li>odd (ˈɑd: an unclosed bracket</li></ul>"
+    )
+
+    def _page(self, cards, synonyms: str) -> list[str]:
+        mastery = "window.omniaCard = {card_id: 7, reps: 0};"
+        fields = {**_FIELDS, "Synonyms": synonyms}
+        front, back = cards["word2mean"]
+        return [
+            PRELUDE,
+            _PAGE,
+            _TABLES,
+            mastery,
+            PageScript.side(front.render(fields)),
+            PageScript.side(back.render(fields)),
+        ]
+
+    def test_nested_parens_a_colon_and_a_missing_gloss_each_read(
+        self, run_in_page, cards
+    ):
+        (table,) = run_in_page(
+            *self._page(cards, self._LIST), 'out.push(rows(".synExplained .synTable"));'
+        )
+
+        assert table[0] == ["keep/ˈkip/", "giữ (lời hứa)", "used with promises"]
+        assert table[1] == ["hold/ˈhoʊld/", "nắm: giữ chặt", "firmer"]
+        assert table[2] == ["retain/rɪˈteɪn/", "", "more formal"]
+        # an item of another shape stays as a plain row instead of undoing the table
+        assert table[3] == ["odd (ˈɑd: an unclosed bracket"]
+
+    def test_a_list_of_bare_words_stays_a_list(self, run_in_page, cards):
+        bare = "<ul><li>tough</li><li>hardy</li></ul>"
+        (table,) = run_in_page(
+            *self._page(cards, bare), 'out.push(rows(".synExplained .synTable"));'
+        )
+
+        assert table is None
+
+    def test_the_chip_reads_a_nested_gloss(self, run_in_page, cards):
+        (pick,) = run_in_page(
+            *self._page(cards, self._LIST),
+            'var p = window.omniaRelPick("syn"); out.push([p.word, p.vi]);',
+        )
+
+        assert pick == ["keep", "giữ (lời hứa)"]
+
+
+class TestTheFamilyAndPhraseTables:
+    """word2mean / mean2word backs: the word family top-left and the phrasal verbs as tables."""
+
+    _FAMILY = (
+        "<ul><li>Noun: evocation (ˌɛvəˈkeɪʃən) (sự gợi nhớ, sự gợi hồn)</li>"
+        "<li>Verb: evoke (ɪˈvoʊk)</li>"
+        "<li>Related: reevoke (gợi lại)</li>"
+        "<li>Related: evocable (ɪˈvoʊkəbəl) (có thể gợi (lên))</li>"
+        "<li>Adjective: evocative (ɪˈvɑkətɪv (gợi cảm</li></ul>"
+    )
+    _PHRASES = (
+        "<ul><li>foul up + So: làm hỏng So</li>"
+        "<li>call (up) to mind: nhớ lại (một điều)</li>"
+        "<li>bring back</li></ul>"
+    )
+
+    def _run(self, run_in_page, cards, card, check, **fields):
+        _, back = cards[card]
+        page = back.render({**_FIELDS, **fields})
+        (result,) = run_in_page(PRELUDE, _PAGE, _TABLES, PageScript.side(page), check)
+        return result
+
+    @pytest.mark.parametrize("card", ["word2mean", "mean2word"])
+    def test_the_family_reads_labels_ipa_and_glosses(self, run_in_page, cards, card):
+        table = self._run(
+            run_in_page,
+            cards,
+            card,
+            'out.push(rows(".famSide .famTable"));',
+            **{"Word (family)": self._FAMILY},
+        )
+
+        assert table == [
+            ["noun", "evocation/ˌɛvəˈkeɪʃən/", "sự gợi nhớ, sự gợi hồn"],
+            ["verb", "evoke/ɪˈvoʊk/", ""],  # no gloss
+            ["related", "reevoke", "gợi lại"],  # no IPA
+            ["evocable/ɪˈvoʊkəbəl/", "có thể gợi (lên)"],  # under the same pill
+            ["Adjective: evocative (ɪˈvɑkətɪv (gợi cảm"],  # unclosed: a plain row
+        ]
+
+    def test_a_run_of_one_label_shares_one_pill(self, run_in_page, cards):
+        spans = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            """
+            var t = document.querySelectorAll(".famSide .famTable")[0];
+            out.push(t.children.map(function (tr) {
+              var p = tr.children.filter(function (td) { return td.className === "p"; })[0];
+              return p ? p.rowSpan : 0;
+            }));
+            """,
+            **{"Word (family)": self._FAMILY},
+        )
+
+        assert spans == [1, 1, 2, 0, 0]
+
+    def test_several_words_on_one_label_are_one_row_each(self, run_in_page, cards):
+        table = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            'out.push(rows(".famSide .famTable"));',
+            **{"Word (family)": "<ul><li>Related: reevoke (gợi lại), evoker</li></ul>"},
+        )
+
+        assert table == [["related", "reevoke", "gợi lại"], ["evoker", ""]]
+
+    def test_plain_lines_read_like_list_items(self, run_in_page, cards):
+        table = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            'out.push(rows(".famSide .famTable"));',
+            **{
+                "Word (family)": "<div>Noun: evocation (sự gợi nhớ)</div>Verb: evoke<br>"
+            },
+        )
+
+        assert table == [["noun", "evocation", "sự gợi nhớ"], ["verb", "evoke", ""]]
+
+    @pytest.mark.parametrize("card", ["word2mean", "mean2word"])
+    def test_the_phrasal_verbs_read_phrase_and_meaning(self, run_in_page, cards, card):
+        table = self._run(
+            run_in_page,
+            cards,
+            card,
+            'out.push(rows(".pvList .pvTable"));',
+            **{"Phrasal Verb": self._PHRASES},
+        )
+
+        assert table == [
+            ["foul up + So", "làm hỏng So"],
+            ["call (up) to mind", "nhớ lại (một điều)"],
+            ["bring back", ""],
+        ]
+
+    def test_an_empty_field_shows_no_block(self, run_in_page, cards):
+        boxes = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            'out.push([".famSide", ".pvList"].map(function (s) {'
+            "  return document.querySelectorAll(s).length; }));",
+            **{"Word (family)": "", "Phrasal Verb": ""},
+        )
+
+        assert boxes == [0, 0]
+
+    def test_an_itemless_list_hides_its_box(self, run_in_page, cards):
+        hidden = self._run(
+            run_in_page,
+            cards,
+            "word2mean",
+            'out.push([".famSide", ".pvList"].map(function (s) {'
+            "  return document.querySelectorAll(s)[0].style.display; }));",
+            **{"Word (family)": "<ul>\n</ul>", "Phrasal Verb": "<ul> </ul>"},
+        )
+
+        assert hidden == ["none", "none"]
+
+    def test_the_note_sits_bottom_right_after_the_phrasal_verbs(self):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        backs = {t["name"]: t["back"] for t in sample.note_type["templates"]}
+        for card in ("word2mean", "mean2word"):
+            back = backs[card]
+            right = back[back.index('class="egCol rightEg"') :]
+            assert right.index("pvList") < right.index("noteRight"), card
+            left = back[: back.index('class="centerCol"')]
+            assert "famSide" in left and "noteBox" not in left, card

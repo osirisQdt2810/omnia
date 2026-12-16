@@ -6,6 +6,7 @@ it; the notes are generic (a word, a few synonyms), never anyone's study materia
 
 from __future__ import annotations
 
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -170,6 +171,41 @@ class TestTheFirstItemVoice:
         )
 
 
+class TestTheFamilyForms:
+    """wordweb's family row reads Word (family), with or without the IPA the prompt now asks for."""
+
+    @pytest.fixture(scope="class")
+    def picker(self, sample, tmp_path_factory):
+        return _compiled(sample, "pick-relation", tmp_path_factory)
+
+    def _forms(self, picker, family):
+        params = {
+            "part": "family",
+            "source_field": "Word (family)",
+            "word_field": "Word",
+        }
+        request = ToolRequest(
+            rule=_RULE, fields={"Word": "evoke", "Word (family)": family}, params=params
+        )
+        outcome = picker.run(request, SimpleNamespace(providers=None, detector=None))
+        return outcome.result.text if isinstance(outcome, Produced) else outcome
+
+    def test_the_ipa_and_a_nested_gloss_do_not_hide_a_form(self, picker):
+        family = _ul(
+            "Noun: evocation (ˌɛvəˈkeɪʃən) (sự gợi nhớ)",
+            "Verb: evoke (ɪˈvoʊk) (gợi lên)",
+            "Adjective: evocative (ɪˈvɑkətɪv) (gợi (cảm xúc))",
+            "Related: reevoke (gợi lại)",
+        )
+
+        assert self._forms(picker, family) == "noun: evocation · adjective: evocative"
+
+    def test_the_old_shape_still_reads(self, picker):
+        family = _ul("Noun: evocation (sự gợi nhớ)", "Verb: evoke (gợi lên)")
+
+        assert self._forms(picker, family) == "noun: evocation"
+
+
 class TestTheSmartNotesEntry:
     def test_the_cheap_derived_rows_follow_their_sources(self, sample):
         for name, row in _rows(sample).items():
@@ -207,24 +243,24 @@ class TestTheSmartNotesEntry:
         rows = _rows(sample)
         for name in ("Synonyms", "Antonyms"):
             prompt = rows[name]["prompt"]
-            assert "Never list {{Word}} itself" in prompt, name
-            assert "in place of {{Word}}" in prompt, name
-            assert "comes first" in prompt, name
+            assert 'Never list "{{Word}}" itself' in prompt, name
+            assert "Rank strictly closest first" in prompt, name
+        assert 'best replace "{{Word}}" in the Example' in rows["Synonyms"]["prompt"]
+        assert "when put in its place in the Example" in rows["Antonyms"]["prompt"]
 
     def test_the_lists_hold_three_to_five_explained_items_or_nothing(self, sample):
         rows = _rows(sample)
-        for name, placeholder in (
-            ("Synonyms", '"No synonyms found"'),
-            ("Antonyms", '"No antonyms found"'),
-        ):
+        synonyms, antonyms = rows["Synonyms"]["prompt"], rows["Antonyms"]["prompt"]
+        assert "Give 5 items whenever 5 good ones exist" in synonyms
+        assert "Give 3 or 4 only when no more truly fit" in synonyms
+        assert "list up to 5 English words or phrases" in antonyms
+        for name, kind in (("Synonyms", "synonym"), ("Antonyms", "antonym")):
             prompt = rows[name]["prompt"]
-            assert "How many: at least 3 and at most 5, closest first." in prompt
-            assert "Look hard for 3 or more good ones first" in prompt
-            assert "give only 1 or 2 when no third one truly fits" in prompt
-            assert "output nothing at all (an empty answer)" in prompt
-            assert f"Never write a placeholder such as {placeholder}" in prompt
-            assert "(nghĩa tiếng Việt): one short English sentence" in prompt, name
-        assert "also one of its synonyms" in rows["Antonyms"]["prompt"]
+            # an empty list on two lines: one line gives gemma's broken "<ul</ul>"
+            assert "<ul> on one line and </ul> on the next" in prompt, name
+            assert f"<li>{kind} (IPA) (short Vietnamese meaning): why</li>" in prompt
+            assert "one <li> per line" in prompt, name
+        assert 'Never write a sentence such as "No true opposite found"' in antonyms
 
     def test_the_lists_ask_for_the_sense_the_part_of_speech_and_true_relations(
         self, sample
@@ -232,15 +268,21 @@ class TestTheSmartNotesEntry:
         rows = _rows(sample)
         for name in ("Synonyms", "Antonyms"):
             prompt = rows[name]["prompt"]
-            assert "Same part of speech" in prompt, name
-            assert "This sense only" in prompt, name
-            assert "inflection or spelling variant" in prompt, name
-        assert "True synonyms only" in rows["Synonyms"]["prompt"]
-        antonyms = rows["Antonyms"]["prompt"]
+            assert "Same part of speech and the same sense as the Definition" in prompt
+            assert "{{Example 1}}" in prompt and "{{Meaning (vi)}}" in prompt, name
+        synonyms, antonyms = rows["Synonyms"]["prompt"], rows["Antonyms"]["prompt"]
+        assert "any word built from it" in synonyms
+        assert "Never a merely related word" in synonyms
         assert "True opposites only" in antonyms
-        assert "output nothing at all" in antonyms
-        assert "{{Synonyms}}" in antonyms
-        assert "direct opposite formed from it" in antonyms
+        assert "A negated form of the word itself" in antonyms
+        assert "Many words have no true opposite" in antonyms
+
+    def test_the_lists_follow_every_field_their_prompt_reads(self, sample):
+        rows = _rows(sample)
+        for name in ("Synonyms", "Antonyms"):
+            deps = {dep["field"] for dep in rows[name]["depends_on"]}
+            read = set(re.findall(r"\{\{(.*?)\}\}", rows[name]["prompt"])) - {"Word"}
+            assert read <= deps, (name, read - deps)
 
     def test_the_lists_are_cleaned_and_antonyms_wait_for_the_synonyms(self, sample):
         rows = _rows(sample)
