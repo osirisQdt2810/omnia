@@ -5254,3 +5254,29 @@ One copy of each clip cannot drift, needs no extraction tool, and is plain HTML 
 - Keep the pairs: two copies, 11 fields, and a derived row per clip.
 - `<audio controls>` in the field: a visible player on every card and in the editor; not needed once card JS runs on every client.
 - `_`-prefixed media names so Check Media ignores them: hides real orphans and renames every file.
+
+## ADR-103: Voice Answer scores a spoken answer on a 0–1 scale (correctness × speed × hesitation × self-correction)
+**Date:** 2026-12-16
+**Status:** Accepted
+
+### Context
+Voice Answer graded by key-phrase coverage, so a one-word key phrase scored 0 or 100%: a spoken answer landed on Again or Easy, never Hard or Good, however slow or hesitant it was.
+
+### Decision
+A spoken answer's measured score is `correctness × speed × (1 − hesitation) × (1 − self-correction)`, mapped by the shared grade bands (`voice_answer/matching/score/`, one pure class per factor, combined by `ScoreModel`; PR #415):
+- **Correctness**, per key phrase then averaged: a word scores its `FuzzyPhoneticScorer` similarity (pairs below the Word match threshold count 0); a phrase scores the sum of its paired words' similarities ÷ its word count (below 0.34 → 0), or 1.0 when "Also check meaning" passes. A curated short-homophone table scores as the same word (0.9).
+- **Speed**: 1.0 within a grace (`grace_s` + `grace_per_extra_phrase_s` × extra key phrases), then linear down to `slow_floor` at the "Wait for you to speak" timeout.
+- **Hesitation**: fillers (and Whisper's "…" pauses) beyond one per key phrase cost a set step, capped.
+- **Self-correction**: the existing penalty, applied per key phrase and averaged.
+Settings are global (Voice Answer → Grading → Spoken score); Grading Status shows the breakdown; the guide's worked examples are pinned by `test_guide_examples.py`.
+
+### Rationale
+Response latency and fluency are the signals that separate Easy/Good/Hard for recall; partial credit keeps a near-miss from being a fail.
+
+### Consequences
+- (+) Spoken grades spread across all four buttons; the learner sees why.
+- (−) A stemmed word form now scores 90%, not 100%; long pauses are seen only where Whisper writes "…" (no word timings in the reviewer).
+
+### Alternatives considered
+- Per-note-type overrides of the score settings (rejected by the maintainer: global only).
+- Folding pronunciation (phoneme error) into the score (rejected: recall and pronunciation stay separate; the Pronunciation check is diagnostic).
