@@ -27,10 +27,15 @@ class TouchedDebt:
         self._issue = issue_number
 
     def items(self, changed: Iterable[str]) -> list[tuple[str, str]]:
-        """Return ``(id, text)`` of each open item whose file is among ``changed``."""
+        """Return ``(id, text)`` of each open item whose file is among ``changed``.
+
+        An HTML comment opener in an item's text is broken: the text may be a person's, and
+        reposted by the bot it must never carry (or forge) a hidden marker, such as the
+        Review gate's report marker.
+        """
         files = set(changed)
         return [
-            (item_id, text)
+            (item_id, text.replace("<!--", "<! --"))
             for item_id, path, text in self._ledger.open_lines()
             if path in files
         ]

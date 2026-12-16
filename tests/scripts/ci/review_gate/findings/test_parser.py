@@ -100,6 +100,11 @@ class TestEachFinding:
         b = RawFinding(PATH, 9, "Minor", "use a parameterised query", "")
         assert a.key == b.key
 
+    def test_an_escaped_title_folds_like_the_raw_one(self):
+        assert RawFinding.fold("Strip &lt;think&gt; tags") == RawFinding.fold(
+            "Strip <think> tags"
+        )
+
 
 class TestModelText:
     def test_html_outside_code_is_escaped(self):
@@ -116,6 +121,12 @@ class TestModelText:
         assert ModelText.escape(text) == (
             "Use `<think>` here.\n```py\nx = '<b>'\n```\nnot &lt;b&gt;"
         )
+
+    def test_a_span_closes_only_on_a_run_of_its_own_length(self):
+        from review_gate.findings.text import ModelText
+
+        assert ModelText.escape("``<b>` x") == "``&lt;b&gt;` x"
+        assert ModelText.escape("``a`<b>``") == "``a`<b>``"
 
     def test_no_html_comment_survives_even_in_code(self):
         from review_gate.findings.text import ModelText

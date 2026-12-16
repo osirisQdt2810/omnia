@@ -73,6 +73,8 @@ class GenerateJob:
         only_picked: Whether the fields not picked are left alone (an old job: they kept their
             own Overwrite switch).
         failed: The notes done that failed (for the counts shown, and a retry).
+        skipped: How many notes done had nothing to make (out of their deck scope, or every
+            field already filled): neither generated nor failed.
     """
 
     profile: str
@@ -83,6 +85,7 @@ class GenerateJob:
     overwrite: str = NO_OVERWRITE
     only_picked: bool = True
     failed: tuple[int, ...] = ()
+    skipped: int = 0
 
     @classmethod
     def new(
@@ -114,15 +117,17 @@ class GenerateJob:
         return list(self.remaining[: max(1, size)])
 
     def without(
-        self, note_ids: Collection[int], failed: Collection[int] = ()
+        self, note_ids: Collection[int], failed: Collection[int] = (), skipped: int = 0
     ) -> GenerateJob:
-        """The job with ``note_ids`` crossed off, those of them in ``failed`` as failures."""
+        """The job with ``note_ids`` crossed off, those of them in ``failed`` as failures and
+        ``skipped`` of them as having had nothing to make."""
         gone = set(note_ids)
         newly = [nid for nid in dict.fromkeys(failed) if nid in gone]
         return replace(
             self,
             remaining=tuple(nid for nid in self.remaining if nid not in gone),
             failed=self.failed + tuple(nid for nid in newly if nid not in self.failed),
+            skipped=self.skipped + max(0, int(skipped)),
         )
 
     def with_failed(self, note_ids: Collection[int]) -> GenerateJob:
@@ -186,6 +191,7 @@ class GenerateJob:
             "overwrite": self.overwrite,
             "only_picked": self.only_picked,
             "failed": list(self.failed),
+            "skipped": self.skipped,
         }
 
     @classmethod
@@ -210,6 +216,7 @@ class GenerateJob:
                 overwrite=str(data.get("overwrite", SETTINGS_SCOPE)),
                 only_picked=bool(data.get("only_picked", False)),
                 failed=tuple(int(nid) for nid in data.get("failed", ())),
+                skipped=max(0, int(data.get("skipped", 0))),
             )
         except (KeyError, TypeError, ValueError, AttributeError):
             return None

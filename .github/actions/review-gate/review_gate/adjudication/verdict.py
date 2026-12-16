@@ -129,11 +129,16 @@ class Adjudication:
         )
 
     @classmethod
-    def latest(cls, replies: Sequence[tuple[str, str]]) -> Adjudication | None:
-        """The newest verdict the gate posted among ``(login, body)`` replies."""
+    def latest(
+        cls, replies: Sequence[tuple[str, str]], confirmation: bool | None = None
+    ) -> Adjudication | None:
+        """The newest verdict the gate posted among ``(login, body)`` replies; of one kind
+        only when ``confirmation`` says which (a confirmation, or an adjudication)."""
         found = None
         for login, body in replies:
-            found = cls.read(login, body) or found
+            verdict = cls.read(login, body)
+            if verdict is not None and confirmation in (None, verdict.confirmation):
+                found = verdict
         return found
 
     @classmethod

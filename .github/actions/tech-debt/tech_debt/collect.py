@@ -104,8 +104,9 @@ class TechDebtExporter:
                 continue
             severity = thread.severity
             if severity not in self.NON_BLOCKING:
-                verdict = Adjudication.latest(thread.replies)
-                if not (verdict and verdict.confirmation and verdict.clears):
+                # The confirmation's own verdict: a later adjudication must not mask it.
+                verdict = Adjudication.latest(thread.replies, confirmation=True)
+                if not (verdict and verdict.clears):
                     continue
                 severity = "Minor"
             found.append(

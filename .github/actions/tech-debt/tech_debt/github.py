@@ -55,6 +55,12 @@ class TechDebtApi:
             )
         )[0]
 
+    def comment(self, comment_id: int) -> Item:
+        """Return comment ``comment_id`` as it is now."""
+        return PullRequestApi.flatten(
+            PullRequestApi.gh(f"repos/{self._repo}/issues/comments/{comment_id}")
+        )[0]
+
     def edit_comment(self, comment_id: int, body: str) -> Item:
         """Replace comment ``comment_id``'s body and return the comment."""
         return PullRequestApi.flatten(

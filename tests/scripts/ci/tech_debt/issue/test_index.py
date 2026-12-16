@@ -28,3 +28,11 @@ class TestTheIndex:
         first.append(item.render())
         body = DebtIndex([first, second]).render()
         assert "- #8 (Big): 1 open of 1\n- #8 (Big), part 2: 0 open of 0\n" in body
+
+    def test_a_fully_closed_comment_is_counted_not_listed(self):
+        item = DebtItem("A.", "a.py", "1", "Minor", "coderabbit", "u", 8)
+        done = DebtComment(8, "Old")
+        done.append(item.render().replace("- [ ]", "- [x]", 1))
+        body = DebtIndex([done]).render()
+        assert "#8 (Old)" not in body
+        assert body.endswith("- 1 comment(s) with every item closed (not listed)\n")

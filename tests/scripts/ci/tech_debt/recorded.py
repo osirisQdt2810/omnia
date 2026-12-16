@@ -79,6 +79,10 @@ class FakeRepo:
         self.comments.append(comment)
         return dict(comment)
 
+    def comment(self, comment_id: int) -> dict[str, Any]:
+        (comment,) = [c for c in self.comments if c["id"] == comment_id]
+        return dict(comment)
+
     def edit_comment(self, comment_id: int, body: str) -> dict[str, Any]:
         self.writes.append("edit")
         assert len(body) <= 65_536

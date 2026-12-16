@@ -213,11 +213,12 @@ class ReviewShards:
     def partition(cls, paths: Iterable[str]) -> dict[str, list[str]]:
         """Return ``{shard: files}`` for the changed ``paths``, empty shards dropped.
 
-        Blank lines and duplicates are ignored. Up to :attr:`THRESHOLD` files stay one
+        Blank lines and duplicates are ignored; a path is kept literally (a leading space is
+        part of a file's name, and the history it is compared with keeps it). Up to :attr:`THRESHOLD` files stay one
         :attr:`SINGLE` shard — always present, even for an empty diff, so the matrix is never
         empty. Above it, each file goes to exactly one area shard, in table order.
         """
-        files = list(dict.fromkeys(p.strip() for p in paths if p.strip()))
+        files = list(dict.fromkeys(p for p in paths if p.strip()))
         if len(files) <= cls.THRESHOLD:
             return {cls.SINGLE: files}
         shards: dict[str, list[str]] = {name: [] for name in cls.names()}
@@ -269,7 +270,12 @@ def main(argv: list[str]) -> int:
     ReviewShards.configure_from(os.environ)
     text = Path(argv[1]).read_text(encoding="utf-8")
     # `git diff --name-only -z` separates paths with NUL; a plain list, with newlines.
-    paths = text.split("\0") if "\0" in text else text.splitlines()
+    # Only a plain list is trimmed: a NUL-separated name is literal.
+    paths = (
+        text.split("\0")
+        if "\0" in text
+        else [line.strip() for line in text.splitlines()]
+    )
     # Mechanical files are listed but not reviewed only where tests verify them (Omnia's
     # import-path checks); the shared review turns it off for other repos.
     skip = ReviewShards.skips_mechanical(os.environ)

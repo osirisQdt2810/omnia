@@ -18,7 +18,7 @@ runner adds is the part a single batch cannot give a run of thousands of notes:
   and each chunk reports into it (:class:`~.job.JobSlice`); while the job runs, no other
   batch can start, and Stop on the bar ends the job (its saved state is forgotten);
 * **notices.** A short tooltip when the job starts, every 100 notes and when it ends, with how
-  many notes were generated, written and failed
+  many notes were generated, written, failed and skipped (nothing to make for them)
   (:class:`~omnia.core.system.concurrency.notifier.ProgressNotifier`); the failed notes' ids are
   logged once at the end, as a search to retry them by;
 * **closing is not Stop.** :meth:`GenerateJobRunner.teardown` (profile close, Smart Notes
@@ -125,6 +125,8 @@ class GenerateJobRunner:
         self._generating: Optional[list[int]] = None
         self._queued: list[list[int]] = []
         self._planner: Optional[WavePlanner] = None
+        self._pumping = False
+        self._pump_again = False
 
     @staticmethod
     def chunk_size_for(settings: SmartNotesSettings) -> int:
@@ -215,9 +217,29 @@ class GenerateJobRunner:
     def _pump(self) -> None:
         """Start the next chunk's generation when one may start, or end the job when done.
 
+        A loop, not a recursion: a chunk with nothing to make (every note out of its deck
+        scope) ends inside :meth:`_pump_once`, and its end asks for the next pump at once; that
+        request is taken by this loop, so a long run of such chunks never grows the stack.
+        """
+        if self._pumping:
+            self._pump_again = True
+            return
+        self._pumping = True
+        try:
+            self._pump_again = True
+            while self._pump_again:
+                self._pump_again = False
+                self._pump_once()
+        finally:
+            self._pumping = False
+
+    def _pump_once(self) -> None:
+        """One step of :meth:`_pump`.
+
         One chunk generates at a time; a chunk whose write is held (the learner is reviewing)
         does not stop the next from generating, up to :data:`MAX_QUEUED_NOTES` written-pending
-        notes. The job ends only once nothing generates and nothing waits to be written.
+        notes, a bound no chunk takes the queue past. The job ends only once nothing generates
+        and nothing waits to be written.
         """
         job = self._job
         if job is None or self._generating is not None:
@@ -258,7 +280,8 @@ class GenerateJobRunner:
                 notes_per_call=narrowed.notes_per_call()
             )
         size = self._chunk_size or self.chunk_size_for(narrowed)
-        chunk = todo[: max(1, int(size))]
+        room = MAX_QUEUED_NOTES - len(claimed)
+        chunk = todo[: max(1, min(int(size), room))]
         self._generating = chunk
         self._run_batch(
             service,
@@ -295,7 +318,9 @@ class GenerateJobRunner:
             # ends the job). What failed in that part is still reported.
             job = job.with_failed(failed)
         else:
-            job = job.without(chunk, failed)
+            job = job.without(
+                chunk, failed, skipped=int(getattr(summary, "skipped", 0))
+            )
             self._store.save(job)
             logger.info(
                 "smart_notes: generation of %s — %d of %d note(s) written (%s)",
@@ -318,6 +343,7 @@ class GenerateJobRunner:
             generated,
             len(job.failed),
             written=job.done,
+            skipped=job.skipped,
             waiting=bool(self._queued) and self._reviewing(),
         )
 
@@ -331,7 +357,9 @@ class GenerateJobRunner:
         self._tracker.finish()
         if not (finished or stopped):
             return  # closed, or Smart Notes off: it resumes, and says so, at the next start
-        self._notifier.finished(job.done, len(job.failed), stopped=stopped)
+        self._notifier.finished(
+            job.done, len(job.failed), skipped=job.skipped, stopped=stopped
+        )
         logger.info(
             "smart_notes: generation of %s %s — %d of %d note(s), %d failed",
             ", ".join(job.fields),

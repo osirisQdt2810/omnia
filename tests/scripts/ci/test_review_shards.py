@@ -67,6 +67,12 @@ class TestTheThreshold:
         noisy = paths + paths + ["", "  "]
         assert ReviewShards.partition(noisy) == {ReviewShards.SINGLE: paths}
 
+    def test_a_leading_space_is_part_of_the_name(self):
+        # The history keeps it (git diff -z): trimmed here, the file would match no change.
+        assert ReviewShards.partition([" lead.py", "b.py"]) == {
+            ReviewShards.SINGLE: [" lead.py", "b.py"]
+        }
+
 
 class TestTheAreas:
     @pytest.mark.parametrize(

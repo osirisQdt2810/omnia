@@ -47,17 +47,19 @@ You set up a vocabulary note type, then add *resilient*.
 
 1. **Select notes** in the Browser, right-click → **✨ Omnia · Generate Smart Fields…**. On a deck
    or note type in the Browser's sidebar, it fills every note under it whose note type is set up
-   in Smart Notes.
+   in Smart Notes. A note type limited to some decks is filled only in those decks; its notes
+   elsewhere count as skipped.
 2. **Pick the fields and the overwrite.** Every field is ticked; untick the ones to leave alone.
-   *Don't overwrite* fills empty fields only. The other choices remake the ticked fields, and
+   *Don't overwrite* fills empty fields only, except a field that follows another (a word's
+   audio): it is remade when the field it follows changes. The other choices remake the ticked fields, and
    follow **When overwriting, replace**. The dialog starts on what your options say.
 
    ![Generate Smart Fields on 3 notes: every field ticked, and the overwrite choice](images/05-batch.png)
 
 3. **Carry on studying.** It runs in the background, a chunk of notes at a time. A short tooltip
    shows when it starts, about every 100 notes (at most every 2 minutes), and at the end, with how
-   many were generated and how many failed. While you review it keeps generating; what it made is
-   written to your notes when you leave the review. Stop it on the Smart Notes card in
+   many were generated, failed and skipped. While you review it keeps generating, until about
+   2,000 notes wait to be written; what it made is written to your notes when you leave the review. Stop it on the Smart Notes card in
    *Tools → Omnia*. If you quit Anki, it goes on at the next start.
 
 4. **Find what is left.** Search `tag:omnia::gen::failed` or `tag:omnia::gen::blocked` in the Browser.

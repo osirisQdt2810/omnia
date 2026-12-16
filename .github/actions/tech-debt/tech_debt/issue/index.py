@@ -1,8 +1,9 @@
 """The Tech debt issue's body (:class:`DebtIndex`): an index of the per-PR comments.
 
 The items live in the issue's comments, one or more per merged PR (:class:`DebtComment`); the
-body is rewritten on every run with the open count, a link to each comment with its open and
-total counts, and the rules.
+body is rewritten on every run with the open count, a link to each comment that still has an
+open item (with its open and total counts), how many comments are fully closed, and the rules:
+closed history stays in its comments, so the body grows with the open work only.
 
 Pure: stdlib only, no I/O.
 """
@@ -45,13 +46,19 @@ class DebtIndex:
             self.RULES,
         ]
         parts: dict[int, int] = {}
+        closed = 0
         for comment in self._comments:
             parts[comment.pr] = parts.get(comment.pr, 0) + 1
+            here = comment.entries()
+            if here and all(e.done for e in here):
+                closed += 1
+                continue
             part = f", part {parts[comment.pr]}" if parts[comment.pr] > 1 else ""
             name = f"#{comment.pr} ({comment.title}){part}"
             link = f"[{name}]({comment.url})" if comment.url else name
-            here = comment.entries()
             lines.append(
                 f"- {link}: {sum(not e.done for e in here)} open of {len(here)}"
             )
+        if closed:
+            lines.append(f"- {closed} comment(s) with every item closed (not listed)")
         return "\n".join(lines) + "\n"

@@ -61,11 +61,29 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         nodes {
           id isResolved isOutdated path line originalLine originalStartLine
           comments(first: 100) {
+            totalCount
             nodes {
               author { login } authorAssociation databaseId body url
               originalCommit { oid abbreviatedOid }
             }
           }
+        }
+      }
+    }
+  }
+}
+"""
+    #: The rest of one thread's comments, past the first 100 (``totalCount`` above, not a
+    #: ``pageInfo``, says a thread has more: ``gh --paginate`` follows only one cursor).
+    THREAD_COMMENTS = """
+query($id: ID!, $endCursor: String) {
+  node(id: $id) {
+    ... on PullRequestReviewThread {
+      comments(first: 100, after: $endCursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          author { login } authorAssociation databaseId body url
+          originalCommit { oid abbreviatedOid }
         }
       }
     }
@@ -111,7 +129,32 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
             if not pull:
                 raise ApiError("GraphQL: no pull request in the answer")
             threads += pull["reviewThreads"]["nodes"]
+        for thread in threads:
+            comments = thread.get("comments") or {}
+            nodes = comments.get("nodes") or []
+            if (comments.get("totalCount") or 0) > len(nodes):
+                comments["nodes"] = self._thread_comments(thread["id"])
         return threads
+
+    def _thread_comments(self, thread_id: str) -> list[Item]:
+        """Every comment of the thread ``thread_id``, every page."""
+        pages = self.flatten(
+            self._gh(
+                "graphql",
+                "--paginate",
+                "-f",
+                f"query={self.THREAD_COMMENTS}",
+                "-f",
+                f"id={thread_id}",
+            )
+        )
+        nodes: list[Item] = []
+        for page in pages:
+            if page.get("errors"):
+                raise ApiError(f"GraphQL: {page['errors']}"[:300])
+            node = (page.get("data") or {}).get("node") or {}
+            nodes += (node.get("comments") or {}).get("nodes") or []
+        return nodes
 
     def pull(self) -> Item:
         """Return the PR itself (its title and body)."""
@@ -148,7 +191,12 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
         return [item for page in pages for item in page.get("files") or []]
 
     def file_text(self, path: str, ref: str) -> str | None:
-        """Return ``path`` at ``ref`` as text; ``None`` when it does not exist there."""
+        """Return ``path`` at ``ref`` as text; ``None`` when it does not exist there.
+
+        Raises:
+            ApiError: The read failed, including a 404 for ``ref`` itself ("No commit found
+                for the ref"): the file is unknown then, never gone.
+        """
         try:
             return self._gh(
                 "-H",
@@ -156,6 +204,8 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
                 f"repos/{self._repo}/contents/{path}?ref={ref}",
             )
         except ApiError as error:
+            if "No commit found" in str(error):
+                raise
             if "404" in str(error) or "Not Found" in str(error):
                 return None
             raise
@@ -238,7 +288,12 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
 
     def publish_report(self, body: str, head: str) -> None:
         """Post ``head``'s report, or edit the one an earlier run on it posted, then minimise
-        the older heads' reports. An API error is printed as a warning, never raised."""
+        the older heads' reports. An API error is printed as a warning, never raised.
+
+        The older reports are minimised only once this one is written (a failed write leaves
+        the last one visible) and only while ``head`` is still the PR's head (a re-run for a
+        superseded head must not hide the live head's report).
+        """
         try:
             current, older = self.report_comments(self.issue_comments(), head)
         except ApiError as error:
@@ -254,6 +309,13 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
                 self._gh("-X", "POST", path, "-f", f"body={body}")
         except ApiError as error:
             print(f"::warning::could not post the gate comment: {error}")
+            return
+        if not self._is_live(head):
+            print(
+                f"::notice::{head[:7]} is no longer the PR's head: the other reports are"
+                " left as they are"
+            )
+            return
         for comment in older:
             try:
                 self.minimize(comment["node_id"])
@@ -261,6 +323,15 @@ query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
                 print(
                     f"::warning::could not minimise gate comment {comment.get('id')}: {error}"
                 )
+
+    def _is_live(self, head: str) -> bool:
+        """Whether ``head`` is the PR's head now (True when that cannot be read)."""
+        try:
+            live = (self.pull().get("head") or {}).get("sha")
+        except (ApiError, IndexError) as error:
+            print(f"::warning::could not read the PR's head: {error}")
+            return True
+        return not live or live == head
 
     @classmethod
     def report_comments(

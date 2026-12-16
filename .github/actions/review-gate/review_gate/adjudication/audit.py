@@ -155,9 +155,13 @@ class ResolutionAudit:
             for login, body in thread.replies
             if not Adjudication.is_reply(login, body)
         )
-        # The judge reads the first REPLIES_LIMIT characters; the key hashes all of them,
-        # so a later argument past the limit still asks again.
-        replies = every_reply[: self.REPLIES_LIMIT]
+        # The judge reads the LAST REPLIES_LIMIT characters (the newest argument, the one
+        # that changed the key); the key hashes all of them, so a later argument asks again.
+        replies = (
+            every_reply
+            if len(every_reply) <= self.REPLIES_LIMIT
+            else "…" + every_reply[-(self.REPLIES_LIMIT - 1) :]
+        )
         line = thread.head_line or self._relocate(thread)
         window = self._window(thread.path, line) if line else []
         code = "\n".join(f"{n:5} {text}" for n, text in window) or self._missing(

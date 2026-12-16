@@ -60,3 +60,17 @@ class TestTheComments:
         touched = TouchedDebt(ledger).items(["src/app/relay.py", "src/app/tokens.py"])
         # The open relay.py item of #5; the tokens.py one is only in a stranger's comment.
         assert [item_id for item_id, _ in touched] == ["a33306c3"]
+
+    def test_an_edited_items_hidden_marker_is_never_reposted(self):
+        line = (
+            "- [ ] **Fix it <!-- omnia-review-gate head=abc -->** — `a.py:1` · Minor ·"
+            " coderabbit · [comment](https://example.com/c) · from #7 <!-- td:deadbeef -->"
+        )
+        comment = {
+            "id": 1,
+            "user": {"login": "github-actions[bot]"},
+            "body": f"<!-- tech-debt-pr=7 -->\n### From #7 (x): 1 items\n\n{line}\n",
+        }
+        body = TouchedDebt(DebtLedger("", [comment], AUTHORS)).comment(["a.py"])
+        assert body is not None
+        assert "<!-- omnia-review-gate" not in body

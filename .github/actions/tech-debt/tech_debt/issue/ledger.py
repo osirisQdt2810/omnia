@@ -141,10 +141,15 @@ class DebtLedger:
 
     def tick_obsolete(self, exists: Callable[[str], bool]) -> list[str]:
         """Tick each open item whose file ``exists`` says is gone; return the ids ticked."""
-        gone = [i for i, path in self.open_items().items() if path and not exists(path)]
-        for item_id in gone:
-            self._tick(item_id, "(obsolete: file removed)")
-        return gone
+        gone = [
+            (item_id, path)
+            for item_id, path, _ in self.open_lines()
+            if path and not exists(path)
+        ]
+        for item_id, path in gone:
+            # Only the copies about that file: another copy of the id may name another.
+            self._tick(item_id, "(obsolete: file removed)", path)
+        return list(dict.fromkeys(item_id for item_id, _ in gone))
 
     def body(self) -> str:
         """Return the issue body: the index of the comments."""
@@ -159,5 +164,7 @@ class DebtLedger:
         comment.append(line)
         self._comments.append(comment)
 
-    def _tick(self, item_id: str, note: str) -> bool:
-        return any(comment.tick(item_id, note) for comment in self._comments)
+    def _tick(self, item_id: str, note: str, path: str | None = None) -> bool:
+        """Tick every open copy of ``item_id`` (two trusted authors may each hold one)."""
+        ticked = [comment.tick(item_id, note, path) for comment in self._comments]
+        return any(ticked)

@@ -957,6 +957,10 @@ class TestGeneratedBeforeWritten:
 
         assert generated == [True]  # the caller may start its next batch now
         assert summaries == [] and fake.updated == []  # the write itself still waits
+        assert fake.pending_timers, "the held write was never scheduled"
+        fake.in_review = False
+        fake.drain_timers()
+        assert len(summaries) == 1 and fake.updated  # leaving review writes it
 
     def test_a_planner_handed_in_is_the_one_used(self, monkeypatch):
         from omnia.plugins.intelligence.smart_notes.engine.batching import SOLO_PLANNER

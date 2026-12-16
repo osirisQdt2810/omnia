@@ -36,7 +36,8 @@ class PrecisionTally:
     ) -> PrecisionTally:
         """Tally the PR's model reviews and threads; ``fixed`` says whether a resolved
         thread's flagged lines changed after it. ``confirmations=False`` leaves out the
-        confirmation verdicts (a caller that counts them as it makes them)."""
+        confirmation verdicts of OPEN threads (a caller that counts them as it judges them);
+        a resolved thread's is kept, the one record of it left."""
         tally = cls()
         for review in reviews:
             tally.add(review.source, "unverifiable", review.unverifiable)
@@ -46,7 +47,8 @@ class PrecisionTally:
                 continue
             tally.add(thread.source, "", 0)
             verdict = Adjudication.latest(thread.replies)
-            if verdict is not None and verdict.confirmation and not confirmations:
+            counted_by_caller = not confirmations and not thread.resolved
+            if verdict is not None and verdict.confirmation and counted_by_caller:
                 verdict = None
             if verdict is not None and verdict.clears:
                 kind = "unconfirmed" if verdict.confirmation else "not a defect"

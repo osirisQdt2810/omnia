@@ -139,7 +139,8 @@ class TestTheCache:
         assert kept.status == STANDS and len(judge.asked) == 1
         assert pr.replies == []  # no second comment
         (comment_id, body), *_ = pr.edits
-        assert comment_id == 1001 and "the finding still stands" in body
+        # The thread's second reply (the verdict): line 5's ids start at 5000.
+        assert comment_id == 5001 and "the finding still stands" in body
 
     def test_a_new_reply_is_judged_again(self):
         pr = FakePullRequest(compares={OLD: ELSEWHERE})
@@ -260,3 +261,11 @@ class TestChangedCode:
         pr = FakePullRequest()
         keys = ResolutionAudit(pr, HEAD, Adjudicator([]))
         assert keys.key(first) != ResolutionAudit(pr, HEAD, Adjudicator([])).key(later)
+
+    def test_the_judge_reads_the_newest_reply_past_its_limit(self):
+        long = ("maintainer", "x" * ResolutionAudit.REPLIES_LIMIT)
+        later = resolved(replies=(long, ("maintainer", "One more argument.")))
+        audit_ = ResolutionAudit(FakePullRequest(), HEAD, Adjudicator([]))
+        replies = audit_.dispute(later).replies
+        assert replies.endswith("One more argument.")
+        assert len(replies) == ResolutionAudit.REPLIES_LIMIT

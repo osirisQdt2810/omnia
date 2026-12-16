@@ -58,7 +58,7 @@ class CodeRabbitSource(HostedBotSource):
 
     @classmethod
     def build(cls, context: SourceContext) -> CodeRabbitSource:
-        """CodeRabbit's entry with the run's timings."""
+        """CodeRabbit's entry with the run's timings, clock and sleep."""
         timings = cls.timings(context)
         return cls(
             context.api,
@@ -67,6 +67,8 @@ class CodeRabbitSource(HostedBotSource):
             busy=timings["busy"],
             cap=timings["cap"],
             interval=timings["interval"],
+            clock=cls.clock_of(context),
+            sleep=cls.sleep_of(context),
         )
 
     def __init__(

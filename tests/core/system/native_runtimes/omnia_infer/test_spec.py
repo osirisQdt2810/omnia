@@ -9,10 +9,9 @@ from omnia.core.system.native_runtimes.venvs import VenvManager
 class TestThePin:
     def test_it_is_the_pinned_omnia_infer_with_no_extra_and_a_digest(self):
         assert VERSION == "1.2.0"
-        assert PACKAGE.startswith("omnia-infer @ https://github.com/")
-        assert "[stt]" not in PACKAGE
-        assert PACKAGE.endswith(
-            "/omnia-infer/archive/v1.2.0.zip"
+        # The whole URL: a moved owner or repository must fail here, not at install.
+        assert PACKAGE == (
+            "omnia-infer @ https://github.com/osirisQdt2810/omnia-infer/archive/v1.2.0.zip"
             "#sha256=9e29843c2ac8f311d73a1ea97251d94d21bf936e78128b00bc98f5f7fc59e1fd"
         )
 
