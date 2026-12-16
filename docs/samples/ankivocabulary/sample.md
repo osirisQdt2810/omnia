@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.7.1",
+  "version": "1.7.2",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -47,6 +47,19 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.7.2",
+      "en": [
+        "Synonyms now sit on the left, facing the antonyms on the right; the word family moved below the first example.",
+        "A word shown often comes up a little less, so the others get their turn.",
+        "The synonyms box is light blue, a matched pair with the light-red antonyms box, in day and night mode."
+      ],
+      "vi": [
+        "Synonyms giờ nằm bên trái, đối diện antonyms bên phải; word family chuyển xuống dưới ví dụ đầu tiên.",
+        "Từ đã hiện nhiều lần sẽ ít xuất hiện hơn một chút, để các từ khác có lượt.",
+        "Ô synonyms có nền xanh nhạt, thành cặp với ô antonyms nền đỏ nhạt, ở cả chế độ sáng và tối."
+      ]
+    },
     {
       "version": "1.7.1",
       "en": [
@@ -400,10 +413,10 @@ Audio
 ```html back
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
-        <div class="sideCell famCell">
-            {{#Word (family)}}
-                <div class="therasus sideBox famSide">{{edit:Word (family)}}</div>
-            {{/Word (family)}}
+        <div class="sideCell synCell">
+            {{#Synonyms}}
+                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
+            {{/Synonyms}}
         </div>
     </div></div>
 
@@ -459,10 +472,14 @@ Audio
         return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
     }
     function omniaRelWalk(list, seedText, reps){
-        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
-           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
-           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3;
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
+           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
+           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           a little less: had the first word been shown 4 times and the others never, its weight drops
+           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -487,12 +504,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0];
-        if (reps > 0 && list.length > 1) {
-            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
-            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
-            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
-            if (cx > 0) chip = list[list.length - 1];
+        var chip = list[0], shown = list.map(function(){ return 0; });
+        for (var cr = 0; cr <= reps; cr++) {
+            var at = 0;
+            if (cr > 0 && list.length > 1) {
+                var draw = rng(hash(seedText + "|chip|" + cr));
+                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+                for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
@@ -627,10 +648,10 @@ Audio
     <div class="egCol leftEg">
         {{#Example 1}}<div class="example1">{{edit:Example 1}}</div>{{/Example 1}}
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
-        {{#Synonyms}}
+        {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox synExplained">{{edit:Synonyms}}</div>
-        {{/Synonyms}}
+            <div class="extraBox wfBox famSide">{{edit:Word (family)}}</div>
+        {{/Word (family)}}
     </div>
 
     <div class="egCol midEg">
@@ -1133,10 +1154,10 @@ Audio
 ```html back
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
-        <div class="sideCell famCell">
-            {{#Word (family)}}
-                <div class="therasus sideBox famSide">{{edit:Word (family)}}</div>
-            {{/Word (family)}}
+        <div class="sideCell synCell">
+            {{#Synonyms}}
+                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
+            {{/Synonyms}}
         </div>
     </div></div>
 
@@ -1192,10 +1213,14 @@ Audio
         return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
     }
     function omniaRelWalk(list, seedText, reps){
-        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
-           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
-           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3;
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
+           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
+           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           a little less: had the first word been shown 4 times and the others never, its weight drops
+           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -1220,12 +1245,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0];
-        if (reps > 0 && list.length > 1) {
-            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
-            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
-            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
-            if (cx > 0) chip = list[list.length - 1];
+        var chip = list[0], shown = list.map(function(){ return 0; });
+        for (var cr = 0; cr <= reps; cr++) {
+            var at = 0;
+            if (cr > 0 && list.length > 1) {
+                var draw = rng(hash(seedText + "|chip|" + cr));
+                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+                for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
@@ -1347,10 +1376,10 @@ Audio
     <div class="egCol leftEg">
         {{#Example 1}}<div class="example1">{{edit:Example 1}}</div>{{/Example 1}}
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
-        {{#Synonyms}}
+        {{#Word (family)}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox synExplained">{{edit:Synonyms}}</div>
-        {{/Synonyms}}
+            <div class="extraBox wfBox famSide">{{edit:Word (family)}}</div>
+        {{/Word (family)}}
     </div>
 
     <div class="egCol midEg">
@@ -1804,10 +1833,14 @@ Audio
         return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
     }
     function omniaRelWalk(list, seedText, reps){
-        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
-           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
-           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3;
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
+           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
+           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           a little less: had the first word been shown 4 times and the others never, its weight drops
+           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -1832,12 +1865,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0];
-        if (reps > 0 && list.length > 1) {
-            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
-            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
-            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
-            if (cx > 0) chip = list[list.length - 1];
+        var chip = list[0], shown = list.map(function(){ return 0; });
+        for (var cr = 0; cr <= reps; cr++) {
+            var at = 0;
+            if (cr > 0 && list.length > 1) {
+                var draw = rng(hash(seedText + "|chip|" + cr));
+                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+                for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
@@ -2509,10 +2546,14 @@ Audio
         return { word: word, ipa: ipa, vi: vi, why: i < n ? text.slice(i + 1).trim() : "" };
     }
     function omniaRelWalk(list, seedText, reps){
-        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
-           the closer the word, the likelier: each step down divides the chance by 1.5. Five words come up about
-           38 %, 26 %, 17 %, 11 % and 8 % of reviews, four words 42 / 28 / 19 / 12 %. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3;
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
+           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
+           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           a little less: had the first word been shown 4 times and the others never, its weight drops
+           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
+        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -2537,12 +2578,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0];
-        if (reps > 0 && list.length > 1) {
-            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
-            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
-            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
-            if (cx > 0) chip = list[list.length - 1];
+        var chip = list[0], shown = list.map(function(){ return 0; });
+        for (var cr = 0; cr <= reps; cr++) {
+            var at = 0;
+            if (cr > 0 && list.length > 1) {
+                var draw = rng(hash(seedText + "|chip|" + cr));
+                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+                for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
@@ -3597,9 +3642,6 @@ border-color: #82c4fd;
 
 /* ===== 1.7.1: word2mean / mean2word backs - the word family top-left as a table, phrasal verbs as a
    table, the note bottom-right ===== */
-.v3 .famCell{ flex: 1; }
-.therasus.famSide{ font-size: 13px; line-height: 1.3; background-color: #f3ecff; border-left-color: #6a1bb5; }
-.nightMode .therasus.famSide{ background-color: #1c1530; color: #eaeaea; border-left-color: #b98cf0; }
 .famTable td.p{ width: 1%; white-space: nowrap; }
 .famTable td.w, .famTable td.v{ white-space: normal; }
 .famPill{ display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 85%; font-weight: 600;
@@ -3608,6 +3650,22 @@ border-color: #82c4fd;
 .pvTable td.w{ white-space: normal; }
 .noteRight{ text-align: right; }
 .noteRight .noteBox{ text-align: left; }
+
+/* ===== 1.7.2: word2mean / mean2word backs - the synonyms top-left facing the antonyms (the wordweb
+   back's synSide box), the word family table under Example 1 ===== */
+.extraBox.famSide{ background-color: #f3ecff; border-left-color: #6a1bb5; }
+.nightMode .extraBox.famSide{ background-color: #1c1530; color: #eaeaea; border-left-color: #b98cf0; }
+/* The synonym and antonym boxes are one matched pair: the same saturation and lightness, each in
+   its chip's hue (≈ blue, ≠ red). Light in day and night mode alike, dark text; only the accent bar
+   brightens at night. */
+.v3 .therasus.synSide{ --pairHue: 212; }
+.v3 .therasus.antSide{ --pairHue: 0; }
+.v3 .therasus.synSide, .v3 .therasus.antSide,
+.nightMode .v3 .therasus.synSide, .nightMode .v3 .therasus.antSide{
+  background-color: hsl(var(--pairHue), 85%, 95%); color: black; border-left-color: hsl(var(--pairHue), 66%, 47%); }
+.nightMode .v3 .therasus.synSide, .nightMode .v3 .therasus.antSide{ border-left-color: hsl(var(--pairHue), 100%, 75%); }
+.v3 .synSide .synTable td.v, .v3 .antSide .synTable td.v,
+.nightMode .v3 .synSide .synTable td.v, .nightMode .v3 .antSide .synTable td.v{ color: hsl(var(--pairHue), 71%, 41%); }
 
 ```
 

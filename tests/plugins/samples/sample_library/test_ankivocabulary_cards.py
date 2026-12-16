@@ -333,11 +333,29 @@ class TestTheChipWordFavoursCloserWords:
         words = self._picks(
             run_in_page, sides[0], "syn", range(1, 2001), Synonyms=self._FIVE
         )
-        share = [words.count(w) / len(words) for w in ("tough", "hardy", "sturdy")]
-        rest = [words.count(w) / len(words) for w in ("robust", "firm")]
+        share = [
+            words.count(w) / len(words)
+            for w in ("tough", "hardy", "sturdy", "robust", "firm")
+        ]
 
-        assert 0.32 <= share[0] <= 0.44, share
-        assert share[0] > share[1] > share[2] > rest[0] > rest[1] > 0, share + rest
+        assert share == sorted(share, reverse=True) and share[-1] > 0, share
+
+    def test_a_word_shown_often_comes_up_less_than_decay_alone(
+        self, run_in_page, sides
+    ):
+        # decay alone gives five words 38 / 26 / 17 / 11 / 8 %; the repeat penalty evens them out a little
+        decay_only = [0.38, 0.26, 0.17, 0.11, 0.08]
+        words = self._picks(
+            run_in_page, sides[0], "syn", range(1, 2001), Synonyms=self._FIVE
+        )
+        share = [
+            words.count(w) / len(words)
+            for w in ("tough", "hardy", "sturdy", "robust", "firm")
+        ]
+
+        assert share[0] < decay_only[0] - 0.01, share
+        assert share[-1] > decay_only[-1], share
+        assert max(share) - min(share) < decay_only[0] - decay_only[-1], share
 
     def test_every_side_picks_the_same_word(self, run_in_page, sides):
         reps = range(30)
@@ -383,7 +401,7 @@ class TestTheChipWordFavoursCloserWords:
 
         assert ok
 
-    def test_the_decay_is_one_constant_alike_on_every_side(self, sides):
+    def test_the_decay_and_repeat_are_constants_alike_on_every_side(self, sides):
         sample = SampleDocument.read(
             REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
         )
@@ -395,7 +413,7 @@ class TestTheChipWordFavoursCloserWords:
             if "function omniaRelWalk" in t[side]
         }
         (walk,) = walks
-        assert "var DECAY = 2 / 3;" in walk
+        assert "var DECAY = 2 / 3, REPEAT = 0.05;" in walk
 
 
 #: The table API the list scripts use beyond ``fake_dom.js``, and ``rows(sel)``: each row's cells.
@@ -601,4 +619,45 @@ class TestTheFamilyAndPhraseTables:
             right = back[back.index('class="egCol rightEg"') :]
             assert right.index("pvList") < right.index("noteRight"), card
             left = back[: back.index('class="centerCol"')]
-            assert "famSide" in left and "noteBox" not in left, card
+            assert "synSide" in left and "noteBox" not in left, card
+
+    def test_synonyms_face_the_antonyms_and_the_family_sits_under_example_1(self):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        backs = {t["name"]: t["back"] for t in sample.note_type["templates"]}
+        for card in ("word2mean", "mean2word"):
+            back = backs[card]
+            left = back[: back.index('class="centerCol"')]
+            right = back[
+                back.index('class="sideBlock rightBlock"') : back.index("egGrid")
+            ]
+            assert 'class="sideBlock leftBlock"' in left, card
+            assert 'class="sideCell synCell"' in left and "famSide" not in left, card
+            assert 'class="sideCell antCell"' in right, card
+            assert "therasus sideBox synSide synExplained" in left, card
+            assert "therasus sideBox antSide" in right, card
+            low_left = back[
+                back.index('class="egCol leftEg"') : back.index('class="egCol midEg"')
+            ]
+            assert low_left.index("Example 1") < low_left.index("famSide"), card
+            assert "synExplained" not in low_left, card
+
+    def test_the_synonym_and_antonym_boxes_are_a_matched_light_pair(self):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        css = sample.note_type["css"]
+        # each box its chip's hue; one rule gives both the same light tone in day and night
+        assert ".v3 .therasus.synSide{ --pairHue: 212; }" in css
+        assert ".v3 .therasus.antSide{ --pairHue: 0; }" in css
+        pair = css[css.index(".v3 .therasus.synSide, .v3 .therasus.antSide,") :]
+        rule = pair[: pair.index("}")]
+        assert (
+            ".nightMode .v3 .therasus.synSide, .nightMode .v3 .therasus.antSide{"
+            in rule
+        )
+        assert "background-color: hsl(var(--pairHue), 85%, 95%)" in rule
+        assert "color: black" in rule
