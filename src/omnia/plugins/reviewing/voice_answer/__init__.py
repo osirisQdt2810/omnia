@@ -31,10 +31,11 @@ never touches a grade. Both hear the take with a prompt naming the expected answ
 default: :mod:`.listening.recognition`; the check's own "Hint the expected answer" in its
 window).
 
-Grading stays the learner's unless they switch on "Grade spoken answers": then covered key
-phrases ÷ phrases is a MEASURED ease (ADR-023, ADR-095) on every card it heard an answer on,
-described for Grading Status (ADR-028); the grading order decides against Answer Grading
-(ADR-094); no help penalty is read.
+Grading stays the learner's unless they switch on "Grade spoken answers": then the spoken score
+(:mod:`.matching.score`: key-phrase correctness × speed × (1 − hesitation) × (1 −
+self-correction)) is a MEASURED ease (ADR-023, ADR-095) on every card it heard an
+answer on, described for Grading Status (ADR-028) with its breakdown; the grading order decides
+against Answer Grading (ADR-094).
 
 The template contract (ADR-026): on the answer side ``window.omniaVoice`` holds the result and
 an ``omnia:voice`` event (cancelable) carries it; a template that draws it itself calls
@@ -601,9 +602,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if result is None or not result.grades:
             return None
         helped = self._helped(card)  # the help declared for the card (ADR-094)
-        # No per-card setup: answer matching is the plugin's own since per-note-type
-        # overrides were dropped, so the report already carries everything grading reads.
-        return marks.measure(result.report, empty=result.empty, helped=helped)
+        # The spoken score reads the report, everything heard and how soon.
+        return marks.measure(
+            result.report,
+            empty=result.empty,
+            helped=helped,
+            spoken=result.spoken(),
+        )
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
@@ -619,11 +624,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return None
         if result is None:
             return marks.status(self.id, self.name, None)
-        # As ``_transform``: no per-card setup to pass, the report is the whole input.
+        # As ``_transform``: the same inputs, so the status says what the grade will be.
         return marks.measured_status(
             self.id,
             self.name,
             result.report,
             empty=result.empty,
             helped=self._helped(card),
+            spoken=result.spoken(),
         )

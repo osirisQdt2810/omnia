@@ -230,6 +230,15 @@ class TestSpeakingCard:
         js = controller.answer_js(bridge.card)
         assert json.dumps({**payload, "labels": LABELS}) in js
 
+    def test_a_pressed_answer_has_no_latency(self):
+        # Manual mode: the press starts the answer, so the speed factor cannot time it.
+        controller, bridge, *_ = _build()
+        _speak(controller)
+
+        result = controller.result_for(bridge.card)
+        assert result.latency_s is None
+        assert result.spoken().transcript == "It will pay off"
+
     def test_on_the_answer_side_it_draws_at_once(self):
         controller, bridge, *_ = _build(bridge=FakeBridge(side="answer"))
         _speak(controller)

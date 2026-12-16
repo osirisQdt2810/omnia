@@ -340,6 +340,13 @@ def field_payloads(
     for key, group in members.items():
         if group is not None:
             owned |= set(group) - {key}
+    # A number drawn on another number's row (``inline_with``), resolved once like the tracks.
+    inline = {
+        field.key: joined
+        for field in fields
+        if (joined := _inline_member(field, by_key, owned)) is not None
+    }
+    owned |= {joined.key for joined in inline.values()}
     payloads: list[dict[str, Any]] = []
     for field in fields:
         if field.key in owned:
@@ -362,6 +369,14 @@ def field_payloads(
             )
         else:
             payload = bands_payload(field, group, values)
+        joined = inline.get(field.key)
+        if joined is not None:
+            payload["control"] = "number"
+            payload["inline"] = {
+                **field_payload(joined, values.get(joined.key, joined.default)),
+                "control": "number",
+                "joiner": tr(field.inline_joiner),
+            }
         required = _required_switch(field, by_key, owned)
         if required is not None:
             switch, wanted = required
@@ -380,6 +395,30 @@ def field_payloads(
                 payload["requiresHides"] = True
         payloads.append(payload)
     return payloads
+
+
+def _inline_member(
+    field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
+) -> Optional[ConfigField]:
+    """The number ``field`` draws on its own row (``inline_with``), or None.
+
+    Both must be plain numbers of the same form, neither on a track, and not the same field;
+    anything else does not resolve and each keeps its own row.
+    """
+    joined = by_key.get(field.inline_with) if field.inline_with else None
+    numbers = ("int", "float")
+    if (
+        joined is None
+        or joined.key == field.key
+        or field.kind not in numbers
+        or joined.kind not in numbers
+        or field.bands is not None
+        or joined.bands is not None
+        or joined.inline_with
+        or {field.key, joined.key} & owned
+    ):
+        return None
+    return joined
 
 
 def _required_switch(

@@ -139,6 +139,8 @@ class VoiceController:
         # The recording being transcribed and its card's prompt, handed to ``on_take``.
         self._recording = b""
         self._prompt = ""
+        # When the take's answer began, in seconds from listening (hands-free only).
+        self._latency_s: Optional[float] = None
         self._voice_input = voice_input
         self._on_take = on_take
         self._tiers = CheckTiers(
@@ -271,6 +273,8 @@ class VoiceController:
             )
             return
         self._take += 1
+        # Pressed: the press itself starts the answer, so there is no latency to measure.
+        self._latency_s = None
         self._phase = RECORDING
         self._card_id = int(card.id)
         self._language = self._card.language(card)
@@ -445,6 +449,7 @@ class VoiceController:
             language=checked_in,
             answer=answer,
             grades=self._card.grades(card, answer),
+            latency_s=self._latency_s,
         )
         self._results[result.card_id] = result
         self._on_change()
@@ -495,6 +500,7 @@ class VoiceController:
             answer=answer,
             language=language,
             grades=self._card.grades(card, answer),
+            latency_s=self._latency_s,
         )
         self._results[result.card_id] = result
         self._on_change()

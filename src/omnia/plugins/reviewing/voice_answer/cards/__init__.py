@@ -5,6 +5,7 @@
 - ``match_fields``: The words of the (global) answer-matching settings, and their fields.
 - ``note_type_fields``: :class:`NoteTypeFields`, one ticked card's setup (its answer and key
   phrases fields, stemming, language and mode), and the choice tables the settings share.
+- ``score_setup``: The words of the spoken score's settings, and their fields (global only).
 
 Pure: no ``aqt``/``anki`` import.
 """

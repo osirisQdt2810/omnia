@@ -276,12 +276,15 @@ class PhraseResult:
         score: Share of its content words heard, ``0.0``-``1.0``.
         how: ``"words"`` (Tier 1 matched it), ``"meaning"`` (Tier 2 accepted a paraphrase),
             or ``""`` when missed.
+        meant: Tier 2 found its meaning in the answer, covered by words or not (the spoken
+            score then gives it full credit).
     """
 
     phrase: str
     covered: bool
     score: float
     how: str = ""
+    meant: bool = False
 
 
 @dataclass(frozen=True)
@@ -379,11 +382,16 @@ class CoverageReport:
         }
 
     def with_paraphrases(self, accepted: dict[str, float]) -> CoverageReport:
-        """A copy with the missed phrases in ``accepted`` marked covered by meaning."""
+        """A copy with the phrases in ``accepted`` marked meant, the missed ones also covered
+        by meaning."""
         phrases = tuple(
             (
-                replace(p, covered=True, how="meaning")
-                if not p.covered and p.phrase in accepted
+                (
+                    replace(p, covered=True, how="meaning", meant=True)
+                    if not p.covered
+                    else replace(p, meant=True)
+                )
+                if p.phrase in accepted
                 else p
             )
             for p in self.phrases

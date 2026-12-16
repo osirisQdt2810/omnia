@@ -244,6 +244,12 @@ class ConfigField:
             its switch is off (or another value is chosen). By default such a field is HIDDEN
             then, and shown again with its switch; its value is kept either way. Opt-in, for a
             field whose presence teaches more than its absence.
+        inline_with: For a number: the key of another number field of the same form drawn on
+            THIS row, after this one's input and :attr:`inline_joiner` ("Grace: [2] s + [0.5] s
+            per extra key phrase"); that field gets no row of its own, and this one's ⓘ explains
+            both. Both are drawn as typed numbers. ``""``: none.
+        inline_joiner: The words between the two inputs of an :attr:`inline_with` row ("+"; a
+            ``Text`` pair).
     """
 
     key: str
@@ -277,6 +283,8 @@ class ConfigField:
     required: bool = False
     dim_when_off: bool = False
     guide: str = ""
+    inline_with: str = ""
+    inline_joiner: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

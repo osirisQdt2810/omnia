@@ -37,6 +37,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     MODE_LABELS,
     NoteTypeFields,
     match_fields,
+    score_setup,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
@@ -501,6 +502,19 @@ class VoiceAnswerSettings(PersistedModel):
             "Độ bao phủ từ mức này trở lên được chấm Easy.",
         ),
     )
+
+    # The Spoken score group under Grading (``matching.score``): each factor's switch,
+    # overridable per card, and its knobs. New keys (ADR-010).
+    graded_correctness: bool = score_setup.GRADED_CORRECTNESS
+    phrase_credit_floor: float = score_setup.PHRASE_CREDIT_FLOOR
+    score_speed: bool = score_setup.SCORE_SPEED
+    grace_seconds: float = score_setup.GRACE_SECONDS
+    grace_per_extra_phrase_seconds: float = score_setup.GRACE_PER_PHRASE
+    slow_floor: float = score_setup.SLOW_SCORE
+    score_hesitation: bool = score_setup.SCORE_HESITATION
+    hesitation_cost: float = score_setup.HESITATION_COST
+    hesitation_cap: float = score_setup.HESITATION_CAP
+    self_correction_per_phrase: bool = score_setup.PER_PHRASE
 
     # Off the form (``_OFF_FORM_FIELDS``): set by dragging the check's side panel; synced.
     check_panel_width: int = Field(

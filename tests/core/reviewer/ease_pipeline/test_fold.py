@@ -253,3 +253,23 @@ class TestMeasuredEaseIsAnInt:
         assert repr(MeasuredEase(2, 0.5, TYPED)) == (
             "MeasuredEase(2, score=0.5, source=typed)"
         )
+
+
+class TestANamedRawScore:
+    """A grader may name the score before its deductions ("correct 100% − …")."""
+
+    def test_the_step_says_it(self):
+        measured = MeasuredEase(
+            3, 0.875, SPOKEN, 1.0, (("speed", 0.125),), raw_label="correct"
+        )
+        decision = trace_ease(
+            object(), 1, [_grader(105, "voice_answer", lambda c, e: measured)]
+        )
+
+        assert decision.steps[0].words() == "correct 100% − speed 12.5% = 87.5% → Good"
+
+    def test_a_copy_and_a_pickle_keep_it(self):
+        measured = MeasuredEase(3, 0.9, SPOKEN, raw_label="correct")
+
+        for twin in (copy.copy(measured), pickle.loads(pickle.dumps(measured))):
+            assert twin.raw_label == "correct"

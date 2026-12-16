@@ -1681,7 +1681,9 @@ class TestTheBandsControlIsWiredIn:
         row = js[js.index("function fieldRow") :]
         row = row[: row.index("\n  }")]
 
-        assert "extra: control.extra" in row
+        # The control's extra readers, plus an inline number's (``inline_with``).
+        assert "Object.assign({}, control.extra || {})" in row
+        assert "extra: extra" in row
 
     @_NEEDS_NODE
     def test_a_row_built_from_the_real_payload_carries_every_reader_and_its_help(self):

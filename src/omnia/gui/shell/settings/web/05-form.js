@@ -260,6 +260,17 @@
     control.node.classList.add("omnia-ctl", "omnia-ctl--" + field.control);
     const holder = el("div", "omnia-field-control");
     holder.appendChild(control.node);
+    // A second number on this row (`inline_with`): the joiner, then its own input, saved under
+    // its own key through `extra` like any control that owns more than one setting.
+    const extra = Object.assign({}, control.extra || {});
+    if (field.inline) {
+      const second = numberControl(field.inline);
+      second.node.classList.add("omnia-ctl", "omnia-ctl--number");
+      holder.classList.add("omnia-field-control--inline");
+      holder.appendChild(el("span", "omnia-inline-joiner", field.inline.joiner || ""));
+      holder.appendChild(second.node);
+      extra[field.inline.key] = second.read;
+    }
     // A switch and a colour chip are small enough to sit on the label's line; a control that
     // needs the row's width goes under the label and its line of help; the rest sit to the
     // right of both.
@@ -300,7 +311,7 @@
     return {
       node: row,
       read: control.read,
-      extra: control.extra || {},
+      extra: extra,
       // A control whose value can arrive from outside the page (a recorded shortcut), and
       // which can be told about a clash on the panel.
       set: control.set || null,

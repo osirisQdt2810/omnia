@@ -109,6 +109,149 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   **Voice Answer chấm note type này** thì vẫn nghe và kiểm tra, nhưng không chấm điểm.
 - Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
 
+### Điểm câu trả lời nói được tính thế nào
+
+Khi bật **Chấm câu trả lời nói**, một câu trả lời nói được chấm từ 0% đến 100%, rồi **Các dải
+điểm** đổi nó thành một mức (mặc định: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy):
+
+**điểm = đúng × tốc độ × (1 − ngập ngừng) × (1 − tự sửa)**
+
+- **Đúng:** mỗi cụm từ khóa được tính theo phần bạn nói đúng, và thẻ lấy trung bình của chúng.
+  Mỗi từ của cụm được tính theo độ giống của từ bạn nói (chữ viết, dạng từ, âm), và cụm lấy tổng
+  của chúng chia cho số từ; dưới **Phần tối thiểu của một cụm** (34%) thì không được gì. Cụm mà
+  **Kiểm tra cả nghĩa** tìm thấy trong câu trả lời của bạn được 100%.
+- **Tốc độ:** trong **Ân hạn trước khi tính tốc độ** (2 giây, cộng 0,5 giây cho mỗi cụm từ khóa
+  sau cụm đầu tiên; đặt số thứ hai là 0 để có thời gian ân hạn cố định) điểm giữ 100%. Sau đó
+  giảm đều tới **Điểm khi chậm** (75%) ở mốc **Chờ bạn bắt đầu nói** (6 giây). Thời gian tính từ
+  lúc bắt đầu nghe, nên chế độ Thủ công không tính giờ.
+- **Ngập ngừng:** từ đệm (*um*, *uh*), khoảng ngừng dài (dấu *…* model chép lời ghi ra) và âm kéo
+  dài (*sooo*). Mỗi cụm từ khóa được miễn một lần; mỗi lần thêm bị trừ **Mức trừ mỗi lần** (5%),
+  tối đa **Trừ nhiều nhất** (15%).
+- **Tự sửa:** **Mức trừ khi tự sửa** (25%), chỉ trên phần của cụm được sửa, và tổng cộng không
+  quá mức trừ đó.
+
+Mỗi phần có công tắc riêng trong nhóm **Điểm câu trả lời nói** dưới Chấm điểm, giống nhau cho
+mọi thẻ. Grading Status cho thấy điểm được tính thế nào, ví dụ *đúng 100% × tốc độ 0.88 × ngập
+ngừng −5% = 83% → Good*.
+
+#### Một ví dụ, từng bước
+
+Thẻ hỏi *"Why did your weekend plans change?"*, với các cụm từ khóa **weather forecast** và
+**postpone the picnic**. Sau 3,5 giây bạn nói: *"Um, so the whether forcast said it would rain all
+day, uh, so we decided to postpone our picnick until next weekend."*
+
+1. **Làm sạch lời nói.** *um* và *uh* được bỏ ra và đếm: 2 lần ngập ngừng.
+2. **Chấm từng cặp từ** (1,00 là cùng một từ; một cặp được tính từ 0,80):
+
+   | Từ của cụm từ khóa | Từ nghe được | Điểm | Ghép? |
+   |---|---|---|---|
+   | weather | whether | 0,90 (đọc giống nhau) | ✓ |
+   | forecast | forcast | 0,88 | ✓ |
+   | postpone | postpone | 1,00 | ✓ |
+   | the | the (ở đầu câu trả lời) | 1,00 | ✗ nó đứng trước *postpone* |
+   | the | our | 0,00 | ✗ |
+   | picnic | picnick | 0,86 | ✓ |
+
+3. **Tìm cách xếp tốt nhất cho mỗi cụm.** *weather forecast* = (0,90 + 0,88) ÷ 2 = **0,89**.
+   *postpone the picnic* = (1,00 + 0 + 0,86) ÷ 3 = **0,62** (thiếu *the*).
+4. **Đúng** = (0,89 + 0,62) ÷ 2 = **0,75**.
+5. **Tốc độ:** ân hạn = 2 + 0,5 = 2,5 giây; 3,5 giây là quá 1 giây, trên 3,5 giây còn lại tới mốc
+   chờ 6 giây: 1 − 0,25 × 1 ÷ 3,5 = **0,93**.
+6. **Ngập ngừng:** 2 lần, và được miễn 2 (mỗi cụm từ khóa một lần): không bị trừ.
+7. **Tự sửa:** không có.
+8. **Điểm** = 0,75 × 0,93 = **70% → Hard**.
+
+Khi bật **Kiểm tra cả nghĩa**, *postpone our picnic* có nghĩa là *postpone the picnic*: cụm được
+1,00, đúng = 0,94, và điểm là 0,94 × 0,93 = **88% → Good**.
+
+#### Một cụm từ khóa được so thế nào
+
+1. Bản chép lời được làm sạch: bỏ từ đệm, chữ hoa và dấu câu.
+2. Mỗi cụm từ khóa được xếp riêng với toàn bộ bản chép lời: các từ của nó theo đúng thứ tự, cho
+   phép có từ khác xen giữa, và các cụm theo thứ tự nào cũng được.
+3. Cụm lấy tổng điểm của các từ đã ghép, chia cho số từ của cụm; chỉ cặp từ 0,80 trở lên mới được
+   ghép, và dưới 0,34 thì cụm được 0.
+
+Ví dụ *delivered on time* nghe thành *"deliverd on time"*: (0,89 + 1 + 1) ÷ 3 = **0,96**.
+
+**Cách xếp tốt nhất, từng bước:** cụm từ khóa *delivered on time*, nghe được *"we delivered in
+time"*.
+
+| | we | delivered | in | time |
+|---|---|---|---|---|
+| **delivered** | 0,11 | **1,00** | 0,11 | 0,22 |
+| **on** | 0,00 | 0,00 | 0,50 | 0,00 |
+| **time** | 0,25 | 0,22 | 0,25 | **1,00** |
+
+*on* và *in* giống nhau một chữ trên hai và có mã âm quá ngắn để được tính: 0,50, không ghép.
+Các cách xếp các từ theo thứ tự:
+
+- *delivered* với *delivered* và *time* với *time*, bỏ qua *in*, thiếu *on*: **2,00** (tốt nhất);
+- chỉ *delivered*: 1,00; chỉ *time*: 1,00;
+- *on* với *in*: không được (dưới 0,80).
+
+Vậy cụm được 2,00 ÷ 3 = **0,67** nếu chỉ xét từ, và 1,00 khi **Kiểm tra cả nghĩa** thấy cùng
+nghĩa.
+
+| Bạn nói | Chỉ xét từ | Có Kiểm tra cả nghĩa |
+|---|---|---|
+| delivered on time | 1,00 | 1,00 |
+| deliverd on time | 0,96 | 1,00 |
+| delivered in time | 0,67 | 1,00 |
+| delivered late | 0 (0,33 dưới 0,34) | 0 (nghĩa ngược lại) |
+| arrived on schedule | 0 | 1,00 nếu đủ gần nghĩa |
+| finished the project | 0 | 0 |
+
+Không cần tách gì trước; từ không được ghép bị tính là thiếu; chỉ **Kiểm tra cả nghĩa** cứu được
+một câu nói theo cách khác.
+
+#### Các trường hợp đặc biệt
+
+Cụm từ khóa: ① *tight deadline* ② *split the work* ③ *daily check-ins* ④ *delivered on time*.
+
+| # | Bạn nói | Được bao nhiêu |
+|---|---|---|
+| 1 | Các cụm theo thứ tự khác (④ ③ ② ①) | 1,00 mỗi cụm: thứ tự các cụm không quan trọng |
+| 2 | *"on time, we delivered"* | ④ 0,67: cách xếp tốt nhất là *on time*; 1,00 khi bật kiểm tra nghĩa |
+| 3 | *"delivered everything on time"* | ④ 1,00: có từ xen giữa vẫn được |
+| 4 | *"we delivered it"* | ④ 0: 0,33 dưới 0,34 |
+| 5 | *"delivered on thyme"* | ④ 0,97: *thyme* đọc giống *time* (0,90) |
+| 6 | *"delivered late, sorry, delivered on time"* | ④ 1,00 nhờ cách xếp tốt nhất; khi câu trả lời được nhận là tự sửa, 25% ÷ 4 = −6,25% |
+| 7 | *"tight deadline"* với cụm thứ hai *deadline extension* | 1,00 và 0,50: một từ có thể dùng cho hai cụm |
+| 8 | *"shipped on time"* | ④ 0,67 nếu chỉ xét từ; 1,00 khi bật kiểm tra nghĩa |
+| 9 | Một cụm không được nói | 0, làm phần đúng giảm 25% |
+
+#### Một câu trả lời đầy đủ
+
+Sau 3 giây (ân hạn 2 + 3 × 0,5 = 3,5 giây với bốn cụm từ khóa) bạn nói: *"Um, we deliverd on time
+— thanks to daily check-ins. I had to split up the work… under a tight deadline."* Các cụm được
+1,00 / 1,00 / 1,00 / 0,96, nên đúng = **0,99**; tốc độ 1,00; một *um* và một khoảng ngừng, được
+miễn bốn: không bị trừ. Điểm **99% → Easy**.
+
+#### Một từ: *evoke*
+
+Ân hạn 2 giây, chờ 6 giây, điểm khi chậm 75%, các dải điểm mặc định.
+
+| Bạn nói | Khi nào | Cách tính | Mức |
+|---|---|---|---|
+| *"evoke"* | 1,2 giây | 100% | Easy |
+| *"evokes"* | 1,2 giây | một dạng khác của từ: 0,90 → 90% | Good |
+| *"um… evoke"* | 4 giây | tốc độ 0,88 × ngập ngừng −5% (một từ đệm và một khoảng ngừng, miễn một) → 83% | Good |
+| *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × ngập ngừng −10% → 68% | Hard |
+| *"invoke… evoke"* | 3 giây | tốc độ 0,94 × tự sửa −25% → 70% | Hard |
+| *"provoke"* | 1,2 giây | 0,57, dưới 0,80: không phải từ đó → 0% | Again |
+
+*evokes* chỉ được tính là *evoke* khi **Đưa về từ gốc** của thẻ đang bật.
+
+#### Nói sai cụm
+
+Sau 3 giây: *"We had a tight timeline, I divided the tasks, we had weekly meetings, and we
+shipped on time."*
+
+- Chỉ xét từ: ① 0,50 (*tight*) ② 0 (chỉ có *the* là 0,33, dưới 0,34) ③ 0 ④ 0,67 → đúng **0,29 →
+  Again**.
+- Khi **Kiểm tra cả nghĩa** tìm thấy ①, ② và ④: 1 / 1 / 0 / 1 → **75% → Hard**.
+
 ### Dễ tính xếp lời bạn với đáp án thế nào
 
 Mỗi từ của đáp án được so với mỗi từ bạn đã nói, theo chữ viết và âm đọc: một điểm từ 0 tới 1.

@@ -46,6 +46,7 @@ class EaseStep:
         source: What a measured step was read off, else None.
         raw: The score before its deductions (a measured step), else None.
         deductions: ``(label, 0..1)`` the score paid, in order (help, self-correction…).
+        raw_label: What the score before its deductions is called (``"correct"``), or None.
     """
 
     plugin_id: str
@@ -56,12 +57,14 @@ class EaseStep:
     source: Optional[GradeSource] = None
     raw: Optional[float] = None
     deductions: tuple[tuple[Any, float], ...] = ()
+    raw_label: Any = None
 
     def words(self) -> str:
         """What the step did, for Grading Status, in the interface language.
 
         A measured step shows its score and what it paid: ``"75% → Hard"``, or
-        ``"100% − self-correction 25% = 75% → Hard"``; a rule, the change it made
+        ``"100% − self-correction 25% = 75% → Hard"`` (``"correct 100% − …"`` when the grader
+        names its raw score); a rule, the change it made
         (``"Good → Hard"``); ``""`` for a step that changed nothing and measured nothing.
         """
         after = EASE_NAMES.get(self.after, str(self.after))
@@ -72,10 +75,11 @@ class EaseStep:
         paid = "".join(
             f" − {tr(label)} {_percent(value)}" for label, value in self.deductions
         )
+        named = f"{tr(self.raw_label)} " if self.raw_label is not None else ""
         if not paid:
-            return f"{_percent(self.score)} → {after}"
+            return f"{named}{_percent(self.score)} → {after}"
         raw = self.score if self.raw is None else self.raw
-        return f"{_percent(raw)}{paid} = {_percent(self.score)} → {after}"
+        return f"{named}{_percent(raw)}{paid} = {_percent(self.score)} → {after}"
 
 
 def _percent(value: float) -> str:
@@ -144,12 +148,15 @@ class MeasuredEase(int):
         deductions: ``(label, 0..1)``: what the score paid, each as ``score × (1 − p)``, in
             the interface language's words (a ``Text``): the help it was given, a
             self-correction, a slow answer. Grading Status shows them.
+        raw_label: What :attr:`raw` is called where it is shown (a ``Text``, ``"correct"``),
+            or None.
     """
 
     score: float
     source: GradeSource
     raw: float
     deductions: tuple[tuple[Any, float], ...]
+    raw_label: Any
 
     def __new__(
         cls,
@@ -158,6 +165,7 @@ class MeasuredEase(int):
         source: GradeSource,
         raw: Optional[float] = None,
         deductions: tuple[tuple[Any, float], ...] = (),
+        raw_label: Any = None,
     ) -> MeasuredEase:
         """The ease ``ease``, measured at ``score`` (0..1) off ``source``."""
         measured = super().__new__(cls, ease)
@@ -165,13 +173,21 @@ class MeasuredEase(int):
         measured.source = GradeSource(source)
         measured.raw = measured.score if raw is None else max(0.0, min(1.0, float(raw)))
         measured.deductions = tuple(deductions)
+        measured.raw_label = raw_label
         return measured
 
     def __getnewargs__(  # type: ignore[override]
         self,
-    ) -> tuple[int, float, GradeSource, float, tuple[tuple[Any, float], ...]]:
+    ) -> tuple[int, float, GradeSource, float, tuple[tuple[Any, float], ...], Any]:
         # A copy or pickle rebuilds it through __new__, which needs every part too.
-        return (int(self), self.score, self.source, self.raw, self.deductions)
+        return (
+            int(self),
+            self.score,
+            self.source,
+            self.raw,
+            self.deductions,
+            self.raw_label,
+        )
 
     def __repr__(self) -> str:
         return (
@@ -267,6 +283,7 @@ def trace_ease(
                     else None
                 ),
                 reading.deductions if fresh and reading is not None else (),
+                reading.raw_label if fresh and reading is not None else None,
             )
         )
     return EaseDecision(getattr(card, "id", None), requested, int(ease), tuple(steps))

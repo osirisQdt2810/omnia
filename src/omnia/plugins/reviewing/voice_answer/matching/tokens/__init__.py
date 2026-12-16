@@ -3,7 +3,7 @@
 Two small interfaces, so a strategy (:mod:`..strategies`) never re-implements either:
 :class:`TokenCleaner` (a text -> answer tokens, hesitations out) and :class:`TokenScorer` (two
 words -> how alike, 0..1). Their implementations are :class:`DisfluencyCleaner` and
-:class:`FuzzyPhoneticScorer`.
+:class:`FuzzyPhoneticScorer` (with :class:`Homophones`, the short English homophones it lists).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -15,6 +15,7 @@ from omnia.plugins.reviewing.voice_answer.matching.tokens.cleaner import (
     DisfluencyCleaner,
     TokenCleaner,
 )
+from omnia.plugins.reviewing.voice_answer.matching.tokens.homophones import Homophones
 from omnia.plugins.reviewing.voice_answer.matching.tokens.similarity import (
     ACCEPT,
     FuzzyPhoneticScorer,
@@ -27,6 +28,7 @@ __all__ = [
     "CleanedTranscript",
     "DisfluencyCleaner",
     "FuzzyPhoneticScorer",
+    "Homophones",
     "TokenCleaner",
     "TokenScorer",
     "levenshtein_ratio",
