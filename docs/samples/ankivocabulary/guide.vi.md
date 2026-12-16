@@ -96,6 +96,12 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 
 ## Lưu ý
 
+- **Âm thanh:** thẻ tự phát âm thanh trên mọi ứng dụng Anki, có hay không có Omnia; ▶ phát một
+  đoạn, **R** phát lại mặt thẻ. Ứng dụng chặn âm thanh cho tới khi bạn chạm (thường là AnkiMobile
+  và AnkiWeb ở thẻ đầu) sẽ viền nút ▶ đầu tiên: chạm vào bất kỳ đâu. Trong editor, field audio trông
+  trống (trình phát không được vẽ ở đó); âm thanh vẫn nằm trong field.
+- **Tai nghe Bluetooth** ngủ khi nghỉ và có thể làm mất phần đầu của từ đầu tiên: sau 5 giây yên
+  lặng, thẻ phát một đoạn im lặng ngắn trước để tai nghe kịp thức.
 - **mean2word mà không có Answer Grading:** cả từ gõ lẫn cú bấm đều không được đo, nên nút bạn bấm
   quyết định.
 - **Auto Flip:** **Chế độ** của nó là một cài đặt chung cho mọi deck. Đổi chế độ khi đổi deck,
@@ -129,7 +135,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
 | mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Synonyms** trống. |
 | Một từ không có từ trái nghĩa ≠, hoặc danh sách chỉ có 1 hay 2 từ | Chỉ những từ đó hợp với nghĩa này: danh sách có 3 đến 5 từ khi có đủ từ thật sự hợp, và để trống khi không có từ nào (đa số danh từ cụ thể không có từ trái nghĩa). |
-| Từ đồng nghĩa xoay vòng không có tiếng | Smart Notes chưa tạo **Synonyms (audio)** cho note này. |
+| Thẻ, hoặc từ đồng nghĩa xoay vòng, không có tiếng | Smart Notes chưa tạo field audio đó (**Synonyms (audio)** cho từ đồng nghĩa xoay vòng); hoặc tùy chọn deck *Don't play audio automatically* đang bật: bấm ▶ hoặc **R**. |
 | Phím số ở mặt hỏi không có tác dụng | Phím 1 đến 4 không chấm gì trước khi thẻ lật. |
 | Samples ghi **Máy tính này thiếu công cụ của mẫu** | Note type đến qua đồng bộ, mà công cụ không đồng bộ. Bấm **Cài công cụ**. |
 
