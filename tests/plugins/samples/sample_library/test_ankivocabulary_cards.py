@@ -283,7 +283,7 @@ class TestWordwebSaysWhenItAsksNothing:
 
 
 class TestTheChipWordFavoursCloserWords:
-    """The ≈ / ≠ word is a draw over the list, weight 0.5^index, the same on every side."""
+    """The ≈ / ≠ word is a draw over the list, weight (2/3)^index, the same on every side."""
 
     _FIVE = "<ul><li>tough</li><li>hardy</li><li>sturdy</li><li>robust</li><li>firm</li></ul>"
 
@@ -336,7 +336,7 @@ class TestTheChipWordFavoursCloserWords:
         share = [words.count(w) / len(words) for w in ("tough", "hardy", "sturdy")]
         rest = [words.count(w) / len(words) for w in ("robust", "firm")]
 
-        assert 0.45 <= share[0] <= 0.59, share
+        assert 0.32 <= share[0] <= 0.44, share
         assert share[0] > share[1] > share[2] > rest[0] > rest[1] > 0, share + rest
 
     def test_every_side_picks_the_same_word(self, run_in_page, sides):
@@ -395,4 +395,68 @@ class TestTheChipWordFavoursCloserWords:
             if "function omniaRelWalk" in t[side]
         }
         (walk,) = walks
-        assert "var DECAY = 0.5;" in walk
+        assert "var DECAY = 2 / 3;" in walk
+
+
+class TestTheListTableReadsEveryItem:
+    """The explained Synonyms list becomes a table (word | IPA | vi | why), item by item."""
+
+    _TABLE = r"""
+    Node.prototype.insertRow = function () { return make(this, "tr", {}); };
+    Node.prototype.insertCell = function () { return make(this, "td", {}); };
+    Node.prototype.replaceWith = function (other) {
+      this.parentNode.insertBefore(other, this);
+      this.parentNode.removeChild(this);
+    };
+    function rows() {
+      var table = document.querySelectorAll(".synExplained .synTable")[0];
+      if (!table) { return null; }
+      return table.children.map(function (tr) {
+        return tr.children.map(function (td) { return td.textContent; });
+      });
+    }
+    """
+    _LIST = (
+        "<ul><li>keep (ˈkip) (giữ (lời hứa)): used with promises</li>"
+        "<li>hold (ˈhoʊld) (nắm: giữ chặt): firmer</li>"
+        "<li>retain (rɪˈteɪn): more formal</li>"
+        "<li>odd (ˈɑd: an unclosed bracket</li></ul>"
+    )
+
+    def _page(self, cards, synonyms: str) -> list[str]:
+        mastery = "window.omniaCard = {card_id: 7, reps: 0};"
+        fields = {**_FIELDS, "Synonyms": synonyms}
+        front, back = cards["word2mean"]
+        return [
+            PRELUDE,
+            _PAGE,
+            self._TABLE,
+            mastery,
+            PageScript.side(front.render(fields)),
+            PageScript.side(back.render(fields)),
+        ]
+
+    def test_nested_parens_a_colon_and_a_missing_gloss_each_read(
+        self, run_in_page, cards
+    ):
+        (table,) = run_in_page(*self._page(cards, self._LIST), "out.push(rows());")
+
+        assert table[0] == ["keep/ˈkip/", "giữ (lời hứa)", "used with promises"]
+        assert table[1] == ["hold/ˈhoʊld/", "nắm: giữ chặt", "firmer"]
+        assert table[2] == ["retain/rɪˈteɪn/", "", "more formal"]
+        # an item of another shape stays as a plain row instead of undoing the table
+        assert table[3] == ["odd (ˈɑd: an unclosed bracket"]
+
+    def test_a_list_of_bare_words_stays_a_list(self, run_in_page, cards):
+        bare = "<ul><li>tough</li><li>hardy</li></ul>"
+        (table,) = run_in_page(*self._page(cards, bare), "out.push(rows());")
+
+        assert table is None
+
+    def test_the_chip_reads_a_nested_gloss(self, run_in_page, cards):
+        (pick,) = run_in_page(
+            *self._page(cards, self._LIST),
+            'var p = window.omniaRelPick("syn"); out.push([p.word, p.vi]);',
+        )
+
+        assert pick == ["keep", "giữ (lời hứa)"]

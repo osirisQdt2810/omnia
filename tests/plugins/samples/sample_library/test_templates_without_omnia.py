@@ -72,6 +72,10 @@ Object.defineProperty(Node.prototype, "lastChild", {
 });
 Node.prototype.insertRow = function () { return make(this, "tr", {}); };
 Node.prototype.insertCell = function () { return make(this, "td", {}); };
+Node.prototype.replaceWith = function (other) {
+  this.parentNode.insertBefore(other, this);
+  this.parentNode.removeChild(this);
+};
 Node.prototype.play = function () { return null; };
 Node.prototype.pause = function () {};
 Node.prototype.load = function () {};

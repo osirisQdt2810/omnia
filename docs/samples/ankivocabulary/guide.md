@@ -16,7 +16,7 @@ One note makes up to three [cards](../../guidance/glossary/README.md#card):
 | **wordweb** | its synonym ≈, antonym ≠ and word family | fill each blank | made only when **Synonyms** is filled; ≠ needs **Antonyms**, the family row **Relation (family)** |
 
 The ≈ / ≠ word (on word2mean's back and on wordweb) changes from review to review; closer words
-come up more often (the closest about half the time), and a new card shows the closest one.
+come up more often (the closest about 4 in 10 reviews, the others less and less), and a new card shows the closest one.
 
 You learn the word *resilient*:
 

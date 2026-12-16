@@ -16,7 +16,7 @@ Một note tạo tối đa ba [thẻ](../../guidance/glossary/README.vi.md#thẻ
 | **wordweb** | từ đồng nghĩa ≈, trái nghĩa ≠ và word family của nó | điền từng ô trống | chỉ được tạo khi **Synonyms** có nội dung; ≠ cần **Antonyms**, dòng word family cần **Relation (family)** |
 
 Từ ≈ / ≠ (ở mặt sau word2mean và trên wordweb) thay đổi qua mỗi lần ôn; từ càng gần nghĩa càng hay
-xuất hiện (từ gần nhất khoảng một nửa số lần), và thẻ mới hiện từ gần nhất.
+xuất hiện (từ gần nhất khoảng 4/10 số lần, các từ sau ít dần), và thẻ mới hiện từ gần nhất.
 
 Bạn học từ *resilient*:
 
