@@ -1,27 +1,28 @@
-"""What one card of a configured note type is set up with (ADR-095).
+"""What a card is answered with, and how the spoken score is set up (pure).
 
 - ``after_transcribing``: What a card does once a spoken answer is written down, and when
   nothing is heard (:class:`AfterTranscribing`).
-- ``match_fields``: The words of the (global) answer-matching settings, and their fields.
-- ``note_type_fields``: :class:`NoteTypeFields`, one ticked card's setup (its answer and key
-  phrases fields, stemming, language and mode), and the choice tables the settings share.
-- ``score_setup``: The words of the spoken score's settings, and their fields (global only).
+- ``match_fields``: The words of the answer-matching settings, and their fields.
+- ``note_type_fields``: The card settings (whether it is answered by voice, its answer and key
+  phrases fields, stemming, the Advanced group) and the choice tables the settings share.
+- ``score_setup``: The words of the spoken score's settings, and their fields.
+- ``sections``: The groups the settings are drawn in, in the order a take flows, each with its
+  one line.
+
+Every field here may differ per note type and card (``per_note_type=True``; the shared Note
+types / cards button).
 
 Pure: no ``aqt``/``anki`` import.
 """
 
 from omnia.plugins.reviewing.voice_answer.cards.note_type_fields import (
     ANSWER_LANGUAGES,
-    DEFAULT_LANGUAGE,
     LANGUAGE_LABELS,
     MODE_LABELS,
-    NoteTypeFields,
 )
 
 __all__ = [
     "ANSWER_LANGUAGES",
-    "DEFAULT_LANGUAGE",
     "LANGUAGE_LABELS",
     "MODE_LABELS",
-    "NoteTypeFields",
 ]

@@ -7,10 +7,11 @@ a recording are chosen in its "Speech model" row (ADR-034); ``speech_provider`` 
 Choice-like fields are ``str`` with ``choices`` rather than ``Literal``, so a value saved by a
 newer build still loads (ADR-010).
 
-Which fields a card's answer is read from is set per note type and card (``note_types``,
-ADR-095), else worked out from the card (``matching.answer_source``). The global
-``answer_fields`` and ``key_phrases_field`` left the form; a section that stores them is still
-read, for the note types that have no entry of their own.
+Every setting a card can use differently (its answer and key phrases fields, the recording,
+the checks, the grading and the spoken score) may differ per note type and per card of it
+(``per_note_type=True``): the pane's Note types / cards button edits them (ADR-090, ADR-098),
+and the plugin reads them per card through ``NoteTypeSettings`` (card > note type > these).
+The shortcuts, the 🎤 button and the model choices are read once, for every card.
 """
 
 from __future__ import annotations
@@ -29,15 +30,14 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 )
 from omnia.core.intelligence.speech.pronunciation.modes import DEFAULT_MODE
 from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
-from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
 from omnia.plugins.reviewing.voice_answer.cards import (
     ANSWER_LANGUAGES,
-    DEFAULT_LANGUAGE,
     LANGUAGE_LABELS,
     MODE_LABELS,
-    NoteTypeFields,
     match_fields,
+    note_type_fields,
     score_setup,
+    sections,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
@@ -52,12 +52,12 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
 #: "" first: the default, meaning "this computer's own [stt] setting".
 SPEECH_PROVIDERS = ("", *available_stt_providers())
 
-# The headings the settings panel groups the fields under, in order.
-_RECORDING = Text("Recording", "Ghi âm")
-_NOTE_TYPES = Text("Note types", "Note type")
-_CHECKING = Text("Checking", "Kiểm tra")
-_MATCHING = Text("Answer matching", "Cách so đáp án")
-_GRADING = Text("Grading", "Chấm điểm")
+# The groups the settings panel draws the fields in, in the order a take flows.
+_LISTENING = sections.LISTENING
+_MATCHING = sections.MATCHING
+_KEY_PHRASES = sections.KEY_PHRASES
+_GRADING = sections.GRADING
+_AFTER = sections.AFTER
 
 #: The hands-free settings act only in Auto mode (``requires`` on that choice).
 _IN_AUTO = f"mode={AUTO}"
@@ -72,10 +72,11 @@ _SECONDS = Text("s", "giây")
 class VoiceAnswerSettings(PersistedModel):
     """Settings for answering a card by voice."""
 
+    # --- Listening & recognition: the take is recorded and written down.
     shortcut: str = Field(
         "Ctrl+Shift+R",
         title=Text("Record shortcut", "Phím ghi âm"),
-        section=_RECORDING,
+        section=_LISTENING,
         renders_as="shortcut",
         description=Text(
             "Press once to start recording, again to stop and transcribe (reviewer only).\n"
@@ -87,10 +88,44 @@ class VoiceAnswerSettings(PersistedModel):
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
         ),
     )
+    show_button: bool = Field(
+        True,
+        title=Text("Show the 🎤 button", "Hiện nút 🎤"),
+        section=_LISTENING,
+        description=Text(
+            "A microphone button in Anki's bottom bar, right after Edit; hovering it shows "
+            "the shortcut. Off: the shortcut alone records.",
+            "Một nút micro ở thanh dưới cùng của Anki, ngay sau nút Edit; rê chuột lên nút để "
+            "xem phím tắt. Tắt: chỉ phím tắt ghi âm.",
+        ),
+    )
+    # The card settings are declared in ``cards.note_type_fields``, each in its group here.
+    answer_by_voice: bool = note_type_fields.ANSWER_BY_VOICE
+    # A plain ``str`` with ``choices`` (ADR-010): a code this list does not offer — one a newer
+    # build added, or typed by hand before the dropdown — is kept and shown as itself.
+    language: str = Field(
+        "en",
+        per_note_type=True,
+        title=Text("Language", "Ngôn ngữ"),
+        choices=ANSWER_LANGUAGES,
+        choice_labels=LANGUAGE_LABELS,
+        section=_LISTENING,
+        description=Text(
+            "The language you answer these cards in, for example English on a vocabulary "
+            "deck and Vietnamese on another.\n"
+            "• Detect automatically: the model works it out (slower, and short answers are "
+            "guessed wrong).",
+            "Ngôn ngữ bạn dùng để trả lời các thẻ này, ví dụ tiếng Anh ở deck từ vựng và tiếng "
+            "Việt ở deck khác.\n"
+            "• Tự nhận ra: model tự đoán ngôn ngữ (chậm hơn, và câu trả lời ngắn dễ bị đoán "
+            "sai).",
+        ),
+    )
     # New keys only (ADR-010): an older build ignores them and records as it always did. A
     # plain ``str`` with ``choices``; an unknown mode reads as Manual.
     mode: str = Field(
         MANUAL,
+        per_note_type=True,
         title=Text("Mode", "Chế độ"),
         choices=MODES,
         choice_labels=MODE_LABELS,
@@ -106,7 +141,7 @@ class VoiceAnswerSettings(PersistedModel):
                 "bạn ngừng nói",
             ),
         },
-        section=_RECORDING,
+        section=_LISTENING,
         description=Text(
             "How a recording starts and stops.\n"
             "• Auto waits for the card's own audio to end, listens, and ends your answer after "
@@ -123,12 +158,13 @@ class VoiceAnswerSettings(PersistedModel):
     # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
     listen_after_seconds: float = Field(
         1.0,
+        per_note_type=True,
         ge=0.0,
         le=10.0,
         step=0.25,
         title=Text("Start listening after", "Bắt đầu nghe sau"),
         unit=_SECONDS,
-        section=_RECORDING,
+        section=_LISTENING,
         requires=_IN_AUTO,
         description=Text(
             "The wait between the end of the card's own audio (or the card appearing, when it "
@@ -137,26 +173,14 @@ class VoiceAnswerSettings(PersistedModel):
             "audio) tới khi bắt đầu nghe. Tăng lên nếu template phát audio muộn.",
         ),
     )
-    start_timeout_seconds: float = Field(
-        6.0,
-        ge=2.0,
-        le=30.0,
-        title=Text("Wait for you to speak", "Chờ bạn bắt đầu nói"),
-        unit=_SECONDS,
-        section=_RECORDING,
-        requires=_IN_AUTO,
-        description=Text(
-            "Say nothing for this long and the answer is empty: “No answer”.",
-            "Không nói gì trong khoảng này thì câu trả lời là trống: “Không có câu trả lời”.",
-        ),
-    )
     end_silence_seconds: float = Field(
         1.2,
+        per_note_type=True,
         ge=0.5,
         le=3.0,
         title=Text("End after a pause of", "Kết thúc sau khi ngừng nói"),
         unit=_SECONDS,
-        section=_RECORDING,
+        section=_LISTENING,
         requires=_IN_AUTO,
         description=Text(
             "A shorter pause is hesitation and your answer goes on; a pause this long ends "
@@ -165,16 +189,31 @@ class VoiceAnswerSettings(PersistedModel):
             "khoảng này thì kết thúc. Tăng lên nếu bạn bị ngắt khi đang nghĩ.",
         ),
     )
+    start_timeout_seconds: float = Field(
+        6.0,
+        per_note_type=True,
+        ge=2.0,
+        le=30.0,
+        title=Text("Wait for you to speak", "Chờ bạn bắt đầu nói"),
+        unit=_SECONDS,
+        section=_LISTENING,
+        requires=_IN_AUTO,
+        description=Text(
+            "Say nothing for this long and the answer is empty: “No answer”.",
+            "Không nói gì trong khoảng này thì câu trả lời là trống: “Không có câu trả lời”.",
+        ),
+    )
     # At most 30 s of waiting and 90 s of answer: a take stays within the two minutes a manual
     # recording is capped at (and so under the cloud transcription APIs' 25 MB upload limit).
     # Its clock backstop, for a stream that stalls, adds a 2 s grace (122 s at the most).
     max_duration_seconds: float = Field(
         60.0,
+        per_note_type=True,
         ge=10.0,
         le=90.0,
         title=Text("Longest answer", "Câu trả lời dài nhất"),
         unit=_SECONDS,
-        section=_RECORDING,
+        section=_LISTENING,
         requires=_IN_AUTO,
         description=Text(
             "From the moment you start speaking; then the answer is transcribed, pause or not.",
@@ -185,6 +224,7 @@ class VoiceAnswerSettings(PersistedModel):
     # A plain ``str`` with ``choices`` (ADR-010); an unknown value reads as medium.
     sensitivity: str = Field(
         MEDIUM,
+        per_note_type=True,
         title=Text("Sensitivity", "Độ nhạy"),
         choices=SENSITIVITIES,
         choice_labels={
@@ -192,7 +232,7 @@ class VoiceAnswerSettings(PersistedModel):
             MEDIUM: Text("Medium", "Vừa"),
             HIGH: Text("High", "Cao"),
         },
-        section=_RECORDING,
+        section=_LISTENING,
         requires=_IN_AUTO,
         description=Text(
             "How loud you must speak for your answer to start.\n"
@@ -203,108 +243,67 @@ class VoiceAnswerSettings(PersistedModel):
             "• Cao: giọng nhỏ trong phòng yên tĩnh.",
         ),
     )
-    # The two settings below are kept for older builds and read as Voice Answer's first
-    # speech-to-text choice (ADR-024/034); the form no longer offers them.
-    speech_provider: str = Field(
-        "",
-        title=Text("Speech", "Giọng nói"),
-        choices=SPEECH_PROVIDERS,
-        description=LEGACY_FIELD_NOTE,
-    )
-    local_model: str = Field(
-        "",
-        title=Text("Local model", "Model trên máy"),
-        # No longer offered (its local engine moved into omnia-infer, §5.1): a value this
-        # build's form shows nobody writes, but an older section's still parses (ADR-010).
-        choices=(),
-        description=LEGACY_FIELD_NOTE,
-    )
-    show_button: bool = Field(
-        True,
-        title=Text("Show the 🎤 button", "Hiện nút 🎤"),
-        section=_RECORDING,
-        description=Text(
-            "A microphone button, where Position puts it. The shortcut works either way.",
-            "Một nút micro, ở chỗ mà Vị trí chọn. Dù bật hay tắt, phím tắt vẫn dùng được.",
-        ),
-    )
-    # A plain ``str`` with ``choices`` (ADR-010): a place added by a newer build must not make
-    # this one refuse the section; an unknown value reads as the bottom bar (ADR-024).
-    position: str = Field(
-        BOTTOM_BAR,
-        title=Text("Position", "Vị trí"),
-        choices=BAR_PLACEMENTS.values,
-        choice_labels=BAR_PLACEMENTS.labels,
-        section=_RECORDING,
-        requires="show_button",
-        description=Text(
-            "Where the 🎤 button sits.\n"
-            "• Bottom bar, after Edit (default): in Anki's bottom bar, right after the Edit "
-            "button; hovering it shows the shortcut above the bar.\n"
-            "• Or a corner of the card area: top right, top left, bottom right or bottom "
-            "left.",
-            "Nút 🎤 nằm ở đâu.\n"
-            "• Thanh dưới cùng, sau nút Edit (mặc định): trong thanh dưới cùng của Anki, ngay "
-            "sau nút Edit; rê chuột lên nút để xem phím tắt phía trên thanh.\n"
-            "• Hoặc một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc "
-            "dưới bên trái.",
-        ),
-    )
-    # The answer fields and key phrases field every note type shared before note types had
-    # their own. Off the form; read only when the section stores them, for a note type with no
-    # entry and one of these fields (ModelAnswerResolver), and never rewritten.
-    answer_fields: str = "Back, Say"
-    key_phrases_field: str = "KeyPhrases"
-    # The entries stay raw tables (``Any``, not the entry model): one entry another build wrote
-    # in a shape this one cannot read is no entry where it is used, never a reason to refuse
-    # the section (ADR-010).
-    note_types: dict[str, Any] = Field(
-        default_factory=dict,
-        title=Text("Fields per note type", "Field theo từng note type"),
-        section=_NOTE_TYPES,
-        renders_as="note_type_map",
-        entry_model=NoteTypeFields,
-        by_card=True,
-        description=Text(
-            "Which cards of a note type Voice Answer runs on, and for each its answer and key "
-            "phrases. Click the note type's name to tick All cards or some cards; click a "
-            "card to edit it. Cards not ticked are not answered by voice. A note type not in "
-            "this list runs on every card, worked out from the card.",
-            "Voice Answer chạy trên những thẻ nào của một note type, và với mỗi thẻ thì đáp "
-            "án và cụm từ khóa của nó. Nhấn tên note type để tick Tất cả thẻ hoặc vài thẻ; "
-            "nhấn một thẻ để sửa nó. Thẻ không được tick thì không trả lời bằng giọng nói. "
-            "Note type không có trong danh sách này chạy trên mọi thẻ, tự nhận ra từ thẻ.",
-        ),
-    )
-    # A plain ``str`` with ``choices`` (ADR-010): a code this list does not offer — one a newer
-    # build added, or typed by hand before the dropdown — is kept and shown as itself.
-    language: str = Field(
-        "en",
-        title=DEFAULT_LANGUAGE,
-        choices=ANSWER_LANGUAGES,
-        choice_labels=LANGUAGE_LABELS,
-        section=_NOTE_TYPES,
-        description=Text(
-            "The language you answer in, on every note type that does not set its own.\n"
-            "• Detect automatically: the model works it out (slower, and short answers are "
-            "guessed wrong).",
-            "Ngôn ngữ bạn dùng để trả lời, ở mọi note type không đặt ngôn ngữ riêng.\n"
-            "• Tự nhận ra: model tự đoán ngôn ngữ (chậm hơn, và câu trả lời ngắn dễ bị đoán "
-            "sai).",
-        ),
-    )
-
-    # The Recognition section (new keys, ADR-010), declared beside the hint it configures.
-    ignore_speech_case: bool = recognition_fields.TIDY
+    # Declared beside the hint they configure (``listening.recognition``).
     bias_recognition: bool = recognition_fields.BIAS
+    ignore_speech_case: bool = recognition_fields.TIDY
 
+    # --- Word match: one cut-off, for both matchings below.
+    word_match: float = match_fields.WORD_MATCH
+
+    # --- Answer matching: the whole model answer (folded).
+    answer_fields: str = note_type_fields.ANSWER_FIELDS
+    # New keys (ADR-010): an older build ignores them and checks as it always did.
+    match_strategy: str = Field(
+        strategies.DEFAULT_STRATEGY,
+        per_note_type=True,
+        title=Text("Answer matching", "Cách so đáp án"),
+        choices=tuple(strategies.STRATEGIES),
+        choice_labels=strategies.STRATEGIES.labels(),
+        choice_help=strategies.STRATEGIES.help(),
+        section=_MATCHING,
+        description=match_fields.STRATEGY_HELP,
+        guide=match_fields.TOLERANT_GUIDE,
+    )
+    match_coverage: float = Field(
+        0.9,
+        per_note_type=True,
+        ge=0.5,
+        le=1.0,
+        title=Text("Sentence match", "Khớp câu"),
+        format="percent",
+        **_TOLERANCE,
+        description=match_fields.SENTENCE_HELP,
+    )
+    max_attempts: int = Field(
+        3,
+        per_note_type=True,
+        ge=1,
+        le=10,
+        title=Text("Tries allowed", "Số lần thử"),
+        **_TOLERANCE,
+        description=match_fields.TRIES_HELP,
+    )
+    extra_token_cap: float = Field(
+        3.0,
+        per_note_type=True,
+        ge=0.0,
+        le=10.0,
+        step=0.5,
+        title=Text("Extra words per answer word", "Số từ thừa trên mỗi từ của đáp án"),
+        **_TOLERANCE,
+        description=match_fields.EXTRA_HELP,
+    )
+
+    # --- Key phrase matching: each key phrase (folded).
+    key_phrases_field: str = note_type_fields.KEY_PHRASES_FIELD
     phrase_threshold: float = Field(
         0.6,
+        per_note_type=True,
         ge=0.3,
         le=1.0,
         title=Text("Phrase match", "Khớp cụm từ"),
         format="percent",
-        section=_CHECKING,
+        section=_KEY_PHRASES,
         description=Text(
             "How much of a key phrase you must say for it to count (0.6: two words of "
             "three). Word forms match unless a card turns off Reduce words to their stem.",
@@ -312,10 +311,12 @@ class VoiceAnswerSettings(PersistedModel):
             "hai trên ba từ). Các dạng của từ vẫn khớp, trừ khi thẻ tắt Đưa về từ gốc.",
         ),
     )
+    stem: bool = note_type_fields.STEM
     semantic_check: bool = Field(
         False,
+        per_note_type=True,
         title=Text("Also check meaning", "Kiểm tra cả nghĩa"),
-        section=_CHECKING,
+        section=_KEY_PHRASES,
         description=Text(
             "Also counts a key phrase said in other words. For example “over time” for "
             "“in the long run”; it also shows how close your answer's meaning is to the model "
@@ -334,23 +335,134 @@ class VoiceAnswerSettings(PersistedModel):
     )
     semantic_threshold: float = Field(
         0.6,
+        per_note_type=True,
         ge=0.3,
         le=0.95,
         # A twentieth: the tenths grid stops at 0.9 and never reaches the top of the scale.
         step=0.05,
         title=Text("Meaning match", "Khớp nghĩa"),
         format="percent",
-        section=_CHECKING,
+        section=_KEY_PHRASES,
         requires="semantic_check",
         description=Text(
             "How close in meaning a missed phrase must be to count as paraphrased.",
             "Một cụm bị sót phải gần nghĩa tới mức nào thì được tính là đã nói theo cách khác.",
         ),
     )
+
+    # --- Grading: the checks become the grade; the Spoken score folded inside.
+    # The key keeps its first name (ADR-010); only its words changed (ADR-095).
+    grade_from_coverage: bool = Field(
+        False,
+        per_note_type=True,
+        title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
+        section=_GRADING,
+        description=Text(
+            "On any card where an answer was heard, the spoken score (its key phrases, or how "
+            "closely you said a short answer) grades the card, not the button you press, by the "
+            "Grade bands below.\n"
+            "• On a typing-box or choice card, Answer Grading measures it too: the grader "
+            "lower in Grading Status › Grading order wins.\n"
+            "• Off: what you said is only shown; your own press grades the card.",
+            "Ở mọi thẻ mà câu trả lời được nghe thấy, điểm câu trả lời nói (các cụm từ khóa, hoặc "
+            "mức bạn nói khớp một đáp án ngắn) chấm điểm thẻ, không phải nút bạn nhấn, theo Các "
+            "dải điểm bên dưới.\n"
+            "• Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng thấp hơn "
+            "trong Grading Status › Thứ tự chấm quyết định.\n"
+            "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
+        ),
+    )
+    grades: bool = note_type_fields.GRADES
+    self_correction_penalty: float = match_fields.PENALTY
+    penalty_per_try: bool = match_fields.PER_TRY
+    # The Spoken score group, folded inside Grading (``matching.score``): three rows.
+    grace_seconds: float = score_setup.GRACE_SECONDS
+    grace_per_extra_phrase_seconds: float = score_setup.GRACE_PER_PHRASE
+    slow_floor: float = score_setup.SLOW_SCORE
+    hesitation_cost: float = score_setup.HESITATION_COST
+    hesitation_cap: float = score_setup.HESITATION_CAP
+    # Three cutoffs, ONE track (the grader's ``BANDS``, on ``good_from``). ``hard_from`` and
+    # ``good_from`` keep the two sliders' keys; ``easy_from`` is new (ADR-010).
+    hard_from: float = Field(
+        0.5,
+        per_note_type=True,
+        ge=0.0,
+        le=1.0,
+        title=Text("Hard from", "Hard từ"),
+        format="percent",
+        section=_GRADING,
+        requires="grade_from_coverage",
+        description=Text(
+            "Coverage at or above this (and below Good) is graded Hard; below is Again.",
+            "Độ bao phủ từ mức này trở lên (và dưới Good) được chấm Hard; thấp hơn là Again.",
+        ),
+    )
+    good_from: float = Field(
+        0.8,
+        per_note_type=True,
+        ge=0.0,
+        le=1.0,
+        title=Text("Good from", "Good từ"),
+        format="percent",
+        section=_GRADING,
+        requires="grade_from_coverage",
+        bands=grading.CoverageGrader.BANDS,
+        description=Text(
+            "Graded from the card's key phrases you said, else from how closely you said a "
+            "short answer (up to 15 words), on speaking, typing-box and choice cards alike; no "
+            "AI model decides the grade. A long answer without key phrases is not graded.\n"
+            "• Three marks split the score into four bands: Again, Hard, Good, Easy, low "
+            "to high. Every band always grades.\n"
+            "• Drag a mark, or click it and use the arrow keys; its value shows above "
+            "it.",
+            "Điểm được chấm theo các cụm từ khóa của thẻ mà bạn đã nói, nếu không có thì theo "
+            "mức bạn nói khớp một đáp án ngắn (tối đa 15 từ), ở thẻ nói, thẻ có ô gõ và ở "
+            "choice như nhau; không có model AI nào quyết định điểm. Đáp án dài mà không có cụm "
+            "từ khóa thì không được chấm.\n"
+            "• Ba mốc chia điểm thành bốn dải: Again, Hard, Good, Easy, từ thấp đến "
+            "cao. Dải nào cũng luôn chấm điểm.\n"
+            "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên; giá trị hiện "
+            "phía trên mốc.",
+        ),
+    )
+    easy_from: float = Field(
+        0.95,
+        per_note_type=True,
+        ge=0.0,
+        le=1.0,
+        title=Text("Easy from", "Easy từ"),
+        format="percent",
+        section=_GRADING,
+        requires="grade_from_coverage",
+        description=Text(
+            "Coverage at or above this is graded Easy.",
+            "Độ bao phủ từ mức này trở lên được chấm Easy.",
+        ),
+    )
+
+    # --- After answering: what the card does next; Advanced folded inside.
+    submit_after_transcribing: bool = note_type_fields.SUBMIT_AFTER_TRANSCRIBING
+    on_silence: str = note_type_fields.ON_SILENCE
+    # A new key (ADR-010): an older build ignores it.
+    check_shortcut: str = Field(
+        "Ctrl+Shift+K",
+        title=Text("Pronunciation check shortcut", "Phím kiểm tra phát âm"),
+        section=_AFTER,
+        renders_as="shortcut",
+        description=Text(
+            "Opens or closes the Pronunciation check on the back of a card you answered by "
+            "voice, as the 🗣 in Anki's bottom bar does (reviewer only).\n"
+            "• One that Anki or another add-on already uses is not bound; you are told why.",
+            "Mở hoặc đóng phần Kiểm tra phát âm ở mặt sau của thẻ bạn đã trả lời bằng giọng "
+            "nói, như nút 🗣 ở thanh dưới cùng của Anki (chỉ trong màn hình ôn).\n"
+            "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
+        ),
+    )
     llm_feedback: bool = Field(
         False,
+        per_note_type=True,
         title=Text("Ask the AI for feedback", "Nhờ AI nhận xét"),
-        section=_CHECKING,
+        section=sections.ADVANCED,
         description=Text(
             "After each answer, the AI lists the points you covered, the ones you missed, and "
             "one tip. Your transcript and the model answer go to Voice Answer's text model, "
@@ -361,6 +473,24 @@ class VoiceAnswerSettings(PersistedModel):
             "bên dưới khi mục này được bật (mặc định của Omnia cho tới khi bạn chọn).\n"
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ),
+    )
+
+    # --- Off the form (``_OFF_FORM_FIELDS``).
+    # The two settings below are kept for older builds and read as Voice Answer's first
+    # speech-to-text choice (ADR-024/034); the form no longer offers them.
+    speech_provider: str = Field(
+        "",
+        title=Text("Speech", "Giọng nói"),
+        choices=SPEECH_PROVIDERS,
+        description=LEGACY_FIELD_NOTE,
+    )
+    local_model: str = Field(
+        "",
+        title=Text("Local model", "Model trên máy"),
+        # No longer offered (its local engine moved into omnia-infer, §5.1): a value this
+        # build's form shows nobody writes, but an older section's still parses (ADR-010).
+        choices=(),
+        description=LEGACY_FIELD_NOTE,
     )
     # Off the form (``_OFF_FORM_FIELDS``): the Pronunciation check window's own picks, which
     # it starts on next time. Its re-check model (``feedback.recheck_choice.RecheckChoice``),
@@ -375,147 +505,6 @@ class VoiceAnswerSettings(PersistedModel):
     sounds_provider: str = ""
     sounds_mode: str = ""
     sounds_model: str = ""
-    # A new key (ADR-010): an older build ignores it.
-    check_shortcut: str = Field(
-        "Ctrl+Shift+K",
-        title=Text("Pronunciation check shortcut", "Phím kiểm tra phát âm"),
-        section=_CHECKING,
-        renders_as="shortcut",
-        description=Text(
-            "Opens or closes the Pronunciation check on the back of a card you answered by "
-            "voice, as the 🗣 in Anki's bottom bar does (reviewer only).\n"
-            "• One that Anki or another add-on already uses is not bound; you are told why.",
-            "Mở hoặc đóng phần Kiểm tra phát âm ở mặt sau của thẻ bạn đã trả lời bằng giọng "
-            "nói, như nút 🗣 ở thanh dưới cùng của Anki (chỉ trong màn hình ôn).\n"
-            "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
-        ),
-    )
-    # New keys (ADR-010): an older build ignores them and checks as it always did.
-    match_strategy: str = Field(
-        strategies.DEFAULT_STRATEGY,
-        title=Text("Answer matching", "Cách so đáp án"),
-        choices=tuple(strategies.STRATEGIES),
-        choice_labels=strategies.STRATEGIES.labels(),
-        choice_help=strategies.STRATEGIES.help(),
-        section=_MATCHING,
-        description=match_fields.STRATEGY_HELP,
-        guide=match_fields.TOLERANT_GUIDE,
-    )
-    max_attempts: int = Field(
-        3,
-        ge=1,
-        le=10,
-        title=Text("Tries allowed", "Số lần thử"),
-        **_TOLERANCE,
-        description=match_fields.TRIES_HELP,
-    )
-    match_coverage: float = Field(
-        0.9,
-        ge=0.5,
-        le=1.0,
-        title=Text("Sentence match", "Khớp câu"),
-        format="percent",
-        **_TOLERANCE,
-        description=match_fields.SENTENCE_HELP,
-    )
-    extra_token_cap: float = Field(
-        3.0,
-        ge=0.0,
-        le=10.0,
-        step=0.5,
-        title=Text("Extra words per answer word", "Số từ thừa trên mỗi từ của đáp án"),
-        **_TOLERANCE,
-        description=match_fields.EXTRA_HELP,
-    )
-    word_match: float = match_fields.WORD_MATCH
-    # The key keeps its first name (ADR-010); only its words changed (ADR-095).
-    grade_from_coverage: bool = Field(
-        False,
-        title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
-        section=_GRADING,
-        description=Text(
-            "On any card where an answer was heard, the share of its key phrases you said "
-            "grades the card, not the button you press, by the Grade bands below.\n"
-            "• On a typing-box or choice card, Answer Grading measures it too: the grader "
-            "lower in Grading Status › Grading order wins.\n"
-            "• Off: what you said is only shown; your own press grades the card.",
-            "Ở mọi thẻ mà câu trả lời được nghe thấy, tỷ lệ cụm từ khóa bạn đã nói chấm điểm "
-            "thẻ, không phải nút bạn nhấn, theo Các dải điểm bên dưới.\n"
-            "• Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng thấp hơn "
-            "trong Grading Status › Thứ tự chấm quyết định.\n"
-            "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
-        ),
-    )
-    self_correction_penalty: float = match_fields.PENALTY
-    penalty_per_try: bool = match_fields.PER_TRY
-    # Three cutoffs, ONE track (the grader's ``BANDS``, on ``good_from``). ``hard_from`` and
-    # ``good_from`` keep the two sliders' keys; ``easy_from`` is new (ADR-010).
-    hard_from: float = Field(
-        0.5,
-        ge=0.0,
-        le=1.0,
-        title=Text("Hard from", "Hard từ"),
-        format="percent",
-        section=_GRADING,
-        requires="grade_from_coverage",
-        description=Text(
-            "Coverage at or above this (and below Good) is graded Hard; below is Again.",
-            "Độ bao phủ từ mức này trở lên (và dưới Good) được chấm Hard; thấp hơn là Again.",
-        ),
-    )
-    good_from: float = Field(
-        0.8,
-        ge=0.0,
-        le=1.0,
-        title=Text("Good from", "Good từ"),
-        format="percent",
-        section=_GRADING,
-        requires="grade_from_coverage",
-        bands=grading.CoverageGrader.BANDS,
-        description=Text(
-            "Graded from the share of the card's key phrases you said (N of M), on speaking, "
-            "typing-box and choice cards alike; no AI model decides the grade. Cards without "
-            "key phrases are not graded.\n"
-            "• Three marks split the coverage into four bands: Again, Hard, Good, Easy, low "
-            "to high. Every band always grades.\n"
-            "• Drag a mark, or click it and use the arrow keys; its value shows above "
-            "it.",
-            "Điểm được chấm theo tỷ lệ cụm từ khóa của thẻ mà bạn đã nói (N trên M), ở thẻ nói, "
-            "thẻ có ô gõ và ở choice như nhau; không có model AI nào quyết định điểm. Thẻ "
-            "không có cụm từ khóa thì không được chấm.\n"
-            "• Ba mốc chia độ bao phủ thành bốn dải: Again, Hard, Good, Easy, từ thấp đến "
-            "cao. Dải nào cũng luôn chấm điểm.\n"
-            "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên; giá trị hiện "
-            "phía trên mốc.",
-        ),
-    )
-    easy_from: float = Field(
-        0.95,
-        ge=0.0,
-        le=1.0,
-        title=Text("Easy from", "Easy từ"),
-        format="percent",
-        section=_GRADING,
-        requires="grade_from_coverage",
-        description=Text(
-            "Coverage at or above this is graded Easy.",
-            "Độ bao phủ từ mức này trở lên được chấm Easy.",
-        ),
-    )
-
-    # The Spoken score group under Grading (``matching.score``): each factor's switch,
-    # overridable per card, and its knobs. New keys (ADR-010).
-    graded_correctness: bool = score_setup.GRADED_CORRECTNESS
-    phrase_credit_floor: float = score_setup.PHRASE_CREDIT_FLOOR
-    score_speed: bool = score_setup.SCORE_SPEED
-    grace_seconds: float = score_setup.GRACE_SECONDS
-    grace_per_extra_phrase_seconds: float = score_setup.GRACE_PER_PHRASE
-    slow_floor: float = score_setup.SLOW_SCORE
-    score_hesitation: bool = score_setup.SCORE_HESITATION
-    hesitation_cost: float = score_setup.HESITATION_COST
-    hesitation_cap: float = score_setup.HESITATION_CAP
-    self_correction_per_phrase: bool = score_setup.PER_PHRASE
-
     # Off the form (``_OFF_FORM_FIELDS``): set by dragging the check's side panel; synced.
     check_panel_width: int = Field(
         420,
@@ -538,14 +527,3 @@ class VoiceAnswerSettings(PersistedModel):
         values["hard_from"] = min(values["hard_from"], good)
         values["easy_from"] = max(values["easy_from"], good)
         return values
-
-    @property
-    def record_in_bar(self) -> bool:
-        """Whether the 🎤 is in Anki's bottom bar: shown, and ``position`` is the bar.
-
-        The 🗣 follows it: a learner who hid the 🎤, or moved it to a card corner to keep
-        Omnia out of the bar, gets no Voice Answer button there at all.
-        """
-        return (
-            self.show_button and BAR_PLACEMENTS.normalize(self.position) == BOTTOM_BAR
-        )

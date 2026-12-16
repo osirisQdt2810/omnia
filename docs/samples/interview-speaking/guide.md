@@ -21,7 +21,7 @@ You take today's mock interview:
      from** Options, **Group options by** Section, **Keep options apart by** Topic), and **Opens
      after** (Order after Ask, Shadow after Order, Run after Shadow). Without it, an Ask card shows
      only its question.
-   - **Voice Answer:** **All cards**: **Model answer fields** Back, Say; **Key phrases field** KeyPhrases.
+   - **Voice Answer:** for the note type (**Note types / cards**): **Model answer fields** Back, Say; **Key phrases field** KeyPhrases.
    - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
 
    Then set **Auto Flip** to *Semi-auto*, **Grading Status** to **Show the label**, and turn on

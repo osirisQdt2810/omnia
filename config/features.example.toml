@@ -199,40 +199,36 @@ help_language = "en"             # legacy: read once as Omnia's first [ui] langu
 # providers.toml; this section only chooses and tunes.
 [voice_answer]
 shortcut = "Ctrl+Shift+R"            # toggles recording in the reviewer
-language = "en"                      # the default language: two-letter code; empty = detect. ja/zh/th: no key-phrase check
+show_button = true                   # the 🎤 button in the bottom bar, after Edit (false: the shortcut only)
 # These two follow you to every synced computer; empty = each computer's own [stt] choice.
 speech_provider = ""                 # "" | openai | groq | openai_compatible | custom:<label>
 local_model = ""                     # legacy: an old build's local Whisper size, read once (ADR-024)
+# Every key below may differ per note type and card (Settings → Voice Answer → Note types /
+# cards), stored under note_type_overrides; a card reads its own, else its note type's, else these.
+answer_by_voice = true               # false: these cards are not answered by voice
+answer_fields = ""                   # "" = worked out from the card; else e.g. "Back, Say"
+key_phrases_field = "KeyPhrases"     # "" = none (heard, never graded); matched loosely ("Key Phrases")
+stem = true                          # word forms match (invest / invested)
+language = "en"                      # two-letter code; empty = detect. ja/zh/th: no key-phrase check
 submit_after_transcribing = true     # typing card: fill + answer; speaking card: flip
-show_button = true                   # the 🎤 button (false: the shortcut only)
-position = "bottom_bar"              # bottom_bar (Anki's bottom bar, after Edit), or a corner: top_right, top_left, bottom_right, bottom_left
-# answer_fields / key_phrases_field: what every note type shared before each had its own
-# (note_types below). Off the form; read only when set, for a note type with no entry.
+on_silence = "show"                  # show | stay: hands-free, when nothing is heard
 phrase_threshold = 0.6               # share of a phrase's words that must be said
 semantic_check = false               # Tier 2: paraphrases count (sentence vectors, [embeddings])
 semantic_threshold = 0.6
-llm_feedback = false                 # Tier 3: AI feedback (Smart Notes' model, one request)
+llm_feedback = false                 # Tier 3: AI feedback (one request)
 match_strategy = "tolerant"          # tolerant (hesitation, wrong tries, restarts forgiven) | exact
+word_match = 0.8                     # how alike a heard word must be to count (every strategy, the score)
 max_attempts = 3                     # tolerant: tries that still count, the right one included
 match_coverage = 0.9                 # tolerant: share of a phrase/sentence answer said, in order
 extra_token_cap = 3.0                # tolerant: extra words per answer word before it is a guess
-# The model the Pronunciation check re-checks with, chosen in Settings → Voice Answer → Re-check:
-# a cloud provider, or custom:<label> for an endpoint of yours, and the model it serves ("" =
-# its own default). Left empty, the form shows Voice Answer's own speech-to-text choice.
-recheck_provider = ""                # "" | openai | groq | openai_compatible | custom:<label>
-recheck_mode = ""                    # "" | cpu | gpu — where an endpoint runs the re-check model
-recheck_model = ""                   # the model id (its own default when left empty)
 check_shortcut = "Ctrl+Shift+K"      # opens/closes the Pronunciation check (as the 🗣 in the bottom bar)
 grade_from_coverage = false          # off: your own press grades; only notes with key phrases
-hard_from = 0.5                      # coverage >= this -> Hard; below -> Again
-good_from = 0.8                      # coverage >= this -> Good
-easy_from = 0.95                     # coverage >= this -> Easy (kept hard_from <= good_from <= easy_from)
-self_corrected_grade = "hard"        # hard | good: the highest grade of a self-corrected answer
-# A note type's own fields (Settings → Voice Answer → Fields per note type). Without an entry,
-# or with answer_fields left out, the answer is worked out from the card: a cloze card's hidden
-# text, else the first field the back shows that the front does not. key_phrases_field = ""
-# means none; left out, a field named "KeyPhrases" is used. language left out = the default.
-#   [voice_answer.note_types."Interview Speaking"]
-#   answer_fields = "Answer"
-#   key_phrases_field = "Phrases"
-#   language = "en"
+self_correction_penalty = 0.25       # what a self-corrected answer's score pays
+hard_from = 0.5                      # score >= this -> Hard; below -> Again
+good_from = 0.8                      # score >= this -> Good
+easy_from = 0.95                     # score >= this -> Easy (kept hard_from <= good_from <= easy_from)
+grace_seconds = 2.0                  # Spoken score: speed costs nothing within this...
+grace_per_extra_phrase_seconds = 0.5 # ...plus this per key phrase after the first
+slow_floor = 0.75                    # the lowest speed factor, at "Wait for you to speak"
+hesitation_cost = 0.05               # per hesitation beyond one per key phrase (0 = left out)
+hesitation_cap = 0.15                # the most hesitation costs

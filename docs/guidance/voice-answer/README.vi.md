@@ -14,22 +14,23 @@ Bạn học một thẻ luyện nói:
    nó model riêng ở **Model**.
 
    ![Trang của Voice Answer: Phím ghi âm, Model giọng nói và Chế độ](images/02-pane.vi.png)
-3. **Chọn các thẻ mà nó chạy trên đó.** Trong **Field theo từng note type**, thêm [note type](../glossary/README.vi.md#note-type) của
-   bạn (**Thêm note type…**), rồi nhấn vào tên của nó: tick **Tất cả thẻ**, hoặc chỉ những thẻ bạn
-   trả lời bằng lời nói. Mỗi thẻ được tick là một chip; nhấn một chip để thiết lập thẻ đó ngay
-   bên dưới.
-   - **Field cụm từ khóa**: [field](../glossary/README.vi.md#field) liệt kê những gì một câu trả lời tốt sẽ nói, các cụm cách
+3. **Thiết lập các thẻ.** Voice Answer chạy trên mọi thẻ với các cài đặt trên trang của nó. Các
+   field nó đọc nằm cùng phần kiểm tra dùng chúng (nhấn tiêu đề của một nhóm để mở):
+   - **Field cụm từ khóa** (trong **So cụm từ khóa ›**): [field](../glossary/README.vi.md#field) liệt kê những gì một câu trả lời tốt sẽ nói, các cụm cách
      nhau bằng `||`: *wake up || have breakfast || take the bus || listen to a podcast*. Field nào
-     cũng được: ở thẻ từ vựng, chính là từ đó (*Word*). Thẻ không có field này hiện ⚠: nó được
+     cũng được: ở thẻ từ vựng, chính là từ đó (*Word*). Thẻ mà note không có field này thì được
      nghe, nhưng không bao giờ được chấm.
    - **Đưa về từ gốc**: bật thì *invested* được tính cho *invest* và *resilient* cho *resilience*;
      tắt thì chỉ đúng từ đó mới được tính. Hãy tắt khi đáp án là chính xác từ đó.
-   - **Field đáp án mẫu**, **Ngôn ngữ** và **Chế độ** cũng là của riêng thẻ đó.
-   - Dấu ✕ trên một chip gỡ thẻ đó; **Hoàn tác** trong thông báo đưa nó trở lại. Thẻ không được
-     tick thì không trả lời bằng giọng nói. Note type không có trong danh sách thì chạy trên mọi
-     thẻ, tự nhận ra từ thẻ.
-
-   ![Field theo từng note type: Vocabulary (demo) với các chip Word và ⚠ Meaning](images/03-cards.vi.png)
+   - **Field đáp án mẫu** nằm trong **Cách so đáp án ›**, còn **Ngôn ngữ** trong **Nghe & nhận
+     dạng**.
+   - **Một note type hoặc một thẻ theo cách riêng:** nhấn **Note type / thẻ** cạnh **Hướng dẫn**,
+     rồi **Thêm note type hoặc thẻ…**. Tới khi bạn đổi, một thẻ dùng cài đặt của
+     [note type](../glossary/README.vi.md#note-type) của nó, còn note type dùng cài đặt của trang (dải thông báo nói rõ); nhấn
+     **Tùy chỉnh**, đổi những gì khác, rồi **Lưu**. Mọi cài đặt đều có thể khác theo cách này, từ
+     **Chế độ** tới **Điểm câu trả lời nói**; phím tắt và nút 🎤 giống nhau ở mọi nơi.
+   - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tùy chỉnh note type với **Trả lời bằng
+     giọng nói** tắt, rồi tùy chỉnh thẻ của nó (ví dụ *mean2word*) với mục đó bật.
 4. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê bốn
    ý cần nói.
 
@@ -54,8 +55,8 @@ Bạn học một thẻ luyện nói:
      Easy từ **Easy từ** (95%). Kéo một mốc để dời nó. 75% là Hard: nhãn ghi *→ Hard do Voice
      Answer*. Không gì khác làm nó giảm: gợi ý không trừ điểm câu trả lời nói. Kéo mốc Easy tới
      đầu bên phải để có *Easy: chỉ 100%*: chỉ điểm tuyệt đối mới là Easy, còn 99% là Good.
-   - Tắt **Hiện đáp án sau khi chép lời** (theo từng thẻ, trong Field theo từng note type › thẻ ›
-     **Nâng cao**) để xem lại lời của bạn trước khi thẻ lật.
+   - Tắt **Hiện đáp án sau khi chép lời** (trong **Sau khi trả lời**) để xem lại lời của bạn trước
+     khi thẻ lật.
 
    ![Mặt sau: Bạn đã nói, 3/4 cụm từ khóa (75%), "listen to a podcast" bị thiếu](images/05-result.vi.png)
 7. **Kiểm tra một từ bị nghe sai.** Nhấn **🗣 Kiểm tra phát âm** dưới những gì bạn đã nói. Nó cho
@@ -95,18 +96,21 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 - **Chỉ giữ lại đáp án:** *"Headstand… handstand"* cho đáp án *handstand* được điền vào ô và hiện
   là *handstand*, kèm một dòng nhỏ *đã nghe: Headstand Handstand* bên dưới, ở mọi thẻ, kể cả thẻ
   gõ đáp án.
-- **Cách so đáp án** (một nhóm cài đặt riêng) đặt quy tắc: *Dễ tính* (mặc định, như trên) hoặc
+- **Cách so đáp án ›** (một nhóm bạn mở bằng tiêu đề) đặt quy tắc: *Dễ tính* (mặc định, như trên) hoặc
   *Chính xác*, khi đó chỉ tính đáp án được nói đúng y như đã viết.
 - **Khớp câu** (90%): bạn phải nói được bao nhiêu phần của đáp án là cụm từ hoặc câu, theo đúng
   thứ tự.
-- **Khớp từ (chữ viết + âm)** (0,80): một từ bạn nói phải giống từ của đáp án tới mức nào.
-  *headstand* so với *handstand* được 0,78: không được chấp nhận ở 0,80, được chấp nhận ở 0,75.
+- **Khớp từ (chữ viết + âm)** (0,80, luôn hiện): mức điểm mà một từ bạn nói được tính là từ của
+  đáp án (chữ viết, âm và dạng từ); thấp hơn thì cặp từ được 0. *hacksaw* so với *hackstar* được
+  0,75: không được tính ở 0,80. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
+  0,80, được chấp nhận ở 0,75. Cả hai cách so đáp án và điểm câu trả lời nói đều dùng nó.
   Cách mọi thứ khớp với nhau: [Dễ tính xếp lời bạn với đáp án thế nào](#dễ-tính-xếp-lời-bạn-với-đáp-án-thế-nào).
 - **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
   trừ được tính một lần cho mỗi lần thử sai, mỗi lần trên phần còn lại, không quá 100%. 25% mỗi
   lần: một lần thử sai → 75%, hai lần → 56% (0,75 × 0,75), tức Hard.
-- **Cách so đáp án giống nhau cho mọi thẻ.** Theo từng note type, trong **Nâng cao** của thẻ, tắt
-  **Voice Answer chấm note type này** thì vẫn nghe và kiểm tra, nhưng không chấm điểm.
+- Tắt **Voice Answer chấm các thẻ này** (trong **Chấm điểm**) thì vẫn nghe và kiểm
+  tra, nhưng không chấm điểm: hãy tùy chỉnh nó tắt cho note type hoặc thẻ mà bộ chấm khác quyết
+  định.
 - Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
 
 ### Điểm câu trả lời nói được tính thế nào
@@ -118,21 +122,27 @@ Khi bật **Chấm câu trả lời nói**, một câu trả lời nói được
 
 - **Đúng:** mỗi cụm từ khóa được tính theo phần bạn nói đúng, và thẻ lấy trung bình của chúng.
   Mỗi từ của cụm được tính theo độ giống của từ bạn nói (chữ viết, dạng từ, âm), và cụm lấy tổng
-  của chúng chia cho số từ; dưới **Phần tối thiểu của một cụm** (34%) thì không được gì. Cụm mà
-  **Kiểm tra cả nghĩa** tìm thấy trong câu trả lời của bạn được 100%.
-- **Tốc độ:** trong **Ân hạn trước khi tính tốc độ** (2 giây, cộng 0,5 giây cho mỗi cụm từ khóa
-  sau cụm đầu tiên; đặt số thứ hai là 0 để có thời gian ân hạn cố định) điểm giữ 100%. Sau đó
+  của chúng chia cho số từ; một cụm dài được nói ít hơn khoảng một phần ba (34%) thì không được
+  gì. Cụm mà
+  **Kiểm tra cả nghĩa** tìm thấy trong câu trả lời của bạn được 100%. Một đáp án ngắn mà **Cách
+  so đáp án** chấp nhận nâng điểm này lên mức khớp của nó khi mức đó cao hơn. Ở thẻ không có cụm
+  từ khóa, điểm đúng chỉ là mức khớp đáp án đó ("khớp đáp án 91%" khi nói đúng 10 trên 11 từ);
+  đáp án dài (hơn 15 từ) mà không có cụm từ khóa thì không được chấm.
+- **Tốc độ:** trong **Ân hạn** (2 giây, cộng 0,5 giây cho mỗi cụm từ khóa sau cụm đầu tiên; đặt
+  số thứ hai là 0 để có thời gian ân hạn cố định) điểm giữ 100%. Sau đó
   giảm đều tới **Điểm khi chậm** (75%) ở mốc **Chờ bạn bắt đầu nói** (6 giây). Thời gian tính từ
   lúc bắt đầu nghe, nên chế độ Thủ công không tính giờ.
 - **Ngập ngừng:** từ đệm (*um*, *uh*), khoảng ngừng dài (dấu *…* model chép lời ghi ra) và âm kéo
-  dài (*sooo*). Mỗi cụm từ khóa được miễn một lần; mỗi lần thêm bị trừ **Mức trừ mỗi lần** (5%),
-  tối đa **Trừ nhiều nhất** (15%).
+  dài (*sooo*). Mỗi cụm từ khóa được miễn một lần; mỗi lần thêm bị trừ **Ngập ngừng** (5% mỗi
+  lần), tối đa 15%. Đặt mức trừ là 0 để không tính ngập ngừng.
 - **Tự sửa:** **Mức trừ khi tự sửa** (25%), chỉ trên phần của cụm được sửa, và tổng cộng không
   quá mức trừ đó.
 
-Mỗi phần có công tắc riêng trong nhóm **Điểm câu trả lời nói** dưới Chấm điểm, giống nhau cho
-mọi thẻ. Grading Status cho thấy điểm được tính thế nào, liệt kê cả những phần bằng 1,00 để thấy
-cả công thức, ví dụ *đúng 100% × tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00 = 83% → Good*.
+Mọi phần luôn được tính. Ba dòng của nó (**Ân hạn**, **Điểm khi chậm**, **Ngập ngừng**) nằm trong
+**Điểm câu trả lời nói ›**, gập lại bên trong Chấm điểm: nhấn để mở; nút ⓘ của nó cho thấy công
+thức kèm ví dụ. Như mọi cài đặt, chúng có
+thể khác theo note type hoặc thẻ. Grading Status cho thấy điểm được tính thế nào, ví dụ *đúng 100% × tốc độ 0.88 × ngập
+ngừng −5% = 83% → Good*.
 
 #### Một ví dụ, từng bước
 
@@ -321,7 +331,8 @@ mat"*.
   chấm đứng thấp hơn trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) được tính.
 - **Overdue Guard** giữ điểm theo [độ bao phủ](terms.vi.md#độ-bao-phủ) trên thẻ quá hạn khi **Câu trả lời nói** được tick trong
   các [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó. [Thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm): xem [Grading Status](../grading-status/README.md).
-- **Không có Field cụm từ khóa** thì thẻ không được chấm. Câu trả lời tiếng Nhật, tiếng Trung hay
+- **Không có cụm từ khóa** thì thẻ được chấm theo mức bạn nói khớp đáp án, khi đáp án ngắn (tối
+  đa 15 từ); đáp án dài hơn thì không được chấm. Câu trả lời tiếng Nhật, tiếng Trung hay
   tiếng Thái không có điểm.
 - **Bản ghi âm được gửi tới nhà cung cấp nhận dạng giọng nói bạn chọn:** dịch vụ trên mạng, hoặc
   [endpoint](../glossary/README.vi.md#endpoint) của riêng bạn (trên máy này, [omnia-infer](../glossary/README.vi.md#omnia-infer) giữ nó ở đây).
@@ -329,29 +340,29 @@ mat"*.
   model ở **Model nhúng câu (sentence embedding)** ngay bên dưới ([mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia) cho tới khi bạn chọn). Danh
   sách gồm các model đã cài trên [endpoint](../glossary/README.vi.md#endpoint) của bạn: hãy cài một model trên thẻ của endpoint trong **🔑 Key** trước.
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
-- **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤. Chọn một góc ở
-  **Vị trí**. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
+- **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤: phím tắt vẫn dùng
+  được. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
 - **Nhận dạng một từ nói riêng lẻ:** hãy dùng micro có sẵn của máy tính thay vì micro của tai
   nghe Bluetooth. Micro tai nghe gửi âm thanh chất lượng thấp, làm nhòe các âm như *s* và *f*, nên
   "surf" có thể thành một từ khác. **Nghiêng phần nhận dạng về phía đáp án** (bật sẵn, trong mục
-  **Nhận dạng**) cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, để nó không bị
+  **Nghe & nhận dạng**) cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, để nó không bị
   nghe thành một từ phổ biến hơn; model vẫn chép đúng những gì bạn nói, và đó là thứ được chấm.
   Nó chỉ gửi đáp án, nguyên vẹn, dù là một từ hay một câu, ví dụ: *English vocabulary practice.
   Expected answer: surf.* Nếu kết quả có gợi ý trống hoặc chắc chắn dưới 15%, câu trả lời được
   nghe lại không có gợi ý và kết quả tốt hơn được giữ. Kiểm tra phát âm có **Gợi ý đáp án** riêng,
   trong cửa sổ của nó.
 - **Chữ hoa và dấu câu cuối từ giọng nói:** khi bật **Bỏ qua chữ hoa và dấu câu cuối từ giọng
-  nói** (bật sẵn, trong mục **Nhận dạng**), những gì bạn nói được điền vào ô gõ theo đúng chữ hoa
+  nói** (bật sẵn, trong mục **Nghe & nhận dạng**), những gì bạn nói được điền vào ô gõ theo đúng chữ hoa
   của thẻ và không có dấu chấm, ! hay ? mà model nhận dạng thêm vào, nên "Knitting needle." không
   bị tính sai so với "knitting needle". Câu trả lời bạn tự gõ không bao giờ bị đổi.
-- **Sau khi chép lời, theo từng thẻ:** trong Field theo từng note type › thẻ, nhấn **Nâng cao ›**
-  để mở (nó giữ đóng hay mở như bạn để lại). **Hiện đáp án sau khi chép lời** (bật sẵn) lật thẻ
+- **Sau khi chép lời:** trong **Sau khi trả lời**, **Hiện đáp án sau khi chép lời** (bật sẵn) lật
+  thẻ
   khi lời bạn đã được chép xong. **Khi không nghe thấy gì**, chỉ hiện khi mục đó bật, quyết định
   chế độ Tự động làm gì khi bạn không nói gì: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại câu
-  hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm. Note
-  type không có trong danh sách dùng mặc định.
-- **Cài đặt hiện theo công tắc của nó:** một cài đặt chỉ có tác dụng khi mục khác bật (Vị trí dưới
-  **Hiện nút 🎤**, các cài đặt Tự động dưới **Chế độ**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
+  hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm. Tùy
+  chỉnh chúng cho một note type hoặc thẻ bằng **Note type / thẻ**.
+- **Cài đặt hiện theo công tắc của nó:** một cài đặt chỉ có tác dụng khi mục khác bật (các cài đặt
+  Tự động dưới **Chế độ**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
   trị. **Bắt đầu nghe sau** đi từ 0 giây, theo bước 0,25 giây.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
@@ -365,15 +376,15 @@ mat"*.
 | *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn một model ở **Model nhúng câu (sentence embedding)**, ngay bên dưới **Kiểm tra cả nghĩa** trong trang Voice Answer. Danh sách trống? Hãy cài một model trên thẻ [endpoint](../glossary/README.vi.md#endpoint) [omnia-infer](../glossary/README.vi.md#omnia-infer) của bạn trong **🔑 Key**. Hoặc tắt kiểm tra nghĩa. |
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
 | *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
-| Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, hoặc thanh đang bị ẩn. Mở rộng cửa sổ, hoặc chọn một góc ở **Vị trí**. Phím tắt vẫn dùng được. |
+| Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, thanh đang bị ẩn, hoặc **Hiện nút 🎤** đang tắt. Mở rộng cửa sổ, hoặc bật nút. Phím tắt vẫn dùng được. |
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím ghi âm** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Chế độ** sang *Tự động (rảnh tay)*. |
 | *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Đặt **Độ nhạy** thành *Cao*, hoặc tăng **Chờ bạn bắt đầu nói**. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
-| *"Voice Answer chưa được thiết lập cho thẻ này"* | Note type của nó có trong **Field theo từng note type**, nhưng thẻ này chưa được tick. Nhấn tên note type và tick nó, hoặc **Tất cả thẻ**. |
-| Chip của một thẻ hiện ⚠, hoặc thẻ không bao giờ được chấm | Nhấn chip đó và chọn **Field cụm từ khóa** của nó. |
+| *"Voice Answer chưa được thiết lập cho thẻ này"* | **Trả lời bằng giọng nói** đang tắt cho thẻ này hoặc note type của nó. Mở **Note type / thẻ**, chọn thẻ, **Tùy chỉnh**, rồi bật nó. |
+| Một thẻ không bao giờ được chấm | Note của nó không có **Field cụm từ khóa** tên đó. Chọn đúng field, trên trang hoặc cho note type của nó trong **Note type / thẻ**. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
-| Lời bạn nói bị so với sai đoạn chữ | Thêm [note type](../glossary/README.vi.md#note-type) vào **Field theo từng note type** và chọn **Field đáp án mẫu** của nó. |
+| Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và để bật **Nghiêng phần nhận dạng về phía đáp án**. |
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Khớp cụm từ** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án** thành *Chính xác*. |
@@ -382,9 +393,12 @@ mat"*.
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt.
-- **Field theo từng note type**: các thẻ nó chạy trên đó và field của chúng. Các dải điểm của nó áp
-  dụng cho mọi thẻ.
+- *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt, từ trên
+  xuống theo thứ tự một câu trả lời đi qua: **Nghe & nhận dạng**, **Khớp từ**, **Cách so đáp án
+  ›**, **So cụm từ khóa ›**, **Chấm điểm** (với **Điểm câu trả lời nói ›**) và **Sau khi trả
+  lời** (với **Nâng cao ›**: nhận xét của AI). Nhóm có › mở bằng tiêu đề và giữ như bạn để lại.
+- **Note type / thẻ**, cạnh **Hướng dẫn** trên trang của nó: cài đặt riêng của một note type hoặc
+  một thẻ.
 - Grading Status › **Thứ tự chấm**: Answer Grading hay Voice Answer quyết định.
 - *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói [mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia); **🔑 Key**: các [endpoint](../glossary/README.vi.md#endpoint) và model của chúng.
 - Trong màn hình ôn: `Ctrl+Shift+R`, hoặc nút 🎤 sau **Edit**.

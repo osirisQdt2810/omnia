@@ -1,7 +1,7 @@
 """Voice Answer: say the answer instead of typing it.
 
-A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit by default,
-through ``ctx.bar``; or a corner of the card) records with Anki's own recorder; the
+A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit, through
+``ctx.bar``) records with Anki's own recorder; the
 recording is transcribed off the main thread by a speech-to-text provider (``core/intelligence/providers/
 stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
 
@@ -13,8 +13,10 @@ stt`` — a cloud model or one of the learner's own endpoints, chosen once); the
   meaning check (:mod:`.matching.semantic`, the hub's sentence-vectors model) and AI feedback
   (:mod:`.matching.llm_feedback`, the Smart Notes LLM).
 
-A note type with its own entry runs it only on its ticked cards, each naming its key phrases
-field (ADR-095).
+Every per-card setting (the card's answer and key phrases fields, whether it is answered by voice
+at all, the recording, the checks, the grading and the spoken score) may differ per note type
+and per card of it, through the pane's Note types / cards button (ADR-090, ADR-098); each card
+reads them as :class:`NoteTypeSettings` resolves them (card > note type > global).
 
 In **Auto mode** (hands-free) nothing is pressed: on the note types it applies to, the
 question's own audio is waited for (the signals Auto Flip waits on, and the shared HTML5 media
@@ -61,6 +63,10 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
 from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.config.note_types import (
+    NoteTypeOverrides,
+    NoteTypeSettings,
+)
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
 from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
@@ -68,12 +74,11 @@ from omnia.core.intelligence.speech.audio.recorder import MicRecorder
 from omnia.core.intelligence.speech.listening import TurnListener
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, tr
-from omnia.core.plugin import FeaturePlugin, PluginContext
+from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
-from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BarButton
+from omnia.core.reviewer.bottom_bar import BarButton
 from omnia.core.reviewer.ease_pipeline import GraderStatus, GradeSource
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
-from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -121,14 +126,12 @@ logger = get_logger("voice_answer")
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
-#: the shared answer fields (read when stored), and the Pronunciation check's own picks: its
+#: and the Pronunciation check's own picks: its
 #: width (set by dragging it), its last re-check model, its hint, what it listens to and its
 #: sounds model (each made in its window; a check-only setting lives there, never here).
 _OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
-    "answer_fields",
-    "key_phrases_field",
     "check_panel_width",
     "check_provider",
     "check_model",
@@ -138,6 +141,17 @@ _OFF_FORM_FIELDS = (
     "sounds_provider",
     "sounds_mode",
     "sounds_model",
+)
+#: What the Assistant is told of a note type's or a card's own settings: picked, never typed.
+_DESCRIBED = (
+    "answer_by_voice",
+    "answer_fields",
+    "key_phrases_field",
+    "stem",
+    "language",
+    "mode",
+    "grade_from_coverage",
+    "grades",
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
@@ -176,15 +190,17 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "- Optional: a meaning check that counts paraphrases, and AI feedback with one "
         "tip.\n"
         "- Your own key press grades the card, unless you turn on Grade spoken answers: "
-        "then N of M key phrases set the grade, on any card.\n"
+        "then your key phrases (or, without them, how closely you said a short answer) set "
+        "the grade, on any card.\n"
         "\n"
         "**Example**\n"
         "- Key phrases “pay off || in the long run”. You say “it will pay off over "
         "time”: pay off ✓, in the long run ✗ (✓ with the meaning check on).\n"
         "\n"
         "**Tips**\n"
-        "- Tick the cards it runs on, per note type, and name each card's Key phrases "
-        "field (Fields per note type).\n"
+        "- Set a note type's or one card's own fields and settings with Note types / cards, "
+        "beside Guide: for example the Key phrases field, or Answer by voice off on cards you "
+        "do not answer aloud.\n"
         "- Pick a speech-recognition model once: AI → Settings → Speech (a "
         "cloud key or your own endpoint in 🔑 Keys), or this pane's Model.\n"
         "- Meaning check: pick its Sentence embedding model under its switch.\n"
@@ -208,16 +224,18 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "hay bỏ sót ✗.\n"
         "- Tùy chọn: kiểm tra nghĩa để tính cả cách nói khác, và nhận xét từ AI kèm một "
         "mẹo.\n"
-        "- Nút bạn nhấn chấm điểm thẻ, trừ khi bạn bật Chấm câu trả lời nói: khi đó N trên M "
-        "cụm từ khóa quyết định điểm, ở mọi thẻ.\n"
+        "- Nút bạn nhấn chấm điểm thẻ, trừ khi bạn bật Chấm câu trả lời nói: khi đó các cụm từ "
+        "khóa (hoặc, nếu không có, mức bạn nói khớp một đáp án ngắn) quyết định điểm, ở mọi "
+        "thẻ.\n"
         "\n"
         "**Ví dụ**\n"
         "- Cụm từ khóa “pay off || in the long run”. Bạn nói “it will pay off over time”: "
         "pay off ✓, in the long run ✗ (✓ khi bật kiểm tra nghĩa).\n"
         "\n"
         "**Mẹo**\n"
-        "- Tick các thẻ mà nó chạy trên đó, theo từng note type, và chọn Field cụm từ khóa "
-        "của mỗi thẻ (Field theo từng note type).\n"
+        "- Đặt field và cài đặt riêng của một note type hoặc một thẻ bằng Note type / thẻ, "
+        "cạnh Hướng dẫn: ví dụ Field cụm từ khóa, hoặc tắt Trả lời bằng giọng nói ở thẻ bạn "
+        "không trả lời thành tiếng.\n"
         "- Chọn model nhận dạng giọng nói một lần: AI → Cài đặt → Giọng nói (một "
         "key trên mạng hoặc endpoint của bạn trong 🔑 Key), hoặc mục Model của trang này.\n"
         "- Kiểm tra nghĩa: chọn model nhúng câu (sentence embedding) dưới công tắc của nó.\n"
@@ -237,7 +255,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
-    # Chosen on its form beside what uses each (ADR-034): speech under the record shortcut;
+    # Chosen on its form beside what uses each (ADR-034): speech at the end of Listening;
     # text and sentence embedding as the dependent rows of the switches that use them.
     ai_needs = (
         AINeed(
@@ -246,7 +264,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 "Turns your spoken answer into text.",
                 "Chuyển câu trả lời bạn nói thành chữ.",
             ),
-            after="shortcut",
+            after="ignore_speech_case",
         ),
         AINeed(
             "text",
@@ -265,7 +283,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
-        self._marks: Optional[CoverageGrader] = None
+        self._scoped = NoteTypeSettings(VoiceAnswerSettings, {})
+        # Whether any note type or card grades from what was said (the transformer is on).
+        self._grading = False
         self._helped: Callable[[Any], float] = lambda _card: 0.0
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
@@ -299,6 +319,29 @@ class VoiceAnswerPlugin(FeaturePlugin):
             if field.key not in _OFF_FORM_FIELDS
         ]
 
+    def describe_target(self, repo: Any, target: FeatureTarget) -> str:
+        """For the Assistant: the note type's own settings and its cards', or that it has none.
+
+        Read from the override map (Note types / cards), matched by the name each scope was
+        saved under; only picked values (fields, switches, the language) are repeated.
+        """
+        if not target.note_type:
+            return ""
+        overrides = NoteTypeOverrides.of_section(repo.raw_section(self.id))
+        scopes = [e for e in overrides.entries() if e.name == target.note_type]
+        if not scopes:
+            return "no settings of its own for this note type (the global ones apply)"
+        parts = []
+        for scope in scopes:
+            values = ", ".join(
+                f"{key}={str(scope.values[key])[:60]}"
+                for key in _DESCRIBED
+                if key in scope.values
+            )
+            where = f"card {scope.card}" if scope.card else "the note type"
+            parts.append(f"{where}: {values}" if values else where)
+        return "its own settings for " + "; ".join(parts)
+
     def status_summary(
         self,
         values: Mapping[str, Any],
@@ -324,14 +367,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def on_enable(self, ctx: PluginContext) -> None:
         settings = cast(VoiceAnswerSettings, ctx.settings)
         self._settings = settings
-        self._marks = CoverageGrader.if_enabled(settings)
+        self._scoped = NoteTypeSettings.of(ctx, VoiceAnswerSettings)
+        every = self._scoped.every()
+        self._grading = any(scope.grade_from_coverage for scope in every)
         self._helped = ctx.ease.penalty
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
         # sits beside the 🎤, so it is in the bar only while the 🎤 is.
         check_button = CheckBarButton(ctx.bar, self.id, settings.check_shortcut)
-        if settings.record_in_bar:
+        if settings.show_button:
             check_button.declare()
         self._check = PronunciationCheck(
             settings,
@@ -364,14 +409,18 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 llm=lambda: ctx.providers.llm(),
                 embedding_model=lambda: ctx.providers.embedding_model(),
             ),
-            on_change=ctx.ease.announce_status_change if self._marks else lambda: None,
+            on_change=(
+                ctx.ease.announce_status_change if self._grading else lambda: None
+            ),
             button=self._record_button(ctx, settings),
             listener=TurnListener(LiveMicInput(), post=self._bridge.run_on_main),
             gate=self._gate,
             voice_input=ctx.voice,
             on_take=self._check.keep,
+            scoped=self._scoped,
         )
-        hands_free = ModelAnswerResolver(settings).hands_free_anywhere()
+        # Any note type or card that listens hands-free (its own mode, or the global one).
+        hands_free = any(ModelAnswerResolver(scope).hands_free for scope in every)
         # The card's own template audio is watched only where a card can listen hands-free.
         question_js = MediaWatch.script(self.id) if hands_free else ""
         ctx.web.add_asset(
@@ -386,7 +435,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.add_handler(self.id, "interact", self._on_interact)
         for op, handler in self._check_ops().items():
             ctx.web.add_handler(self.id, op, handler)
-        if self._marks is not None:
+        if self._grading:
             ctx.ease.add_transformer(
                 self.id,
                 self._transform,
@@ -417,18 +466,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def _record_button(
         self, ctx: PluginContext, settings: VoiceAnswerSettings
     ) -> RecordButton:
-        """The 🎤 button where ``position`` puts it: declared in the bar, or in a card corner.
-
-        Hidden (``show_button`` off), it stays the card's hidden button wherever it was set.
-        """
-        if settings.record_in_bar:
+        """The 🎤 button: in Anki's bottom bar after Edit; hidden (``show_button`` off), the
+        card's hidden button, which only carries the take's state."""
+        if settings.show_button:
             ctx.bar.add_button(self.id, BarButton(order=_BAR_ORDER, click_op="toggle"))
             return BarRecordButton(ctx.bar, self.id)
-        position = BAR_PLACEMENTS.normalize(settings.position)
-        corner = position if position in CORNERS else DEFAULT_CORNER
-        return CardRecordButton(
-            self._bridge.eval, show=settings.show_button, corner=corner
-        )
+        return CardRecordButton(self._bridge.eval, show=False, corner=DEFAULT_CORNER)
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.web.remove(self.id)
@@ -593,17 +636,18 @@ class VoiceAnswerPlugin(FeaturePlugin):
         On any card it heard an answer on, a typing box included: Answer Grading measures the
         box as well, and the grading order decides which counts (ADR-095). It pays any help.
         """
-        if (controller := self._controller) is None or (marks := self._marks) is None:
+        if (controller := self._controller) is None or not self._grading:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
         # ``grades`` is ``CardReader.grades`` taken with the answer: key phrases to grade by
-        # (a card not ticked, or ticked without its field, has none), "Grade spoken answers",
-        # and the card's "Voice Answer grades this note type". Without one, no grade.
+        # (a card not answered by voice, or without its field, has none), "Grade spoken answers",
+        # and the card's "Voice Answer grades these cards". Without one, no grade.
         if result is None or not result.grades:
             return None
         helped = self._helped(card)  # the help declared for the card (ADR-094)
-        # The spoken score reads the report, everything heard and how soon.
-        return marks.measure(
+        # The spoken score reads the report, everything heard and how soon, by the card's
+        # own bands and knobs.
+        return self._marks(card).measure(
             result.report,
             empty=result.empty,
             helped=helped,
@@ -612,14 +656,15 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
-        if (controller := self._controller) is None or (marks := self._marks) is None:
+        if (controller := self._controller) is None or not self._grading:
             return None
+        marks = self._marks(card)
         result = controller.result_for(card)
         answer = (
             result.answer if result is not None else controller.card.model_answer(card)
         )
         # The same rule as the grade itself (``_transform``): key phrases to grade by, the
-        # coverage switch, the card's own "Voice Answer grades this note type".
+        # coverage switch, the card's own "Voice Answer grades these cards".
         if not controller.card.grades(card, answer):
             return None
         if result is None:
@@ -633,3 +678,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             helped=self._helped(card),
             spoken=result.spoken(),
         )
+
+    def _marks(self, card: Any) -> CoverageGrader:
+        """The grader of the settings ``card`` reads (its bands and score knobs), built once
+        per scope."""
+        return self._scoped.derived(card, CoverageGrader.from_settings)

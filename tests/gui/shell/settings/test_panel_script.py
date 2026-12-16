@@ -14,6 +14,7 @@ import json
 import pytest
 
 from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.config.schema import schema_from_model
 from omnia.gui.shell.kit.assets import (
     info_marker,
     model_source,
@@ -27,6 +28,7 @@ from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from tests.gui.model_menu_page import MENU_STEPS
+from tests.gui.shell.settings.card_map import CardMapSettings
 
 #: What the page script needs of the document and the window to load and open a pane, beyond
 #: what the fake DOM gives: the skeleton of ``settings.html`` with one feature's pane, its
@@ -99,30 +101,40 @@ def _open(payload: dict) -> str:
 #: Each row as the test reads it: its group's heading (or ""), and whether it is greyed or
 #: hidden.
 _READ = """
+// Every row in form order, with its group's heading; a group drawn inside a section
+// (ConfigField.within) is walked where it sits, under its own heading. A group's line of
+// help is no row.
+function walk(container, heading, visit) {
+  container.forEach(function (child) {
+    if (child.classList.contains("omnia-section-help")) {
+      return;
+    }
+    if (child.classList.contains("omnia-section")) {
+      const head = child.children[0];
+      const name = head.querySelector(".omnia-section-name");
+      walk(child.children.slice(1), (name || head).textContent, visit);
+    } else {
+      visit(child, heading);
+    }
+  });
+}
 function rows() {
   const found = [];
-  fields.children.forEach(function (child) {
-    const inGroup = child.classList.contains("omnia-section");
-    const heading = inGroup ? child.children[0].textContent : "";
-    (inGroup ? child.children.slice(1) : [child]).forEach(function (row) {
-      const reason = row.querySelector(".omnia-field-reason");
-      found.push({
-        control: row.getAttribute("data-control"),
-        section: heading,
-        greyed: row.getAttribute("aria-disabled") === "true",
-        hidden: row.hidden === true,
-        reason: reason && !reason.hidden ? reason.textContent : "",
-      });
+  walk(fields.children, "", function (row, heading) {
+    const reason = row.querySelector(".omnia-field-reason");
+    found.push({
+      control: row.getAttribute("data-control"),
+      section: heading,
+      greyed: row.getAttribute("aria-disabled") === "true",
+      hidden: row.hidden === true,
+      reason: reason && !reason.hidden ? reason.textContent : "",
     });
   });
   return found;
 }
 function switchOf(index) {
   const all = [];
-  fields.children.forEach(function (child) {
-    (child.classList.contains("omnia-section") ? child.children.slice(1) : [child])
-      .forEach(function (row) { all.push(row); });
-  });
+  walk(fields.children, "", function (row) { all.push(row); });
   return all[index].querySelector("input");
 }
 """
@@ -168,15 +180,80 @@ class TestTheShippedPanel:
             "out.push(fields.querySelectorAll('h3').map(function (h) "
             "{ return h.textContent; }));",
         )[0]
+        # The collapsible groups (the two matchings, Spoken score, Advanced) head with a
+        # toggle, not h3.
         assert headings == [
-            "Recording",
-            "Note types",
-            "Recognition",
-            "Checking",
+            "Listening & recognition",
+            "Word match",
+            "Grading",
+            "After answering",
+        ]
+
+    def test_a_group_within_a_section_is_drawn_inside_it(
+        self, run_in_page, voice_payload
+    ):
+        (nested,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "out.push(fields.children.filter(function (c) {"
+            "  return c.querySelector('.omnia-section-nested');"
+            "}).map(function (c) {"
+            "  const inner = c.querySelector('.omnia-section-nested');"
+            "  return [c.getAttribute('data-section'), inner.getAttribute('data-section'),"
+            "          inner.getAttribute('data-open')];"
+            "}));",
+        )
+
+        # Folded until opened (remembered per viewer).
+        assert nested == [
+            ["Grading", "Spoken score", "false"],
+            ["After answering", "Advanced", "false"],
+        ]
+
+    def test_the_grade_bands_come_back_to_grading_after_the_spoken_score(
+        self, run_in_page, voice_payload
+    ):
+        (after,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "const grading = fields.children.filter(function (c) {"
+            "  return c.getAttribute('data-section') === 'Grading'; });"
+            "out.push([grading.length, grading[0].children.map(function (c) {"
+            "  return c.getAttribute('data-key') || c.getAttribute('data-section')"
+            "    || c.className; })]);",
+        )
+
+        count, children = after
+        assert (
+            count == 1
+        )  # one Grading section, not a second one after the nested group
+        assert children[children.index("Spoken score") + 1] == "good_from"
+
+    def test_each_group_says_its_role_and_spoken_score_explains_itself(
+        self, run_in_page, voice_payload
+    ):
+        (helps,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "out.push(fields.querySelectorAll('.omnia-section-help').map(function (p) {"
+            "  return [p.parentNode.getAttribute('data-section'),"
+            "          !!p.querySelector('.omnia-im')]; }));",
+        )
+
+        assert [name for name, _ in helps] == [
+            "Listening & recognition",
+            "Word match",
             "Answer matching",
+            "Key phrase matching",
             "Grading",
             "Spoken score",
+            "After answering",
+            "Advanced",
         ]
+        assert [name for name, info in helps if info] == ["Spoken score"]
 
     def test_a_field_whose_switch_is_off_is_hidden(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
@@ -197,22 +274,17 @@ class TestTheShippedPanel:
             "self_correction_penalty",
             "good_from",
             "penalty_per_try",
-            "graded_correctness",
-            "phrase_credit_floor",
-            "score_speed",
+            "grades",
             "grace_seconds",
             "slow_floor",
-            "score_hesitation",
             "hesitation_cost",
-            "hesitation_cap",
-            "self_correction_per_phrase",
         }
         assert not any(row["greyed"] for row in drawn)
 
     @pytest.mark.parametrize(
         "switch, child",
         [
-            ("show_button", "position"),
+            ("submit_after_transcribing", "on_silence"),
             ("grade_from_coverage", "self_correction_penalty"),
         ],
     )
@@ -420,10 +492,7 @@ class TestTwoNumbersOnOneRow:
             _READ,
             _open(voice_payload),
             "const all = [];"
-            "fields.children.forEach(function (child) {"
-            "  (child.classList.contains('omnia-section') ? child.children.slice(1) : [child])"
-            "    .forEach(function (row) { all.push(row); });"
-            "});"
+            "walk(fields.children, '', function (row) { all.push(row); });"
             f"const row = all[{index}];"
             "const boxes = row.querySelectorAll('.omnia-stepper-num');"
             "out.push({count: boxes.length,"
@@ -438,6 +507,30 @@ class TestTwoNumbersOnOneRow:
             2.0,
             0.0,
         )
+
+    def test_hesitation_is_one_row_of_a_cost_and_a_most(
+        self, run_in_page, voice_payload
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        index = keys.index("hesitation_cost")
+        drawn, sent = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(voice_payload),
+            "const all = [];"
+            "walk(fields.children, '', function (row) { all.push(row); });"
+            f"const row = all[{index}];"
+            "const boxes = row.querySelectorAll('.omnia-stepper-num');"
+            "out.push({count: boxes.length, shown: [boxes[0].value, boxes[1].value],"
+            "  joiner: row.querySelector('.omnia-inline-joiner').textContent});"
+            "boxes[0].value = '0'; fire(boxes[0], 'input'); fire(boxes[0], 'change');"
+            "saveNow(); out.push(saves()[0]);",
+        )
+        values = json.loads(sent[len("omnia:") :])["data"]["values"]
+
+        assert drawn == {"count": 2, "shown": ["5", "15"], "joiner": "each, at most"}
+        assert (values["hesitation_cost"], values["hesitation_cap"]) == (0.0, 0.15)
 
 
 #: A page built on a pane, as a language switch or a reopened window builds it, with Anki's
@@ -910,7 +1003,7 @@ class TestADropdownsListIsDrawnOverEverything:
 
 
 def _one_form_per_note_type(fields: list[ConfigField]) -> list[ConfigField]:
-    """Voice Answer's fields with its map drawn as one form per note type (not per card)."""
+    """The per-card map's fields with the map drawn as one form per note type."""
     return [
         (
             dataclasses.replace(field, by_card=False)
@@ -923,11 +1016,10 @@ def _one_form_per_note_type(fields: list[ConfigField]) -> list[ConfigField]:
 
 @pytest.fixture
 def map_payload() -> dict:
-    plugin = VoiceAnswerPlugin()
     return panel_payload(
         plugin_id="va",
         name="Voice Answer",
-        fields=_one_form_per_note_type(plugin.config_schema()),
+        fields=_one_form_per_note_type(schema_from_model(CardMapSettings)),
         values={
             "note_types": {
                 "Interview": {"answer_fields": "Back, Say"},
@@ -1165,11 +1257,11 @@ class TestThePerNoteTypeMap:
 
 @pytest.fixture
 def cards_payload() -> dict:
-    """Voice Answer's map as it ships: kept per card (ADR-095)."""
+    """A map kept per card (ADR-095)."""
     return panel_payload(
         plugin_id="va",
         name="Voice Answer",
-        fields=VoiceAnswerPlugin().config_schema(),
+        fields=schema_from_model(CardMapSettings),
         values={
             "note_types": {
                 "Vocab": {
@@ -1732,7 +1824,7 @@ class TestTheModelRows:
             _MODELS,
             _open(modelled_payload),
             "const keys = order();"
-            "out.push({afterShortcut: keys[keys.indexOf('shortcut') + 1],"
+            "out.push({afterShortcut: keys[keys.indexOf('ignore_speech_case') + 1],"
             " afterFeedback: keys[keys.indexOf('llm_feedback') + 1],"
             " sttSection: rows()[keys.indexOf('ai_presets.stt')].section,"
             " textSection: rows()[keys.indexOf('ai_presets.text')].section,"
@@ -1745,7 +1837,10 @@ class TestTheModelRows:
 
         assert drawn["afterShortcut"] == "ai_presets.stt"
         assert drawn["afterFeedback"] == "ai_presets.text"
-        assert (drawn["sttSection"], drawn["textSection"]) == ("Recording", "Checking")
+        assert (drawn["sttSection"], drawn["textSection"]) == (
+            "Listening & recognition",
+            "Advanced",
+        )
         assert "Model" not in drawn["headings"]
         assert drawn["section"] is False
         assert drawn["labels"] == ["Speech model", "Text model"]

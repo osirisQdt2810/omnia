@@ -94,12 +94,11 @@ class TestCorrectness:
         )
 
         assert Correctness().value(report, SpokenAnswer("back")) == 0.0
-        assert Correctness(phrase_floor=0.3).value(report) == pytest.approx(1 / 3)
-
-    def test_off_every_phrase_is_all_or_nothing(self):
-        report = _report(("invest", True))
-
-        assert Correctness(graded=False).value(report, SpokenAnswer("invested")) == 1.0
+        assert Correctness().value(report) == 0.0
+        two = CoverageReport(
+            phrases=(PhraseResult("bounce back quickly", False, 2 / 3),)
+        )
+        assert Correctness().value(two) == pytest.approx(2 / 3)
 
     def test_without_a_transcript_the_report_decides(self):
         assert Correctness().value(_report(("invest", True))) == 1.0
@@ -109,7 +108,64 @@ class TestCorrectness:
         report = _report(("handstand", False), attempt=attempt)
 
         assert Correctness().value(report, SpokenAnswer("hands")) == 0.85
-        assert Correctness(graded=False).value(report) == 1.0
+
+    _AT_ELEVEN = "the meeting was moved to friday at eleven in the morning"
+    _SAID = "the meeting was moved to friday eleven in the morning"  # 10 of 11 words
+
+    def _checked(self, key_phrases):
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+        from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+        from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+
+        checker = AnswerChecker(
+            VoiceAnswerSettings(), embedder=lambda: None, llm=lambda: None
+        )
+        answer = ModelAnswer(self._AT_ELEVEN, key_phrases)
+        return checker.first(self._SAID, answer, "en")
+
+    def test_with_key_phrases_it_is_the_better_of_their_mean_and_the_answer_match(self):
+        report = self._checked(("moved to friday", "at eleven", "in the morning"))
+        spoken = SpokenAnswer(self._SAID, "en")
+
+        # A = (1 + 0.5 + 1) ÷ 3 = 0.83; B = 10 ÷ 11 = 0.91: max(A, B).
+        mean = sum(Correctness().phrase_scores(report, spoken)) / 3
+        assert round(mean, 2) == 0.83
+        assert round(Correctness().value(report, spoken), 2) == 0.91
+
+    def test_without_key_phrases_it_is_the_answer_match(self):
+        report = self._checked(())
+
+        assert (
+            round(Correctness().value(report, SpokenAnswer(self._SAID, "en")), 2)
+            == 0.91
+        )
+        assert round(report.grade_score, 2) == 0.91
+        assert report.summary() == "answer match 91%"
+
+    def test_a_missing_word_is_paid_for_once(self):
+        # 9 of 10 words said exactly: the strategy's score is 9 ÷ 10 = 0.90 and already counts
+        # the missing word; × its coverage (0.9) would make it 0.81.
+        attempt = MatchResult(FLUENT, score=0.9, coverage=0.9)
+        report = _report(("a ten word sentence", False), attempt=attempt)
+
+        assert Correctness().value(report) == 0.9
+
+    def test_the_strategys_score_for_nine_of_ten_words_is_nine_tenths(self):
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+        from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+        from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+
+        target = "we shipped the new release to every customer on friday"
+        said = "we shipped the new release to every customer friday"
+        checker = AnswerChecker(
+            VoiceAnswerSettings(), embedder=lambda: None, llm=lambda: None
+        )
+
+        attempt = checker.attempt(said, ModelAnswer(target, ()), "en")
+
+        assert attempt is not None and attempt.accepted
+        report = _report(("x", False), attempt=attempt)
+        assert round(Correctness().value(report), 2) == 0.9
 
 
 class TestSpeed:
@@ -197,19 +253,6 @@ class TestSelfCorrection:
         # Two wrong tries on one of three phrases: 43.75% ÷ 3.
         assert (
             round(SelfCorrectionFactor(per_try=True).penalty(attempt, 3), 4) == 0.1458
-        )
-
-    def test_off_it_hits_the_whole_score(self):
-        attempt = MatchResult(SELF_CORRECTED, attempts=2)
-
-        assert SelfCorrectionFactor(per_phrase=False).penalty(attempt, 3) == 0.25
-
-    def test_per_try_stacks_on_the_whole_score(self):
-        attempt = MatchResult(SELF_CORRECTED, attempts=3)
-
-        assert (
-            SelfCorrectionFactor(per_try=True, per_phrase=False).penalty(attempt, 1)
-            == 0.4375
         )
 
     def test_a_fluent_answer_pays_nothing(self):

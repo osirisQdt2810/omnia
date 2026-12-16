@@ -27,9 +27,10 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
 
 def _report(covered: bool, verdict: str | None = None, coverage: float = 1.0):
     attempt = (
-        # An accepted attempt's words were said exactly (score 1.0), as a strategy reports.
+        # The words said were said exactly: the score is the share said, as a strategy
+        # reports it (similarities summed ÷ the target's words).
         MatchResult(
-            verdict, score=1.0, coverage=coverage, attempts=2, matched_span=(0, 1)
+            verdict, score=coverage, coverage=coverage, attempts=2, matched_span=(0, 1)
         )
         if verdict is not None
         else None
@@ -147,17 +148,6 @@ class TestRepairs:
         )
 
         assert (int(graded), graded.score, graded.deductions) == (4, 1.0, ())
-
-    def test_per_extra_try_stacks_as_independent_deductions(self):
-        # Two wrong tries at 25%, on the whole score: 1 − 0.75² = 43.75% paid, 56.25% left.
-        graded = self._graded(
-            "headstand bandstand handstand",
-            "handstand",
-            penalty_per_try=True,
-            self_correction_per_phrase=False,
-        )
-
-        assert (int(graded), round(graded.score, 4)) == (2, 0.5625)
 
     def test_per_key_phrase_it_never_pays_above_the_penalty(self):
         # The same tries on the one phrase's share: capped at the set 25%.

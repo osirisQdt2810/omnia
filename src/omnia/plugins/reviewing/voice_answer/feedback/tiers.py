@@ -8,7 +8,6 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
@@ -38,8 +37,6 @@ class CheckTiers:
     """Runs the meaning and feedback tiers off the main thread, for the take that asked.
 
     Args:
-        settings: The plugin's settings snapshot.
-        checker: The answer-check tiers.
         bridge: The reviewer operations.
         live_result: The result a tier's answer belongs to, given ``(take, card_id)``; None
             once that take is over (a late answer is dropped).
@@ -48,15 +45,11 @@ class CheckTiers:
 
     def __init__(
         self,
-        settings: VoiceAnswerSettings,
-        checker: AnswerChecker,
         bridge: ReviewerBridge,
         *,
         live_result: Callable[[int, Optional[int]], Optional[VoiceResult]],
         refresh: Callable[[VoiceResult], None],
     ) -> None:
-        self._settings = settings
-        self._checker = checker
         self._bridge = bridge
         self._live_result = live_result
         self._refresh = refresh
@@ -67,36 +60,36 @@ class CheckTiers:
         result: VoiceResult,
         take: int,
         card_id: Optional[int],
+        checker: AnswerChecker,
         *,
         feedback: bool = True,
     ) -> None:
         """Start every slow tier ``result`` wants, for ``take`` on the take's ``card_id``.
 
-        ``feedback`` False skips the AI feedback (a typed take draws no panel to show it in).
+        ``checker`` holds the tiers as the card reads them. ``feedback`` False skips the AI
+        feedback (a typed take draws no panel to show it in).
         """
         report = result.report
         if report is None:
             return
-        if self._settings.semantic_check and not self._checker.wants_meaning(
-            result.language
-        ):
+        if checker.meaning_on and not checker.wants_meaning(result.language):
             result.notes.append(MEANING_ENGLISH_ONLY)
-        if self._checker.wants_meaning(result.language):
+        if checker.wants_meaning(result.language):
             result.pending.add("meaning")
             self._run(
                 take,
                 card_id,
                 "meaning",
-                lambda: self._checker.meaning(report, result.transcript, result.answer),
+                lambda: checker.meaning(report, result.transcript, result.answer),
             )
-        if feedback and self._checker.wants_feedback:
+        if feedback and checker.wants_feedback:
             question = self._bridge.question_text(card)
             result.pending.add("feedback")
             self._run(
                 take,
                 card_id,
                 "feedback",
-                lambda: self._checker.feedback(
+                lambda: checker.feedback(
                     report, result.transcript, result.answer, question
                 ),
             )

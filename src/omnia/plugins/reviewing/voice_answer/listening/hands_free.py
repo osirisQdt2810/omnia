@@ -86,6 +86,7 @@ class HandsFreeController(VoiceController):
         super().__init__(*args, **kwargs)
         self._listener = listener
         self._gate = gate
+        # The card's own when a turn starts (its Recording settings); every card's until then.
         self._endpointing = Endpointing.from_settings(self._settings)
         # The take is hands-free: the listener ends it, and nothing said is an empty answer.
         self._hands_free = False
@@ -172,12 +173,14 @@ class HandsFreeController(VoiceController):
 
     @property
     def settle_ms(self) -> int:
-        """How long after the card's audio ends listening starts ("Start listening after").
+        """How long after the card's audio ends listening starts ("Start listening after", as
+        the card on screen reads it).
 
         The settings model keeps it at 1 s or more, long enough for the room's echo to die down
         and for a template that starts its audio a moment late to say so.
         """
-        return round(float(self._settings.listen_after_seconds) * 1000)
+        settings = self._card.settings(self._bridge.current_card())
+        return round(float(settings.listen_after_seconds) * 1000)
 
     def _listen_after_audio(self, take: int) -> None:
         # Busy again since (a template's audio started late): the gate says when it ends.
@@ -235,6 +238,7 @@ class HandsFreeController(VoiceController):
         self._take += 1
         take = self._take
         self._latency_s = None
+        self._endpointing = Endpointing.from_settings(self._card.settings(card))
         try:
             self._listener.start(
                 self._endpointing,
@@ -300,7 +304,7 @@ class HandsFreeController(VoiceController):
                     "Stops after a pause of {seconds} s. {shortcut}: stop now. Esc: cancel.",
                     "Dừng sau khi bạn ngừng nói {seconds} giây. {shortcut}: dừng ngay. "
                     "Esc: hủy.",
-                    seconds=f"{self._settings.end_silence_seconds:g}",
+                    seconds=f"{self._endpointing.end_silence_ms / 1000:g}",
                     shortcut=shortcut_label(self._settings.shortcut),
                 ),
             )

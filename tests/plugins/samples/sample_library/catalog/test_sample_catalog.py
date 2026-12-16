@@ -612,12 +612,18 @@ class TestVoiceAnswerPreset:
         with pytest.raises(ManifestError, match=message):
             VoiceAnswerFields.from_dict(data)
 
-    def test_it_fills_in_only_what_an_entry_lacks(self):
+    def test_the_keys_alone_are_the_note_types_own(self):
         voice = VoiceAnswerFields({"answer_fields": "Back", "key_phrases_field": "K"})
 
-        assert voice.merged_into({"key_phrases_field": "", "x": 1}) == {
-            "key_phrases_field": "",
-            "x": 1,
-            "answer_fields": "Back",
+        assert voice.scopes() == {
+            "": {"answer_fields": "Back", "key_phrases_field": "K"}
         }
-        assert voice.merged_into("not a table") == dict(voice.values)
+        assert VoiceAnswerFields().scopes() == {}
+
+    def test_naming_cards_answers_only_those_by_voice(self):
+        voice = VoiceAnswerFields(cards={"m2w": {"stem": False}})
+
+        assert voice.scopes() == {
+            "": {"answer_by_voice": False},
+            "m2w": {"answer_by_voice": True, "stem": False},
+        }

@@ -7,15 +7,15 @@
   unpaired adds 0. "evoke" said is 100%; "resilience" for "resilient" (word
   forms count) is 90%; "deliverd on time" for "delivered on time" is (0.89 + 1 + 1) ÷ 3 = 96%;
   "bounce back" for "bounce back quickly" is 67%.
-* Under :data:`PHRASE_FLOOR` (a stray word of a longer phrase) a phrase scores 0. Accepted by
-  meaning (Tier 2's "Also check meaning"), 100%.
+* Under :data:`PHRASE_FLOOR` (a stray word of a longer phrase, a fixed share) a phrase scores
+  0. Accepted by meaning (Tier 2's "Also check meaning"), 100%.
 * correctness = the mean over the key phrases: 1.0 / 0.9 / 0 make 63%.
 
-A short answer the matching strategy accepted lifts the mean to its own score (the share of the
-target said × how alike its words were), so an ASR near-miss the strategy heard as the answer
-still counts. With graded correctness off, every phrase scores 100% (covered) or 0% and the
-strategy's coverage lifts it, as before the spoken score. Without a transcript, a phrase scores
-its coverage (the share of its content words heard).
+A short answer the matching strategy accepted lifts the mean to its own score: its paired words'
+similarities summed ÷ the target's words, which already counts a word left out (9 of 10 words
+said exactly: 0.90, never 0.9 × 0.9), so an ASR near-miss the strategy heard as the answer still
+counts. Without a transcript, a phrase scores its coverage (the share of its content words
+heard).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -40,28 +40,16 @@ class Correctness:
     """The correctness factor.
 
     Args:
-        graded: Whether a phrase earns partial credit (else 100% or 0%).
         word_match: The similarity at which a heard word counts as the phrase's word.
-        phrase_floor: The least share of a longer phrase that earns credit.
     """
 
-    def __init__(
-        self,
-        *,
-        graded: bool = True,
-        word_match: float = ACCEPT,
-        phrase_floor: float = PHRASE_FLOOR,
-    ) -> None:
-        self._graded = graded
+    def __init__(self, *, word_match: float = ACCEPT) -> None:
         self._word_match = word_match
-        self._phrase_floor = phrase_floor
 
     def phrase_scores(
         self, report: CoverageReport, answer: Optional[SpokenAnswer] = None
     ) -> tuple[float, ...]:
         """Each key phrase's score, 0..1, in the note's order."""
-        if not self._graded:
-            return tuple(1.0 if p.covered else 0.0 for p in report.phrases)
         transcript = answer.transcript if answer is not None else ""
         language = answer.language if answer is not None else ""
         cleaner = DisfluencyCleaner(language)
@@ -80,7 +68,7 @@ class Correctness:
             share = (
                 self._paired(words, heard, scorer) if heard and words else phrase.score
             )
-            scores.append(share if share >= self._phrase_floor else 0.0)
+            scores.append(share if share >= PHRASE_FLOOR else 0.0)
         return tuple(scores)
 
     def _paired(
@@ -112,5 +100,5 @@ class Correctness:
         attempt = report.attempt
         if attempt is None or not attempt.accepted:
             return mean
-        lift = attempt.coverage * attempt.score if self._graded else attempt.coverage
-        return max(mean, lift)
+        # ``score`` already pays for a missing word; × coverage would pay for it twice.
+        return max(mean, attempt.score)

@@ -9,22 +9,28 @@ seam; never ``mw.addonManager``, never another plugin's module):
   collection" or "someone else's note type with the same name";
 * :class:`NoteTypeEntryLink` — another feature's ``note_types`` map, filled in for the note
   type a sample installs: Word Mastery's (which card template plays which role, and how its
-  answer overlay asks) and Voice Answer's (which fields hold the model answer and the key
-  phrases). Written by section name only: this plugin never imports either (ADR-019), so the
-  entry is in place whether or not that plugin is installed, enabled, or even shipped in this
-  build — it reads it when it is. Each entry's shape is pinned by a test on this side.
+  answer overlay asks);
+* :class:`NoteTypeScopeLink` — another feature's note type and card settings (its
+  ``note_type_overrides``, the shared Note types / cards editor's map, ADR-098), filled in for
+  the note type a sample installs: Voice Answer's (which cards it answers, which fields hold
+  the model answer and the key phrases).
 
-Both merge onto the RAW stored section and write back only the sub-map they own, so an entry
+Written by section name only: this plugin never imports those features (ADR-019), so the entry
+is in place whether or not that plugin is installed, enabled, or even shipped in this build —
+it reads it when it is. Each entry's shape is pinned by a test on this side.
+
+All merge onto the RAW stored section and write back only the sub-map they own, so an entry
 this build does not understand survives (CONVENTIONS, "a dialog that rewrites a whole sub-map").
 """
 
 from __future__ import annotations
 
 import enum
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional, Protocol
 
+from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeOverrides
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
 from omnia.plugins.samples.sample_library.catalog import Sample
@@ -274,4 +280,86 @@ class NoteTypeEntryLink:
             return False
         note_types[note_type] = entry
         self._repo.update_section(self._section, {"note_types": note_types})
+        return True
+
+
+class ScopeSeed(Protocol):
+    """What a sample presets in a feature's note type and card settings."""
+
+    @property
+    def is_empty(self) -> bool:
+        """True when there is nothing to preset."""
+        ...
+
+    def scopes(self) -> dict[str, dict[str, Any]]:
+        """``{scope: values}``: ``""`` for the note type, else a card template's name."""
+        ...
+
+
+def _collection_note_type_id(name: str) -> Optional[int]:
+    """The id of the open collection's note type ``name`` (None when it has none, or when no
+    collection is open)."""
+    from omnia.core.system import anki_compat
+
+    try:
+        return anki_compat.note_type_id(name)
+    # Boundary: no collection open (a profile closing), or one that cannot be read.
+    except Exception:
+        logger.exception("sample_library: could not read note type %r", name)
+        return None
+
+
+class NoteTypeScopeLink:
+    """Fills in one note type's (and its cards') own settings in another feature's section.
+
+    Args:
+        repo: The config seam.
+        section: The feature's section name.
+        note_type_id: The id of a note type by name (the collection's, by default): the map is
+            keyed by id, so a rename keeps its settings.
+    """
+
+    def __init__(
+        self,
+        repo: ConfigSections,
+        section: str,
+        note_type_id: Callable[[str], Optional[int]] = _collection_note_type_id,
+    ) -> None:
+        self._repo = repo
+        self._section = section
+        self._note_type_id = note_type_id
+
+    def write(self, note_type: str, seed: ScopeSeed) -> bool:
+        """Fill in what each of ``note_type``'s scopes lacks; return whether it wrote.
+
+        A value a scope already has is the learner's decision, and so is every key this build
+        does not know: only the keys a scope lacks are filled in. A note type the collection
+        does not have (yet) is logged and left alone.
+        """
+        scopes = seed.scopes() if not seed.is_empty else {}
+        if not scopes:
+            return False
+        note_type_id = self._note_type_id(note_type)
+        if note_type_id is None:
+            logger.warning(
+                "sample_library: no note type %r to preset %s for",
+                note_type,
+                self._section,
+            )
+            return False
+        stored = NoteTypeOverrides.of_section(self._repo.raw_section(self._section))
+        merged = stored
+        for card, preset in scopes.items():
+            own = merged.values_for(note_type_id, card)
+            values = {**preset, **own}
+            if merged.has(note_type_id, card) and values == own:
+                continue
+            merged = NoteTypeOverrides(
+                merged.with_entry(
+                    note_type_id, note_type, values, known=frozenset(values), card=card
+                )
+            )
+        if merged is stored:
+            return False
+        self._repo.update_section(self._section, {OVERRIDES_KEY: merged.raw()})
         return True

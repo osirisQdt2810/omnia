@@ -1,4 +1,4 @@
-"""The Recognition section of Voice Answer's settings: its fields, declared once (pure).
+"""Voice Answer's recognition settings (under Listening & recognition), declared once (pure).
 
 Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
@@ -13,17 +13,16 @@ from __future__ import annotations
 from pydantic import Field
 
 from omnia.core.language.i18n import Text
-
-#: The heading the Recognition fields are grouped under.
-RECOGNITION = Text("Recognition", "Nhận dạng")
+from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 
 TIDY = Field(
     True,
+    per_note_type=True,
     title=Text(
         "Ignore capitalisation and end punctuation from speech",
         "Bỏ qua chữ hoa và dấu câu cuối từ giọng nói",
     ),
-    section=RECOGNITION,
+    section=LISTENING,
     description=Text(
         "What you say is typed into a card's answer box with the card's own capitals and "
         "without the full stop, ! or ? the speech model adds, so “Knitting needle.” is not "
@@ -35,11 +34,12 @@ TIDY = Field(
 )
 BIAS = Field(
     True,
+    per_note_type=True,
     title=Text(
         "Bias recognition toward the expected answer",
         "Nghiêng phần nhận dạng về phía đáp án",
     ),
-    section=RECOGNITION,
+    section=LISTENING,
     description=Text(
         "Tells the speech model the answer the card expects, in a short prompt, so a word "
         "said alone is not heard as a more common one (“surf” as “stove”). The model still "

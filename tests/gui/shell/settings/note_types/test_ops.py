@@ -135,6 +135,45 @@ def _full(window, **values) -> dict:
     return panel.full(values)
 
 
+class TestVoiceAnswersFieldPickers:
+    """A scope's field settings pick among that note type's own fields."""
+
+    def test_the_key_phrases_field_offers_the_note_types_fields(
+        self, window, monkeypatch
+    ):
+        from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+
+        monkeypatch.setattr(
+            CollectionChoices,
+            "read",
+            classmethod(
+                lambda cls: cls(
+                    note_types=("Basic", "Vocab"),
+                    fields_by_note_type={
+                        "Basic": ("Front", "Back"),
+                        "Vocab": ("Word", "Definition"),
+                    },
+                    templates_by_note_type={"Vocab": ("word2mean", "mean2word")},
+                )
+            ),
+        )
+        window._manager._plugin = get_registered()["voice_answer"]()
+
+        page = window._on_note_type(
+            {"id": "voice_answer", "action": "open", "noteType": "7"}
+        )
+        rows = {row["key"]: row for row in page["fields"]}
+
+        assert [o["value"] for o in rows["key_phrases_field"]["options"]] == [
+            "",
+            "Word",
+            "Definition",
+            "KeyPhrases",
+        ]
+        assert rows["key_phrases_field"]["overridable"] is True
+        assert rows["shortcut"]["overridable"] is False
+
+
 class TestSave:
     def test_a_full_copy_is_stored_and_the_feature_reloads(self, window):
         answer = _send(window, "save", noteType="42", values={"threshold": 0.9})

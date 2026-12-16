@@ -37,6 +37,7 @@ from omnia.plugins.samples.sample_library.install.ledger import (
     InstalledRecord,
     InstallLedger,
     NoteTypeEntryLink,
+    NoteTypeScopeLink,
     SampleStatus,
 )
 from omnia.plugins.samples.sample_library.install.note_type import NoteTypeNames
@@ -136,7 +137,7 @@ class SampleLibrary:
         catalog: SampleCatalog,
         ledger: InstallLedger,
         mastery: NoteTypeEntryLink,
-        voice: NoteTypeEntryLink,
+        voice: NoteTypeScopeLink,
         tools: UserToolFolder,
     ) -> None:
         self._catalog = catalog
@@ -154,7 +155,7 @@ class SampleLibrary:
             catalog,
             InstallLedger(repo),
             NoteTypeEntryLink(repo, WORD_MASTERY_SECTION),
-            NoteTypeEntryLink(repo, VOICE_ANSWER_SECTION),
+            NoteTypeScopeLink(repo, VOICE_ANSWER_SECTION),
             tools,
         )
 

@@ -1,9 +1,10 @@
-"""What Voice Answer tells the Assistant about a note type: the generic note-type map reading."""
+"""What Voice Answer tells the Assistant about a note type: its scopes' own settings."""
 
 from __future__ import annotations
 
 from omnia.core.plugin import FeatureTarget
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+from tests.plugins.reviewing.voice_answer.voice_fakes import scoped_section
 
 
 class _Repo:
@@ -14,69 +15,48 @@ class _Repo:
         return dict(self.section)
 
 
+def _line(section, note_type="Interview") -> str:
+    plugin = VoiceAnswerPlugin()
+    plugin.id = "voice_answer"
+    return plugin.describe_target(_Repo(section), FeatureTarget(note_type=note_type))
+
+
 class TestANoteType:
-    def test_its_own_entry_with_the_fields_it_reads(self):
-        repo = _Repo(
-            {
-                "note_types": {
-                    "Interview": {
-                        "answer_fields": "Answer",
-                        "key_phrases_field": "KeyPhrases",
-                        "prompt_secret": "never repeated",
-                    }
+    def test_its_own_settings_with_the_picked_values(self):
+        line = _line(
+            scoped_section(
+                {
+                    "answer_fields": "Answer",
+                    "key_phrases_field": "KeyPhrases",
+                    "shortcut": "never repeated",
                 }
-            }
+            )
         )
 
-        line = VoiceAnswerPlugin().describe_target(
-            repo, FeatureTarget(note_type="Interview")
-        )
-
-        assert line.startswith("note_types: its own entry for this note type (")
+        assert line.startswith("its own settings for the note type: ")
         assert "answer_fields=Answer" in line and "key_phrases_field=KeyPhrases" in line
         assert "never repeated" not in line
 
-    def test_no_entry_says_so(self):
-        line = VoiceAnswerPlugin().describe_target(
-            _Repo({}), FeatureTarget(note_type="Basic")
+    def test_none_says_so(self):
+        assert _line({}, "Basic") == (
+            "no settings of its own for this note type (the global ones apply)"
         )
-
-        assert line == "note_types: no entry for this note type (defaults apply)"
 
     def test_a_deck_gets_nothing(self):
-        assert (
-            VoiceAnswerPlugin().describe_target(_Repo({}), FeatureTarget(1, "D")) == ""
-        )
+        plugin = VoiceAnswerPlugin()
+        assert plugin.describe_target(_Repo({}), FeatureTarget(1, "D")) == ""
 
 
 class TestANoteTypesCards:
-    def test_each_ticked_card_is_said_with_its_fields(self):
-        repo = _Repo(
-            {
-                "note_types": {
-                    "Vocab": {
-                        "cards": {
-                            "mean2word": {"key_phrases_field": "Word", "stem": False}
-                        }
-                    }
-                }
-            }
-        )
-
-        line = VoiceAnswerPlugin().describe_target(
-            repo, FeatureTarget(note_type="Vocab")
+    def test_each_card_is_said_with_its_values(self):
+        line = _line(
+            scoped_section(
+                {"answer_by_voice": False},
+                {"mean2word": {"answer_by_voice": True, "key_phrases_field": "Word"}},
+            )
         )
 
         assert line == (
-            "note_types: its own entry for this note type "
-            "(card mean2word: key_phrases_field=Word, stem=False)"
+            "its own settings for the note type: answer_by_voice=False; "
+            "card mean2word: answer_by_voice=True, key_phrases_field=Word"
         )
-
-    def test_no_card_ticked_says_so(self):
-        repo = _Repo({"note_types": {"Vocab": {"cards": {}}}})
-
-        line = VoiceAnswerPlugin().describe_target(
-            repo, FeatureTarget(note_type="Vocab")
-        )
-
-        assert line.endswith("(no card ticked)")

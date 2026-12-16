@@ -113,7 +113,7 @@
     layer.element.textContent = "";
     const box = el("div", "omnia-nt-pop");
     box.setAttribute("role", "dialog");
-    box.setAttribute("aria-label", t("Note types", "Note type"));
+    box.setAttribute("aria-label", t("Note types / cards", "Note type / thẻ"));
     box.appendChild(el("div", "omnia-nt-pop-title", t(
       "Note types and cards with their own settings", "Note type và thẻ có cài đặt riêng"
     )));
@@ -254,6 +254,20 @@
     }
   }
 
+  /**
+   * What a scope with nothing of its own reads: its note type's settings (a card under a note
+   * type that has its own), else the default ones.
+   * @param {!Object} scope The payload's `noteType` (`name`, `label`, `card`, `parent`).
+   * @return {string}
+   */
+  function inherited(scope) {
+    const name = scope.label || scope.name;
+    return scope.card && scope.parent ? t(
+      "{name} uses {parent}'s settings", "{name} dùng cài đặt của {parent}",
+      {name: name, parent: scope.name}
+    ) : t("{name} uses the default settings", "{name} dùng cài đặt mặc định", {name: name});
+  }
+
   /** @return {string} What a read-only row (or page) says in edit mode: not a note type's own. */
   function sameForEvery() {
     return t("Same for every note type", "Giống nhau cho mọi note type");
@@ -267,10 +281,10 @@
    * @param {!Element} row
    */
   function readOnly(row) {
-    const control = row.querySelector(".omnia-ctl");
-    if (control) {
+    // Every control of the row: a second number on it (`inline_with`) is a control of its own.
+    row.querySelectorAll(".omnia-ctl").forEach(function (control) {
       control.inert = true;
-    }
+    });
   }
 
   /**
@@ -362,7 +376,11 @@
     banner.hidden = false;
     banner.querySelector(".omnia-nt-editing").textContent = editing ? t(
       "Editing for {name}", "Đang chỉnh cho {name}", {name: noteType.name}
-    ) : t("Viewing {name}", "Đang xem {name}", {name: noteType.name});
+    ) : payload.stored ? t("Viewing {name}", "Đang xem {name}", {name: noteType.name})
+      : inherited(payload.noteType);
+    // A scope with nothing of its own yet is customised; one stored is edited.
+    banner.querySelector(".omnia-nt-start-edit").textContent = payload.stored
+      ? t("Edit", "Sửa") : t("Customise", "Tùy chỉnh");
     const save = banner.querySelector(".omnia-nt-save");
     save.textContent = noteType.card ? t("Save for this card", "Lưu cho thẻ này") : t(
       "Save for this note type", "Lưu cho note type này"

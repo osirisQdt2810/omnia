@@ -145,15 +145,25 @@ class Group:
 
     A plain ``Text`` section is an always-open group. A ``Group`` with ``collapsible`` is drawn
     as a toggle header ("Advanced ›"): collapsed until clicked, its open state remembered by the
-    page that draws it. Every field of the run names the same group.
+    page that draws it. Every field of the run names the same group. With ``within``, the group
+    is drawn inside the section of that heading when it directly follows it (Voice Answer's
+    "Spoken score ›" inside Grading); otherwise it stands on its own. ``description`` is one line
+    under the heading: the group's role on the page; ``info`` is the whole explanation behind an
+    ⓘ at that line's end.
 
     Attributes:
         title: The heading (a ``Text`` pair).
         collapsible: Whether the group folds away behind its header, closed by default.
+        within: The heading of the section it sits inside (a ``Text`` pair), or ``""``.
+        description: One line under the heading (a ``Text`` pair), or ``""``.
+        info: The explanation behind the group's ⓘ (a ``Text`` pair), or ``""``.
     """
 
     title: str
     collapsible: bool = False
+    within: str = ""
+    description: str = ""
+    info: str = ""
 
 
 @dataclass(frozen=True)
@@ -184,6 +194,10 @@ class ConfigField:
             that follow one another with the same section form one group; ``""`` is none.
         collapsible: Whether that group folds away behind its header (a :class:`Group`
             declared with ``collapsible=True``), collapsed until the learner opens it.
+        within: The heading of the section that group is drawn inside (:attr:`Group.within`),
+            or ``""``.
+        section_help: The line under that group's heading (:attr:`Group.description`), or ``""``.
+        section_info: The explanation behind that group's ⓘ (:attr:`Group.info`), or ``""``.
         requires: The key of a ``bool`` field (or a number, off at 0) in the same form that
             this one only acts under,
             or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
@@ -265,6 +279,9 @@ class ConfigField:
     step: Optional[float] = None
     section: str = ""
     collapsible: bool = False
+    within: str = ""
+    section_help: str = ""
+    section_info: str = ""
     requires: str = ""
     allow_new: bool = False
     blank_label: str = ""

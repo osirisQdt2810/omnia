@@ -15,9 +15,11 @@ verdict can be explained in one line ("3 of 4 key phrases"). It compares WORDS, 
 3. separately, the share of the model answer's content words the transcript used.
 
 The score shown is the key-phrase coverage when the card has key phrases, else the word
-overlap. Only the key-phrase coverage is ever GRADED (:attr:`CoverageReport.grade_score`):
-covered phrases out of the card's phrases ("N of M"). A share of the model answer's words says
-little about whether the answer was right, so a card without key phrases is never graded.
+overlap. What is GRADED (:attr:`CoverageReport.grade_score`) is the key-phrase coverage
+(covered phrases out of the card's phrases, "N of M"); on a card without key phrases, the
+answer match of a short answer (the matching strategy's score, "answer match 91%"). The word
+overlap of a long answer says little about whether it was right: such a card without key
+phrases is never graded.
 
 Languages written without spaces between words (Japanese, Chinese, Thai …) cannot be split into
 words this way, so for them the report carries no score at all — the transcript is shown, and
@@ -320,11 +322,23 @@ class CoverageReport:
 
     @property
     def grade_score(self) -> Optional[float]:
-        """What grading reads: covered key phrases ÷ phrases (None without key phrases).
+        """What grading reads: covered key phrases ÷ phrases; without key phrases, the answer
+        match of a short answer (its strategy score when accepted, else 0); else None.
 
         Never the word overlap nor Tier 2's whole-answer similarity (ADR-095).
         """
-        return self.phrase_coverage
+        if self.phrases:
+            return self.phrase_coverage
+        return self.answer_match
+
+    @property
+    def answer_match(self) -> Optional[float]:
+        """How closely a short answer was said: the strategy's score when it accepted the
+        answer, else 0; None when the answer is no single target (long, or not checked).
+        """
+        if self.attempt is None:
+            return None
+        return self.attempt.score if self.attempt.accepted else 0.0
 
     @property
     def score(self) -> Optional[float]:
@@ -349,6 +363,12 @@ class CoverageReport:
                 covered=sum(1 for p in self.phrases if p.covered),
                 total=len(self.phrases),
                 percent=round(100 * (self.phrase_coverage or 0)),
+            )
+        if self.answer_match is not None:
+            return t(
+                "answer match {percent}%",
+                "khớp đáp án {percent}%",
+                percent=round(100 * self.answer_match),
             )
         if self.answer_overlap is not None:
             return t(

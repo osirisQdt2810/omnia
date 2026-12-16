@@ -116,6 +116,8 @@ class NoteTypeOps:
         models = ModelChoices.read(repo)
         listing = self._listing(plugin, overrides)
         stored = overrides.has(note_type_id, card)
+        # Read once per form, on the main thread (it is cheap), for the pickers.
+        choices = CollectionChoices.read()
         payload = panel.payload(
             plugin_id=plugin.id,
             name=plugin.name or plugin.id,
@@ -128,9 +130,12 @@ class NoteTypeOps:
             },
             stored=stored,
             describe_shortcut=describe_shortcut,
-            # Read once per form, on the main thread (it is cheap), for the pickers.
-            choices=CollectionChoices.read(),
+            choices=choices,
             models=models,
+            # A field setting picks among this note type's own fields.
+            note_fields=(
+                choices.fields_of(listing.name_of(note_type_id)) if choices else ()
+            ),
         )
         # The model rows of the default page, where it draws them: shared by every note type.
         section = FeatureModels.of(plugin.id)

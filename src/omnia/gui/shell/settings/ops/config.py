@@ -77,6 +77,8 @@ class ConfigOps:
         """
         repo = self._window._manager.config
         models = ModelChoices.read(repo)
+        # Read once per panel, on the main thread (it is cheap), for the pickers.
+        choices = CollectionChoices.read()
         payload = panel_payload(
             plugin_id=plugin.id,
             name=plugin.name or plugin.id,
@@ -86,9 +88,10 @@ class ConfigOps:
             # Shown raw when the section will not parse (see stored_values), so this opens.
             values=self.form_values(plugin),
             describe_shortcut=describe_shortcut,
-            # Read once per panel, on the main thread (it is cheap), for the pickers.
-            choices=CollectionChoices.read(),
+            choices=choices,
             models=models,
+            # A field setting here is every note type's until one has its own.
+            note_fields=choices.all_fields() if choices else (),
         )
         section = FeatureModels.of(plugin.id)
         if section is not None:

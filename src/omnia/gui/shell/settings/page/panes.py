@@ -199,7 +199,8 @@ class Panes:
             f'<button type="button" class="omnia-nt-button" data-id="{html.escape(feature.id)}" '
             f'data-own="{str(own).lower()}" aria-haspopup="{"false" if own else "dialog"}" '
             'aria-expanded="false">'
-            f'{icon_svg(ICONS["note_types"])}{html.escape(t("Note types", "Note type"))}'
+            f'{icon_svg(ICONS["note_types"])}'
+            f'{html.escape(t("Note types / cards", "Note type / thẻ"))}'
             f"{badge}</button>"
         )
 

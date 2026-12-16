@@ -28,6 +28,13 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeListener,
     FakeRecorder,
     FakeSTT,
+    scoped_section,
+)
+
+#: A model answer of more than 15 words: an explanation, never one target to match.
+_LONG_ANSWER = (
+    "Training pays off in the long run because skilled staff stay longer and they "
+    "teach the next people who join the team."
 )
 
 
@@ -102,7 +109,10 @@ def env(monkeypatch, gui_hooks, tmp_path):
             bar=BottomBar(web),
             voice=VoiceInput(web),
             providers=_Providers(stt),
-            config=types.SimpleNamespace(raw_section=lambda _id: section or {}),
+            # The section as stored: the settings, and any scope's own (``section``).
+            config=types.SimpleNamespace(
+                raw_section=lambda _id: {**settings, **(section or {})}
+            ),
         )
         plugin.on_enable(ctx)
         space.plugin, space.ctx, space.stt = plugin, ctx, stt
@@ -213,15 +223,11 @@ class TestPlacement:
         assert env.ctx.bar.specs()[0]["label"] == "Recording…"
         assert env.ctx.bar.specs()[0]["state"] == "recording"
 
-    def test_a_stored_corner_still_draws_the_card_button_there(self, env):
-        plugin = env.enable(position="top_left")
-        js = plugin._controller.question_js(FakeCard())
-        assert "omnia-voice-btn" in js and '(true, "top_left")' in js
-        assert env.ctx.bar.specs() == []
-
-    def test_an_unknown_place_reads_as_the_bar(self, env):
-        env.enable(position="middle")
-        env.plugin._controller.question_js(FakeCard())
+    def test_a_stored_position_is_ignored_the_button_is_in_the_bar(self, env):
+        # "Position" is gone: a section an older build wrote still puts it after Edit.
+        env.enable(section={"position": "top_left"}, position="top_left")
+        js = env.plugin._controller.question_js(FakeCard())
+        assert "omnia-voice-btn" not in js
         assert [s["plugin"] for s in env.ctx.bar.specs()] == ["voice_answer"]
 
     def test_a_hidden_button_is_not_put_in_the_bar(self, env):
@@ -229,13 +235,8 @@ class TestPlacement:
         assert "(false, " in plugin._controller.question_js(FakeCard())
         assert env.ctx.bar.specs() == []
 
-    @pytest.mark.parametrize(
-        "placement", [{"position": "top_left"}, {"show_button": False}]
-    )
-    def test_the_check_button_leaves_the_bar_with_the_record_button(
-        self, env, placement
-    ):
-        plugin = env.enable(**placement)
+    def test_the_check_button_leaves_the_bar_with_the_record_button(self, env):
+        plugin = env.enable(show_button=False)
         plugin._controller.question_js(FakeCard())
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
@@ -249,12 +250,6 @@ class TestPlacement:
             "voice_answer",
             "voice_answer.pron",
         ]
-
-    def test_a_config_from_before_the_bar_loads_into_it(self):
-        settings = VoiceAnswerSettings.parse_obj(
-            {"shortcut": "F9", "show_button": True}
-        )
-        assert settings.position == "bottom_bar"
 
     def test_disable_takes_the_bar_button_away(self, env):
         plugin = env.enable()
@@ -426,22 +421,29 @@ class TestGrading:
         env.enable(
             grade_from_coverage=True, hard_from=0.4, good_from=0.6, easy_from=0.9
         )
-        assert env.plugin._marks == CoverageGrader(0.4, 0.6, 0.9)
+        assert env.plugin._marks(env.bridge.card) == CoverageGrader(0.4, 0.6, 0.9)
 
-    def test_a_stored_note_type_override_is_left_unread(self, env):
-        # ADR-098: grading reads the feature's own marks on every card; an override an older
-        # build stored stays in the section (the learner's state), unread.
-        from omnia.core.components.config.note_types import OVERRIDES_KEY
-
-        stored = {OVERRIDES_KEY: {"1": {"name": "B", "values": {"good_from": 0.1}}}}
+    def test_a_card_reads_its_note_types_marks_and_another_the_global_ones(self, env):
+        section = scoped_section({"hard_from": 0.2, "good_from": 0.3, "easy_from": 0.4})
         env.enable(
-            section=stored,
+            section=section,
             grade_from_coverage=True,
             hard_from=0.4,
             good_from=0.6,
             easy_from=0.9,
         )
-        assert env.plugin._marks == CoverageGrader(0.4, 0.6, 0.9)
+        other = FakeCard(note_type_id=2002)
+
+        assert env.plugin._marks(env.bridge.card) == CoverageGrader(0.2, 0.3, 0.4)
+        assert env.plugin._marks(other) == CoverageGrader(0.4, 0.6, 0.9)
+
+    def test_one_note_type_grading_is_enough_to_grade_there_only(self, env):
+        env.enable(section=scoped_section({"grade_from_coverage": True}))
+        other = FakeCard(cid=8, note_type_id=2002)
+
+        assert [s.state for s in env.ctx.ease.describe_all(other)] == []
+        self._speak(env)
+        assert env.ctx.ease.decide(env.bridge.card, 3, ease_max=4).final == 2
 
     def test_an_answer_side_re_record_on_a_typing_card_is_graded_too(self, env):
         # Every card shape it heard an answer on (ADR-095).
@@ -452,8 +454,20 @@ class TestGrading:
         assert result is not None and not result.typed  # shown, not typed
         assert env.ctx.ease.decide(bridge.card, 3, ease_max=4).final == 2
 
-    def test_a_note_without_key_phrases_is_shown_but_never_graded(self, env):
+    def test_a_note_without_key_phrases_is_graded_by_its_answer_match(self, env):
         card = FakeCard(fields={"Back": "Training pays off in the long run."})
+        env.enable(grade_from_coverage=True, bridge=FakeBridge(card=card))
+        (waiting,) = env.ctx.ease.describe_all(card)
+        assert waiting.state == "waiting for a spoken answer"
+        env.stt.text = "Training pays off in the long run."
+        self._speak(env)
+
+        (status,) = env.ctx.ease.describe_all(card)
+        assert status.reason.startswith("answer match 100%")
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 4
+
+    def test_a_long_answer_without_key_phrases_is_shown_but_never_graded(self, env):
+        card = FakeCard(fields={"Back": _LONG_ANSWER})
         env.enable(grade_from_coverage=True, bridge=FakeBridge(card=card))
         assert env.ctx.ease.describe_all(card) == []
         self._speak(env)
@@ -462,14 +476,24 @@ class TestGrading:
         assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
         assert env.ctx.ease.describe_all(card) == []
 
+    def test_a_typing_box_changes_nothing_about_whether_it_grades(self, env):
+        card = FakeCard(fields={"Back": "Training pays off in the long run."})
+        env.enable(grade_from_coverage=True, bridge=FakeBridge(card=card, box=True))
+        env.bridge.expected_typed = "Training pays off in the long run."
+        env.stt.text = "Training pays off in the long run."
+        self._speak(env)
+
+        decision = env.ctx.ease.decide(card, 3, ease_max=4)
+        assert decision.final == 4 and decision.source is GradeSource.SPOKEN
+
     def test_a_note_type_voice_answer_does_not_grade_is_checked_but_not_graded(
         self, env
     ):
         env.enable(
             grade_from_coverage=True,
-            note_types={
-                "Interview": {"key_phrases_field": "KeyPhrases", "grades": False}
-            },
+            section=scoped_section(
+                {"key_phrases_field": "KeyPhrases", "grades": False}
+            ),
         )
         card = env.bridge.card
         assert env.ctx.ease.describe_all(card) == []
@@ -501,18 +525,16 @@ class TestGrading:
     def test_at_a_choice_the_option_said_is_checked_against_the_cards_word(self, env):
         # Memory Stages' hidden box expects the correct option; the card's key phrases
         # field is its Word (no stems), so only the word itself is the right answer.
-        section = {
-            "note_types": {
-                "Vocab": {
-                    "cards": {"mean2word": {"key_phrases_field": "Word", "stem": False}}
-                }
-            }
-        }
-        card = FakeCard(fields={"Word": "resilience", "Definition": "bouncing back"})
+        section = scoped_section(
+            cards={"mean2word": {"key_phrases_field": "Word", "stem": False}}
+        )
+        card = FakeCard(
+            fields={"Word": "resilience", "Definition": "bouncing back"},
+            template="mean2word",
+        )
         bridge = FakeBridge(card=card, box=True)
-        bridge.note_type_name, bridge.template = "Vocab", "mean2word"
         bridge.expected_typed = "resilience"
-        plugin = env.enable(grade_from_coverage=True, bridge=bridge, **section)
+        plugin = env.enable(grade_from_coverage=True, bridge=bridge, section=section)
 
         env.stt.text = "Resilience."
         self._speak(env)
@@ -526,19 +548,17 @@ class TestGrading:
 
     def _vocab(self, env, **settings):
         """A one-word card (mean2word-like): its Word is the answer and its key phrase."""
-        section = {
-            "note_types": {
-                "Vocab": {
-                    "cards": {"mean2word": {"key_phrases_field": "Word", "stem": False}}
-                }
-            }
-        }
-        card = FakeCard(fields={"Word": "resilient", "Definition": "bouncing back"})
+        section = scoped_section(
+            cards={"mean2word": {"key_phrases_field": "Word", "stem": False}}
+        )
+        card = FakeCard(
+            fields={"Word": "resilient", "Definition": "bouncing back"},
+            template="mean2word",
+        )
         bridge = FakeBridge(card=card, box=True)
-        bridge.note_type_name, bridge.template = "Vocab", "mean2word"
         bridge.expected_typed = "resilient"
         plugin = env.enable(
-            grade_from_coverage=True, bridge=bridge, **section, **settings
+            grade_from_coverage=True, bridge=bridge, section=section, **settings
         )
         return plugin, card
 
@@ -573,11 +593,13 @@ class TestGrading:
         assert status.state == "measured: Hard"
         assert "Self-corrected (2 tries)" in status.reason
 
-    def test_a_ticked_card_without_key_phrases_is_heard_but_not_graded(self, env):
-        section = {
-            "note_types": {"Interview": {"cards": {"*": {"key_phrases_field": ""}}}}
-        }
-        env.enable(grade_from_coverage=True, **section)
+    def test_a_long_card_without_key_phrases_is_heard_but_not_graded(self, env):
+        card = FakeCard(fields={"Back": _LONG_ANSWER, "KeyPhrases": "pay off"})
+        env.enable(
+            grade_from_coverage=True,
+            section=scoped_section({"key_phrases_field": ""}),
+            bridge=FakeBridge(card=card),
+        )
         self._speak(env)
 
         assert env.plugin._controller.result_for(env.bridge.card) is not None
@@ -743,7 +765,7 @@ class TestTheMeaningCheckModel:
 
 
 class TestSettings:
-    def test_the_older_answer_fields_stay_readable_and_are_never_rewritten(self):
+    def test_the_card_fields_load_as_stored(self):
         settings = VoiceAnswerSettings.parse_obj(
             {"answer_fields": "Answer", "key_phrases_field": "Points"}
         )
@@ -755,22 +777,16 @@ class TestSettings:
         settings = VoiceAnswerSettings.parse_obj({"future_key": 1})
         assert settings.dict()["future_key"] == 1
 
-    def test_generic_form_defaults_and_draws_the_per_note_type_map(self):
+    def test_generic_form_defaults_and_draws_the_card_fields(self):
         fields = {f.key: f for f in schema_from_model(VoiceAnswerSettings)}
         assert fields["grade_from_coverage"].default is False
         assert fields["semantic_check"].default is False
         assert fields["llm_feedback"].default is False
-        assert fields["note_types"].kind == "note_type_map"
-        assert [f.key for f in fields["note_types"].entry_fields] == [
-            "answer_fields",
-            "key_phrases_field",
-            "stem",
-            "language",
-            "mode",
-            "grades",
-            "submit_after_transcribing",
-            "on_silence",
-        ]
+        assert "note_types" not in fields
+        assert (fields["answer_fields"].kind, fields["key_phrases_field"].kind) == (
+            "note_fields",
+            "note_field",
+        )
 
 
 class TestHandsFreeWiring:
@@ -802,7 +818,7 @@ class TestHandsFreeWiring:
         assert [getattr(env.hooks, h).count() for h in self._AUDIO_HOOKS] == [1, 1, 1]
 
     def test_one_note_type_in_auto_mode_is_enough(self, env):
-        env.enable(note_types={"Interview": {"mode": "auto"}})
+        env.enable(section=scoped_section({"mode": "auto"}))
 
         assert env.hooks.av_player_did_end_playing.count() == 1
 
@@ -931,7 +947,7 @@ class TestHandsFreeWiring:
 
 
 class TestGradingPerNoteType:
-    """A note type no longer grades on its own (ADR-098): its stored entry is left unread."""
+    """A note type may grade by its own switch and marks (Note types / cards)."""
 
     _SECTION = {
         "note_type_overrides": {
@@ -951,15 +967,17 @@ class TestGradingPerNoteType:
         env.plugin._controller.toggle()
         env.plugin._controller.toggle()
 
-    def test_that_note_type_follows_the_feature_and_is_not_graded(self, env):
+    def test_that_note_type_grades_by_its_own_marks(self, env):
         env.enable(section=self._SECTION)
-        self._speak(env, 42)
+        self._speak(
+            env, 42
+        )  # "It will pay off": 1 of 2 key phrases, Good from 0.5 there
 
-        assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 1
+        assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 3
 
-    def test_the_features_marks_grade_that_note_type_too(self, env):
+    def test_the_global_marks_grade_another_note_type(self, env):
         env.enable(section=self._SECTION, grade_from_coverage=True)
-        self._speak(env, 42)  # "It will pay off": 1 of 2 key phrases, below Good (0.8)
+        self._speak(env, 7)  # 1 of 2 key phrases, below the global Good (0.8)
 
         assert env.ctx.ease.decide(env.bridge.card, 1, ease_max=4).final == 2
 
@@ -995,12 +1013,19 @@ class TestGradingAnEmptyAnswer:
         measured = plugin._transform(env.bridge.card, 3, apply=False)
         assert (int(measured), measured.score) == (1, 0.0)
 
-    def test_a_note_without_key_phrases_is_not_graded(self, env):
-        card = FakeCard(fields={"Back": "Training pays off in the long run."})
+    def test_a_long_answer_without_key_phrases_is_not_graded(self, env):
+        card = FakeCard(fields={"Back": _LONG_ANSWER})
         env.enable(mode="auto", grade_from_coverage=True, bridge=FakeBridge(card=card))
         self._say_nothing(env)
 
         assert env.ctx.ease.decide(card, 3, ease_max=4).steps == ()
+
+    def test_a_short_answer_without_key_phrases_is_again(self, env):
+        card = FakeCard(fields={"Back": "Training pays off in the long run."})
+        env.enable(mode="auto", grade_from_coverage=True, bridge=FakeBridge(card=card))
+        self._say_nothing(env)
+
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 1
 
     def test_without_coverage_grading_the_learner_grades(self, env):
         env.enable(mode="auto")

@@ -57,5 +57,5 @@ You review a listening deck whose example sentences are too fast:
 ## Where
 
 - *Tools → Omnia* → **Audio Speed**, under **Reviewing**: its switch, speeds and shortcuts.
-- **Note types** beside **Guide** on that page: [a note type's or a card's own](../glossary/README.md#note-type-settings) speeds; a shortcut on such a card is kept in its own speeds.
+- **Note types / cards** beside **Guide** on that page: [a note type's or a card's own](../glossary/README.md#note-type-settings) speeds; a shortcut on such a card is kept in its own speeds.
 - Anki's **Tools** menu, while it is on: seven *Omnia · Audio: …* entries, one per shortcut.

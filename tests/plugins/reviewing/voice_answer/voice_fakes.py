@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.intelligence.providers.stt import Transcript
 from omnia.core.intelligence.providers.stt.base import DetailedTranscript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -12,6 +13,29 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
 
 #: The wait between the card's audio ending and listening, as the default settings set it.
 SETTLE_MS = round(VoiceAnswerSettings().listen_after_seconds * 1000)
+#: The id of the note type every fake card is of ("Interview"), and its first card's name.
+NOTE_TYPE_ID = 1001
+CARD_1 = "Card 1"
+
+
+def scoped_section(
+    note_type: Optional[dict[str, Any]] = None,
+    cards: Optional[dict[str, dict[str, Any]]] = None,
+    **section: Any,
+) -> dict[str, Any]:
+    """A stored Voice Answer section whose "Interview" note type (and some of its cards) has
+    settings of its own, as the Note types / cards button stores them."""
+    entry: dict[str, Any] = {"name": "Interview"}
+    if note_type is not None:
+        entry["values"] = note_type
+    if cards:
+        entry["cards"] = {name: {"values": values} for name, values in cards.items()}
+    return {**section, OVERRIDES_KEY: {str(NOTE_TYPE_ID): entry}}
+
+
+def scoped(section: dict[str, Any]) -> NoteTypeSettings[VoiceAnswerSettings]:
+    """The settings each note type and card reads, from a stored ``section``."""
+    return NoteTypeSettings(VoiceAnswerSettings, section)
 
 
 class FakeNote:
@@ -31,9 +55,13 @@ class FakeCard:
         front: str = "",
         back: str = "",
         ord: int = 0,
+        template: str = CARD_1,
+        note_type_id: int = NOTE_TYPE_ID,
     ) -> None:
         self.id = cid
         self.ord = ord
+        self.template_name = template
+        self.note_type_id = note_type_id
         self.front = front
         self.back = back
         self._note = FakeNote(
@@ -48,6 +76,13 @@ class FakeCard:
 
     def note(self):
         return self._note
+
+    # Read by ``NoteTypeSettings.scope_of`` (through ``anki_compat``), as on a real card.
+    def note_type(self):
+        return {"id": self.note_type_id, "name": "Interview"}
+
+    def template(self):
+        return {"name": self.template_name}
 
 
 class FakeBridge:

@@ -31,10 +31,13 @@ from omnia.plugins.reviewing.voice_answer.panel.view import (
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     SETTLE_MS,
     FakeBridge,
+    FakeCard,
     FakeGate,
     FakeListener,
     FakeRecorder,
     FakeSTT,
+    scoped,
+    scoped_section,
 )
 
 AUTO = VoiceAnswerSettings(mode="auto")
@@ -46,7 +49,9 @@ BACKSTOP_MS = 6000 + 60_000 + LISTEN_GRACE_MS
 class _Rig:
     """A hands-free controller over fakes, and what each fake saw."""
 
-    def __init__(self, settings=AUTO, *, bridge=None, stt=None, gate=None) -> None:
+    def __init__(
+        self, settings=AUTO, *, bridge=None, stt=None, gate=None, section=None
+    ) -> None:
         self.bridge = bridge or FakeBridge()
         self.recorder = FakeRecorder()
         self.stt = stt or FakeSTT()
@@ -64,6 +69,7 @@ class _Rig:
             on_change=lambda: self.changes.append(1),
             listener=self.listener,
             gate=self.gate,
+            scoped=scoped(section) if section is not None else None,
         )
 
     @property
@@ -229,26 +235,24 @@ class TestWhichCardsListen:
         assert rig.listener.starts == 0 and rig.bridge.holds == []
 
     def test_a_note_type_set_to_manual_does_not_listen(self):
-        rig = _Rig(
-            VoiceAnswerSettings(
-                mode="auto", note_types={"Interview": {"mode": "manual"}}
-            )
-        )
+        rig = _Rig(section=scoped_section({"mode": "manual"}, mode="auto"))
 
         rig.show_question()
 
         assert rig.phase == IDLE
 
     def test_a_note_type_set_to_auto_listens_while_the_mode_is_manual(self):
-        rig = _Rig(VoiceAnswerSettings(note_types={"Interview": {"mode": "auto"}}))
+        rig = _Rig(section=scoped_section({"mode": "auto"}))
 
         rig.show_question()
 
         assert rig.phase == WAITING
 
     def test_another_note_type_follows_the_mode(self):
-        rig = _Rig(VoiceAnswerSettings(note_types={"Interview": {"mode": "auto"}}))
-        rig.bridge.note_type_name = "Basic"
+        rig = _Rig(
+            section=scoped_section({"mode": "auto"}),
+            bridge=FakeBridge(card=FakeCard(note_type_id=2002)),
+        )
 
         rig.show_question()
 
@@ -736,12 +740,10 @@ def _started():
 
 
 def _when_nothing_heard(choice: str = "", **card) -> VoiceAnswerSettings:
-    """The Interview card's setup (Fields per note type › Advanced): ``on_silence=choice``
-    and ``card``; nothing at all for a note type with no setup (the defaults)."""
+    """Advanced › "When nothing is heard" set to ``choice`` (the default when blank), and
+    ``card``'s other settings, hands-free."""
     setup = {**({"on_silence": choice} if choice else {}), **card}
-    return VoiceAnswerSettings(
-        mode="auto", note_types={"Interview": setup} if setup else {}
-    )
+    return VoiceAnswerSettings(mode="auto", **setup)
 
 
 class TestWhenNothingIsHeard:
@@ -825,3 +827,22 @@ class TestWhenNothingIsHeard:
         rig.listener.emit(NO_SPEECH, 6000)
 
         assert rig.bridge.answers_shown == 1
+
+
+class TestACardsOwnTimings:
+    """The Recording settings of the card on screen (its note type's own here)."""
+
+    def test_the_wait_and_the_watchdog_are_the_note_types(self):
+        rig = _Rig(
+            section=scoped_section(
+                {"listen_after_seconds": 2.0, "start_timeout_seconds": 10.0},
+                mode="auto",
+            )
+        )
+
+        assert rig.controller.settle_ms == 2000
+        rig.show_question()
+        rig.bridge.fire_timers(2000)
+
+        assert rig.listener.endpointing.start_timeout_ms == 10000
+        assert 10000 + LISTEN_GRACE_MS in [ms for ms, _ in rig.bridge.timers]
