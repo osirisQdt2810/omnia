@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
+from omnia.core.language.notes import AudioTag
 from omnia.core.system import anki_compat
 from omnia.plugins.intelligence.smart_notes.engine import (
     GenerationResult,
@@ -30,7 +31,8 @@ def fell_back(rule: SmartNotesFieldRule, result: GenerationResult) -> bool:
 def materialize(nid: int, rule: Any, result: GenerationResult) -> str:
     """Turn a :class:`GenerationResult` into the string written into a note field.
 
-    Text is the rendered HTML; image/tts write the bytes to media and return the embed tag.
+    Text is the rendered HTML; image/tts write the bytes to media and return the embed tag
+    (a tts row with ``audio_tag="html5"`` gets an ``<audio>`` element, ADR-102).
     Shared by the batch runner, the editor button, and review-time generation so all three
     embed media identically.
     """
@@ -40,6 +42,8 @@ def materialize(nid: int, rule: Any, result: GenerationResult) -> str:
     stored = anki_compat.add_media_file(filename, result.data or b"")
     if result.kind == "image":
         return f'<img src="{stored}">'
+    if getattr(rule, "audio_tag", "") == AudioTag.HTML5:
+        return AudioTag.html5(stored)
     return f"[sound:{stored}]"  # tts
 
 

@@ -187,3 +187,37 @@ class TestNoteMaterializer:
 
         with _pytest.raises(RuntimeError, match="no materializer"):
             _unmaterialized(self._rule(), GenerationResult("tts", data=b"x", ext="mp3"))
+
+
+class TestAudioTag:
+    """A tts row with ``audio_tag="html5"`` writes an ``<audio>`` element (ADR-102)."""
+
+    @staticmethod
+    def _materialize(monkeypatch, audio_tag="", kind="tts"):
+        from types import SimpleNamespace
+
+        from omnia.core.system import anki_compat
+        from omnia.plugins.intelligence.smart_notes.engine.generators import (
+            GenerationResult,
+        )
+        from omnia.plugins.intelligence.smart_notes.generation.batch.materializer import (
+            materialize,
+        )
+
+        monkeypatch.setattr(anki_compat, "add_media_file", lambda name, data: name)
+        rule = SimpleNamespace(target_field="Word (audio)", audio_tag=audio_tag)
+        ext = "mp3" if kind == "tts" else "png"
+        return materialize(7, rule, GenerationResult(kind, data=b"a", ext=ext))
+
+    def test_html5_writes_an_audio_element(self, monkeypatch):
+        assert self._materialize(monkeypatch, "html5") == (
+            '<audio src="omnia-7-Word (audio).mp3" preload="none"></audio>'
+        )
+
+    def test_the_default_stays_a_sound_tag(self, monkeypatch):
+        assert self._materialize(monkeypatch) == "[sound:omnia-7-Word (audio).mp3]"
+
+    def test_an_image_is_unchanged(self, monkeypatch):
+        assert self._materialize(monkeypatch, "html5", kind="image") == (
+            '<img src="omnia-7-Word (audio).png">'
+        )

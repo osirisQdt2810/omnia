@@ -355,6 +355,7 @@ def compile_field_rule(
         depends_on=list(field_config.depends_on),
         tools=_compile_tools(field_config),
         list_cleanup=field_config.list_cleanup,
+        audio_tag=field_config.audio_tag,
     )
 
 

@@ -565,3 +565,26 @@ class TestARandomVoiceIsAnOrdinaryVoiceValue:
             json.dumps(before, sort_keys=True)
         )
         assert set(before) <= set(SmartNotesFieldConfig.__fields__)
+
+
+class TestAnAudioTagNeverEntersTheBlobUnasked:
+    """``audio_tag`` follows ``list_cleanup``: pruned while "" (ADR-010), else kept."""
+
+    def test_a_row_without_one_writes_no_key(self):
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
+
+        assert "audio_tag" not in SmartNotesFieldConfig(field="Word (audio)").dict()
+
+    def test_one_survives_the_round_trip_and_reaches_the_rule(self):
+        from omnia.plugins.intelligence.smart_notes.config import SmartNotesFieldConfig
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            compile_field_rule,
+        )
+
+        stored = SmartNotesFieldConfig(
+            field="Word (audio)", type="tts", audio_tag="html5"
+        ).dict()
+        row = SmartNotesFieldConfig(**stored)
+
+        assert stored["audio_tag"] == "html5"
+        assert compile_field_rule(row, "Word").audio_tag == "html5"
