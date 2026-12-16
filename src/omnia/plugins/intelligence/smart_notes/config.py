@@ -192,6 +192,9 @@ class SmartNotesFieldRule(StrictModel):
     # How a tts result is embedded: "" -> ``[sound:x]``, "html5" -> ``<audio src="x">``
     # (``AudioTag.html5``, ADR-102).
     audio_tag: str = ""
+    # How an image rule's prompt reaches the image model: "llm" -> through the text model
+    # first, "direct"/"" -> word for word (``engine.models.ImagePromptMode``).
+    prompt_mode: str = ""
 
     @validator("kind")
     def _validate_kind(cls, value: str) -> str:
@@ -249,9 +252,13 @@ class SmartNotesFieldConfig(PersistedModel):
     # "html5" an ``<audio src="x">`` element the card's template plays itself (ADR-102).
     # Never serialized while "" (ADR-010).
     audio_tag: str = ""
+    # How an image row's prompt reaches the image model: "llm" sends it to the text model,
+    # whose reply is the image prompt; "direct" (and "", unset) sends it word for word.
+    # Never serialized while "" (ADR-010).
+    prompt_mode: str = ""
 
     def dict(self, **kwargs: Any) -> dict[str, Any]:
-        """Serialize the row, OMITTING ``tools``, ``speed``, ``list_cleanup``, ``audio_tag`` unset.
+        """Serialize the row, OMITTING ``tools`` and the other options below while unset.
 
         An empty chain carries no information — it IS the legacy default — so writing the key
         would only announce this release's schema to the synced collection. That matters
@@ -270,8 +277,9 @@ class SmartNotesFieldConfig(PersistedModel):
         serializes a settings tree would still leak it. Pydantic v1 serializes a NESTED model
         through that model's own ``dict()``, so this one override covers the whole tree.
 
-        ``speed`` (zero: "use the central rate"), ``list_cleanup`` (None: no clean-up) and
-        ``audio_tag`` ("": ``[sound:]``) are pruned on the same reasoning, for the same reader.
+        ``speed`` (zero: "use the central rate"), ``list_cleanup`` (None: no clean-up),
+        ``audio_tag`` ("": ``[sound:]``) and ``prompt_mode`` ("": direct) are pruned on the same
+        reasoning, for the same reader.
 
         Args:
             **kwargs: Passed through to :meth:`pydantic.BaseModel.dict` unchanged.
@@ -286,7 +294,7 @@ class SmartNotesFieldConfig(PersistedModel):
             # save: the key came back absent, which reads as unset, which compiles to the AI
             # default. The field the user had switched off went on generating, and billing.
             data.pop("tools", None)
-        for key in ("speed", "list_cleanup", "audio_tag"):  # zero / None / "": unset
+        for key in ("speed", "list_cleanup", "audio_tag", "prompt_mode"):  # unset
             if not data.get(key):
                 data.pop(key, None)
         return data

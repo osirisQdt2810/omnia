@@ -219,6 +219,13 @@ class TestChainPayloadParsing:
 
         assert rebuilt[0].audio_tag == "html5"
 
+    def test_a_stored_prompt_mode_survives_a_save(self):
+        stored = SmartNotesFieldConfig(field="Image", type="image", prompt_mode="llm")
+
+        rebuilt = FieldRowCodec.field_configs_from_payload([_row("Image")], [stored])
+
+        assert rebuilt[0].prompt_mode == "llm"
+
     def test_an_unknown_tool_name_is_kept_verbatim(self):
         # A user tool authored on another device: this build cannot run it (the pipeline
         # degrades it to unknown_tool), but dropping the name here would delete it on sync.

@@ -29,6 +29,9 @@ You set up a vocabulary note type, then add *resilient*.
      *(inherit)* speaks with the **Sound** model, a provider with its model and its voice, and that
      voice can be **Auto-detect** too (offered once a language has a voice). Until you pick, it is
      Omnia’s default with the **Auto-detect** voice.
+   - an image row draws its **Prompt** as written, so keep it a short, concrete scene (the image
+     model reads only about the first 50 words); the AnkiVocabulary sample's **Image** row instead
+     asks the **Text** model to turn its prompt into such a scene, then draws that.
    - Not sure what to write? **✨ Auto-prompt** drafts the prompts.
 
    ![The Fields table scrolled right: each row's Type, Prompt, Provider and Model, and the sound row's Voice](images/02-fields.png)

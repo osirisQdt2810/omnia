@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.8.0",
+  "version": "1.8.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.8.1",
+      "en": [
+        "Pictures show the word again: Smart Notes first asks the text model to write a short description of the scene, then the image model draws that description."
+      ],
+      "vi": [
+        "Hình ảnh lại đúng với từ: Smart Notes nhờ model văn bản viết một mô tả ngắn về cảnh trước, rồi model hình ảnh vẽ theo mô tả đó."
+      ]
+    },
     {
       "version": "1.8.0",
       "en": [

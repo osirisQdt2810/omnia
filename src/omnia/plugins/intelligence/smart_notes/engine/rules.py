@@ -356,6 +356,7 @@ def compile_field_rule(
         tools=_compile_tools(field_config),
         list_cleanup=field_config.list_cleanup,
         audio_tag=field_config.audio_tag,
+        prompt_mode=field_config.prompt_mode,
     )
 
 

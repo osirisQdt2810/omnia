@@ -29,6 +29,9 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
      *(kế thừa)* đọc bằng model **Âm thanh**, một nhà cung cấp cùng model và giọng của nó, và giọng
      đó cũng có thể là **Tự nhận diện** (có khi đã có ngôn ngữ được đặt giọng). Khi bạn chưa chọn,
      nó là Mặc định của Omnia với giọng **Tự nhận diện**.
+   - dòng ảnh vẽ đúng **Prompt** đã viết, nên hãy viết một cảnh ngắn, cụ thể (model ảnh chỉ đọc
+     khoảng 50 từ đầu); riêng dòng **Image** của mẫu AnkiVocabulary nhờ model **Văn bản** đổi prompt
+     của nó thành một cảnh như vậy, rồi mới vẽ.
    - Chưa biết viết gì? **✨ Auto-prompt** soạn sẵn các prompt.
 
    ![Bảng Field cuộn sang phải: Kiểu, Prompt, Nhà cung cấp và Model của mỗi dòng, và Giọng của dòng âm thanh](images/02-fields.vi.png)

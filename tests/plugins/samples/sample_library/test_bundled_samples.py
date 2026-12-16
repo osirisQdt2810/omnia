@@ -1026,6 +1026,16 @@ class TestEveryVersionSaysWhatChanged:
             assert not set(english) & set(vietnamese), entry["version"]
 
 
+class TestAnkiVocabularyImagePrompt:
+    """1.8.1: the Image row's meta-prompt goes to the text model before the image model."""
+
+    def test_the_image_row_uses_the_llm_prompt_mode(self, catalog):
+        rows = catalog.get("ankivocabulary").smart_notes_entry["fields"]
+        image = next(r for r in rows if r["field"] == "Image")
+        assert image["type"] == "image"
+        assert image["prompt_mode"] == "llm"
+
+
 class TestAnkiVocabularyHtml5Audio:
     """1.8.0 (ADR-102): one ``<audio>`` field per clip, and no filename copy anywhere."""
 
