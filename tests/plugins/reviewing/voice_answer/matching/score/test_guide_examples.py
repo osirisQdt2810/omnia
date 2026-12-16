@@ -1,8 +1,10 @@
 """The Voice Answer guide's "How the spoken score is worked out", computed with the real code.
 
-Each example the guide shows is worked out here with the real scorer, line-up and score model,
-and the numbers it prints are looked for in both the English and the Vietnamese guide, so
-neither the code nor the guide can drift from the other.
+Each example the guide shows is worked out here with the real cleaner, scorer, line-up and score
+model, and the numbers it prints are looked for in both the English and the Vietnamese guide,
+so neither the code nor the guide can drift from the other. The meaning check's similarities
+come from a model, not from this code: the guide shows two, and only what the threshold makes
+of them is computed here.
 """
 
 from __future__ import annotations
@@ -22,7 +24,10 @@ from omnia.plugins.reviewing.voice_answer.matching.grading import (
 )
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.matching.score import SpokenAnswer
-from omnia.plugins.reviewing.voice_answer.matching.score.correctness import Correctness
+from omnia.plugins.reviewing.voice_answer.matching.score.correctness import (
+    PHRASE_FLOOR,
+    Correctness,
+)
 from omnia.plugins.reviewing.voice_answer.matching.score.hesitation import (
     HesitationFactor,
 )
@@ -31,10 +36,20 @@ from omnia.plugins.reviewing.voice_answer.matching.score.self_correction import 
 )
 from omnia.plugins.reviewing.voice_answer.matching.score.speed import SpeedFactor
 from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+    AMBIGUOUS,
+    FAIL,
+    FLUENT,
     SELF_CORRECTED,
     MatchResult,
 )
-from omnia.plugins.reviewing.voice_answer.matching.tokens import FuzzyPhoneticScorer
+from omnia.plugins.reviewing.voice_answer.matching.strategies.phrase import (
+    DELETION,
+    INSERTION,
+)
+from omnia.plugins.reviewing.voice_answer.matching.tokens import (
+    DisfluencyCleaner,
+    FuzzyPhoneticScorer,
+)
 from tests.conftest import REPO_ROOT
 
 _GUIDE = REPO_ROOT / "docs" / "guidance" / "voice-answer"
@@ -43,23 +58,16 @@ _CHECKER = AnswerChecker(_SETTINGS, embedder=lambda: None, llm=lambda: None)
 _GRADER = CoverageGrader.from_settings(_SETTINGS)
 _SCORER = FuzzyPhoneticScorer("en")
 
-_WEEKEND = ("weather forecast", "postpone the picnic")
-_WEEKEND_SAID = (
-    "Um, so the whether forcast said it would rain all day, uh, so we decided to "
-    "postpone our picnick until next weekend."
-)
-_PROJECT = ("tight deadline", "split the work", "daily check-ins", "delivered on time")
-_WHOLE_SAID = (
-    "Um, we deliverd on time — thanks to daily check-ins. I had to split up the work… "
-    "under a tight deadline."
-)
-_WRONG_SAID = (
-    "We had a tight timeline, I divided the tasks, we had weekly meetings, and we "
-    "shipped on time"
-)
+_PICNIC = ("postpone the picnic", "heavy rain")
+_PICNIC_SAID = "um, we put off the picnic because it rained a lot"
+_ELEVEN = "the meeting was moved to friday at eleven in the morning"
+_ELEVEN_SAID = "the meeting was moved to friday eleven in the morning"
+_ELEVEN_PHRASES = ("moved to friday", "at eleven", "in the morning")
+_TABLE = "book a table for two at seven"
+_TABLE_PHRASES = ("book a table", "for two", "at seven")
 
 
-def _report(said: str, phrases: tuple[str, ...], answer: str = "", meant=()):
+def _report(said: str, phrases: tuple[str, ...] = (), answer: str = "", meant=()):
     report = _CHECKER.first(said, ModelAnswer(answer, phrases), "en")
     return replace(
         report,
@@ -69,194 +77,250 @@ def _report(said: str, phrases: tuple[str, ...], answer: str = "", meant=()):
     )
 
 
-def _phrases(said: str, phrases: tuple[str, ...] = _PROJECT) -> list[float]:
+def _a(said: str, phrases: tuple[str, ...], answer: str = "", meant=()) -> float:
+    """The key-phrase mean (A)."""
     scores = Correctness().phrase_scores(
-        _report(said, phrases), SpokenAnswer(said, "en")
+        _report(said, phrases, answer, meant), SpokenAnswer(said, "en")
     )
-    return [round(score, 2) for score in scores]
+    return sum(scores) / len(scores)
 
 
-def _graded(said, phrases, latency, answer="", meant=()):
-    report = _report(said, phrases, answer, meant)
+def _b(said: str, answer: str) -> MatchResult:
+    """The answer match (B), the strategy's verdict on the whole answer."""
+    attempt = _CHECKER.first(said, ModelAnswer(answer, ()), "en").attempt
+    assert attempt is not None
+    return attempt
+
+
+def _correct(said: str, phrases: tuple[str, ...], answer: str) -> float:
+    return Correctness().value(_report(said, phrases, answer), SpokenAnswer(said, "en"))
+
+
+def _graded(said, phrases, latency, answer=""):
+    report = _report(said, phrases, answer)
     return _GRADER.measure(report, spoken=SpokenAnswer(said, "en", True, latency))
 
 
 def _shown(en: str, vi: str | None = None) -> None:
     """``en`` is in the English guide and ``vi`` (else ``en`` with decimal commas) in the
     Vietnamese one."""
-    assert en in (_GUIDE / "README.md").read_text(encoding="utf-8")
+    assert en in (_GUIDE / "README.md").read_text(encoding="utf-8"), en
     vi = vi if vi is not None else en.replace(".", ",")
-    assert vi in (_GUIDE / "README.vi.md").read_text(encoding="utf-8")
+    assert vi in (_GUIDE / "README.vi.md").read_text(encoding="utf-8"), vi
 
 
 def _pct(value: float) -> str:
     return f"{round(value * 100)}%"
 
 
-class TestTheWorkedExample:
-    def test_the_pair_scores(self):
-        pairs = {
-            ("weather", "whether"): "0.90",
-            ("forecast", "forcast"): "0.88",
-            ("postpone", "postpone"): "1.00",
-            ("the", "our"): "0.00",
-            ("picnic", "picnick"): "0.86",
-        }
-        for (word, heard), shown in pairs.items():
-            assert f"{_SCORER.score(word, heard):.2f}" == shown
-            _shown(f"| {word} | {heard} | {shown}")
-
-    def test_the_steps(self):
-        k1, k2 = _phrases(_WEEKEND_SAID, _WEEKEND)
-        speed = SpeedFactor().value(3.5, phrases=2)
-
-        assert HesitationFactor.count(_WEEKEND_SAID) == 2
-        assert (k1, k2, round(speed, 2)) == (0.89, 0.62, 0.93)
-        _shown("= **0.89**")
-        _shown("= **0.62**")
-        _shown("= **0.75**")
-        _shown("= **0.93**")
-
-    def test_the_grade_and_the_grade_with_meaning(self):
-        words = _graded(_WEEKEND_SAID, _WEEKEND, 3.5)
-        meaning = _graded(_WEEKEND_SAID, _WEEKEND, 3.5, meant=("postpone the picnic",))
-
-        assert (round(words.raw, 2), int(words)) == (0.75, EASE_HARD)
-        assert (round(meaning.raw, 2), int(meaning)) == (0.94, EASE_GOOD)
-        _shown(f"**{_pct(words.score)} → Hard**")
-        _shown(f"**{_pct(meaning.score)} → Good**")
+class TestTheFormula:
+    def test_it_is_shown(self):
+        _shown(
+            "**score = correct × speed × (1 − hesitation) × (1 − self-correction)**",
+            "**điểm = đúng × tốc độ × (1 − ngập ngừng) × (1 − tự sửa)**",
+        )
 
 
-class TestMatchingAPhrase:
-    def test_the_basic_example(self):
-        assert _phrases("deliverd on time", ("delivered on time",)) == [0.96]
-        _shown("(0.89 + 1 + 1) ÷ 3 = **0.96**")
+class TestCleaning:
+    def test_fillers_and_pauses_are_taken_out_and_counted(self):
+        assert DisfluencyCleaner("en").clean("um… evoke").tokens == ("evoke",)
+        assert HesitationFactor.count("um… evoke") == 2
 
-    def test_the_line_up_table(self):
-        rows = {
-            "delivered": "0.11 | **1.00** | 0.11 | 0.22",
-            "on": "0.00 | 0.00 | 0.50 | 0.00",
-            "time": "0.25 | 0.22 | 0.25 | **1.00**",
-        }
-        for word, shown in rows.items():
-            scores = [_SCORER.score(word, heard) for heard in ("we", "delivered", "in")]
-            scores.append(_SCORER.score(word, "time"))
-            plain = " | ".join(f"{score:.2f}" for score in scores)
-            assert plain == shown.replace("**", "")
-            _shown(f"| **{word}** | {shown} |")
-        assert _phrases("we delivered in time", ("delivered on time",)) == [0.67]
-        _shown("2.00 ÷ 3 = **0.67**")
+    def test_a_stretched_sound_is_kept_and_counted(self):
+        assert DisfluencyCleaner("en").clean("sooo evoke").tokens == ("sooo", "evoke")
+        assert HesitationFactor.count("sooo evoke") == 1
 
-    @pytest.mark.parametrize(
-        ("said", "score"),
-        [
-            ("delivered on time", 1.0),
-            ("deliverd on time", 0.96),
-            ("delivered in time", 0.67),
-            ("delivered late", 0.0),
-            ("arrived on schedule", 0.0),
-            ("finished the project", 0.0),
-        ],
-    )
-    def test_the_small_table(self, said, score):
-        assert _phrases(said, ("delivered on time",)) == [score]
-        _shown(f"| {said} | {score:.2f}" if score else f"| {said} | 0")
+    def test_a_word_said_twice_collapses_uncounted(self):
+        cleaned = DisfluencyCleaner("en").clean("I would would like a table").tokens
+        assert cleaned.count("would") == 1
+        assert HesitationFactor.count("I would would like a table") == 0
+
+    def test_a_phrase_said_again_is_kept_as_a_restart(self):
+        assert DisfluencyCleaner("en").clean("the cat… the cat sat").tokens == (
+            "the",
+            "cat",
+            "the",
+            "cat",
+            "sat",
+        )
 
 
-class TestTheEdgeCases:
-    @pytest.mark.parametrize(
-        ("said", "fourth"),
-        [
-            ("on time, we delivered", 0.67),
-            ("delivered everything on time", 1.0),
-            ("we delivered it", 0.0),
-            ("delivered on thyme", 0.97),
-            ("delivered late, sorry, delivered on time", 1.0),
-            ("shipped on time", 0.67),
-        ],
-    )
-    def test_the_fourth_phrase(self, said, fourth):
-        assert _phrases(said)[3] == fourth
-        _shown(f'*"{said}"* | ④ {fourth:.2f}' if fourth else f'*"{said}"* | ④ 0')
+class TestTheAnswerMatch:
+    def test_the_moves_cost_what_the_guide_says(self):
+        assert (INSERTION, DELETION) == (0.1, 1.0)
+        _shown("inside the answer: −0.1", "bên trong đáp án: −0,1")
+        _shown("**skip an answer word**: −1.0", "**bỏ qua một từ của đáp án**: −1,0")
 
-    def test_the_order_of_the_phrases_does_not_matter(self):
-        said = "delivered on time, daily check-ins, split the work, tight deadline"
-        assert _phrases(said) == [1.0, 1.0, 1.0, 1.0]
+    def test_book_a_tabel_table(self):
+        tabel = _SCORER.score("table", "tabel")
+        attempt = _b("book a tabel table for 2", "book a table for two")
 
-    def test_one_word_serves_two_phrases(self):
-        assert _phrases("tight deadline", ("tight deadline", "deadline extension")) == [
+        assert f"{tabel:.2f}" == "0.85"
+        assert f"{tabel - INSERTION:.2f}" == "0.75"
+        assert f"{1.0 - INSERTION:.2f}" == "0.90"
+        assert (attempt.verdict, attempt.coverage, attempt.score) == (
+            SELF_CORRECTED,
             1.0,
-            0.5,
-        ]
-        _shown("1.00 and 0.50", "1,00 và 0,50")
+            1.0,
+        )
+        _shown("| 0.85 − 0.1 | 0.75 |")
+        _shown("| −0.1 + 1.00 | **0.90** |")
+        _shown("= 5 ÷ 5 = **1.00**")
+
+    def test_two_is_the_number_two(self):
+        assert _SCORER.score("2", "two") < 0.8
+        assert _b("book a table for 2", "book a table for two").score == 1.0
+
+    def test_she_recomended_a_quite_restorant(self):
+        pairs = {
+            "recomended": ("recommended", "0.91"),
+            "quite": ("quiet", "0.60"),
+            "restorant": ("restaurant", "0.85"),
+        }
+        for heard, (word, shown) in pairs.items():
+            assert f"{_SCORER.score(word, heard):.2f}" == shown
+            _shown(f"{heard} {shown}")
+        attempt = _b("she recomended a quite restorant", _RECOMMENDED)
+
+        assert (attempt.verdict, attempt.coverage) == (FAIL, 0.8)
+        assert f"{attempt.score:.2f}" == "0.75"
+        _shown("X = 4 ÷ 5 = 80%")
+        _shown("(1 + 0.91 + 1 + 0 + 0.85) ÷ 5 = 0.75")
+
+    def test_the_cad_sad_on_a_the_matt(self):
+        for word, heard, shown in (
+            ("cat", "cad", "0.67"),
+            ("sat", "sad", "0.67"),
+            ("mat", "matt", "0.75"),
+        ):
+            assert f"{_SCORER.score(word, heard):.2f}" == shown
+        attempt = _b("the cad sad on a the matt", "the cat sat on the mat")
+
+        assert (attempt.verdict, attempt.coverage) == (FAIL, 0.5)
+        _shown("X = 3 ÷ 6 = **50%**")
+
+    def test_skip_an_answer_word_or_a_word_you_said(self):
+        missed = _b("a quite place", "a quiet place")
+        skipped = _b("a quite quiet place", "a quiet place")
+
+        assert f"{_SCORER.score('quiet', 'quite'):.2f}" == "0.60"
+        assert (missed.verdict, _pct(missed.coverage)) == (FAIL, "67%")
+        assert (skipped.verdict, skipped.coverage) == (SELF_CORRECTED, 1.0)
+        _shown("| 67%")
+        _shown("| 100%")
+
+    def test_the_verdicts(self):
+        assert _b("handstand", "handstand").verdict == FLUENT
+        assert _b("cat, dog, bird, fish, handstand", "handstand").verdict == AMBIGUOUS
+        assert _b("Headstand… handstand", "handstand").said == "handstand"
+
+
+_RECOMMENDED = "she recommended a quiet restaurant"
+
+
+class TestTheKeyPhraseMatch:
+    def test_words_alone(self):
+        scores = Correctness().phrase_scores(
+            _report(_PICNIC_SAID, _PICNIC), SpokenAnswer(_PICNIC_SAID, "en")
+        )
+
+        assert [round(s, 2) for s in scores] == [0.67, 0.45]
+        assert f"{_SCORER.score('rain', 'rained'):.2f}" == "0.90"
+        assert round(_a(_PICNIC_SAID, _PICNIC), 2) == 0.56
+        assert PHRASE_FLOOR == 0.34
+        _shown("(0 + 1 + 1) ÷ 3 = 0.67")
+        _shown("(0 + 0.90) ÷ 2 = 0.45")
+        _shown("(0.67 + 0.45) ÷ 2 = 0.56")
+        _shown("under 34%", "dưới 34%")
+
+    def test_with_the_meaning_check(self):
+        threshold = _SETTINGS.semantic_threshold
+        # The model's similarities the guide shows: what the threshold makes of them.
+        assert 0.63 >= threshold > 0.54
+        with_meaning = _a(_PICNIC_SAID, _PICNIC, meant=("postpone the picnic",))
+
+        assert with_meaning == pytest.approx(0.725)
+        _shown("0.63 ≥ 0.60 ✓")
+        _shown("0.54 < 0.60 ✗")
+        _shown("(1.00 + 0.45) ÷ 2 = **0.725**")
+
+
+class TestCorrect:
+    def test_at_eleven(self):
+        a = _a(_ELEVEN_SAID, _ELEVEN_PHRASES, _ELEVEN)
+        b = _b(_ELEVEN_SAID, _ELEVEN).score
+
+        assert (round(a, 2), round(b, 2)) == (0.83, 0.91)
+        assert round(_correct(_ELEVEN_SAID, _ELEVEN_PHRASES, _ELEVEN), 2) == 0.91
+        assert round(_correct(_ELEVEN_SAID, (), _ELEVEN), 2) == 0.91
+        _shown("(1 + 0.50 + 1) ÷ 3 = 0.83 | 10 ÷ 11 = 0.91 | **0.91** |")
+        _shown("| – | 0.91 | **0.91** |")
+
+    @pytest.mark.parametrize(
+        ("said", "a", "b", "with_phrases", "without"),
+        [
+            ("book a table for two at seven", "1.00", "1.00", "1.00", "1.00"),
+            ("book a tabel for two at seven", "0.98", "0.98", "0.98", "0.98"),
+            ("book a table for two at eleven", "0.83", "0 (X 86%)", "0.83", "0"),
+            ("book a table at seven", "0.67", "0 (X 71%)", "0.67", "0"),
+        ],
+    )
+    def test_book_a_table_for_two_at_seven(self, said, a, b, with_phrases, without):
+        attempt = _b(said, _TABLE)
+        shown_b = (
+            f"{attempt.score:.2f}"
+            if attempt.accepted
+            else f"0 (X {_pct(attempt.coverage)})"
+        )
+        assert f"{_a(said, _TABLE_PHRASES, _TABLE):.2f}" == a
+        assert shown_b == b
+        assert f"{_correct(said, _TABLE_PHRASES, _TABLE):.2f}" == with_phrases
+        bare = _correct(said, (), _TABLE)
+        assert (f"{bare:.2f}" if bare else "0") == without
+        _shown(f'*"{said}"* | {a} | {b} | {with_phrases} | {without} |')
+
+    def test_a_long_answer_without_key_phrases_is_not_graded(self):
+        long = (
+            "we moved the meeting to friday because two of the team were travelling "
+            "and needed more time"
+        )
+        assert _report(long, (), long).grade_score is None
+
+
+class TestTheFactors:
+    def test_speed_after_four_seconds(self):
+        assert f"{SpeedFactor().value(4.0, phrases=1):.2f}" == "0.88"
+        _shown("1 − 0.25 × 2 ÷ 4 = **0.88**")
 
     def test_a_self_correction_costs_its_share(self):
         attempt = MatchResult(SELF_CORRECTED, attempts=2)
 
-        assert SelfCorrectionFactor().penalty(attempt, 4) == 0.0625
-        _shown("25% ÷ 4 = −6.25%")
-
-
-class TestAWholeAnswer:
-    def test_it(self):
-        graded = _graded(_WHOLE_SAID, _PROJECT, 3.0)
-
-        assert _phrases(_WHOLE_SAID) == [1.0, 1.0, 1.0, 0.96]
-        assert SpeedFactor().value(3.0, phrases=4) == 1.0
-        assert (round(graded.raw, 2), _pct(graded.score), int(graded)) == (
-            0.99,
-            "99%",
-            EASE_EASY,
-        )
-        _shown("correct = **0.99**", "đúng = **0,99**")
-        _shown("**99% → Easy**")
+        assert SelfCorrectionFactor().penalty(attempt, 1) == 0.25
+        assert SelfCorrectionFactor().penalty(attempt, 3) == pytest.approx(0.25 / 3)
+        _shown("25% ÷ 3")
 
 
 class TestOneWord:
     @pytest.mark.parametrize(
-        ("said", "latency", "shown", "ease"),
+        ("said", "answer", "latency", "shown", "ease"),
         [
-            ("evoke", 1.2, "100%", EASE_EASY),
-            ("evokes", 1.2, "90%", EASE_GOOD),
-            ("um… evoke", 4.0, "83%", EASE_GOOD),
-            ("um, uh… evoke", 6.0, "68%", EASE_HARD),
-            ("invoke… evoke", 3.0, "70%", EASE_HARD),
-            ("provoke", 1.2, "0%", EASE_AGAIN),
+            ("evoke", "evoke", 1.2, "100%", EASE_EASY),
+            ("um… evoke", "evoke", 4.0, "83%", EASE_GOOD),
+            ("um, uh… evoke", "evoke", 6.0, "68%", EASE_HARD),
+            ("invoke… evoke", "evoke", 1.2, "75%", EASE_HARD),
+            ("hackstar, hackstar, hackstar", "hacksaw", 1.2, "0%", EASE_AGAIN),
         ],
     )
-    def test_the_table(self, said, latency, shown, ease):
-        graded = _graded(said, ("evoke",), latency, answer="evoke")
+    def test_the_table(self, said, answer, latency, shown, ease):
+        graded = _graded(said, (answer,), latency, answer=answer)
 
         assert (_pct(graded.score), int(graded)) == (shown, ease)
         _shown(f'*"{said}"*')
-        assert shown in (_GUIDE / "README.md").read_text(encoding="utf-8")
+        assert f"{shown} |" in (_GUIDE / "README.md").read_text(encoding="utf-8")
 
     def test_the_parts_it_shows(self):
-        assert f"{SpeedFactor().value(4.0):.2f}" == "0.88"
-        assert f"{SpeedFactor().value(3.0):.2f}" == "0.94"
-        assert f"{_SCORER.score('evoke', 'provoke'):.2f}" == "0.57"
-        _shown(
-            "speed 0.88 × hesitation 0.95 × self-correction 1.00",
-            "tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00",
-        )
-        _shown(
-            "speed 0.94 × hesitation 1.00 × self-correction 0.75",
-            "tốc độ 0,94 × ngập ngừng 1,00 × tự sửa 0,75",
-        )
-
-
-class TestWrongPhrases:
-    def test_words_alone_and_with_meaning(self):
-        words = _graded(_WRONG_SAID, _PROJECT, 3.0)
-        meaning = _graded(
-            _WRONG_SAID,
-            _PROJECT,
-            3.0,
-            meant=("tight deadline", "split the work", "delivered on time"),
-        )
-
-        assert _phrases(_WRONG_SAID) == [0.5, 0.0, 0.0, 0.67]
-        assert (round(words.score, 2), int(words)) == (0.29, EASE_AGAIN)
-        assert (_pct(meaning.score), int(meaning)) == ("75%", EASE_HARD)
-        _shown("**0.29 → Again**", "**0,29 →\n  Again**")
-        _shown("**75% → Hard**")
+        assert f"{SpeedFactor().value(6.0):.2f}" == "0.75"
+        assert HesitationFactor.count("um, uh… evoke") == 3
+        assert f"{_SCORER.score('hacksaw', 'hackstar'):.2f}" == "0.75"
+        _shown("speed 0.88 × (1 − 5%)", "tốc độ 0,88 × (1 − 5%)")
+        _shown("speed 0.75 × (1 − 10%)", "tốc độ 0,75 × (1 − 10%)")

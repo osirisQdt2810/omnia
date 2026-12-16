@@ -1,25 +1,25 @@
-"""Grading a spoken answer from its key phrases or its answer match — only when asked (pure).
+"""Grading a spoken answer from its key phrases — only when the learner asks (pure).
 
-Off by default: a spoken answer is shown and compared, and the button the learner presses
-stands. With "Grade spoken answers" on, the spoken score becomes a MEASURED grade through the
-ease pipeline, like a typed answer's accuracy (ADR-023), on any card it heard an answer on,
-typing box or not (ADR-095). Its correctness is the card's KEY PHRASES (each scored, then the
-mean; paraphrases Tier 2 accepted count), lifted by a short answer the matching strategy
-accepted; on a card without key phrases, that answer match alone (a short answer, at most
-``MAX_TARGET_TOKENS`` words). A long answer without key phrases is never graded: the overlap
-with its words says too little about whether it was right. Three cutoffs make four bands, and
-every band always grades:
+Off by default: the button the learner presses stands. With "Grade spoken answers" on, the
+spoken score becomes a MEASURED grade through the ease pipeline (ADR-023), on any card it heard
+an answer on, typing box or not (ADR-095); a card with neither key phrases nor a short answer
+is never graded. Three cutoffs make four bands, and every band always grades:
 
 * score >= ``easy_from`` (default 0.95) -> Easy;
 * score >= ``good_from`` (default 0.8) -> Good;
 * score >= ``hard_from`` (default 0.5) -> Hard;
 * below -> Again.
 
+The score is the spoken score (:mod:`.score`): ``correctness × speed × (1 − hesitation) × (1 −
+self-correction)``, and the help declared for the card, ``× (1 − help)``; a guess is Again. Its
+correctness is the card's KEY PHRASES (each scored, then the mean; paraphrases Tier 2 accepted
+count), lifted by a short answer the matching strategy accepted.
+A card without key phrases is graded by that answer match alone, when its answer is short (at
+most ``MAX_TARGET_TOKENS`` words); with a long answer it is never graded, as the overlap with
+its words says too little about whether it was right.
+
 Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
-hands-free take that heard nothing in time) is Again, key phrases or not: nothing was recalled.
-The score banded is the spoken score (:mod:`.score`): ``correctness × speed × (1 − hesitation)
-× (1 − self-correction)``, and the help declared for the card, ``× (1 − help)``; a guess is
-Again.
+hands-free take that heard nothing in time) is Again: nothing was recalled.
 """
 
 from __future__ import annotations

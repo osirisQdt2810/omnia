@@ -104,7 +104,7 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   đáp án (chữ viết, âm và dạng từ); thấp hơn thì cặp từ được 0. *hacksaw* so với *hackstar* được
   0,75: không được tính ở 0,80. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
   0,80, được chấp nhận ở 0,75. Cả hai cách so đáp án và điểm câu trả lời nói đều dùng nó.
-  Cách mọi thứ khớp với nhau: [Dễ tính xếp lời bạn với đáp án thế nào](#dễ-tính-xếp-lời-bạn-với-đáp-án-thế-nào).
+  Cách mọi thứ khớp với nhau: [4a. Khớp đáp án](#4a-khớp-đáp-án-b).
 - **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
   trừ được tính một lần cho mỗi lần thử sai, mỗi lần trên phần còn lại, không quá 100%. 25% mỗi
   lần: một lần thử sai → 75%, hai lần → 56% (0,75 × 0,75), tức Hard.
@@ -115,200 +115,169 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 
 ### Điểm câu trả lời nói được tính thế nào
 
-Khi bật **Chấm câu trả lời nói**, một câu trả lời nói được chấm từ 0% đến 100%, rồi **Các dải
-điểm** đổi nó thành một mức (mặc định: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy):
+Khi bật **Chấm câu trả lời nói**, mỗi câu trả lời đi qua bảy bước, từ trên xuống, và được chấm
+từ 0% đến 100%:
 
 **điểm = đúng × tốc độ × (1 − ngập ngừng) × (1 − tự sửa)**
 
-- **Đúng:** mỗi cụm từ khóa được tính theo phần bạn nói đúng, và thẻ lấy trung bình của chúng.
-  Mỗi từ của cụm được tính theo độ giống của từ bạn nói (chữ viết, dạng từ, âm), và cụm lấy tổng
-  của chúng chia cho số từ; một cụm dài được nói ít hơn khoảng một phần ba (34%) thì không được
-  gì. Cụm mà
-  **Kiểm tra cả nghĩa** tìm thấy trong câu trả lời của bạn được 100%. Một đáp án ngắn mà **Cách
-  so đáp án** chấp nhận nâng điểm này lên mức khớp của nó khi mức đó cao hơn. Ở thẻ không có cụm
-  từ khóa, điểm đúng chỉ là mức khớp đáp án đó ("khớp đáp án 91%" khi nói đúng 10 trên 11 từ);
-  đáp án dài (hơn 15 từ) mà không có cụm từ khóa thì không được chấm.
-- **Tốc độ:** trong **Ân hạn** (2 giây, cộng 0,5 giây cho mỗi cụm từ khóa sau cụm đầu tiên; đặt
-  số thứ hai là 0 để có thời gian ân hạn cố định) điểm giữ 100%. Sau đó
-  giảm đều tới **Điểm khi chậm** (75%) ở mốc **Chờ bạn bắt đầu nói** (6 giây). Thời gian tính từ
-  lúc bắt đầu nghe, nên chế độ Thủ công không tính giờ.
-- **Ngập ngừng:** từ đệm (*um*, *uh*), khoảng ngừng dài (dấu *…* model chép lời ghi ra) và âm kéo
-  dài (*sooo*). Mỗi cụm từ khóa được miễn một lần; mỗi lần thêm bị trừ **Ngập ngừng** (5% mỗi
-  lần), tối đa 15%. Đặt mức trừ là 0 để không tính ngập ngừng.
-- **Tự sửa:** **Mức trừ khi tự sửa** (25%), chỉ trên phần của cụm được sửa, và tổng cộng không
-  quá mức trừ đó.
+Rồi **Các dải điểm** đổi nó thành một mức (mặc định: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
+Easy). Grading Status cho thấy điểm được tính thế nào, từng yếu tố một.
 
-Mọi phần luôn được tính. Ba dòng của nó (**Ân hạn**, **Điểm khi chậm**, **Ngập ngừng**) nằm trong
-**Điểm câu trả lời nói ›**, gập lại bên trong Chấm điểm: nhấn để mở; nút ⓘ của nó cho thấy công
-thức kèm ví dụ. Như mọi cài đặt, chúng có
-thể khác theo note type hoặc thẻ. Grading Status cho thấy điểm được tính thế nào, ví dụ *đúng 100% × tốc độ 0.88 × ngập
-ngừng −5% = 83% → Good*.
+#### 1. Nghe
 
-#### Một ví dụ, từng bước
+Ở chế độ rảnh tay, việc nghe bắt đầu khi audio của thẻ đã phát xong và qua **Bắt đầu nghe sau**
+(1 giây). Thời gian tới từ đầu tiên của bạn là *tốc độ* của câu trả lời (bước 6). Không nói gì
+trong **Chờ bạn bắt đầu nói** (6 giây) thì câu trả lời trống: Again. Ngừng nói bằng **Kết thúc sau
+khi ngừng nói** (1,2 giây) thì câu trả lời kết thúc. Bản ghi âm bạn tự nhấn thì không tính giờ.
 
-Thẻ hỏi *"Why did your weekend plans change?"*, với các cụm từ khóa **weather forecast** và
-**postpone the picnic**. Sau 3,5 giây bạn nói: *"Um, so the whether forcast said it would rain all
-day, uh, so we decided to postpone our picnick until next weekend."*
+#### 2. Giọng nói thành chữ
 
-1. **Làm sạch lời nói.** *um* và *uh* được bỏ ra và đếm: 2 lần ngập ngừng.
-2. **Chấm từng cặp từ** (1,00 là cùng một từ; một cặp được tính từ 0,80):
+Model nhận dạng giọng nói chép lại những gì bạn nói. **Nghiêng phần nhận dạng về phía đáp án** cho
+nó biết thẻ đang chờ câu trả lời nào, để *surf* không bị nghe thành *stove*; **Bỏ qua chữ hoa và
+dấu câu cuối từ giọng nói** bỏ chữ hoa và dấu chấm cuối mà nó thêm vào.
 
-   | Từ của cụm từ khóa | Từ nghe được | Điểm | Ghép? |
-   |---|---|---|---|
-   | weather | whether | 0,90 (đọc giống nhau) | ✓ |
-   | forecast | forcast | 0,88 | ✓ |
-   | postpone | postpone | 1,00 | ✓ |
-   | the | the (ở đầu câu trả lời) | 1,00 | ✗ nó đứng trước *postpone* |
-   | the | our | 0,00 | ✗ |
-   | picnic | picnick | 0,86 | ✓ |
+#### 3. Làm sạch
 
-3. **Tìm cách xếp tốt nhất cho mỗi cụm.** *weather forecast* = (0,90 + 0,88) ÷ 2 = **0,89**.
-   *postpone the picnic* = (1,00 + 0 + 0,86) ÷ 3 = **0,62** (thiếu *the*).
-4. **Đúng** = (0,89 + 0,62) ÷ 2 = **0,75**.
-5. **Tốc độ:** ân hạn = 2 + 0,5 = 2,5 giây; 3,5 giây là quá 1 giây, trên 3,5 giây còn lại tới mốc
-   chờ 6 giây: 1 − 0,25 × 1 ÷ 3,5 = **0,93**.
-6. **Ngập ngừng:** 2 lần, và được miễn 2 (mỗi cụm từ khóa một lần): không bị trừ.
-7. **Tự sửa:** không có.
-8. **Điểm** = 0,75 × 0,93 = **70% → Hard**.
+| Bạn nói | Phần được giữ | Được tính |
+|---|---|---|
+| *um*, *uh*, *er*, *hmm* | bị bỏ | mỗi cái một lần ngập ngừng |
+| *…* (khoảng ngừng dài model chép lời ghi ra) | bị bỏ | mỗi cái một lần ngập ngừng |
+| *sooo* (âm kéo dài) | được giữ | một lần ngập ngừng |
+| *would would* (một từ nói hai lần liền) | *would* | không gì |
+| *the cat… the cat sat* (một cụm nói lại) | giữ cả hai | một lần nói lại (bước 4a) |
 
-Khi bật **Kiểm tra cả nghĩa**, *postpone our picnic* có nghĩa là *postpone the picnic*: cụm được
-1,00, đúng = 0,94, và điểm là 0,94 × 0,93 = **88% → Good**.
+*"um… evoke"* giữ *evoke* và tính 2 lần ngập ngừng.
 
-#### Một cụm từ khóa được so thế nào
+#### 4a. Khớp đáp án (B)
 
-1. Bản chép lời được làm sạch: bỏ từ đệm, chữ hoa và dấu câu.
-2. Mỗi cụm từ khóa được xếp riêng với toàn bộ bản chép lời: các từ của nó theo đúng thứ tự, cho
-   phép có từ khác xen giữa, và các cụm theo thứ tự nào cũng được.
-3. Cụm lấy tổng điểm của các từ đã ghép, chia cho số từ của cụm; chỉ cặp từ 0,80 trở lên mới được
-   ghép, và dưới 0,34 thì cụm được 0.
+*B* dành cho đáp án mẫu, khi nó có tối đa 15 từ. Mọi cách ghép các từ của đáp án với các từ bạn nói, **theo đúng thứ
+tự**, đều được thử, và cách xếp có tổng cao nhất thắng:
 
-Ví dụ *delivered on time* nghe thành *"deliverd on time"*: (0,89 + 1 + 1) ÷ 3 = **0,96**.
+- **ghép** hai từ, khi chúng đạt ít nhất **Khớp từ** (0,80): + điểm của cặp;
+- **bỏ qua một từ bạn nói** bên trong đáp án: −0,1;
+- **bỏ qua một từ của đáp án**: −1,0;
+- các từ trước và sau đáp án thì miễn phí.
 
-**Cách xếp tốt nhất, từng bước:** cụm từ khóa *delivered on time*, nghe được *"we delivered in
-time"*.
+Rồi **X** = phần các từ của đáp án được ghép. Dưới **Khớp câu** (90%) thì đáp án chưa được nói
+và *B* = 0; nếu không, *B* = tổng điểm các cặp chia đều cho các từ của đáp án (từ không được ghép
+cộng 0, nên một từ thiếu chỉ bị trừ một lần). *2* và *two* được tính là cùng một từ.
 
-| | we | delivered | in | time |
+*"book a tabel table for 2"*, đáp án *book a table for two* (*tabel* được 0,85, *table* 1,00):
+
+| Cách xếp | Chỗ khác nhau | Cộng |
+|---|---|---|
+| X: *table* ghép với *tabel*, bỏ qua *table* | 0,85 − 0,1 | 0,75 |
+| Y: bỏ qua *tabel*, *table* ghép với *table* | −0,1 + 1,00 | **0,90** |
+
+Y thắng: cả 5 từ được ghép, X 100%, *B* = 5 ÷ 5 = **1,00**. *tabel* là một lần thử sai, nên câu
+trả lời được tính là *tự sửa* (bước 6).
+
+*"she recomended a quite restorant"*, đáp án *she recommended a quiet restaurant*:
+
+| Từ của đáp án | she | recommended | a | quiet | restaurant |
+|---|---|---|---|---|---|
+| Nghe được | she 1,00 | recomended 0,91 | a 1,00 | quite 0,60 ✗ | restorant 0,85 |
+
+*quite* dưới 0,80, nên *quiet* không được ghép: X = 4 ÷ 5 = 80%, dưới 90%: **chưa nói**, *B* = 0.
+Nếu được tính, *B* sẽ là (1 + 0,91 + 1 + 0 + 0,85) ÷ 5 = 0,75.
+
+*"the cad sad on a the matt"*, đáp án *the cat sat on the mat*: *cad* và *sad* được 0,67, *matt*
+0,75, đều dưới 0,80: X = 3 ÷ 6 = **50%**, chưa nói.
+
+Bỏ qua một từ của đáp án, hay bỏ qua một từ bạn nói? Đáp án *a quiet place*:
+
+| Bạn nói | Cách xếp tốt nhất | X |
+|---|---|---|
+| *"a quite place"* | bỏ qua *quiet* (−1,0): *quite* (0,60) không ghép được | 67%: chưa nói |
+| *"a quite quiet place"* | bỏ qua *quite* (−0,1), *quiet* ghép với *quiet* (+1,00) | 100%, tự sửa |
+
+Cũng bước này cho ra kết luận: **trôi chảy**; **tự sửa** (một lần thử sai hoặc một lần nói lại
+trước đáp án); **chưa nói** (dưới **Khớp câu**); hoặc **đoán** (nhiều hơn **Số lần thử**, 3, hoặc
+nhiều hơn **Số từ thừa trên mỗi từ của đáp án**, 3): Again. Các từ được ghép là phần được điền vào
+ô gõ: *"Headstand… handstand"* điền *handstand*.
+
+#### 4b. Khớp cụm từ khóa (A)
+
+Cho từng cụm từ khóa (*A*). Các từ của cụm ghép với các từ bạn nói, theo thứ tự của cụm (từ khác có
+thể nằm giữa, và các cụm có thể theo thứ tự bất kỳ); một cặp được tính từ **Khớp từ**, từ không
+được ghép cộng 0; cụm lấy tổng điểm các cặp ÷ số từ của nó, và dưới 34% thì được 0. Rồi, khi bật
+**Kiểm tra cả nghĩa**, mọi cụm từ khóa có từ hai từ trở lên được kiểm tra theo nghĩa: cụm đủ gần
+(**Khớp nghĩa**, 0,60) được 1,00.
+
+Một thẻ có các cụm từ khóa **postpone the picnic** và **heavy rain**. Bạn nói: *"um, we put off the
+picnic because it rained a lot"*.
+
+| Cụm từ khóa | Chỉ theo từ | Nghĩa (điểm của model) | Cụm được |
+|---|---|---|---|
+| postpone the picnic | (0 + 1 + 1) ÷ 3 = 0,67 | 0,63 ≥ 0,60 ✓ | **1,00** |
+| heavy rain | (0 + 0,90) ÷ 2 = 0,45 | 0,54 < 0,60 ✗ | **0,45** |
+
+*A* = (1,00 + 0,45) ÷ 2 = **0,725**; chỉ theo từ thì là (0,67 + 0,45) ÷ 2 = 0,56. *rained* được tính
+cho *rain* với 0,90, một dạng khác của từ.
+
+#### 5. Đúng
+
+- **Có cụm từ khóa:** đúng = giá trị lớn hơn giữa *A* và *B*.
+- **Không có cụm từ khóa:** đúng = *B*, cho đáp án tối đa 15 từ; đáp án dài hơn mà không có cụm từ
+  khóa thì không được chấm.
+
+Đáp án *the meeting was moved to friday at eleven in the morning*; bạn nói thiếu *at*:
+
+| Thẻ | A | B | Đúng |
+|---|---|---|---|
+| cụm từ khóa *moved to friday*, *at eleven*, *in the morning* | (1 + 0,50 + 1) ÷ 3 = 0,83 | 10 ÷ 11 = 0,91 | **0,91** |
+| không có cụm từ khóa | – | 0,91 | **0,91** |
+
+Đáp án *book a table for two at seven*, với các cụm từ khóa *book a table*, *for two*, *at seven*:
+
+| Bạn nói | A | B | Đúng khi có cụm từ khóa | Khi không có cụm từ khóa |
 |---|---|---|---|---|
-| **delivered** | 0,11 | **1,00** | 0,11 | 0,22 |
-| **on** | 0,00 | 0,00 | 0,50 | 0,00 |
-| **time** | 0,25 | 0,22 | 0,25 | **1,00** |
+| *"book a table for two at seven"* | 1,00 | 1,00 | 1,00 | 1,00 |
+| *"book a tabel for two at seven"* | 0,98 | 0,98 | 0,98 | 0,98 |
+| *"book a table for two at eleven"* | 0,83 | 0 (X 86%) | 0,83 | 0 |
+| *"book a table at seven"* | 0,67 | 0 (X 71%) | 0,67 | 0 |
 
-*on* và *in* giống nhau một chữ trên hai và có mã âm quá ngắn để được tính: 0,50, không ghép.
-Các cách xếp các từ theo thứ tự:
+#### 6. Tốc độ, ngập ngừng, tự sửa
 
-- *delivered* với *delivered* và *time* với *time*, bỏ qua *in*, thiếu *on*: **2,00** (tốt nhất);
-- chỉ *delivered*: 1,00; chỉ *time*: 1,00;
-- *on* với *in*: không được (dưới 0,80).
+- **Tốc độ:** trong **Ân hạn** (2 giây, + 0,5 giây cho mỗi cụm từ khóa sau cụm đầu tiên) là 1,00;
+  sau đó giảm đều tới **Điểm khi chậm** (0,75) ở mốc **Chờ bạn bắt đầu nói** (6 giây). Bắt đầu sau
+  4 giây, một cụm từ khóa: 1 − 0,25 × 2 ÷ 4 = **0,88**.
+- **Ngập ngừng:** mỗi cụm từ khóa được miễn một lần; mỗi lần thêm bị trừ **Ngập ngừng** (5% mỗi
+  lần), tối đa 15%. Đặt là 0 để không tính ngập ngừng.
+- **Tự sửa:** câu trả lời tự sửa bị trừ **Mức trừ khi tự sửa** (25%), một lần, hoặc một lần cho mỗi
+  lần thử sai với **Theo mỗi lần thử thêm**; khi có nhiều cụm từ khóa, chỉ phần của cụm được sửa bị
+  trừ (ba cụm từ khóa: 25% ÷ 3).
 
-Vậy cụm được 2,00 ÷ 3 = **0,67** nếu chỉ xét từ, và 1,00 khi **Kiểm tra cả nghĩa** thấy cùng
-nghĩa.
+Ba dòng (**Ân hạn**, **Điểm khi chậm**, **Ngập ngừng**) nằm trong **Điểm câu trả lời nói ›**, gập
+lại bên trong Chấm điểm; nút ⓘ của nó cho thấy công thức kèm ví dụ.
 
-| Bạn nói | Chỉ xét từ | Có Kiểm tra cả nghĩa |
-|---|---|---|
-| delivered on time | 1,00 | 1,00 |
-| deliverd on time | 0,96 | 1,00 |
-| delivered in time | 0,67 | 1,00 |
-| delivered late | 0 (0,33 dưới 0,34) | 0 (nghĩa ngược lại) |
-| arrived on schedule | 0 | 1,00 nếu đủ gần nghĩa |
-| finished the project | 0 | 0 |
+#### 7. Mức điểm
 
-Không cần tách gì trước; từ không được ghép bị tính là thiếu; chỉ **Kiểm tra cả nghĩa** cứu được
-một câu nói theo cách khác.
-
-#### Các trường hợp đặc biệt
-
-Cụm từ khóa: ① *tight deadline* ② *split the work* ③ *daily check-ins* ④ *delivered on time*.
-
-| # | Bạn nói | Được bao nhiêu |
-|---|---|---|
-| 1 | Các cụm theo thứ tự khác (④ ③ ② ①) | 1,00 mỗi cụm: thứ tự các cụm không quan trọng |
-| 2 | *"on time, we delivered"* | ④ 0,67: cách xếp tốt nhất là *on time*; 1,00 khi bật kiểm tra nghĩa |
-| 3 | *"delivered everything on time"* | ④ 1,00: có từ xen giữa vẫn được |
-| 4 | *"we delivered it"* | ④ 0: 0,33 dưới 0,34 |
-| 5 | *"delivered on thyme"* | ④ 0,97: *thyme* đọc giống *time* (0,90) |
-| 6 | *"delivered late, sorry, delivered on time"* | ④ 1,00 nhờ cách xếp tốt nhất; khi câu trả lời được nhận là tự sửa, 25% ÷ 4 = −6,25% |
-| 7 | *"tight deadline"* với cụm thứ hai *deadline extension* | 1,00 và 0,50: một từ có thể dùng cho hai cụm |
-| 8 | *"shipped on time"* | ④ 0,67 nếu chỉ xét từ; 1,00 khi bật kiểm tra nghĩa |
-| 9 | Một cụm không được nói | 0, làm phần đúng giảm 25% |
-
-#### Một câu trả lời đầy đủ
-
-Sau 3 giây (ân hạn 2 + 3 × 0,5 = 3,5 giây với bốn cụm từ khóa) bạn nói: *"Um, we deliverd on time
-— thanks to daily check-ins. I had to split up the work… under a tight deadline."* Các cụm được
-1,00 / 1,00 / 1,00 / 0,96, nên đúng = **0,99**; tốc độ 1,00; một *um* và một khoảng ngừng, được
-miễn bốn: không bị trừ. Điểm **99% → Easy**.
+**Các dải điểm** đổi điểm thành một mức. Ở thẻ có nhiều bộ chấm cùng đo, Grading Status › **Thứ tự
+chấm** quyết định: các bộ chấm chạy từ trên xuống, và mỗi bộ đứng thấp hơn đã đo được sẽ thay điểm
+đã có (có thể đặt theo từng loại thẻ). Voice Answer tự đo, dù có ô gõ hay không; ô gõ chỉ cho
+Answer Grading đo thêm chính tả.
 
 #### Một từ: *evoke*
 
-Ân hạn 2 giây, chờ 6 giây, điểm khi chậm 75%, các dải điểm mặc định.
+Ân hạn 2 giây, chờ 6 giây, điểm khi chậm 0,75, các dải điểm mặc định.
 
-| Bạn nói | Khi nào | Cách tính | Mức |
+| Bạn nói | Lúc | Cách tính | Mức |
 |---|---|---|---|
 | *"evoke"* | 1,2 giây | 100% | Easy |
-| *"evokes"* | 1,2 giây | một dạng khác của từ: 0,90 → 90% | Good |
-| *"um… evoke"* | 4 giây | tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00 (một từ đệm và một khoảng ngừng, miễn một) → 83% | Good |
-| *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × ngập ngừng 0,90 × tự sửa 1,00 → 68% | Hard |
-| *"invoke… evoke"* | 3 giây | tốc độ 0,94 × ngập ngừng 1,00 × tự sửa 0,75 → 70% | Hard |
-| *"provoke"* | 1,2 giây | 0,57, dưới 0,80: không phải từ đó → 0% | Again |
+| *"um… evoke"* | 4 giây | tốc độ 0,88 × (1 − 5%): thừa một lần ngập ngừng so với một lần được miễn → 83% | Good |
+| *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × (1 − 10%) → 68% | Hard |
+| *"invoke… evoke"* | 1,2 giây | tự sửa: × (1 − 25%) → 75% | Hard |
+| *"hackstar, hackstar, hackstar"* (cho *hacksaw*) | 1,2 giây | mỗi lần 0,75, dưới 0,80: không bao giờ là từ đó → 0% | Again |
 
-*evokes* chỉ được tính là *evoke* khi **Đưa về từ gốc** của thẻ đang bật.
+#### Những gì nó không làm được
 
-#### Nói sai cụm
-
-Sau 3 giây: *"We had a tight timeline, I divided the tasks, we had weekly meetings, and we
-shipped on time."*
-
-- Chỉ xét từ: ① 0,50 (*tight*) ② 0 (chỉ có *the* là 0,33, dưới 0,34) ③ 0 ④ 0,67 → đúng **0,29 →
-  Again**.
-- Khi **Kiểm tra cả nghĩa** tìm thấy ①, ② và ④: 1 / 1 / 0 / 1 → **75% → Hard**.
-
-### Dễ tính xếp lời bạn với đáp án thế nào
-
-Mỗi từ của đáp án được so với mỗi từ bạn đã nói, theo chữ viết và âm đọc: một điểm từ 0 tới 1.
-Một cặp chỉ được tính khi đạt **Khớp từ** trở lên (mặc định 0,80).
-
-Rồi một bảng được điền, mỗi hàng là một từ của đáp án và mỗi cột là một từ bạn đã nói. Mỗi ô giữ
-nước đi tốt nhất trong ba nước:
-
-- **ghép cặp** hai từ: được điểm của cặp;
-- **bỏ qua một từ bạn nói**: một từ thừa, −0,1;
-- **thiếu một từ của đáp án**: −1,0.
-
-Các từ trước cặp đầu tiên và sau cặp cuối cùng không bị trừ gì, nên đáp án có thể bắt đầu và kết
-thúc ở bất kỳ đâu trong lời bạn nói, nhưng các từ của nó giữ đúng thứ tự. Đọc ngược bảng từ ô tốt
-nhất sẽ biết từ bạn nói nào ghép với từ nào của đáp án:
-
-- **Độ bao phủ** = số từ của đáp án được ghép ÷ số từ của đáp án (phải đạt **Khớp câu**);
-- **số từ thừa** = số từ bạn nói không ghép với từ nào ÷ số từ của đáp án (tối đa **Số từ thừa trên
-  mỗi từ của đáp án**);
-- các từ trước điểm bắt đầu mà mở đầu đáp án lại là **nói lại**: đáp án là *tự sửa*, được chấm theo
-  **Mức trừ khi tự sửa**.
-
-Ví dụ nhỏ: đáp án là *cat sat*, bạn nói *cat sa cat sat*. *sa* so với *sat* được 0,67, dưới 0,80,
-nên không ghép.
-
-|         | –  | cat | sa   | cat | sat   |
-|---------|----|-----|------|-----|-------|
-| –       | 0  | 0   | 0    | 0   | 0     |
-| **cat** | −1 | 1   | 0,9  | 1   | 0,9   |
-| **sat** | −2 | 0   | −0,1 | 0   | **2** |
-
-Ô tốt nhất là 2, dưới *sat*. Đọc ngược, *sat* ghép với *sat* và *cat* với *cat* thứ hai. *cat* đầu
-tiên đứng trước điểm bắt đầu và mở đầu đáp án lại: một lần nói lại, nên là tự sửa. Độ bao phủ 2
-trên 2.
-
-Ví dụ lớn hơn: đáp án là *the cat sat on the mat*, bạn nói *"um, the cat sa- the cat sat on a the
-mat"*.
-
-1. Từ đệm bị bỏ: *the cat sa the cat sat on a the mat*.
-2. Các từ của đáp án được ghép theo thứ tự: *the cat sat on [a] the mat*. *the cat sa* phía trước là
-   một lần nói lại, và *a* ở giữa là một từ thừa.
-3. Độ bao phủ 6 trên 6 = 100%, đạt **Khớp câu** (90%). Số từ thừa 4 (*the, cat, sa, a*) ÷ 6 = 0,7,
-   không quá 3: đã nói.
-4. Có một lần nói lại: tự sửa, nên điểm bị trừ (100% × 0,75 = 75%, mặc định là Hard). Ô đáp án nhận
-   *the cat sat on the mat*.
-
-*"the cat on the mat"* thiếu *sat*: 5 trên 6 = 83%, dưới 90%: chưa nói.
+- **Chỉ những thẻ trả lời bằng giọng nói:** thẻ mà note type của nó (hoặc cài đặt riêng của thẻ)
+  tắt **Trả lời bằng giọng nói** thì không được ghi âm.
+- **Phải có gì đó để chấm:** cụm từ khóa, hoặc đáp án tối đa 15 từ. Đáp án dài mà không có cụm từ
+  khóa thì chỉ được hiện ra, không bao giờ được chấm.
+- **Câu hỏi nhiều lựa chọn:** hãy nói nội dung của lựa chọn (hoặc số hay chữ cái của nó), không
+  phải mô tả về nó.
 
 ### Trả lời rảnh tay
 

@@ -19,9 +19,7 @@ from omnia.plugins.reviewing.voice_answer.matching.grading import (
 from omnia.plugins.reviewing.voice_answer.matching.tokens import ACCEPT
 
 #: The guide heading that explains how Tolerant lines the words up (the ⓘ's "See how →").
-TOLERANT_GUIDE = (
-    "voice-answer/README.md#how-tolerant-lines-your-words-up-with-the-answer"
-)
+TOLERANT_GUIDE = "voice-answer/README.md#4a-answer-match-b"
 
 STRATEGY_HELP = Text(
     "How a short answer is found in what you said.\n"

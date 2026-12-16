@@ -101,8 +101,8 @@ _FLOW_CLAIMS = (
         "hard_from (0.5) là Hard, dưới đó là Again.",
     ),
     (
-        "a card without key phrases is never",
-        "Một thẻ không có key phrases thì không bao giờ được chấm (never graded).",
+        "neither key phrases nor a short answer",
+        "Một thẻ không có key phrases và cũng không có đáp án ngắn thì không bao giờ được chấm.",
     ),
 )
 

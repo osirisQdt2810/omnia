@@ -661,7 +661,7 @@ class TestTheMatchingSettings:
 
         assert rows["match_strategy"]["guideLink"]["label"] == "See how →"
         assert rows["word_match"]["guideLink"]["href"] == (
-            "README.md#how-tolerant-lines-your-words-up-with-the-answer"
+            "README.md#4a-answer-match-b"
         )
 
     def test_the_labels_follow_the_language(self):
