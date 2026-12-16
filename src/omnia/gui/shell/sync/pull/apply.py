@@ -134,29 +134,7 @@ def backup_first(reason: str = "before an Omnia sync") -> bool:
     """
     from omnia.core.system import anki_compat
 
-    try:
-        col = anki_compat.main_window().col
-        col.create_backup(
-            backup_folder=_backup_folder(),
-            force=True,
-            wait_for_completion=True,
-        )
-    except Exception:
-        logger.exception("sync: could not take a backup %s", reason)
-        return False
-    logger.info("sync: took a backup %s", reason)
-    return True
-
-
-def _backup_folder() -> str:
-    """Where Anki keeps this profile's backups — its own folder, not one of ours.
-
-    So the file shows up in Anki's own restore list. A backup Omnia hid somewhere else is one the
-    user cannot find on the day they need it.
-    """
-    from aqt import mw
-
-    return str(mw.pm.backupFolder())
+    return bool(anki_compat.backup_collection(reason))
 
 
 def apply_package(path: str, policy: str = "") -> ApplyResult:

@@ -309,3 +309,33 @@ class TestNoteTypeReads:
         note = types.SimpleNamespace(items=lambda: [("Phrasal", "give up")])
         card = types.SimpleNamespace(note=lambda: note)
         assert card_note_fields(card) == {"Phrasal": "give up"}
+
+
+class TestBackupCollection:
+    def _mw(self, monkeypatch, create_backup):
+        import aqt
+
+        col = types.SimpleNamespace(create_backup=create_backup)
+        pm = types.SimpleNamespace(backupFolder=lambda: "/backups")
+        monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=col, pm=pm))
+
+    def test_it_forces_a_backup_into_anki_s_folder_and_waits(self, monkeypatch):
+        from omnia.core.system.anki_compat import backup_collection
+
+        calls = []
+        self._mw(monkeypatch, lambda **kw: calls.append(kw))
+
+        assert backup_collection("before a test") is True
+        assert calls == [
+            {"backup_folder": "/backups", "force": True, "wait_for_completion": True}
+        ]
+
+    def test_a_failure_is_reported_not_raised(self, monkeypatch):
+        from omnia.core.system.anki_compat import backup_collection
+
+        def boom(**_kw):
+            raise OSError("disk full")
+
+        self._mw(monkeypatch, boom)
+
+        assert backup_collection("before a test") is False
