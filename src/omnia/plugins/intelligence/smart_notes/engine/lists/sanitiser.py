@@ -12,10 +12,14 @@ What the sanitiser removes from a ``<ul><li>…</li></ul>`` list, keeping every 
 as written (its IPA, its markup, its order):
 
 * an item that is the head word, a simple variant of it (an inflection: *scattered* for
-  *scatter*), or a phrase containing one (*daytime hours* for *daytime*);
+  *scatter*), or a phrase containing one as a whole word (*daytime hours* for *daytime*,
+  *look up to* for *look up*);
 * an item already listed (the same word or a variant of it, in any case);
 * an item that is in the EXCLUDED list — the note's synonyms, when the list is its antonyms;
 * an item that is a placeholder instead of a word (*No antonyms found*, *N/A*, *none*, *-*);
+* an item that is the model's own prose instead of a dictionary item: more than 12 words before
+  its ``:``, an opener such as *Wait, …*, *Note: …*, *Let me …*, *Here are …*, or no IPA while
+  every other item has one;
 * every item past the fifth (:attr:`ListSanitiser.MAX_ITEMS`): a list holds at most 5.
 
 A list of 1 or 2 good items is kept as it is: the prompt asks for 3 to 5, but a word with only
@@ -29,8 +33,9 @@ other list is made first.
 An item's word is what :class:`~omnia.plugins.intelligence.smart_notes.engine.lists.relations.
 RelationList` reads: the text before its first ``(`` or ``:``, so ``calm (kɑm) (bình tĩnh): stays
 relaxed`` is *calm*. A value with no list items is returned unchanged, unless all of it is
-a placeholder, which comes back empty; a list that loses every item comes back empty too, which
-is what "no real synonym / antonym in this sense" looks like.
+a placeholder or an item-less list (``<ul>`` and ``</ul>`` with only blank space between, as a
+model writes "none"), which comes back empty; a list that loses every item comes back empty too,
+which is what "no real synonym / antonym in this sense" looks like.
 """
 
 from __future__ import annotations
@@ -56,6 +61,13 @@ _PLACEHOLDER_RE = re.compile(
     r"|(?:there (?:is|are) )?no (?:[\w-]+ ){0,3}?"
     r"(?:synonyms?|antonyms?|opposites?|equivalents?)\b.*"
 )
+# How the model's reasoning starts when it leaks into an item (matched at the item's start).
+_PROSE_OPENER_RE = re.compile(
+    r"(?:wait|i|as an?|let me|let's|here)\b|note\s*:", re.IGNORECASE
+)
+_PARENS_RE = re.compile(r"\([^()]*\)")
+#: More words than this before an item's ``:`` (its parentheses aside) is a sentence, not a word.
+_MAX_LEAD_WORDS = 12
 
 
 @dataclass(frozen=True)
@@ -89,9 +101,13 @@ class _Entry:
         return self.phrase == other.phrase
 
     def contains(self, word: _Entry) -> bool:
-        """Whether one of this entry's words is the single word ``word`` or a variant of it."""
+        """Whether this entry holds ``word`` as a whole word (a single word: or a variant of it)."""
         if not word.single:
-            return self.phrase == word.phrase
+            size = len(word.tokens)
+            return bool(size) and any(
+                self.tokens[at : at + size] == word.tokens
+                for at in range(len(self.tokens) - size + 1)
+            )
         return any(set(word_variants(token)) & word.forms for token in self.tokens)
 
 
@@ -112,12 +128,18 @@ class ListSanitiser:
     def clean(self, value: str) -> str:
         """``value`` with the offending items taken out (unchanged when it holds no list)."""
         if not _ITEM_RE.search(value or ""):
-            return "" if _placeholder(_Entry.of(value or "").phrase) else value
+            phrase = _Entry.of(value or "").phrase
+            if _placeholder(phrase) or (not phrase and _LIST_RE.search(value or "")):
+                return ""
+            return value
         kept: list[str] = []
         seen: list[_Entry] = []
-        for item in RelationList(value).items:
+        items = RelationList(value).items
+        for item in items:
             entry = _Entry.of(item.word)
             if not entry.phrase or _is_placeholder_item(item):
+                continue
+            if _is_prose_item(item, [other for other in items if other is not item]):
                 continue
             if self._drops(entry, seen):
                 continue
@@ -141,6 +163,24 @@ def _is_placeholder_item(item: RelationItem) -> bool:
     """Whether an item says "nothing here" (``N/A``, ``none (no antonym)``, ``No …: …``)."""
     lead = item.text.split(":", 1)[0]
     return any(_placeholder(text.lower()) for text in (item.text, item.word, lead))
+
+
+def _is_prose_item(item: RelationItem, others: list[RelationItem]) -> bool:
+    """Whether an item is the model's prose (reasoning, a note) rather than a dictionary item.
+
+    An opener alone is not enough for a dictionary-shaped item: *here* is a fair antonym of
+    *there*, *wait* of *hurry*, and *as a rule (æz ə ˈrul)* of *usually*; so past *Note:* an
+    opener counts only on a phrase with no IPA.
+    """
+    lead = item.text.split(":", 1)[0]
+    if len(_PARENS_RE.sub(" ", lead).split()) > _MAX_LEAD_WORDS:
+        return True
+    opener = _PROSE_OPENER_RE.match(item.text)
+    if opener and "note" in opener.group(0).lower():
+        return True
+    if opener and not item.ipa and len(item.word.split()) > 1:
+        return True
+    return not item.ipa and len(others) >= 2 and all(other.ipa for other in others)
 
 
 def _placeholder(text: str) -> bool:

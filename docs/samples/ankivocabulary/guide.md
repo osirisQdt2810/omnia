@@ -15,6 +15,9 @@ One note makes up to three [cards](../../guidance/glossary/README.md#card):
 | **mean2word** | the meaning: which word? | click one of four words, or type it | **Word** (every note); the front shows **Meaning (vi)**, **Definition (cloze)**; the four words come from **Word (quiz)** |
 | **wordweb** | its synonym ≈, antonym ≠ and word family | fill each blank | made only when **Synonyms** is filled; ≠ needs **Antonyms**, the family row **Relation (family)** |
 
+The ≈ / ≠ word (on word2mean's back and on wordweb) changes from review to review; closer words
+come up more often (the closest about half the time), and a new card shows the closest one.
+
 You learn the word *resilient*:
 
 1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **AnkiVocabulary** and press

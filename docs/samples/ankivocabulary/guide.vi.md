@@ -15,6 +15,9 @@ Một note tạo tối đa ba [thẻ](../../guidance/glossary/README.vi.md#thẻ
 | **mean2word** | nghĩa: là từ nào? | bấm một trong bốn từ, hoặc gõ từ | **Word** (mọi note); mặt trước hiện **Meaning (vi)**, **Definition (cloze)**; bốn từ lấy từ **Word (quiz)** |
 | **wordweb** | từ đồng nghĩa ≈, trái nghĩa ≠ và word family của nó | điền từng ô trống | chỉ được tạo khi **Synonyms** có nội dung; ≠ cần **Antonyms**, dòng word family cần **Relation (family)** |
 
+Từ ≈ / ≠ (ở mặt sau word2mean và trên wordweb) thay đổi qua mỗi lần ôn; từ càng gần nghĩa càng hay
+xuất hiện (từ gần nhất khoảng một nửa số lần), và thẻ mới hiện từ gần nhất.
+
 Bạn học từ *resilient*:
 
 1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **AnkiVocabulary** rồi bấm

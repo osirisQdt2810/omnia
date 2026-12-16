@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.7.0",
+  "version": "1.7.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -47,6 +47,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.7.1",
+      "en": [
+        "The ≈ / ≠ word changes from review to review; closer words come up more often (the closest about half the time). A new card shows the closest one."
+      ],
+      "vi": [
+        "Từ ≈ / ≠ thay đổi qua mỗi lần ôn; từ càng gần nghĩa càng hay xuất hiện (từ gần nhất khoảng một nửa số lần). Thẻ mới hiện từ gần nhất."
+      ]
+    },
     {
       "version": "1.7.0",
       "en": [
@@ -415,12 +424,16 @@ Audio
         </div>
         {{/Synonyms}}
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier. With 0.5, five words come up about 52 %, 26 %, 13 %, 6 % and 3 %
+           of reviews, four words 53 / 27 / 13 / 7 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 0.5;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -445,7 +458,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -474,7 +496,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
@@ -968,12 +990,16 @@ Audio
         </div>
         {{/Synonyms}}
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier. With 0.5, five words come up about 52 %, 26 %, 13 %, 6 % and 3 %
+           of reviews, four words 53 / 27 / 13 / 7 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 0.5;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -998,7 +1024,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -1027,7 +1062,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
@@ -1401,12 +1436,16 @@ Audio
 </div>
 <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier. With 0.5, five words come up about 52 %, 26 %, 13 %, 6 % and 3 %
+           of reviews, four words 53 / 27 / 13 / 7 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 0.5;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -1431,7 +1470,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -1460,7 +1508,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
@@ -2050,12 +2098,16 @@ Audio
 
 <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <script>
-    /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
-       antonym, later days walk through the rest of the note's lists, so every review teaches another.
+    /* One synonym / antonym pair per review: a new card shows the closest synonym and the closest
+       antonym, later reviews draw from the note's lists, the closer words more often.
        A rotated word's audio is the shared file _ow-<word>.mp3 (silent if it is not made yet). */
 /* Random, overlapping walk through a word's synonyms (or antonyms). Deterministic per (card, review),
        so the question and answer sides agree; each review replays the earlier ones to know what was seen. */
     function omniaRelWalk(list, seedText, reps){
+        /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight DECAY^index:
+           the closer the word, the likelier. With 0.5, five words come up about 52 %, 26 %, 13 %, 6 % and 3 %
+           of reviews, four words 53 / 27 / 13 / 7 %. Review 0 (a new card) shows the closest one. */
+        var DECAY = 0.5;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -2080,7 +2132,16 @@ Audio
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        return { answers: answers, fresh: fresh, seen: seen };
+        var chip = list[0];
+        if (reps > 0 && list.length > 1) {
+            var draw = rng(hash(seedText + "|chip|" + reps)), cw = list.map(function(_, i){ return Math.pow(DECAY, i); });
+            var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
+            for (var c = 0; c < list.length; c++) { cx -= cw[c]; if (cx <= 0) { chip = list[c]; break; } }
+            if (cx > 0) chip = list[list.length - 1];
+        }
+        /* the quiz takes the chip word as its answer, so it is always one of the right answers */
+        if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -2109,7 +2170,7 @@ Audio
         var mm = window.omniaCard || {};
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
-        var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
+        var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };

@@ -280,3 +280,119 @@ class TestWordwebSaysWhenItAsksNothing:
         (sent,) = run_in_page(*_flip(cards["wordweb"], mastery), "out.push(scores());")
 
         assert sent == []
+
+
+class TestTheChipWordFavoursCloserWords:
+    """The ≈ / ≠ word is a draw over the list, weight 0.5^index, the same on every side."""
+
+    _FIVE = "<ul><li>tough</li><li>hardy</li><li>sturdy</li><li>robust</li><li>firm</li></ul>"
+
+    @pytest.fixture(scope="class")
+    def sides(self) -> list[CardTemplate]:
+        """Every side that defines ``omniaRelPick``, each to be run in a page of its own."""
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        found = [
+            CardTemplate(t[side])
+            for t in sample.note_type["templates"]
+            for side in ("front", "back")
+            if "window.omniaRelPick = " in t[side]
+        ]
+        assert len(found) >= 2
+        return found
+
+    @staticmethod
+    def _picks(run_in_page, side, kind, reps, **fields):
+        """``omniaRelPick(kind).word`` (or null) for each review count in ``reps``."""
+        page = side.render({**_FIELDS, **fields})
+        (words,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            f"""
+            out.push({json.dumps(list(reps))}.map(function (r) {{
+              window.omniaCard.reps = r;
+              var p = window.omniaRelPick({json.dumps(kind)});
+              return p ? p.word : null;
+            }}));
+            """,
+        )
+        return words
+
+    def test_a_new_card_shows_the_closest_word(self, run_in_page, sides):
+        for side in sides:
+            assert self._picks(run_in_page, side, "syn", [0], Synonyms=self._FIVE) == [
+                "tough"
+            ]
+            assert self._picks(run_in_page, side, "ant", [0]) == ["weak"]
+
+    def test_closer_words_come_up_more_often(self, run_in_page, sides):
+        words = self._picks(
+            run_in_page, sides[0], "syn", range(1, 2001), Synonyms=self._FIVE
+        )
+        share = [words.count(w) / len(words) for w in ("tough", "hardy", "sturdy")]
+        rest = [words.count(w) / len(words) for w in ("robust", "firm")]
+
+        assert 0.45 <= share[0] <= 0.59, share
+        assert share[0] > share[1] > share[2] > rest[0] > rest[1] > 0, share + rest
+
+    def test_every_side_picks_the_same_word(self, run_in_page, sides):
+        reps = range(30)
+        for kind in ("syn", "ant"):
+            picked = [
+                self._picks(run_in_page, side, kind, reps, Synonyms=self._FIVE)
+                for side in sides
+            ]
+            assert all(p == picked[0] for p in picked), kind
+
+    def test_one_word_is_always_that_word(self, run_in_page, sides):
+        words = self._picks(
+            run_in_page, sides[0], "ant", range(40), Antonyms="<ul><li>weak</li></ul>"
+        )
+
+        assert words == ["weak"] * 40
+
+    def test_an_empty_list_gives_nothing(self, run_in_page, sides):
+        assert self._picks(run_in_page, sides[0], "ant", [0, 3], Antonyms="") == [
+            None,
+            None,
+        ]
+
+    def test_the_quiz_answer_is_always_one_of_the_right_answers(
+        self, run_in_page, sides
+    ):
+        page = sides[0].render({**_FIELDS, "Synonyms": self._FIVE})
+        (ok,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            """
+            var ok = true;
+            for (var r = 0; r < 60; r++) {
+              window.omniaCard.reps = r;
+              var p = window.omniaRelPick("syn");
+              ok = ok && p.answers.indexOf(p.word) >= 0 && p.answers.length <= 4;
+            }
+            out.push(ok);
+            """,
+        )
+
+        assert ok
+
+    def test_the_decay_is_one_constant_alike_on_every_side(self, sides):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        walks = {
+            re.search(r"function omniaRelWalk.*?\n    }\n", t[side], re.S).group(0)
+            for t in sample.note_type["templates"]
+            for side in ("front", "back")
+            if "function omniaRelWalk" in t[side]
+        }
+        (walk,) = walks
+        assert "var DECAY = 0.5;" in walk

@@ -130,7 +130,7 @@ def _value(field: str) -> str:
     if "audio" in name:
         return "[sound:file.mp3]"
     if name in ("synonyms", "antonyms"):
-        return "<ul><li>alpha (ˈælfə) (an pha): first</li><li>beta</li></ul>"
+        return "<ul><li>alpha (ˈælfə) (an pha): first</li><li>beta (ˈbeɪtə) (bê ta)</li></ul>"
     return f"{field} text"
 
 

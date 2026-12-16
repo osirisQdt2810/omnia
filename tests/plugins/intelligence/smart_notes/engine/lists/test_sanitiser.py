@@ -149,3 +149,84 @@ class TestTheExplainedFormat:
         value = _ul("cheerful: brighter than glad")
 
         assert ListSanitiser("glad").clean(value) == value
+
+
+class TestAnItemlessList:
+    def test_an_empty_list_on_two_lines_becomes_empty(self):
+        assert ListSanitiser("path").clean("<ul>\n</ul>") == ""
+
+    def test_an_empty_list_with_blank_space_becomes_empty(self):
+        assert ListSanitiser("path").clean("  <ul>  \n \n</ul>\n") == ""
+
+    def test_an_empty_li_does_not_count_as_an_item(self):
+        assert ListSanitiser("path").clean("<ul>\n<li> </li>\n</ul>") == ""
+
+
+class TestTheModelsProse:
+    _IPA = (
+        "scared (ˈskɛrd) (sợ): informal",
+        "frightened (ˈfraɪtənd) (hoảng sợ): sudden",
+    )
+
+    def test_a_sentence_before_the_colon_is_dropped(self):
+        long = (
+            "this word is hard because the definition is about a person who keeps watch"
+        )
+        cleaned = ListSanitiser("afraid").clean(_ul(*self._IPA, long))
+
+        assert cleaned == _ul(*self._IPA)
+
+    def test_reasoning_openers_are_dropped(self):
+        for prose in (
+            "Wait, the definition says a guardian",
+            "Note: there are few true synonyms",
+            "I think fearful fits too",
+            "As a noun it means something else",
+            "Let me check the part of speech",
+            "Here are the synonyms",
+            "let's check again",
+        ):
+            assert ListSanitiser("afraid").clean(_ul(prose, *self._IPA)) == _ul(
+                *self._IPA
+            ), prose
+
+    def test_an_item_without_ipa_among_items_with_it_is_dropped(self):
+        cleaned = ListSanitiser("afraid").clean(_ul(*self._IPA, "fearful: lasting"))
+
+        assert cleaned == _ul(*self._IPA)
+
+    def test_a_list_with_no_ipa_at_all_is_kept(self):
+        plain = _ul("scared", "frightened", "fearful")
+
+        assert ListSanitiser("afraid").clean(plain) == plain
+
+    def test_real_words_that_look_like_openers_are_kept(self):
+        items = (
+            "here (ˈhɪr) (ở đây): this place",
+            "as a rule (æz ə ˈrul) (thường thì): most of the time",
+            "wait (ˈweɪt) (chờ): stay instead of going",
+        )
+
+        assert ListSanitiser("x").clean(_ul(*items)) == _ul(*items)
+
+    def test_a_list_of_only_prose_becomes_empty(self):
+        assert ListSanitiser("idle").clean(_ul("Wait, let me think about idle")) == ""
+
+
+class TestTheHeadWordAsAWholeWord:
+    def test_a_phrase_holding_a_one_word_head_is_dropped(self):
+        cleaned = ListSanitiser("pot").clean(_ul("cooking pot", "pan", "kettle"))
+
+        assert cleaned == _ul("pan", "kettle")
+
+    def test_a_phrase_holding_a_phrase_head_is_dropped(self):
+        cleaned = ListSanitiser("look up").clean(
+            _ul("look up to", "consult", "search for")
+        )
+
+        assert cleaned == _ul("consult", "search for")
+
+    def test_a_word_only_sharing_letters_is_kept(self):
+        cleaned = ListSanitiser("look up").clean(_ul("outlook", "lookup table"))
+
+        assert cleaned == _ul("outlook", "lookup table")
