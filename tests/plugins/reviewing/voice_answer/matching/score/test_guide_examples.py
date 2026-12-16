@@ -322,5 +322,15 @@ class TestOneWord:
         assert f"{SpeedFactor().value(6.0):.2f}" == "0.75"
         assert HesitationFactor.count("um, uh… evoke") == 3
         assert f"{_SCORER.score('hacksaw', 'hackstar'):.2f}" == "0.75"
-        _shown("speed 0.88 × (1 − 5%)", "tốc độ 0,88 × (1 − 5%)")
-        _shown("speed 0.75 × (1 − 10%)", "tốc độ 0,75 × (1 − 10%)")
+        _shown(
+            "speed 0.88 × hesitation 0.95 × self-correction 1.00",
+            "tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00",
+        )
+        _shown(
+            "speed 0.75 × hesitation 0.90 × self-correction 1.00",
+            "tốc độ 0,75 × ngập ngừng 0,90 × tự sửa 1,00",
+        )
+        _shown(
+            "speed 1.00 × hesitation 1.00 × self-correction 0.75",
+            "tốc độ 1,00 × ngập ngừng 1,00 × tự sửa 0,75",
+        )

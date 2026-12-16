@@ -266,9 +266,9 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 | You say | When | Worked out | Grade |
 |---|---|---|---|
 | *"evoke"* | 1.2 s | 100% | Easy |
-| *"um… evoke"* | 4 s | speed 0.88 × (1 − 5%): one hesitation more than the one free → 83% | Good |
-| *"um, uh… evoke"* | 6 s | speed 0.75 × (1 − 10%) → 68% | Hard |
-| *"invoke… evoke"* | 1.2 s | self-corrected: × (1 − 25%) → 75% | Hard |
+| *"um… evoke"* | 4 s | speed 0.88 × hesitation 0.95 × self-correction 1.00 (one hesitation more than the one free) → 83% | Good |
+| *"um, uh… evoke"* | 6 s | speed 0.75 × hesitation 0.90 × self-correction 1.00 → 68% | Hard |
+| *"invoke… evoke"* | 1.2 s | speed 1.00 × hesitation 1.00 × self-correction 0.75 (self-corrected) → 75% | Hard |
 | *"hackstar, hackstar, hackstar"* (for *hacksaw*) | 1.2 s | 0.75 each, under 0.80: never the word → 0% | Again |
 
 #### What it cannot do
@@ -277,7 +277,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
   **Answer by voice** is not recorded.
 - **Something to grade by:** key phrases, or an answer of up to 15 words. A long answer without
   key phrases is shown, never graded.
-- **Multiple choice:** say the option's text (or its number or letter), not a description of it.
+- **Choice cards:** saying the option's letter, number or words picks it; Voice Answer does not
+  grade it (Answer Grading grades the pick); a word that names no option is "not understood".
 
 ### Answer hands-free
 

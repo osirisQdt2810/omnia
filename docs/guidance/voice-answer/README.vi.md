@@ -265,9 +265,9 @@ Answer Grading đo thêm chính tả.
 | Bạn nói | Lúc | Cách tính | Mức |
 |---|---|---|---|
 | *"evoke"* | 1,2 giây | 100% | Easy |
-| *"um… evoke"* | 4 giây | tốc độ 0,88 × (1 − 5%): thừa một lần ngập ngừng so với một lần được miễn → 83% | Good |
-| *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × (1 − 10%) → 68% | Hard |
-| *"invoke… evoke"* | 1,2 giây | tự sửa: × (1 − 25%) → 75% | Hard |
+| *"um… evoke"* | 4 giây | tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00 (thừa một lần ngập ngừng so với một lần được miễn) → 83% | Good |
+| *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × ngập ngừng 0,90 × tự sửa 1,00 → 68% | Hard |
+| *"invoke… evoke"* | 1,2 giây | tốc độ 1,00 × ngập ngừng 1,00 × tự sửa 0,75 (tự sửa) → 75% | Hard |
 | *"hackstar, hackstar, hackstar"* (cho *hacksaw*) | 1,2 giây | mỗi lần 0,75, dưới 0,80: không bao giờ là từ đó → 0% | Again |
 
 #### Những gì nó không làm được
@@ -276,8 +276,9 @@ Answer Grading đo thêm chính tả.
   tắt **Trả lời bằng giọng nói** thì không được ghi âm.
 - **Phải có gì đó để chấm:** cụm từ khóa, hoặc đáp án tối đa 15 từ. Đáp án dài mà không có cụm từ
   khóa thì chỉ được hiện ra, không bao giờ được chấm.
-- **Câu hỏi nhiều lựa chọn:** hãy nói nội dung của lựa chọn (hoặc số hay chữ cái của nó), không
-  phải mô tả về nó.
+- **Thẻ có lựa chọn:** nói chữ cái, số hoặc nội dung của lựa chọn thì lựa chọn đó được chọn; Voice
+  Answer không chấm nó (Answer Grading chấm lựa chọn); từ không ứng với lựa chọn nào thì "không
+  hiểu".
 
 ### Trả lời rảnh tay
 
