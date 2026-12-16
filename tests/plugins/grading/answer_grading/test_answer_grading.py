@@ -101,6 +101,13 @@ class TestGradingBands:
         # Every boundary belongs to the band ABOVE it: a mark nobody can hit is set wrong.
         assert self._ease(ratio, **self._four()) == expected
 
+    @pytest.mark.parametrize(
+        ("ratio", "expected"),
+        [(0.999, EASE_GOOD), (1.0, EASE_EASY), (0.99999999, EASE_EASY)],
+    )
+    def test_an_easy_mark_at_1_0_is_a_perfect_score_only(self, ratio, expected):
+        assert self._ease(ratio, **self._four(high_threshold=1.0)) == expected
+
     def test_the_defaults_are_hard_below_the_pass_mark_and_good_above(self):
         assert self._ease(0.69) == EASE_HARD
         assert self._ease(0.7) == EASE_GOOD

@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.language.i18n import tr
-from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 
@@ -32,7 +31,6 @@ class VoiceResult:
         pending: Tiers still running (``"meaning"``, ``"feedback"``).
         heard: The whole transcript, when :attr:`transcript` is only the part that matched
             (shown as a small "heard: …" note); ``""`` otherwise.
-        setup: The card's answer matching, which grades the answer (None: the global one).
         grades: Whether Voice Answer measures this answer (its card's "Voice Answer grades
             this note type", key phrases, "Grade spoken answers").
     """
@@ -47,7 +45,6 @@ class VoiceResult:
     notes: list[str] = field(default_factory=list)
     pending: set[str] = field(default_factory=set)
     heard: str = ""
-    setup: Optional[MatchSetup] = None
     grades: bool = True
 
     @classmethod

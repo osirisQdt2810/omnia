@@ -4,8 +4,8 @@ Modules:
 
 - ``fields``: The Recognition section of Voice Answer's settings: its fields, declared once
   (pure).
-- ``hint``: The prompt that biases speech recognition toward a card's expected answer, its
-  retry and its scope (:class:`RecognitionHint`, pure).
+- ``hint``: The prompt that biases speech recognition toward a card's expected answer, and its
+  retry (:class:`RecognitionHint`, pure).
 
 Pure: no ``aqt``/``anki`` import.
 """

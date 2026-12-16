@@ -13,7 +13,7 @@ from typing import Literal, Optional
 import pytest
 from pydantic import BaseModel, Field
 
-from omnia.core.components.config.fields import Band, Bands
+from omnia.core.components.config.fields import Band, Bands, Group
 from omnia.core.components.config.schema import schema_from_model
 
 
@@ -115,19 +115,32 @@ class _OptionalScalar(BaseModel):
     note: Optional[int] = None
 
 
-class _Template(BaseModel):
-    template: str = Field("Say {answer}.", resettable=True)
-    plain: str = "x"
+class _Grouped(BaseModel):
+    shown: bool = Field(True, section="Main")
+    folded: bool = Field(True, section=Group("Advanced", collapsible=True))
+    open_group: bool = Field(True, section=Group("Plain"))
 
 
-class TestSchemaEdgeCases:
-    def test_only_a_declared_text_field_is_resettable(self):
-        fields = _by_key(_Template)
-        assert (fields["template"].resettable, fields["plain"].resettable) == (
+class TestAGroupHeading:
+    def test_a_collapsible_group_is_its_title_and_folds(self):
+        fields = _by_key(_Grouped)
+
+        assert (fields["folded"].section, fields["folded"].collapsible) == (
+            "Advanced",
             True,
+        )
+
+    def test_a_plain_heading_and_a_group_that_does_not_fold_stay_open(self):
+        fields = _by_key(_Grouped)
+
+        assert (fields["shown"].section, fields["shown"].collapsible) == ("Main", False)
+        assert (fields["open_group"].section, fields["open_group"].collapsible) == (
+            "Plain",
             False,
         )
 
+
+class TestSchemaEdgeCases:
     def test_bare_list_and_dict_are_skipped(self):
         assert schema_from_model(_OnlyComplex) == []
 

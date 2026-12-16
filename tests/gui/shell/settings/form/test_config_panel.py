@@ -104,16 +104,11 @@ class TestOneFieldsPayload:
         assert payload["value"] == "English"
         assert payload["control"] == "text"
 
-    def test_a_resettable_text_field_carries_its_default_and_the_button(self):
-        payload = field_payload(_field(default="Say {answer}.", resettable=True), "x")
+    def test_a_field_of_a_collapsible_group_says_so(self):
+        folded = field_payload(_field(section="Advanced", collapsible=True), "x")
 
-        assert payload["reset"] == {
-            "value": "Say {answer}.",
-            "label": "Reset to default",
-        }
-
-    def test_a_plain_text_field_offers_no_reset(self):
-        assert "reset" not in field_payload(_field(default="d"), "x")
+        assert (folded["section"], folded["collapsible"]) == ("Advanced", True)
+        assert "collapsible" not in field_payload(_field(section="Main"), "x")
 
     def test_a_missing_value_is_not_a_missing_control(self):
         assert field_payload(_field(), None)["value"] == ""

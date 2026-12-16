@@ -50,6 +50,10 @@ from omnia.core.intelligence.providers.llm.chat import (
 )
 from scripts.evaluation.harness import AssistantHarness, ProviderHub
 
+#: A guide source block, as the tools write it: its marker and its body.
+_GUIDE_SOURCE = re.compile(
+    r'<source id="(S\d+)" kind="guide"[^>]*>\n(.*?)\n</source>', re.S
+)
 #: A code source block, as the tools write it.
 _CODE_SOURCE = re.compile(
     r'<source id="(S\d+)" kind="code"[^>]*>\n(.*?)\n</source>', re.S
@@ -319,9 +323,16 @@ class TestHowVoiceAnswerWorks:
 
         first_round = [m for m in model.asked[1] if m.role == "tool"]
         guides, code = (m.content for m in first_round)
-        assert (
-            "SOURCES above" in guides
-        )  # the prompt's own sections are named, not resent
+        carried = {
+            marker
+            for m in model.asked[0]
+            for marker, *_ in _SOURCE.findall(m.content or "")
+        }
+        # A guide section the prompt already carries is named, not sent again (which ones the
+        # prompt carries follows the shipped guides; the ledger's own tests pin the naming).
+        for marker, body in _GUIDE_SOURCE.findall(guides):
+            if marker in carried:
+                assert body == "(in the SOURCES above)"
         assert len(_CODE_SOURCE.findall(code)) == 3
 
 

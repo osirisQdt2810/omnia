@@ -51,7 +51,10 @@ You study a [speaking card](terms.md#speaking-card):
      not an AI model: Again below **Hard from** (50%), Hard from there, Good from **Good from**
      (80%), Easy from **Easy from** (95%). Drag a mark to move it. 75% is Hard: the label reads
      *→ Hard by Voice Answer*. Nothing else lowers it: a hint costs a spoken answer nothing.
-   - **Show the answer after transcribing** off lets you check your words before the card turns.
+     Drag the Easy mark to the right end for *Easy: 100% only*: only a perfect score is Easy, and
+     99% is Good.
+   - **Show the answer after transcribing** (per card, in Fields per note type › the card ›
+     **Advanced**) off lets you check your words before the card turns.
 
    ![The back: You said, 3/4 key phrases (75%), "listen to a podcast" missed](images/05-result.png)
 7. **Check a misheard word.** Press **🗣 Pronunciation check** under what you said. It tells you
@@ -99,11 +102,10 @@ Again.
   word. *headstand* against *handstand* scores 0.78: not accepted at 0.80, accepted at 0.75. How
   it all fits together: [How Tolerant lines your words up with the answer](#how-tolerant-lines-your-words-up-with-the-answer).
 - **Per extra try** (under Grading, off by default, shown while the penalty is above 0%): the
-  penalty is paid once per wrong try, never above 100%. At 25%, two wrong tries cost 44%: a full
-  answer scores 56%, which is Hard.
-- **Per note type:** in Fields per note type › the card › **Advanced**, tick **Override answer
-  matching** to give it its own matching, tries, sentence match, word match, self-correction
-  penalty and per-try choice. **Voice Answer grades this note type** off still listens and checks, but sets no grade.
+  penalty is paid once per wrong try, each on what is left, never above 100%. 25% per try: one
+  wrong try → 75%, two → 56% (0.75 × 0.75), which is Hard.
+- **Answer matching is the same for every card.** Per note type, under the card's **Advanced**,
+  **Voice Answer grades this note type** off still listens and checks, but sets no grade.
 - A long model answer is not looked for as a whole: its key phrases are checked as before.
 
 ### How Tolerant lines your words up with the answer
@@ -189,22 +191,24 @@ a the mat"*.
   Bluetooth headset's. A headset microphone sends low-quality sound that blurs sounds like *s*
   and *f*, so "surf" can come out as another word. **Bias recognition toward the expected
   answer** (on by default, under **Recognition**) tells the speech model which answer the card
-  expects, and for a word the card's example sentence, so it is not heard as a more common word;
-  the model still writes what you said. Below it: **What to send** (add whole sentence answers,
-  or leave the example out), **Prompt template** (its words; **Reset to default** puts them
-  back), **Retry without the prompt** (when the hinted result comes back empty or unsure) and
-  whether it is used for grading and for the Pronunciation check.
+  expects, so it is not heard as a more common word; the model still writes what you said, and
+  that is what is graded. It sends only the expected answer, whole, for a word or a sentence,
+  for example: *English vocabulary practice. Expected answer: surf.* If the hinted result comes
+  back empty or under 15% sure, your answer is heard again without the hint and the better one
+  is kept. The Pronunciation check has its own **Hint the expected answer**, in its window.
 - **Capitals and end marks from speech:** with **Ignore capitalisation and end punctuation from
   speech** on (the default, under **Recognition**), what you say goes into a typing box with the
   card's own capitals and without the full stop, ! or ? the speech model adds, so "Knitting
   needle." is not counted wrong against "knitting needle". Typed answers are never changed.
-- **Saying nothing in Auto mode:** **When nothing is heard**, under **Show the answer after
-  transcribing** and shown only while it is on, decides: **Show the answer anyway** (the
-  default), or **Stay on the question** until you press to answer again. A wrong answer still
-  shows the answer and is graded. A card can set both its own way under **Advanced**.
+- **After transcribing, per card:** in Fields per note type › the card, click **Advanced ›** to
+  open it (it stays open or closed as you left it). **Show the answer after transcribing** (on
+  by default) turns the card once your words are written down. **When nothing is heard**, shown
+  only while it is on, decides what Auto mode does when you say nothing: **Show the answer
+  anyway** (the default), or **Stay on the question** until you press to answer again. A wrong
+  answer still shows the answer and is graded. A note type not in the list uses the defaults.
 - **Settings appear with their switch:** a setting that only acts under another (Position under
   **Show the 🎤 button**, the Auto settings under **Mode**) is hidden while that switch is off,
-  and keeps its value. **Start listening after** moves in steps of 0.25 s.
+  and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start

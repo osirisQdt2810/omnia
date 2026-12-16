@@ -1167,6 +1167,33 @@ class TestAFixedBandTrack:
 
         assert read["values"]["easy_from"] == 0.9
 
+    def test_its_chips_name_each_band_with_its_range_in_percent(self):
+        chips = self._drive()["chips"]
+
+        assert [(c["name"], c["range"]) for c in chips] == [
+            ("Again", "0\u201349%"),
+            ("Hard", "50\u201379%"),
+            ("Good", "80\u201394%"),
+            ("Easy", "95\u2013100%"),
+        ]
+
+    def test_easy_dragged_to_the_end_is_100_percent_only_and_stays_visible(self):
+        read = self._drive([["drag", 2, 95, [120]]])
+
+        assert read["values"]["easy_from"] == 1.0
+        assert read["segs"][3]["hidden"] is False
+        assert "calc(100% - var(--omnia-bands-sliver))" in read["segs"][3]["left"]
+        assert [(c["name"], c["range"]) for c in read["chips"]][2:] == [
+            ("Good", "80\u201399%"),
+            ("Easy", "100% only"),
+        ]
+
+    def test_easy_pulled_back_from_the_end_starts_where_it_is_left(self):
+        read = self._drive([["drag", 2, 95, [120]], ["drag", 2, 100, [95]]])
+
+        assert read["values"]["easy_from"] == 0.95
+        assert read["chips"][3]["range"] == "95\u2013100%"
+
 
 @_NEEDS_NODE
 class TestLookingAtTheTrackChangesNothing:
@@ -1622,10 +1649,13 @@ class TestATrackWhoseTopBandCannotClose:
 
         assert read["handles"][2]["value"] == "1"
 
-    def test_no_handle_carries_the_sliver_cap(self):
-        lefts = [h["left"] for h in _drive(self._STORED, closable=False)["handles"]]
+    def test_its_top_band_at_the_end_keeps_a_sliver(self):
+        # An open top band never vanishes: at the end it is "a perfect score only".
+        read = _drive(self._STORED, [["drag", 2, 95, [120]]], closable=False)
 
-        assert lefts == ["40%", "70%", "95%"]
+        assert read["segs"][3]["hidden"] is False
+        assert all(h["left"].startswith("min(") for h in read["handles"])
+        assert read["chips"][3]["range"] == "1.0"
 
 
 class TestTheBandsControlIsWiredIn:

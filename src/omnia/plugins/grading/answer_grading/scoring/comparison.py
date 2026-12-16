@@ -136,11 +136,12 @@ class GradingBands:
         nothing: a grader that quietly stops grading is harder to notice than one that grades
         plainly.
         """
-        if ratio < min(self.again_threshold, self.threshold):
+        reaches = GraderStatus.reaches
+        if not reaches(ratio, min(self.again_threshold, self.threshold)):
             return self._stage(self.again_ease, EASE_AGAIN)
-        if ratio < self.threshold:
+        if not reaches(ratio, self.threshold):
             return self._stage(self.fail_ease, EASE_HARD)
-        if self.easy_open and ratio >= self.high_threshold:
+        if self.easy_open and reaches(ratio, self.high_threshold):
             return self._stage(self.high_ease, EASE_EASY)
         return self._stage(self.pass_ease, EASE_GOOD)
 

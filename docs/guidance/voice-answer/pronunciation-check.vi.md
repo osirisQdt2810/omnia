@@ -37,11 +37,13 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    - **Kiểm tra lại bằng** bắt đầu bằng model bạn đã dùng để kiểm tra lại gần nhất ở đây; lần đầu
      là model đã nghe bản ghi của bạn. Một engine bạn chưa thiết lập sẽ báo lỗi tới khi bạn thêm key
      hoặc [endpoint](../glossary/README.vi.md#endpoint) cho nó.
+   - **Gợi ý đáp án** (cạnh **Kiểm tra lại**, bật sẵn) cho model nhận dạng biết đáp án thẻ đang chờ
+     trước khi nghe bản ghi của bạn, như phần chấm điểm. Bỏ tick để nghe model hiểu bản ghi của bạn
+     ra sao khi không có gợi ý; bản ghi được nghe lại ngay. Bảng nhớ lựa chọn này.
 
    ![Kiểm tra lại bằng: một Nhà cung cấp, một Model, và nút Kiểm tra lại](images/p03-recheck.vi.png)
-4. **Nghe các âm của bạn.** Đặt **Kiểm tra phát âm nghe** thành **Âm** và chọn một **Model nghe
-   âm** (cả hai ở *Tools → Omnia* → **Voice Answer**, phần Kiểm tra). Bảng khi đó có thêm một
-   phần, mỗi từ của đáp án là một thẻ:
+4. **Nghe các âm của bạn.** Trong bảng, đặt **Nghe** thành **Âm** và chọn một **Model nghe âm**
+   ngay bên dưới. Bảng nhớ cả hai, và có thêm một phần, mỗi từ của đáp án là một thẻ:
    - **âm đúng** là từ đó viết bằng ký hiệu âm (IPA, như */s ɜː v/*); **nghe được** là những gì model
      nghe âm nghe thấy ở chỗ đó.
    - Thẻ có viền đỏ là có khác biệt, mỗi khác biệt một dòng: */ɜː/ nghe thành /oʊ/* (bạn phát ra âm
@@ -54,6 +56,37 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    [Server cục bộ](../local-server/README.vi.md#nên-cài-model-giọng-nói-nào)). Trên server từ Omnia 1.2
    trở lên, nó hiện trong **Model nghe âm** sau khi cài.
 
+### Từ và Âm: phần kiểm tra hoạt động thế nào
+
+1. **Các bước chung.** Bạn trả lời bằng giọng nói và Voice Answer giữ bản ghi. Model nhận dạng
+   chuyển nó thành chữ (ví dụ *Stove*), và Voice Answer chấm những chữ đó so với đáp án
+   (*surf*). Model nghe âm không tham gia chấm điểm. Ở mặt sau, nút 🗣 hoặc phím tắt mở phần
+   kiểm tra, nơi **Nghe** có **Từ** hoặc **Âm**.
+2. **Từ.** Một model nhận dạng (model đã nghe bản ghi của bạn, hoặc model chọn ở **Kiểm tra lại
+   bằng**) trả về các từ, mỗi từ kèm mức chắc chắn. Từng từ của đáp án được so, từ sai tô đỏ:
+   *surf → nghe thành "Stove"*. Bạn biết từ nào sai, chứ không biết âm nào sai.
+3. **Âm.** Bản ghi và chữ của đáp án được gửi tới model nghe âm (wav2vec2, chạy trên CPU). Nó
+   nghe bản ghi thành các âm, */s t ɑː f/*, không đoán từ, và chuyển đáp án thành các âm chuẩn,
+   */s ɜː f/*, theo một từ điển phát âm. Hai chuỗi âm được xếp thẳng hàng:
+
+   ```
+   chuẩn: s – ɜː f
+   bạn:   s t ɑː f
+   ```
+
+   Các khác biệt được gọi tên: thừa */t/* sau */s/* (một chỗ ngập ngừng nghe như "st"), và
+   */ɜː/ nghe thành /ɑː/* (nguyên âm mở quá). Bạn biết chính xác âm nào cần luyện.
+
+| | Model nhận dạng | Model nghe âm |
+|---|---|---|
+| Cho ra | từ | âm |
+| Dùng để chấm điểm | có | không |
+| Ở đâu | Voice Answer, và **Từ** ở đây | chỉ **Âm** ở đây |
+| Trả lời câu hỏi | "Bạn đã nói từ nào?" | "Bạn phát âm từng âm thế nào?" |
+
+**Chỉ để chẩn đoán:** Âm không bao giờ đổi điểm của thẻ, và chọn một model nghe âm không bao giờ
+thay model nhận dạng của Voice Answer.
+
 ### Ở khu chạy thử
 
 1. **Thử mà không cần thẻ.** *Cài đặt AI* → **Giọng nói** → **Khu chạy thử**. Gõ câu bạn
@@ -63,8 +96,8 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 
 ## Lưu ý
 
-- **Nó không bao giờ đổi điểm.** Câu trả lời của bạn luôn được chép lời mà không biết trước đáp án,
-  nên một từ phát âm sai không bị che đi.
+- **Nó không bao giờ đổi điểm.** Không lựa chọn nào ở đây (gợi ý, Nghe, các model) ảnh hưởng tới
+  điểm.
 - **Bản ghi âm chỉ là tạm thời.** Nó nằm trên máy này tới thẻ tiếp theo, lúc kết thúc buổi ôn, hoặc
   lúc đóng Anki. Nó không bao giờ được lưu vào bộ sưu tập hay đồng bộ.
 - **Mọi engine nhận dạng giọng nói đều ở trên mạng.** Nó nhận lại bản ghi âm, và cả giọng đọc tổng
@@ -90,5 +123,5 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 
 - Ở mặt sau của thẻ bạn trả lời bằng giọng nói: **🗣 Kiểm tra phát âm**, nút 🗣 trên thanh dưới
   cùng, hoặc `Ctrl+Shift+K`.
-- *Tools → Omnia* → **Voice Answer** → **Kiểm tra phát âm nghe** và **Model nghe âm**: Từ hay Âm,
-  và model nghe các âm của bạn.
+- Ngay trong bảng: **Kiểm tra lại bằng** và **Gợi ý đáp án**, **Nghe** (Từ hay Âm) và **Model
+  nghe âm**.

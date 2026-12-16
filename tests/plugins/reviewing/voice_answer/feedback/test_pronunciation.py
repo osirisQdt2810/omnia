@@ -84,7 +84,7 @@ class _Hub:
         #: The mode each call named (``X-Omnia-Mode``), in the order of :attr:`stt_calls`.
         self.stt_modes: list[str] = []
 
-    def stt(self, *, provider="", model="", mode=""):
+    def stt(self, *, provider="", model="", mode="", sounds=False):
         self.stt_calls.append((provider, model))
         self.stt_modes.append(mode)
         if not provider and not model:
@@ -139,6 +139,7 @@ class _Env:
         self.take = TakeFile("omnia-take-test-", tmp_path)
         self.available: list[bool] = []
         self.remembered: list = []
+        self.options: list = []
         self.check = PronunciationCheck(
             settings or VoiceAnswerSettings(),
             bridge=self.bridge,
@@ -149,6 +150,7 @@ class _Env:
             take=self.take,
             on_available=self.available.append,
             remember_choice=self.remembered.append,
+            remember_options=self.options.append,
         )
 
     def payload(self) -> dict:
@@ -542,6 +544,64 @@ class TestThePrompt:
         ]
 
 
+class TestTheWindowsOwnPicks:
+    """Hint, Listen to and the sounds model live in the check's window, never the form."""
+
+    def test_unticking_the_hint_sends_no_prompt_and_hears_the_take_again(self, env):
+        env.check.keep(7, b"RIFF-take", "en", "English vocabulary practice.")
+        env.check.open()
+
+        env.check.options({"hint": False})
+        env.check.recheck("custom:infer", "whisper-large-v3")
+
+        assert env.hub.grading.prompts == ["English vocabulary practice."]
+        assert len(env.hub.grading.calls) == 2  # heard again, plainly
+        assert env.hub.bigger["whisper-large-v3"].prompts == []
+        assert [o.to_values()["check_hint"] for o in env.options] == [False]
+
+    def test_a_stored_hint_off_starts_the_window_unticked(self, tmp_path):
+        environment = _Env(tmp_path, settings=VoiceAnswerSettings(check_hint=False))
+        environment.check.keep(7, b"RIFF-take", "en", "English vocabulary practice.")
+
+        environment.check.open()
+
+        assert environment.hub.grading.prompts == []
+        assert environment.payload()["options"]["hint"] is False
+
+    def test_the_same_pick_again_is_not_remembered_twice(self, env):
+        env.check.open()
+
+        env.check.options({"hint": True})
+
+        assert env.options == []
+
+    def test_the_payload_offers_words_and_sounds_without_a_picker_in_words(self, env):
+        env.check.open()
+
+        options = env.payload()["options"]
+
+        assert [m["id"] for m in options["modes"]] == ["words", "sounds"]
+        assert (options["listens_to"], options["sounds"]) == ("words", None)
+        assert options["labels"]["hint"] == "Hint the expected answer"
+
+    def test_picking_sounds_offers_the_endpoints_sounds_picker(self, env):
+        env.check.open()
+
+        env.check.options({"listens_to": "sounds"})
+
+        sounds = env.payload()["options"]["sounds"]
+        assert sounds["sources"]["kind"] == "phonemes"
+        assert [p["id"] for p in sounds["sources"]["providers"]] == ["custom:infer"]
+        assert env.options[-1].to_values()["check_listens_to"] == "sounds"
+
+    def test_a_mode_this_build_does_not_know_reads_as_words(self, env):
+        env.check.open()
+
+        env.check.options({"listens_to": "vibes"})
+
+        assert env.options == []
+
+
 class TestFromAnywhere:
     """The 🗣 in the bar and the shortcut: available only on the answer of a card with a take."""
 
@@ -714,8 +774,9 @@ def _sounds_env(tmp_path, **settings) -> _Env:
     environment.keep_sounds = _Sounds()
     hub_stt = environment.hub.stt
 
-    def stt(*, provider="", model="", mode=""):
+    def stt(*, provider="", model="", mode="", sounds=False):
         if model == "wav2vec2-phonemes-large":
+            assert sounds  # only Sounds mode may ask for a model that hears sounds
             environment.hub.stt_calls.append((provider, model))
             environment.hub.stt_modes.append(mode)
             return environment.keep_sounds
@@ -762,6 +823,27 @@ class TestSounds:
         payload = environment.payload()
         assert "Sounds model" in payload["sounds"]["error"]
         assert payload["heard"]["title"] == "What small.en heard:"
+
+    def test_a_sounds_model_picked_in_the_window_hears_the_take_at_once(self, tmp_path):
+        environment = _sounds_env(tmp_path)
+        environment.check.open()
+
+        environment.check.options(
+            {
+                "sounds": {
+                    "provider": "custom:infer",
+                    "model": "wav2vec2-phonemes-large",
+                    "mode": "cpu",
+                }
+            }
+        )
+
+        assert environment.keep_sounds.calls == [(b"RIFF-take", "audio/wav", "en")]
+        assert environment.options[-1].to_values()["sounds_model"] == (
+            "wav2vec2-phonemes-large"
+        )
+        # Grading's speech model is untouched: the words are still the grading model's.
+        assert environment.payload()["heard"]["title"] == "What small.en heard:"
 
     def test_words_mode_never_asks_a_sounds_model(self, tmp_path):
         environment = _sounds_env(

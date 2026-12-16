@@ -49,7 +49,6 @@ from omnia.plugins.reviewing.voice_answer.matching.tokens import (
 
 if TYPE_CHECKING:
     # Only the annotations: the domain does not load the plugin's settings model.
-    from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
     from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
 #: The longest answer looked for as one target; past it, only key phrases are checked.
@@ -97,17 +96,16 @@ class AnswerChecker:
         transcript: str,
         answer: ModelAnswer,
         language: str = "",
-        setup: Optional[MatchSetup] = None,
     ) -> Optional[CoverageReport]:
         """Tier 1's report with the strategy's verdict, or None when the note has nothing
-        to compare with (``setup``: the card's matching, else the global settings')."""
+        to compare with."""
         if answer.is_empty():
             return None
         coverage = KeyPhraseCoverage(
             self._settings.phrase_threshold, language, stem=answer.stem
         )
         report = coverage.check(transcript, answer)
-        attempt = self.attempt(transcript, answer, language, setup=setup)
+        attempt = self.attempt(transcript, answer, language)
         return replace(report, attempt=attempt) if attempt is not None else report
 
     def attempt(
@@ -116,8 +114,6 @@ class AnswerChecker:
         answer: ModelAnswer,
         language: str = "",
         competitors: Sequence[str] = (),
-        *,
-        setup: Optional[MatchSetup] = None,
     ) -> Optional[MatchResult]:
         """The ``match_strategy``'s verdict on ``transcript``, or None when the answer is no
         single target.
@@ -133,7 +129,6 @@ class AnswerChecker:
                 another form of a word counts.
             language: The answer's language (cleaning and the sound rule follow it).
             competitors: Other answers the card offers; one said as well is a guess.
-            setup: The card's strategy and tolerance; None: the global settings'.
         """
         target_text = answer.text.strip()
         if (
@@ -153,14 +148,12 @@ class AnswerChecker:
             tokens for text in competitors if (tokens := cleaner.clean(text).tokens)
         )
         settings = self._settings
-        limits = setup.limits if setup is not None else None
         request = MatchRequest(
             target,
             WORD if len(target) == 1 else PHRASE,
             heard.tokens,
             rivals,
-            limits
-            or MatchLimits(
+            MatchLimits(
                 settings.max_attempts,
                 settings.match_coverage,
                 settings.extra_token_cap,
@@ -171,8 +164,7 @@ class AnswerChecker:
         scorer = FuzzyPhoneticScorer(
             language, forms=answer.stem, accept=request.settings.word_match
         )
-        strategy = setup.strategy if setup is not None else settings.match_strategy
-        result = STRATEGIES.create(strategy, scorer).match(request)
+        result = STRATEGIES.create(settings.match_strategy, scorer).match(request)
         kept = result.kept or (
             tuple(range(*result.matched_span)) if result.matched_span else ()
         )

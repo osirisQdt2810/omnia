@@ -92,8 +92,10 @@ class VoiceController:
         voice_input: The voice input seam (``ctx.voice``): a card whose question declared what
             answers it is answered by its own page. None: every card is answered here.
         on_take: Called with ``(card_id, audio, language, prompt)`` for every recording whose
-            transcription heard something (``prompt``: the one the check is to send,
-            :meth:`RecognitionHint.check_prompt`), before it is delivered: the Pronunciation check keeps it for diagnosis. A take that failed or heard nothing is not
+            transcription heard something (``prompt``: the card's recognition prompt,
+            :attr:`RecognitionHint.prompt`, which the check sends while its "Hint the expected
+            answer" is ticked), before it is delivered: the Pronunciation check keeps it for
+            diagnosis. A take that failed or heard nothing is not
             handed on, in Manual and Auto mode alike.
     """
 
@@ -134,7 +136,7 @@ class VoiceController:
         self._results: dict[int, VoiceResult] = {}
         # What was heard on a card its own page answered (a choice, an order), for its back.
         self._page_heard: dict[int, str] = {}
-        # The recording being transcribed and the prompt it was sent, handed to ``on_take``.
+        # The recording being transcribed and its card's prompt, handed to ``on_take``.
         self._recording = b""
         self._prompt = ""
         self._voice_input = voice_input
@@ -337,13 +339,13 @@ class VoiceController:
         language = self._language
         self._bridge.run_in_background(
             lambda: hint.transcribe(provider, data, language=language),
-            lambda heard: self._on_heard(take, heard[0], hint.check_prompt(heard[1])),
+            lambda heard: self._on_heard(take, heard, hint.prompt),
             lambda exc: self._on_transcribe_failed(take, exc),
             label=label,
         )
 
     def _on_heard(self, take: int, transcript: Any, prompt: str) -> None:
-        """The transcript, and the prompt the check is to hear its take with."""
+        """The transcript, and the prompt the check may hear its take with."""
         if take == self._take:
             self._prompt = prompt
         self._on_transcribed(take, transcript)
@@ -434,16 +436,14 @@ class VoiceController:
         """
         answer = self._card.box_answer(card)
         checked_in = self._card.language(card) or language
-        setup = self._card.match_setup(card)
         result = VoiceResult.taken(
             int(card.id),
             text,
             confidence,
-            report=self._checker.first(text, answer, checked_in, setup),
+            report=self._checker.first(text, answer, checked_in),
             typed=True,
             language=checked_in,
             answer=answer,
-            setup=setup,
             grades=self._card.grades(card, answer),
         )
         self._results[result.card_id] = result
@@ -487,15 +487,13 @@ class VoiceController:
     ) -> None:
         answer = self._card.model_answer(card)
         language = self._card.language(card) or language
-        setup = self._card.match_setup(card)
         result = VoiceResult.taken(
             int(card.id),
             text,
             confidence,
-            report=self._checker.first(text, answer, language, setup),
+            report=self._checker.first(text, answer, language),
             answer=answer,
             language=language,
-            setup=setup,
             grades=self._card.grades(card, answer),
         )
         self._results[result.card_id] = result

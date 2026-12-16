@@ -97,11 +97,26 @@ class TestTheStatus:
         assert status.reason.startswith("1/1 key phrases (100%);")
 
 
+class TestEasyOnlyAtAPerfectScore:
+    """Easy from 100% is "a perfect score only": the cutoff is inclusive, float-safe."""
+
+    @pytest.mark.parametrize(
+        ("score", "ease"),
+        [(0.999, EASE_GOOD), (1.0, EASE_EASY), (0.99999999, EASE_EASY)],
+    )
+    def test_easy_from_1_0(self, score, ease):
+        assert CoverageGrader(easy_from=1.0).ease_for(score) == ease
+
+    def test_a_good_cutoff_reached_by_float_dust_is_good(self):
+        # 0.1 + 0.7 is 0.7999999999999999 in binary floating point.
+        assert CoverageGrader(good_from=0.8).ease_for(0.1 + 0.7) == EASE_GOOD
+
+
 class TestRepairs:
     """Self-corrected grades, their cap and the per-repair step."""
 
     @staticmethod
-    def _graded(transcript: str, answer: str, setup=None, **settings):
+    def _graded(transcript: str, answer: str, **settings):
         from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
         from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
         from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
@@ -109,9 +124,9 @@ class TestRepairs:
         chosen = VoiceAnswerSettings(grade_from_coverage=True, **settings)
         checker = AnswerChecker(chosen, embedder=lambda: None, llm=lambda: None)
         report = checker.first(
-            transcript, ModelAnswer(answer, (answer,), stem=False), "en", setup
+            transcript, ModelAnswer(answer, (answer,), stem=False), "en"
         )
-        return CoverageGrader.from_settings(chosen).measure(report, setup=setup)
+        return CoverageGrader.from_settings(chosen).measure(report)
 
     def test_headstand_handstand_is_hard(self):
         # The default 25%: 100% × 0.75 = 75%, in the Hard band (50% up to Good's 80%).
@@ -159,17 +174,13 @@ class TestRepairs:
             == 1
         )
 
-    def test_a_cards_own_penalty_wins(self):
-        from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
-        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-
-        setup = MatchSetup.of(
-            VoiceAnswerSettings(),
-            {"match_override": True, "self_correction_penalty": 0.1},
+    def test_the_global_penalty_decides(self):
+        # 100% × 0.9 = 90%: Good.
+        graded = self._graded(
+            "headstand handstand", "handstand", self_correction_penalty=0.1
         )
 
-        # 100% × 0.9 = 90%: Good.
-        assert int(self._graded("headstand handstand", "handstand", setup)) == 3
+        assert int(graded) == 3
 
     def test_it_combines_with_the_declared_help(self):
         from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings

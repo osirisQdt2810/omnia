@@ -2,31 +2,28 @@
 
 :class:`NoteTypeFields` is the schema of one setup, drawn for each ticked card (or All cards)
 of a note type, and the choice tables it shares with the settings model: the answer
-languages and the recording modes, as the form shows them. Under Advanced: whether Voice Answer
-grades the card, what it does once an answer is written down
-(:mod:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing`), and its own answer
-matching (:mod:`~omnia.plugins.reviewing.voice_answer.cards.match_setup`).
+languages and the recording modes, as the form shows them. Under Advanced (a group folded
+behind its header): whether Voice Answer grades the card, and what it does once an answer is
+written down (:mod:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing`). Answer
+matching is global only.
 
 Pure: no ``aqt``/``anki`` import.
 """
 
 from __future__ import annotations
 
-from typing import Any
-
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
+from omnia.core.components.config.fields import Group
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.cards import after_transcribing, match_fields
-from omnia.plugins.reviewing.voice_answer.matching import grading, strategies
+from omnia.plugins.reviewing.voice_answer.cards import after_transcribing
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
     MODES,
 )
-from omnia.plugins.reviewing.voice_answer.matching.tokens import ACCEPT
 
 #: The languages an answer can be in, by code; "" first: let the model detect it. Borrowed
 #: from the TTS voice list (codes and names Omnia already translates): the speech-to-text
@@ -46,10 +43,8 @@ MODE_LABELS = {
     MANUAL: Text("Manual", "Thủ công"),
     AUTO: Text("Auto (hands-free)", "Tự động (rảnh tay)"),
 }
-#: The heading of a card setup's rarely changed settings.
-_ADVANCED = Text("Advanced", "Nâng cao")
-#: The answer-matching values a card uses only with "Override answer matching" ticked.
-_OVERRIDE: dict[str, Any] = {"section": _ADVANCED, "requires": "match_override"}
+#: The heading of a card setup's rarely changed settings, folded away until opened.
+_ADVANCED = Group(Text("Advanced", "Nâng cao"), collapsible=True)
 #: What an empty field choice means inside a note type's entry: no field at all.
 _NO_FIELD = Text("(none)", "(không có)")
 
@@ -123,8 +118,8 @@ class NoteTypeFields(PersistedModel):
             "âm.",
         ),
     )
-    # The Advanced group: new keys (ADR-010), which an older build ignores. Blank choices
-    # read as the global setting; a value this build does not know reads as blank.
+    # The Advanced group: new keys (ADR-010), which an older build ignores. A value this
+    # build does not know reads as the default.
     grades: bool = Field(
         True,
         title=Text(
@@ -138,98 +133,18 @@ class NoteTypeFields(PersistedModel):
             "các thẻ này; bộ chấm khác hoặc nút bạn nhấn quyết định.",
         ),
     )
-    submit_after_transcribing: str = Field(
-        after_transcribing.AS_SET_ABOVE,
-        title=Text(
-            "Show the answer after transcribing", "Hiện đáp án sau khi chép lời"
-        ),
-        choices=after_transcribing.PARENT_CHOICES,
-        choice_labels=after_transcribing.PARENT_LABELS,
+    submit_after_transcribing: bool = Field(
+        True,
+        title=after_transcribing.SHOW_TITLE,
         section=_ADVANCED,
-        description=Text(
-            "Whether this card flips once your words are written down. As set above: the "
-            "setting under Recording.",
-            "Thẻ này có tự lật khi lời bạn đã được chép xong không. Như ở trên: theo mục "
-            "trong phần Ghi âm.",
-        ),
+        description=after_transcribing.SHOW_HELP,
     )
     on_silence: str = Field(
-        after_transcribing.AS_SET_ABOVE,
-        title=Text("When nothing is heard", "Khi không nghe thấy gì"),
-        choices=(after_transcribing.AS_SET_ABOVE, *after_transcribing.SILENCE_CHOICES),
-        choice_labels={
-            after_transcribing.AS_SET_ABOVE: Text("As set above", "Như ở trên"),
-            **after_transcribing.SILENCE_LABELS,
-        },
+        after_transcribing.SHOW,
+        title=after_transcribing.SILENCE_TITLE,
+        choices=after_transcribing.SILENCE_CHOICES,
+        choice_labels=after_transcribing.SILENCE_LABELS,
         section=_ADVANCED,
-        requires=f"submit_after_transcribing={after_transcribing.ON}",
-        description=Text(
-            "Hands-free, when you say nothing in time. A wrong answer still flips.",
-            "Ở chế độ rảnh tay, khi bạn không nói gì kịp lúc. Trả lời sai vẫn lật thẻ.",
-        ),
-    )
-    match_override: bool = Field(
-        False,
-        title=Text("Override answer matching", "Đặt riêng cách so đáp án"),
-        section=_ADVANCED,
-        description=Text(
-            "On: this card's own matching and repair penalty below. Off: the settings under "
-            "Answer matching and Grading.",
-            "Bật: cách so đáp án và mức trừ khi tự sửa riêng của thẻ này, bên dưới. Tắt: theo "
-            "phần Cách so đáp án và Chấm điểm.",
-        ),
-    )
-    match_strategy: str = Field(
-        strategies.DEFAULT_STRATEGY,
-        title=Text("Answer matching", "Cách so đáp án"),
-        choices=tuple(strategies.STRATEGIES),
-        choice_labels=strategies.STRATEGIES.labels(),
-        choice_help=strategies.STRATEGIES.help(),
-        **_OVERRIDE,
-        description=match_fields.STRATEGY_HELP,
-        guide=match_fields.TOLERANT_GUIDE,
-    )
-    max_attempts: int = Field(
-        3,
-        ge=1,
-        le=10,
-        title=Text("Tries allowed", "Số lần thử"),
-        **_OVERRIDE,
-        description=match_fields.TRIES_HELP,
-    )
-    match_coverage: float = Field(
-        0.9,
-        ge=0.5,
-        le=1.0,
-        title=Text("Sentence match", "Khớp câu"),
-        format="percent",
-        **_OVERRIDE,
-        description=match_fields.SENTENCE_HELP,
-    )
-    word_match: float = Field(
-        ACCEPT,
-        ge=match_fields.WORD_MATCH_RANGE[0],
-        le=match_fields.WORD_MATCH_RANGE[1],
-        step=0.05,
-        title=Text("Word match (spelling + sound)", "Khớp từ (chữ viết + âm)"),
-        **_OVERRIDE,
-        description=match_fields.WORD_MATCH_HELP,
-        guide=match_fields.TOLERANT_GUIDE,
-    )
-    self_correction_penalty: float = Field(
-        grading.SELF_CORRECTION_PENALTY,
-        ge=0.0,
-        le=1.0,
-        step=0.05,
-        format="percent",
-        title=match_fields.PENALTY_TITLE,
-        **_OVERRIDE,
-        description=match_fields.PENALTY_HELP,
-    )
-    penalty_per_try: bool = Field(
-        False,
-        title=match_fields.PER_TRY_TITLE,
-        section=_ADVANCED,
-        requires="self_correction_penalty",
-        description=match_fields.PER_TRY_HELP,
+        requires="submit_after_transcribing",
+        description=after_transcribing.SILENCE_HELP,
     )

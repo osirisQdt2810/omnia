@@ -140,6 +140,23 @@ class Bands:
 
 
 @dataclass(frozen=True)
+class Group:
+    """A section heading that says more than its words: ``Field(..., section=Group(...))``.
+
+    A plain ``Text`` section is an always-open group. A ``Group`` with ``collapsible`` is drawn
+    as a toggle header ("Advanced ›"): collapsed until clicked, its open state remembered by the
+    page that draws it. Every field of the run names the same group.
+
+    Attributes:
+        title: The heading (a ``Text`` pair).
+        collapsible: Whether the group folds away behind its header, closed by default.
+    """
+
+    title: str
+    collapsible: bool = False
+
+
+@dataclass(frozen=True)
 class ConfigField:
     """Declarative description of one configurable option, rendered by the settings GUI.
 
@@ -165,6 +182,8 @@ class ConfigField:
             value the setting needs — 0.95 on a 0.3..0.95 scale, say. ``None``: the kind's.
         section: The heading of the group this field is drawn in (a ``Text`` pair). Fields
             that follow one another with the same section form one group; ``""`` is none.
+        collapsible: Whether that group folds away behind its header (a :class:`Group`
+            declared with ``collapsible=True``), collapsed until the learner opens it.
         requires: The key of a ``bool`` field (or a number, off at 0) in the same form that
             this one only acts under,
             or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
@@ -218,8 +237,6 @@ class ConfigField:
             (ADR-095).
         required: For a field of a map entry: a blank value leaves the entry incomplete, which
             the page marks (the value is still saved; the feature says what it skips).
-        resettable: For a text field: the page offers a button that puts :attr:`default` back
-            (a long template the learner may want to undo their edits to).
         guide: The guide heading the field's ⓘ links to ("See how →"), as
             ``<guide>/README.md#<anchor>`` (the English page; the reader's language follows);
             ``""``: none.
@@ -241,6 +258,7 @@ class ConfigField:
     choice_labels: Optional[Mapping[str, str]] = None
     step: Optional[float] = None
     section: str = ""
+    collapsible: bool = False
     requires: str = ""
     allow_new: bool = False
     blank_label: str = ""
@@ -257,7 +275,6 @@ class ConfigField:
     per_note_type: bool = False
     by_card: bool = False
     required: bool = False
-    resettable: bool = False
     dim_when_off: bool = False
     guide: str = ""
 

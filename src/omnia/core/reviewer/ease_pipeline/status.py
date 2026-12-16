@@ -49,6 +49,16 @@ class GraderStatus:
     bands: str = ""
 
     @staticmethod
+    def reaches(score: float, cutoff: float) -> bool:
+        """Whether ``score`` is at or above ``cutoff``: a band's cutoff is inclusive.
+
+        Compared at four decimals, so float dust never drops a perfect score below a cutoff
+        of 1.0 (``0.99999999`` reaches it; ``0.999`` does not): an Easy band from 100% is
+        "a perfect score only".
+        """
+        return round(score, 4) >= round(cutoff, 4)
+
+    @staticmethod
     def band_words(lowest: str, steps: Sequence[tuple[float, str]]) -> str:
         """The bands a score falls into, in words: ``"Again < 50% ≤ Hard < 80% ≤ Good"``.
 

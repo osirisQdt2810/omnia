@@ -22,7 +22,7 @@ score pays the help declared for the card and any self-correction penalty, ``sco
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, ClassVar, Optional
+from typing import Any, ClassVar, Optional
 
 from omnia.core.components.config.fields import Band, Bands
 from omnia.core.language import i18n
@@ -39,9 +39,6 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies import (
     AMBIGUOUS,
     SELF_CORRECTED,
 )
-
-if TYPE_CHECKING:
-    from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
 
 EASE_AGAIN = 1
 EASE_HARD = 2
@@ -104,19 +101,20 @@ class CoverageGrader:
         return cls.from_settings(settings) if settings.grade_from_coverage else None
 
     def ease_for(self, score: float) -> int:
-        """The ease for a ``0.0``-``1.0`` score."""
-        if score >= max(self.easy_from, self.good_from):
+        """The ease for a ``0.0``-``1.0`` score (each cutoff inclusive: Easy from 1.0 is a
+        perfect score only)."""
+        reaches = GraderStatus.reaches
+        if reaches(score, max(self.easy_from, self.good_from)):
             return EASE_EASY
-        if score >= self.good_from:
+        if reaches(score, self.good_from):
             return EASE_GOOD
-        if score >= min(self.hard_from, self.good_from):
+        if reaches(score, min(self.hard_from, self.good_from)):
             return EASE_HARD
         return EASE_AGAIN
 
     def scored(
         self,
         report: CoverageReport,
-        setup: Optional[MatchSetup] = None,
         helped: float = 0.0,
     ) -> MeasuredEase:
         """The measured grade of a report with a key-phrase score, its deductions shown.
@@ -133,7 +131,6 @@ class CoverageGrader:
 
         The score also pays ``helped``, the help declared for the card; every deduction is
         ``score × (1 − p)``, combined as independent ones (``AnswerPenalties.combined``).
-        ``setup`` is the card's own (Fields per note type › Advanced), else these settings.
         """
         raw = report.grade_score or 0.0
         attempt = report.attempt
@@ -143,7 +140,7 @@ class CoverageGrader:
         if attempt is not None and attempt.accepted:
             raw = max(raw, attempt.coverage)
             if attempt.verdict == SELF_CORRECTED:
-                penalty = self.self_correction(attempt.repairs, setup)
+                penalty = self.self_correction(attempt.repairs)
                 if penalty > 0:
                     deductions.append((SELF_CORRECTION, penalty))
         if helped > 0:
@@ -154,24 +151,16 @@ class CoverageGrader:
             self.ease_for(score), score, GradeSource.SPOKEN, raw, tuple(deductions)
         )
 
-    def self_correction(
-        self, repairs: int, setup: Optional[MatchSetup] = None
-    ) -> float:
+    def self_correction(self, repairs: int) -> float:
         """What a self-corrected answer with ``repairs`` wrong tries pays (0..1)."""
-        penalty, per_try = (
-            (setup.penalty, setup.per_try)
-            if setup is not None
-            else (self.self_correction_penalty, self.penalty_per_try)
-        )
-        tries = max(repairs, 1) if per_try else 1
-        return AnswerPenalties.combined([penalty] * tries)
+        tries = max(repairs, 1) if self.penalty_per_try else 1
+        return AnswerPenalties.combined([self.self_correction_penalty] * tries)
 
     def measure(
         self,
         report: Optional[CoverageReport],
         *,
         empty: bool = False,
-        setup: Optional[MatchSetup] = None,
         helped: float = 0.0,
     ) -> Optional[MeasuredEase]:
         """The measured grade of an answer to a card with key phrases (None: not graded).
@@ -183,7 +172,7 @@ class CoverageGrader:
             return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
         if report is None or report.grade_score is None:
             return None
-        return self.scored(report, setup, helped)
+        return self.scored(report, helped)
 
     def bands(self) -> str:
         """The bands, in words, for Grading Status' tip."""
@@ -203,7 +192,6 @@ class CoverageGrader:
         report: Optional[CoverageReport],
         *,
         empty: bool = False,
-        setup: Optional[MatchSetup] = None,
         helped: float = 0.0,
     ) -> Optional[GraderStatus]:
         """What :meth:`measure` will do, said for Grading Status (None: nothing graded)."""
@@ -211,14 +199,13 @@ class CoverageGrader:
             return self.empty_status(plugin_id, name)
         if report is None or report.grade_score is None:
             return None
-        return self.status(plugin_id, name, report, setup, helped)
+        return self.status(plugin_id, name, report, helped)
 
     def status(
         self,
         plugin_id: str,
         name: str,
         report: Optional[CoverageReport],
-        setup: Optional[MatchSetup] = None,
         helped: float = 0.0,
     ) -> GraderStatus:
         """What grading will do to the card on screen (waiting, or the measured grade)."""
@@ -235,7 +222,7 @@ class CoverageGrader:
                     "Hãy nói câu trả lời; độ bao phủ cụm từ khóa sẽ quyết định điểm.",
                 ),
             )
-        measured = self.scored(report, setup, helped)
+        measured = self.scored(report, helped)
         ease = int(measured)
         note = report.attempt.note() if report.attempt is not None else ""
         summary = i18n.join(" · ", [p for p in (report.summary(), note) if p])
