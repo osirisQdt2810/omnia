@@ -5225,3 +5225,32 @@ A word-level miss cannot say what to practise; the sound-level difference can, a
 ### Alternatives considered
 - Phonemise in Omnia (espeak-ng or a dictionary vendored): a binary dependency, against the pure-Python vendoring rule; the server already has it beside the model.
 - Always send the prompt and let the server drop it: a model that tokenises it (sherpa hotwords) could be biased silently; the capability list is the server's own statement.
+
+## ADR-102: A field may hold HTML5 `<audio>`; templates play their own audio; `window.omniaReplay`; a sample may retire filename fields behind a backup (amends ADR-092, the installer's "never delete a field")
+**Date:** 2026-12-16
+**Status:** Accepted
+
+### Context
+AnkiVocabulary kept every clip twice: `X (audio)` held `[sound:f.mp3]` (Anki's player, Check Media's reference) and `X (audio filename)` held the bare name for the templates' own `<audio>` players (11 pairs, 11 extra fields, two copies that drift). Measured on Anki 25.09.2 (archive/qa.md): a field holding `<audio src="f.mp3" preload="none"></audio>` is a media reference to Check Media (neither missing nor unused, `.apkg` export carries the file), Anki queues nothing for it (`question_av_tags() == []`), the editor keeps it byte for byte, Anki's R is a QShortcut the page never sees, and `gui_hooks.audio_will_replay` still fires for a side with no av tags.
+
+### Decision
+- **One field per clip, HTML5 form.** `core/language/notes/audio_tag.AudioTag` is the one writer/reader: `html5(name)` (HTML-escaped, never percent-encoded), `sources(value)` (`<audio>`/`<source>` `src`, any quoting, entities decoded), `from_sound_tags(value)` (idempotent). `FieldKind.media` and Smart Notes' provenance read it, so Memory Stages counts such a field as audio and a regeneration trashes the old file.
+- **Smart Notes row option `audio_tag`** (`""` = `[sound:]`, `"html5"` = `<audio>`), pruned while empty (ADR-010) and carried forward by the dialog.
+- **Templates play their own audio.** Every side holds its fields' elements in a hidden `#avAud` box (raw `{{X (audio)}}`, never `{{text:}}`) and plays them through one `#dynPlayer`, so cards play on every client without Omnia. After 5 s of quiet a ~300 ms silent WAV (generated in JS) plays first for Bluetooth headphones; a `NotAllowedError` marks the first ▶ (`.avTap`) and the first tap plays the side; `r`/`R` outside a text box replays.
+- **`window.omniaReplay`** is a template contract like `window.omniaCard` (ADR-092): append-only, never renamed. `core/reviewer/template_replay.TemplateReplay` (installed with the web injector) calls it on `audio_will_replay` only for a side with no av tags, so a real `[sound:]` is never replayed twice. A template debounces it (300 ms).
+- **A sample may retire a filename field.** A `field_removals` entry may say `"carry": "html5_audio"` with `into` its audio field: before the field is removed, every note's audio field becomes `<audio>` (`[sound:x]` converted, or rebuilt from the filename when empty; already converted or both empty: untouched) — `retired_fields.AudioCarry`. The trigger is "a retired field is still there", not the version, so a second Update is a no-op. Templates are still written last (Anki strips a removed field's references on save). `RetiredFields.successors()` renames the retired names inside a stored Memory Stages entry (`FieldRenameSeed`) before the sample's preset is merged.
+- **A backup before any update that removes fields.** `anki_compat.backup_collection(reason)` (shared with Sync's pull) runs after the confirmation; if it fails the dialog asks, default No.
+
+### Rationale
+One copy of each clip cannot drift, needs no extraction tool, and is plain HTML every client renders; the templates already chained clips through `<audio>`, so only where they read the name changes. Omnia stays an add-on to the cards (speed, waiting for audio, replay), never a requirement.
+
+### Consequences
+- AnkiVocabulary 1.8.0: 49 → 38 fields; the `extract-audio-file-name` tool is gone from the sample.
+- Removing a field is a schema change: AnkiWeb needs a full sync (Upload), and Anki clears its undo queue on it (measured), so the way back is the backup, not Edit → Undo. The installer's in-op rollback (`col.undo()` after a failure) cannot undo a schema change either; the backup covers that case too.
+- Without Omnia, Anki desktop's R does nothing on these cards (the key never reaches the page); ▶ still works. AnkiMobile/AnkiWeb autoplay and Bluetooth lead-in length were not measured on a device: the ▶ fallback and the lead-in are the mitigation.
+- In the editor an audio field looks empty (the element has no controls); the guide says so.
+
+### Alternatives considered
+- Keep the pairs: two copies, 11 fields, and a derived row per clip.
+- `<audio controls>` in the field: a visible player on every card and in the editor; not needed once card JS runs on every client.
+- `_`-prefixed media names so Check Media ignores them: hides real orphans and renames every file.
