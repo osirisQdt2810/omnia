@@ -740,6 +740,9 @@ body[data-kind="embedded"] .omnia-content {
   grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; min-width: 0;
 }
 .omnia-field-help, .omnia-field-reason { grid-column: 1; }
+/* Two numbers on one row (`inline_with`): side by side, the joiner between them. */
+.omnia-field-control--inline { display: flex; align-items: center; gap: 6px; }
+.omnia-inline-joiner { font-size: 12.5px; color: var(--fg-muted); white-space: nowrap; }
 /* Controls that need the width sit under the label, full width. */
 /* Child combinators: a row nested in a wide row (a card's form inside a per-note-type map)
    keeps its own control on the right. */

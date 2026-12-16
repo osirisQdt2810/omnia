@@ -74,6 +74,7 @@ class TestTheForm:
             "Checking",
             "Answer matching",
             "Grading",
+            "Spoken score",
         ]
 
     def test_the_answer_fields_every_note_type_shared_are_off_the_form(self):
@@ -101,6 +102,15 @@ class TestTheForm:
             "good_from": ("grade_from_coverage", ""),
             "penalty_per_try": ("self_correction_penalty", ""),
             "word_match": ("match_strategy", "tolerant"),
+            "graded_correctness": ("grade_from_coverage", ""),
+            "phrase_credit_floor": ("graded_correctness", ""),
+            "score_speed": ("grade_from_coverage", ""),
+            "grace_seconds": ("score_speed", ""),
+            "slow_floor": ("score_speed", ""),
+            "score_hesitation": ("grade_from_coverage", ""),
+            "hesitation_cost": ("score_hesitation", ""),
+            "hesitation_cap": ("score_hesitation", ""),
+            "self_correction_per_phrase": ("self_correction_penalty", ""),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):

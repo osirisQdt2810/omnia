@@ -234,6 +234,7 @@ class HandsFreeController(VoiceController):
             return
         self._take += 1
         take = self._take
+        self._latency_s = None
         try:
             self._listener.start(
                 self._endpointing,
@@ -288,6 +289,9 @@ class HandsFreeController(VoiceController):
         if take != self._take:
             return
         if event.kind == SPEECH_STARTED and self._phase == LISTENING:
+            # The answer's latency: from listening (the card's audio over, plus Start
+            # listening after) to where its first sound began.
+            self._latency_s = event.at_ms / 1000
             self._phase = RECORDING
             self._push(
                 RECORDING,

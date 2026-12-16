@@ -175,6 +175,7 @@ class TestTheShippedPanel:
             "Checking",
             "Answer matching",
             "Grading",
+            "Spoken score",
         ]
 
     def test_a_field_whose_switch_is_off_is_hidden(self, run_in_page, voice_payload):
@@ -196,6 +197,15 @@ class TestTheShippedPanel:
             "self_correction_penalty",
             "good_from",
             "penalty_per_try",
+            "graded_correctness",
+            "phrase_credit_floor",
+            "score_speed",
+            "grace_seconds",
+            "slow_floor",
+            "score_hesitation",
+            "hesitation_cost",
+            "hesitation_cap",
+            "self_correction_per_phrase",
         }
         assert not any(row["greyed"] for row in drawn)
 
@@ -395,6 +405,39 @@ class TestTheShippedPanel:
             0.95,
         )
         assert "" not in values
+
+
+class TestTwoNumbersOnOneRow:
+    """``inline_with``: Voice Answer's grace is one row, "[2] s + [0.5] s per extra key phrase"."""
+
+    def test_the_row_draws_both_and_a_save_sends_both(self, run_in_page, voice_payload):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        assert "grace_per_extra_phrase_seconds" not in keys
+        index = keys.index("grace_seconds")
+        drawn, sent = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(voice_payload),
+            "const all = [];"
+            "fields.children.forEach(function (child) {"
+            "  (child.classList.contains('omnia-section') ? child.children.slice(1) : [child])"
+            "    .forEach(function (row) { all.push(row); });"
+            "});"
+            f"const row = all[{index}];"
+            "const boxes = row.querySelectorAll('.omnia-stepper-num');"
+            "out.push({count: boxes.length,"
+            "  joiner: row.querySelector('.omnia-inline-joiner').textContent});"
+            "boxes[1].value = '0'; fire(boxes[1], 'input'); fire(boxes[1], 'change');"
+            "saveNow(); out.push(saves()[0]);",
+        )
+        values = json.loads(sent[len("omnia:") :])["data"]["values"]
+
+        assert drawn == {"count": 2, "joiner": "+"}
+        assert (values["grace_seconds"], values["grace_per_extra_phrase_seconds"]) == (
+            2.0,
+            0.0,
+        )
 
 
 #: A page built on a pane, as a language switch or a reopened window builds it, with Anki's

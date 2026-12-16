@@ -268,6 +268,9 @@ class TestAgainstTheRealPlugins:
                 reachable.update(
                     b["key"] for b in rendered.get("bands", []) if not b["fixed"]
                 )
+                # A number drawn on another's row (``inline_with``).
+                if "inline" in rendered:
+                    reachable.add(rendered["inline"]["key"])
 
             assert {f.key for f in fields} == reachable, plugin.id
 
@@ -356,12 +359,20 @@ class TestAgainstTheRealPlugins:
                 )
                 for row in payload["fields"]
             }
-            # A cutoff a track owns has no row: it is greyed with its track's row.
+            # A cutoff a track owns has no row: it is greyed with its track's row; so is a
+            # number drawn on another's row.
             row_of = {
                 cutoff["key"]: row["key"]
                 for row in payload["fields"]
                 for cutoff in row.get("cutoffs", [])
             }
+            row_of.update(
+                {
+                    row["inline"]["key"]: row["key"]
+                    for row in payload["fields"]
+                    if "inline" in row
+                }
+            )
             unresolved += [
                 (plugin.id, field.key, field.requires)
                 for field in fields

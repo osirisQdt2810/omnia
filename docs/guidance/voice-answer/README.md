@@ -108,6 +108,150 @@ Again.
   **Voice Answer grades this note type** off still listens and checks, but sets no grade.
 - A long model answer is not looked for as a whole: its key phrases are checked as before.
 
+### How the spoken score is worked out
+
+With **Grade spoken answers** on, a spoken answer gets a score from 0% to 100%, and the
+**Grade bands** turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy):
+
+**score = correct × speed × (1 − hesitation) × (1 − self-correction)**
+
+- **Correct:** each key phrase earns what you got right, and the card takes their mean. Each
+  word of a phrase earns how alike the word you said is (spelling, word forms, sound), and the
+  phrase their sum divided by its words; under **Least share of a phrase** (34%) it earns
+  nothing. A phrase **Also check meaning** finds in your answer earns 100%.
+- **Speed:** within **Grace before speed counts** (2 s, plus 0.5 s for each key phrase after
+  the first; set the second number to 0 for a fixed grace) it keeps 100%. Then it falls in a
+  straight line to **Slow score** (75%) at **Wait for you to speak** (6 s). It counts from when
+  listening starts, so Manual mode is not timed.
+- **Hesitation:** fillers (*um*, *uh*), long pauses (the *…* the speech model writes) and
+  stretched sounds (*sooo*). One per key phrase is free; each one more costs **Cost per
+  hesitation** (5%), up to **Most** (15%).
+- **Self-correction:** the **Self-correction penalty** (25%), on the corrected phrase's share
+  only, and never more than the penalty in all.
+
+Each part has its own switch in the **Spoken score** group under Grading, the same for every
+card. Grading Status shows how the score was worked out, for example *correct 100% × speed 0.88
+× hesitation −5% = 83% → Good*.
+
+#### A worked example, step by step
+
+The card asks *"Why did your weekend plans change?"*, with the key phrases **weather forecast**
+and **postpone the picnic**. After 3.5 s you say: *"Um, so the whether forcast said it would rain
+all day, uh, so we decided to postpone our picnick until next weekend."*
+
+1. **Clean the words.** *um* and *uh* are taken out and counted: 2 hesitations.
+2. **Score each pair of words** (1.00 is the same word; a pair counts from 0.80):
+
+   | Key phrase word | Heard word | Score | Paired? |
+   |---|---|---|---|
+   | weather | whether | 0.90 (sounds the same) | ✓ |
+   | forecast | forcast | 0.88 | ✓ |
+   | postpone | postpone | 1.00 | ✓ |
+   | the | the (early in the answer) | 1.00 | ✗ it comes before *postpone* |
+   | the | our | 0.00 | ✗ |
+   | picnic | picnick | 0.86 | ✓ |
+
+3. **Find each phrase's best line-up.** *weather forecast* = (0.90 + 0.88) ÷ 2 = **0.89**.
+   *postpone the picnic* = (1.00 + 0 + 0.86) ÷ 3 = **0.62** (*the* is missing).
+4. **Correct** = (0.89 + 0.62) ÷ 2 = **0.75**.
+5. **Speed:** grace = 2 + 0.5 = 2.5 s; 3.5 s is 1 s past it, out of the 3.5 s up to the 6 s
+   wait: 1 − 0.25 × 1 ÷ 3.5 = **0.93**.
+6. **Hesitation:** 2, and 2 are free (one per key phrase): nothing to pay.
+7. **Self-correction:** none.
+8. **Score** = 0.75 × 0.93 = **70% → Hard**.
+
+With **Also check meaning** on, *postpone our picnic* means *postpone the picnic*: it earns 1.00,
+correct = 0.94, and the score is 0.94 × 0.93 = **88% → Good**.
+
+#### How a key phrase is matched
+
+1. The transcript is cleaned: fillers, case and punctuation go.
+2. Each key phrase is lined up with the whole transcript on its own: its words in their order,
+   other words allowed between them, and the phrases in any order.
+3. The phrase earns the paired words' scores, summed, divided by its number of words; only a pair
+   of 0.80 or more is paired, and under 0.34 the phrase earns 0.
+
+For example *delivered on time* heard as *"deliverd on time"*: (0.89 + 1 + 1) ÷ 3 = **0.96**.
+
+**The best line-up, step by step:** the key phrase *delivered on time*, heard *"we delivered in
+time"*.
+
+| | we | delivered | in | time |
+|---|---|---|---|---|
+| **delivered** | 0.11 | **1.00** | 0.11 | 0.22 |
+| **on** | 0.00 | 0.00 | 0.50 | 0.00 |
+| **time** | 0.25 | 0.22 | 0.25 | **1.00** |
+
+*on* and *in* share one letter of two and a sound code too short to count: 0.50, not paired.
+The ways to line the words up in order:
+
+- *delivered* with *delivered* and *time* with *time*, *in* skipped, *on* missing: **2.00** (the
+  best);
+- *delivered* alone: 1.00; *time* alone: 1.00;
+- *on* with *in*: not allowed (under 0.80).
+
+So the phrase earns 2.00 ÷ 3 = **0.67** on words alone, and 1.00 when **Also check meaning** finds
+the same meaning.
+
+| You say | Words alone | With Also check meaning |
+|---|---|---|
+| delivered on time | 1.00 | 1.00 |
+| deliverd on time | 0.96 | 1.00 |
+| delivered in time | 0.67 | 1.00 |
+| delivered late | 0 (0.33 is under 0.34) | 0 (the opposite meaning) |
+| arrived on schedule | 0 | 1.00 if close enough in meaning |
+| finished the project | 0 | 0 |
+
+Nothing has to be split up first; a word left unpaired counts as missing; only **Also check
+meaning** rescues a paraphrase.
+
+#### Edge cases
+
+Key phrases: ① *tight deadline* ② *split the work* ③ *daily check-ins* ④ *delivered on time*.
+
+| # | What you say | What it earns |
+|---|---|---|
+| 1 | The phrases in another order (④ ③ ② ①) | 1.00 each: their order does not matter |
+| 2 | *"on time, we delivered"* | ④ 0.67: the best line-up is *on time*; 1.00 with meaning on |
+| 3 | *"delivered everything on time"* | ④ 1.00: words in between are fine |
+| 4 | *"we delivered it"* | ④ 0: 0.33 is under 0.34 |
+| 5 | *"delivered on thyme"* | ④ 0.97: *thyme* sounds like *time* (0.90) |
+| 6 | *"delivered late, sorry, delivered on time"* | ④ 1.00 from the best line-up; when the answer is found self-corrected, 25% ÷ 4 = −6.25% |
+| 7 | *"tight deadline"* with a second phrase *deadline extension* | 1.00 and 0.50: one word can serve two phrases |
+| 8 | *"shipped on time"* | ④ 0.67 on words alone; 1.00 with meaning on |
+| 9 | A phrase not said | 0, which takes 25% off correct |
+
+#### A whole answer
+
+After 3 s (grace 2 + 3 × 0.5 = 3.5 s with four key phrases) you say: *"Um, we deliverd on time —
+thanks to daily check-ins. I had to split up the work… under a tight deadline."* The phrases earn
+1.00 / 1.00 / 1.00 / 0.96, so correct = **0.99**; speed 1.00; one *um* and one pause, with four
+free: nothing to pay. Score **99% → Easy**.
+
+#### One word: *evoke*
+
+Grace 2 s, wait 6 s, slow score 75%, default bands.
+
+| You say | When | Worked out | Grade |
+|---|---|---|---|
+| *"evoke"* | 1.2 s | 100% | Easy |
+| *"evokes"* | 1.2 s | another form of the word: 0.90 → 90% | Good |
+| *"um… evoke"* | 4 s | speed 0.88 × hesitation −5% (a filler and a pause, one free) → 83% | Good |
+| *"um, uh… evoke"* | 6 s | speed 0.75 × hesitation −10% → 68% | Hard |
+| *"invoke… evoke"* | 3 s | speed 0.94 × self-correction −25% → 70% | Hard |
+| *"provoke"* | 1.2 s | 0.57, under 0.80: not the word → 0% | Again |
+
+*evokes* counts as *evoke* only while the card's **Reduce words to their stem** is on.
+
+#### Wrong phrases
+
+After 3 s: *"We had a tight timeline, I divided the tasks, we had weekly meetings, and we shipped
+on time."*
+
+- Words alone: ① 0.50 (*tight*) ② 0 (*the* alone is 0.33, under 0.34) ③ 0 ④ 0.67 → correct
+  **0.29 → Again**.
+- With **Also check meaning** finding ①, ② and ④: 1 / 1 / 0 / 1 → **75% → Hard**.
+
 ### How Tolerant lines your words up with the answer
 
 Every answer word is compared with every word you said, for spelling and sound: a score from 0

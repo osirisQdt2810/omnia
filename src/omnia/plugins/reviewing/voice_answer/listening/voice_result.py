@@ -8,6 +8,7 @@ from typing import Any, Optional
 from omnia.core.language.i18n import tr
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+from omnia.plugins.reviewing.voice_answer.matching.score import SpokenAnswer
 
 
 @dataclass
@@ -33,6 +34,8 @@ class VoiceResult:
             (shown as a small "heard: …" note); ``""`` otherwise.
         grades: Whether Voice Answer measures this answer (its card's "Voice Answer grades
             this note type", key phrases, "Grade spoken answers").
+        latency_s: Seconds from listening to the first sound of the answer (hands-free), or
+            None when not measured (Manual mode).
     """
 
     card_id: int
@@ -46,6 +49,7 @@ class VoiceResult:
     pending: set[str] = field(default_factory=set)
     heard: str = ""
     grades: bool = True
+    latency_s: Optional[float] = None
 
     @classmethod
     def taken(
@@ -65,6 +69,15 @@ class VoiceResult:
         if not said or said == text:
             return cls(card_id, text, confidence, report=report, **fields)
         return cls(card_id, said, confidence, report=report, heard=text, **fields)
+
+    def spoken(self) -> SpokenAnswer:
+        """What the spoken score reads of this answer: everything heard, and how soon."""
+        return SpokenAnswer(
+            self.heard or self.transcript,
+            self.language,
+            self.answer.stem,
+            self.latency_s,
+        )
 
     @property
     def empty(self) -> bool:

@@ -13,7 +13,10 @@ scores both, 0..1:
   ``metaphone`` package, pure Python). When they share a code, the score is lifted to
   :data:`SOUND_ALIKE`, provided the shared code is distinctive enough (at least
   :data:`MIN_CODE` consonant sounds: Metaphone drops vowels, so "fill" and "fell" share
-  ``FL``) and the spellings are not far apart (:data:`MIN_SPELLING`).
+  ``FL``) and the spellings are not far apart (:data:`MIN_SPELLING`);
+* **homophones** (English only): a short pair whose code is too short to tell ("there" /
+  "their", "time" / "thyme"), listed in :class:`~.homophones.Homophones`, scores as two forms
+  of one word (:data:`SAME_WORD`).
 
 :data:`ACCEPT` is the default score at which a heard word counts as the target word; the
 learner may set another ("Word match", carried by ``MatchLimits.word_match``). A scorer built for
@@ -35,6 +38,7 @@ from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     Stemmer,
     primary_language,
 )
+from omnia.plugins.reviewing.voice_answer.matching.tokens.homophones import Homophones
 
 #: A heard word at or above this counts as the word it is compared with.
 ACCEPT = 0.8
@@ -74,20 +78,27 @@ class FuzzyPhoneticScorer(TokenScorer):
         self._english = primary_language(language) in ("", "en")
         self._forms = forms
         self._stemmer = Stemmer()
+        self._homophones = _HOMOPHONES
         self._same_word = max(SAME_WORD, accept)
         self._sound_alike = max(SOUND_ALIKE, accept)
 
     def score(self, expected: str, heard: str) -> float:
-        """1.0 for the same word; else the form rule, or the better of the spelling ratio and,
-        when the two sound alike, :data:`SOUND_ALIKE`."""
+        """1.0 for the same word; else the form rule, a listed homophone, or the better of the
+        spelling ratio and, when the two sound alike, :data:`SOUND_ALIKE`."""
         if expected == heard:
             return 1.0
+        if self._english and self._homophones.alike(expected, heard):
+            return self._same_word
         if self._english and self._stemmer.stem(expected) == self._stemmer.stem(heard):
             return self._same_word if self._forms else 0.0
         spelling = levenshtein_ratio(expected, heard)
         if self._english and spelling >= MIN_SPELLING and _sound_alike(expected, heard):
             return max(spelling, self._sound_alike)
         return spelling
+
+
+#: One table for every scorer (it never changes).
+_HOMOPHONES = Homophones()
 
 
 def levenshtein_ratio(a: str, b: str) -> float:

@@ -7,8 +7,9 @@ What it adds over Tier 1 is paraphrase: "over time" for "in the long run", "it p
 for "pay off". Two numbers come out of one embedding call:
 
 * the similarity of the whole spoken answer to the model answer (shown, never graded);
-* for each key phrase Tier 1 missed, its best similarity to any stretch of the transcript —
-  at or above ``threshold`` the phrase is counted as covered "by meaning".
+* for each key phrase, its best similarity to any stretch of the transcript — at or above
+  ``threshold`` a phrase Tier 1 missed is counted as covered "by meaning", and any phrase is
+  marked ``meant`` (the spoken score gives it full credit: "delivered in time").
 
 The embedder is injected (:class:`omnia.core.intelligence.providers.base.Embedder`, handed out by
 the provider hub), so this module never calls the endpoint itself and tests pass a fake. Omnia's
@@ -22,6 +23,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 
 from omnia.core.intelligence.providers.base import Embedder
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
@@ -87,23 +89,23 @@ class SemanticSimilarity:
         chunks = transcript_chunks(transcript)
         if not chunks:
             return report
-        missed = [p.phrase for p in report.phrases if not p.covered]
-        texts = [transcript, *chunks, *missed]
+        # Every phrase, covered or not: one said in other words ("delivered in time") earns
+        # full credit in the spoken score, though its words already covered it.
+        phrases = [p.phrase for p in report.phrases]
+        texts = [transcript, *chunks, *phrases]
         if answer.text:
             texts.append(answer.text)
         vectors = self._embedder.embed(texts)
         whole, chunk_vectors = vectors[0], vectors[1 : 1 + len(chunks)]
         accepted: dict[str, float] = {}
-        for index, phrase in enumerate(missed):
+        for index, phrase in enumerate(phrases):
             vector = vectors[1 + len(chunks) + index]
             best = max(cosine(vector, chunk) for chunk in chunk_vectors)
             if best >= self._threshold:
                 accepted[phrase] = best
         similarity = cosine(whole, vectors[-1]) if answer.text else None
-        extended = report.with_paraphrases(accepted)
-        return CoverageReport(
-            phrases=extended.phrases,
-            answer_overlap=extended.answer_overlap,
+        # ``replace`` keeps the rest (the matching verdict the spoken score reads).
+        return replace(
+            report.with_paraphrases(accepted),
             similarity=None if similarity is None else max(0.0, similarity),
-            feedback=extended.feedback,
         )

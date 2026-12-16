@@ -286,6 +286,14 @@ class TestATurn:
         assert rig.bridge.answers_shown == 1
         assert rig.states() == [WAITING, LISTENING, RECORDING, TRANSCRIBING, IDLE]
 
+    def test_the_answer_keeps_when_its_speech_began(self):
+        rig = _Rig()
+
+        rig.speak()  # speech began 500 ms into the listen
+
+        result = rig.controller.result_for(rig.bridge.card)
+        assert (result.latency_s, result.spoken().latency_s) == (0.5, 0.5)
+
     def test_the_maximum_ends_the_turn_like_a_pause(self):
         rig = _Rig()
         rig.listen()

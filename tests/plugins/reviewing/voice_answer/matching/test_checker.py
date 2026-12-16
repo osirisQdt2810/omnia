@@ -205,10 +205,42 @@ class TestSemanticSimilarity:
             (True, "meaning"),
         ]
         assert report.similarity == pytest.approx(0.8)
-        # One embedding call for everything: the transcript, its chunks, the missed phrase
-        # (only the missed one) and the model answer.
+        # One embedding call for everything: the transcript, its chunks, every phrase (a
+        # covered one may still earn full credit by meaning) and the model answer.
         assert len(embedder.calls) == 1
-        assert "pay off" not in embedder.calls[0]
+        assert "pay off" in embedder.calls[0]
+
+    def test_a_covered_phrase_found_by_meaning_is_marked_meant(self):
+        transcript = "We delivered in time."
+        tier1 = CoverageReport(
+            phrases=(PhraseResult("delivered on time", True, 1.0, "words"),)
+        )
+        embedder = _FakeEmbedder(
+            {transcript: [1.0, 0.0, 0.0], "delivered on time": [1.0, 0.1, 0.0]}
+        )
+        report = SemanticSimilarity(embedder, 0.6).extend(
+            tier1, transcript, ModelAnswer("", ())
+        )
+
+        (phrase,) = report.phrases
+        assert (phrase.covered, phrase.how, phrase.meant) == (True, "words", True)
+
+    def test_the_matching_verdict_survives_the_meaning_check(self):
+        from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+            FLUENT,
+            MatchResult,
+        )
+
+        attempt = MatchResult(FLUENT, score=1.0, coverage=1.0)
+        tier1 = CoverageReport(
+            phrases=(PhraseResult("pay off", True, 1.0, "words"),), attempt=attempt
+        )
+        embedder = _FakeEmbedder({"pay off": [1.0, 0.0, 0.0]})
+        report = SemanticSimilarity(embedder, 0.6).extend(
+            tier1, "pay off", ModelAnswer("", ())
+        )
+
+        assert report.attempt == attempt
 
     def test_a_distant_phrase_stays_missed(self):
         tier1 = CoverageReport(phrases=(PhraseResult("trade-off", False, 0.0),))
