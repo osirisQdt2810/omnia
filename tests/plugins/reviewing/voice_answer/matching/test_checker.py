@@ -411,8 +411,24 @@ class TestAnswerChecker:
         said = "It pays off, and skilled staff stay."
 
         assert checker.first(said, _ANSWER).grade_score == pytest.approx(2 / 3)
-        assert checker.first(said, ModelAnswer(_ANSWER.text)).grade_score is None
         assert KeyPhraseCoverage(0.6, "ja").check(said, _ANSWER).grade_score is None
+
+    def test_without_key_phrases_a_short_answer_is_graded_by_its_answer_match(self):
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+        short = ModelAnswer(_ANSWER.text)  # 14 words: one target
+
+        not_said = checker.first("It pays off, and skilled staff stay.", short)
+        said = checker.first(_ANSWER.text, short)
+
+        assert not_said.grade_score == 0.0  # not accepted: nothing
+        assert said.grade_score == 1.0
+        assert said.summary() == "answer match 100%"
+
+    def test_without_key_phrases_a_long_answer_is_never_graded(self):
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+        long = ModelAnswer(_ANSWER.text + " They also train the next ones well.")
+
+        assert checker.first(_ANSWER.text, long).grade_score is None
 
     def test_feedback_is_attached_to_the_report(self):
         llm = _FakeLLM('{"covered": [], "missed": ["x"], "suggestion": "y"}')

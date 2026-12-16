@@ -32,7 +32,7 @@ class ScoreModel:
     """The factors of one card's spoken score.
 
     Args:
-        options: Which factors are on, and their knobs.
+        options: The factors' knobs.
         self_correction_penalty: What a self-correction pays, 0..1.
         penalty_per_try: Whether it is paid once per wrong try.
     """
@@ -44,11 +44,7 @@ class ScoreModel:
         penalty_per_try: bool = False,
     ) -> None:
         self._options = options
-        self._correctness = Correctness(
-            graded=options.graded_correctness,
-            word_match=options.word_match,
-            phrase_floor=options.phrase_floor,
-        )
+        self._correctness = Correctness(word_match=options.word_match)
         self._speed = SpeedFactor(
             options.grace_s,
             options.slow_floor,
@@ -59,9 +55,7 @@ class ScoreModel:
             options.hesitation_cost, options.hesitation_cap
         )
         self._self_correction = SelfCorrectionFactor(
-            self_correction_penalty,
-            per_try=penalty_per_try,
-            per_phrase=options.self_correction_per_phrase,
+            self_correction_penalty, per_try=penalty_per_try
         )
 
     def score(
@@ -78,18 +72,15 @@ class ScoreModel:
         phrases = len(report.phrases)
         hesitations = 0
         hesitation = 0.0
-        if self._options.score_hesitation and answer.transcript:
+        # A cost of 0 leaves hesitation out: nothing is counted, nothing shown.
+        if self._options.hesitation_cost > 0 and answer.transcript:
             hesitations = self._hesitation.count(
                 answer.transcript, answer.words, answer.language
             )
             hesitation = self._hesitation.penalty(hesitations, phrases)
         return SpokenScore(
             correctness=self._correctness.value(report, answer),
-            speed=(
-                self._speed.value(answer.latency_s, phrases)
-                if self._options.score_speed
-                else 1.0
-            ),
+            speed=self._speed.value(answer.latency_s, phrases),
             hesitation=hesitation,
             hesitations=hesitations,
             self_correction=self._self_correction.penalty(attempt, phrases),

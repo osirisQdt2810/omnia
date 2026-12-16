@@ -2,8 +2,8 @@
 
 Modules:
 
-- ``fields``: The Recognition section of Voice Answer's settings: its fields, declared once
-  (pure).
+- ``fields``: Voice Answer's recognition settings (under Listening & recognition), declared
+  once (pure).
 - ``hint``: The prompt that biases speech recognition toward a card's expected answer, and its
   retry (:class:`RecognitionHint`, pure).
 

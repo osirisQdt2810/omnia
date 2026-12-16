@@ -14,7 +14,6 @@ import re
 
 import pytest
 
-from omnia.core.components.config.note_types import ALL_CARDS, CardSetups
 from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
@@ -542,40 +541,36 @@ class TestAgainstSmartNotes:
 
 
 class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
-    """ADR-027: the library writes Voice Answer's ``note_types`` as raw JSON, so what it writes
-    for Interview Speaking is pinned by parsing it with Voice Answer's own settings model.
+    """ADR-027: the library writes Voice Answer's note type settings as raw JSON, so what it
+    writes for each sample is pinned by resolving it with Voice Answer's own settings model.
     """
 
-    def test_the_written_entry_reads_the_samples_answer_and_key_phrases(self, catalog):
-        from omnia.plugins.reviewing.voice_answer.config import (
-            NoteTypeFields,
-            VoiceAnswerSettings,
+    @staticmethod
+    def _scopes(sample):
+        """The settings each card of ``sample``'s note type reads, once its preset is written."""
+        from omnia.core.components.config.note_types import NoteTypeSettings
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+        from omnia.plugins.samples.sample_library.install.ledger import (
+            NoteTypeScopeLink,
         )
+        from tests.plugins.samples.sample_library.library_fakes import FakeRepo
+
+        repo = FakeRepo()
+        link = NoteTypeScopeLink(repo, "voice_answer", lambda _name: 77)
+        assert link.write(sample.note_type.name, sample.manifest.voice_answer)
+        scoped = NoteTypeSettings(VoiceAnswerSettings, repo.sections["voice_answer"])
+        return lambda template: scoped.for_note_type(77, template)
+
+    def test_the_written_entry_reads_the_samples_answer_and_key_phrases(self, catalog):
         from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
             CardView,
             ModelAnswerResolver,
         )
         from omnia.plugins.reviewing.voice_answer.matching.reference import AnswerFields
-        from omnia.plugins.samples.sample_library.install.ledger import (
-            NoteTypeEntryLink,
-        )
-        from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
         sample = catalog.get("interview-speaking")
         name = sample.note_type.name
-        repo = FakeRepo()
-        assert NoteTypeEntryLink(repo, "voice_answer").write(
-            name, sample.manifest.voice_answer
-        )
-
-        settings = VoiceAnswerSettings.parse_obj(repo.sections["voice_answer"])
-        setups = CardSetups.of(settings.note_types[name])
-        assert list(setups.setups) == [ALL_CARDS]
-        entry = NoteTypeFields.parse_obj(setups.setups[ALL_CARDS])
-        assert (entry.answer_fields, entry.key_phrases_field) == (
-            "Back, Say",
-            "KeyPhrases",
-        )
+        settings_on = self._scopes(sample)
         # Every card of the note type is compared with Back and Say, as before cards were
         # read for their own answer field: the Ask card would otherwise read Answer.
         fields = {field: "" for field in sample.note_type.fields}
@@ -587,36 +582,28 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
             card = CardView(
                 name, template.front, template.back, fields, template=template.name
             )
-            assert ModelAnswerResolver(settings).answer(card) == expected, template.name
+            resolver = ModelAnswerResolver(settings_on(template.name))
+            assert resolver.answer(card) == expected, template.name
 
-    def test_ankivocabulary_ticks_mean2word_with_its_word_unstemmed(self, catalog):
-        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+    def test_ankivocabulary_answers_mean2word_by_its_word_unstemmed(self, catalog):
         from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
             CardView,
             ModelAnswerResolver,
         )
-        from omnia.plugins.samples.sample_library.install.ledger import (
-            NoteTypeEntryLink,
-        )
-        from tests.plugins.samples.sample_library.library_fakes import FakeRepo
 
         sample = catalog.get("ankivocabulary")
         name = sample.note_type.name
-        repo = FakeRepo()
-        assert NoteTypeEntryLink(repo, "voice_answer").write(
-            name, sample.manifest.voice_answer
-        )
-        resolver = ModelAnswerResolver(
-            VoiceAnswerSettings.parse_obj(repo.sections["voice_answer"])
-        )
+        settings_on = self._scopes(sample)
         fields = {field: "" for field in sample.note_type.fields}
         fields.update(Word="resilience")
 
+        resolver = ModelAnswerResolver(settings_on("mean2word"))
         answer = resolver.answer(CardView(name, fields=fields, template="mean2word"))
 
         assert (answer.key_phrases, answer.stem) == (("resilience",), False)
-        assert not resolver.runs_on(name, "word2mean")
-        assert not resolver.runs_on(name, "wordweb")
+        assert resolver.runs
+        assert not ModelAnswerResolver(settings_on("word2mean")).runs
+        assert not ModelAnswerResolver(settings_on("wordweb")).runs
 
     def test_installed_copies_are_offered_the_update_that_writes_it(self, catalog):
         assert catalog.get("interview-speaking").manifest.is_newer_than("1.2.0")

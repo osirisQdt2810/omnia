@@ -181,6 +181,7 @@ _PER_NOTE_TYPE = (
     "audio_speed",
     "answer_grading",
     "overdue_guard",
+    "voice_answer",
 )
 
 
@@ -353,11 +354,40 @@ class TestOpening:
 
 class TestViewMode:
     def test_the_banner_says_viewing_with_edit_and_back(self, run_in_page):
-        (shown,) = _run(run_in_page, _view(), "out.push(state());")
+        stored = _note_type_payload({"mode": "auto"})
+        (shown,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(stored),
+            _view(),
+            "out.push(Object.assign(state(), {edit: startEdit.textContent}));",
+        )
 
-        assert shown["editing"] == "Viewing Vocab"
+        assert (shown["editing"], shown["edit"]) == ("Viewing Vocab", "Edit")
         assert shown["buttons"] == [False, True, True]  # Edit shown; Save, Discard not
         assert shown["banner"] is False and shown["fields"] is False
+
+    def test_a_scope_with_nothing_of_its_own_uses_the_default_and_is_customised(
+        self, run_in_page
+    ):
+        (shown,) = _run(
+            run_in_page,
+            _view(),
+            "out.push(Object.assign(state(), {edit: startEdit.textContent}));",
+        )
+
+        assert shown["editing"] == "Vocab uses the default settings"
+        assert shown["edit"] == "Customise"
+
+    def test_a_card_under_a_customised_note_type_uses_its_settings(self, run_in_page):
+        card = _note_type_payload({}, card="word2mean")
+        card["noteType"]["parent"] = True
+        (shown,) = run_in_page(
+            _PAGE, _PANE, _script(), _bridge(card), _view(), "out.push(state());"
+        )
+
+        assert shown["editing"] == "Vocab › word2mean uses Vocab's settings"
 
     def test_every_row_of_the_default_form_is_drawn_in_order(self, run_in_page):
         default, mode = _run(
@@ -444,7 +474,7 @@ class TestReadOnlyControls:
             "out.push(ntFields.querySelectorAll('.omnia-field').map(function (r) {"
             " return r.getAttribute('data-control'); }));",
             "out.push(ntFields.querySelectorAll('.omnia-field').filter(function (r) {"
-            " return r.parentNode === ntFields || r.parentNode.parentNode === ntFields;"
+            " return !r.parentNode.closest('.omnia-ctl');"
             " }).every(function (r) { return !!r.querySelector('.omnia-ctl').inert; }));",
             "out.push(ntValues()); actOnEveryControl(); tick(); tick();",
             "out.push(ntValues());",
@@ -468,7 +498,7 @@ class TestReadOnlyControls:
             _bridge(opened),
             _edit(),
             "out.push(ntFields.querySelectorAll('.omnia-field').filter(function (r) {"
-            " return r.parentNode === ntFields || r.parentNode.parentNode === ntFields;"
+            " return !r.parentNode.closest('.omnia-ctl');"
             " }).map(function (r) { return [r.getAttribute('data-key'),"
             " !!r.querySelector('.omnia-ctl').inert]; }));",
         )

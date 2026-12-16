@@ -693,9 +693,18 @@ body[data-kind="embedded"] .omnia-content {
   padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit;
 }
 .omnia-section-chevron { display: inline-block; transition: transform 0.15s ease; }
-.omnia-section-collapsible[data-open="true"] .omnia-section-chevron { transform: rotate(90deg); }
-.omnia-section-collapsible[data-open="false"] > .omnia-field { display: none; }
+.omnia-section-collapsible[data-open="true"] > .omnia-section-toggle .omnia-section-chevron {
+  transform: rotate(90deg);
+}
+.omnia-section-collapsible[data-open="false"] > .omnia-field,
+.omnia-section-collapsible[data-open="false"] > .omnia-section { display: none; }
+/* A group's role on the page, one quiet line under its heading (ConfigField.section_help),
+   shown folded too: it says what opening the group is for. */
+.omnia-section-help { margin: -4px 2px 8px; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-section-collapsible[data-open="false"] > .omnia-section-toggle { margin-bottom: 0; }
+/* A group drawn inside the section before it (ConfigField.within): a sub-heading of it. */
+.omnia-section-nested { margin-top: 12px; }
+.omnia-section-nested > .omnia-section-head { font-size: var(--t-help); }
 
 /* One option: a row of a boxed list. A run of rows is one group — framed at its ends, a hairline
    between rows — without any wrapper of its own: the first row of a run is the container's

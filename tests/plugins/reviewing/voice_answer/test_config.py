@@ -12,10 +12,9 @@ from itertools import groupby
 import pytest
 from pydantic import ValidationError
 
-from omnia.core.components.config.base import PersistedModel
+from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
-from omnia.gui.shell.settings.form.controls.note_type_map import NoteTypeMap
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
@@ -67,18 +66,82 @@ class TestTheForm:
     def test_the_fields_are_grouped_in_order(self):
         sections = [row["section"] for row in _rows().values()]
 
+        # In the order a take flows; Spoken score and Advanced fold inside the one before.
         assert [name for name, _ in groupby(sections)] == [
-            "Recording",
-            "Note types",
-            "Recognition",
-            "Checking",
+            "Listening & recognition",
+            "Word match",
             "Answer matching",
+            "Key phrase matching",
             "Grading",
             "Spoken score",
+            "Grading",
+            "After answering",
+            "Advanced",
         ]
 
-    def test_the_answer_fields_every_note_type_shared_are_off_the_form(self):
-        assert not set(_rows()) & {"answer_fields", "key_phrases_field"}
+    def test_each_group_holds_its_settings_in_order(self):
+        rows = _rows()
+
+        def of(section: str) -> list[str]:
+            return [key for key, row in rows.items() if row["section"] == section]
+
+        assert of("Listening & recognition") == [
+            "shortcut",
+            "show_button",
+            "answer_by_voice",
+            "language",
+            "mode",
+            "listen_after_seconds",
+            "end_silence_seconds",
+            "start_timeout_seconds",
+            "max_duration_seconds",
+            "sensitivity",
+            "bias_recognition",
+            "ignore_speech_case",
+        ]
+        assert of("Word match") == ["word_match"]
+        assert of("Answer matching") == [
+            "answer_fields",
+            "match_strategy",
+            "match_coverage",
+            "max_attempts",
+            "extra_token_cap",
+        ]
+        assert of("Key phrase matching") == [
+            "key_phrases_field",
+            "phrase_threshold",
+            "stem",
+            "semantic_check",
+            "semantic_threshold",
+        ]
+        assert of("Grading") == [
+            "grade_from_coverage",
+            "grades",
+            "self_correction_penalty",
+            "penalty_per_try",
+            "good_from",
+        ]
+        assert of("After answering") == [
+            "submit_after_transcribing",
+            "on_silence",
+            "check_shortcut",
+        ]
+        assert of("Advanced") == ["llm_feedback"]
+
+    def test_each_group_says_its_role_in_one_line(self):
+        rows = _rows()
+
+        assert all(row.get("sectionHelp") for row in rows.values())
+        i18n.set_language("vi")
+        assert all(row.get("sectionHelp") for row in _rows().values())
+
+    def test_the_two_matchings_fold_away(self):
+        rows = _rows()
+
+        assert rows["match_strategy"]["collapsible"]
+        assert rows["phrase_threshold"]["collapsible"]
+        assert not rows["word_match"].get("collapsible")
+        assert not rows["grade_from_coverage"].get("collapsible")
 
     def test_each_dependent_field_names_its_switch(self):
         rows = _rows()
@@ -93,24 +156,18 @@ class TestTheForm:
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
-            "position": ("show_button", ""),
             "semantic_threshold": ("semantic_check", ""),
             "max_attempts": ("match_strategy", "tolerant"),
             "match_coverage": ("match_strategy", "tolerant"),
             "extra_token_cap": ("match_strategy", "tolerant"),
             "self_correction_penalty": ("grade_from_coverage", ""),
+            "grades": ("grade_from_coverage", ""),
             "good_from": ("grade_from_coverage", ""),
             "penalty_per_try": ("self_correction_penalty", ""),
-            "word_match": ("match_strategy", "tolerant"),
-            "graded_correctness": ("grade_from_coverage", ""),
-            "phrase_credit_floor": ("graded_correctness", ""),
-            "score_speed": ("grade_from_coverage", ""),
-            "grace_seconds": ("score_speed", ""),
-            "slow_floor": ("score_speed", ""),
-            "score_hesitation": ("grade_from_coverage", ""),
-            "hesitation_cost": ("score_hesitation", ""),
-            "hesitation_cap": ("score_hesitation", ""),
-            "self_correction_per_phrase": ("self_correction_penalty", ""),
+            "on_silence": ("submit_after_transcribing", ""),
+            "grace_seconds": ("grade_from_coverage", ""),
+            "slow_floor": ("grade_from_coverage", ""),
+            "hesitation_cost": ("grade_from_coverage", ""),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -138,152 +195,153 @@ class TestTheMeaningCheck:
         assert "🔑" not in description
 
 
-class TestTheNoteTypeMap:
-    def test_it_opens_the_note_types_group_with_the_default_language_under_it(self):
+class TestTheCardSettings:
+    """What the old per-note-type map held is now part of the settings every scope has."""
+
+    def test_their_blanks_say_what_they_mean(self):
         rows = _rows()
-        keys = list(rows)
 
-        assert rows["note_types"]["control"] == "note_type_map"
-        assert rows["note_types"]["section"] == "Note types"
-        assert keys.index("language") == keys.index("note_types") + 1
-        assert rows["language"]["label"] == "Default language"
+        assert rows["answer_fields"]["control"] == "fields_picker"
+        assert rows["answer_fields"]["blankLabel"] == "Detect from the card"
+        assert rows["key_phrases_field"]["control"] == "field_picker"
+        assert rows["key_phrases_field"]["options"][0]["label"] == "(none)"
+        assert rows["language"]["label"] == "Language"
 
-    def test_an_entry_picks_its_fields_and_its_language(self):
-        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+    def test_advanced_folds_away_inside_after_answering(self):
+        rows = _rows()
 
-        assert entry.by_card
-        assert [(f.key, f.kind) for f in entry.entry_fields] == [
-            ("answer_fields", "note_fields"),
-            ("key_phrases_field", "note_field"),
-            ("stem", "bool"),
-            ("language", "choice"),
-            ("mode", "choice"),
-            ("grades", "bool"),
-            ("submit_after_transcribing", "bool"),
-            ("on_silence", "choice"),
-        ]
+        assert rows["llm_feedback"]["section"] == "Advanced"
+        assert rows["llm_feedback"]["collapsible"]
+        assert rows["llm_feedback"]["within"] == "After answering"
+        assert not rows["submit_after_transcribing"].get("collapsible")
 
-    def test_after_transcribing_is_copied_from_the_old_global_rows_under_advanced(self):
-        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        fields = {f.key: f for f in entry.entry_fields}
-        parent, child = fields["submit_after_transcribing"], fields["on_silence"]
+    def test_after_transcribing_keeps_its_words(self):
+        rows = _rows()
+        parent, child = rows["submit_after_transcribing"], rows["on_silence"]
 
-        assert (parent.label, parent.default) == (
+        assert (parent["label"], parent["value"]) == (
             "Show the answer after transcribing",
             True,
         )
-        assert "press Enter (or Show Answer) yourself" in parent.help
-        assert (child.label, child.default, child.requires) == (
-            "When nothing is heard",
-            "show",
-            "submit_after_transcribing",
+        assert "press Enter (or Show Answer) yourself" in parent["info"]
+        assert (child["label"], child["value"]) == ("When nothing is heard", "show")
+        assert child["choices"] == ["show", "stay"]
+        assert child["choiceLabels"][1] == "Stay on the question"
+
+    def test_the_defaults_answer_every_card_by_voice(self):
+        settings = VoiceAnswerSettings()
+
+        assert (
+            settings.answer_by_voice,
+            settings.answer_fields,
+            settings.key_phrases_field,
+            settings.stem,
+            settings.grades,
+            settings.submit_after_transcribing,
+            settings.on_silence,
+        ) == (True, "", "KeyPhrases", True, True, True, "show")
+
+
+#: Read once at enable, for every card: never a note type's or a card's own.
+_GLOBAL_ONLY = {"shortcut", "show_button", "check_shortcut"}
+
+
+class TestEverythingPerCardIsScopable:
+    """The whole block may differ per note type and card (Note types / cards)."""
+
+    def test_every_drawn_setting_but_the_global_ones_is_scopable(self):
+        drawn = {key for key, row in _rows().items()}
+        scopable = NoteTypeSettings.overridable_keys(VoiceAnswerSettings)
+
+        # The bands track is drawn as its lead; its members are scopable with it.
+        assert drawn - scopable == _GLOBAL_ONLY
+        assert {"hard_from", "easy_from"} <= scopable
+
+    def test_the_button_is_offered(self):
+        from omnia.gui.shell.settings.note_types.listing import NoteTypeListing
+
+        repo = type("Repo", (), {"raw_section": lambda self, _id: {}})()
+        plugin = VoiceAnswerPlugin()
+        plugin.id = "voice_answer"
+
+        assert NoteTypeListing.badge(plugin, repo) == (0, False)
+
+
+class TestTheSpokenScore:
+    """Three rows, folded inside Grading."""
+
+    def test_it_is_three_rows_folded_inside_grading(self):
+        rows = _rows()
+        spoken = [key for key, row in rows.items() if row["section"] == "Spoken score"]
+
+        assert spoken == ["grace_seconds", "slow_floor", "hesitation_cost"]
+        assert all(rows[key]["collapsible"] for key in spoken)
+        assert all(rows[key]["within"] == "Grading" for key in spoken)
+
+    def test_its_info_gives_the_formula_with_an_example(self):
+        row = _rows()["grace_seconds"]
+
+        assert (
+            "score = correctness × speed × (1 − hesitation) × (1 − self-correction)"
+            in row["sectionInfo"]
         )
-        assert child.choices == ("show", "stay")
-        assert child.choice_labels["stay"] == "Stay on the question"
-        assert "press to answer again" in child.help
-        # Advanced folds away behind its header, closed until opened.
-        assert {f.section for f in (fields["grades"], parent, child)} == {"Advanced"}
-        assert parent.collapsible and child.collapsible and fields["grades"].collapsible
-        assert not fields["stem"].collapsible
+        assert "= 83% → Good" in row["sectionInfo"]
 
-    def test_a_card_must_name_its_key_phrases_and_may_keep_whole_words(self):
-        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        fields = {f.key: f for f in entry.entry_fields}
+    def test_grace_and_hesitation_each_carry_their_second_number(self):
+        rows = _rows()
 
-        assert fields["key_phrases_field"].required
-        assert (fields["stem"].label, fields["stem"].label.vi) == (
-            "Reduce words to their stem",
-            "Đưa về từ gốc",
+        assert (
+            rows["grace_seconds"]["inline"]["key"] == "grace_per_extra_phrase_seconds"
         )
-        assert fields["stem"].default is True
-
-    def test_an_entrys_blanks_say_what_they_mean(self):
-        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        fields = {f.key: f for f in entry.entry_fields}
-
-        assert fields["answer_fields"].blank_label == "Detect from the card"
-        assert fields["key_phrases_field"].blank_label == "(none)"
-        assert fields["language"].choice_labels[""] == "Default language"
-
-    def test_an_entry_it_cannot_read_does_not_refuse_the_section(self):
-        # The map was once typed with its entry model, so one entry in another shape made the
-        # WHOLE section fail, and Voice Answer then never switched on (ADR-010).
-        settings = VoiceAnswerSettings.parse_obj(
-            {
-                "note_types": {
-                    "Odd": "x",
-                    "Listy": ["Back"],
-                    "IV": {"answer_fields": "Say"},
-                }
-            }
-        )
-
-        assert settings.note_types["Odd"] == "x"
-
-
-class _OldNoteTypeFields(PersistedModel):
-    """A frozen copy of the entry model every earlier build reads entries with."""
-
-    answer_fields: str = "Back, Say"
-    key_phrases_field: str = "KeyPhrases"
-
-
-class _OldSettings(PersistedModel):
-    """The map as earlier builds type it: every entry parsed as the frozen copy above."""
-
-    note_types: dict[str, _OldNoteTypeFields] = {}
-
-
-class TestWhatAnOlderBuildReads:
-    """Entries written through the map must parse on a device that has not upgraded."""
-
-    def test_every_entry_the_map_writes_parses_with_the_old_entry_model(self):
-        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        written = NoteTypeMap(field).merged(
-            {},
-            {
-                "entries": {
-                    "Basic": {"cards": {"*": {"answer_fields": "Back"}}},
-                    "IV": {"cards": {"Ask": {"key_phrases_field": ""}}},
-                }
-            },
-        )
-
-        old = _OldSettings.parse_obj({"note_types": written})
-
-        # An older build reads its own defaults there; this one reads the cards.
-        assert old.note_types["Basic"].answer_fields == "Back, Say"
-        assert written["IV"] == {"cards": {"Ask": {"key_phrases_field": ""}}}
-
-    def test_a_blank_answer_is_left_out_of_a_cards_setup(self):
-        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        written = NoteTypeMap(field).merged(
-            {},
-            {
-                "entries": {
-                    "Cloze": {"cards": {"*": {"answer_fields": "", "language": ""}}}
-                }
-            },
+        assert rows["hesitation_cost"]["inline"]["key"] == "hesitation_cap"
+        assert rows["hesitation_cost"]["inline"]["joiner"] == "each, at most"
+        assert (
+            rows["hesitation_cost"]["value"],
+            rows["hesitation_cost"]["inline"]["value"],
+        ) == (
+            0.05,
+            0.15,
         )
 
-        assert written == {"Cloze": {"cards": {"*": {}}}}
+    def test_every_row_explains_itself_with_an_example(self):
+        rows = _rows()
 
-    def test_an_entry_from_before_cards_keeps_its_keys_for_an_older_build(self):
-        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        stored = {"IV": {"answer_fields": "Say", "later": 1}}
+        assert "3.5 s" in rows["grace_seconds"]["info"]
+        assert "× 0.88" in rows["slow_floor"]["info"]
+        assert "−5%" in rows["hesitation_cost"]["info"]
+        assert "cost to 0" in rows["hesitation_cost"]["info"]
 
-        written = NoteTypeMap(field).merged(
-            stored, {"entries": {"IV": {"cards": {"*": {"answer_fields": "Back"}}}}}
-        )
-
-        assert written == {
-            "IV": {
-                "answer_fields": "Say",
-                "later": 1,
-                "cards": {"*": {"answer_fields": "Back", "later": 1}},
-            }
+    def test_the_removed_settings_are_gone(self):
+        assert not set(VoiceAnswerSettings.__fields__) & {
+            "graded_correctness",
+            "phrase_credit_floor",
+            "score_speed",
+            "score_hesitation",
+            "self_correction_per_phrase",
+            "position",
+            "note_types",
         }
-        assert _OldSettings.parse_obj({"note_types": written}).note_types["IV"]
+        assert not set(_rows()) & {
+            "graded_correctness",
+            "phrase_credit_floor",
+            "score_speed",
+            "score_hesitation",
+            "self_correction_per_phrase",
+            "position",
+            "note_types",
+        }
+
+    def test_a_stored_removed_key_is_ignored(self):
+        settings = VoiceAnswerSettings.parse_obj(
+            {"score_speed": False, "position": "top_left", "note_types": {"X": {}}}
+        )
+
+        from omnia.plugins.reviewing.voice_answer.matching.score import ScoreOptions
+
+        # Kept as an unknown key (ADR-010), read by nothing: the score is as by default.
+        assert ScoreOptions.from_settings(settings) == ScoreOptions.from_settings(
+            VoiceAnswerSettings()
+        )
 
 
 class TestHandsFree:
@@ -306,7 +364,7 @@ class TestHandsFree:
         assert row["choices"] == ["manual", "auto"]
         assert row["choiceLabels"] == ["Manual", "Auto (hands-free)"]
         assert all(row["choiceHelp"])
-        assert row["section"] == "Recording"
+        assert row["section"] == "Listening & recognition"
 
     def test_the_timings_are_numbers_with_a_unit_in_their_ranges(self):
         rows = _rows()
@@ -344,7 +402,7 @@ class TestHandsFree:
         assert (row["label"], row["unit"], row["section"]) == (
             "Start listening after",
             "s",
-            "Recording",
+            "Listening & recognition",
         )
         # 0, 0.25, 0.5, …: the slider and its number box share the bounds and the step.
         assert (row["control"], row["min"], row["max"], row["step"]) == (
@@ -377,13 +435,6 @@ class TestHandsFree:
 
         assert longest * 1000 <= MAX_RECORDING_MS
 
-    def test_a_note_type_can_follow_the_mode_or_choose_its_own(self):
-        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        mode = {f.key: f for f in entry.entry_fields}["mode"]
-
-        assert mode.choices == ("", "manual", "auto")
-        assert mode.choice_labels[""] == "As set above"
-
 
 class TestHandsFreeAndOlderBuilds:
     """ADR-010: new keys only; what one build writes, another still reads."""
@@ -402,8 +453,6 @@ class TestHandsFreeAndOlderBuilds:
         assert {
             "shortcut",
             "show_button",
-            "position",
-            "note_types",
             "language",
             "answer_fields",
             "key_phrases_field",
@@ -424,29 +473,6 @@ class TestHandsFreeAndOlderBuilds:
         )
 
         assert (settings.mode, settings.sensitivity) == ("push_to_talk", "adaptive")
-
-    def test_an_older_build_reads_a_section_written_now(self):
-        written = VoiceAnswerSettings(mode="auto", sensitivity="high").dict()
-
-        assert _OldSettings.parse_obj(written).note_types == {}
-
-    def test_a_cards_mode_parses_with_the_old_entry_model(self):
-        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-        written = NoteTypeMap(field).merged(
-            {}, {"entries": {"IV": {"cards": {"*": {"mode": "auto"}}}}}
-        )
-
-        assert written == {"IV": {"cards": {"*": {"mode": "auto"}}}}
-        assert _OldSettings.parse_obj({"note_types": written}).note_types["IV"]
-
-    def test_a_card_that_follows_the_mode_stores_nothing_for_it(self):
-        field = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
-
-        written = NoteTypeMap(field).merged(
-            {}, {"entries": {"IV": {"cards": {"*": {"mode": ""}}}}}
-        )
-
-        assert written == {"IV": {"cards": {"*": {}}}}
 
 
 class TestTheReCheckModel:
@@ -540,10 +566,11 @@ class TestTheGradeBands:
         track = _rows()["good_from"]
 
         assert track["help"] == (
-            "Graded from the share of the card's key phrases you said (N of M), on "
-            "speaking, typing-box and choice cards alike; no AI model decides the grade."
+            "Graded from the card's key phrases you said, else from how closely you said "
+            "a short answer (up to 15 words), on speaking, typing-box and choice cards "
+            "alike; no AI model decides the grade."
         )
-        assert "Cards without key phrases are not graded." in track["info"]
+        assert "A long answer without key phrases is not graded." in track["info"]
 
     def test_it_speaks_vietnamese(self):
         i18n.set_language("vi")
@@ -566,8 +593,6 @@ class TestTheMatchingSettings:
         assert row["value"] == "tolerant"
         assert set(row["choices"]) == {"tolerant", "exact"}
         assert row["section"] == "Answer matching"
-        # Answer matching is global only: no card overrides it.
-        assert "override" not in row.get("info", "") + row["help"]
 
     def test_the_tolerance_defaults(self):
         settings = VoiceAnswerSettings()
@@ -591,14 +616,29 @@ class TestTheMatchingSettings:
         assert (row["section"], row["label"]) == ("Grading", "Self-correction penalty")
         assert "100% × (1 − 0.25) = 75% → Hard" in row["info"]
 
-    def test_the_word_match_slider(self):
-        row = _rows()["word_match"]
+    @pytest.mark.parametrize("strategy", ["tolerant", "exact"])
+    def test_the_word_match_row_shows_with_either_strategy(self, strategy):
+        rows = _rows(match_strategy=strategy)
+        row = rows["word_match"]
+        keys = list(rows)
 
         assert (row["section"], row["label"]) == (
-            "Answer matching",
+            "Word match",
             "Word match (spelling + sound)",
         )
-        assert "0.78" in row["info"]
+        assert "requires" not in row
+        # One row of its own, above both matchings that use it.
+        assert keys.index("word_match") < keys.index("match_strategy")
+        assert keys.index("word_match") < keys.index("phrase_threshold")
+        assert "both groups below" in row["info"]
+        assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.80" in row["info"]
+
+    def test_the_word_match_example_is_what_the_scorer_says(self):
+        from omnia.plugins.reviewing.voice_answer.matching.tokens import (
+            FuzzyPhoneticScorer,
+        )
+
+        assert round(FuzzyPhoneticScorer("en").score("hacksaw", "hackstar"), 2) == 0.75
 
     def test_every_matching_setting_explains_itself_with_an_example(self):
         rows = _rows()
@@ -621,7 +661,7 @@ class TestTheMatchingSettings:
 
         assert rows["match_strategy"]["guideLink"]["label"] == "See how →"
         assert rows["word_match"]["guideLink"]["href"] == (
-            "README.md#how-tolerant-lines-your-words-up-with-the-answer"
+            "README.md#4a-answer-match-b"
         )
 
     def test_the_labels_follow_the_language(self):
@@ -689,8 +729,6 @@ class TestTheCheckWindowsOwnPicks:
 
     def test_the_removed_settings_are_gone_from_the_model(self):
         assert not set(VoiceAnswerSettings.__fields__) & {
-            "submit_after_transcribing",
-            "on_silence",
             "recognition_content",
             "recognition_template",
             "recognition_retry",

@@ -1,23 +1,25 @@
-"""Grading a spoken answer from its key-phrase coverage — only when the learner asks (pure).
+"""Grading a spoken answer from its key phrases — only when the learner asks (pure).
 
-Off by default: a spoken answer is shown and compared, and the button the learner presses
-stands. With "Grade spoken answers" on, the share of the card's KEY PHRASES covered
-(paraphrases Tier 2 accepted before the answer included) becomes a MEASURED grade through the
-ease pipeline, like a typed answer's accuracy (ADR-023), on any card it heard an answer on
-(ADR-095). A card without key phrases is never graded: the overlap with the model answer's
-words is shown, but it says too little about whether the answer was right to teach FSRS
-anything. Three cutoffs make four bands, and every band always grades:
+Off by default: the button the learner presses stands. With "Grade spoken answers" on, the
+spoken score becomes a MEASURED grade through the ease pipeline (ADR-023), on any card it heard
+an answer on, typing box or not (ADR-095); a card with neither key phrases nor a short answer
+is never graded. Three cutoffs make four bands, and every band always grades:
 
 * score >= ``easy_from`` (default 0.95) -> Easy;
 * score >= ``good_from`` (default 0.8) -> Good;
 * score >= ``hard_from`` (default 0.5) -> Hard;
 * below -> Again.
 
+The score is the spoken score (:mod:`.score`): ``correctness × speed × (1 − hesitation) × (1 −
+self-correction)``, and the help declared for the card, ``× (1 − help)``; a guess is Again. Its
+correctness is the card's KEY PHRASES (each scored, then the mean; paraphrases Tier 2 accepted
+count), lifted by a short answer the matching strategy accepted.
+A card without key phrases is graded by that answer match alone, when its answer is short (at
+most ``MAX_TARGET_TOKENS`` words); with a long answer it is never graded, as the overlap with
+its words says too little about whether it was right.
+
 Tier 3's opinion and Tier 2's whole-answer similarity are never graded. An EMPTY answer (a
-hands-free take that heard nothing in time) is Again, key phrases or not: nothing was recalled.
-The score banded is the spoken score (:mod:`.score`): ``correctness × speed × (1 − hesitation)
-× (1 − self-correction)``, and the help declared for the card, ``× (1 − help)``; a guess is
-Again.
+hands-free take that heard nothing in time) is Again: nothing was recalled.
 """
 
 from __future__ import annotations
@@ -99,11 +101,6 @@ class CoverageGrader:
             ScoreOptions.from_settings(settings),
         )
 
-    @classmethod
-    def if_enabled(cls, settings: Any) -> Optional[CoverageGrader]:
-        """The grader for ``settings``, or None when they do not grade from coverage."""
-        return cls.from_settings(settings) if settings.grade_from_coverage else None
-
     def ease_for(self, score: float) -> int:
         """The ease for a ``0.0``-``1.0`` score (each cutoff inclusive: Easy from 1.0 is a
         perfect score only)."""
@@ -156,10 +153,10 @@ class CoverageGrader:
         helped: float = 0.0,
         spoken: Optional[SpokenAnswer] = None,
     ) -> Optional[MeasuredEase]:
-        """The measured grade of an answer to a card with key phrases (None: not graded).
+        """The measured grade of an answer (None: not graded).
 
-        An empty answer is Again; a report without a key-phrase score (a language the check
-        cannot split into words) grades nothing.
+        An empty answer is Again; a report with nothing to grade by (no key phrases and no
+        short answer, or a language the check cannot split into words) grades nothing.
         """
         if empty:
             return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
@@ -215,8 +212,10 @@ class CoverageGrader:
                 label,
                 t("waiting for a spoken answer", "đang chờ câu trả lời nói"),
                 t(
-                    "Speak your answer; its key-phrase coverage will set the grade.",
-                    "Hãy nói câu trả lời; độ bao phủ cụm từ khóa sẽ quyết định điểm.",
+                    "Speak your answer; its key phrases, or how closely it matches the "
+                    "answer, will set the grade.",
+                    "Hãy nói câu trả lời; các cụm từ khóa, hoặc mức khớp với đáp án, sẽ quyết "
+                    "định điểm.",
                 ),
             )
         spoken_score = self.model().score(report, spoken, helped)

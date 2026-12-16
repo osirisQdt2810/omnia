@@ -30,7 +30,8 @@
     "voice_answer": {
       "language": "en",
       "grade_from_coverage": true,
-      "note_types": {"Speaking (demo)": {"answer_fields": "Back", "key_phrases_field": "KeyPhrases"}}
+      "answer_fields": "Back",
+      "key_phrases_field": "KeyPhrases"
     }
   },
   "shots": [

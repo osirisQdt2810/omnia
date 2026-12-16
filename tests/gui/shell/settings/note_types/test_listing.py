@@ -108,10 +108,12 @@ class TestBadge:
         word_lookup = get_registered()["word_lookup"]()
         assert NoteTypeListing.badge(word_lookup, repo) == (None, False)
 
-    def test_voice_answer_has_no_button(self):
+    def test_voice_answer_counts_its_scopes_like_audio_speed(self):
         repo = types.SimpleNamespace(raw_section=lambda _id: {OVERRIDES_KEY: _STORED})
         voice = get_registered()["voice_answer"]()
-        assert NoteTypeListing.badge(voice, repo) == (None, False)
+        speed = get_registered()["audio_speed"]()
+        assert NoteTypeListing.badge(voice, repo) == (6, False)
+        assert NoteTypeListing.badge(voice, repo) == NoteTypeListing.badge(speed, repo)
 
     def test_a_flagged_feature_counts_its_stored_scopes(self):
         repo = types.SimpleNamespace(raw_section=lambda _id: {OVERRIDES_KEY: _STORED})

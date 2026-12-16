@@ -428,32 +428,56 @@
   /**
    * Put a row in its form, inside its section. Fields that follow one another with the same
    * `section` share one group under one heading; a field with none sits in the form itself.
+   * A group drawn inside its section (`within`) gives the section back to the rows after it
+   * that name the section again.
    * @param {!Element} container The form's element.
    * @param {!Element} row The built row.
-   * @param {string} name Its section heading, or "".
+   * @param {!Object} field Its payload: `section` (the heading, or none), `collapsible` (a new
+   *     group folds behind its header), `within` (the heading of the section a new group is
+   *     drawn inside, when that section holds the previous row), `sectionHelp` (the line
+   *     under a new group's heading) and `sectionInfo` (the explanation behind an ⓘ on it).
    * @param {?Element} open The group the previous row went into, if any.
-   * @param {boolean=} collapsible Whether a new group folds behind its header
-   *     (`ConfigField.collapsible`).
    * @return {?Element} The group this row went into.
    */
-  function placeRow(container, row, name, open, collapsible) {
+  function placeRow(container, row, field, open) {
+    const name = field.section || "";
     if (!name) {
       container.appendChild(row);
       return null;
     }
     let group = open;
-    if (!group || group.getAttribute("data-section") !== name) {
+    const parent = open && open.parentNode !== container ? open.parentNode : null;
+    if (group && group.getAttribute("data-section") !== name && parent &&
+        parent.getAttribute("data-section") === name) {
+      group = parent;  // back in the section the nested group sat in
+    } else if (!group || group.getAttribute("data-section") !== name) {
+      const within = field.within || "";
+      const host =
+        within && open && open.parentNode === container &&
+        open.getAttribute("data-section") === within
+          ? open
+          : container;
       // The run of rows before a section ends here: framed at its foot like any last row.
-      const before = container.lastChild;
-      if (before && before.classList.contains("omnia-field")) {
+      const before = host.lastChild;
+      if (before && before.classList && before.classList.contains("omnia-field")) {
         before.classList.add("omnia-field-end");
       }
       group = el("section", "omnia-section");
       group.setAttribute("data-section", name);
+      if (host !== container) {
+        group.classList.add("omnia-section-nested");
+      }
       group.appendChild(
-        collapsible ? groupToggle(group, name) : el("h3", "omnia-section-head", name)
+        field.collapsible ? groupToggle(group, name) : el("h3", "omnia-section-head", name)
       );
-      container.appendChild(group);
+      if (field.sectionHelp || field.sectionInfo) {
+        const help = el("p", "omnia-section-help", field.sectionHelp || "");
+        if (field.sectionInfo) {
+          help.appendChild(omniaInfoMarker(name, field.sectionInfo));
+        }
+        group.appendChild(help);
+      }
+      host.appendChild(group);
     }
     group.appendChild(row);
     return group;
@@ -583,7 +607,7 @@
       Object.keys(built.extra || {}).forEach(function (key) {
         form.readers[key] = built.extra[key];
       });
-      group = placeRow(container, built.node, field.section || "", group, !!field.collapsible);
+      group = placeRow(container, built.node, field, group);
     });
     linkRequires(fields, rows);
     if (!nested) {

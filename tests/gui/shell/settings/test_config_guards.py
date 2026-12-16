@@ -193,8 +193,21 @@ class TestASectionThatIsAlreadyUnreadable:
         assert repo.feature_settings("overdue_guard").min_days == 7
 
 
+def _card_map_plugin():
+    """A feature whose settings hold a per-card note-type map (the kit's stand-in)."""
+    from omnia.core.plugin import FeaturePlugin
+    from tests.gui.shell.settings.card_map import CardMapSettings
+
+    class CardMapPlugin(FeaturePlugin):
+        id = "card_map"
+        name = "Card map"
+        config_model = CardMapSettings
+
+    return CardMapPlugin()
+
+
 class TestASavedNoteTypeMap:
-    """Voice Answer's per-note-type map arrives as an edit, merged onto what is stored."""
+    """A per-card note-type map arrives as an edit, merged onto what is stored."""
 
     _STORED = {
         "Kept": {"answer_fields": "Back", "future_key": 1},
@@ -203,10 +216,10 @@ class TestASavedNoteTypeMap:
     }
 
     def _save(self, repo, posted):
-        repo.update_section("voice_answer", {"note_types": self._STORED})
-        dialog = _dialog(_Manager(repo, _plugin("voice_answer")))
+        repo.update_section("card_map", {"note_types": self._STORED})
+        dialog = _dialog(_Manager(repo, _card_map_plugin()))
         return dialog._on_save_config(
-            {"id": "voice_answer", "values": {"note_types": posted}}
+            {"id": "card_map", "values": {"note_types": posted}}
         )
 
     def test_the_edit_lands_and_nothing_it_did_not_draw_is_lost(self, repo):
@@ -227,7 +240,7 @@ class TestASavedNoteTypeMap:
         )
 
         assert answer == {}
-        assert repo.raw_section("voice_answer")["note_types"] == {
+        assert repo.raw_section("card_map")["note_types"] == {
             "Kept": {
                 "answer_fields": "Back",
                 "future_key": 1,
@@ -240,7 +253,9 @@ class TestASavedNoteTypeMap:
     def test_the_section_still_reads_with_the_entry_it_cannot_parse(self, repo):
         self._save(repo, {"entries": {}, "removed": []})
 
-        settings = repo.feature_settings("voice_answer")
+        from tests.gui.shell.settings.card_map import CardMapSettings
+
+        settings = CardMapSettings.parse_obj(repo.raw_section("card_map"))
 
         assert settings.note_types["Odd"] == "a newer build's shape"
         assert settings.note_types["Kept"]["answer_fields"] == "Back"

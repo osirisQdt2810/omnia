@@ -73,6 +73,13 @@ class TestWhatAPickerOffers:
     def test_any_other_kind_gets_none(self):
         assert self._CHOICES.names_for("text") == ()
 
+    def test_every_note_types_fields_once_each_for_a_features_own_page(self):
+        choices = CollectionChoices(
+            fields_by_note_type={"Basic": ("Front", "Back"), "Vocab": ("Word", "Back")}
+        )
+
+        assert choices.all_fields() == ("Back", "Front", "Word")
+
     def test_a_note_type_it_does_not_have_has_no_fields(self):
         choices = CollectionChoices(fields_by_note_type={"Basic": ("Front", "Back")})
 

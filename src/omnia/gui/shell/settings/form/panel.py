@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -46,6 +47,7 @@ def panel_payload(
     describe_shortcut: ShortcutDescriber = str,
     choices: Optional[CollectionChoices] = None,
     models: Optional[ModelChoices] = None,
+    note_fields: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Everything the page needs to draw one plugin's settings.
 
@@ -63,6 +65,8 @@ def panel_payload(
         models: This computer's endpoints and Omnia's defaults, for the model fields.
             Supplied by the host, which has the settings; without it a model field offers
             the shipped providers only.
+        note_fields: The fields a field picker offers: the note type's, on a form edited for
+            one note type or card; every note type's, on a feature's own page.
 
     Returns:
         A JSON-serializable dict.
@@ -71,6 +75,6 @@ def panel_payload(
         "id": plugin_id,
         "name": name,
         "fields": field_payloads(
-            fields, values, describe_shortcut, choices, models=models
+            fields, values, describe_shortcut, choices, note_fields, models=models
         ),
     }

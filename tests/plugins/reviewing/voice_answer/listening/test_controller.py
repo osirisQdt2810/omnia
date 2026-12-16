@@ -28,6 +28,8 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeCard,
     FakeRecorder,
     FakeSTT,
+    scoped,
+    scoped_section,
 )
 
 
@@ -40,6 +42,7 @@ def _build(
     embedder=None,
     llm=None,
     embedding_model="",
+    section=None,
 ):
     settings = settings or VoiceAnswerSettings()
     bridge = bridge or FakeBridge()
@@ -58,6 +61,7 @@ def _build(
             embedding_model=lambda: embedding_model,
         ),
         on_change=lambda: changes.append(1),
+        scoped=scoped(section) if section is not None else None,
     )
     return controller, bridge, recorder, stt, changes
 
@@ -123,10 +127,8 @@ class TestRecording:
         assert recorder.stops == 1 and len(stt.calls) == 1
 
 
-#: The card's own setup (Fields per note type › Advanced) turns the answer by itself off.
-_SUBMIT_OFF = VoiceAnswerSettings(
-    note_types={"Interview": {"submit_after_transcribing": False}}
-)
+#: Advanced › Show the answer after transcribing, off.
+_SUBMIT_OFF = VoiceAnswerSettings(submit_after_transcribing=False)
 
 
 class TestTypingCard:
@@ -192,21 +194,22 @@ class TestTypingCard:
 
 
 class TestCardsItRunsOn:
-    def test_a_card_not_ticked_is_not_recorded(self):
-        settings = VoiceAnswerSettings(
-            note_types={"Interview": {"cards": {"Card 2": {"key_phrases_field": ""}}}}
+    def test_a_card_whose_note_type_turns_it_off_is_not_recorded(self):
+        section = scoped_section(
+            {"answer_by_voice": False}, {"Card 2": {"answer_by_voice": True}}
         )
-        controller, bridge, recorder, *_ = _build(settings=settings)
+        controller, bridge, recorder, *_ = _build(section=section)
         controller.toggle()
 
         assert recorder.starts == 0
         assert "not set up for this card" in bridge.tooltips[-1]
 
-    def test_a_ticked_card_is_recorded_in_its_own_language(self):
-        settings = VoiceAnswerSettings(
-            note_types={"Interview": {"cards": {"Card 1": {"language": "fr"}}}}
+    def test_a_card_turned_back_on_is_recorded_in_its_own_language(self):
+        section = scoped_section(
+            {"answer_by_voice": False},
+            {"Card 1": {"answer_by_voice": True, "language": "fr"}},
         )
-        controller, _bridge, recorder, stt, _ = _build(settings=settings)
+        controller, _bridge, recorder, stt, _ = _build(section=section)
         _speak(controller)
 
         assert recorder.starts == 1
@@ -259,13 +262,9 @@ class TestSpeakingCard:
         assert result.report is None and result.payload()["coverage"] is None
 
     def test_per_note_type_field_names_are_used(self):
-        settings = VoiceAnswerSettings(
-            note_types={
-                "Interview": {"answer_fields": "Model", "key_phrases_field": "P"}
-            }
-        )
+        section = scoped_section({"answer_fields": "Model", "key_phrases_field": "P"})
         bridge = FakeBridge(card=FakeCard(fields={"Model": "x", "P": "pay off"}))
-        controller, *_ = _build(bridge=bridge, settings=settings)
+        controller, *_ = _build(bridge=bridge, section=section)
         _speak(controller)
         assert controller.result_for(bridge.card).report.phrase_coverage == 1.0
 
@@ -293,9 +292,7 @@ class TestLanguage:
         controller, _b, _r, stt, _ = _build(
             bridge=bridge,
             stt=FakeSTT(text="Tôi muốn tiết kiệm."),
-            settings=VoiceAnswerSettings(
-                language="en", note_types={"Interview": {"language": "vi"}}
-            ),
+            section=scoped_section({"language": "vi"}, language="en"),
         )
         _speak(controller)
         assert stt.calls[0][1]["language"] == "vi"
@@ -732,12 +729,11 @@ class TestTheNoteTypesGradingSwitch:
         bridge = FakeBridge(
             card=FakeCard(fields={"Back": "handstand", "KeyPhrases": "handstand"})
         )
-        settings = VoiceAnswerSettings(
-            grade_from_coverage=True,
-            note_types={"Interview": {"key_phrases_field": "KeyPhrases", **card}},
+        section = scoped_section(
+            {"key_phrases_field": "KeyPhrases", **card}, grade_from_coverage=True
         )
         controller, *_ = _build(
-            bridge=bridge, settings=settings, stt=FakeSTT(text="handstand")
+            bridge=bridge, section=section, stt=FakeSTT(text="handstand")
         )
         _speak(controller)
         return controller.result_for(bridge.card)

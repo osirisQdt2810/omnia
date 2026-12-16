@@ -17,8 +17,9 @@ One toggle drives it, from the shortcut or the 🎤 button:
      template (``window.omniaVoice`` + an ``omnia:voice`` event) and shown in a small panel
      with the key-phrase check, unless the template draws it itself.
 
-Only a card Voice Answer runs on is recorded (:meth:`~.card_reader.CardReader.runs_on`): on a note type
-with its own entry, the ticked cards.
+Only a card Voice Answer runs on is recorded (:meth:`~.card_reader.CardReader.runs_on`: its
+"Answer by voice"). Every per-card setting is read as the card reads it (card > note type >
+global).
 
 An answer may be empty: a hands-free take (:mod:`.hands_free`, which extends this controller)
 that heard nothing in time is delivered like any other, with "No answer" for a transcript. Esc
@@ -35,6 +36,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Optional
 
+from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, shortcut_label, t
 from omnia.core.reviewer.voice_input import Resolution, VoiceInput
@@ -81,7 +83,8 @@ class VoiceController:
     """Owns the recording state and the results for the reviewer's current card.
 
     Args:
-        settings: The plugin's settings snapshot.
+        settings: The plugin's settings snapshot (the shortcut, the button, every card's
+            settings unless ``scoped`` says otherwise).
         bridge: The reviewer operations (glue over ``anki_compat``).
         recorder: An object with ``start()``, ``stop(on_done(bytes, error))``, ``recording``.
         transcriber: Builds the configured STT provider (called per recording, so a settings
@@ -97,6 +100,8 @@ class VoiceController:
             answer" is ticked), before it is delivered: the Pronunciation check keeps it for
             diagnosis. A take that failed or heard nothing is not
             handed on, in Manual and Auto mode alike.
+        scoped: The settings each note type and card reads (``NoteTypeSettings``); by
+            default ``settings`` on every card.
     """
 
     def __init__(
@@ -111,9 +116,10 @@ class VoiceController:
         button: Optional[RecordButton] = None,
         voice_input: Optional[VoiceInput] = None,
         on_take: Callable[[int, bytes, str, str], None] = lambda *_take: None,
+        scoped: Optional[NoteTypeSettings[VoiceAnswerSettings]] = None,
     ) -> None:
         self._settings = settings
-        self._card = CardReader(settings, bridge)
+        self._card = CardReader(settings, bridge, scoped)
         self._bridge = bridge
         self._recorder = recorder
         self._transcriber = transcriber
@@ -144,8 +150,6 @@ class VoiceController:
         self._voice_input = voice_input
         self._on_take = on_take
         self._tiers = CheckTiers(
-            settings,
-            checker,
             bridge,
             live_result=self._live_result,
             refresh=self._refresh,
@@ -251,10 +255,10 @@ class VoiceController:
         if not self._card.runs_on(card):
             self._bridge.tooltip(
                 t(
-                    "Voice Answer is not set up for this card: tick it under Voice Answer → "
-                    "Fields per note type.",
-                    "Voice Answer chưa được thiết lập cho thẻ này: hãy tick nó trong Voice "
-                    "Answer → Field theo từng note type.",
+                    "Voice Answer is not set up for this card: turn on Answer by voice for it "
+                    "under Voice Answer → Note types / cards.",
+                    "Voice Answer chưa được thiết lập cho thẻ này: hãy bật Trả lời bằng giọng "
+                    "nói cho nó trong Voice Answer → Note type / thẻ.",
                 )
             )
             return
@@ -440,11 +444,13 @@ class VoiceController:
         """
         answer = self._card.box_answer(card)
         checked_in = self._card.language(card) or language
+        settings = self._card.settings(card)
+        checker = self._checker.using(settings)
         result = VoiceResult.taken(
             int(card.id),
             text,
             confidence,
-            report=self._checker.first(text, answer, checked_in),
+            report=checker.first(text, answer, checked_in),
             typed=True,
             language=checked_in,
             answer=answer,
@@ -455,11 +461,13 @@ class VoiceController:
         self._on_change()
         if text:
             self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
-            self._tiers.start(card, result, self._take, self._card_id, feedback=False)
+            self._tiers.start(
+                card, result, self._take, self._card_id, checker, feedback=False
+            )
         else:
             self._feedback.no_answer()
         typed = SpokenTyping(
-            self._language or language, tidy=self._settings.ignore_speech_case
+            self._language or language, tidy=settings.ignore_speech_case
         ).text_for(result.transcript, self._bridge.typed_answer(card))
         self._bridge.eval(
             self._view.fill_js(typed, self._card.after(card).shows_answer)
@@ -492,11 +500,12 @@ class VoiceController:
     ) -> None:
         answer = self._card.model_answer(card)
         language = self._card.language(card) or language
+        checker = self._checker.using(self._card.settings(card))
         result = VoiceResult.taken(
             int(card.id),
             text,
             confidence,
-            report=self._checker.first(text, answer, language),
+            report=checker.first(text, answer, language),
             answer=answer,
             language=language,
             grades=self._card.grades(card, answer),
@@ -506,7 +515,7 @@ class VoiceController:
         self._on_change()
         if text:
             self._feedback.heard(text)
-            self._tiers.start(card, result, self._take, self._card_id)
+            self._tiers.start(card, result, self._take, self._card_id, checker)
         else:
             # Nothing to check the meaning of, nor to ask the AI about.
             self._feedback.no_answer()

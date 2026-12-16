@@ -14,20 +14,23 @@ You study a [speaking card](terms.md#speaking-card):
    give it its own under **Model**.
 
    ![Voice Answer's page: Record shortcut, Speech model and Mode](images/02-pane.png)
-3. **Choose the cards it runs on.** Under **Fields per note type**, add your [note type](../glossary/README.md#note-type)
-   (**Add a note type…**), then click its name: tick **All cards**, or only the cards you answer
-   aloud. Each ticked card is a chip; click a chip to set up that card below it.
-   - **Key phrases field**: the [field](../glossary/README.md#field) listing what a good answer says, `||` between phrases:
+3. **Set up your cards.** Voice Answer runs on every card with the settings on its page. The
+   fields it reads sit with the check that uses them (click a group's title to open it):
+   - **Key phrases field** (under **Key phrase matching ›**): the [field](../glossary/README.md#field) listing what a good answer says, `||` between phrases:
      *wake up || have breakfast || take the bus || listen to a podcast*. Any field works: on a
-     vocabulary card, the word itself (*Word*). A card without one shows ⚠: it is heard, never
-     graded.
+     vocabulary card, the word itself (*Word*). A card whose note has no such field is heard,
+     never graded.
    - **Reduce words to their stem**: on, *invested* counts for *invest* and *resilient* for
      *resilience*; off, only the word itself counts. Turn it off when the exact word is the answer.
-   - **Model answer fields**, **Language** and **Mode** are that card's too.
-   - ✕ on a chip removes the card; **Undo** in the toast brings it back. A card not ticked is not
-     answered by voice. A note type not on the list runs on every card, worked out from the card.
-
-   ![Fields per note type: Vocabulary (demo) with the chips Word and ⚠ Meaning](images/03-cards.png)
+   - **Model answer fields** are under **Answer matching ›**, and **Language** under
+     **Listening & recognition**.
+   - **One note type or card its own way:** press **Note types / cards** beside **Guide**, then
+     **Add a note type or card…**. Until you change it, a card uses its
+     [note type](../glossary/README.md#note-type)'s settings, and a note type uses the page's (the banner says so); press
+     **Customise**, change what differs, then **Save**. Every setting can differ this way, from
+     **Mode** to the **Spoken score**; the shortcuts and the 🎤 button are the same everywhere.
+   - **Only one card of a note type by voice:** customise the note type with **Answer by voice**
+     off, then its card (for example *mean2word*) with it on.
 4. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
    four points to cover.
 
@@ -53,8 +56,8 @@ You study a [speaking card](terms.md#speaking-card):
      *→ Hard by Voice Answer*. Nothing else lowers it: a hint costs a spoken answer nothing.
      Drag the Easy mark to the right end for *Easy: 100% only*: only a perfect score is Easy, and
      99% is Good.
-   - **Show the answer after transcribing** (per card, in Fields per note type › the card ›
-     **Advanced**) off lets you check your words before the card turns.
+   - **Show the answer after transcribing** (under **After answering**) off lets you check your
+     words before the card turns.
 
    ![The back: You said, 3/4 key phrases (75%), "listen to a podcast" missed](images/05-result.png)
 7. **Check a misheard word.** Press **🗣 Pronunciation check** under what you said. It tells you
@@ -95,211 +98,187 @@ Again.
 - **Only the answer is kept:** *"Headstand… handstand"* for *handstand* is typed into the box
   and shown as *handstand*, with a small *heard: Headstand Handstand* note under it, on every
   card, typing cards included.
-- **Answer matching** (its own group of settings) sets the rule: *Tolerant* (the default, as
+- **Answer matching ›** (a group you open by its title) sets the rule: *Tolerant* (the default, as
   above) or *Exact*, where only the answer said exactly as written counts.
 - **Sentence match** (90%): how much of a phrase or sentence answer you must say, in its order.
-- **Word match (spelling + sound)** (0.80): how alike a word you said must be to the answer
-  word. *headstand* against *handstand* scores 0.78: not accepted at 0.80, accepted at 0.75. How
-  it all fits together: [How Tolerant lines your words up with the answer](#how-tolerant-lines-your-words-up-with-the-answer).
+- **Word match (spelling + sound)** (0.80, always shown): the score at which a word you said
+  counts as the answer word (spelling, sound and word forms); below it the pair scores 0.
+  *hacksaw* against *hackstar* scores 0.75: not counted at 0.80. *headstand* against *handstand*
+  scores 0.78: not accepted at 0.80, accepted at 0.75. Both answer matchings and the spoken
+  score use it. How it all fits together: [4a. Answer match](#4a-answer-match-b).
 - **Per extra try** (under Grading, off by default, shown while the penalty is above 0%): the
   penalty is paid once per wrong try, each on what is left, never above 100%. 25% per try: one
   wrong try → 75%, two → 56% (0.75 × 0.75), which is Hard.
-- **Answer matching is the same for every card.** Per note type, under the card's **Advanced**,
-  **Voice Answer grades this note type** off still listens and checks, but sets no grade.
+- **Voice Answer grades these cards** (under **Grading**) off still listens and checks, but sets
+  no grade: customise it off for a note type or card another grader decides.
 - A long model answer is not looked for as a whole: its key phrases are checked as before.
 
 ### How the spoken score is worked out
 
-With **Grade spoken answers** on, a spoken answer gets a score from 0% to 100%, and the
-**Grade bands** turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy):
+With **Grade spoken answers** on, every answer goes through seven steps, top to bottom, and gets
+a score from 0% to 100%:
 
 **score = correct × speed × (1 − hesitation) × (1 − self-correction)**
 
-- **Correct:** each key phrase earns what you got right, and the card takes their mean. Each
-  word of a phrase earns how alike the word you said is (spelling, word forms, sound), and the
-  phrase their sum divided by its words; under **Least share of a phrase** (34%) it earns
-  nothing. A phrase **Also check meaning** finds in your answer earns 100%.
-- **Speed:** within **Grace before speed counts** (2 s, plus 0.5 s for each key phrase after
-  the first; set the second number to 0 for a fixed grace) it keeps 100%. Then it falls in a
-  straight line to **Slow score** (75%) at **Wait for you to speak** (6 s). It counts from when
-  listening starts, so Manual mode is not timed.
-- **Hesitation:** fillers (*um*, *uh*), long pauses (the *…* the speech model writes) and
-  stretched sounds (*sooo*). One per key phrase is free; each one more costs **Cost per
-  hesitation** (5%), up to **Most** (15%).
-- **Self-correction:** the **Self-correction penalty** (25%), on the corrected phrase's share
-  only, and never more than the penalty in all.
+The **Grade bands** then turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
+Easy). Grading Status shows how the score was worked out, factor by factor.
 
-Each part has its own switch in the **Spoken score** group under Grading, the same for every
-card. Grading Status shows how the score was worked out, every factor listed even at 1.00 so the
-whole formula is visible, for example *correct 100% × speed 0.88 × hesitation 0.95 ×
-self-correction 1.00 = 83% → Good*.
+#### 1. Listen
 
-#### A worked example, step by step
+Hands-free, listening starts once the card's audio has ended and **Start listening after** (1 s)
+has passed. The time until your first word is your answer's *speed* (step 6). Say nothing for
+**Wait for you to speak** (6 s) and the answer is empty: Again. A pause of **End after a pause
+of** (1.2 s) ends the answer. A pressed recording is not timed.
 
-The card asks *"Why did your weekend plans change?"*, with the key phrases **weather forecast**
-and **postpone the picnic**. After 3.5 s you say: *"Um, so the whether forcast said it would rain
-all day, uh, so we decided to postpone our picnick until next weekend."*
+#### 2. Speech to text
 
-1. **Clean the words.** *um* and *uh* are taken out and counted: 2 hesitations.
-2. **Score each pair of words** (1.00 is the same word; a pair counts from 0.80):
+The speech model writes down what you said. **Bias recognition toward the expected answer** tells
+it which answer the card expects, so *surf* is not heard as *stove*; **Ignore capitalisation and
+end punctuation from speech** drops the capitals and the final full stop it adds.
 
-   | Key phrase word | Heard word | Score | Paired? |
-   |---|---|---|---|
-   | weather | whether | 0.90 (sounds the same) | ✓ |
-   | forecast | forcast | 0.88 | ✓ |
-   | postpone | postpone | 1.00 | ✓ |
-   | the | the (early in the answer) | 1.00 | ✗ it comes before *postpone* |
-   | the | our | 0.00 | ✗ |
-   | picnic | picnick | 0.86 | ✓ |
+#### 3. Clean
 
-3. **Find each phrase's best line-up.** *weather forecast* = (0.90 + 0.88) ÷ 2 = **0.89**.
-   *postpone the picnic* = (1.00 + 0 + 0.86) ÷ 3 = **0.62** (*the* is missing).
-4. **Correct** = (0.89 + 0.62) ÷ 2 = **0.75**.
-5. **Speed:** grace = 2 + 0.5 = 2.5 s; 3.5 s is 1 s past it, out of the 3.5 s up to the 6 s
-   wait: 1 − 0.25 × 1 ÷ 3.5 = **0.93**.
-6. **Hesitation:** 2, and 2 are free (one per key phrase): nothing to pay.
-7. **Self-correction:** none.
-8. **Score** = 0.75 × 0.93 = **70% → Hard**.
+| What you said | What is kept | Counted |
+|---|---|---|
+| *um*, *uh*, *er*, *hmm* | taken out | one hesitation each |
+| *…* (a long pause the speech model writes) | taken out | one hesitation each |
+| *sooo* (a stretched sound) | kept | one hesitation |
+| *would would* (a word said twice at once) | *would* | nothing |
+| *the cat… the cat sat* (a phrase said again) | both kept | a restart (step 4a) |
 
-With **Also check meaning** on, *postpone our picnic* means *postpone the picnic*: it earns 1.00,
-correct = 0.94, and the score is 0.94 × 0.93 = **88% → Good**.
+*"um… evoke"* keeps *evoke* and counts 2 hesitations.
 
-#### How a key phrase is matched
+#### 4a. Answer match (B)
 
-1. The transcript is cleaned: fillers, case and punctuation go.
-2. Each key phrase is lined up with the whole transcript on its own: its words in their order,
-   other words allowed between them, and the phrases in any order.
-3. The phrase earns the paired words' scores, summed, divided by its number of words; only a pair
-   of 0.80 or more is paired, and under 0.34 the phrase earns 0.
+*B* is for the model answer, when it has up to 15 words. Every way of pairing the answer's words with the words you
+said, **in order**, is tried, and the line-up with the highest total wins:
 
-For example *delivered on time* heard as *"deliverd on time"*: (0.89 + 1 + 1) ÷ 3 = **0.96**.
+- **pair** two words, when they score at least **Word match** (0.80): + their score;
+- **skip a word you said** inside the answer: −0.1;
+- **skip an answer word**: −1.0;
+- words before and after the answer are free.
 
-**The best line-up, step by step:** the key phrase *delivered on time*, heard *"we delivered in
-time"*.
+Then **X** = paired answer words ÷ answer words. Below **Sentence match** (90%) the answer is not
+said and *B* = 0; otherwise *B* = the paired scores, summed, ÷ answer words (an unpaired word adds
+0, so a missing word is paid for once). Numbers are compared as numbers: *2* is *two*.
 
-| | we | delivered | in | time |
+*"book a tabel table for 2"*, answer *book a table for two* (*tabel* scores 0.85, *table* 1.00):
+
+| Line-up | Where it differs | Adds |
+|---|---|---|
+| X: *table* with *tabel*, *table* skipped | 0.85 − 0.1 | 0.75 |
+| Y: *tabel* skipped, *table* with *table* | −0.1 + 1.00 | **0.90** |
+
+Y wins: all 5 words paired, X 100%, *B* = 5 ÷ 5 = **1.00**. *tabel* was a wrong try, so the
+answer is *self-corrected* (step 6).
+
+*"she recomended a quite restorant"*, answer *she recommended a quiet restaurant*:
+
+| Answer word | she | recommended | a | quiet | restaurant |
+|---|---|---|---|---|---|
+| Heard | she 1.00 | recomended 0.91 | a 1.00 | quite 0.60 ✗ | restorant 0.85 |
+
+*quite* is under 0.80, so *quiet* is unpaired: X = 4 ÷ 5 = 80%, under 90%: **not said**, *B* = 0.
+Had it counted, *B* would be (1 + 0.91 + 1 + 0 + 0.85) ÷ 5 = 0.75.
+
+*"the cad sad on a the matt"*, answer *the cat sat on the mat*: *cad* and *sad* score 0.67,
+*matt* 0.75, all under 0.80: X = 3 ÷ 6 = **50%**, not said.
+
+Skip an answer word, or skip a word you said? Answer *a quiet place*:
+
+| You say | Best line-up | X |
+|---|---|---|
+| *"a quite place"* | *quiet* skipped (−1.0): *quite* (0.60) cannot pair | 67%: not said |
+| *"a quite quiet place"* | *quite* skipped (−0.1), *quiet* with *quiet* (+1.00) | 100%, self-corrected |
+
+The same step gives the verdict: **fluent**; **self-corrected** (a wrong try or a restart before
+the answer); **not said** (under **Sentence match**); or a **guess** (more than **Tries allowed**,
+3, or more than **Extra words per answer word**, 3): Again. The words that paired are what goes
+into a typing box: *"Headstand… handstand"* types *handstand*.
+
+#### 4b. Key phrase match (A)
+
+For each key phrase (*A*). Its words pair with words you said, in the phrase's order (other words
+may sit between them, and the phrases come in any order); a pair counts from **Word match**, an
+unpaired word adds 0; the phrase scores its pairs, summed, ÷ its words, and under 34% it scores 0.
+Then, with **Also check meaning** on, every key phrase of two or more words is checked by meaning:
+a phrase close enough (**Meaning match**, 0.60) scores 1.00.
+
+A card with the key phrases **postpone the picnic** and **heavy rain**. You say: *"um, we put off
+the picnic because it rained a lot"*.
+
+| Key phrase | Words alone | Meaning (the model's score) | Phrase scores |
+|---|---|---|---|
+| postpone the picnic | (0 + 1 + 1) ÷ 3 = 0.67 | 0.63 ≥ 0.60 ✓ | **1.00** |
+| heavy rain | (0 + 0.90) ÷ 2 = 0.45 | 0.54 < 0.60 ✗ | **0.45** |
+
+*A* = (1.00 + 0.45) ÷ 2 = **0.725**; on words alone it is (0.67 + 0.45) ÷ 2 = 0.56. *rained* counts
+for *rain* at 0.90, another form of the word.
+
+#### 5. Correct
+
+- **With key phrases:** correct = the better of *A* and *B*.
+- **Without key phrases:** correct = *B*, for an answer of up to 15 words; a longer answer without
+  key phrases is not graded.
+
+The answer *the meeting was moved to friday at eleven in the morning*; you say it without *at*:
+
+| Card | A | B | Correct |
+|---|---|---|---|
+| key phrases *moved to friday*, *at eleven*, *in the morning* | (1 + 0.50 + 1) ÷ 3 = 0.83 | 10 ÷ 11 = 0.91 | **0.91** |
+| no key phrases | – | 0.91 | **0.91** |
+
+The answer *book a table for two at seven*, with the key phrases *book a table*, *for two*, *at
+seven*:
+
+| You say | A | B | Correct with key phrases | Without key phrases |
 |---|---|---|---|---|
-| **delivered** | 0.11 | **1.00** | 0.11 | 0.22 |
-| **on** | 0.00 | 0.00 | 0.50 | 0.00 |
-| **time** | 0.25 | 0.22 | 0.25 | **1.00** |
+| *"book a table for two at seven"* | 1.00 | 1.00 | 1.00 | 1.00 |
+| *"book a tabel for two at seven"* | 0.98 | 0.98 | 0.98 | 0.98 |
+| *"book a table for two at eleven"* | 0.83 | 0 (X 86%) | 0.83 | 0 |
+| *"book a table at seven"* | 0.67 | 0 (X 71%) | 0.67 | 0 |
 
-*on* and *in* share one letter of two and a sound code too short to count: 0.50, not paired.
-The ways to line the words up in order:
+#### 6. Speed, hesitation, self-correction
 
-- *delivered* with *delivered* and *time* with *time*, *in* skipped, *on* missing: **2.00** (the
-  best);
-- *delivered* alone: 1.00; *time* alone: 1.00;
-- *on* with *in*: not allowed (under 0.80).
+- **Speed:** within **Grace** (2 s, + 0.5 s for each key phrase after the first) it is 1.00; then
+  it falls in a straight line to **Slow score** (0.75) at **Wait for you to speak** (6 s). Started
+  after 4 s, one key phrase: 1 − 0.25 × 2 ÷ 4 = **0.88**.
+- **Hesitation:** one per key phrase is free; each one more costs **Hesitation** (5% each), at most
+  15%. Set it to 0 to leave hesitation out.
+- **Self-correction:** a self-corrected answer pays the **Self-correction penalty** (25%), once, or
+  once per wrong try with **Per extra try**; with several key phrases only the corrected phrase's
+  share pays (three key phrases: 25% ÷ 3).
 
-So the phrase earns 2.00 ÷ 3 = **0.67** on words alone, and 1.00 when **Also check meaning** finds
-the same meaning.
+The three rows (**Grace**, **Slow score**, **Hesitation**) are in **Spoken score ›**, folded
+inside Grading; its ⓘ shows the formula with an example.
 
-| You say | Words alone | With Also check meaning |
-|---|---|---|
-| delivered on time | 1.00 | 1.00 |
-| deliverd on time | 0.96 | 1.00 |
-| delivered in time | 0.67 | 1.00 |
-| delivered late | 0 (0.33 is under 0.34) | 0 (the opposite meaning) |
-| arrived on schedule | 0 | 1.00 if close enough in meaning |
-| finished the project | 0 | 0 |
+#### 7. The grade
 
-Nothing has to be split up first; a word left unpaired counts as missing; only **Also check
-meaning** rescues a paraphrase.
-
-#### Edge cases
-
-Key phrases: ① *tight deadline* ② *split the work* ③ *daily check-ins* ④ *delivered on time*.
-
-| # | What you say | What it earns |
-|---|---|---|
-| 1 | The phrases in another order (④ ③ ② ①) | 1.00 each: their order does not matter |
-| 2 | *"on time, we delivered"* | ④ 0.67: the best line-up is *on time*; 1.00 with meaning on |
-| 3 | *"delivered everything on time"* | ④ 1.00: words in between are fine |
-| 4 | *"we delivered it"* | ④ 0: 0.33 is under 0.34 |
-| 5 | *"delivered on thyme"* | ④ 0.97: *thyme* sounds like *time* (0.90) |
-| 6 | *"delivered late, sorry, delivered on time"* | ④ 1.00 from the best line-up; when the answer is found self-corrected, 25% ÷ 4 = −6.25% |
-| 7 | *"tight deadline"* with a second phrase *deadline extension* | 1.00 and 0.50: one word can serve two phrases |
-| 8 | *"shipped on time"* | ④ 0.67 on words alone; 1.00 with meaning on |
-| 9 | A phrase not said | 0, which takes 25% off correct |
-
-#### A whole answer
-
-After 3 s (grace 2 + 3 × 0.5 = 3.5 s with four key phrases) you say: *"Um, we deliverd on time —
-thanks to daily check-ins. I had to split up the work… under a tight deadline."* The phrases earn
-1.00 / 1.00 / 1.00 / 0.96, so correct = **0.99**; speed 1.00; one *um* and one pause, with four
-free: nothing to pay. Score **99% → Easy**.
+The **Grade bands** turn the score into a grade. On a card more than one grader measures, Grading
+Status › **Grading order** decides: graders act top to bottom, and each one lower down that
+measured replaces the grade so far (it can be set per card type). Voice Answer measures on its
+own, typing box or not; a box only lets Answer Grading measure the spelling too.
 
 #### One word: *evoke*
 
-Grace 2 s, wait 6 s, slow score 75%, default bands.
+Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 | You say | When | Worked out | Grade |
 |---|---|---|---|
 | *"evoke"* | 1.2 s | 100% | Easy |
-| *"evokes"* | 1.2 s | another form of the word: 0.90 → 90% | Good |
-| *"um… evoke"* | 4 s | speed 0.88 × hesitation 0.95 × self-correction 1.00 (a filler and a pause, one free) → 83% | Good |
+| *"um… evoke"* | 4 s | speed 0.88 × hesitation 0.95 × self-correction 1.00 (one hesitation more than the one free) → 83% | Good |
 | *"um, uh… evoke"* | 6 s | speed 0.75 × hesitation 0.90 × self-correction 1.00 → 68% | Hard |
-| *"invoke… evoke"* | 3 s | speed 0.94 × hesitation 1.00 × self-correction 0.75 → 70% | Hard |
-| *"provoke"* | 1.2 s | 0.57, under 0.80: not the word → 0% | Again |
+| *"invoke… evoke"* | 1.2 s | speed 1.00 × hesitation 1.00 × self-correction 0.75 (self-corrected) → 75% | Hard |
+| *"hackstar, hackstar, hackstar"* (for *hacksaw*) | 1.2 s | 0.75 each, under 0.80: never the word → 0% | Again |
 
-*evokes* counts as *evoke* only while the card's **Reduce words to their stem** is on.
+#### What it cannot do
 
-#### Wrong phrases
-
-After 3 s: *"We had a tight timeline, I divided the tasks, we had weekly meetings, and we shipped
-on time."*
-
-- Words alone: ① 0.50 (*tight*) ② 0 (*the* alone is 0.33, under 0.34) ③ 0 ④ 0.67 → correct
-  **0.29 → Again**.
-- With **Also check meaning** finding ①, ② and ④: 1 / 1 / 0 / 1 → **75% → Hard**.
-
-### How Tolerant lines your words up with the answer
-
-Every answer word is compared with every word you said, for spelling and sound: a score from 0
-to 1. A pair counts only at **Word match** or more (0.80 by default).
-
-Then a table is filled, one row per answer word and one column per word you said. Each cell
-keeps the best of three moves:
-
-- **pair** the two words: earn their score;
-- **skip a word you said**: an extra word, −0.1;
-- **miss an answer word**: −1.0.
-
-Words before the first pair and after the last cost nothing, so the answer may start and end
-anywhere in what you said, but its words keep their order. Reading the table back from its best
-cell tells which word you said paired with which answer word:
-
-- **Coverage** = paired answer words ÷ answer words (it must reach **Sentence match**);
-- **extra words** = words you said that paired nothing ÷ answer words (at most **Extra words per
-  answer word**);
-- words before the start that open the answer again are **restarts**: the answer is
-  *self-corrected*, and its score pays the **Self-correction penalty**.
-
-A small example: the answer is *cat sat*, you said *cat sa cat sat*. *sa* against *sat* scores
-0.67, under 0.80, so they do not pair.
-
-|         | –  | cat | sa   | cat | sat   |
-|---------|----|-----|------|-----|-------|
-| –       | 0  | 0   | 0    | 0   | 0     |
-| **cat** | −1 | 1   | 0.9  | 1   | 0.9   |
-| **sat** | −2 | 0   | −0.1 | 0   | **2** |
-
-The best cell is 2, under *sat*. Read back, *sat* pairs with *sat* and *cat* with the second
-*cat*. The first *cat* comes before the start and opens the answer again: one restart, so
-self-corrected. Coverage 2 of 2.
-
-A bigger one: the answer is *the cat sat on the mat*, you said *"um, the cat sa- the cat sat on
-a the mat"*.
-
-1. The filler goes: *the cat sa the cat sat on a the mat*.
-2. The answer's words pair in order: *the cat sat on [a] the mat*. *the cat sa* before it is a
-   restart, and *a* inside is an extra word.
-3. Coverage 6 of 6 = 100%, at least **Sentence match** (90%). Extra words 4 (*the, cat, sa, a*)
-   ÷ 6 = 0.7, at most 3: said.
-4. A restart was found: self-corrected, so the score pays the penalty (100% × 0.75 = 75%, Hard by
-   default). The box gets *the cat sat on the mat*.
-
-*"the cat on the mat"* misses *sat*: 5 of 6 = 83%, under 90%: not said.
+- **Only the cards answered by voice:** a card whose note type (or its own setting) turns off
+  **Answer by voice** is not recorded.
+- **Something to grade by:** key phrases, or an answer of up to 15 words. A long answer without
+  key phrases is shown, never graded.
+- **Choice cards:** saying the option's letter, number or words picks it; Voice Answer does not
+  grade it (Answer Grading grades the pick); a word that names no option is "not understood".
 
 ### Answer hands-free
 
@@ -322,7 +301,8 @@ a the mat"*.
   phrases). Only the one lower in the [grading order](../glossary/README.md#grading-order) counts.
 - **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers** is ticked
   among its [trusted answers](../glossary/README.md#trusted-answers). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
-- **Without a Key phrases field** a card is not graded. Japanese, Chinese or Thai answers get no
+- **Without key phrases** a card is graded by how closely you said its answer, when that answer
+  is short (up to 15 words); a longer one is not graded. Japanese, Chinese or Thai answers get no
   score.
 - **Your recording goes to the speech-recognition provider you picked:** a cloud one, or your
   own [endpoint](../glossary/README.md#endpoint) (on this computer, [omnia-infer](../glossary/README.md#omnia-infer) keeps it here).
@@ -330,29 +310,29 @@ a the mat"*.
   one in **Sentence embedding model** just below it ([Omnia’s default](../glossary/README.md#omnias-default) until you do). It lists the
   models installed on your [endpoints](../glossary/README.md#endpoint): install one on the endpoint's card in **🔑 Keys** first.
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
-- **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤. Pick a corner in
-  **Position**. The 🗣 is in the bar only while the 🎤 is.
+- **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤: the shortcut
+  still works. The 🗣 is in the bar only while the 🎤 is.
 - **Recognising a word said on its own:** use the computer's built-in microphone rather than a
   Bluetooth headset's. A headset microphone sends low-quality sound that blurs sounds like *s*
   and *f*, so "surf" can come out as another word. **Bias recognition toward the expected
-  answer** (on by default, under **Recognition**) tells the speech model which answer the card
+  answer** (on by default, under **Listening & recognition**) tells the speech model which answer the card
   expects, so it is not heard as a more common word; the model still writes what you said, and
   that is what is graded. It sends only the expected answer, whole, for a word or a sentence,
   for example: *English vocabulary practice. Expected answer: surf.* If the hinted result comes
   back empty or under 15% sure, your answer is heard again without the hint and the better one
   is kept. The Pronunciation check has its own **Hint the expected answer**, in its window.
 - **Capitals and end marks from speech:** with **Ignore capitalisation and end punctuation from
-  speech** on (the default, under **Recognition**), what you say goes into a typing box with the
+  speech** on (the default, under **Listening & recognition**), what you say goes into a typing box with the
   card's own capitals and without the full stop, ! or ? the speech model adds, so "Knitting
   needle." is not counted wrong against "knitting needle". Typed answers are never changed.
-- **After transcribing, per card:** in Fields per note type › the card, click **Advanced ›** to
-  open it (it stays open or closed as you left it). **Show the answer after transcribing** (on
-  by default) turns the card once your words are written down. **When nothing is heard**, shown
-  only while it is on, decides what Auto mode does when you say nothing: **Show the answer
-  anyway** (the default), or **Stay on the question** until you press to answer again. A wrong
-  answer still shows the answer and is graded. A note type not in the list uses the defaults.
-- **Settings appear with their switch:** a setting that only acts under another (Position under
-  **Show the 🎤 button**, the Auto settings under **Mode**) is hidden while that switch is off,
+- **After transcribing:** under **After answering**, **Show the answer after transcribing** (on
+  by default) turns the card
+  once your words are written down. **When nothing is heard**, shown only while it is on,
+  decides what Auto mode does when you say nothing: **Show the answer anyway** (the default), or
+  **Stay on the question** until you press to answer again. A wrong answer still shows the
+  answer and is graded. Customise them for one note type or card with **Note types / cards**.
+- **Settings appear with their switch:** a setting that only acts under another (the Auto
+  settings under **Mode**) is hidden while that switch is off,
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
@@ -367,15 +347,15 @@ a the mat"*.
 | *"No sentence-embedding model is chosen"* | Pick one in **Sentence embedding model**, just below **Also check meaning** on Voice Answer's page. It lists none? Install one on your [omnia-infer](../glossary/README.md#omnia-infer) [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**. Or turn the meaning check off. |
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
 | *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
-| No 🎤 after **Edit** | The window is too narrow, or the bar is hidden. Widen it, or pick a corner in **Position**. The shortcut works either way. |
+| No 🎤 after **Edit** | The window is too narrow, the bar is hidden, or **Show the 🎤 button** is off. Widen the window, or turn the button on. The shortcut works either way. |
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Record shortcut**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **Mode** to *Auto (hands-free)*. |
 | *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
-| *"Voice Answer is not set up for this card"* | Its note type is on **Fields per note type**, but this card is not ticked. Click the note type's name and tick it, or **All cards**. |
-| A card's chip shows ⚠, or it is never graded | Click the chip and pick its **Key phrases field**. |
+| *"Voice Answer is not set up for this card"* | **Answer by voice** is off for this card or its note type. Open **Note types / cards**, pick the card, **Customise**, and turn it on. |
+| A card is never graded | Its note has no **Key phrases field** of that name. Pick the right field, on the page or for its note type in **Note types / cards**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
-| What you said is compared with the wrong text | Add the [note type](../glossary/README.md#note-type) under **Fields per note type** and choose its **Model answer fields**. |
+| What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and keep **Bias recognition toward the expected answer** on. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
@@ -384,9 +364,12 @@ a the mat"*.
 
 ## Where
 
-- *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings.
-- **Fields per note type**: the cards it runs on and their fields. Its grade bands apply to every
-  card.
+- *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings, top to
+  bottom in the order an answer flows: **Listening & recognition**, **Word match**, **Answer
+  matching ›**, **Key phrase matching ›**, **Grading** (with **Spoken score ›**) and **After
+  answering** (with **Advanced ›**: AI feedback). A group with › opens by its title and stays as
+  you left it.
+- **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings.
 - Grading Status › **Grading order**: whether Answer Grading or Voice Answer decides.
 - *Tools → Omnia* → ⚙ **AI settings** → **Speech**: [Omnia's default](../glossary/README.md#omnias-default) speech model; **🔑 Keys**: your [endpoints](../glossary/README.md#endpoint) and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.

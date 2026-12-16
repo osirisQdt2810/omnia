@@ -33,10 +33,10 @@ Bạn học từ *resilient*:
    - **Auto Flip:** *Tự động* cho word2mean, *Bán tự động* cho mean2word và wordweb, **Đáp án hiện
      trong** từ 1 giây trở lên.
    - **Overdue Guard:** bật. **Grading Status:** **Hiện nhãn**, để biết ai chấm thẻ.
-   - **Voice Answer:** tùy chọn. Khi cài, mean2word được tick cho nó, với **Field cụm từ khóa** Word
-     và **Đưa về từ gốc** tắt: hãy nói từ đó, và chỉ đúng từ đó mới được tính. Khi đó nó chỉ chạy
-     trên mean2word; tick word2mean hoặc wordweb trong Voice Answer → **Field theo từng note
-     type** → tên note type để trả lời chúng bằng giọng nói. Khi bật **Chấm câu
+   - **Voice Answer:** tùy chọn. Khi cài, mean2word được thiết lập cho nó, với **Field cụm từ khóa**
+     Word và **Đưa về từ gốc** tắt: hãy nói từ đó, và chỉ đúng từ đó mới được tính. Khi đó nó chỉ
+     chạy trên mean2word; muốn trả lời cả word2mean hoặc wordweb bằng giọng nói, mở Voice Answer →
+     **Note type / thẻ** → thẻ đó → **Tùy chỉnh**, rồi bật **Trả lời bằng giọng nói**. Khi bật **Chấm câu
      trả lời nói** của nó, Grading Status › **Thứ tự chấm** quyết định Answer Grading (chính tả)
      hay Voice Answer (từ bạn đã nói) chấm thẻ.
 

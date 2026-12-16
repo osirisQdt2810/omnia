@@ -156,16 +156,10 @@ class TestRepeatedWrongWord:
         assert (int(graded), graded.score) == (EASE_HARD, 0.75)
 
 
-class TestTheSwitches:
-    def test_every_factor_off_is_the_old_grade(self):
+class TestTheKnobs:
+    def test_a_hesitation_cost_of_zero_leaves_hesitation_out(self):
         graded = _graded(
-            "Um... uh... er... evoke",
-            "evoke",
-            ("evoke",),
-            9.0,
-            score_speed=False,
-            score_hesitation=False,
-            graded_correctness=False,
+            "Um... uh... er... evoke", "evoke", ("evoke",), None, hesitation_cost=0.0
         )
 
         assert (int(graded), graded.score, graded.deductions) == (EASE_EASY, 1.0, ())
@@ -182,7 +176,7 @@ class TestTheSwitches:
             slow_floor=0.5,
             start_timeout_seconds=8.0,
             hesitation_cost=0.1,
-            phrase_credit_floor=0.5,
+            hesitation_cap=0.2,
         )
         options = ScoreOptions.from_settings(settings)
 
@@ -192,7 +186,7 @@ class TestTheSwitches:
             options.slow_floor,
             options.wait_s,
         ) == (1.0, 0.25, 0.5, 8.0)
-        assert (options.hesitation_cost, options.phrase_floor) == (0.1, 0.5)
+        assert (options.hesitation_cost, options.hesitation_cap) == (0.1, 0.2)
 
 
 class TestTheBreakdown:

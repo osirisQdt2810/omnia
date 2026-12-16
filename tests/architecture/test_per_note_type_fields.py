@@ -5,8 +5,8 @@ feature promises to read it per card. A track of cutoffs is one decision, so it 
 or not at all; a field read once at enable (a shortcut, a model), a note-type map (already per
 note type) or a complex field cannot be. The override map's own key belongs to no model: it rides
 in the section as an extra (ADR-010). Memory Stages keeps its per-note-type settings on its own
-page (``own_note_type_page``), so its model flags nothing; Voice Answer grades every card from
-its own settings (ADR-098), so it flags nothing either and draws no Note types button.
+page (``own_note_type_page``), so its model flags nothing. Voice Answer flags its whole per-card
+block (fields, recording, checks, grading, spoken score); its shortcuts and button stay global.
 """
 
 from __future__ import annotations
@@ -117,7 +117,7 @@ class TestOwnPage:
         assert word_mastery.config_model is not None
         assert NoteTypeSettings.overridable_keys(word_mastery.config_model) == set()
 
-    def test_the_four_features_flag_their_per_card_settings(self):
+    def test_the_five_features_flag_their_per_card_settings(self):
         flagged = {
             component_id
             for component_id, model in _models()
@@ -128,4 +128,5 @@ class TestOwnPage:
             "auto_flip",
             "overdue_guard",
             "answer_grading",
+            "voice_answer",
         }

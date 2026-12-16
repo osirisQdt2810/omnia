@@ -12,7 +12,7 @@ Modules:
 - ``hesitation``: ``HesitationFactor``, fillers, long pauses and stretched sounds beyond one per
   key phrase.
 - ``model``: ``ScoreModel``, the factors composed.
-- ``options``: ``ScoreOptions``, which factors are on, and their knobs.
+- ``options``: ``ScoreOptions``, the factors' knobs.
 - ``self_correction``: ``SelfCorrectionFactor``, what a self-corrected phrase pays.
 - ``speed``: ``SpeedFactor``, how quickly the answer started.
 

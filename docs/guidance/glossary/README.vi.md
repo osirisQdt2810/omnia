@@ -323,18 +323,20 @@ Vào ngày lung lay, Memory Stages ẩn các thẻ đã mở đến hạn hôm n
 **Là gì**
 
 Cài đặt riêng của một [note type](#note-type), hoặc một thẻ của nó (*Vocab › Synonym*), trong Auto
-Flip, Audio Speed, Answer Grading hay Overdue Guard: nút **Note type** cạnh **Hướng dẫn**. Cài đặt
+Flip, Audio Speed, Answer Grading, Overdue Guard hay Voice Answer: nút **Note type / thẻ** cạnh
+**Hướng dẫn**. Cài đặt
 của thẻ được ưu tiên hơn của note type. Mục đã lưu giữ **toàn bộ** giá trị: mặc định đổi sau này
 không đụng tới nó; gỡ nó (×) để theo mặc định trở lại. ● đánh dấu giá trị khác mặc định, và danh
 sách ghi số lượng ("2 giá trị khác mặc định"). **Lưu** dùng được ngay sau khi thêm, để giữ mặc
-định hôm nay. Cài đặt "Giống nhau cho mọi note type" được đổi ở trang mặc định. Voice Answer không
-có nút **Note type**.
+định hôm nay. Cài đặt "Giống nhau cho mọi note type" được đổi ở trang mặc định. Tới khi có cài đặt
+riêng, một thẻ dùng cài đặt của note type của nó, còn note type dùng cài đặt của trang mặc định:
+trang nói rõ điều đó, kèm nút **Tùy chỉnh**.
 
 ![Auto Flip đang chỉnh cho Vocab (demo) › Synonym; Note type đếm 1](images/17-note-type-settings.vi.png)
 
 **Ví dụ**
 
-Auto Flip hiện đáp án trong 3 giây. Trong **Note type**, thêm *Vocab*, đặt **Đáp án hiện trong** là
+Auto Flip hiện đáp án trong 3 giây. Trong **Note type / thẻ**, thêm *Vocab*, đặt **Đáp án hiện trong** là
 6 giây, **Lưu cho note type này**; thêm *Vocab › Synonym*, đặt 2 giây, **Lưu cho thẻ này**. Khoảng
 chờ riêng của deck vẫn được ưu tiên.
 

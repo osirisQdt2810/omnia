@@ -21,7 +21,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
      chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách lựa chọn theo** Topic), và **Mở
      sau** (Order sau Ask, Shadow sau Order, Run sau Shadow). Không có nó, thẻ Ask chỉ hiện câu
      hỏi.
-   - **Voice Answer:** **Tất cả thẻ**: **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
+   - **Voice Answer:** cho note type (**Note type / thẻ**): **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
 
    Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Hiện nhãn** của **Grading Status**, và bật

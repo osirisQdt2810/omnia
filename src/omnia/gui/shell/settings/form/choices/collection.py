@@ -77,6 +77,13 @@ class CollectionChoices:
         """``note_type``'s field names; none for a note type this collection does not have."""
         return tuple(self.fields_by_note_type.get(note_type, ()))
 
+    def all_fields(self) -> tuple[str, ...]:
+        """Every note type's field names, once each, sorted: what a feature's own page offers
+        for a field setting every note type reads until one has its own."""
+        return _sorted(
+            [name for fields in self.fields_by_note_type.values() for name in fields]
+        )
+
     def templates_of(self, note_type: str) -> tuple[str, ...]:
         """``note_type``'s card template names; none for one this collection does not have."""
         return tuple(self.templates_by_note_type.get(note_type, ()))

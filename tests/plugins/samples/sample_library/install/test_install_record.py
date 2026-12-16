@@ -22,6 +22,7 @@ from omnia.plugins.samples.sample_library.install.ledger import (
     InstalledRecord,
     InstallLedger,
     NoteTypeEntryLink,
+    NoteTypeScopeLink,
     SampleStatus,
 )
 from omnia.plugins.samples.sample_library.install.note_type import NoteTypeNames
@@ -307,116 +308,151 @@ class TestWordMasteryEntryKeys:
                 WordMasteryEntry.from_dict(bad)
 
 
+#: The note type ids the fake collection knows, by name.
+_IDS = {"IS": 11, "V": 22}
+
+
+def _scope_link(repo) -> NoteTypeScopeLink:
+    return NoteTypeScopeLink(repo, "voice_answer", _IDS.get)
+
+
 class TestTheVoiceAnswerLink:
-    """A sample presets which fields Voice Answer reads: only where the entry lacks them."""
+    """A sample presets Voice Answer's note type settings: only what a scope lacks."""
 
     FIELDS = VoiceAnswerFields(
         {"answer_fields": "Back, Say", "key_phrases_field": "Keys"}
     )
 
-    def test_a_new_entry_gets_the_preset(self):
+    def test_a_new_note_type_gets_the_preset_as_its_own_settings(self):
         repo = FakeRepo()
 
-        assert NoteTypeEntryLink(repo, "voice_answer").write("IS", self.FIELDS)
+        assert _scope_link(repo).write("IS", self.FIELDS)
 
-        assert repo.sections["voice_answer"]["note_types"]["IS"] == {
-            "answer_fields": "Back, Say",
-            "key_phrases_field": "Keys",
+        assert repo.sections["voice_answer"]["note_type_overrides"] == {
+            "11": {
+                "name": "IS",
+                "values": {"answer_fields": "Back, Say", "key_phrases_field": "Keys"},
+            }
         }
 
-    def test_the_learners_choices_and_other_keys_are_kept(self):
+    def test_the_learners_values_and_other_keys_are_kept(self):
         stored = {
             "language": "en",
-            "note_types": {
-                "IS": {"key_phrases_field": "", "later": 1},  # "(none)" is a choice
-                "Basic": {"answer_fields": "Back"},
+            "note_type_overrides": {
+                # "(none)" is a choice; "later" is a newer build's key.
+                "11": {"name": "IS", "values": {"key_phrases_field": "", "later": 1}},
+                "5": {"name": "Basic", "values": {"answer_fields": "Back"}},
             },
         }
         repo = FakeRepo({"voice_answer": stored})
 
-        NoteTypeEntryLink(repo, "voice_answer").write("IS", self.FIELDS)
+        _scope_link(repo).write("IS", self.FIELDS)
 
         section = repo.sections["voice_answer"]
-        assert section["note_types"]["IS"] == {
+        assert section["note_type_overrides"]["11"]["values"] == {
             "key_phrases_field": "",
             "later": 1,
             "answer_fields": "Back, Say",
         }
-        assert section["note_types"]["Basic"] == {"answer_fields": "Back"}
+        assert section["note_type_overrides"]["5"] == stored["note_type_overrides"]["5"]
         assert section["language"] == "en"
 
-    def test_an_entry_that_has_everything_writes_nothing(self):
-        stored = {
-            "note_types": {"IS": {"answer_fields": "Say", "key_phrases_field": ""}}
-        }
+    def test_a_scope_that_has_everything_writes_nothing(self):
+        values = {"answer_fields": "Say", "key_phrases_field": ""}
+        stored = {"note_type_overrides": {"11": {"name": "IS", "values": values}}}
         repo = FakeRepo({"voice_answer": stored})
 
-        assert not NoteTypeEntryLink(repo, "voice_answer").write("IS", self.FIELDS)
+        assert not _scope_link(repo).write("IS", self.FIELDS)
         assert repo.writes == []
 
-    def test_no_preset_writes_nothing(self):
+    def test_no_preset_or_no_note_type_writes_nothing(self):
         repo = FakeRepo()
 
-        assert not NoteTypeEntryLink(repo, "voice_answer").write(
-            "IS", VoiceAnswerFields()
-        )
+        assert not _scope_link(repo).write("IS", VoiceAnswerFields())
+        assert not _scope_link(repo).write("Missing", self.FIELDS)
         assert repo.writes == []
 
     def test_the_restated_keys_are_voice_answers_own(self):
-        # ADR-027: the library restates the entry keys instead of importing them.
-        from omnia.core.components.config.note_types import ALL_CARDS, CARDS_KEY
-        from omnia.plugins.reviewing.voice_answer.config import NoteTypeFields
+        # ADR-027: the library restates the keys instead of importing them.
+        from omnia.core.components.config.note_types import NoteTypeSettings
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
         from omnia.plugins.samples.sample_library.catalog import (
             VOICE_ANSWER_KEYS,
             VOICE_CARD_KEYS,
         )
         from omnia.plugins.samples.sample_library.catalog.declarations import (
-            _ALL_CARDS,
-            _CARDS,
+            ANSWER_BY_VOICE,
         )
 
-        assert set(VOICE_ANSWER_KEYS) <= set(NoteTypeFields.__fields__)
-        assert set(VOICE_CARD_KEYS) <= set(NoteTypeFields.__fields__)
-        assert (_CARDS, _ALL_CARDS) == (CARDS_KEY, ALL_CARDS)
+        scopable = NoteTypeSettings.overridable_keys(VoiceAnswerSettings)
+        assert {*VOICE_ANSWER_KEYS, *VOICE_CARD_KEYS, ANSWER_BY_VOICE} <= scopable
 
 
 class TestTheVoiceAnswerLinkPerCard:
-    """A preset that ticks cards (ADR-095): only where the learner has not set it up."""
+    """A preset that names cards answers only those by voice, unless the learner decided."""
 
     CARDS = VoiceAnswerFields(
         cards={"m2w": {"key_phrases_field": "Word", "stem": False}}
     )
 
-    def test_a_new_entry_gets_the_preset_cards(self):
+    def test_the_note_type_is_off_and_each_named_card_on(self):
         repo = FakeRepo()
 
-        assert NoteTypeEntryLink(repo, "voice_answer").write("V", self.CARDS)
+        assert _scope_link(repo).write("V", self.CARDS)
 
-        assert repo.sections["voice_answer"]["note_types"]["V"] == {
-            "cards": {"m2w": {"key_phrases_field": "Word", "stem": False}}
+        assert repo.sections["voice_answer"]["note_type_overrides"]["22"] == {
+            "name": "V",
+            "values": {"answer_by_voice": False},
+            "cards": {
+                "m2w": {
+                    "values": {
+                        "answer_by_voice": True,
+                        "key_phrases_field": "Word",
+                        "stem": False,
+                    }
+                }
+            },
         }
 
-    def test_the_learners_cards_are_kept_and_only_a_shared_one_is_filled(self):
+    def test_every_card_is_the_note_types_own(self):
+        repo = FakeRepo()
+
+        _scope_link(repo).write("V", VoiceAnswerFields(cards={"*": {"stem": False}}))
+
+        assert repo.sections["voice_answer"]["note_type_overrides"]["22"] == {
+            "name": "V",
+            "values": {"stem": False},
+        }
+
+    def test_the_learners_cards_are_kept_and_only_what_they_lack_is_filled(self):
         stored = {
-            "note_types": {
-                "V": {"cards": {"m2w": {"stem": True}, "w2m": {"language": "en"}}}
+            "note_type_overrides": {
+                "22": {
+                    "name": "V",
+                    "values": {"answer_by_voice": True},
+                    "cards": {
+                        "m2w": {"values": {"stem": True}},
+                        "w2m": {"values": {"language": "en"}},
+                    },
+                }
             }
         }
         repo = FakeRepo({"voice_answer": stored})
 
-        NoteTypeEntryLink(repo, "voice_answer").write("V", self.CARDS)
+        _scope_link(repo).write("V", self.CARDS)
 
-        assert repo.sections["voice_answer"]["note_types"]["V"]["cards"] == {
-            "m2w": {"key_phrases_field": "Word", "stem": True},
-            "w2m": {"language": "en"},
+        entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
+        assert entry["values"] == {"answer_by_voice": True}
+        assert entry["cards"] == {
+            "m2w": {
+                "values": {
+                    "answer_by_voice": True,
+                    "key_phrases_field": "Word",
+                    "stem": True,
+                }
+            },
+            "w2m": {"values": {"language": "en"}},
         }
-
-    def test_an_entry_from_before_cards_is_the_learners_all_cards(self):
-        stored = {"note_types": {"V": {"answer_fields": "Word"}}}
-        repo = FakeRepo({"voice_answer": stored})
-
-        assert not NoteTypeEntryLink(repo, "voice_answer").write("V", self.CARDS)
-        assert repo.writes == []
 
 
 class TestAWholeInstall:

@@ -250,28 +250,32 @@ def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, str]]:
     return pairs
 
 
-#: Voice Answer's per-note-type keys a sample may preset, restated from its ``NoteTypeFields``
-#: (never imported, ADR-019; pinned by a test, ADR-027). ``answer_fields`` names fields of the
-#: sample's note type comma-joined, in order; ``key_phrases_field`` names one. A preset written
-#: this way is for every card of the note type.
+#: Voice Answer's settings a sample may preset for its note type, restated from its settings
+#: model (never imported, ADR-019; pinned by a test, ADR-027). ``answer_fields`` names fields of
+#: the sample's note type comma-joined, in order; ``key_phrases_field`` names one. A preset
+#: written this way is for every card of the note type.
 VOICE_ANSWER_KEYS = ("answer_fields", "key_phrases_field")
 #: What a preset may set for one card instead (``cards``: ``{card template or "*": {…}}``, "*"
 #: being every card, ADR-095): the keys above plus the language, the mode and stemming.
 VOICE_CARD_KEYS = (*VOICE_ANSWER_KEYS, "language", "mode", "stem")
-#: Voice Answer's key for an entry's per-card setups, and its "every card" setup (restated).
+#: The manifest's key for per-card presets, and its "every card" preset.
 _CARDS = "cards"
 _ALL_CARDS = "*"
+#: Voice Answer's "Answer by voice" switch (restated, like the keys above): a preset that names
+#: cards turns it off on the note type and on for each card it names.
+ANSWER_BY_VOICE = "answer_by_voice"
 
 
 @dataclass(frozen=True)
 class VoiceAnswerFields:
-    """The sample's Voice Answer entry: which cards it runs on, and what each is compared with.
+    """The sample's Voice Answer preset: which cards it runs on, and what each is compared with.
 
     Voice Answer reads a card's model answer and key phrases from fields; which ones is a
-    property of the note type and its cards, so the sample presets them for its own (the
-    manifest's ``voice_answer`` object): either the older keys, for every card, or ``cards``,
-    one setup per card template it ticks. The learner can still change them in Voice
-    Answer's settings: an install only fills in what the stored entry lacks.
+    setting its note type, or one card of it, may have its own of (Note types / cards), so the
+    sample presets them for its own (the manifest's ``voice_answer`` object): either the keys
+    alone, for every card, or ``cards``, one preset per card template it answers by voice
+    (``"*"``: every card). :meth:`scopes` says what each scope gets. The learner can still
+    change them in Voice Answer's settings: an install only fills in what a scope lacks.
 
     Attributes:
         values: ``{key: value}`` for the keys of :data:`VOICE_ANSWER_KEYS` the manifest sets.
@@ -303,33 +307,20 @@ class VoiceAnswerFields:
         """Every card template the preset ticks by name ("*", every card, is none)."""
         return {name for name in self.cards if name != _ALL_CARDS}
 
-    def merged_into(self, stored: Any) -> dict[str, Any]:
-        """Return ``stored`` (one stored entry) with only what it LACKS filled in.
+    def scopes(self) -> dict[str, dict[str, Any]]:
+        """``{scope: values}``: ``""`` for the note type, else a card template's name.
 
-        A key the entry already has is the learner's decision, an empty one included
-        ("(none)" is a choice), and so is every key this build does not know, and which cards
-        they ticked: a stored entry keeps its cards, and only a card the preset also names is
-        filled in (an entry from before cards is the learner's All cards). An entry that is
-        not a table is read by Voice Answer as none, so it is replaced by the preset.
+        The keys alone, or ``"*"``, are the note type's. Naming cards answers only those by
+        voice: the note type's "Answer by voice" is off, and each named card's is on.
         """
-        entry = dict(stored) if isinstance(stored, Mapping) else {}
         if not self.cards:
-            for key, value in self.values.items():
-                entry.setdefault(key, value)
-            return entry
-        stored_cards = entry.get(_CARDS)
-        if isinstance(stored_cards, Mapping):
-            cards = dict(stored_cards)
-            for name, preset in self.cards.items():
-                if isinstance(cards.get(name), Mapping):
-                    cards[name] = {**preset, **cards[name]}
-            entry[_CARDS] = cards
-        elif entry:
-            for key, value in self.cards.get(_ALL_CARDS, {}).items():
-                entry.setdefault(key, value)
-        else:
-            entry[_CARDS] = {name: dict(setup) for name, setup in self.cards.items()}
-        return entry
+            return {"": dict(self.values)} if self.values else {}
+        if _ALL_CARDS in self.cards:
+            return {"": dict(self.cards[_ALL_CARDS])}
+        scopes: dict[str, dict[str, Any]] = {"": {ANSWER_BY_VOICE: False}}
+        for name, preset in self.cards.items():
+            scopes[name] = {ANSWER_BY_VOICE: True, **preset}
+        return scopes
 
     @classmethod
     def from_dict(cls, data: Any) -> VoiceAnswerFields:

@@ -86,6 +86,12 @@ def field_payload(
     }
     if field.collapsible:
         payload["collapsible"] = True
+    if field.within:
+        payload["within"] = tr(field.within)
+    if field.section_help:
+        payload["sectionHelp"] = tr(field.section_help)
+    if field.section_info:
+        payload["sectionInfo"] = tr(field.section_info)
     if field.required:
         payload["required"] = True
     if field.guide and payload["info"]:

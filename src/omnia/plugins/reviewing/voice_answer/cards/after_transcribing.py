@@ -1,6 +1,7 @@
 """What a card does once a spoken answer is written down (pure).
 
-Two settings of a card's setup, under Advanced in Fields per note type, parent and child:
+Two settings under Voice Answer's Advanced group, parent and child, which a note type or one
+card of it may have its own of (Note types / cards):
 
 * **Show the answer after transcribing** (``submit_after_transcribing``, on by default): the
   card flips once the answer is written down (on a typing card, after the answer goes into the
@@ -11,7 +12,7 @@ Two settings of a card's setup, under Advanced in Fields per note type, parent a
   nothing — no speech before the start timeout, or no words in it — leaves the card on its
   question; the learner presses to answer again). A wrong answer still flips and is graded.
 
-A card with no setup, or a value this build does not know, reads as the defaults. A take
+A value this build does not know reads as the default. A take
 recorded by presses (Manual mode, or press-to-stop) that heard nothing has always stayed on its
 question.
 
@@ -20,7 +21,6 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -68,7 +68,8 @@ class AfterTranscribing:
     stays_when_silent: bool = False
 
     @classmethod
-    def of(cls, setup: Mapping[str, Any]) -> AfterTranscribing:
-        """A card's choice, from its setup (``{}``: none, the defaults)."""
-        shows = setup.get("submit_after_transcribing") is not False
-        return cls(shows, shows and setup.get("on_silence") == STAY)
+    def of(cls, settings: Any) -> AfterTranscribing:
+        """A card's choice, from the settings it reads (``submit_after_transcribing``,
+        ``on_silence``)."""
+        shows = settings.submit_after_transcribing is not False
+        return cls(shows, shows and settings.on_silence == STAY)

@@ -56,7 +56,7 @@ MAX_TARGET_TOKENS = 15
 
 
 class AnswerChecker:
-    """The configured tiers, for one settings snapshot.
+    """The configured tiers, for one settings snapshot (one card's: :meth:`using`).
 
     Args:
         settings: Which tiers are on, and their thresholds.
@@ -78,6 +78,22 @@ class AnswerChecker:
         self._embedder = embedder
         self._llm = llm
         self._embedding_model = embedding_model
+
+    def using(self, settings: VoiceAnswerSettings) -> AnswerChecker:
+        """The same tiers, with ``settings`` (the ones a card reads); itself when unchanged."""
+        if settings is self._settings:
+            return self
+        return AnswerChecker(
+            settings,
+            embedder=self._embedder,
+            llm=self._llm,
+            embedding_model=self._embedding_model,
+        )
+
+    @property
+    def meaning_on(self) -> bool:
+        """Whether Tier 2 is switched on (whatever the answer's language)."""
+        return self._settings.semantic_check
 
     @property
     def wants_feedback(self) -> bool:
@@ -130,19 +146,12 @@ class AnswerChecker:
             language: The answer's language (cleaning and the sound rule follow it).
             competitors: Other answers the card offers; one said as well is a guess.
         """
-        target_text = answer.text.strip()
-        if (
-            not transcript.strip()
-            or not target_text
-            or "\n" in target_text
-            or primary_language(language) in UNSPACED_LANGUAGES
-        ):
+        if not transcript.strip():
+            return None
+        target = target_words(answer.text, language)
+        if not target:
             return None
         cleaner = DisfluencyCleaner(language)
-        # The answer keeps its own fillers and cue words ("I'm sorry" is an answer).
-        target = cleaner.clean(target_text, protect=cleaner.words(target_text)).tokens
-        if not target or len(target) > MAX_TARGET_TOKENS:
-            return None
         heard = cleaner.clean(transcript, protect=target)
         rivals = tuple(
             tokens for text in competitors if (tokens := cleaner.clean(text).tokens)
@@ -201,6 +210,25 @@ class AnswerChecker:
         """
         verdict = LLMFeedback(self._llm()).check(transcript, answer, question=question)
         return replace(report, feedback=verdict)
+
+
+def target_words(text: str, language: str = "") -> tuple[str, ...]:
+    """The words of ``text`` as one target the matching strategy looks for, or ``()``.
+
+    One line of at most :data:`MAX_TARGET_TOKENS` words, in a language written with spaces; the
+    answer keeps its own fillers and cue words ("I'm sorry" is an answer). A longer answer is
+    an explanation, which only its key phrases can judge.
+    """
+    target_text = text.strip()
+    if (
+        not target_text
+        or "\n" in target_text
+        or primary_language(language) in UNSPACED_LANGUAGES
+    ):
+        return ()
+    cleaner = DisfluencyCleaner(language)
+    target = cleaner.clean(target_text, protect=cleaner.words(target_text)).tokens
+    return tuple(target) if len(target) <= MAX_TARGET_TOKENS else ()
 
 
 def meaning_supported(language: str, model: str = "") -> bool:
