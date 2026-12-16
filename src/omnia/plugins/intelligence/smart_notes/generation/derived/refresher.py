@@ -333,6 +333,11 @@ class DerivedFieldRefresher:
             found.done,
             len(found.failed),
             stopped=found.ending is _Ending.STOPPED,
+            outcome=(
+                f"{writer.notes:,} note(s) updated"
+                if writer.notes
+                else "no field changed"
+            ),
         )
 
     def _failed(self, exc: Exception) -> None:

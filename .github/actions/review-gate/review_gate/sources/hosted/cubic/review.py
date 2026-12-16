@@ -40,7 +40,7 @@ class CubicReview:
     )
     COUNT = re.compile(r"\*\*(?P<n>\d+|No) issues? found\*\*", re.IGNORECASE)
     VIOLATION = re.compile(
-        r'<violation number="\d+" location="(?P<path>[^":]+):(?P<line>\d+)">\s*'
+        r'<violation number="\d+" location="(?P<path>[^"]+):(?P<line>\d+)">\s*'
         r"(?P<body>.*?)</violation>",
         re.DOTALL,
     )

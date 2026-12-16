@@ -53,7 +53,17 @@ class TestMissingClaims:
         )
         other = "class PullRequestApi:\n    def issue_comments(self): ..."
         why = check((PATH, "app/api.py"), {"app/api.py": other}).reason(claim)
-        assert why == "it calls `issue_comments` missing, but app/api.py has it"
+        assert why == (
+            "it calls `PullRequestApi.issue_comments` missing, but app/api.py has it"
+        )
+
+    def test_a_method_of_another_class_does_not_answer_the_claim(self):
+        claim = found(body="`Foo.bar` does not exist, so this fails.")
+        other = "class Other:\n    def bar(self): ..."
+        assert check((PATH, "app/api.py"), {"app/api.py": other}).reason(claim) == ""
+
+    def test_a_denial_claims_nothing(self):
+        assert FindingVerifier.claimed_missing("`foo` is not missing here") == []
 
     def test_a_use_of_the_symbol_is_not_its_definition(self):
         claim = found(body="`missing_func` is undefined, so this call fails.")
@@ -86,10 +96,21 @@ class TestMissingClaims:
             == "it says tests are missing, but the PR changes tests/app/test_users.py"
         )
 
+    def test_a_test_of_other_code_does_not_answer_no_tests(self):
+        claim = found(body="There are no tests for this new behaviour.")
+        assert check((PATH, "tests/app/test_billing.py")).reason(claim) == ""
+
     def test_no_tests_when_the_pr_changes_none_keeps_the_finding(self):
         claim = found(body="There are no tests for this new behaviour.")
         assert check().reason(claim) == ""
 
     def test_the_claims_are_read_from_common_phrasings(self):
         text = "Missing `run_tests` helper; `Foo.bar` is not defined; no such `baz`."
-        assert FindingVerifier.claimed_missing(text) == ["run_tests", "bar", "baz"]
+        assert FindingVerifier.claimed_missing(text) == ["run_tests", "Foo.bar", "baz"]
+
+
+class TestTheWindow:
+    def test_a_finding_with_no_line_has_no_window(self):
+        files = HeadFiles(FakePullRequest(texts={PATH: "a\nb\nc\n"}), HEAD)
+        assert files.window(PATH, 0, 15) == []
+        assert files.window(PATH, 2, 0) == [(2, "b")]

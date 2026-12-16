@@ -10,10 +10,11 @@ from review_gate.verdict.precision import PrecisionTally
 from tests.scripts.ci.review_gate.fakes import HEAD, finding_comment, thread_node
 
 
-def thread(source, resolved=False, verdict=None) -> LlmThread:
+def thread(source, resolved=False, verdict=None, confirmation=False) -> LlmThread:
     replies = ()
     if verdict:
-        replies = (("github-actions", Adjudication("x", verdict, "r", HEAD).reply()),)
+        ruling = Adjudication("x", verdict, "r", HEAD, confirmation=confirmation)
+        replies = (("github-actions", ruling.reply()),)
     node = thread_node(finding_comment(source), resolved=resolved, replies=replies)
     return LlmThread(node)
 
@@ -34,6 +35,15 @@ class TestPrecisionTally:
             "openrouter: 2 unverifiable, 1 unconfirmed, 1 not a defect, 1 fixed"
             " · groq: 1 fixed"
         )
+
+    def test_a_resolved_threads_failed_confirmation_still_counts(self):
+        # The caller counts open threads' confirmations as it judges them, not resolved ones.
+        threads = [
+            thread("openrouter", resolved=True, verdict="invalid", confirmation=True),
+            thread("openrouter", verdict="invalid", confirmation=True),
+        ]
+        tally = PrecisionTally.count([], threads, lambda t: False, confirmations=False)
+        assert tally.text() == "openrouter: 1 unconfirmed"
 
     def test_a_source_with_nothing_to_count_says_none(self):
         tally = PrecisionTally.count(

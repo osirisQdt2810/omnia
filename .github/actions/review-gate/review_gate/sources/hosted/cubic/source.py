@@ -119,7 +119,7 @@ class CubicSource(HostedBotSource):
             context.api,
             context.head,
             wait=context.minutes("CUBIC_WAIT_MINUTES", cls.WAIT / 60),
-            interval=float(context.env.get("GATE_POLL_SECONDS") or cls.INTERVAL),
+            interval=cls.timings(context)["interval"],
             clock=cls.clock_of(context),
             sleep=cls.sleep_of(context),
             audit=context.audit,
@@ -193,9 +193,10 @@ class CubicSource(HostedBotSource):
                 url=review.url,
             )
             for v in review.violations()
-            # Only an open thread holds a violation: a resolved one is the audit's, and a
-            # violation Cubic lists again is still unresolved to it.
-            if not any(t.open and self._same(t, v.path, v.text) for t in threads)
+            # A thread holds its violation, open or resolved: an open one is judged as a
+            # thread, a resolved one by the audit (which keeps it blocking unless fixed or
+            # ruled not a defect). Re-emitted here, it would block past the audit's clearing.
+            if not any(self._same(t, v.path, v.text) for t in threads)
         ]
 
     def normalise(self, finding: RawFinding) -> RawFinding:
@@ -243,15 +244,17 @@ class CubicSource(HostedBotSource):
                     f"::notice::Cubic {finding.path}:{finding.line} not counted: {why}"
                 )
                 continue
+            if head_files.gone(finding.path):
+                continue  # its file was deleted since: cleared by change
             thread = by_url.get(finding.url) if inline else None
             if thread is not None:
+                if self.audit is not None and self.audit.fixed(thread):
+                    continue  # a later commit changed its lines: cleared by change
                 verdict = self._confirmation(thread)
                 if verdict is not None and verdict.clears:
                     unconfirmed += 1
                 else:
                     blocking.append(thread.finding())
-            elif head_files.gone(finding.path):
-                continue  # its file was deleted since: cleared by change
             elif self._confirmed(finding, head_files):
                 blocking.append(self._summary_finding(raw.review, finding))
             else:

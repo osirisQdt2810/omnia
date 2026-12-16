@@ -291,5 +291,23 @@ class TestCubicsThreads:
             ("cubic", "Minor", "8"),
         ]
 
+    def test_a_later_ruling_does_not_mask_a_failed_confirmation(self):
+        from review_gate.adjudication.verdict import Adjudication
+
+        from tests.scripts.ci.review_gate.sources.hosted.cubic.fakes import (
+            cubic_thread,
+        )
+
+        thread = cubic_thread("P1: Retry drops a row.", line=8)
+        for verdict in (
+            Adjudication("groq", "invalid", "Fine.", "a" * 40, "ab", True),
+            Adjudication("gemini", "valid", "It stands.", "a" * 40, "cd"),
+        ):
+            thread["comments"]["nodes"].append(
+                {"author": {"login": "github-actions"}, "body": verdict.reply()}
+            )
+        items = TechDebtExporter(7).models([thread])
+        assert [(i.severity, i.line) for i in items] == [("Minor", "8")]
+
     def test_cubic_is_an_exported_source(self):
         assert "cubic" in TechDebtExporter.SOURCES

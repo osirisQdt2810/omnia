@@ -173,8 +173,9 @@ class TestTheDefaultChoice:
 
 class TestTheSavedForm:
     def test_round_trips(self):
-        job = _job(overwrite=OURS_ONLY).without([1])
+        job = _job(overwrite=OURS_ONLY).without([1], skipped=1)
 
+        assert job.skipped == 1
         assert GenerateJob.from_dict(job.to_dict()) == job
 
     def test_a_damaged_file_is_no_job(self):

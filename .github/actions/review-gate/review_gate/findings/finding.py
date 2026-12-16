@@ -6,6 +6,7 @@ Pure: stdlib only, no I/O.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 
@@ -33,8 +34,11 @@ class RawFinding:
 
     @staticmethod
     def fold(title: str) -> str:
-        """``title`` compared loosely: spaces, case and a final full stop ignored."""
-        return " ".join(title.split()).casefold().rstrip(".")
+        """``title`` compared loosely: spaces, case, a final full stop and the escaping of
+        ``<``/``>`` (:class:`~review_gate.findings.text.ModelText`) ignored, so a thread posted
+        before or after the escaping matches the same finding."""
+        plain = title.replace("&lt;", "<").replace("&gt;", ">")
+        return " ".join(plain.split()).casefold().rstrip(".")
 
 
 @dataclass(frozen=True)
@@ -62,4 +66,6 @@ class Finding:
             if self.commit
             else ""
         )
-        return f"- **{self.severity}**{place}: [{self.title}]({self.url}){origin}"
+        # The title is model text: escaped, a `]` in it cannot close the label early.
+        label = re.sub(r"([\\\[\]])", r"\\\1", self.title)
+        return f"- **{self.severity}**{place}: [{label}]({self.url}){origin}"

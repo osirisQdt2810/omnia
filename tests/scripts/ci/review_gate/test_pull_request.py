@@ -34,11 +34,15 @@ class TestTheReport:
     def recorded(name):
         return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
 
-    def run(self, monkeypatch, comments, minimize="minimized", head=HEAD, fail=()):
+    def run(
+        self, monkeypatch, comments, minimize="minimized", head=HEAD, fail=(), live=""
+    ):
         calls = []
         answers = self.recorded("minimize_comment")
 
         def gh(*args):
+            if args[-1] == "repos/example/repo/pulls/7":
+                return json.dumps({"head": {"sha": live or head}})
             calls.append(args)
             if any(word in args for word in fail):
                 raise ApiError("HTTP 502")
@@ -85,15 +89,25 @@ class TestTheReport:
         (post,) = self.run(monkeypatch, [])
         assert post[:3] == ("-X", "POST", "repos/example/repo/issues/7/comments")
 
-    def test_a_refused_minimise_or_post_is_only_a_warning(self, monkeypatch, capsys):
+    def test_a_refused_minimise_is_only_a_warning(self, monkeypatch, capsys):
         comments = self.recorded("gate_comments")["issue_comments"]
-        writes = self.run(
-            monkeypatch, comments, "refused", head="9" * 40, fail=("POST",)
-        )
+        writes = self.run(monkeypatch, comments, "refused", head="9" * 40)
         assert len(writes) == 4  # the post, then all three minimise calls still tried
         out = capsys.readouterr().out
-        assert "::warning::could not post the gate comment: HTTP 502" in out
         assert out.count("::warning::could not minimise gate comment") == 3
+
+    def test_a_refused_post_leaves_the_older_reports_visible(self, monkeypatch, capsys):
+        comments = self.recorded("gate_comments")["issue_comments"]
+        writes = self.run(monkeypatch, comments, head="9" * 40, fail=("POST",))
+        assert len(writes) == 1  # the post only: nothing minimised
+        out = capsys.readouterr().out
+        assert "::warning::could not post the gate comment: HTTP 502" in out
+
+    def test_a_superseded_heads_run_hides_no_report(self, monkeypatch, capsys):
+        comments = self.recorded("gate_comments")["issue_comments"]
+        writes = self.run(monkeypatch, comments, head="9" * 40, live="8" * 40)
+        assert len(writes) == 1  # its own report, and nothing minimised
+        assert "is no longer the PR's head" in capsys.readouterr().out
 
     def test_an_unreadable_comment_list_posts_nothing(self, monkeypatch, capsys):
         assert self.run(monkeypatch, [], fail=("--paginate",)) == []
@@ -115,6 +129,34 @@ class TestTheThreads:
         )
         with pytest.raises(ApiError):
             PullRequestApi("example/repo", 7).review_threads()
+
+    def test_a_thread_past_100_comments_is_read_whole(self, monkeypatch):
+        first = [{"body": f"c{n}"} for n in range(100)]
+        threads = {
+            "data": {
+                "repository": {
+                    "pullRequest": {
+                        "reviewThreads": {
+                            "nodes": [
+                                {
+                                    "id": "T1",
+                                    "comments": {"totalCount": 101, "nodes": first},
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        }
+        rest = {"data": {"node": {"comments": {"nodes": [*first, {"body": "c100"}]}}}}
+
+        def gh(*args, stdin=None):
+            return json.dumps(rest if "id=T1" in args else threads)
+
+        monkeypatch.setattr(PullRequestApi, "_gh", staticmethod(gh))
+        (thread,) = PullRequestApi("example/repo", 7).review_threads()
+        assert len(thread["comments"]["nodes"]) == 101
+        assert thread["comments"]["nodes"][-1] == {"body": "c100"}
 
     def test_check_runs_are_unwrapped(self, monkeypatch):
         page = '{"total_count": 1, "check_runs": [{"name": "CodeRabbit"}]}'
@@ -154,3 +196,31 @@ class TestAdjudicationEndpoints:
         )
         with pytest.raises(ApiError):
             PullRequestApi("example/repo", 7).reply_to_thread("PRRT_1", "Verdict.")
+
+
+class TestFileText:
+    @staticmethod
+    def api(monkeypatch, message):
+        def gh(*args, stdin=None):
+            raise ApiError(message)
+
+        monkeypatch.setattr(PullRequestApi, "_gh", staticmethod(gh))
+        return PullRequestApi("o/r", 1)
+
+    def test_a_missing_path_is_none(self, monkeypatch):
+        assert (
+            self.api(monkeypatch, "gh: Not Found (HTTP 404)").file_text("a", "b")
+            is None
+        )
+
+    def test_a_missing_ref_is_an_error_not_a_deleted_file(self, monkeypatch):
+        api = self.api(monkeypatch, "gh: No commit found for the ref abc (HTTP 404)")
+        with pytest.raises(ApiError):
+            api.file_text("a", "abc")
+
+
+class TestWorkflowCommands:
+    def test_a_file_name_cannot_start_a_command_of_its_own(self):
+        from review_gate.findings.files import HeadFiles
+
+        assert HeadFiles.command_text("a%\r\n::error::x") == "a%25%0D%0A::error::x"

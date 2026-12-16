@@ -59,7 +59,7 @@ class _Batches:
     as it does while the learner reviews, until :meth:`write_next`.
     """
 
-    def __init__(self, hold=False, failing=(), hold_writes=False):
+    def __init__(self, hold=False, failing=(), hold_writes=False, skipping=()):
         self.chunks: list[list[int]] = []
         self.settings: list = []
         self.planners: list = []
@@ -68,6 +68,7 @@ class _Batches:
         self.pending = None
         self.writes: list = []
         self.failing = set(failing)
+        self.skipping = set(skipping)
 
     def __call__(
         self, service, settings, note_ids, on_done, surface, *, on_generated, planner
@@ -91,6 +92,7 @@ class _Batches:
                     ),
                     message=lambda: "ok",
                     failed_note_ids=[n for n in note_ids if n in self.failing],
+                    skipped=sum(1 for n in note_ids if n in self.skipping),
                 )
             )
 
@@ -300,6 +302,16 @@ class TestTheCounts:
             f"smart_notes: 2 note(s) failed; search the Browser for them: nid:3,{CHUNK_SIZE + 2}"
         ]
 
+    def test_skipped_notes_are_not_counted_as_generated(self, tmp_path, quiet):
+        ids = list(range(1, 11))
+        batches = _Batches(failing={1}, skipping={2, 3})
+
+        _runner(tmp_path, batches).start(["Vocab"], ["Synonyms"], ids)
+
+        assert quiet[-1] == (
+            "Omnia · Generate Smart Fields: done · 7 generated · 1 failed · 2 skipped"
+        )
+
     def test_the_chunk_size_can_be_set(self, tmp_path):
         batches = _Batches()
         runner = GenerateJobRunner(
@@ -360,11 +372,11 @@ class _Clock:
         return self.now
 
 
-def _piped(tmp_path, batches, *, reviewing=True, size=10, shown=None):
+def _piped(tmp_path, batches, *, reviewing=True, size=10, shown=None, service=_SERVICE):
     from omnia.core.system.concurrency.notifier import ProgressNotifier
 
     return GenerateJobRunner(
-        lambda: _SERVICE,
+        lambda: service,
         lambda: _SETTINGS,
         GenerateJobStore(tmp_path),
         JobTracker(),
@@ -467,12 +479,43 @@ class TestThePipeline:
 
     def test_one_planner_serves_the_whole_job(self, tmp_path):
         batches = _Batches(hold_writes=True)
+        made: list[object] = []
+        # A new planner each call: a planner built per chunk would show as three objects.
+        service = SimpleNamespace(
+            batch_planner=lambda notes_per_call: made.append(object()) or made[-1]
+        )
 
-        _piped(tmp_path, batches).start(["Vocab"], ["Synonyms"], list(range(1, 31)))
+        _piped(tmp_path, batches, service=service).start(
+            ["Vocab"], ["Synonyms"], list(range(1, 31))
+        )
 
-        assert batches.planners == ["planner", "planner", "planner"]
+        assert len(made) == 1
+        assert batches.planners == [made[0]] * 3
 
-    def test_the_notice_says_generated_and_written_while_writes_wait(self, tmp_path):
+    def test_no_chunk_takes_the_queue_past_its_bound(self, tmp_path, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.generation.browser import runner
+
+        monkeypatch.setattr(runner, "MAX_QUEUED_NOTES", 25)
+        batches = _Batches(hold_writes=True)
+
+        _piped(tmp_path, batches, size=10).start(
+            ["Vocab"], ["Synonyms"], list(range(1, 51))
+        )
+
+        # 10 + 10 queued leaves room for 5, not another 10.
+        assert [len(chunk) for chunk in batches.chunks] == [10, 10, 5]
+
+    def test_chunks_that_end_at_once_do_not_grow_the_stack(self, tmp_path):
+        # Every chunk ends inside its own call, as one with nothing to make does.
+        batches = _Batches()
+        ids = list(range(1, 5001))
+
+        _piped(tmp_path, batches, size=1).start(["Vocab"], ["Synonyms"], ids)
+
+        assert len(batches.chunks) == 5000
+        assert GenerateJobStore(tmp_path).load("learner") is None
+
+    def test_the_notice_says_processed_and_written_while_writes_wait(self, tmp_path):
         shown: list[str] = []
         batches = _Batches(hold_writes=True)
         ids = list(range(1, 301))
@@ -483,7 +526,7 @@ class TestThePipeline:
 
         assert any(
             line.startswith(
-                "Omnia · Generate Smart Fields: 300 / 300 generated · 0 written"
+                "Omnia · Generate Smart Fields: 300 / 300 processed · 0 written"
             )
             and "(writes wait until you leave review)" in line
             for line in shown

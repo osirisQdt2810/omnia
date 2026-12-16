@@ -202,9 +202,15 @@ class ModelSource(ReviewSource):
 
     @classmethod
     def build(cls, context: SourceContext) -> ModelSource:
-        """This provider for one run, sharing the run's coverage, audit and cross-check."""
+        """This provider for one run, sharing the run's coverage, audit and cross-check, on
+        its clock and sleep (fakes in tests)."""
         source = cls(
-            context.api, context.head, context.settings, coverage=context.coverage
+            context.api,
+            context.head,
+            context.settings,
+            clock=context.clock or time.monotonic,
+            sleep=context.sleep or time.sleep,
+            coverage=context.coverage,
         )
         source.audit = context.audit
         source.confirmer = context.confirmer
@@ -431,7 +437,7 @@ class ModelSource(ReviewSource):
         for index, chunk in enumerate(chunks):
             known = [t.known() for t in open_threads if t.path in chunk.paths]
             texts = {path: head_files.text(path) or "" for path in chunk.paths}
-            room = max(budget - len(chunk.render()), 0)
+            room = max(budget - len(chunk.render()) - len(prompt.known_block(known)), 0)
             messages = prompt.messages(chunk, known, texts, room)
             tokens = self.tokens(messages)
             wait = client.delay(tokens)

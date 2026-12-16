@@ -42,7 +42,11 @@ class SourceRegistry:
         return cls
 
     def discover(self) -> SourceRegistry:
-        """Import every module of the sources package (once), so each registers itself."""
+        """Import every module of the sources package (once), so each registers itself.
+
+        The modules register with the module-level :data:`REGISTRY` (``@register``): another
+        registry (a test's) holds only the classes registered on it directly.
+        """
         if self._discovered:
             return self
         self._discovered = True

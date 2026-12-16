@@ -213,3 +213,33 @@ class TestTheMigration:
         again = DebtLedger(issue["body"], posted, AUTHORS)
         assert again.migrate(title) == 1
         assert [c.pr for c in again.comments()] == [3, 4]
+
+
+class TestTwoCopiesOfOneId:
+    @staticmethod
+    def ledger(first: str, second: str) -> DebtLedger:
+        def comment(number: int, line: str) -> dict:
+            return {
+                "id": number,
+                "user": {"login": "github-actions[bot]"},
+                "body": f"<!-- tech-debt-pr=7 -->\n### From #7 (x): 1 items\n\n{line}\n",
+            }
+
+        return DebtLedger("", [comment(1, first), comment(2, second)], AUTHORS)
+
+    @staticmethod
+    def line(path: str) -> str:
+        return (
+            f"- [ ] **Same.** — `{path}:1` · Minor · coderabbit · [comment](u) · from #7"
+            " <!-- td:deadbeef -->"
+        )
+
+    def test_a_fix_ticks_every_copy(self):
+        ledger = self.ledger(self.line("a.py"), self.line("a.py"))
+        assert ledger.tick_fixed([("deadbeef", 9)]) == ["deadbeef"]
+        assert ledger.open_items() == {}
+
+    def test_a_removed_file_ticks_only_the_copy_about_it(self):
+        ledger = self.ledger(self.line("gone.py"), self.line("kept.py"))
+        assert ledger.tick_obsolete(lambda path: path != "gone.py") == ["deadbeef"]
+        assert ledger.open_items() == {"deadbeef": "kept.py"}

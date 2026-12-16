@@ -114,7 +114,7 @@ on:
         description: APPROVE or BLOCKING.
         value: ${{ jobs.decide.outputs.verdict }}
       source:
-        description: What decided (gemini, groq, openrouter, coderabbit, claude, off, none, pr-body).
+        description: What decided (cubic, coderabbit, openrouter, groq, gemini, claude, off, none, pr-body).
         value: ${{ jobs.decide.outputs.source }}
 
 jobs:

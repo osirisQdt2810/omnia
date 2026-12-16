@@ -153,3 +153,11 @@ class TestPrecisionFooter:
         result = chain.run({"openrouter": lambda: outcome})
         text = GateReport(result, HEAD, chain.entries).markdown()
         assert "**Precision (this PR):** openrouter: 2 unverifiable." in text
+
+
+class TestFindingLinks:
+    def test_a_title_cannot_close_its_link_label_early(self):
+        finding = Finding("Minor", "x](https://bad.example)", "https://example.com/c/3")
+        assert finding.render() == (
+            "- **Minor**: [x\\](https://bad.example)](https://example.com/c/3)"
+        )

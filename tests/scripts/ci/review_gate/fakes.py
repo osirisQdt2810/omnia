@@ -135,7 +135,8 @@ def thread_node(
                         "author": {"login": who},
                         "body": text,
                         "url": "",
-                        "databaseId": 1000 + index,
+                        # Unique across the PR's threads (one per line), as GitHub's are.
+                        "databaseId": 1000 * line + index,
                     }
                     for index, (who, text) in enumerate(replies)
                 ),

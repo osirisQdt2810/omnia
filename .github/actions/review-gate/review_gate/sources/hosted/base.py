@@ -29,12 +29,14 @@ class HostedBotSource(ReviewSource):
 
     @classmethod
     def timings(cls, context: SourceContext) -> dict[str, float]:
-        """``idle``, ``busy``, ``cap`` and ``interval`` for one run."""
+        """``idle``, ``busy``, ``cap`` and ``interval`` for one run (a poll interval of zero or
+        less is the default: polling without a pause would spend the API on nothing)."""
+        interval = float(context.env.get("GATE_POLL_SECONDS") or cls.INTERVAL)
         return {
             "idle": context.minutes("GATE_IDLE_MINUTES", cls.IDLE / 60),
             "busy": context.minutes("GATE_BUSY_MINUTES", cls.BUSY / 60),
             "cap": context.minutes("GATE_CAP_MINUTES", cls.CAP / 60),
-            "interval": float(context.env.get("GATE_POLL_SECONDS") or cls.INTERVAL),
+            "interval": interval if interval > 0 else cls.INTERVAL,
         }
 
     @classmethod

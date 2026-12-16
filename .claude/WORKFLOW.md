@@ -304,7 +304,7 @@ omnia (shared workflows carry the `reusable-` prefix), and the other repos pin t
   finding is not a real defect" / "the finding still stands"), one reply per finding, edited
   rather than reposted, and reused across heads while the code there and the replies are
   unchanged.
-- **Resolving a blocker is not a fix.** A resolved Critical/Major model thread counts as
+- **Resolving a blocker is not a fix.** A resolved Critical/Major model or Cubic thread counts as
   cleared only when a commit after the finding changed the lines it flagged (GitHub marks
   the thread outdated, the file is gone, or the diff touched the lines or their hunk; an open
   thread whose code changed stops blocking too, and a reply round resolves it), or an independent model, a different provider of the chain from the one that

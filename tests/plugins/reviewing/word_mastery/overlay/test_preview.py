@@ -124,6 +124,8 @@ class TestTheForcedPlan:
         # The previewer shows no box: the card draws one to type in.
         assert "[[type:" not in previewed.question_text
         assert "id='typeans'" in previewed.question_text
+        # Enter in it sends what the reviewer's box sends: the journey turns over on it.
+        assert "pycmd('ans')" in previewed.question_text
         assert untouched.question_text == "Q [[type:Front]]"
 
     def test_ending_it_ends_the_plan_and_every_hook(self, anki):

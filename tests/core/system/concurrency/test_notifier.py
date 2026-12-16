@@ -55,6 +55,18 @@ class TestTheStartAndTheEnd:
             == "Omnia · Generate Smart Fields: stopped · 3 generated · 0 failed"
         )
 
+    def test_skips_and_the_outcome_are_named_when_there_are_some(self):
+        shown: list[str] = []
+        notifier = _notifier(_Clock(), shown)
+        notifier.started(10)
+
+        notifier.finished(10, 1, skipped=2, outcome="7 note(s) updated")
+
+        assert shown[-1] == (
+            "Omnia · Generate Smart Fields: done · 7 generated · 1 failed · 2 skipped"
+            " · 7 note(s) updated"
+        )
+
 
 class TestThePeriodicNotice:
     def test_every_hundred_notes_with_the_counts_and_the_time_left(self):
@@ -120,7 +132,7 @@ class TestThePeriodicNotice:
 
 
 class TestWritesThatLag:
-    def test_says_generated_and_written_and_why_the_writes_wait(self):
+    def test_says_processed_and_written_and_why_the_writes_wait(self):
         clock, shown = _Clock(), []
         notifier = _notifier(clock, shown)
         notifier.started(4203)
@@ -129,7 +141,7 @@ class TestWritesThatLag:
         notifier.progress(1200, 3, written=880, waiting=True)
 
         assert shown[-1].startswith(
-            "Omnia · Generate Smart Fields: 1,200 / 4,203 generated · 880 written"
+            "Omnia · Generate Smart Fields: 1,200 / 4,203 processed · 880 written"
             " (writes wait until you leave review) · 3 failed · about "
         )
 

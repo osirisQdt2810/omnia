@@ -314,3 +314,32 @@ class TestSummaryEntries:
         assert cubic(pr, wait=60)().verdict is None
         pr.file_text = lambda path, ref: "a\nlog(token)\nb"
         assert cubic(pr, wait=60)().verdict == BLOCKING
+
+
+class TestClearedByChange:
+    def test_an_inline_finding_on_a_deleted_file_does_not_block(self):
+        thread = cubic_thread("P1: The token is logged.", path="app/gone.py")
+        pr = CubicPullRequest(
+            reviews=[review_listing()], threads=[thread], texts={"app/users.py": "x\n"}
+        )
+        assert cubic(pr)().verdict == APPROVE
+
+    def test_an_outdated_open_thread_does_not_block(self):
+        thread = {**cubic_thread("P1: The token is logged."), "isOutdated": True}
+        pr = CubicPullRequest(
+            reviews=[review_listing()],
+            threads=[thread],
+            texts={"app/users.py": "x\n" * 30},
+        )
+        judge = FakeJudge("groq", REAL)  # it would confirm: the change clears it first
+        assert cubic(pr, judge)().verdict == APPROVE
+
+    def test_a_resolved_threads_summary_copy_is_left_to_the_audit(self):
+        thread = cubic_thread("P1: The token is logged.", resolved=True)
+        pr = CubicPullRequest(
+            reviews=[review_listing(("app/users.py", 5, "P1: The token is logged."))],
+            threads=[thread],
+            texts={"app/users.py": "x\n" * 30},
+        )
+        source = cubic(pr)
+        assert source.parse(source.fetch()) == []

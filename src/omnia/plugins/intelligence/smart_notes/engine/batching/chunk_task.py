@@ -52,11 +52,11 @@ logger = get_logger("smart_notes")
 class ChunkAttempt:
     """What one batched call came back with: what matched, and how it failed if it did.
 
-    ``responded`` is the distinction the ladder turns on. An answer that ARRIVED and could not
-    be routed is a shape problem — plausibly a truncated one — and is worth exactly one retry at
-    half the size. A call that never produced an answer at all is a provider problem, and half
-    of a failing request is still a failing request: that goes straight to individual calls,
-    where the retry policy and per-field isolation apply.
+    ``responded`` is the distinction the ladder turns on. An answer that ARRIVED and none of
+    which could be routed is a shape problem the model will repeat: its field goes to
+    single-note calls for the rest of the run (no halved retry first). A call that never
+    produced an answer at all is a provider problem: its notes go to individual calls, where
+    the retry policy and per-field isolation apply.
     """
 
     matched: dict[int, str] = dataclass_field(default_factory=dict)

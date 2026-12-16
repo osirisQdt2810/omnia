@@ -17,12 +17,23 @@ class ModelText:
     carry (or forge) one of the gate's hidden markers.
     """
 
-    CODE = re.compile(r"(```.*?```|`[^`\n]+`)", re.DOTALL)
+    #: A fenced block, or a code span: a run of backticks closed by a run of the SAME length
+    #: (Markdown's rule), so two backticks closed by one open no span.
+    CODE = re.compile(r"```.*?```|(?<!`)(`+)(?!`)[^\n]+?(?<!`)\1(?!`)", re.DOTALL)
 
     @classmethod
     def escape(cls, text: str) -> str:
         """``text`` with its HTML neutralised outside code spans."""
-        parts = cls.CODE.split(text.replace("<!--", "<! --"))
-        for index in range(0, len(parts), 2):  # the even parts are outside code
-            parts[index] = parts[index].replace("<", "&lt;").replace(">", "&gt;")
+        text = text.replace("<!--", "<! --")
+        parts: list[str] = []
+        last = 0
+        for match in cls.CODE.finditer(text):
+            parts.append(cls._outside(text[last : match.start()]))
+            parts.append(match.group(0))
+            last = match.end()
+        parts.append(cls._outside(text[last:]))
         return "".join(parts)
+
+    @staticmethod
+    def _outside(text: str) -> str:
+        return text.replace("<", "&lt;").replace(">", "&gt;")

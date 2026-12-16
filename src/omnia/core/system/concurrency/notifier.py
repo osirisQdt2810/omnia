@@ -12,10 +12,11 @@ short line, that it is working and how far it has got:
 * **end** — ``Omnia · Generate Smart Fields: done · 4,180 generated · 23 failed``.
 
 A job whose writes lag behind its generation (they wait while the learner reviews) says both:
-``Omnia · Generate Smart Fields: 1,200 / 4,203 generated · 880 written (writes wait until you
+``Omnia · Generate Smart Fields: 1,200 / 4,203 processed · 880 written (writes wait until you
 leave review) · 3 failed · about 40 min left``.
 
-Every note done is either a success (``generated``, or the job's own word) or a failure.
+Every note done is a success (``generated``, or the job's own word), a failure, or a skip (the
+job had nothing to make for it; named only when there is one).
 
 Anki's tooltip is not modal and goes away by itself, so the notices show while reviewing too.
 
@@ -85,15 +86,17 @@ class ProgressNotifier:
         *,
         written: Optional[int] = None,
         waiting: bool = False,
+        skipped: int = 0,
     ) -> None:
         """``done`` notes are done, ``failed`` of them failed; says so when a hundred more are
         done, at most every 2 minutes.
 
         Args:
-            done: Notes generated so far.
-            failed: Notes that failed, of those written.
-            written: Notes written so far, when that lags behind ``done``.
+            done: Notes the job has finished with so far, whatever came of them.
+            failed: Notes that failed, of those done.
+            written: Notes whose result is saved, when that lags behind ``done``.
             waiting: Whether the writes are held until the learner leaves the reviewer.
+            skipped: Notes the job had nothing to make for, of those done.
         """
         if done < self._next_at:
             return
@@ -106,23 +109,38 @@ class ProgressNotifier:
         if written is not None and written < done:
             held = " (writes wait until you leave review)" if waiting else ""
             self._emit(
-                f"Omnia · {self._title}: {done:,} / {self._total:,} {self._word} · "
+                f"Omnia · {self._title}: {done:,} / {self._total:,} processed · "
                 f"{written:,} written{held} · {max(0, int(failed)):,} failed{suffix}"
             )
             return
         self._emit(
             f"Omnia · {self._title}: {done:,} / {self._total:,} notes · "
-            f"{self._counts(done, failed)}{suffix}"
+            f"{self._counts(done, failed, skipped)}{suffix}"
         )
 
-    def finished(self, done: int, failed: int = 0, *, stopped: bool = False) -> None:
-        """The run is over: ``done`` notes done, ``failed`` of them failed."""
+    def finished(
+        self,
+        done: int,
+        failed: int = 0,
+        *,
+        skipped: int = 0,
+        stopped: bool = False,
+        outcome: str = "",
+    ) -> None:
+        """The run is over: ``done`` notes done, ``failed`` and ``skipped`` of them neither
+        succeeded; ``outcome`` (``"12 notes updated"``) ends the line when the job has one.
+        """
         verdict = "stopped" if stopped else "done"
-        self._emit(f"Omnia · {self._title}: {verdict} · {self._counts(done, failed)}")
+        tail = f" · {outcome}" if outcome else ""
+        self._emit(
+            f"Omnia · {self._title}: {verdict} · "
+            f"{self._counts(done, failed, skipped)}{tail}"
+        )
 
-    def _counts(self, done: int, failed: int) -> str:
-        failed = max(0, int(failed))
-        return f"{max(0, done - failed):,} {self._word} · {failed:,} failed"
+    def _counts(self, done: int, failed: int, skipped: int = 0) -> str:
+        failed, skipped = max(0, int(failed)), max(0, int(skipped))
+        text = f"{max(0, done - failed - skipped):,} {self._word} · {failed:,} failed"
+        return text + (f" · {skipped:,} skipped" if skipped else "")
 
     def _emit(self, text: str) -> None:
         self._last_shown = self._clock()

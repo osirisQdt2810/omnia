@@ -132,6 +132,9 @@ def _scope(
 ) -> tuple[list[str], list[int], list[str]]:
     """``(note types, note ids, fields)``: the notes whose type has a Smart Notes config, in
     the order given, their types, and every field those types generate (first seen first).
+
+    Each type is searched by its id (``mid:``), never ``note:"<name>"``: Anki reads that name
+    as a glob, so ``Vocab_EN`` would also claim the notes of ``Vocab EN``.
     """
     ids = ",".join(str(int(nid)) for nid in note_ids)
     if not ids:
@@ -140,8 +143,10 @@ def _scope(
     found: set[int] = set()
     fields: dict[str, str] = {}
     for config in settings.note_types:
-        term = anki_compat.escape_search_term(config.note_type)
-        matched = anki_compat.find_note_ids(f'note:"{term}" nid:{ids}')
+        mid = anki_compat.note_type_id(config.note_type)
+        if mid is None:
+            continue
+        matched = anki_compat.find_note_ids(f"mid:{mid} nid:{ids}")
         if not matched:
             continue
         note_types.append(config.note_type)
@@ -167,19 +172,17 @@ def _sidebar_note_ids(sidebar_item: Any) -> Optional[list[int]]:
     """Return the note ids under a deck/note-type sidebar node, or None for other nodes.
 
     Anki's ``browser_sidebar_will_show_context_menu`` passes the clicked ``SidebarItem``; a
-    deck node carries a ``full_name`` (search by ``deck:``) and a note-type node a ``name``
-    (search by ``note:``). Any other node type isn't a batch target.
+    deck node carries a ``full_name`` (search its cards by ``deck:``) and a note-type node a
+    ``name`` (search its NOTES by ``mid:``, the one type of that exact name: a note with no
+    card is still the type's). Any other node type isn't a batch target.
     """
     item_type = getattr(sidebar_item, "item_type", None)
     name = str(getattr(item_type, "name", "")).upper()
     if "NOTETYPE" in name:
-        term = anki_compat.escape_search_term(str(getattr(sidebar_item, "name", "")))
-        query = f'note:"{term}"'
-    elif "DECK" in name:
-        deck_name = getattr(
-            sidebar_item, "full_name", getattr(sidebar_item, "name", "")
-        )
-        query = f'deck:"{anki_compat.escape_search_term(str(deck_name))}"'
-    else:
+        mid = anki_compat.note_type_id(str(getattr(sidebar_item, "name", "")))
+        return [] if mid is None else anki_compat.find_note_ids(f"mid:{mid}")
+    if "DECK" not in name:
         return None
+    deck_name = getattr(sidebar_item, "full_name", getattr(sidebar_item, "name", ""))
+    query = f'deck:"{anki_compat.escape_search_term(str(deck_name))}"'
     return anki_compat.find_card_note_ids(query)

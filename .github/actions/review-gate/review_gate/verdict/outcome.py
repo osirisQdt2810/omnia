@@ -1,6 +1,6 @@
 """What one reviewer of the review chain answered (:class:`Outcome`).
 
-Pure: stdlib only, no I/O.
+Pure: no I/O; the stdlib and the gate's own :mod:`review_gate.findings.finding` only.
 """
 
 from __future__ import annotations

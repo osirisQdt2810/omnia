@@ -61,6 +61,50 @@ class TestAnUntrustedPoster:
         assert any("posted as someone-else" in line for line in said)
 
 
+class TestARefusedWrite:
+    def test_the_other_comments_are_written_and_the_index_is_left(self):
+        from review_gate.pull_request import ApiError
+
+        repo = FakeRepo()
+        run(repo)
+        first = lines(repo)[0].rsplit("td:", 1)[1][:8]
+        repo.pulls[9] = {
+            "number": 9,
+            "title": "Tidy",
+            "merged_at": "2026-12-11T10:00:00Z",
+            "body": f"Fixes td:{first}\n",
+        }
+        before = repo.issue["body"]
+
+        def refuse(comment_id, body):
+            raise ApiError("HTTP 403")
+
+        repo.edit_comment = refuse
+        said = run(repo, numbers=(9,))
+        assert repo.issue["body"] == before
+        assert any("could not write Tech debt comment" in line for line in said)
+        assert any("issue body is left unchanged" in line for line in said)
+
+
+class TestAConcurrentEdit:
+    def test_a_comment_edited_since_it_was_read_is_not_overwritten(self):
+        repo = FakeRepo()
+        run(repo)
+        first = lines(repo)[0].rsplit("td:", 1)[1][:8]
+        repo.pulls[9] = {
+            "number": 9,
+            "title": "Tidy",
+            "merged_at": "2026-12-11T10:00:00Z",
+            "body": f"Fixes td:{first}\n",
+        }
+        read = repo.comment
+        edited = {"body": "a person's edit"}
+        repo.comment = lambda comment_id: {**read(comment_id), **edited}
+        said = run(repo, numbers=(9,))
+        assert "edit" not in repo.writes[3:]
+        assert any("edited since this run read it" in line for line in said)
+
+
 class TestIdempotence:
     def test_a_re_run_writes_nothing(self):
         repo = FakeRepo()
@@ -89,6 +133,30 @@ class TestTicking:
         assert len(ticked) == 2 and all("(fixed in #9)" in l for l in ticked)
         assert said[0] == "0 added, 2 fixed, 0 obsolete; 8 open."
         assert ": 8 open of 10" in repo.issue["body"]
+
+    def test_a_seed_applies_each_prs_fixes_before_the_next_prs_findings(self):
+        scratch = FakeRepo()
+        run(scratch)
+        first = lines(scratch)[0].rsplit("td:", 1)[1][:8]
+        repo = FakeRepo()
+        recorded_sources = repo.sources
+        repo.sources = lambda n: recorded_sources(7 if n == 9 else n)
+        repo.pulls[8] = {
+            "number": 8,
+            "title": "Fix",
+            "merged_at": "2026-12-11T10:00:00Z",
+            "body": f"Fixes td:{first}\n",
+        }
+        repo.pulls[9] = {
+            "number": 9,
+            "title": "Again",
+            "merged_at": "2026-12-12T10:00:00Z",
+            "body": "",
+        }
+        run(repo, numbers=(9, 8, 7))  # newest first, as --seed lists them
+        assert any(
+            f"recurrence of td:{first} (fixed in #8)" in line for line in lines(repo)
+        )
 
     def test_items_in_files_removed_later_are_ticked_obsolete(self):
         repo = FakeRepo()

@@ -48,6 +48,8 @@ FLIP_MESSAGE = "omnia_preview:flip"
 _TYPE_BOX = re.compile(r"\[\[type:[^\]]*\]\]")
 _QUESTION = "previewQuestion"
 _ANSWER = "previewAnswer"
+#: The typing box's Enter: what the reviewer's ``_typeAnsPress`` sends.
+_ENTER_SENDS_ANS = "if (event.key === 'Enter') { pycmd('ans'); }"
 
 
 class PreviewSession:
@@ -126,11 +128,18 @@ class PreviewSession:
         return replace(question, preview=True) if question is not None else None
 
     def _on_render(self, output: Any, ctx: Any) -> None:
-        """A preview drops Anki's typing box: this card's front draws one to type in."""
+        """A preview drops Anki's typing box: this card's front draws one to type in.
+
+        Enter in it sends ``ans``, as the reviewer's own box does (``_typeAnsPress``): the
+        journey turns the card over on it.
+        """
         if not self.shows(ctx.card()):
             return
         label = html.escape(tr(LABELS["type_here"]), quote=True)
-        box = f"<center><input type='text' id='typeans' placeholder='{label}'></center>"
+        box = (
+            f"<center><input type='text' id='typeans' placeholder='{label}'"
+            f' onkeydown="{_ENTER_SENDS_ANS}"></center>'
+        )
         output.question_text = _TYPE_BOX.sub(lambda _m: box, str(output.question_text))
 
     def _on_show(self, text: str, card: Any, kind: str) -> str:

@@ -20,6 +20,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
+from review_gate.pull_request import ApiError
 from tech_debt.collect import TechDebtExporter
 from tech_debt.github import TechDebtApi
 from tech_debt.issue import DebtLedger
@@ -47,28 +48,36 @@ class TechDebtRun:
         self._pulls: dict[int, dict[str, Any]] = {}
 
     def run(self, numbers: Sequence[int]) -> int:
-        """Collect the PRs' findings and fixes into the issue; return 0."""
-        items: list[DebtItem] = []
-        fixes: list[tuple[str, int]] = []
+        """Collect the PRs' findings and fixes into the issue; return 0.
+
+        Each PR's findings are added, then its fixes ticked, one PR at a time in merge
+        order: a finding fixed by one PR and reported again by a later one comes back as a
+        recurrence, as it does when the PRs are collected one run each.
+        """
+        merged: list[tuple[str, list[DebtItem], list[tuple[str, int]]]] = []
         for number in numbers:
             pull = self._pull(number)
             if not pull.get("merged_at"):
                 self._out(f"#{number} is not merged: nothing to collect.")
                 continue
-            items += TechDebtExporter(number).collect(*self._api.sources(number))
-            fixes += [(i, number) for i in DebtLedger.fixes(pull.get("body") or "")]
+            items = TechDebtExporter(number).collect(*self._api.sources(number))
+            fixes = [(i, number) for i in DebtLedger.fixes(pull.get("body") or "")]
+            merged.append((str(pull["merged_at"]), items, fixes))
         issue, ledger = self._api.ledger()
         moved = ledger.migrate(self.title)
-        # A finding in a file that is already gone is never added (nothing left to fix).
-        added = ledger.add(
-            (
-                i
-                for i in items
-                if i.source in self._sources and (not i.path or self.exists(i.path))
-            ),
-            self.title,
-        )
-        fixed = ledger.tick_fixed(fixes)
+        added: list[DebtItem] = []
+        fixed: list[str] = []
+        for _when, items, fixes in sorted(merged, key=lambda entry: entry[0]):
+            # A finding in a file that is already gone is never added (nothing to fix).
+            added += ledger.add(
+                (
+                    i
+                    for i in items
+                    if i.source in self._sources and (not i.path or self.exists(i.path))
+                ),
+                self.title,
+            )
+            fixed += ledger.tick_fixed(fixes)
         obsolete = ledger.tick_obsolete(self.exists)
         opened = len(ledger.open_items())
         moving = f"{moved} moved from the issue body, " if moved else ""
@@ -102,26 +111,50 @@ class TechDebtRun:
         return self._pulls[number]
 
     def _write(self, issue: dict[str, Any] | None, ledger: DebtLedger) -> None:
-        """Post the new comments, edit the changed ones, then rewrite the index."""
+        """Post the new comments, edit the changed ones, then rewrite the index.
+
+        A write GitHub refuses, or an edit of a comment changed since it was read, is a warning
+        and the next comment is still written; the index is then left as it is (it would describe a state the comments do not hold), and the
+        next run tries the refused write again.
+        """
         if issue is None:
             issue = self._api.create_issue(ledger.body())
             self._out(f"Created issue #{issue.get('number')}.")
         number = issue["number"]
         writes = 0
         untrusted = ""
+        refused = 0
         for comment in ledger.comments():
-            if comment.id is None:
-                posted = self._api.post_comment(number, comment.render())
-                if not DebtLedger.trusted(posted, self._api.authors):
-                    untrusted = (posted.get("user") or {}).get("login") or "?"
-                comment.posted(posted)
-            elif comment.changed:
-                comment.posted(self._api.edit_comment(comment.id, comment.render()))
-            else:
+            try:
+                if comment.id is None:
+                    posted = self._api.post_comment(number, comment.render())
+                    if not DebtLedger.trusted(posted, self._api.authors):
+                        untrusted = (posted.get("user") or {}).get("login") or "?"
+                    comment.posted(posted)
+                elif comment.changed:
+                    # GitHub takes no version precondition: an edit made since this run
+                    # read the comment (a person's tick) is kept, and the next run redoes it.
+                    now = self._api.comment(comment.id).get("body") or ""
+                    if now.replace("\r\n", "\n") != comment.read_body:
+                        raise ApiError("edited since this run read it")
+                    comment.posted(self._api.edit_comment(comment.id, comment.render()))
+                else:
+                    continue
+            except ApiError as error:
+                refused += 1
+                self._out(
+                    f"::warning::could not write Tech debt comment {comment.id or '(new)'}:"
+                    f" {error}"
+                )
                 continue
             writes += 1
         body = ledger.body()
-        if untrusted:
+        if refused:
+            self._out(
+                f"::warning::{refused} Tech debt comment(s) were not written; the issue"
+                " body is left unchanged until a run writes them."
+            )
+        elif untrusted:
             # The next run reads no comment of this login, so an index replacing the old
             # checklist would hide the items those comments hold: keep the body as it is.
             self._out(

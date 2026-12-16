@@ -69,6 +69,11 @@ class DebtComment:
         return (self._comment or {}).get("html_url") or ""
 
     @property
+    def read_body(self) -> str:
+        """The body as this run read it (empty before posting)."""
+        return ((self._comment or {}).get("body") or "").replace("\r\n", "\n")
+
+    @property
     def changed(self) -> bool:
         """Whether :meth:`render` differs from the body as read (always, before posting)."""
         if self._comment is None:
@@ -91,14 +96,18 @@ class DebtComment:
         """Append an item line."""
         self._lines.append(line)
 
-    def tick(self, item_id: str, note: str) -> bool:
-        """Tick the open item ``item_id``, ``note`` appended; return whether it was here."""
+    def tick(self, item_id: str, note: str, path: str | None = None) -> bool:
+        """Tick every open copy of ``item_id`` here (only those about ``path`` when given),
+        ``note`` appended; return whether one was here."""
+        found = False
         for index, line in enumerate(self._lines):
             entry = DebtEntry.parse(line)
             if entry and entry.id == item_id and not entry.done:
+                if path is not None and entry.path != path:
+                    continue
                 self._lines[index] = entry.ticked(note)
-                return True
-        return False
+                found = True
+        return found
 
     def render(self) -> str:
         """Return the comment body."""

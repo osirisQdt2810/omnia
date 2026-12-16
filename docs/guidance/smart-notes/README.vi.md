@@ -47,16 +47,18 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
 
 1. **Chọn các note** trong Browser, nhấp phải → **✨ Omnia · Tạo field thông minh…**. Trên một deck
    hay note type ở thanh bên của Browser, nó điền mọi note bên dưới có note type đã thiết lập trong
-   Smart Notes.
+   Smart Notes. Note type chỉ giới hạn ở vài deck thì chỉ được điền trong các deck đó; note của nó
+   ở nơi khác được tính là bỏ qua.
 2. **Chọn field và cách ghi đè.** Mọi field đều được tick; bỏ tick những field cần để nguyên.
-   *Không ghi đè* chỉ điền field còn trống. Các lựa chọn còn lại tạo lại các field được tick, theo
+   *Không ghi đè* chỉ điền field còn trống, trừ field đi theo một field khác (audio của một từ):
+   nó được tạo lại khi field nó đi theo thay đổi. Các lựa chọn còn lại tạo lại các field được tick, theo
    **Khi ghi đè, thay thế**. Hộp thoại mở sẵn theo tùy chọn của bạn.
 
    ![Tạo field thông minh trên 3 note: mọi field đều được tick, và lựa chọn ghi đè](images/05-batch.vi.png)
 
 3. **Cứ học tiếp.** Nó chạy nền, mỗi lần một nhóm note. Một tooltip ngắn hiện khi bắt đầu, khoảng mỗi
-   100 note (nhiều nhất 2 phút một lần) và lúc kết thúc, cho biết bao nhiêu note đã tạo và bao
-   nhiêu bị lỗi. Trong lúc bạn ôn, nó vẫn tạo tiếp; phần đã tạo được ghi vào note khi bạn rời màn
+   100 note (nhiều nhất 2 phút một lần) và lúc kết thúc, cho biết bao nhiêu note đã tạo, bị lỗi
+   và bị bỏ qua. Trong lúc bạn ôn, nó vẫn tạo tiếp, cho đến khi khoảng 2.000 note chờ được ghi; phần đã tạo được ghi vào note khi bạn rời màn
    ôn. Dừng nó trên thẻ Smart Notes trong *Tools → Omnia*. Nếu bạn thoát Anki, nó chạy tiếp ở lần
    mở sau.
 4. **Tìm phần còn sót.** Tìm `tag:omnia::gen::failed` hoặc `tag:omnia::gen::blocked` trong Browser.

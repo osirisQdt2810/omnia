@@ -7,7 +7,9 @@ loudly named in the report:
 
 - ``cubic``: Cubic's review of this head, requested on demand (``@cubic-dev-ai review this
   pull request``) and awaited for 15 minutes; its Critical/Major findings block once
-  verified and confirmed by a second provider; it falls through when Cubic does not answer;
+  verified and confirmed by a second provider, and keep blocking when no second provider can
+  answer (fail safe); it falls through when Cubic does not answer, unless an earlier Cubic
+  Critical/Major finding is still open (or cannot be checked): then it blocks;
 - ``claude``: the Claude review jobs decide (DEFERRED); they run only when the chain names
   ``claude``, the only switch for them;
 - ``coderabbit``: CodeRabbit's review of this head. BLOCKING when it skipped the head (a
