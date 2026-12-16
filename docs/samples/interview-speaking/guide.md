@@ -85,8 +85,8 @@ You take today's mock interview:
 
 An Ask card asks for all of it from **Type from stability** (7 days) and **Type from recall** (0.85),
 hints the answer below, and offers four answers under **Choice when recall is below** (0.70) or
-after an Again. **Grading Status** (after Edit) says who graded; the first that measured your answer
-decides, and Overdue Guard comes last (Grading Status' **Grading order**):
+after an Again. **Grading Status** (after Edit) says who graded; the graders run top to bottom, the
+last that measured your answer decides, and Overdue Guard comes last (Grading Status' **Grading order**):
 
 | Step | Who | What it does here |
 |---|---|---|

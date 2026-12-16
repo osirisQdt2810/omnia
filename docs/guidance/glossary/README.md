@@ -426,16 +426,17 @@ Old interval 10 days × 1.2 = 12 days. On Dec 31 Hard would wait *1mo*; the butt
 **What it is**
 
 The order the grading features act in: your button, then Answer Grading, Voice Answer and Overdue
-Guard. The first grader that measured your answer decides, and Overdue Guard then weighs it. You
-can change it in Grading Status' **Grading order**, also for one note type. The full table is under
+Guard. Graders run top to bottom: each one that measured your answer replaces the grade so far,
+so the last one that measured decides, and Overdue Guard then weighs it. You can change it in
+Grading Status' **Grading order**, also for one note type or one card type. The full table is under
 *Watch out* in [Grading Status](../grading-status/README.md#watch-out).
 
 ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](../grading-status/images/04-panel.png)
 
 **Example**
 
-A spoken answer typed into the box is measured by Answer Grading and Voice Answer alike: Answer
-Grading, higher by default, decides; Overdue Guard acts last.
+A spoken answer typed into the box is measured by Answer Grading and Voice Answer alike: Voice
+Answer, lower by default, replaces Answer Grading's grade and decides; Overdue Guard acts last.
 
 ### Key phrases
 

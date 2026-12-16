@@ -1,4 +1,4 @@
-"""The reviewer ease pipeline (ADR-003, ADR-094).
+"""The reviewer ease pipeline (ADR-003, ADR-094, ADR-104).
 
 ``Reviewer._answerCard`` is wrapped **exactly once**. Features that change the graded ease
 register a *transformer* ``(card, ease, *, apply) -> MeasuredEase | int | None`` at a priority,
@@ -10,8 +10,8 @@ spoken one) and returns a :class:`MeasuredEase` carrying its score and its
 :class:`GradeSource`; it declares what it can measure when it registers. A **rule** of thumb
 lowers a grade it has reason to doubt (an overdue card) and weighs a measured grade by its
 source: evidence of recall beats a guess from the calendar. When the answer is folded, the
-first measured grade wins and later graders are not called; rules always fold, at their own
-position (:mod:`.fold`). The learner may reorder them (:meth:`EasePipeline.set_order_overrides`,
+graders run top to bottom and each one that measured replaces the grade so far, so the last
+measuring grader wins (ADR-104); rules always fold, at their own position (:mod:`.fold`). The learner may reorder them (:meth:`EasePipeline.set_order_overrides`,
 per note type too); the pipeline never reads where that order is kept.
 
 A feature that HELPED the answer (a hint) does not touch a grade: it declares a help penalty,

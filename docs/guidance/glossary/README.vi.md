@@ -422,16 +422,17 @@ lại sau 12 ngày.
 **Là gì**
 
 Thứ tự các tính năng chấm điểm chạy: nút của bạn, rồi Answer Grading, Voice Answer và Overdue
-Guard. Bộ chấm đầu tiên đo được câu trả lời của bạn quyết định, rồi Overdue Guard xét lại nó. Bạn
-có thể đổi thứ tự này trong **Thứ tự chấm** của Grading Status, cả cho riêng một note type. Bảng
+Guard. Các bộ chấm chạy từ trên xuống: mỗi bộ đo được câu trả lời của bạn sẽ thay điểm đã có, nên
+bộ đo sau cùng quyết định, rồi Overdue Guard xét lại nó. Bạn có thể đổi thứ tự này trong **Thứ tự
+chấm** của Grading Status, cả cho riêng một note type hay một loại thẻ. Bảng
 đầy đủ ở mục *Lưu ý* của [Grading Status](../grading-status/README.vi.md#lưu-ý).
 
 ![Bảng chi tiết: Auto Flip sẽ chấm Good, Answer Grading đã đo Good với 89%, và trạng thái của Overdue Guard](../grading-status/images/04-panel.vi.png)
 
 **Ví dụ**
 
-Một câu nói được gõ vào ô được cả Answer Grading lẫn Voice Answer đo: Answer Grading, mặc định đứng
-cao hơn, quyết định; Overdue Guard chạy cuối cùng.
+Một câu nói được gõ vào ô được cả Answer Grading lẫn Voice Answer đo: Voice Answer, mặc định đứng
+thấp hơn, thay điểm của Answer Grading và quyết định; Overdue Guard chạy cuối cùng.
 
 ### Cụm từ khóa
 

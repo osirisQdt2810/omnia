@@ -84,8 +84,8 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
 Thẻ Ask hỏi cả câu từ **Gõ từ stability** (7 ngày) và **Gõ từ khả năng nhớ** (0.85), gợi ý câu trả
 lời khi dưới mức đó, và đưa ra bốn câu trả lời dưới **Choice khi khả năng nhớ dưới** (0.70) hoặc sau
-Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; bộ chấm đầu tiên đo được câu trả lời
-quyết định, và Overdue Guard đứng cuối (**Thứ tự chấm** của Grading Status):
+Again. **Grading Status** (sau nút Edit) cho biết ai đã chấm; các bộ chấm chạy từ trên xuống, bộ
+chấm sau cùng đo được câu trả lời quyết định, và Overdue Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 
 | Bước | Ai | Ở đây làm gì |
 |---|---|---|

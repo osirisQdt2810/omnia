@@ -1,7 +1,8 @@
-"""The learner's order of the graders and rules: :class:`GraderOrder` (ADR-094).
+"""The learner's order of the graders and rules: :class:`GraderOrder` (ADR-094, ADR-104).
 
-The pipeline folds a card's grade in priority order: the first measured grade wins, and a rule
-(Overdue Guard) folds over the running grade at its own place. Grading Status lets the learner
+The pipeline folds a card's grade in priority order, top to bottom: a grader that measured
+replaces the grade so far (the last measuring one wins), and a rule (Overdue Guard) folds over
+the running grade at its own place. Grading Status lets the learner
 reorder them, and stores the order as ``{plugin id: priority}`` (its ``grader_order`` key, and a
 note type's own under its override entry); the pipeline reads only that map
 (``EasePipeline.set_order_overrides``).

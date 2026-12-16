@@ -10,11 +10,14 @@
 <div class="go-page" data-hue="{hue}">
   <section class="go-card" aria-labelledby="go-title">
     <div class="go-title" id="go-title" data-vi="Thứ tự chấm">Grading order</div>
-    <p class="go-caption" data-vi="Khi hai bộ chấm cùng đo một câu trả lời, bộ chấm đứng cao hơn trong danh sách này quyết định. Overdue Guard chạy sau khi chấm, trên điểm đã có.">When two graders measured the same answer, the one higher in this list decides. Overdue Guard runs after grading, on the grade so far.</p>
+    <p class="go-caption" data-vi="Các bộ chấm chạy từ trên xuống: bộ chấm đứng thấp hơn trong danh sách đã đo câu trả lời sẽ thay điểm của bộ phía trên. Overdue Guard chạy sau khi chấm, trên điểm đã có.">Graders run top to bottom: a grader lower in the list that measured the answer replaces the grade above it. Overdue Guard runs after grading, on the grade so far.</p>
     <div class="go-row-line">
-      <label class="go-label" for="go-note-type" data-vi="Thứ tự cho">Order for</label>
-      <select id="go-note-type"></select>
+      <span class="go-label" id="go-scope-label" data-vi="Thứ tự cho">Order for</span>
+      <div id="go-note-type" class="go-scope"></div>
+    </div>
+    <div id="go-inherit" class="go-row-line" hidden>
       <span id="go-own" class="go-own" hidden></span>
+      <button id="go-customise" class="go-button" type="button" hidden></button>
     </div>
     <div id="go-warning" class="go-warning" role="alert" hidden></div>
     <ol id="go-list" class="go-list" aria-labelledby="go-title"></ol>

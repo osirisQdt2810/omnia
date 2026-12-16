@@ -2,7 +2,10 @@
  * @fileoverview Grading Status' Grading order page (gui/grading/settings/grading_status/page.py).
  *
  * Drawn from one payload (`window.__GO`: the rows in the order the grade is decided, the
- * warnings, the note types) and asked again for another note type (`order`). A row is moved by
+ * warnings, the note types with their card templates) and asked again for another scope
+ * (`order`): every note type, one note type, or one of its card templates, picked in the kit's
+ * choice menu (`OmniaChoiceMenu`, before this script). A scope without an order of its own says
+ * whose it uses, with a button that gives it its own. A row is moved by
  * dragging it, or with its ↑/↓ buttons; every move is saved at once (`order_set`, the whole
  * order), and the settings window says so in its toast, with Undo (`window.omniaHost`). A rule
  * moved before a grader is allowed: the warning says what it costs.
@@ -34,28 +37,46 @@
     return node;
   }
 
-  let state = window.__GO || {rows: [], warnings: [], noteTypes: [], noteType: ""};
+  let state = window.__GO || {rows: [], warnings: [], noteTypes: [], noteType: "", template: ""};
   const list = document.getElementById("go-list");
-  const picker = document.getElementById("go-note-type");
   const own = document.getElementById("go-own");
+  const inherit = document.getElementById("go-inherit");
+  const customise = document.getElementById("go-customise");
   const warning = document.getElementById("go-warning");
   const reset = document.getElementById("go-reset");
   const msg = document.getElementById("go-msg");
   // The row being dragged, by its index.
   let dragged = -1;
 
-  /** Fill the note type picker: every note type first, then each note type. */
+  /**
+   * The key of a scope in the picker.
+   * @param {string} noteType
+   * @param {string} template
+   * @return {string}
+   */
+  function scopeKey(noteType, template) {
+    return JSON.stringify([noteType || "", template || ""]);
+  }
+
+  const picker = new OmniaChoiceMenu(t("Order for", "Thứ tự cho"), function (entry) {
+    load(entry.noteType, entry.template);
+  });
+  document.getElementById("go-note-type").appendChild(picker.element);
+
+  /** Fill the scope picker: every note type, then each note type and, under it, its templates. */
   function drawPicker() {
-    picker.textContent = "";
-    const all = el("option", "", t("Every note type", "Mọi note type"));
-    all.value = "";
-    picker.appendChild(all);
+    const entries = [{key: scopeKey("", ""), label: t("Every note type", "Mọi note type"),
+      noteType: "", template: ""}];
     (state.noteTypes || []).forEach(function (noteType) {
-      const option = el("option", "", noteType.name);
-      option.value = noteType.id;
-      picker.appendChild(option);
+      entries.push({key: scopeKey(noteType.id, ""), label: noteType.name,
+        noteType: noteType.id, template: ""});
+      (noteType.templates || []).forEach(function (template) {
+        entries.push({key: scopeKey(noteType.id, template),
+          label: noteType.name + " › " + template, indent: true,
+          noteType: noteType.id, template: template});
+      });
     });
-    picker.value = state.noteType || "";
+    picker.set(entries, scopeKey(state.noteType, state.template));
   }
 
   /**
@@ -115,17 +136,22 @@
     const warnings = state.warnings || [];
     warning.textContent = warnings.join(" ");
     warning.hidden = !warnings.length;
+    reset.textContent = t("Reset to defaults", "Đặt lại mặc định");
     if (state.noteType) {
+      const card = !!state.template;
       own.textContent = state.own
-        ? t("This note type has an order of its own.", "Note type này có thứ tự riêng.")
-        : t("Uses the order of every note type; a move gives it its own.",
-            "Dùng thứ tự của mọi note type; di chuyển một dòng sẽ tạo thứ tự riêng.");
+        ? (card ? t("This card type has an order of its own.", "Loại thẻ này có thứ tự riêng.")
+          : t("This note type has an order of its own.", "Note type này có thứ tự riêng."))
+        : t("Uses {parent}'s order.", "Dùng thứ tự của {parent}.", {parent: state.parent || ""});
       own.hidden = false;
-      reset.textContent = t("Use the order of every note type", "Dùng thứ tự của mọi note type");
+      customise.textContent = card
+        ? t("Customise for this card type", "Tùy chỉnh cho loại thẻ này")
+        : t("Customise for this note type", "Tùy chỉnh cho note type này");
+      customise.hidden = !!state.own;
+      inherit.hidden = false;
       reset.disabled = !state.own;
     } else {
-      own.hidden = true;
-      reset.textContent = t("Reset to defaults", "Đặt lại mặc định");
+      inherit.hidden = true;
       reset.disabled = !(state.rows || []).some(function (row) { return row.moved; });
     }
   }
@@ -150,7 +176,8 @@
    */
   function save(ids) {
     msg.textContent = "";
-    send("order_set", {ids: ids, noteType: state.noteType || ""}, function (res) {
+    const scope = {ids: ids, noteType: state.noteType || "", template: state.template || ""};
+    send("order_set", scope, function (res) {
       const host = window.omniaHost;
       if (!res || res.error) {
         const why = (res && res.error) || t("Not saved — see the Omnia log.",
@@ -165,16 +192,17 @@
       if (host) {
         host.saved(res.summary || "", (res.warnings || []).join(" "));
       }
-      load(state.noteType || "");
+      load(state.noteType || "", state.template || "");
     });
   }
 
   /**
-   * Ask for the order of a note type ("": every note type) and draw it.
-   * @param {string} noteType
+   * Ask for the order of a scope and draw it.
+   * @param {string} noteType "": every note type.
+   * @param {string=} template A card template of `noteType`; "": the note type itself.
    */
-  function load(noteType) {
-    send("order", {noteType: noteType}, function (payload) {
+  function load(noteType, template) {
+    send("order", {noteType: noteType, template: template || ""}, function (payload) {
       if (payload) {
         state = payload;
         draw();
@@ -182,15 +210,18 @@
     });
   }
 
-  picker.addEventListener("change", function () { load(picker.value); });
   reset.addEventListener("click", function () { save([]); });
+  // The order the scope uses now becomes its own.
+  customise.addEventListener("click", function () {
+    save((state.rows || []).map(function (row) { return row.id; }));
+  });
 
   window.gradingOrder = {
     /** Drawn anew from what is registered and stored now. */
-    refresh: function () { load(state.noteType || ""); },
+    refresh: function () { load(state.noteType || "", state.template || ""); },
   };
   // The window's Undo put back what a save replaced: draw what is stored.
-  window.omniaRestored = function () { load(state.noteType || ""); };
+  window.omniaRestored = function () { load(state.noteType || "", state.template || ""); };
 
   draw();
 })();

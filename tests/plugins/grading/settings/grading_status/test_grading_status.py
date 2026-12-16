@@ -741,6 +741,34 @@ class TestTheOrderIsHandedToThePipeline:
         assert [slot.plugin_id for slot in own] == ["b", "a"]
         assert [slot.plugin_id for slot in other] == ["a", "b"]
 
+    def test_a_card_templates_own_order_is_handed_over_too(self, monkeypatch):
+        section = {
+            "note_type_overrides": {
+                "77": {"name": "Vocab", "values": {"grader_order": {"b": 50}}},
+            }
+        }
+        _plugin, _ctx, ease = self._enabled(
+            section, template_overrides={"77": {"mean2word": {"a": 10, "b": 20}}}
+        )
+        monkeypatch.setattr(anki_compat, "card_note_type_id", lambda card: card.ntid)
+        monkeypatch.setattr(anki_compat, "card_template_name", lambda card: card.tpl)
+
+        def order(tpl: str) -> list:
+            card = types.SimpleNamespace(ntid=77, tpl=tpl)
+            return [slot.plugin_id for slot in ease.grader_order(card)]
+
+        assert order("mean2word") == ["a", "b"]  # the template's own
+        assert order("word2mean") == ["b", "a"]  # the note type's
+
+    def test_the_template_orders_persist_in_the_section(self):
+        values = GradingStatusSettings(
+            template_overrides={"77": {"mean2word": {"a": 10}}}
+        ).dict()
+
+        assert GradingStatusSettings.parse_obj(values).template_overrides == {
+            "77": {"mean2word": {"a": 10}}
+        }
+
     def test_a_card_scope_is_not_an_order(self):
         from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 
@@ -982,6 +1010,34 @@ class TestTheScores:
             "Answer Grading: 100% → Good",
             "Overdue Guard: Good → Hard",
         ]
+
+    def test_a_replaced_measurement_names_the_grader_that_replaced_it(self):
+        steps = (
+            EaseStep("answer_grading", 3, 4, True, 1.0, GradeSource.TYPED),
+            EaseStep("voice_answer", 4, 2, True, 0.6, GradeSource.SPOKEN),
+            EaseStep("overdue_guard", 2, 2, False),
+        )
+        report = self._report(*steps)
+
+        assert report.score_lines() == [
+            "Answer Grading: 100% → Easy (replaced by Voice Answer)",
+            "Voice Answer: 60% → Hard",
+        ]
+        assert report.graded_line() == "Graded by Voice Answer (a spoken answer)"
+        assert report.verdict() == "→ Hard by Voice Answer"
+
+    def test_a_replaced_measurement_in_vietnamese(self):
+        from omnia.core.language import i18n
+
+        i18n.set_language("vi")
+        steps = (
+            EaseStep("answer_grading", 3, 4, True, 1.0, GradeSource.TYPED),
+            EaseStep("voice_answer", 4, 2, True, 0.6, GradeSource.SPOKEN),
+        )
+
+        assert self._report(*steps).score_lines()[0] == (
+            "Answer Grading: 100% → Easy (bị Voice Answer thay thế)"
+        )
 
     def test_a_grader_row_tip_names_its_bands(self):
         status = GraderStatus(

@@ -67,9 +67,9 @@ You study a [speaking card](terms.md#speaking-card):
 - On a card with a typing box, including a Memory Stages choice, your words go into the box.
   Answer Grading checks them letter by letter; Voice Answer also checks them, by the card's key
   phrases.
-- The grader higher in Grading Status › **Grading order** decides. Answer Grading is higher by
-  default. Move Voice Answer up to let the spoken score decide, for example when spelling should
-  not count.
+- The grader lower in Grading Status › **Grading order** decides. Voice Answer is lower by
+  default. Move Answer Grading down to let the typed score decide, for example when spelling
+  should count.
 - A click on an option, or a tap in a template's quiz, is graded by Answer Grading's **Choice**
   section.
 - A card with no box and no options is graded by Voice Answer alone.
@@ -318,7 +318,7 @@ a the mat"*.
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
 - **Typing cards** are measured twice: by Answer Grading (the box) and by Voice Answer (the key
-  phrases). Only the one higher in the [grading order](../glossary/README.md#grading-order) counts.
+  phrases). Only the one lower in the [grading order](../glossary/README.md#grading-order) counts.
 - **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers** is ticked
   among its [trusted answers](../glossary/README.md#trusted-answers). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Without a Key phrases field** a card is not graded. Japanese, Chinese or Thai answers get no

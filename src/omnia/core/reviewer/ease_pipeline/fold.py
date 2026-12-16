@@ -1,10 +1,11 @@
 """The fold: a requested ease through the ordered graders and rules, traced step by step.
 
-The rule (ADR-094), over the entries in their effective priority order:
+The rule (ADR-094, amended by ADR-104), over the entries in their effective priority order,
+top to bottom like a pipeline:
 
 * a **grader** measures the answer and returns a :class:`MeasuredEase` (or None: it measured
-  nothing). It is called only while nothing has measured the answer yet: the first measured
-  grade wins, and every later grader is skipped, not called;
+  nothing, and the grade so far passes on untouched). Every grader is called, and one that
+  measured REPLACES the grade so far: the last measuring grader in the order wins;
 * a **rule** of thumb (Overdue Guard) is always called, at its own position, and folds over the
   running ease: the press, or the grade measured before it;
 * an entry that raises is logged and skipped: the grade falls back to the next one, or the
@@ -121,8 +122,21 @@ class EaseDecision:
 
     @property
     def graded(self) -> Optional[EaseStep]:
-        """The step that measured the answer, if one did (there is at most one)."""
-        return next((step for step in self.steps if step.measured), None)
+        """The measurement that stood: the LAST step that measured the answer, if one did.
+
+        A grader lower in the order replaces what an earlier one measured (ADR-104).
+        """
+        return next((step for step in reversed(self.steps) if step.measured), None)
+
+    def replaced_by(self, step: EaseStep) -> Optional[EaseStep]:
+        """The later measured step that replaced ``step``'s measurement, or None.
+
+        None for a step that measured nothing (a rule), or whose measurement stood.
+        """
+        if not step.measured or step not in self.steps:
+            return None
+        later = self.steps[self.steps.index(step) + 1 :]
+        return next((other for other in later if other.measured), None)
 
     @property
     def source(self) -> GradeSource:
@@ -210,7 +224,8 @@ class _Entry:
     # Sorting compares (priority, plugin_id) only; never the callable (functions aren't
     # orderable, and plugin_id is unique anyway — this just makes the tie-break explicit).
     fn: EaseTransformer = field(compare=False)
-    #: A rule of thumb: always called, folding over the running ease. False: a grader.
+    #: A rule of thumb, folding over the running ease. False: a grader, whose measurement
+    #: replaces the grade so far. Both are always called.
     rule: bool = field(default=False, compare=False)
 
 
@@ -245,11 +260,8 @@ def trace_ease(
     step is not ``measured``, so :attr:`EaseDecision.decided_by` does not credit it.
     """
     ease = requested
-    measured = False
     steps: list[EaseStep] = []
     for entry in entries:
-        if measured and not entry.rule:
-            continue
         try:
             result = entry.fn(card, ease, apply=apply)
         except Exception:
@@ -267,7 +279,6 @@ def trace_ease(
             ease = MeasuredEase(clamped, reading.score, reading.source)
         else:
             ease = clamped
-        measured = measured or fresh
         steps.append(
             EaseStep(
                 entry.plugin_id,

@@ -46,17 +46,22 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 
    ![Bảng chi tiết: Auto Flip sẽ chấm Good, Answer Grading đã đo Good với 89%, và trạng thái của Overdue Guard](images/04-panel.vi.png)
 5. **Đổi thứ tự chấm.** Dưới phần cài đặt của tab, **Thứ tự chấm** liệt kê các bộ chấm, rồi những
-   gì chạy sau khi chấm. Khi hai bộ chấm cùng đo một câu trả lời, bộ đứng cao hơn trong danh sách
-   quyết định. Kéo một hàng, hoặc dùng ↑ và ↓ của nó; **Thứ tự cho** chọn một note type để đặt thứ
-   tự riêng. **Đặt lại mặc định** đưa mọi tính năng về chỗ cũ.
+   gì chạy sau khi chấm. Các bộ chấm chạy từ trên xuống: bộ chấm đứng thấp hơn trong danh sách đã đo
+   câu trả lời sẽ thay điểm của bộ phía trên. Kéo một hàng, hoặc dùng ↑ và ↓ của nó. **Đặt lại mặc
+   định** đưa mọi tính năng về chỗ cũ.
+   - **Thứ tự cho** chọn một note type, hoặc một loại thẻ của nó (thụt vào bên dưới, ví dụ
+     *Vocabulary › mean2word*), để đặt thứ tự riêng. Loại thẻ dùng thứ tự của note type, còn note
+     type dùng thứ tự của mọi note type, cho đến khi bạn nhấn **Tùy chỉnh cho loại thẻ này** (hoặc
+     di chuyển một hàng); khi đó **Đặt lại mặc định** chỉ xóa thứ tự của riêng mục đó.
    - Có thể đưa Overdue Guard lên trên một bộ chấm, kèm cảnh báo: khi đó trên thẻ quá hạn, điểm đã
      đo thay cho điểm bị giới hạn, nên thẻ mất sự bảo vệ.
 
 ## Lưu ý
 
 - **Tính năng nào thắng.** Nhiều tính năng có thể đổi điểm của cùng một thẻ. Chúng chạy theo
-  [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) (trang thứ tự ở trên): **bộ chấm đầu tiên đo được câu trả lời của bạn
-  quyết định**, rồi Overdue Guard xét lại nó. Memory Stages không chấm gì: nó đặt câu hỏi, và một
+  [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) (trang thứ tự ở trên): các bộ chấm chạy từ trên xuống, và **mỗi
+  bộ chấm đo được câu trả lời của bạn sẽ thay điểm đã có, nên bộ đứng thấp nhất đã đo quyết
+  định**; rồi Overdue Guard xét lại nó. Memory Stages không chấm gì: nó đặt câu hỏi, và một
   gợi ý nó đưa ra làm giảm điểm gõ theo [trừ điểm trợ giúp](../glossary/README.vi.md#trừ-điểm-trợ-giúp).
 
   | Thứ tự | Tính năng | Áp dụng cho | Loại điểm |
@@ -68,7 +73,9 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 
   Hai quy tắc giải quyết mọi trường hợp:
 
-  - **Điểm đo đầu tiên thắng.** Khi một bộ chấm đã đo câu trả lời, bộ chấm sau không được hỏi nữa.
+  - **Điểm đo sau cùng thắng.** Bộ chấm đứng thấp hơn trong thứ tự đã đo câu trả lời sẽ thay điểm
+    của bộ phía trên; bộ không đo được gì giữ nguyên điểm. Bảng chi tiết ghi điểm bị thay là *bị
+    Voice Answer thay thế*. Mặc định, một câu trả lời nói được gõ vào ô do Voice Answer quyết định.
   - **[Điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) từ một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) được giữ** trên thẻ quá hạn (mặc định là câu gõ
     và câu nói). Từ câu trả lời khác, Overdue Guard hạ Good hay Easy xuống Hard, không bao giờ xuống
     Again.

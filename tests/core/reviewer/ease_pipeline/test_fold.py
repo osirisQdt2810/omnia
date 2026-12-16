@@ -1,4 +1,4 @@
-"""The pure fold (ADR-094): the first measured grade wins, rules fold over the running ease."""
+"""The pure fold (ADR-094, ADR-104): the last measured grade wins, rules fold over the ease."""
 
 from __future__ import annotations
 
@@ -30,15 +30,31 @@ def _rule(priority: int, plugin_id: str, fn) -> _Entry:
     return _Entry(priority, plugin_id, lambda c, e, *, apply=True: fn(c, e), rule=True)
 
 
-class TestTheFirstMeasuredGradeWins:
-    def test_a_later_grader_is_not_called(self):
-        called: list = []
+class TestTheLastMeasuredGradeWins:
+    """ADR-104: the order is a pipeline; each grader that measured replaces the grade so far."""
 
-        def spoken(_card, _ease):
-            called.append("spoken")
-            return MeasuredEase(1, 0.0, SPOKEN)
-
+    def test_the_lower_of_two_measuring_graders_wins(self):
         decision = trace_ease(
+            object(),
+            3,
+            [
+                _grader(100, "typed", lambda c, e: MeasuredEase(4, 1.0, TYPED)),
+                _grader(105, "spoken", lambda c, e: MeasuredEase(1, 0.0, SPOKEN)),
+            ],
+        )
+
+        assert decision.final == 1 and decision.source is SPOKEN
+        assert decision.graded == EaseStep("spoken", 4, 1, True, 0.0, SPOKEN)
+        assert decision.decided_by.plugin_id == "spoken"
+
+    def test_each_grader_is_handed_the_grade_so_far(self):
+        seen: list = []
+
+        def spoken(_card, ease):
+            seen.append(ease)
+            return MeasuredEase(2, 0.6, SPOKEN)
+
+        trace_ease(
             object(),
             3,
             [
@@ -47,8 +63,37 @@ class TestTheFirstMeasuredGradeWins:
             ],
         )
 
-        assert decision.final == 4 and called == []
-        assert decision.graded == EaseStep("typed", 3, 4, True, 1.0, TYPED)
+        [ease] = seen
+        assert (int(ease), ease.source) == (4, TYPED)
+
+    def test_a_lower_grader_that_measured_nothing_leaves_the_upper_grade(self):
+        decision = trace_ease(
+            object(),
+            3,
+            [
+                _grader(100, "typed", lambda c, e: MeasuredEase(4, 1.0, TYPED)),
+                _grader(105, "spoken", lambda c, e: None),
+            ],
+        )
+
+        assert decision.final == 4 and decision.graded.plugin_id == "typed"
+        assert decision.replaced_by(decision.graded) is None
+
+    def test_three_graders_one_overrides_the_next(self):
+        decision = trace_ease(
+            object(),
+            3,
+            [
+                _grader(100, "a", lambda c, e: MeasuredEase(4, 1.0, TYPED)),
+                _grader(105, "b", lambda c, e: MeasuredEase(2, 0.6, SPOKEN)),
+                _grader(110, "c", lambda c, e: MeasuredEase(3, 0.8, TYPED)),
+            ],
+        )
+
+        a, b, c = decision.steps
+        assert decision.final == 3 and decision.graded is c
+        assert decision.replaced_by(a) is b and decision.replaced_by(b) is c
+        assert decision.replaced_by(c) is None
 
     def test_a_later_grader_measures_when_the_first_measured_nothing(self):
         decision = trace_ease(
@@ -70,7 +115,7 @@ class TestTheFirstMeasuredGradeWins:
         assert decision.graded is None and decision.source is GradeSource.BUTTON
 
     def test_a_grader_returning_a_plain_ease_measured_nothing(self):
-        # Later graders still get their turn: nothing has measured the answer yet.
+        # A plain ease is not a measurement: the later grader's replaces it.
         decision = trace_ease(
             object(),
             3,

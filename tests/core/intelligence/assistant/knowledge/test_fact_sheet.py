@@ -86,7 +86,8 @@ class TestLive:
 
         assert "Switched on: auto_flip." in text
         assert "Switched off: smart_notes." in text
-        order = text.split("rules fold after it): ")[1]
+        assert "the last one wins" in text
+        order = text.split("rules fold over the grade at their place): ")[1]
         assert order.index("answer_grading") < order.index("overdue_guard")
         assert order.index("overdue_guard") < order.index("auto_flip")
         assert "answer_grading (measures choice, typed)" in order

@@ -17,7 +17,12 @@ from omnia.gui.grading.settings.grading_status import page as page_module  # noq
 from omnia.gui.grading.settings.grading_status.page import (  # noqa: E402
     GradingOrderPage,
 )
-from omnia.gui.shell.kit.assets import read_asset, with_i18n, with_sender  # noqa: E402
+from omnia.gui.shell.kit.assets import (  # noqa: E402
+    choice_menu,
+    read_asset,
+    with_i18n,
+    with_sender,
+)
 from omnia.gui.shell.kit.embedded import FrameHost  # noqa: E402
 
 _SLOTS = (
@@ -66,6 +71,10 @@ def page(monkeypatch):
     monkeypatch.setattr(
         anki_compat, "note_type_id_names", lambda: [(77, "Vocab"), (78, "Basic")]
     )
+    templates = {"Vocab": ["mean2word", "word2mean"], "Basic": ["Card 1"]}
+    monkeypatch.setattr(
+        anki_compat, "note_type_template_names", lambda name: templates[name]
+    )
     repo = _Repo({"grader_order": {"gone_feature": 7}})
     writes = _Writes(repo)
     host = FrameHost(
@@ -91,14 +100,46 @@ class TestWhatItDraws:
         assert payload["rows"][2]["rule"] is True
         assert payload["warnings"] == []
         assert payload["noteTypes"] == [
-            {"id": "77", "name": "Vocab"},
-            {"id": "78", "name": "Basic"},
+            {"id": "77", "name": "Vocab", "templates": ["mean2word", "word2mean"]},
+            {"id": "78", "name": "Basic", "templates": ["Card 1"]},
         ]
 
     def test_a_note_type_without_its_own_reads_the_default(self, page):
         payload = page.payload("77")
 
         assert payload["own"] is False and payload["noteType"] == "77"
+        assert payload["parent"] == "every note type"
+
+    def test_a_card_type_without_its_own_uses_its_note_types(self, page):
+        page.writes.repo.section["note_type_overrides"] = {
+            "77": {"name": "Vocab", "values": {"grader_order": {"answer_grading": 110}}}
+        }
+
+        payload = page.payload("77", "mean2word")
+
+        assert payload["own"] is False and payload["template"] == "mean2word"
+        assert payload["parent"] == "Vocab"
+        assert [r["id"] for r in payload["rows"]][:2] == [
+            "voice_answer",
+            "answer_grading",
+        ]
+
+    def test_a_card_types_own_order_wins_over_its_note_types(self, page):
+        page.writes.repo.section["note_type_overrides"] = {
+            "77": {"name": "Vocab", "values": {"grader_order": {"answer_grading": 110}}}
+        }
+        page.writes.repo.section["template_overrides"] = {
+            "77": {"mean2word": {"answer_grading": 100, "voice_answer": 105}}
+        }
+
+        payload = page.payload("77", "mean2word")
+
+        assert payload["own"] is True
+        assert [r["id"] for r in payload["rows"]][:2] == [
+            "answer_grading",
+            "voice_answer",
+        ]
+        assert page.payload("77", "word2mean")["own"] is False
 
 
 class TestASave:
@@ -177,6 +218,49 @@ class TestASave:
 
         assert page.writes.calls[0][0] == {"note_type_overrides": {}}
 
+    def test_a_card_types_own_order_goes_in_the_template_map(self, page):
+        page.writes.repo.section["template_overrides"] = {
+            "77": {"word2mean": {"voice_answer": 1}}
+        }
+
+        page.save(
+            {
+                "ids": ["voice_answer", "answer_grading"],
+                "noteType": "77",
+                "template": "mean2word",
+            }
+        )
+
+        [(values, before)] = page.writes.calls
+        assert values == {
+            "template_overrides": {
+                "77": {
+                    "word2mean": {"voice_answer": 1},
+                    "mean2word": {"voice_answer": 100, "answer_grading": 105},
+                }
+            }
+        }
+        assert before is None
+        assert page.payload("77", "mean2word")["own"] is True
+        assert page.payload("77")["own"] is False  # the note type is untouched
+
+    def test_resetting_a_card_type_clears_only_that_scope(self, page):
+        page.writes.repo.section["template_overrides"] = {
+            "77": {"mean2word": {"voice_answer": 1}},
+            "78": {"Card 1": {"voice_answer": 1}},
+        }
+
+        page.save({"ids": [], "noteType": "77", "template": "mean2word"})
+
+        assert page.writes.calls[0][0] == {
+            "template_overrides": {"78": {"Card 1": {"voice_answer": 1}}}
+        }
+
+    def test_a_template_without_a_note_type_is_every_note_types_order(self, page):
+        page.save({"ids": ["voice_answer"], "template": "mean2word"})
+
+        assert "grader_order" in page.writes.calls[0][0]
+
     def test_a_failed_write_is_said(self, page):
         page._write = lambda values, before: {"error": "disk full"}
 
@@ -184,8 +268,10 @@ class TestASave:
 
 
 _HARNESS = """
-make(document.body, "select", {id: "go-note-type"});
+make(document.body, "div", {id: "go-note-type"});
+make(document.body, "div", {id: "go-inherit"});
 make(document.body, "span", {id: "go-own"});
+make(document.body, "button", {id: "go-customise"});
 make(document.body, "div", {id: "go-warning"});
 make(document.body, "ol", {id: "go-list"});
 make(document.body, "button", {id: "go-reset"});
@@ -210,7 +296,9 @@ function items() { return $("go-list").children; }
 
 def _run(run_in_page, payload: dict[str, Any], *steps: str) -> list:
     harness = _HARNESS % {"payload": json.dumps(payload)}
-    script = with_i18n(with_sender(read_asset(page_module.__file__, "web", "order.js")))
+    _css, menu = choice_menu()
+    order = read_asset(page_module.__file__, "web", "order.js")
+    script = with_i18n(with_sender(menu + "\n" + order))
     return run_in_page(harness, script, *steps)
 
 
@@ -241,6 +329,7 @@ class TestTheScript:
             {
                 "ids": ["overdue_guard", "answer_grading", "voice_answer"],
                 "noteType": "",
+                "template": "",
             },
         ]
         assert told == [["saved", "Grading order saved", ""]]
@@ -261,7 +350,7 @@ class TestTheScript:
             run_in_page, moved, "fire($('go-reset'), 'click'); out.push(sent);"
         )
 
-        assert sent[0] == ["order_set", {"ids": [], "noteType": ""}]
+        assert sent[0] == ["order_set", {"ids": [], "noteType": "", "template": ""}]
 
     def test_a_refused_save_is_said_to_the_window(self, run_in_page, payload):
         (told,) = _run(
@@ -273,12 +362,70 @@ class TestTheScript:
 
         assert told == [["refused", "disk full"]]
 
-    def test_picking_a_note_type_asks_for_its_order(self, run_in_page, payload):
+    def test_the_picker_lists_each_note_type_and_its_card_types(
+        self, run_in_page, payload
+    ):
+        (names,) = _run(
+            run_in_page,
+            payload,
+            "fire($('go-note-type').querySelector('.omnia-mm-button'), 'click');"
+            "out.push(document.querySelectorAll('.omnia-mm-item').map(function (i) {"
+            "  return [i.querySelector('.omnia-mm-name').textContent,"
+            "    i.classList.contains('omnia-cm-indent')]; }));",
+        )
+
+        assert names == [
+            ["Every note type", False],
+            ["Vocab", False],
+            ["Vocab › mean2word", True],
+            ["Vocab › word2mean", True],
+            ["Basic", False],
+            ["Basic › Card 1", True],
+        ]
+
+    def test_picking_a_card_type_asks_for_its_order(self, run_in_page, payload):
         (sent,) = _run(
             run_in_page,
             payload,
-            "$('go-note-type').value = '77'; fire($('go-note-type'), 'change');"
+            "fire($('go-note-type').querySelector('.omnia-mm-button'), 'click');"
+            "fire(document.querySelectorAll('.omnia-mm-item')[2], 'click');"
             "out.push(sent);",
         )
 
-        assert sent == [["order", {"noteType": "77"}]]
+        assert sent == [["order", {"noteType": "77", "template": "mean2word"}]]
+
+    def test_an_inheriting_card_type_offers_to_customise_it(self, run_in_page, payload):
+        scoped = dict(
+            payload, noteType="77", template="mean2word", own=False, parent="Vocab"
+        )
+        shown, sent = _run(
+            run_in_page,
+            scoped,
+            "out.push([$('go-own').textContent, $('go-customise').textContent,"
+            "  $('go-customise').hidden, $('go-reset').disabled]);"
+            "fire($('go-customise'), 'click'); out.push(sent);",
+        )
+
+        assert shown == [
+            "Uses Vocab's order.",
+            "Customise for this card type",
+            False,
+            True,
+        ]
+        assert sent[0] == [
+            "order_set",
+            {
+                "ids": ["answer_grading", "voice_answer", "overdue_guard"],
+                "noteType": "77",
+                "template": "mean2word",
+            },
+        ]
+
+
+class TestTheDocument:
+    def test_the_scope_picker_is_the_kits_styled_menu_not_a_native_select(self, page):
+        html = page_module.build_order_html(page.payload(""), dark=True)
+
+        assert "<select id" not in html
+        assert "OmniaChoiceMenu" in html and ".omnia-mm-button" in html
+        assert 'class="omnia-dark"' in html

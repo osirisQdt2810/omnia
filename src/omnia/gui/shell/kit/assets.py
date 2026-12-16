@@ -174,6 +174,24 @@ def model_source() -> tuple[str, str]:
     )
 
 
+def choice_menu() -> tuple[str, str]:
+    """The choice menu (``web/choice-menu.*``): a styled dropdown, sheet and script.
+
+    For a page drawn in a pane's frame that offers one choice of several (Grading Status'
+    "Order for"): it looks like the model picker's button, in both themes, where a native
+    ``<select>`` is drawn by the OS. The sheet is the model menu's plus its own; the script is
+    the popup layer (``web/popup-layer.js``) it draws its level in, then the menu.
+    """
+    return (
+        read_asset(__file__, "web", "model-menu.css")
+        + "\n"
+        + read_asset(__file__, "web", "choice-menu.css"),
+        read_asset(__file__, "web", "popup-layer.js")
+        + "\n"
+        + read_asset(__file__, "web", "choice-menu.js"),
+    )
+
+
 def model_list() -> tuple[str, str]:
     """The model list (``web/model-list.*``): sheet and script.
 
