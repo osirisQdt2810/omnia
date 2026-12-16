@@ -1,27 +1,29 @@
   /**
    * AI settings page — an omnia-infer's model rows on an endpoint's card in 🔑 Keys (after
-   * 04-model-library; 03-keys draws the card).
+   * 04-model-library; 03-keys draws the card). THE place models are installed and removed.
    *
    * An omnia-infer 0.8 server says what it can run (GET /admin/models with its machine): per
    * kind (text, image, speech, sound, sentence embedding) and per mode, every model it supports,
-   * each "Installed · 2.5 GB" or, for one not installed yet, "⬇ Download · 2.5 GB", and whether
-   * it is loaded now. Each model row of the card is a model list (`OmniaModelList`) beside
-   * CPU | GPU (ADR-067):
+   * each "Installed · 2.5 GB" or, for one not installed yet, "⬇ Download · 1.6 GB" (its runtime,
+   * when missing, and its weights as one size; an ⓘ gives the parts), and whether it is loaded
+   * now. Each model row of the card is a model list (`OmniaModelList`, a family's sizes grouped)
+   * beside CPU | GPU (ADR-067); the unit installed is a model in the row's mode:
    *
    * - a key the server lets manage models (`can_manage`; this computer's omnia-infer always
-   *   has one) lists every supported model.
+   *   has one) lists every supported model, each with ONE button: [Download] on one not
+   *   installed (it prepares the runtime when missing, then fetches the weights: one bar under
+   *   the row, with Cancel; once done the model is the row's), [Remove] on an installed one
+   *   (after a confirm saying what it frees and what stays, and, when the model leaves every
+   *   mode, every place that uses it, each falling back to Omnia's default or to nothing).
    *   Picking an installed one is the card's like any field: Save writes the row's model and
-   *   its mode. Picking one not installed waits for Save, which downloads it (one download per
-   *   such row, with its progress and Cancel under the rows), and writes it onto the card once
-   *   it is installed. An installed model's row in the open list carries a 🗑, its own hit zone:
-   *   it removes the model from the server, for every mode, after a confirm that says what it
-   *   frees and every place that uses it, each falling back to Omnia's default or to nothing;
+   *   its mode;
    * - a key that may only use the server lists what is installed there, and installs or
    *   removes nothing.
    *
-   * A mode the server cannot run is disabled with its reason. A server that is not an
-   * omnia-infer keeps the card's plain lists, with no mode. The GPU row's Stop follows what is
-   * LOADED on the server's GPU now.
+   * A sounds model (the Pronunciation check's Sounds mode, ADR-101) is listed in the Speech row
+   * to be downloaded and removed, never picked: it cannot write words. A mode the server cannot
+   * run is disabled with its reason. A server that is not an omnia-infer keeps the card's plain
+   * lists, with no mode. The GPU row's Stop follows what is LOADED on the server's GPU now.
    */
 
   // The poll of each endpoint's downloads, by provider id.
@@ -39,6 +41,8 @@
   const cancelledJobs = {};
   // What to say under an endpoint's rows once they are drawn again.
   const setupSaid = {};
+  // The Remove waiting for its confirm's words, by provider id: {model, mode, name}.
+  const removeAsked = {};
   // Polls in a row that could not reach the server, by provider id (a download is followed
   // through a few of them, more slowly, before the card gives up on it).
   const setupMisses = {};
@@ -56,8 +60,8 @@
     tts_model: "tts_mode", embedding_model: "embedding_mode"};
 
   /**
-   * The block under an endpoint card's model rows: the downloads' line, and what the server
-   * says (why a list has no Download, a mode it cannot run, a pick not saved yet).
+   * The block under an endpoint card's model rows: what a download or a removal said, and
+   * what the server says (why a list has no Download, a mode it cannot run).
    * @return {!HTMLElement}
    */
   function servingBlock() {
@@ -68,11 +72,8 @@
     job.className = "sn-key-setup";
     const notes = document.createElement("div");
     notes.className = "sn-key-mode-line sn-key-serving-notes";
-    const pending = document.createElement("div");
-    pending.className = "sn-key-mode-line sn-key-pending";
     block.appendChild(job);
     block.appendChild(notes);
-    block.appendChild(pending);
     return block;
   }
 
@@ -128,33 +129,21 @@
   }
 
   /**
-   * Ask a card's server again what it can run, keeping the card's unsaved picks: one of its
-   * lists opened (not within CAPS_GAP of its last ask), or a job on Local models → Models
-   * ended (`force`). Never while a download runs on it (the end reads the server again
-   * anyway, keeping the picks), and never starting the server (`auto`).
+   * Ask a card's server again what it can run, keeping each row's mode: one of its lists
+   * opened (not within CAPS_GAP of its last ask). Never while a download runs on it (the end
+   * reads the server again anyway), and never starting the server (`auto`).
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
-   * @param {boolean=} force Ask even within CAPS_GAP of the last ask.
    */
-  function refreshEndpointCapabilities(provider, el, force) {
+  function refreshEndpointCapabilities(provider, el) {
     if (!el._caps || setupFollowing[provider] || setupTimers[provider]) {
       return;
     }
-    if (!force && Date.now() - (capsAskedAt[provider] || 0) < CAPS_GAP) {
+    if (Date.now() - (capsAskedAt[provider] || 0) < CAPS_GAP) {
       return;
     }
     capsKeepPicks[provider] = true;
     loadEndpointCapabilities(provider, el, true);
-  }
-
-  /**
-   * A Prepare, Remove or Update on Local models → Models ended: every omnia-infer card on
-   * the page asks its server again, so its lists offer what it can run now.
-   */
-  function endpointModelsChanged() {
-    Array.prototype.forEach.call(document.querySelectorAll(".sn-key-card"), function (el) {
-      refreshEndpointCapabilities(el.dataset.provider, el, true);
-    });
   }
 
   /**
@@ -204,7 +193,6 @@
     const notes = block.querySelector(".sn-key-serving-notes");
     job.innerHTML = "";
     notes.innerHTML = "";
-    block.querySelector(".sn-key-pending").innerHTML = "";
     res = res || {};
     if (res.unsupported) {
       // Not an omnia-infer: the rows stay its plain lists, with no mode and no GPU state.
@@ -290,6 +278,10 @@
     if (select._list) {
       select._list.element.hidden = true;
     }
+    if (select._progress) {
+      select._progress.hidden = true;
+      select._progress.innerHTML = "";
+    }
     if (select._modeInput && select._modeInput.parentNode) {
       // A plain endpoint has no mode: its Save writes none.
       select._modeInput.parentNode.removeChild(select._modeInput);
@@ -297,7 +289,6 @@
     }
     if (select._catalog) {
       select._catalog = false;
-      select._pick = null;
       select.hidden = false;
       select.disabled = false;
       // Still loading the plain list: said in it, as for any plain row.
@@ -306,8 +297,9 @@
   }
 
   /**
-   * A row shown as the server's list: the list control and the hidden mode field Save writes,
-   * made once; the plain select stays as the field Save writes the model from.
+   * A row shown as the server's list: the list control, the hidden mode field Save writes and
+   * the box a Download's bar is drawn in under the row, made once; the plain select stays as
+   * the field Save writes the model from.
    * @param {!HTMLElement} el The card element.
    * @param {!HTMLElement} select The row's select.
    */
@@ -320,6 +312,14 @@
         onOpen: function () { refreshEndpointCapabilities(el.dataset.provider, el); },
       });
       select.parentNode.insertBefore(select._list.element, select);
+    }
+    if (!select._progress) {
+      const box = document.createElement("div");
+      box.className = "sn-key-row-progress";
+      box.hidden = true;
+      // Under the row's line (its label and controls), inside the row.
+      select.parentNode.parentNode.appendChild(box);
+      select._progress = box;
     }
     if (!select._modeInput) {
       const input = document.createElement("input");
@@ -343,8 +343,8 @@
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
-   * @param {boolean=} keep A refresh (see refreshEndpointCapabilities): a row's unsaved pick,
-   *     and its mode, stay while the server still offers what it picked.
+   * @param {boolean=} keep A refresh (see refreshEndpointCapabilities): a row with no model
+   *     keeps the mode it shows.
    */
   function drawServerRows(provider, el, res, keep) {
     modelSelects(el).forEach(function (select) {
@@ -354,16 +354,14 @@
         return;
       }
       const supported = MODES.filter(function (m) { return ((res.modes || {})[m] || {}).supported; });
-      const pick = keep && select._catalog ? select._pick : null;
       const current = select._current || "";
-      // The row's mode: its pick's, else where the card's model is installed (the mode the
-      // card keeps first), else the mode a row with no model already shows (the learner may
-      // just have pressed it), else the first the server can run.
+      // The row's mode: where the card's model is installed (the mode the card keeps first),
+      // else the mode the row already shows (the learner may just have pressed it, or be
+      // following a Download there), else the first the server can run.
       const installedIn = supported.filter(function (m) { return !!entryOf(res, kind, current, m, true); });
       const savedMode = select._modeInput ? select._modeInput.value : select._savedMode;
-      const shownMode = !current && supported.indexOf(select._mode) >= 0 ? select._mode : "";
-      select._mode = (pick && supported.indexOf(pick.mode) >= 0 && pick.mode) ||
-        (installedIn.indexOf(savedMode) >= 0 && savedMode) || installedIn[0] ||
+      const shownMode = (keep || !current) && supported.indexOf(select._mode) >= 0 ? select._mode : "";
+      select._mode = (installedIn.indexOf(savedMode) >= 0 && savedMode) || installedIn[0] ||
         shownMode || supported[0] || "cpu";
       catalogRow(el, select);
       if (savedMode && installedIn.indexOf(select._mode) >= 0) {
@@ -372,13 +370,11 @@
         // none ("": the server decides) keeps stating none.
         select._modeInput.value = select._mode;
       }
-      select._pick = pick && entryOf(res, kind, pick.model, pick.mode, false) ? pick : null;
       drawRow(provider, el, res, select);
     });
     // A row being downloaded (or every row, while a removal runs) stays locked until it ends.
     lockRows(provider, el);
     installedLine(el, res);
-    drawPending(el);
   }
 
   /**
@@ -400,9 +396,10 @@
   }
 
   /**
-   * One row: its mode's models in the list — "Installed · 2.5 GB" with its 🗑 (a managing key),
-   * "⬇ Download · 2.5 GB" — the sizes of a family (two or more listed) grouped under its name,
-   * smallest first; and CPU | GPU beside it.
+   * One row: its mode's models in the list, a family's sizes (two or more listed) grouped
+   * under its name, smallest first — "Installed · 2.5 GB" with [Remove], or "⬇ Download ·
+   * 1.6 GB" with [Download] and an ⓘ that gives the parts (a managing key) — and CPU | GPU
+   * beside it. Only an installed model that writes words may be picked.
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -423,8 +420,10 @@
         name: m.name || m.id,
         // The weights' mark is Python's: one wording for the card and every picker.
         mark: m.installed || m.downloading ? {text: m.mark} : {icon: "⬇", text: m.mark},
+        info: m.installed || m.downloading ? "" : (m.title || ""),
         // The speed is Python's words too ("about 31 tokens/s here"; omnia-infer 1.1).
-        note: [m.loaded ? t("Loaded now", "Đã nạp") : "", m.viable === false ? "" : (m.speed || "")]
+        note: [m.sounds ? t("Sounds model · for the Pronunciation check", "Model nghe âm · cho phần Kiểm tra phát âm") : "",
+          m.loaded ? t("Loaded now", "Đã nạp") : "", m.viable === false ? "" : (m.speed || "")]
           .filter(Boolean).join(" · "),
         warn: m.viable === false ? (m.speed
           ? t("too slow here: {speed}", "quá chậm trên máy này: {speed}", {speed: m.speed})
@@ -432,160 +431,82 @@
             ? t("not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)")
             : t("slow here", "chậm trên máy này")) : "",
         group: m.family && sizes[m.family] > 1 ? m.family : "",
-        disabled: !m.installed && (!editable || m.downloading),
+        // A model not installed is downloaded by its button, never picked; a sounds model
+        // cannot write words, so it is never the row's speech model.
+        disabled: !m.installed || !!m.sounds,
         entry: m,
-        action: editable && m.installed ? {
+        action: !editable || m.downloading ? null : m.installed ? {
           icon: "🗑",
           word: t("Remove", "Gỡ"),
-          title: t("Remove · {size}", "Gỡ · {size}", {size: m.size}),
-          run: function () { confirmRemove(provider, el, m); },
-        } : null,
+          title: t("Remove from {mode} · {size}", "Gỡ khỏi {mode} · {size}", {mode: mode.toUpperCase(), size: m.size}),
+          run: function () { confirmRemove(provider, el, m, mode); },
+        } : {
+          icon: "⬇",
+          word: t("Download", "Tải về"),
+          title: [m.mark, m.title].filter(Boolean).join(" · "),
+          run: function () { startDownload(provider, el, select, m); },
+        },
       };
     });
     const current = select._current || "";
-    const shown = select._pick ? select._pick.model
-      : (entryOf(res, kind, current, mode, true) ? current : "");
+    const shown = entryOf(res, kind, current, mode, true) ? current : "";
     select._list.setRows(rows, shown);
     drawRowMode(provider, el, res, select);
   }
 
   /**
-   * A row's model was picked in its list: an installed one is the card's at once (Save writes
-   * it, with its mode); one not installed waits for Save, which downloads it.
+   * A row's installed model was picked in its list: the card's at once (Save writes it, with
+   * its mode).
    * @param {!HTMLElement} el The card element.
    * @param {!HTMLElement} select The row's select.
    * @param {!Object} row The list's row.
    */
   function rowPicked(el, select, row) {
-    const m = row.entry;
-    if (m.installed) {
-      select._pick = null;
-      chooseModel(select, m.id);
-      if (select._modeInput) {
-        select._modeInput.value = select._mode;
-      }
-    } else {
-      select._pick = {model: m.id, mode: select._mode};
+    chooseModel(select, row.entry.id);
+    if (select._modeInput) {
+      select._modeInput.value = select._mode;
     }
-    drawPending(el);
   }
 
   /**
-   * Under the rows: each download not saved yet, with what it takes.
-   * @param {!HTMLElement} el The card element.
-   */
-  function drawPending(el) {
-    const box = el.querySelector(".sn-key-pending");
-    if (!box) {
-      return;
-    }
-    box.innerHTML = "";
-    const caps = el._caps || {};
-    catalogRows(el).forEach(function (select) {
-      const pick = select._pick;
-      if (!pick) {
-        return;
-      }
-      const entry = entryOf(caps, select.dataset.kind, pick.model, pick.mode, false);
-      const words = {model: entry ? (entry.name || entry.id) : pick.model,
-        mode: pick.mode.toUpperCase(), mark: entry ? entry.mark : ""};
-      box.appendChild(modeNote(entry && entry.preparable
-        ? t("Not saved yet: {model} on {mode} ({mark}). Press Save to prepare the server for it, then download it.",
-          "Chưa lưu: {model} trên {mode} ({mark}). Bấm Lưu để chuẩn bị server cho nó, rồi tải nó về.", words)
-        : t("Not saved yet: {model} on {mode} ({mark}). Press Save to download it.",
-          "Chưa lưu: {model} trên {mode} ({mark}). Bấm Lưu để tải nó về.", words)));
-    });
-  }
-
-  /**
-   * After the card's Save (its button: the only way a download starts): download every row's
-   * pick that is not installed yet (one download each) and follow them. A pick of an installed
-   * model was saved with the card's fields. A pick sent is no longer "not saved yet": it leaves
-   * the note under the rows, and its row is locked until its download ends.
+   * A model's [Download]: in the row's mode, its runtime prepared first when missing, then its
+   * weights; one bar under the row. Preparing a remote server installs on someone else's
+   * machine, so it is asked once first, naming the server and what it downloads (ADR-100).
+   * Once done the model is written onto the card's row (a sounds model onto nothing).
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
+   * @param {!HTMLElement} select The row's select.
+   * @param {!Object} m The model's entry.
    */
-  function savePicks(provider, el) {
-    const picks = {};
-    const preparing = [];
-    let any = false;
-    if (el._caps && canChange(el._caps)) {
-      catalogRows(el).forEach(function (select) {
-        if (select._pick) {
-          const entry = entryOf(el._caps, select.dataset.kind, select._pick.model, select._pick.mode, false);
-          const prepare = !!(entry && entry.preparable);
-          picks[select.dataset.kind] = {model: select._pick.model, mode: select._pick.mode, prepare: prepare};
-          if (prepare) { preparing.push(entry); }
-          any = true;
-        }
-      });
-    }
-    // Preparing a remote server installs on someone else's machine: asked once, naming the
-    // server, each mode and what it downloads (ADR-100). Cancel sends nothing: the picks stay
-    // "not saved yet".
+  function startDownload(provider, el, select, m) {
+    const mode = select._mode;
     const local = !!el.querySelector(".sn-key-local");
-    const confirmed = preparing.length > 0 && !local;
-    if (confirmed && !window.confirm(prepareQuestion(el, picks, preparing))) {
-      el._picksSent = false;
+    const confirmed = !!m.preparable && !local;
+    if (confirmed && !window.confirm(t(
+      "Download {model} on {mode} to {server}? It installs its runtime on that server first ({size} in all: {parts}).",
+      "Tải {model} trên {mode} về {server}? Việc này cài runtime của nó trên server đó trước ({size} tổng cộng: {parts}).",
+      {model: m.name || m.id, mode: mode.toUpperCase(), server: endpointAccess(el).base_url || "",
+        size: m.mark, parts: m.title || ""}))) {
       return;
     }
-    el._picksSent = any;
-    if (!any) {
-      return;
-    }
+    const kind = m.sounds ? "phonemes" : select.dataset.kind;
     setupFollowing[provider] = true;
     const rows = setupRows[provider] || {};
-    Object.keys(picks).forEach(function (kind) { rows[kind] = true; });
+    rows[select.dataset.kind] = true;
     setupRows[provider] = rows;
-    catalogRows(el).forEach(function (select) {
-      if (picks[select.dataset.kind]) {
-        select._pick = null;
-        drawRow(provider, el, el._caps, select);
-      }
-    });
-    drawPending(el);
     lockRows(provider, el);
     // What the server has installed is about to change: the pickers' lists kept from before
     // would go on offering the old ones.
     if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
-    window.__snEndpointSetup(provider, {running: true, step_label: t("Asking the server…", "Đang hỏi server…"), percent: -1});
+    window.__snEndpointSetup(provider, {running: true, row: kind, model: m.id,
+      step_label: t("Asking the server…", "Đang hỏi server…"), percent: -1});
     const data = endpointAccess(el);
     data.provider = provider;
-    data.picks = picks;
+    data.picks = {};
+    data.picks[kind] = {model: m.id, mode: mode, prepare: !!m.preparable,
+      runtime_mib: m.runtime_mib || 0, weights_mib: m.size_mb || 0};
     data.confirmed = confirmed;
     send("endpoint_install", data, null);
-  }
-
-  /**
-   * The one question before a Save prepares a remote server: the server, and for each model
-   * its mode and what preparing it, then downloading it, takes.
-   * @param {!HTMLElement} el The card element.
-   * @param {!Object} picks The picks about to be sent, by kind.
-   * @param {!Array<!Object>} preparing The entries of the picks that prepare.
-   * @return {string}
-   */
-  function prepareQuestion(el, picks, preparing) {
-    const server = endpointAccess(el).base_url || "";
-    const lines = [t("Prepare {server} for these models? It downloads and installs their runtime on that server first.",
-      "Chuẩn bị {server} cho các model này? Việc này tải về và cài runtime của chúng trên server đó trước.",
-      {server: server})];
-    preparing.forEach(function (entry) {
-      const mode = Object.keys(picks).map(function (kind) { return picks[kind]; })
-        .filter(function (p) { return p.model === entry.id; })[0].mode.toUpperCase();
-      lines.push(t("• {model} on {mode}: runtime {runtime}, then {size}",
-        "• {model} trên {mode}: runtime {runtime}, rồi {size}",
-        {model: entry.name || entry.id, mode: mode, runtime: entry.runtime, size: entry.size}));
-    });
-    return lines.join("\n");
-  }
-
-  /**
-   * Whether the card's last Save started downloads (they read the server again when they end).
-   * @param {!HTMLElement} el The card element.
-   * @return {boolean}
-   */
-  function pendingSelectionSent(el) {
-    return !!el._picksSent;
   }
 
   /**
@@ -625,13 +546,8 @@
         btn.title = t("{mode}: nothing of this kind is installed for it on this server.",
           "{mode}: chưa có model loại này được cài cho nó trên server này.", {mode: mode.toUpperCase()});
       } else if (!offered) {
-        btn.title = el.querySelector(".sn-key-local")
-          ? t("{mode}: nothing of this kind is prepared for it on this computer — prepare one in AI settings → Local models.",
-            "{mode}: chưa có model loại này được chuẩn bị cho nó trên máy này — hãy chuẩn bị trong Cài đặt AI → Model trên máy.",
-            {mode: mode.toUpperCase()})
-          : t("{mode}: nothing of this kind is prepared for it on this server.",
-            "{mode}: chưa có model loại này được chuẩn bị cho nó trên server này.",
-            {mode: mode.toUpperCase()});
+        btn.title = t("{mode}: this server has no model of this kind that runs in it.",
+          "{mode}: server này không có model loại này chạy được ở chế độ đó.", {mode: mode.toUpperCase()});
       }
       btn.addEventListener("click", function () {
         switchRowMode(provider, el, res, select, mode);
@@ -641,20 +557,18 @@
   }
 
   /**
-   * What a row shows once `mode` is pressed: the installed model there that is the row's own
-   * (its pick's, else the card's), else one of the same family, else any; only when none of
-   * the row's kind is installed there, the row's own model as a pick waiting for Save (when
-   * the server offers it there); else nothing. An installed model always wins over a download.
+   * What a row shows once `mode` is pressed: the card's own model when it is installed there,
+   * else one of the same family, else any installed one that writes words; else nothing.
    * @param {!Object} res The catalog payload.
    * @param {!HTMLElement} select The row's select.
    * @param {string} mode The mode pressed.
-   * @return {{installed: string, pick: string}} The model shown (at most one is set).
+   * @return {string} The installed model shown ("": none).
    */
   function modelInMode(res, select, mode) {
     const kind = select.dataset.kind;
-    const own = [select._pick ? select._pick.model : "", select._current || ""].filter(Boolean);
+    const own = [select._current || ""].filter(Boolean);
     const models = ((res.models || {})[kind] || {})[mode] || [];
-    const installed = models.filter(function (m) { return m.installed; });
+    const installed = models.filter(function (m) { return m.installed && !m.sounds; });
     const family = own.map(function (id) {
       const entry = MODES.map(function (m) { return entryOf(res, kind, id, m, false); })
         .filter(Boolean)[0];
@@ -666,16 +580,12 @@
     }).filter(Boolean)[0] ||
       installed.filter(function (m) { return family && m.family === family; })[0] ||
       installed[0];
-    if (chosen) {
-      return {installed: chosen.id, pick: ""};
-    }
-    const offered = own.filter(function (id) { return !!entryOf(res, kind, id, mode, false); })[0];
-    return {installed: "", pick: canChange(res) && offered ? offered : ""};
+    return chosen ? chosen.id : "";
   }
 
   /**
    * The other mode was pressed on a row: its list, showing what modelInMode chose. Nothing is
-   * sent until Save.
+   * sent until Save (or a model's own Download or Remove).
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} res The catalog payload.
@@ -685,18 +595,15 @@
   function switchRowMode(provider, el, res, select, mode) {
     const shown = modelInMode(res, select, mode);
     select._mode = mode;
-    select._pick = shown.pick ? {model: shown.pick, mode: mode} : null;
-    if (shown.installed) {
-      chooseModel(select, shown.installed);
+    if (shown) {
+      chooseModel(select, shown);
       if (select._modeInput) { select._modeInput.value = mode; }
     } else {
-      // Nothing installed there: the row reads "(not set)" (or the pick waiting for Save), and
-      // Save writes no model.
+      // Nothing installed there: the row reads "(not set)", and Save writes no model.
       chooseModel(select, "");
       if (select._modeInput) { select._modeInput.value = ""; }
     }
     drawRow(provider, el, res, select);
-    drawPending(el);
   }
 
   /**
@@ -734,14 +641,11 @@
       note.textContent = t("Installed: {models} · loaded now: {loaded}.", "Đã cài: {models} · đã nạp: {loaded}.",
         {models: installed.join(" · "), loaded: loaded.length ? loaded.join(", ") : t("none", "không có")});
     } else if (!offered) {
-      note.textContent = el.querySelector(".sn-key-local")
-        ? t("Nothing prepared on this server yet: prepare models in AI settings → Local models.",
-          "Server này chưa chuẩn bị model nào: hãy chuẩn bị model trong Cài đặt AI → Model trên máy.")
-        : t("Nothing prepared on this server yet: its operator prepares models on the server.",
-          "Server này chưa chuẩn bị model nào: người quản trị server sẽ chuẩn bị model ở phía server.");
+      note.textContent = t("This server lists no model you can use yet.",
+        "Server này chưa liệt kê model nào bạn dùng được.");
     } else if (canChange(res)) {
-      note.textContent = t("Nothing installed yet — pick a model marked ⬇ Download in a row, then Save.",
-        "Chưa cài model nào — hãy chọn một model có ⬇ Tải về ở một dòng, rồi bấm Lưu.");
+      note.textContent = t("Nothing installed yet — open a row's list and press Download on a model.",
+        "Chưa cài model nào — hãy mở danh sách của một dòng và bấm Tải về ở một model.");
     } else {
       note.textContent = t("Nothing installed yet — ask this server's admin to install a model.",
         "Chưa cài model nào — hãy nhờ người quản trị server này cài một model.");
@@ -873,19 +777,45 @@
   }
 
   /**
-   * Receive the card's downloads: draw the one running (its model, percent and Cancel); poll
-   * again while any is left; at the end write the installed models into the card's rows and
-   * read the server again.
+   * Where a Download's bar is drawn: under its row (a sounds model's under the Speech row),
+   * else under the card's rows. Every row's box is emptied first: one Download is drawn at a
+   * time.
+   * @param {!HTMLElement} el The card element.
+   * @param {string} row The download's kind ("" for none).
+   * @return {!HTMLElement}
+   */
+  function setupBox(el, row) {
+    const kind = row === "phonemes" ? "stt" : row;
+    let found = null;
+    catalogRows(el).forEach(function (select) {
+      if (!select._progress) { return; }
+      select._progress.innerHTML = "";
+      select._progress.hidden = true;
+      if (kind && select.dataset.kind === kind) { found = select._progress; }
+    });
+    const box = el.querySelector(".sn-key-setup");
+    if (found) {
+      box.innerHTML = "";
+      found.hidden = false;
+      return found;
+    }
+    return box;
+  }
+
+  /**
+   * Receive the card's downloads: draw the one running (its model, one bar for its runtime and
+   * weights, and Cancel) under its row; poll again while any is left; at the end write the
+   * installed models into the card's rows and read the server again.
    * @param {string} provider The card's provider id.
    * @param {!Object} res The download's payload | {unsupported} | {error, error_code}.
    */
   window.__snEndpointSetup = function (provider, res) {
     const el = endpointCard(provider);
-    const box = el && el.querySelector(".sn-key-setup");
-    if (!box) {
+    if (!el || !el.querySelector(".sn-key-setup")) {
       return;
     }
     res = res || {};
+    const box = setupBox(el, res.running ? (res.row || "") : "");
     if (res.remembered) {
       // The boxes follow what Python wrote onto the card: a later Save must not put the old
       // model back. The pickers' lists of this server's models are asked anew.
@@ -934,9 +864,8 @@
     if (res.running) {
       const head = document.createElement("div");
       head.className = "sn-key-models-note";
-      head.textContent = res.percent >= 0 && res.kind === "prepare"  // i18n: keep (a job kind)
-        ? t("{model}: {step} · {percent}%", "{model}: {step} · {percent}%", {model: res.model || "", step: res.step_label, percent: res.percent})
-        : res.percent >= 0
+      // One bar for the whole Download: its runtime, then its weights (Python's percent).
+      head.textContent = res.percent >= 0
         ? t("{model}: Downloading · {percent}%", "{model}: Đang tải · {percent}%", {model: res.model || "", percent: res.percent})
         : (res.model ? t("{model}: {step}", "{model}: {step}", {model: res.model, step: res.step_label}) : res.step_label);
       box.appendChild(head);
@@ -959,7 +888,7 @@
           // Its row is usable at once: the server may take a moment to stop the download.
           cancelledJobs[res.job_id] = true;
           if (setupRows[provider]) {
-            delete setupRows[provider][res.row || "*"];
+            delete setupRows[provider][res.row === "phonemes" ? "stt" : (res.row || "*")];
             if (!res.row) { setupRows[provider] = {}; }
           }
           lockRows(provider, el);
@@ -979,9 +908,9 @@
         box.innerHTML = "";
         box.appendChild(modeNote(t("Cancelling…", "Đang hủy…")));
       } else if (res.state) {
-        // A download the server reports (a Save here, or one found running): its row waits.
+        // A download the server reports (started here, or one found running): its row waits.
         const rows = setupRows[provider] || {};
-        rows[res.row || "*"] = true;
+        rows[res.row === "phonemes" ? "stt" : (res.row || "*")] = true;
         setupRows[provider] = rows;
       }
       if (res.remembered && setupRows[provider]) {
@@ -989,7 +918,7 @@
         Object.keys(res.remembered).forEach(function (key) {
           const select = el.querySelector('.sn-key-input[data-key="' + key + '"]');
           const kind = select && /_model$/.test(key) ? select.dataset.kind : "";
-          if (kind && kind !== res.row) {
+          if (kind && kind !== (res.row === "phonemes" ? "stt" : res.row)) {
             delete setupRows[provider][kind];
           }
         });
@@ -1029,66 +958,77 @@
     }
   };
 
-  // --- removing an installed model: the 🗑 on its row --------------------------------------
+  // --- removing an installed model from a mode: the [Remove] on its row -------------------
 
   /**
-   * The modes `model` is installed in on the card's server, CPU first.
-   * @param {?Object} res The catalog payload.
-   * @param {string} model The model id.
-   * @return {!Array<string>}
-   */
-  function installedModes(res, model) {
-    return MODES.filter(function (mode) {
-      return Object.keys((res && res.models) || {}).some(function (kind) {
-        return !!entryOf(res, kind, model, mode, true);
-      });
-    });
-  }
-
-  /**
-   * The 🗑 of an installed model's row was pressed: say what removing it frees and every place
-   * that uses it (each with what it falls back to), and remove it once the learner agrees.
+   * An installed model's [Remove] was pressed: ask the server what removing it from `mode`
+   * frees and what stays (the answer, with every place that uses it when it leaves every
+   * mode, arrives in __snEndpointRemovePreview, which asks the learner).
    * @param {string} provider The card's provider id.
    * @param {!HTMLElement} el The card element.
    * @param {!Object} m The model's entry.
+   * @param {string} mode The row's mode.
    */
-  function confirmRemove(provider, el, m) {
-    send("endpoint_remove_preview", {provider: provider, model: m.id}, function (res) {
-      res = res || {};
-      const name = m.name || m.id;
-      const lines = [t("Remove {model}? It frees {size} on the server.",
-        "Gỡ {model}? Việc này giải phóng {size} trên server.", {model: name, size: m.size})];
-      if (installedModes(el._caps, m.id).length > 1) {
-        lines.push(t("It is removed for CPU and GPU.", "Nó bị gỡ cho cả CPU và GPU."));
-      }
-      const places = res.places || [];
-      if (places.length) {
-        lines.push("");
-        lines.push(t("These use it, and will change:", "Những chỗ sau đang dùng nó và sẽ đổi:"));
-        places.forEach(function (place) {
-          lines.push("• " + t("{place} → {after}", "{place} → {after}", {place: place.label, after: place.after}));
-        });
-        if (res.more) {
-          lines.push(t("and {count} more", "và {count} chỗ khác", {count: res.more}));
-        }
-      }
-      if (!window.confirm(lines.join("\n"))) {
-        return;
-      }
-      setupFollowing[provider] = true;
-      setupRows[provider] = {"*": true};
-      const box = el.querySelector(".sn-key-setup");
+  function confirmRemove(provider, el, m, mode) {
+    removeAsked[provider] = {model: m.id, mode: mode, name: m.name || m.id};
+    const data = endpointAccess(el);
+    data.provider = provider;
+    data.model = m.id;
+    data.mode = mode;
+    send("endpoint_remove_preview", data, null);
+  }
+
+  /**
+   * What removing a model from a mode frees and what stays: the confirm, then the removal.
+   * One that cannot go on its own (its files and runtime both still used) is said, not asked.
+   * @param {string} provider The card's provider id.
+   * @param {!Object} res {model, mode, possible, question, places, more} | {model, error}.
+   */
+  window.__snEndpointRemovePreview = function (provider, res) {
+    const el = endpointCard(provider);
+    const asked = removeAsked[provider];
+    res = res || {};
+    if (!el || !asked || asked.model !== res.model) {
+      return;
+    }
+    delete removeAsked[provider];
+    const box = el.querySelector(".sn-key-setup");
+    if (res.error || !res.possible) {
       if (box) {
         box.innerHTML = "";
-        box.appendChild(modeNote(t("Removing {model}…", "Đang gỡ {model}…", {model: name})));
+        box.appendChild(modeNote(res.error || res.question || "", true));
       }
-      lockRows(provider, el);
-      const data = endpointAccess(el);
-      data.provider = provider;
-      data.model = m.id;
-      send("endpoint_remove", data, null);
-    });
-  }
+      return;
+    }
+    const lines = [t("Remove {model} from {mode}?", "Gỡ {model} khỏi {mode}?",
+      {model: asked.name, mode: asked.mode.toUpperCase()}), "", res.question || ""];
+    const places = res.places || [];
+    if (places.length) {
+      lines.push("");
+      lines.push(t("These use it, and will change:", "Những chỗ sau đang dùng nó và sẽ đổi:"));
+      places.forEach(function (place) {
+        lines.push("• " + t("{place} → {after}", "{place} → {after}", {place: place.label, after: place.after}));
+      });
+      if (res.more) {
+        lines.push(t("and {count} more", "và {count} chỗ khác", {count: res.more}));
+      }
+    }
+    if (!window.confirm(lines.join("\n"))) {
+      return;
+    }
+    setupFollowing[provider] = true;
+    setupRows[provider] = {"*": true};
+    if (box) {
+      box.innerHTML = "";
+      box.appendChild(modeNote(t("Removing {model}…", "Đang gỡ {model}…", {model: asked.name})));
+    }
+    lockRows(provider, el);
+    const data = endpointAccess(el);
+    data.provider = provider;
+    data.model = asked.model;
+    data.mode = asked.mode;
+    send("endpoint_remove", data, null);
+  };
 
   /**
    * A removal ended: say what it freed and that the places that used the model fell back, keep
@@ -1113,18 +1053,19 @@
       if (res.fell_back) {
         words.push(t("{count} settings that used it now use Omnia’s default or nothing.",
           "{count} chỗ cài đặt từng dùng nó giờ dùng Mặc định của Omnia hoặc để trống.", {count: res.fell_back}));
+        // The card's own rows: what Python cleared stays cleared on the next Save.
+        modelSelects(el).forEach(function (select) {
+          if (select._current === res.model) {
+            chooseModel(select, "");
+            if (select._modeInput) { select._modeInput.value = ""; }
+          }
+        });
       }
       setupSaid[provider] = {text: words.join(" "), isErr: false};
-      // The card's own rows: what Python cleared stays cleared on the next Save.
-      modelSelects(el).forEach(function (select) {
-        if (select._current === res.model) {
-          chooseModel(select, "");
-          if (select._modeInput) { select._modeInput.value = ""; }
-        }
-      });
       if (window.omniaForgetModelLists) { window.omniaForgetModelLists(); }
       // Omnia's defaults may have fallen back: the default pickers are read again.
       send("account_data", {}, renderAccount);
     }
+    capsKeepPicks[provider] = true;
     loadEndpointCapabilities(provider, el, true);
   };

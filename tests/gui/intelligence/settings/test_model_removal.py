@@ -1,6 +1,7 @@
-"""The 🗑 on an installed model's row (``ModelRemovalController``): who uses the model, then its
-removal from the server for every mode and every place falling back (a fake omnia-infer 0.8
-behind the client's ``Transport``; a real repository over the bundled templates)."""
+"""The [Remove] on an installed model's row (``ModelRemovalController``): what removing it from
+the row's mode frees and keeps, who uses the model when it leaves every mode, then its removal
+and every place falling back (a fake omnia-infer behind the client's ``Transport``; a real
+repository over the bundled templates)."""
 
 from __future__ import annotations
 
@@ -15,11 +16,36 @@ from tests.core.intelligence.providers.infer.fake_server import (
     job,
     refusal,
 )
+from tests.core.system.native_runtimes.omnia_infer.report import samples
 from tests.gui.aqt_stubs import install_gui_stubs
 
 install_gui_stubs()
 
 _MODEL = "whisper-small.en"
+
+
+def _listing(gpu: bool = False) -> dict:
+    """The server's ``?diagnostics=true`` listing: the model installed on the CPU (and on the
+    GPU too when ``gpu``, the same engine and files, as on a CUDA box)."""
+    installed = {
+        "env": "prepared",
+        "env_mib": 120,
+        "weights": "present",
+        "weights_mib": 480,
+        "backend": {"engine": "faster_whisper"},
+    }
+    modes = {"cpu": samples.mode(**installed)}
+    if gpu:
+        modes["gpu"] = samples.mode(**installed)
+    return {
+        "models": [
+            samples.model(
+                _MODEL, "stt", "Whisper small.en", 480, modes, installed_mib=480
+            )
+        ],
+        "disk": {"weights_mib": 0, "envs_mib": 0, "free_mib": 0},
+        "can_manage": True,
+    }
 
 
 @pytest.fixture
@@ -52,6 +78,7 @@ def removal(config_repo, monkeypatch):
     )
     server = FakeInferServer(
         {
+            "GET /admin/models": (200, _listing()),
             "DELETE /admin/models/whisper-small.en": (
                 202,
                 job("r1", "remove", target=_MODEL, state="running"),
@@ -92,26 +119,42 @@ def removal(config_repo, monkeypatch):
     )
 
 
-def _pushed(evals: list[str]) -> dict:
-    found = [e for e in evals if e.startswith("window.__snEndpointRemoved(")]
-    assert found, "nothing was said of the removal"
-    args = found[-1][len("window.__snEndpointRemoved(") : -2]
+def _pushed(evals: list[str], hook: str = "__snEndpointRemoved") -> dict:
+    found = [e for e in evals if e.startswith(f"window.{hook}(")]
+    assert found, f"nothing was pushed to {hook}"
+    args = found[-1][len(f"window.{hook}(") : -2]
     provider, payload = json.loads(f"[{args}]")
     return {"provider": provider, **payload}
 
 
+def _preview(removal, controller=None, mode: str = "cpu") -> dict:
+    (controller or removal.controller).on_endpoint_remove_preview(
+        {"provider": removal.provider, "model": _MODEL, "mode": mode}
+    )
+    return _pushed(removal.evals, "__snEndpointRemovePreview")
+
+
+def _remove(removal, controller=None, mode: str = "cpu") -> None:
+    (controller or removal.controller).on_endpoint_remove(
+        {"provider": removal.provider, "model": _MODEL, "mode": mode}
+    )
+
+
 class TestThePreview:
-    def test_it_lists_every_place_and_what_each_becomes(self, removal):
+    def test_it_says_what_goes_and_every_place_and_what_each_becomes(self, removal):
         removal.repo.set_ai_choice(
             "assistant", "stt", AIChoice(removal.provider, _MODEL)
         )
 
-        preview = removal.controller.on_endpoint_remove_preview(
-            {"provider": removal.provider, "model": _MODEL}
-        )
+        preview = _preview(removal)
 
         assert preview == {
+            "provider": removal.provider,
             "model": _MODEL,
+            "mode": "cpu",
+            "possible": True,
+            "question": "Frees 600 MB: the model 480 MB + its runtime 120 MB (no other "
+            "installed model uses it).",
             "places": [
                 {"label": "🔑 Keys · gpu · Speech recognition", "after": "(not set)"},
                 {
@@ -121,7 +164,25 @@ class TestThePreview:
             ],
             "more": 0,
         }
-        assert removal.server.calls == []  # a preview asks the server nothing
+        # It asks the server only what is installed, with each mode's engine.
+        assert [
+            c[:2] for c in removal.server.calls if c[0] != "GET" or "health" not in c[1]
+        ] == [("GET", "/admin/models?diagnostics=true")]
+
+    def test_a_model_staying_in_another_mode_lists_no_place(self, removal):
+        removal.server.routes["GET /admin/models"] = (200, _listing(gpu=True))
+
+        preview = _preview(removal, mode="gpu")
+
+        assert preview["places"] == [] and preview["possible"] is True
+        assert preview["question"] == (
+            "Its files stay: the CPU still uses them. Nothing is freed on disk."
+        )
+
+    def test_a_mode_it_is_not_installed_in_says_so(self, removal):
+        preview = _preview(removal, mode="gpu")
+
+        assert "not installed in this mode" in preview["error"]
 
     def test_it_names_at_most_eight_and_counts_the_rest(self, removal):
         from omnia.gui.intelligence.settings.controllers.installs import removal as mod
@@ -136,29 +197,27 @@ class TestThePreview:
             places=lambda provider, model: many
         )
 
-        preview = removal.controller.on_endpoint_remove_preview(
-            {"provider": removal.provider, "model": _MODEL}
-        )
+        preview = _preview(removal)
 
         assert len(preview["places"]) == mod.SHOWN == 8
         assert preview["more"] == 3
 
 
 class TestTheRemoval:
-    def test_its_weights_go_for_every_mode_and_every_place_falls_back(self, removal):
+    def test_its_last_mode_takes_files_and_runtime_and_every_place_falls_back(
+        self, removal
+    ):
         removal.repo.set_active_stt(removal.provider, model=_MODEL, mode="cpu")
         removal.repo.set_ai_choice(
             "assistant", "stt", AIChoice(removal.provider, _MODEL)
         )
 
-        removal.controller.on_endpoint_remove(
-            {"provider": removal.provider, "model": _MODEL}
-        )
+        _remove(removal)
 
         ((_method, path, _body),) = [
             c for c in removal.server.calls if c[0] == "DELETE"
         ]
-        assert "part=weights" in path and "mode=" not in path
+        assert "part=all" in path and "mode=" not in path
         assert removal.slept  # it waited for the server's job
         assert _pushed(removal.evals) == {
             "provider": removal.provider,
@@ -174,12 +233,49 @@ class TestTheRemoval:
             "model": "",
         }
 
+    def test_one_mode_of_two_drops_only_that_modes_runtime_and_keeps_the_places(
+        self, removal
+    ):
+        removal.server.routes["GET /admin/models"] = (200, _listing(gpu=True))
+
+        _remove(removal, mode="gpu")
+
+        ((_method, path, _body),) = [
+            c for c in removal.server.calls if c[0] == "DELETE"
+        ]
+        assert "part=env" in path and "mode=gpu" in path
+        assert _pushed(removal.evals)["fell_back"] == 0
+        card = removal.repo.llm_settings().subsection(removal.provider)
+        assert card.stt_model == _MODEL
+
+    def test_a_mode_that_cannot_go_alone_is_never_sent(self, removal):
+        listing = _listing(gpu=True)
+        listing["models"].append(
+            samples.model(
+                "whisper-base.en",
+                "stt",
+                "Whisper base.en",
+                145,
+                {
+                    "gpu": samples.mode(
+                        env="prepared",
+                        weights="present",
+                        backend={"engine": "faster_whisper"},
+                    )
+                },
+            )
+        )
+        removal.server.routes["GET /admin/models"] = (200, listing)
+
+        _remove(removal, mode="gpu")
+
+        assert not [c for c in removal.server.calls if c[0] == "DELETE"]
+        assert "cannot be removed on its own" in _pushed(removal.evals)["error"]
+
     def test_it_is_asked_with_the_cards_api_key(self, removal):
         server = removal.server
 
-        removal.controller.on_endpoint_remove(
-            {"provider": removal.provider, "model": _MODEL}
-        )
+        _remove(removal)
 
         headers = [
             h
@@ -194,9 +290,7 @@ class TestTheRemoval:
             refusal("forbidden", "admin only"),
         )
 
-        removal.controller.on_endpoint_remove(
-            {"provider": removal.provider, "model": _MODEL}
-        )
+        _remove(removal)
 
         assert (
             "This key can use installed models only" in _pushed(removal.evals)["error"]
@@ -210,9 +304,7 @@ class TestTheRemoval:
             job("r1", "remove", state="failed", error_code="engine_error"),
         )
 
-        removal.controller.on_endpoint_remove(
-            {"provider": removal.provider, "model": _MODEL}
-        )
+        _remove(removal)
 
         assert _pushed(removal.evals)["error"].startswith("The model stopped")
         card = removal.repo.llm_settings().subsection(removal.provider)
@@ -261,11 +353,9 @@ class TestTheComponentsAsked:
         controller = ModelRemovalController(
             removal.ctx, admin=removal.admin, sleep=removal.slept.append
         )
-        asked = {"provider": removal.provider, "model": _MODEL}
-
-        controller.on_endpoint_remove_preview(asked)
-        controller.on_endpoint_remove_preview(asked)
-        controller.on_endpoint_remove(asked)
+        _preview(removal, controller)
+        _preview(removal, controller)
+        _remove(removal, controller)
 
         assert len(registered) == 1
         assert _pushed(removal.evals)["fell_back"] == 1  # the card's own row
@@ -285,9 +375,7 @@ class TestTheComponentsAsked:
             sleep=removal.slept.append,
         )
 
-        controller.on_endpoint_remove_preview(
-            {"provider": removal.provider, "model": _MODEL}
-        )
+        _preview(removal, controller)
 
         assert asked_for == [1]
         assert registered == []

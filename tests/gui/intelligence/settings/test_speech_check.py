@@ -1,4 +1,5 @@
-"""The playground's Pronunciation check: the take against the Expected text (pure).
+"""The playground's Pronunciation check: the take against the Expected text, with the reviewer's
+own controls (Words or Sounds, the sounds model, the hint) (pure).
 
 The provider hub, the engines and the background runner are fakes; what the page receives is
 read back from the pushes.
@@ -27,10 +28,35 @@ class _Stt:
     def __init__(self, hears: dict[bytes, str], model: str) -> None:
         self.hears, self.model = hears, model
         self.calls: list[tuple[bytes, str, str]] = []
+        self.prompts: list[str] = []
+
+    def with_prompt(self, prompt: str):
+        self.prompts.append(prompt)
+        return self
 
     def transcribe_detailed(self, audio, *, mime="audio/wav", language=""):
         self.calls.append((audio, mime, language))
         return _heard(self.hears.get(audio, ""), self.model)
+
+
+class _Sounds:
+    model = "wav2vec2-phonemes-large"
+
+    def __init__(self) -> None:
+        self.references: list[str] = []
+
+    def transcribe_phonemes(
+        self, audio, *, mime="audio/wav", language="", reference=""
+    ):
+        from omnia.core.intelligence.providers.stt.phonemes import (
+            PhonemeTranscript,
+            TimedPhoneme,
+        )
+
+        self.references.append(reference)
+        return PhonemeTranscript(
+            (TimedPhoneme("s"),), (), "espeak-ipa", model=self.model
+        )
 
 
 class _Tts:
@@ -47,6 +73,15 @@ class _Tts:
 class _Hub:
     def __init__(self) -> None:
         self.spoken: list[str] = []  # every text synthesised, in order
+        self.sounds = _Sounds()
+        self.asked_sounds: list[tuple[str, str, str, bool]] = []
+
+    def stt(self, *, provider="", model="", mode="", sounds=False):
+        self.asked_sounds.append((provider, model, mode, sounds))
+        return self.sounds
+
+    def endpoints(self):
+        return ["custom:infer"]
 
     def resolve_auto_voice(self, lang, *, reason=""):
         raise ProviderError("no Auto-detect voice")
@@ -69,6 +104,7 @@ class _Page:
             push=self.pushed.append,
             run_async=lambda op, ok, failed, label: self.jobs.append((op, ok, failed)),
             play_audio=lambda data, ext: self.played.append((data, ext)),
+            take=lambda: (b"RIFF-take", "audio/wav"),
         )
 
     def _build(self, provider: str, model: str):
@@ -174,7 +210,7 @@ class TestItsSteps:
         assert page.check.probe() == {"ok": True}
         assert page.pushed[-1]["busy"] == "probe"
         page.finish()
-        assert page.built == [("faster_whisper", "small.en")]
+        assert set(page.built) == {("faster_whisper", "small.en")}
         assert page.stt.calls[-1][1] == "audio/mpeg"
         (verdict,) = page.pushed[-1]["verdicts"]
         assert verdict["kind"] == "practise"
@@ -203,3 +239,85 @@ class TestItsSteps:
         page.transcribed()
         page.check.probe()
         assert page.check.probe() == {"ok": False}
+
+
+_SOUNDS = {
+    "provider": "custom:infer",
+    "model": "wav2vec2-phonemes-large",
+    "mode": "cpu",
+}
+
+
+class TestTheWindowsOwnPicks:
+    """The reviewer's controls, from the same shared classes: one implementation, two pages."""
+
+    def test_the_panel_offers_words_and_sounds_and_the_hint_off(self):
+        page = _Page()
+        page.transcribed()
+
+        options = page.check.payload()["options"]
+
+        assert [m["id"] for m in options["modes"]] == ["words", "sounds"]
+        assert (options["listens_to"], options["hint"], options["sounds"]) == (
+            "words",
+            False,
+            None,
+        )
+
+    def test_sounds_offers_the_endpoints_picker_and_the_keys_link(self):
+        page = _Page()
+        page.transcribed()
+
+        options = page.check.options({"listens_to": "sounds"})["options"]
+
+        assert options["sounds"]["sources"]["kind"] == "phonemes"
+        assert options["labels"]["keys_link"].startswith("Download a sounds model")
+
+    def test_a_sounds_model_hears_the_take_against_the_expected_text(self):
+        page = _Page()
+        page.transcribed()
+
+        waiting = page.check.options({"listens_to": "sounds", "sounds": _SOUNDS})
+        assert waiting["busy"] == "open"
+        page.finish()
+
+        assert page.hub.asked_sounds[-1] == (
+            "custom:infer",
+            "wav2vec2-phonemes-large",
+            "cpu",
+            True,
+        )
+        assert page.hub.sounds.references == [EXPECTED]
+        assert page.pushed[-1]["sounds"]["heard"] == "s"
+        assert page.stt.calls == []  # the words were the page's own transcription
+
+    def test_switching_back_and_forth_is_instant_after_the_first_time(self):
+        page = _Page()
+        page.transcribed()
+        page.check.options({"listens_to": "sounds", "sounds": _SOUNDS})
+        page.finish()
+
+        words = page.check.options({"listens_to": "words"})
+        sounds = page.check.options({"listens_to": "sounds"})
+
+        assert page.jobs == []  # nothing heard again
+        assert words["sounds"] is None and sounds["sounds"]["heard"] == "s"
+        assert len(page.hub.sounds.references) == 1
+
+    def test_the_hint_sends_the_expected_text_as_the_prompt(self):
+        page = _Page()
+        page.transcribed()
+
+        page.check.options({"hint": True})
+        page.finish()
+
+        assert page.stt.prompts == [EXPECTED]
+        assert page.stt.calls == [(b"RIFF-take", "audio/wav", "")]
+
+    def test_the_controls_wait_while_the_probe_runs(self):
+        page = _Page()
+        page.transcribed()
+
+        page.check.probe()
+
+        assert page.pushed[-1]["options"]["locked"] is True

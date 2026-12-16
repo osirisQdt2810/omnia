@@ -25,9 +25,15 @@ in the collection, never synced:
   the voice's reading goes through it as well, as a check on the sounds model itself.
 
 What it listens to, the sounds model and whether the take is sent the card's recognition prompt
-("Hint the expected answer") are the window's own picks
-(:class:`~omnia.plugins.reviewing.voice_answer.feedback.check_options.CheckOptions`), remembered
-like the re-check model; changing one hears the take again.
+("Hint the expected answer") are the window's own picks (the shared
+:class:`~omnia.core.intelligence.speech.pronunciation.check.CheckOptions`, drawn as the AI
+settings playground draws them), remembered like the re-check model
+(:class:`~omnia.plugins.reviewing.voice_answer.feedback.check_options.StoredCheckOptions`). The
+take is heard through the check's :class:`~omnia.core.intelligence.speech.pronunciation.check.
+TakeListener`: each part (the words, the sounds) is kept for as long as the take is, so going
+back to a mode is instant; a new one is heard off the Qt thread while the panel says so at
+once, and once Words is shown the chosen sounds model is asked ahead, so Sounds is quick too.
+The Sounds section links to AI settings → 🔑 Keys, where a sounds model is downloaded.
 
 What it shows is :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s, the same as the speech
 playground in AI settings. While the panel is open, Auto Flip's answer timer is held, through the
@@ -54,15 +60,21 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.stt.base import audio_mime
 from omnia.core.intelligence.speech.pronunciation import TakeFile
 from omnia.core.intelligence.speech.pronunciation.check import (
+    CheckOptions,
     CheckReport,
     CheckState,
     CheckVoice,
     Heard,
+    ListenRequest,
+    SoundsPicker,
+    TakeListener,
 )
 from omnia.core.intelligence.speech.pronunciation.modes import MODES, CheckModels
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.feedback.check_options import CheckOptions
+from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
+    StoredCheckOptions,
+)
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_picker import RecheckPicker
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
@@ -97,6 +109,8 @@ class _Check(CheckState):
     # What the re-check picker shows (``{provider, model}``), not who heard ``stronger``.
     selected: dict[str, str] = field(default_factory=dict)
     voice: Optional[CheckVoice] = None
+    # The take as each model heard it, kept for as long as the take is.
+    listener: Optional[TakeListener] = None
 
 
 class PronunciationCheck:
@@ -116,6 +130,7 @@ class PronunciationCheck:
         remember_width: Stores a width the learner dragged the panel to.
         remember_choice: Stores the model the learner last re-checked with in the panel.
         remember_options: Stores the window's other picks (hint, listen to, sounds model).
+        open_keys: Opens AI settings on 🔑 Keys (where a sounds model is downloaded).
     """
 
     def __init__(
@@ -133,13 +148,16 @@ class PronunciationCheck:
         remember_width: Callable[[int], None] = lambda _width: None,
         remember_choice: Callable[[RecheckChoice], None] = lambda _choice: None,
         remember_options: Callable[[CheckOptions], None] = lambda _options: None,
+        open_keys: Callable[[], None] = lambda: None,
     ) -> None:
         self._settings = settings
-        self._options = CheckOptions.stored(settings)
+        self._options = StoredCheckOptions.read(settings)
         self._remember_options = remember_options
+        self._open_keys = open_keys
         self._bridge = bridge
         self._providers = providers
         self._picker = RecheckPicker(settings, providers, remember_choice)
+        self._sounds_picker = SoundsPicker(providers)
         self._expected = expected
         self._play_file = play_file
         self._play_audio = play_audio
@@ -181,6 +199,7 @@ class PronunciationCheck:
             language=language,
             prompt=prompt,
             voice=CheckVoice(self._providers),
+            listener=TakeListener(self._run_async),
         )
         logger.info(
             "voice_answer: kept the take of card %s for the Pronunciation check "
@@ -293,7 +312,7 @@ class PronunciationCheck:
         check.expected = self._expected(self._bridge.current_card())
         self._hold(check)
         if check.take is None and not check.busy:
-            self._transcribe_take(check)
+            self._listen_take(check)
         self._render(check)
 
     def close(self) -> None:
@@ -380,8 +399,9 @@ class PronunciationCheck:
     def options(self, data: dict[str, Any]) -> None:
         """The learner changed a pick of the window (hint, listen to, sounds model).
 
-        Remembered for the next panel and session; the take is heard again with it (once no
-        step is under way: a pick made meanwhile applies to the next one).
+        Remembered for the next panel and session. The panel shows the take as the new picks
+        hear it: at once when it was heard that way before, else as soon as it is (meanwhile it
+        says so). The controls wait while a re-check or a probe runs.
         """
         picked = self._options.picked(data)
         if picked == self._options:
@@ -389,10 +409,15 @@ class PronunciationCheck:
         self._options = picked
         self._remember_options(picked)
         check = self._live()
-        if check is None or not check.open or check.busy:
+        if check is None or not check.open or check.busy in (RECHECKING, PROBING):
             return
-        check.take = check.probe = None
-        self._transcribe_take(check)
+        check.probe = None
+        self._listen_take(check)
+
+    def open_keys(self) -> None:
+        """The Sounds section's link: AI settings on 🔑 Keys, where a sounds model is
+        downloaded."""
+        self._open_keys()
 
     def list_models(self, request: dict[str, Any]) -> None:
         """A picker asks an endpoint for its models of a kind (answered by push)."""
@@ -413,7 +438,7 @@ class PronunciationCheck:
             self._failed(check, exc, PROBING)
             return
 
-        sounds = self._sounds_model()
+        sounds = self._sounds_model() if self._options.hears_sounds else None
 
         def work() -> Heard:
             audio, ext = self._clip(check.expected, check)
@@ -435,40 +460,113 @@ class PronunciationCheck:
         )
 
     # --- the slow steps ---------------------------------------------------------------
-    def _transcribe_take(self, check: _Check) -> None:
+    def _listen_take(self, check: _Check) -> None:
+        """Show the take as the window's picks hear it: at once from what is known, else
+        heard off the Qt thread while the panel says so."""
         try:
-            stt = self._providers().stt()
-            pending = stt.pending_download()
+            request = self._request(check)
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
             self._failed(check, exc)
             return
-        check.model = stt.model
-
-        def heard(result: Heard) -> None:
-            check.take = result
-            check.model = result.model or check.model
-
-        audio, mime = self._take.audio, self._take.mime
-        models = CheckModels(stt, self._sounds_model())
-        self._start(
-            check,
-            OPENING,
+        check.model = request.model
+        listener = check.listener
+        assert listener is not None  # every kept take's check has its listener
+        # Said before asking: a part heard at once (inline) clears it again.
+        check.busy, check.error = OPENING, ""
+        check.status = (
             t(
+                "Listening to your sounds with {model}…",
+                "Đang nghe các âm của bạn bằng {model}…",
+                model=self._options.sounds.model,
+            )
+            if listener.knows_words(request)
+            else t(
                 "Listening to your take again, word by word, with {model}…",
                 "Đang nghe lại bản ghi của bạn, từng từ một, bằng {model}…",
-                model=check.model or stt.name,
+                model=check.model or request.words_key[0],
+            )
+        )
+        heard = listener.listen(
+            request,
+            lambda result: self._heard(check, result),
+            lambda exc: self._failed(check, exc, OPENING),
+        )
+        if heard is not None:
+            self._heard(check, heard)
+        elif check.busy == OPENING:
+            # Still on its way: the panel says so at once, the last mode's results gone.
+            check.take = None
+            self._render(check)
+
+    def _request(self, check: _Check, mode: str = "") -> ListenRequest:
+        """How the take is heard with the window's picks (``mode``: another one's, for a
+        prefetch). Built on the Qt thread: the take may be let go before the work starts.
+        """
+        stt = self._providers().stt()
+        pending = stt.pending_download()
+        mode = mode or self._options.listens_to
+        sounds = self._options.sounds
+        return ListenRequest(
+            mode=mode,
+            words=stt,
+            words_key=(str(getattr(stt, "name", "")), str(stt.model or "")),
+            audio=self._take.audio,
+            mime=self._take.mime,
+            language=check.language,
+            expected=check.expected,
+            model=stt.model,
+            prompt=self._prompt(check),
+            sounds=self._sounds_model() if MODES.create(mode).hears_sounds else None,
+            sounds_key=(sounds.provider, sounds.model, sounds.mode),
+            label=(
+                t(
+                    "Downloading {what} — first use only, then everything is offline…",
+                    "Đang tải {what} — chỉ lần đầu, sau đó mọi thứ chạy không cần mạng…",
+                    what=pending,
+                )
+                if pending
+                else None
             ),
-            pending,
-            lambda: self._listen(models, audio, mime, check, check.model),
-            heard,
         )
 
+    def _heard(self, check: _Check, heard: Heard) -> None:
+        """The take as the picks hear it: shown, then the other mode asked ahead."""
+        if check is not self._check:
+            return
+        check.take = heard
+        check.model = heard.model or check.model
+        if check.busy == OPENING:
+            check.busy = check.status = ""
+        self._render(check)
+        self._prefetch(check)
+
+    def _prefetch(self, check: _Check) -> None:
+        """Words shown and a sounds model picked: ask it now, so Sounds is quick."""
+        if self._options.hears_sounds or not self._options.sounds.chosen:
+            return
+        if check.listener is None or not check.open:
+            return
+        try:
+            check.listener.prefetch(self._request(check, mode="sounds"))
+        # Boundary: a prefetch that cannot be built is no reason to say anything.
+        except Exception:
+            logger.exception("voice_answer: could not ask the sounds model ahead")
+
+    def _run_async(
+        self,
+        op: Callable[[], Any],
+        on_success: Callable[[Any], None],
+        on_failure: Callable[[Exception], None],
+        label: Optional[str] = None,
+    ) -> None:
+        self._bridge.run_in_background(op, on_success, on_failure, label=label)
+
     def _sounds_model(self) -> Any:
-        """The sounds model's provider in Sounds mode (None: Words mode, or none chosen, or one
-        that cannot be built: the Sounds section then says why)."""
+        """The chosen sounds model's provider (None: none chosen, or one that cannot be built:
+        the Sounds section then says why)."""
         sounds = self._options.sounds
-        if not (self._options.hears_sounds and sounds.provider and sounds.model):
+        if not sounds.chosen:
             return None
         try:
             return self._providers().stt(
@@ -586,7 +684,8 @@ class PronunciationCheck:
         payload["reveal"] = check.reveal
         payload["drawer"] = self._view.drawer(self._width)
         payload["options"] = self._options.payload(
-            self._picker.sounds(self._options.sounds)
+            self._sounds_picker.payload(self._options.sounds),
+            locked=check.busy in (RECHECKING, PROBING),
         )
         return payload
 

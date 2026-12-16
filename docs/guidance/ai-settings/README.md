@@ -5,7 +5,7 @@
 One place for the models, voices and keys every AI feature uses.
 
 - Every feature uses **[Omnia’s default](../glossary/README.md#omnias-default)** unless you give it a model of its own in its pane.
-- Models that run on your own computer are installed and [prepared](../glossary/README.md#prepare) here too.
+- Models that run on your own computer are listed here too (**Local models**) and downloaded on their card in **🔑 Keys**.
 
 You add your first key, try it, and give one feature a model of its own.
 
@@ -51,14 +51,13 @@ You add your first key, try it, and give one feature a model of its own.
    ![Phrase Check: the Model menu, an endpoint, then GPU and its models](images/05-cascade.png)
 
 6. **Run models on this computer (optional).** On **Local models**, press **Install omnia-infer**.
-   - Its **Models** list then shows every model this computer can run, a tab per kind (**Text**,
-     **Image**, **Speech**, **Voices**, **Sentence embedding**), each with a **CPU** /
-     **GPU** chip per mode; a greyed chip says why that mode cannot run here. Sizes of one model
-     (such as Whisper's) share one card and one runtime.
-   - **Prepare** the ones you will use (the button says what it downloads): once per card and
-     mode, for every size. This page manages these runtimes only.
-   - Then add omnia-infer in **🔑 Keys** with its address and key, and install its models on that
-     card: pick one marked **⬇ Download** and **Save**. A model's 🗑 in that list removes it. See
+   - Its **Models** catalog then shows every model this computer can run, a tab per kind (**Text**,
+     **Image**, **Speech**, **Voices**, **Sentence embedding**), each with its sizes, licence,
+     language, a **CPU** / **GPU** badge per mode (a greyed one says why that mode cannot run here)
+     and whether it is installed. It has no buttons.
+   - Then add omnia-infer in **🔑 Keys** with its address and key, and download its models on that
+     card: **⬇ Download** on a model in a row's list (it sets up the model's runtime too when it is
+     missing). **🗑 Remove** on an installed one removes it from that mode. See
      [omnia-infer](omnia-infer.md).
    - **Other runtimes** below it holds the audio codec Omnia uses to cut cloze audio.
 
@@ -105,7 +104,7 @@ Speech starts with no provider chosen: pick one the first time, same as any othe
 | "This provider has no Base URL set" | Fill in **Base URL** on the [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**, then **Save**. |
 | A new endpoint is missing from Smart Notes' pickers | Close the settings window: Smart Notes refreshes its pickers then. |
 | "… isn't installed — enable it in … [Local models](../glossary/README.md#local-models)" | Switch that runtime on under **Local models** → **Other runtimes**. |
-| A model is missing from your [omnia-infer](../glossary/README.md#omnia-infer)'s lists | It is not installed: install it on the endpoint's card in **🔑 Keys** (**⬇ Download**, then **Save**). Not on the card either: [prepare](../glossary/README.md#prepare) it under **Local models** → **Models**. |
+| A model is missing from your [omnia-infer](../glossary/README.md#omnia-infer)'s lists | It is not installed: download it on the endpoint's card in **🔑 Keys** (**⬇ Download** in the row's list). Not on the card in that mode either: it has no build for that mode; try the other one. |
 | An install ends with an error | Check that the computer is online, then switch it on again. |
 | A model list says it cannot reach the endpoint | Check its **Base URL** and **[API key](../glossary/README.md#api-key)** on **🔑 Keys**, then open the list again: each time it opens, it asks the endpoint afresh. |
 | "omnia-infer is stopped — press Restart" | Press **Restart** on its row under **Local models**. |

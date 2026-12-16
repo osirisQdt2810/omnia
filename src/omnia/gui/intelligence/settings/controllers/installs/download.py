@@ -1,34 +1,37 @@
-"""An endpoint card's model rows in 🔑 Keys, and the downloads its Save starts (omnia-infer 0.8).
+"""An endpoint card's model rows in 🔑 Keys, and the downloads they start (omnia-infer 0.8).
 
 An omnia-infer endpoint lists every model it supports (offered, and its runtime prepared), each
 installed for a mode or not (``/admin/models``), and whether the card's key may install and
 remove them (``can_manage``). Each model row of the card (Text, Image, Speech, Sound, Sentence
 embedding) is a model list beside a CPU | GPU control, drawn from it, for this computer's
-omnia-infer and a remote one alike:
+omnia-infer and a remote one alike. The unit installed is a model in a mode:
 
 * ``endpoint_capabilities`` reads it and pushes it to ``window.__snEndpointCapabilities``: the
-  supported models per kind and mode, each "Installed · 1.5 GB" or "Download · 1.5 GB", what
+  supported models per kind and mode, each "Installed · 1.5 GB" or "Download · 1.6 GB", what
   is loaded now, and whether this key may install and remove (``control``); ``{unsupported}``
   for a server that is not an omnia-infer (the card keeps its plain model lists); an
   omnia-infer older than 0.8 is said;
 * ``endpoint_models`` lists an endpoint's models of a kind for the page's model pickers
   (:class:`~omnia.core.intelligence.providers.hub.views.ModelListRequest`), and a TTS model's
   voices;
-* ``endpoint_install`` is the card's Save of the rows that picked a model not installed yet:
-  one download (``POST /admin/models/{id}/fetch``) per such row, in its mode. A row that picked
-  a model whose runtime is not prepared yet (``preparable``, omnia-infer 1.1, ADR-100) prepares
-  it first (``POST /admin/models/{id}/prepare``; on a remote card only once the learner
-  confirmed it, ``confirmed``), and its download starts when the prepare is done. A row that
-  picked an installed model is saved by the card's own Save, like any field. ``endpoint_job`` follows
-  the downloads (the card asks about once a second) and ``endpoint_job_cancel`` cancels one;
-  each pushes to ``window.__snEndpointSetup``. When a download is done, its row's model and mode
-  are written onto the card (``text_model`` / ``text_mode``, …), so every feature using the
-  endpoint uses them; the payload's ``remembered`` says which (the card's rows follow it). The
-  downloads are kept on the card (``pending_pick``: ``"<job>|<kind>|<model>|<mode>|<phase>"``
-  entries joined by ``;``, ``phase`` ``prepare`` or ``fetch``; an entry of four fields, from an
-  older Omnia, is a ``fetch``), so one still running when Anki closes is written onto the card
-  when the card next reads it. A download or a prepare that failed or was cancelled changes
-  nothing.
+* ``endpoint_install`` is a model's **Download** in its row's list, in the row's mode: ONE
+  button whatever the model needs. A model whose runtime is not prepared yet (``preparable``,
+  omnia-infer 1.1, ADR-100) has it prepared first (``POST /admin/models/{id}/prepare``; on a
+  remote card only once the learner confirmed it, ``confirmed``), then its weights fetched
+  (``POST /admin/models/{id}/fetch``), the two followed as one bar
+  (:class:`~omnia.core.system.native_runtimes.omnia_infer.report.DownloadShare`).
+  ``endpoint_job`` follows the downloads (the card asks about once a second) and
+  ``endpoint_job_cancel`` cancels one; each pushes to ``window.__snEndpointSetup``. When a
+  download is done, its row's model and mode are written onto the card (``text_model`` /
+  ``text_mode``, …), so every feature using the endpoint uses them; the payload's
+  ``remembered`` says which (the card's rows follow it). A sounds model (kind ``phonemes``,
+  ADR-101) is downloaded the same way but written nowhere: it is never the card's speech
+  model, and the Pronunciation check's Sounds mode lists it once it is installed. The
+  downloads are kept on the card (``pending_pick``:
+  ``"<job>|<kind>|<model>|<mode>|<phase>|<runtime MiB>|<weights MiB>"`` entries joined by
+  ``;``, ``phase`` ``prepare`` or ``fetch``), so one still running when Anki closes is written
+  onto the card when the card next reads it. A download or a prepare that failed or was
+  cancelled changes nothing.
 
 The key: the card's API key, the one key it has (``can_manage`` says what it may do); the
 managed endpoint's own key is already an admin one. Every refusal shows Omnia's words for its
@@ -45,15 +48,21 @@ the server and are settled the next time the card reads them. Only loaded inside
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Optional
 
+from omnia.core.intelligence.providers.stt.phonemes import PhonemeModels
 from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
 from omnia.core.system.concurrency.shutdown import SHUTDOWN, StopSignal
+from omnia.core.system.native_runtimes.omnia_infer.report import (
+    DownloadShare,
+    JobStatus,
+)
 from omnia.gui.intelligence.settings.context import AiSettingsContext
 from omnia.gui.intelligence.settings.controllers.installs.card import EndpointCard
 
@@ -69,6 +78,8 @@ _KIND_FIELDS = {
     "stt": "stt_model",
     "tts": "tts_model",
     "embeddings": "embedding_model",
+    # A sounds model is downloaded from the Speech row, but never written onto the card.
+    "phonemes": "",
 }
 #: The card field each kind's mode is written to.
 _MODE_FIELDS = {
@@ -86,8 +97,9 @@ _PHASES = ("prepare", "fetch")
 
 @dataclass(frozen=True)
 class _Download:
-    """One download a card's Save started: its job, the row it goes onto when done, and
-    whether the job prepares the model's runtime (its download follows) or downloads it.
+    """One Download a card started: its job, the row it goes onto when done, whether the job
+    prepares the model's runtime (its fetch follows) or fetches its weights, and the two
+    parts' sizes (one bar for both, :class:`DownloadShare`).
     """
 
     job_id: str
@@ -95,23 +107,37 @@ class _Download:
     model: str
     mode: str
     phase: str = "fetch"
+    runtime_mib: int = 0
+    weights_mib: int = 0
 
     def entry(self) -> str:
-        return f"{self.job_id}|{self.kind}|{self.model}|{self.mode}|{self.phase}"
+        return (
+            f"{self.job_id}|{self.kind}|{self.model}|{self.mode}|{self.phase}"
+            f"|{self.runtime_mib}|{self.weights_mib}"
+        )
 
     @classmethod
     def read(cls, entry: str) -> Optional[_Download]:
         parts = entry.split("|")
-        if len(parts) == 4:
-            parts.append("fetch")
         if (
-            len(parts) != 5
+            len(parts) != 7
             or not parts[0]
             or parts[1] not in _KIND_FIELDS
             or parts[4] not in _PHASES
+            or not (parts[5].isdigit() and parts[6].isdigit())
         ):
             return None
-        return cls(*parts)
+        job_id, kind, model, mode, phase = parts[:5]
+        return cls(job_id, kind, model, mode, phase, int(parts[5]), int(parts[6]))
+
+    def payload(self, status: JobStatus) -> dict[str, Any]:
+        """``status`` of its job as the card draws it: the whole Download's bar."""
+        share = DownloadShare(self.runtime_mib, self.weights_mib)
+        return {
+            **share.overall(status, self.phase).payload(),
+            "model": self.model,
+            "row": self.kind,
+        }
 
 
 class ModelDownloadController:
@@ -177,7 +203,7 @@ class ModelDownloadController:
             if managed and not self._woken(start=not auto):
                 return {"managed": True, "not_running": True}
             try:
-                caps = self._admin(auto).catalog(config)
+                caps = self._admin(auto).catalog(config, engines=True)
             except NotInferServerError:
                 return {"unsupported": True}
             return {**caps.payload(), "managed": managed}
@@ -195,11 +221,12 @@ class ModelDownloadController:
 
     # --- downloading -----------------------------------------------------------------------
     def on_endpoint_install(self, data: dict[str, Any]) -> None:
-        """Start one download per row that picked a model not installed yet (a prepare first,
-        for one whose runtime is not prepared); pushes the first.
+        """Start the Download of each pick (a prepare first, for one whose runtime is not
+        prepared); pushes the first.
 
-        ``picks``: ``{kind: {model, mode, prepare?}}``. Anything else is refused whole: nothing
-        is sent. ``confirmed``: the learner confirmed preparing a remote server (ADR-100).
+        ``picks``: ``{kind: {model, mode, prepare?, runtime_mib?, weights_mib?}}``. Anything
+        else is refused whole: nothing is sent. ``confirmed``: the learner confirmed preparing
+        a remote server (ADR-100).
         """
         provider = str(data.get("provider", ""))
         config = self._card.config_of(provider, data)
@@ -231,17 +258,16 @@ class ModelDownloadController:
             admin = self._admin(False)
             started: list[_Download] = []
             try:
-                for kind, model, mode, prepare in picks:
+                for pick in picks:
                     if stop.cancelled:
-                        break  # the profile is closing: the rows not started wait for a Save
-                    if prepare:
+                        break  # the profile is closing: nothing more is started
+                    if pick.phase == "prepare":
                         job = admin.prepare(
-                            config, model, (mode,), remote_confirmed=confirmed
+                            config, pick.model, (pick.mode,), remote_confirmed=confirmed
                         )
-                        started.append(_Download(job.id, kind, model, mode, "prepare"))
-                        continue
-                    job = admin.install(config, model, mode)
-                    started.append(_Download(job.id, kind, model, mode))
+                    else:
+                        job = admin.install(config, pick.model, pick.mode)
+                    started.append(dataclasses.replace(pick, job_id=job.id))
             finally:
                 # Kept even when a later row is refused: the ones started go on downloading.
                 if started:
@@ -254,24 +280,40 @@ class ModelDownloadController:
         self._run(provider, request)
 
     @staticmethod
-    def _picks(raw: Any) -> list[tuple[str, str, str, bool]]:
-        """A page's ``picks`` as ``(kind, model, mode, prepare)``; ``[]`` when it is not one."""
+    def _picks(raw: Any) -> list[_Download]:
+        """A page's ``picks`` as Downloads not started yet (no job id); ``[]`` when it is not
+        one. A sounds model picked from the Speech row is a ``phonemes`` one: never written
+        onto the card as its speech model."""
         if not isinstance(raw, dict) or not raw:
             return []
-        picks: list[tuple[str, str, str, bool]] = []
+        picks: list[_Download] = []
         for kind, value in raw.items():
             if kind not in _KIND_FIELDS or not isinstance(value, dict):
                 return []
             model, mode = value.get("model"), value.get("mode")
             prepare = value.get("prepare", False)
+            sizes = [value.get("runtime_mib", 0), value.get("weights_mib", 0)]
             if (
                 not isinstance(model, str)
                 or not model
                 or mode not in _MODES
                 or not isinstance(prepare, bool)
+                or not all(isinstance(n, int) and n >= 0 for n in sizes)
             ):
                 return []
-            picks.append((kind, model, str(mode), prepare))
+            if kind == "stt" and PhonemeModels.hears_sounds_only(model):
+                kind = "phonemes"
+            picks.append(
+                _Download(
+                    "",
+                    kind,
+                    model,
+                    str(mode),
+                    "prepare" if prepare else "fetch",
+                    sizes[0] if prepare else 0,
+                    sizes[1],
+                )
+            )
         return picks
 
     def on_endpoint_job(self, data: dict[str, Any]) -> None:
@@ -312,7 +354,6 @@ class ModelDownloadController:
         that is done starts its download in its place; one that failed or was cancelled ends
         there, writing nothing."""
         from omnia.core.intelligence.providers.infer import InferRefusedError
-        from omnia.core.system.native_runtimes.omnia_infer import JobStatus
 
         remembered: dict[str, str] = {}
         running: Optional[dict[str, Any]] = None
@@ -328,11 +369,7 @@ class ModelDownloadController:
                 # The server no longer knows it (it restarted): nothing to write.
                 self._forget(provider, download)
                 continue
-            payload = {
-                **status.payload(),
-                "model": download.model,
-                "row": download.kind,
-            }
+            payload = download.payload(status)
             if status.state not in _ENDED:
                 running = running or payload
                 continue
@@ -341,11 +378,7 @@ class ModelDownloadController:
                     break  # its download starts at the next read, not on the way out
                 fetch = self._fetch_after(provider, config, admin, download)
                 if fetch is not None:
-                    running = running or {
-                        **fetch,
-                        "model": download.model,
-                        "row": download.kind,
-                    }
+                    running = running or fetch
                 continue
             if self._forget(provider, download) and status.state == "done":
                 remembered.update(self._remember(provider, download))
@@ -367,15 +400,14 @@ class ModelDownloadController:
         admin: InferAdmin,
         prepared: _Download,
     ) -> Optional[dict[str, Any]]:
-        """The download a prepare that is done hands over to: started, and kept on the card in
-        the prepare's place; its job's payload. None when another thread already did it.
+        """The fetch a prepare that is done hands over to: started, and kept on the card in
+        the prepare's place; its payload (the whole Download's). None when another thread
+        already did it.
 
         Raises:
             InferRefusedError: The server refused the download (its words reach the card); the
                 prepare is forgotten, nothing is written.
         """
-        from omnia.core.system.native_runtimes.omnia_infer import JobStatus
-
         with type(self)._pending_lock:
             pending = self._pending(provider)
             if prepared not in pending:
@@ -385,9 +417,9 @@ class ModelDownloadController:
             except Exception:
                 self._keep(provider, [d for d in pending if d != prepared])
                 raise
-            fetch = _Download(job.id, prepared.kind, prepared.model, prepared.mode)
+            fetch = dataclasses.replace(prepared, job_id=job.id, phase="fetch")
             self._keep(provider, [fetch if d == prepared else d for d in pending])
-        return JobStatus.read(job).payload()
+        return fetch.payload(JobStatus.read(job))
 
     def _pending(self, provider: str) -> list[_Download]:
         """The card's downloads not settled yet."""
@@ -417,7 +449,10 @@ class ModelDownloadController:
         )
 
     def _remember(self, provider: str, download: _Download) -> dict[str, str]:
-        """Point the card's row at the model just installed, in its mode; the fields set."""
+        """Point the card's row at the model just installed, in its mode; the fields set (none
+        for a sounds model)."""
+        if not _KIND_FIELDS[download.kind]:
+            return {}
         wanted = {
             _KIND_FIELDS[download.kind]: download.model,
             _MODE_FIELDS[download.kind]: download.mode,

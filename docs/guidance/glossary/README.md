@@ -596,15 +596,16 @@ Once it runs, add it in **🔑 Keys** with the **Address** and **API key** its r
 
 **What it is**
 
-Installing the runtime a model needs on omnia-infer, for CPU or GPU: *Local models* →
-**Models** → **Prepare**. It is shared by every size on the model's card. Only a prepared model
-can be [installed](#installed-model) on the omnia-infer card in **🔑 Keys**.
+Installing the runtime a model needs on omnia-infer, for CPU or GPU. A model's **⬇ Download** on
+the omnia-infer card in **🔑 Keys** does it first when the runtime is missing. One runtime is shared
+by every model that runs on it, so it is prepared once.
 
-![Models: a prepared model, one preparing with Cancel, and Prepare on a third](../ai-settings/images/o03-models.png)
+![Models: the catalog, a model's sizes, its badges and its state](../ai-settings/images/o03-models.png)
 
 **Example**
 
-**Prepare for GPU** on a model's card downloads the runtime it needs, not the model itself.
+Whisper small's **⬇ Download · 1.6 GB** on GPU: its ⓘ says **Runtime mlx_whisper 120 MB + weights
+1.5 GB**. Whisper base downloaded next only fetches its weights: the runtime is prepared.
 
 ### Installed (model)
 
@@ -619,8 +620,8 @@ models.
 **Example**
 
 On an endpoint's card in **🔑 Keys** it says **Installed · 2.5 GB**; one not installed yet says
-**⬇ Download · 2.5 GB** (pick it and **Save** to install it). **🗑 Remove** on its row uninstalls
-it, for CPU and GPU.
+**⬇ Download · 2.5 GB** with its **⬇ Download** button. **🗑 Remove** on its row uninstalls it
+from that mode.
 
 ### Weights
 
@@ -630,5 +631,5 @@ The model itself: the large files of numbers it has learned, often hundreds of m
 
 **Example**
 
-omnia-infer downloads them when you install a prepared model on its card (**⬇ Download**, then
-**Save**), and deletes them when you remove it (**🗑**); the runtime stays prepared.
+omnia-infer downloads them when you press a model's **⬇ Download** on its card, and deletes them
+when you remove the model from its last mode (**🗑 Remove**).

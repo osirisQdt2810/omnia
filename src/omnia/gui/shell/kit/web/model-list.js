@@ -6,8 +6,9 @@
  * the endpoint's models as a list, a WAI-ARIA grid in a layer of its own on `document.body`
  * (`OmniaPopupLayer`): each row is the model and what it is — "Installed · 2.5 GB", or
  * "⬇ Download · 2.5 GB" for one not installed yet (an admin key) — and, on an installed one the
- * key may remove, a 🗑 at the row's right edge: its own hit zone (its own hover, its own tooltip
- * "Remove · 2.5 GB"), never the row's. Picking the row's label chooses the model; pressing the
+ * key may remove, a 🗑 Remove at the row's right edge (on one not installed, ⬇ Download): its
+ * own hit zone (its own hover, its own tooltip "Remove · 2.5 GB"), never the row's. An ⓘ beside
+ * a mark says more on hover (a Download's runtime and weights). Picking the row's label chooses the model; pressing the
  * 🗑 never does: the list closes and the row's action runs (the confirm that says what removing
  * it changes). Rows may be grouped (a family's sizes) and say more under the name.
  *
@@ -71,8 +72,9 @@ function OmniaModelList(options) {
 
 /**
  * The rows to offer, and the one chosen.
- * @param {!Array<!Object>} rows [{value, name, mark?: {icon?, text}, note?, warn?, group?,
- *     disabled?, action?: {icon, word, title, run: function(row)}}].
+ * @param {!Array<!Object>} rows [{value, name, mark?: {icon?, text}, info?, note?, warn?,
+ *     group?, disabled?, action?: {icon, word, title, run: function(row)}}]. ``info``: what an
+ *     ⓘ beside the mark says on hover (a Download's parts).
  * @param {string} value The chosen row's value ("" for none).
  */
 OmniaModelList.prototype.setRows = function (rows, value) {
@@ -206,6 +208,14 @@ OmniaModelList.prototype.line = function (row) {
     mark.className = "omnia-ml-mark";
     this.iconAndWords(mark, row.mark.icon, row.mark.text, "omnia-ml-mark-words");
     label.appendChild(mark);
+  }
+  if (row.info) {
+    var info = document.createElement("span");
+    info.className = "omnia-ml-info";
+    info.textContent = "ⓘ";
+    info.title = row.info;
+    info.setAttribute("aria-label", row.info);
+    label.appendChild(info);
   }
   [["note", "omnia-ml-note"], ["warn", "omnia-ml-warn"]].forEach(function (part) {
     if (row[part[0]]) {

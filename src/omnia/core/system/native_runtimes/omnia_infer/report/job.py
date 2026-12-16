@@ -7,11 +7,15 @@ about it once a second while it runs and draws :meth:`JobStatus.payload`: what i
 percent, and Cancel (``DELETE /admin/jobs/{id}``). A failure's ``error_code`` is shown in
 Omnia's own words (:func:`~omnia.core.system.native_runtimes.omnia_infer.report.reasons.refusal_text`).
 
+One Download on the card may be two jobs, a prepare (the runtime) and then a fetch (the
+weights): :class:`DownloadShare` draws them as ONE bar, each job filling its part by size.
+
 Pure: no ``aqt``/``anki``, no I/O.
 """
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -95,3 +99,27 @@ class JobStatus:
             "error_code": self.error_code,
             "freed": size_text(self.freed_mib) if self.freed_mib else "",
         }
+
+
+@dataclass(frozen=True)
+class DownloadShare:
+    """One Download's two parts, as one bar: its runtime (``0``: prepared already) and its
+    weights, each by its size."""
+
+    runtime_mib: int = 0
+    weights_mib: int = 0
+
+    def overall(self, status: JobStatus, phase: str) -> JobStatus:
+        """``status`` of the ``phase`` job (``prepare`` | ``fetch``) read as the whole
+        Download: a "Downloading" step, its percent of the two parts together (``-1`` while
+        the server says none)."""
+        whole = dataclasses.replace(status, kind="fetch")
+        total = max(self.runtime_mib, 0) + max(self.weights_mib, 0)
+        if status.percent < 0 or total <= 0 or self.runtime_mib <= 0:
+            return whole
+        done = (
+            status.percent * self.runtime_mib
+            if phase == "prepare"
+            else self.runtime_mib * 100 + status.percent * self.weights_mib
+        )
+        return dataclasses.replace(whole, percent=min(100, round(done / total)))

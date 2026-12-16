@@ -23,9 +23,9 @@ from omnia.core.language.i18n import Text, message_of, tr
 
 #: No sounds model is chosen.
 NO_SOUNDS_MODEL = Text(
-    "Choose a Sounds model in Voice Answer's Checking settings to hear your sounds.",
-    "Hãy chọn Model nghe âm trong phần cài đặt Kiểm tra của Voice Answer để nghe các âm của "
-    "bạn.",
+    "Choose a Sounds model above to hear your sounds, or download one in AI settings → Keys.",
+    "Hãy chọn một model nghe âm ở trên để nghe các âm của bạn, hoặc tải một model trong Cài "
+    "đặt AI → Key.",
 )
 
 
