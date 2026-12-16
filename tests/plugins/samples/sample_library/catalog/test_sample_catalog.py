@@ -553,6 +553,11 @@ class TestRetiredFields:
             ({"field_removals": [{"field": "Old", "into": "Old"}]}, "to itself"),
             ({"field_removals": [{"field": "Old", "into": "Gone"}]}, "missing field"),
             ({"field_removals": [{"field": "Example"}]}, "still there"),
+            ({"field_removals": [{"field": "Old", "carry": "zip"}]}, "'carry'"),
+            (
+                {"field_removals": [{"field": "Old", "carry": "html5_audio"}]},
+                "must name the audio field",
+            ),
         ],
     )
     def test_a_malformed_entry_refuses_the_sample(self, tmp_path, manifest, message):

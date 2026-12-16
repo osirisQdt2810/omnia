@@ -134,6 +134,8 @@ class FieldRowCodec:
             if previous is not None and previous.list_cleanup is not None:
                 # Not on the page: carried forward, or saving the dialog would drop it.
                 extra["list_cleanup"] = previous.list_cleanup
+            if previous is not None and previous.audio_tag:
+                extra["audio_tag"] = previous.audio_tag  # not on the page either
             configs.append(
                 SmartNotesFieldConfig(
                     field=name,

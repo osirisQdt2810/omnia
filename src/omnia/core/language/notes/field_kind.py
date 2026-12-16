@@ -12,6 +12,7 @@ from collections import Counter
 from collections.abc import Iterable
 from typing import Optional
 
+from omnia.core.language.notes.audio_tag import AudioTag
 from omnia.core.language.notes.text import strip_markup
 
 # Anki's media syntaxes: a sound tag and an image element.
@@ -36,10 +37,15 @@ class FieldKind:
 
     @staticmethod
     def media(value: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
-        """``(audio_filenames, image_filenames)`` referenced by a raw field value."""
+        """``(audio_filenames, image_filenames)`` referenced by a raw field value.
+
+        Audio in both of Anki's forms: ``[sound:x]`` tags, then HTML5 ``<audio src>``
+        elements (:class:`~omnia.core.language.notes.audio_tag.AudioTag`).
+        """
         if not value:
             return (), ()
-        audio = tuple(name.strip() for name in _SOUND_RE.findall(value) if name.strip())
+        sounds = (name.strip() for name in _SOUND_RE.findall(value) if name.strip())
+        audio = (*sounds, *AudioTag.sources(value))
         images = tuple(name.strip() for name in _IMG_RE.findall(value) if name.strip())
         return audio, images
 

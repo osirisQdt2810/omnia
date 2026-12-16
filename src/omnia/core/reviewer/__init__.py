@@ -1,6 +1,7 @@
 """Reviewer seams: the single ``_answerCard`` ease pipeline (with its help penalties), the
 answers given on a card as core events, the web-asset injector, ``window.omniaCard``
-(:mod:`.card_facts`, installed with the injector), and where reviewer widgets sit (Anki's
+(:mod:`.card_facts`) and Anki's replay handed to a template's ``window.omniaReplay``
+(:mod:`.template_replay`), both installed with the injector, and where reviewer widgets sit (Anki's
 bottom bar in :mod:`.bottom_bar`, a card template's slot in :mod:`.placement`, with the
 corners).
 
@@ -13,5 +14,7 @@ Modules:
   order, describers and help penalties.
 - ``media_watch``: what the reviewer's media players are doing.
 - ``side``: which side of the card the reviewer shows.
+- ``template_replay``: Anki's replay calls a template's ``window.omniaReplay`` when the side
+  has no av tags (ADR-102).
 - ``web_injector``: JS/CSS injection into the reviewer and the ``pycmd`` router.
 """

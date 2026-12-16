@@ -116,6 +116,12 @@ The days follow your answers. An Again puts that card back on the first row unti
   click on a choice or a quiz, by default)<!-- setting: overdue_guard.trust_choice -->.
   Hard then waits at most **Late Hard waits at most** (1.2× by default)<!-- setting: overdue_guard.hard_cap_factor --> its old
   interval. Again only with **Again when Hard would wait over** switched on.
+- **Sound:** the cards play their own sound in every Anki app, with or without Omnia; ▶ plays a
+  clip, **R** the side again. An app that blocks sound until a tap (often AnkiMobile and AnkiWeb
+  on the first card) outlines the first ▶: tap anywhere. In the editor an audio field looks
+  empty (its player is not drawn there); the sound is still in it.
+- **Bluetooth headphones** fall asleep after a pause and can cut off the start of the first word:
+  the cards play a short silence first after 5 quiet seconds so they wake up in time.
 - **Deck options:** FSRS on, desired retention about 0.90. 10 to 20 new words a day: each one
   becomes three cards.
 
@@ -130,7 +136,7 @@ The days follow your answers. An Again puts that card back on the first row unti
 | A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
 | mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Synonyms** is empty. |
 | A word has no ≠ antonym, or a list has only 1 or 2 words | Only those fit this sense: a list holds 3 to 5 words when that many truly fit, and stays empty when none does (most concrete nouns have no opposite). |
-| A rotated synonym is silent | Smart Notes has not made **Synonyms (audio)** for this note yet. |
+| A card, or a rotated synonym, is silent | Smart Notes has not made that audio field (**Synonyms (audio)** for a rotated synonym) yet; or the deck's *Don't play audio automatically* is on: press ▶ or **R**. |
 | A number key on the question side did nothing | Keys 1 to 4 grade nothing before the card flips. |
 | Samples says **Tools missing on this computer** | The note type came by sync, and tools do not sync. Press **Install tools**. |
 

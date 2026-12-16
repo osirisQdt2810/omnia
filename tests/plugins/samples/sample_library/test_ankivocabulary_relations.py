@@ -210,7 +210,7 @@ class TestTheSmartNotesEntry:
     def test_the_cheap_derived_rows_follow_their_sources(self, sample):
         for name, row in _rows(sample).items():
             tools = {tool["tool"] for tool in row["tools"]}
-            if tools & {"user:pick-relation", "user:extract-audio-file-name"}:
+            if tools & {"user:pick-relation"}:
                 assert row["depends_on"], name
                 assert all(dep.get("recompute") for dep in row["depends_on"]), name
 

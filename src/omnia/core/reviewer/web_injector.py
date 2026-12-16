@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.reviewer.card_facts import CardFacts
+from omnia.core.reviewer.template_replay import TemplateReplay
 
 MESSAGE_PREFIX = "omnia:"
 # A plugin id or op in the compact form: snake_case, as plugin ids are registered.
@@ -134,6 +135,7 @@ class WebInjector:
         self._router = MessageRouter()
         # ``window.omniaCard`` on both review sides (ADR-092): installed with the injector.
         self._facts = CardFacts()
+        self._replay = TemplateReplay()
         self._installed = False
 
     # --- registration (used by feature plugins via the context) --------------------
@@ -191,6 +193,7 @@ class WebInjector:
         hooks.reviewer_did_show_answer.append(self._on_show_answer)
         hooks.webview_did_receive_js_message.append(self._on_js_message)
         self._facts.install()
+        self._replay.install()
         self._installed = True
 
     def uninstall(self) -> None:
@@ -204,6 +207,7 @@ class WebInjector:
         hooks.reviewer_did_show_answer.remove(self._on_show_answer)
         hooks.webview_did_receive_js_message.remove(self._on_js_message)
         self._facts.uninstall()
+        self._replay.uninstall()
         self._installed = False
 
     def _dynamic_js(self, side: str, card: Any) -> str:

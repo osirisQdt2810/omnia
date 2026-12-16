@@ -278,8 +278,8 @@ _SETTINGS = {
             hỏng thẻ bị từ chối.
             """),
         example=_md("""
-            Definition (audio filename) → Example 1 (audio filename) và → Example 2 (audio
-            filename): một từ bạn gõ được phát một trong các ví dụ của nó khoảng 7/10 lần.
+            Definition (audio) → Example 1 (audio) và → Example 2 (audio): một từ bạn gõ được
+            phát một trong các ví dụ của nó khoảng 7/10 lần.
             """),
     ),
     "swap_share": SettingHelp(

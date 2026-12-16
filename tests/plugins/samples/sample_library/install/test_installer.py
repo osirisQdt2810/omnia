@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.language.notes import AudioTag
 from omnia.plugins.samples.sample_library.catalog import SampleCatalog
 from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
@@ -21,6 +22,7 @@ from omnia.plugins.samples.sample_library.install.installer import (
     SampleInstaller,
 )
 from omnia.plugins.samples.sample_library.install.retired_fields import (
+    AudioCarry,
     FieldCarry,
     FieldRename,
 )
@@ -509,6 +511,120 @@ class TestFieldRemoval:
             "update_notes:[1, 3]",
             "update_dict:Vocab",
         ]
+
+
+def _audio_note(word: str, audio: str, filename: str) -> dict[str, str]:
+    return {"Word": word, "Word (audio)": audio, "Word (audio filename)": filename}
+
+
+class TestHtml5AudioRemoval:
+    """ADR-102: ``Word (audio filename)`` retires; ``Word (audio)`` becomes ``<audio>``."""
+
+    _TEMPLATES = [
+        {
+            "name": "Recognise",
+            "front": '{{Word}}<span data-aud="word">{{Word (audio)}}</span>',
+            "back": "{{#Word (audio)}}<button>▶</button>{{/Word (audio)}}{{Meaning}}",
+        },
+        {"name": "Recall", "front": "{{Meaning}}", "back": "{{Word}}"},
+    ]
+
+    @pytest.fixture()
+    def audio_sample(self, tmp_path):
+        removal = {
+            "field": "Word (audio filename)",
+            "into": "Word (audio)",
+            "carry": "html5_audio",
+        }
+        write_sample(
+            tmp_path,
+            manifest={"field_removals": [removal]},
+            note_type={
+                "name": "Vocab",
+                "fields": ["Word", "Meaning", "Example", "Word (audio)"],
+                "templates": self._TEMPLATES,
+                "css": ".card { color: red; }",
+                "sort_field": "Word",
+            },
+        )
+        return SampleCatalog(tmp_path).get("vocab")
+
+    @pytest.fixture()
+    def existing(self, col):
+        model = col.models.add_existing(
+            "Vocab",
+            ["Word", "Meaning", "Example", "Word (audio)", "Word (audio filename)"],
+            ["Recognise", "Recall"],
+        )
+        for template in model["tmpls"]:
+            template["qfmt"] = "{{Word}}{{text:Word (audio filename)}}{{Word (audio)}}"
+            template["afmt"] = "{{#Word (audio filename)}}x{{/Word (audio filename)}}"
+        col.add_notes(
+            model,
+            _audio_note("a", "[sound:a.mp3]", "a.mp3"),
+            _audio_note("b", "", "b b.mp3"),
+            _audio_note("c", AudioTag.html5("c.mp3"), ""),
+            _audio_note("d", "", ""),
+        )
+        return model
+
+    def test_the_plan_says_so_in_one_line_and_asks_for_a_backup(
+        self, col, audio_sample, existing
+    ):
+        plan = SampleInstaller(audio_sample).plan(col, InstallMode.UPDATE)
+
+        assert plan.diff.fields_to_remove == ("Word (audio filename)",)
+        assert plan.diff.fields_to_carry == (
+            AudioCarry("Word (audio)", "Word (audio filename)"),
+        )
+        assert plan.needs_backup
+        text = "\n".join(plan.describe())
+        assert "make 1 audio fields play in every Anki app" in text
+        assert "Word (audio filename)" in text
+        assert "remove the field “Word (audio filename)”" not in text
+
+    def test_notes_are_converted_before_the_field_goes(
+        self, col, audio_sample, existing
+    ):
+        _install(col, audio_sample, InstallMode.UPDATE)
+
+        audio = {n["Word"]: n["Word (audio)"] for n in col.notes.values()}
+        assert audio == {
+            "a": AudioTag.html5("a.mp3"),
+            "b": AudioTag.html5("b b.mp3"),
+            "c": AudioTag.html5("c.mp3"),
+            "d": "",
+        }
+        assert col.log[:3] == [
+            "undo_entry:Install sample: Vocab",
+            "update_notes:[1, 2]",
+            "update_dict:Vocab",
+        ]
+        assert col.log[-1] == "merge_undo:7"
+
+    def test_the_templates_equal_the_spec_byte_for_byte(
+        self, col, audio_sample, existing
+    ):
+        # The fake strips a removed field's references on save, as Anki does.
+        _install(col, audio_sample, InstallMode.UPDATE)
+
+        stored = col.models.by_name("Vocab")
+        assert [f["name"] for f in stored["flds"]] == [
+            "Word",
+            "Meaning",
+            "Example",
+            "Word (audio)",
+        ]
+        assert [(t["name"], t["qfmt"], t["afmt"]) for t in stored["tmpls"]] == [
+            (t["name"], t["front"], t["back"]) for t in self._TEMPLATES
+        ]
+
+    def test_running_it_again_changes_nothing(self, col, audio_sample, existing):
+        _install(col, audio_sample, InstallMode.UPDATE)
+        plan = SampleInstaller(audio_sample).plan(col, InstallMode.UPDATE)
+
+        assert plan.diff.fields_to_remove == ()
+        assert not plan.needs_backup
 
 
 class TestABackendFailureMidOp:

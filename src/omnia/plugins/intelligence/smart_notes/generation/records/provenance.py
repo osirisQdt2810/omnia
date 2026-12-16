@@ -31,6 +31,7 @@ Pure: no ``aqt``, no ``anki``, no hashing of anything but the string it is hande
 from __future__ import annotations
 
 import hashlib
+import html
 import re
 
 from omnia.core.language.notes.text import strip_markup
@@ -117,14 +118,22 @@ OUR_MEDIA_PREFIX = "omnia-"
 #: quote, which is invisible to :func:`media_refs` (the capture group is the same) but not to
 #: :func:`is_ours`, which asks whether anything remains once the refs are removed: a lone ``>``
 #: is left over, so an image field of ours read as somebody else's.
+#:
+#: The ``<audio>`` branch (the HTML5 form, ADR-102) consumes the element with its closing tag,
+#: for the same reason; its name is HTML-escaped in the field and decoded here.
 _MEDIA_REF_RE = re.compile(
-    r"\[sound:([^\]]+)\]|<img[^>]+src=[\"']([^\"']+)[\"'][^>]*>", re.IGNORECASE
+    r"\[sound:([^\]]+)\]|<img[^>]+src=[\"']([^\"']+)[\"'][^>]*>"
+    r"|<audio\b[^>]*\bsrc=[\"']([^\"']+)[\"'][^>]*>(?:\s*</audio>)?",
+    re.IGNORECASE,
 )
 
 
 def media_refs(content: str) -> list[str]:
     """Every media filename ``content`` references, in order."""
-    return [(s or i).strip() for s, i in _MEDIA_REF_RE.findall(content or "")]
+    return [
+        (s or i or html.unescape(a)).strip()
+        for s, i, a in _MEDIA_REF_RE.findall(content or "")
+    ]
 
 
 def our_media_refs(content: str) -> list[str]:

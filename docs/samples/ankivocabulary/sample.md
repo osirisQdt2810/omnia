@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.7.2",
+  "version": "1.8.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -44,9 +44,79 @@
     },
     {
       "field": "Relation (antonym, vi)"
+    },
+    {
+      "field": "Word (audio filename)",
+      "into": "Word (audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Word (pattern audio filename)",
+      "into": "Word (pattern audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Definition (audio filename)",
+      "into": "Definition (audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Definition (cloze audio filename)",
+      "into": "Definition (cloze audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Meaning (vi, audio filename)",
+      "into": "Meaning (vi, audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Example 1 (audio filename)",
+      "into": "Example 1 (audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Example 1 (cloze audio filename)",
+      "into": "Example 1 (cloze audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Example 2 (audio filename)",
+      "into": "Example 2 (audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Relation (synonym audio filename)",
+      "into": "Relation (synonym audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Relation (antonym audio filename)",
+      "into": "Relation (antonym audio)",
+      "carry": "html5_audio"
+    },
+    {
+      "field": "Relation (family audio filename)",
+      "into": "Relation (family audio)",
+      "carry": "html5_audio"
     }
   ],
   "changes": [
+    {
+      "version": "1.8.0",
+      "en": [
+        "Back up your collection first: this update changes the note type, and the next sync asks for a full sync (choose Upload).",
+        "Each audio field now holds a small player instead of a [sound:] tag, and its separate “audio filename” copy is gone (11 fewer fields). Your sound is kept: Update turns every note's audio into the new player first.",
+        "The cards play their own sound in every Anki app (desktop, AnkiDroid, AnkiMobile, AnkiWeb), with or without Omnia; ▶ buttons play each clip, and R plays the side again.",
+        "If an app blocks sound until you tap, the first ▶ is marked and your first tap plays the side. With Bluetooth headphones, a short silence plays first after a pause so the first word is not cut off."
+      ],
+      "vi": [
+        "Hãy sao lưu collection trước: bản cập nhật này đổi note type, và lần sync sau sẽ hỏi full sync (chọn Upload).",
+        "Mỗi field audio giờ chứa một trình phát nhỏ thay cho thẻ [sound:], và bản sao “audio filename” riêng bị bỏ (bớt 11 field). Âm thanh của bạn được giữ: Update đổi audio của mọi note sang trình phát mới trước.",
+        "Thẻ tự phát âm thanh trên mọi ứng dụng Anki (máy tính, AnkiDroid, AnkiMobile, AnkiWeb), có hay không có Omnia; nút ▶ phát từng đoạn, và phím R phát lại mặt thẻ.",
+        "Nếu ứng dụng chặn âm thanh cho tới khi bạn chạm, nút ▶ đầu tiên được đánh dấu và lần chạm đầu sẽ phát mặt thẻ. Với tai nghe Bluetooth, một đoạn im lặng ngắn phát trước sau khi nghỉ để từ đầu tiên không bị mất."
+      ]
+    },
     {
       "version": "1.7.2",
       "en": [
@@ -254,12 +324,12 @@
       "word2mean": {
         "back_audio_swaps": [
           {
-            "from": "Definition (audio filename)",
-            "to": "Example 1 (audio filename)"
+            "from": "Definition (audio)",
+            "to": "Example 1 (audio)"
           },
           {
-            "from": "Definition (audio filename)",
-            "to": "Example 2 (audio filename)"
+            "from": "Definition (audio)",
+            "to": "Example 2 (audio)"
           }
         ]
       },
@@ -336,24 +406,18 @@
     "Word (ipa)",
     "Word (part of speech)",
     "Word (audio)",
-    "Word (audio filename)",
     "Word (pattern)",
     "Word (pattern audio)",
-    "Word (pattern audio filename)",
     "Word (family)",
     "Definition",
     "Definition (audio)",
-    "Definition (audio filename)",
     "Definition (cloze)",
     "Definition (cloze audio)",
-    "Definition (cloze audio filename)",
     "Meaning (vi)",
     "Meaning (vi, audio)",
-    "Meaning (vi, audio filename)",
     "Example 1",
     "Example 1 (vi)",
     "Example 1 (audio)",
-    "Example 1 (audio filename)",
     "Example 1 (cloze)",
     "Example 1 (cloze audio)",
     "Example 2",
@@ -370,15 +434,10 @@
     "Topic",
     "Context",
     "Relation (synonym audio)",
-    "Relation (synonym audio filename)",
     "Relation (antonym audio)",
-    "Relation (antonym audio filename)",
     "Relation (family)",
     "Relation (family audio)",
-    "Relation (family audio filename)",
     "Word (quiz)",
-    "Example 2 (audio filename)",
-    "Example 1 (cloze audio filename)",
     "Note ID",
     "Etymology"
   ],
@@ -396,17 +455,133 @@
 {{#Word (part of speech)}}<span class="class compact">{{Word (part of speech)}}</span>{{/Word (part of speech)}}
 <span class="ipa compact2">{{Word (ipa)}}</span>
 <div class="spaceSmall"></div>
-<button class="btn-play" onclick="playWord();">
-<div id="word" style="display:none">{{Word (audio)}}</div>
-Audio
-</button>
+<audio id="dynPlayer" preload="auto"></audio>
+{{#Word (audio)}}<button class="btn-play" type="button" id="bWord" data-aud="word" onclick="playNoTag(this);">Audio</button>{{/Word (audio)}}
 <div class="img">{{Image}}</div>
+<div id="avAud" hidden>
+    <span data-aud="word">{{Word (audio)}}</span>
+</div>
 <script>
-   function playWord (){
-       var audioDiv = document.getElementById('word');
-       var audio = audioDiv.getElementsByTagName("*");
-       if (audio.length) audio[0].click();
-   }
+    /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
+       one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
+       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       blocks sound until a tap, the first button is marked and the first tap plays the side again.
+       R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
+       Never write a field reference in a script here: Anki renders it, even inside a comment. */
+    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
+    function dbg(msg){
+        var el = document.getElementById("dbg");
+        if (el) el.textContent += msg + "\n";
+    }
+    function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
+    function avFile(role){
+        var box = document.getElementById("avAud");
+        if (!box || !role) return "";
+        var spans = box.getElementsByTagName("span");
+        for (var i = 0; i < spans.length; i++) {
+            if (spans[i].getAttribute("data-aud") !== role) continue;
+            var el = spans[i].getElementsByTagName("audio")[0] || spans[i].getElementsByTagName("source")[0];
+            return el ? trim(el.getAttribute("src")) : "";
+        }
+        return "";
+    }
+    function avFileOf(el){
+        return el && el.getAttribute ? trim(el.getAttribute("data-file") || avFile(el.getAttribute("data-aud"))) : "";
+    }
+    function avSilence(){
+        if (window.avSilenceUri) return window.avSilenceUri;
+        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
+        function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
+        function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+        text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate); u16(1); u16(8);
+        text("data"); u32(n);
+        for (var i = 0; i < n; i++) bytes.push(128);
+        var bin = "";
+        for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+        window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
+        return window.avSilenceUri;
+    }
+    function avLast(set){
+        try {
+            if (set) sessionStorage.setItem("avLast", String(Date.now()));
+            return Number(sessionStorage.getItem("avLast") || 0);
+        } catch(e) {
+            if (set) window.avLastAt = Date.now();
+            return window.avLastAt || 0;
+        }
+    }
+    function avBlocked(){
+        var first = document.querySelector("button[data-aud]");
+        if (first) first.classList.add("avTap");
+        if (window.avWaitTap) return;
+        window.avWaitTap = true;
+        document.addEventListener("pointerdown", function tap(e){
+            document.removeEventListener("pointerdown", tap, true);
+            window.avWaitTap = false;
+            var marked = document.querySelector(".avTap");
+            if (marked) marked.classList.remove("avTap");
+            var t = e && e.target, onButton = t && t.closest && t.closest("button");
+            if (!onButton && typeof window.omniaReplay === "function") window.omniaReplay();
+        }, true);
+    }
+    function avStart(p, url){
+        try { p.pause(); } catch(e){}
+        try { p.currentTime = 0; } catch(e){}
+        p.src = url;
+        try { p.load(); } catch(e){}
+        avLast(true);
+        var prom = null;
+        try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
+        if (!prom || !prom.catch) return;
+        prom.catch(function(err){
+            dbg("play rejected: " + err);
+            if (err && err.name === "NotAllowedError") { p.onended = null; avBlocked(); return; }
+            if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
+            p.src = "/" + url;   /* some apps resolve media from the root */
+            try { p.load(); } catch(e2){}
+            try { var again = p.play(); if (again && again.catch) again.catch(function(){}); } catch(e3){}
+        });
+    }
+    function playNoTag(btn){
+        var file = avFileOf(btn), p = document.getElementById("dynPlayer");
+        if (!file || !p) { dbg("nothing to play"); return; }
+        var lead = p.onended && p.onended.avLeadIn;
+        if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
+        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
+        wake.avLeadIn = { then: then };
+        p.onended = wake;
+        avStart(p, avSilence());
+    }
+    function avReplayWith(run){
+        var last = -1e12;
+        window.omniaReplay = function(){
+            var now = Date.now();
+            if (now - last < AV_REPLAY_GAP_MS) return;
+            last = now;
+            var p = document.getElementById("dynPlayer");
+            if (p) { p.onended = null; try { p.pause(); } catch(e){} }
+            run();
+        };
+        if (window.avKeys) return;
+        window.avKeys = true;
+        document.addEventListener("keydown", function(e){
+            if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "r" && e.key !== "R")) return;
+            var t = e.target || {}, tag = String(t.tagName || "").toUpperCase();
+            if (tag === "INPUT" || tag === "TEXTAREA" || t.isContentEditable || (t.closest && t.closest("[contenteditable]"))) return;
+            if (typeof window.omniaReplay === "function") window.omniaReplay();
+        });
+    }
+</script>
+<script>
+    /* The front plays the word by itself (in every Anki app; R or a tap plays it again). */
+    (function(){
+        function run(){ var b = document.getElementById("bWord"); if (b) playNoTag(b); }
+        avReplayWith(run);
+        run();
+    })();
 </script>
 ```
 
@@ -437,8 +612,8 @@ Audio
 <div class="webLine" id="webLine">
             <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
             {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
-            <span id="wlSynA" data-file="{{text:Relation (synonym audio filename)}}" hidden></span>
-            <span id="wlAntA" data-file="{{text:Relation (antonym audio filename)}}" hidden></span>
+            <span id="wlSynA" data-aud="syn" hidden></span>
+            <span id="wlAntA" data-aud="ant" hidden></span>
         </div>
         {{/Synonyms}}
 <script>
@@ -603,35 +778,35 @@ Audio
 
         <div class="btnRow">
             <audio id="dynPlayer" preload="auto"></audio>
-            {{#Word (audio filename)}}
+            {{#Word (audio)}}
                 <button class="btn-play" type="button" id="bWord"
-                        data-file="{{text:Word (audio filename)}}" onclick="playNoTag(this);">Audio</button>
-            {{/Word (audio filename)}}
-            {{#Word (pattern audio filename)}}
+                        data-aud="word" onclick="playNoTag(this);">Audio</button>
+            {{/Word (audio)}}
+            {{#Word (pattern audio)}}
                 <button class="btn-play-pat" type="button" id="bPat"
-                        data-file="{{text:Word (pattern audio filename)}}" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
-            {{/Word (pattern audio filename)}}
-            {{#Definition (audio filename)}}
+                        data-aud="pat" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
+            {{/Word (pattern audio)}}
+            {{#Definition (audio)}}
                 <button class="btn-play-de" type="button" id="bDef"
-                        data-file="{{text:Definition (audio filename)}}" onclick="playNoTag(this);">Definition</button>
-            {{/Definition (audio filename)}}
-            {{#Example 1 (audio filename)}}
+                        data-aud="def" onclick="playNoTag(this);">Definition</button>
+            {{/Definition (audio)}}
+            {{#Example 1 (audio)}}
                 <button class="btn-play1" type="button" id="bEg1"
-                        data-file="{{text:Example 1 (audio filename)}}" onclick="playNoTag(this);">E.g1</button>
-            {{/Example 1 (audio filename)}}
-            {{#Example 2 (audio filename)}}
+                        data-aud="eg1" onclick="playNoTag(this);">E.g1</button>
+            {{/Example 1 (audio)}}
+            {{#Example 2 (audio)}}
                 <button class="btn-play1" type="button" id="bEg2"
-                        data-file="{{text:Example 2 (audio filename)}}" onclick="playNoTag(this);">E.g2</button>
-            {{/Example 2 (audio filename)}}
-            {{#Relation (synonym audio filename)}}
+                        data-aud="eg2" onclick="playNoTag(this);">E.g2</button>
+            {{/Example 2 (audio)}}
+            {{#Relation (synonym audio)}}
                 <button class="btn-web" type="button" id="bWeb" aria-pressed="false"
                         title="Also read the closest synonym and the closest antonym (on/off)" onclick="toggleWebAudio(this);">≈≠</button>
-            {{/Relation (synonym audio filename)}}
-            {{#Meaning (vi, audio filename)}}
+            {{/Relation (synonym audio)}}
+            {{#Meaning (vi, audio)}}
                 <button class="btn-vi" type="button" id="bVi" aria-pressed="false"
                         title="Read the Vietnamese meaning a second after the other clips (on/off)"
-                        data-file="{{text:Meaning (vi, audio filename)}}" onclick="toggleViAudio(this);">VI</button>
-            {{/Meaning (vi, audio filename)}}
+                        data-aud="vi" onclick="toggleViAudio(this);">VI</button>
+            {{/Meaning (vi, audio)}}
         </div>
     </div>
 
@@ -827,77 +1002,132 @@ Audio
 </script>
 
 
+<div id="avAud" hidden>
+    <span data-aud="word">{{Word (audio)}}</span>
+    <span data-aud="pat">{{Word (pattern audio)}}</span>
+    <span data-aud="def">{{Definition (audio)}}</span>
+    <span data-aud="eg1">{{Example 1 (audio)}}</span>
+    <span data-aud="eg2">{{Example 2 (audio)}}</span>
+    <span data-aud="syn">{{Relation (synonym audio)}}</span>
+    <span data-aud="ant">{{Relation (antonym audio)}}</span>
+    <span data-aud="vi">{{Meaning (vi, audio)}}</span>
+</div>
 <script>
+    /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
+       one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
+       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       blocks sound until a tap, the first button is marked and the first tap plays the side again.
+       R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
+       Never write a field reference in a script here: Anki renders it, even inside a comment. */
+    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
     }
-    window.onerror = function(msg, src, line, col){
-        dbg("JS ERROR: " + msg + " @ " + line + ":" + col);
-        return false;
-    };
     function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
-
-    function playNoTag(btn){
-        var filename = btn && btn.getAttribute("data-file");
-        filename = trim(filename);
-        dbg("NoTag filename=[" + filename + "]");
-
-        if (!filename) { dbg("empty filename"); return; }
-
-        var p = document.getElementById("dynPlayer");
-        if (!p) { dbg("missing dynPlayer"); return; }
-
-        // thử 2 path
-        var url1 = filename;
-        var url2 = "/" + filename;
-
+    function avFile(role){
+        var box = document.getElementById("avAud");
+        if (!box || !role) return "";
+        var spans = box.getElementsByTagName("span");
+        for (var i = 0; i < spans.length; i++) {
+            if (spans[i].getAttribute("data-aud") !== role) continue;
+            var el = spans[i].getElementsByTagName("audio")[0] || spans[i].getElementsByTagName("source")[0];
+            return el ? trim(el.getAttribute("src")) : "";
+        }
+        return "";
+    }
+    function avFileOf(el){
+        return el && el.getAttribute ? trim(el.getAttribute("data-file") || avFile(el.getAttribute("data-aud"))) : "";
+    }
+    function avSilence(){
+        if (window.avSilenceUri) return window.avSilenceUri;
+        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
+        function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
+        function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+        text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate); u16(1); u16(8);
+        text("data"); u32(n);
+        for (var i = 0; i < n; i++) bytes.push(128);
+        var bin = "";
+        for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+        window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
+        return window.avSilenceUri;
+    }
+    function avLast(set){
+        try {
+            if (set) sessionStorage.setItem("avLast", String(Date.now()));
+            return Number(sessionStorage.getItem("avLast") || 0);
+        } catch(e) {
+            if (set) window.avLastAt = Date.now();
+            return window.avLastAt || 0;
+        }
+    }
+    function avBlocked(){
+        var first = document.querySelector("button[data-aud]");
+        if (first) first.classList.add("avTap");
+        if (window.avWaitTap) return;
+        window.avWaitTap = true;
+        document.addEventListener("pointerdown", function tap(e){
+            document.removeEventListener("pointerdown", tap, true);
+            window.avWaitTap = false;
+            var marked = document.querySelector(".avTap");
+            if (marked) marked.classList.remove("avTap");
+            var t = e && e.target, onButton = t && t.closest && t.closest("button");
+            if (!onButton && typeof window.omniaReplay === "function") window.omniaReplay();
+        }, true);
+    }
+    function avStart(p, url){
         try { p.pause(); } catch(e){}
         try { p.currentTime = 0; } catch(e){}
-
-        dbg("try url1=" + url1);
-        p.src = url1;
+        p.src = url;
         try { p.load(); } catch(e){}
+        avLast(true);
         var prom = null;
         try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
-
-        if (prom && prom.catch){
-            prom.catch(function(err){
-                dbg("url1 rejected: " + err);
-                try { p.pause(); } catch(e2){}
-                try { p.currentTime = 0; } catch(e2){}
-                dbg("fallback url2=" + url2);
-                p.src = url2;
-                try { p.load(); } catch(e3){}
-                var prom2 = null;
-                try { prom2 = p.play(); } catch(e4) { dbg("url2 play threw: " + e4); return; }
-                if (prom2 && prom2.catch) prom2.catch(function(err2){ dbg("url2 rejected: " + err2); });
-            });
-        }
+        if (!prom || !prom.catch) return;
+        prom.catch(function(err){
+            dbg("play rejected: " + err);
+            if (err && err.name === "NotAllowedError") { p.onended = null; avBlocked(); return; }
+            if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
+            p.src = "/" + url;   /* some apps resolve media from the root */
+            try { p.load(); } catch(e2){}
+            try { var again = p.play(); if (again && again.catch) again.catch(function(){}); } catch(e3){}
+        });
+    }
+    function playNoTag(btn){
+        var file = avFileOf(btn), p = document.getElementById("dynPlayer");
+        if (!file || !p) { dbg("nothing to play"); return; }
+        var lead = p.onended && p.onended.avLeadIn;
+        if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
+        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
+        wake.avLeadIn = { then: then };
+        p.onended = wake;
+        avStart(p, avSilence());
+    }
+    function avReplayWith(run){
+        var last = -1e12;
+        window.omniaReplay = function(){
+            var now = Date.now();
+            if (now - last < AV_REPLAY_GAP_MS) return;
+            last = now;
+            var p = document.getElementById("dynPlayer");
+            if (p) { p.onended = null; try { p.pause(); } catch(e){} }
+            run();
+        };
+        if (window.avKeys) return;
+        window.avKeys = true;
+        document.addEventListener("keydown", function(e){
+            if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "r" && e.key !== "R")) return;
+            var t = e.target || {}, tag = String(t.tagName || "").toUpperCase();
+            if (tag === "INPUT" || tag === "TEXTAREA" || t.isContentEditable || (t.closest && t.closest("[contenteditable]"))) return;
+            if (typeof window.omniaReplay === "function") window.omniaReplay();
+        });
     }
 </script>
 
 <script>
-    function playWord (){
-        var audioDiv = document.getElementById('word');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playVN (){
-        var audioDiv = document.getElementById('vn');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playeg1 (){
-        var audioDiv = document.getElementById('eg1');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playeg2 (){
-        var audioDiv = document.getElementById('eg2');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
     function revealHintInNghia() {
         var hintLink = document.querySelector(".nghia .hint");
         if (!hintLink) return;
@@ -974,7 +1204,7 @@ Audio
        the template itself reads nothing from Omnia. */
     (function(){
         var played = false;
-        function data(id){ var b = document.getElementById(id); return b ? trim(b.getAttribute("data-file")) : ""; }
+        function data(id){ return avFileOf(document.getElementById(id)); }
         function playFile(file, onEnded){
             var p = document.getElementById("dynPlayer");
             if (!p || !file) { if (onEnded) onEnded(); return; }
@@ -997,6 +1227,7 @@ Audio
             if (first) playFile(first, function(){ playFile(second, tail); });
             else playFile(second, tail);
         }
+        avReplayWith(function(){ played = false; run(); });
         run();
     })();
 </script>
@@ -1062,7 +1293,7 @@ Audio
     function webOn(){ try { return localStorage.getItem("omniaWebAudio") === "1"; } catch(e) { return !!window.omniaWebOn; } }
     function setWebOn(on){ try { localStorage.setItem("omniaWebAudio", on ? "1" : "0"); } catch(e) {} window.omniaWebOn = on; }
     function paintWeb(){ var b = document.getElementById("bWeb"); if (!b) return; b.classList.toggle("on", webOn()); b.setAttribute("aria-pressed", webOn() ? "true" : "false"); }
-    function webFiles(){ return ["wlSynA", "wlAntA"].map(function(id){ var e = document.getElementById(id); return e ? trim(e.getAttribute("data-file")) : ""; }).filter(function(f){ return !!f; }); }
+    function webFiles(){ return ["wlSynA", "wlAntA"].map(function(id){ return avFileOf(document.getElementById(id)); }).filter(function(f){ return !!f; }); }
     function toggleWebAudio(){
         setWebOn(!webOn()); paintWeb();
         if (webOn()) { var q = webFiles(), p = document.getElementById("dynPlayer"); (function next(){ var f = q.shift(); if (!f || !p) return; var b = document.createElement("button"); b.setAttribute("data-file", f); p.onended = next; playNoTag(b); })(); }
@@ -1084,31 +1315,21 @@ Audio
 
 <div class="img">{{Image}}</div>
 
-<audio id="frontPlayer" preload="auto"></audio>
-{{#Definition (cloze audio filename)}}
+<audio id="dynPlayer" preload="auto"></audio>
+{{#Definition (cloze audio)}}
 <button class="btn-play-de" type="button" id="fDef"
-        data-file="{{text:Definition (cloze audio filename)}}" onclick="playFront(this.getAttribute('data-file'), null);">Definition</button>
-{{/Definition (cloze audio filename)}}
-{{^Definition (cloze audio filename)}}{{#Definition (audio filename)}}
+        data-aud="dcloze" onclick="playNoTag(this);">Definition</button>
+{{/Definition (cloze audio)}}
+{{^Definition (cloze audio)}}{{#Definition (audio)}}
 <button class="btn-play-de" type="button" id="fDef" data-fallback="1"
-        data-file="{{text:Definition (audio filename)}}" onclick="playFront(this.getAttribute('data-file'), null);">Definition</button>
+        data-aud="def" onclick="playNoTag(this);">Definition</button>
 <span id="fWord" style="display:none">{{text:Word}}</span>
-{{/Definition (audio filename)}}{{/Definition (cloze audio filename)}}
-{{#Meaning (vi, audio filename)}}
-<span id="fVi" data-file="{{text:Meaning (vi, audio filename)}}" style="display:none"></span>
-{{/Meaning (vi, audio filename)}}
+{{/Definition (audio)}}{{/Definition (cloze audio)}}
+{{#Meaning (vi, audio)}}
+<span id="fVi" data-aud="vi" style="display:none"></span>
+{{/Meaning (vi, audio)}}
 
 <script>
-
-    function playVN (){
-        var audioDiv = document.getElementById('vn');
-        if (!audioDiv) return;
-        var audio = audioDiv.getElementsByTagName("*");
-        if (audio.length > 0 && audio[0].click) {
-            audio[0].click();
-        }
-    }
-
     function revealHintInNghia() {
         var hintLink = document.querySelector(".nghia .hint");
         if (!hintLink) return;
@@ -1124,18 +1345,18 @@ Audio
 
 <script>
     /* Question side of Mean->Word: the definition (the hidden word is a soft beep), then about
-       half a second later the Vietnamese meaning. Played through <audio>, not [sound:], so the
-       two can be chained. No field reference may appear in a script: Anki renders it. */
-    function frontFile(id){ var e = document.getElementById(id); return e ? (e.getAttribute("data-file") || "").trim() : ""; }
+       half a second later the Vietnamese meaning, chained on the side's player (see Audio below).
+       No field reference may appear in a script: Anki renders it. */
+    function frontFile(id){ return avFileOf(document.getElementById(id)); }
     function playFront(file, onEnded){
-        var p = document.getElementById("frontPlayer");
+        var p = document.getElementById("dynPlayer");
         if (!p || !file) { if (onEnded) onEnded(); return; }
         p.onended = onEnded || null;
-        p.src = file;
-        var started = p.play();
-        if (started && started.catch) started.catch(function(){ p.src = "/" + file; p.play(); });
+        var b = document.createElement("button");
+        b.setAttribute("data-file", file);
+        playNoTag(b);
     }
-    setTimeout(function(){
+    function playFrontSide(){
         var def = frontFile("fDef"), b = document.getElementById("fDef");
         if (b && b.getAttribute("data-fallback") === "1") {
             /* no cloze version: the plain definition is only safe when it does not say the word */
@@ -1146,9 +1367,128 @@ Audio
         playFront(def, function(){
             setTimeout(function(){ playFront(frontFile("fVi"), null); }, 500);
         });
-    }, 150);
+    }
+    setTimeout(function(){ avReplayWith(playFrontSide); playFrontSide(); }, 150);
 </script>
-
+<div id="avAud" hidden>
+    <span data-aud="dcloze">{{Definition (cloze audio)}}</span>
+    <span data-aud="def">{{Definition (audio)}}</span>
+    <span data-aud="vi">{{Meaning (vi, audio)}}</span>
+</div>
+<script>
+    /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
+       one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
+       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       blocks sound until a tap, the first button is marked and the first tap plays the side again.
+       R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
+       Never write a field reference in a script here: Anki renders it, even inside a comment. */
+    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
+    function dbg(msg){
+        var el = document.getElementById("dbg");
+        if (el) el.textContent += msg + "\n";
+    }
+    function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
+    function avFile(role){
+        var box = document.getElementById("avAud");
+        if (!box || !role) return "";
+        var spans = box.getElementsByTagName("span");
+        for (var i = 0; i < spans.length; i++) {
+            if (spans[i].getAttribute("data-aud") !== role) continue;
+            var el = spans[i].getElementsByTagName("audio")[0] || spans[i].getElementsByTagName("source")[0];
+            return el ? trim(el.getAttribute("src")) : "";
+        }
+        return "";
+    }
+    function avFileOf(el){
+        return el && el.getAttribute ? trim(el.getAttribute("data-file") || avFile(el.getAttribute("data-aud"))) : "";
+    }
+    function avSilence(){
+        if (window.avSilenceUri) return window.avSilenceUri;
+        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
+        function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
+        function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+        text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate); u16(1); u16(8);
+        text("data"); u32(n);
+        for (var i = 0; i < n; i++) bytes.push(128);
+        var bin = "";
+        for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+        window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
+        return window.avSilenceUri;
+    }
+    function avLast(set){
+        try {
+            if (set) sessionStorage.setItem("avLast", String(Date.now()));
+            return Number(sessionStorage.getItem("avLast") || 0);
+        } catch(e) {
+            if (set) window.avLastAt = Date.now();
+            return window.avLastAt || 0;
+        }
+    }
+    function avBlocked(){
+        var first = document.querySelector("button[data-aud]");
+        if (first) first.classList.add("avTap");
+        if (window.avWaitTap) return;
+        window.avWaitTap = true;
+        document.addEventListener("pointerdown", function tap(e){
+            document.removeEventListener("pointerdown", tap, true);
+            window.avWaitTap = false;
+            var marked = document.querySelector(".avTap");
+            if (marked) marked.classList.remove("avTap");
+            var t = e && e.target, onButton = t && t.closest && t.closest("button");
+            if (!onButton && typeof window.omniaReplay === "function") window.omniaReplay();
+        }, true);
+    }
+    function avStart(p, url){
+        try { p.pause(); } catch(e){}
+        try { p.currentTime = 0; } catch(e){}
+        p.src = url;
+        try { p.load(); } catch(e){}
+        avLast(true);
+        var prom = null;
+        try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
+        if (!prom || !prom.catch) return;
+        prom.catch(function(err){
+            dbg("play rejected: " + err);
+            if (err && err.name === "NotAllowedError") { p.onended = null; avBlocked(); return; }
+            if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
+            p.src = "/" + url;   /* some apps resolve media from the root */
+            try { p.load(); } catch(e2){}
+            try { var again = p.play(); if (again && again.catch) again.catch(function(){}); } catch(e3){}
+        });
+    }
+    function playNoTag(btn){
+        var file = avFileOf(btn), p = document.getElementById("dynPlayer");
+        if (!file || !p) { dbg("nothing to play"); return; }
+        var lead = p.onended && p.onended.avLeadIn;
+        if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
+        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
+        wake.avLeadIn = { then: then };
+        p.onended = wake;
+        avStart(p, avSilence());
+    }
+    function avReplayWith(run){
+        var last = -1e12;
+        window.omniaReplay = function(){
+            var now = Date.now();
+            if (now - last < AV_REPLAY_GAP_MS) return;
+            last = now;
+            var p = document.getElementById("dynPlayer");
+            if (p) { p.onended = null; try { p.pause(); } catch(e){} }
+            run();
+        };
+        if (window.avKeys) return;
+        window.avKeys = true;
+        document.addEventListener("keydown", function(e){
+            if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "r" && e.key !== "R")) return;
+            var t = e.target || {}, tag = String(t.tagName || "").toUpperCase();
+            if (tag === "INPUT" || tag === "TEXTAREA" || t.isContentEditable || (t.closest && t.closest("[contenteditable]"))) return;
+            if (typeof window.omniaReplay === "function") window.omniaReplay();
+        });
+    }
+</script>
 ```
 
 ```html back
@@ -1178,8 +1518,8 @@ Audio
 <div class="webLine" id="webLine">
             <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
             {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
-            <span id="wlSynA" data-file="{{text:Relation (synonym audio filename)}}" hidden></span>
-            <span id="wlAntA" data-file="{{text:Relation (antonym audio filename)}}" hidden></span>
+            <span id="wlSynA" data-aud="syn" hidden></span>
+            <span id="wlAntA" data-aud="ant" hidden></span>
         </div>
         {{/Synonyms}}
 <script>
@@ -1344,22 +1684,22 @@ Audio
 
         <div class="btnRow">
             <audio id="dynPlayer" preload="auto"></audio>
-            {{#Word (audio filename)}}
+            {{#Word (audio)}}
                 <button class="btn-play" type="button" id="bWord"
-                        data-file="{{text:Word (audio filename)}}" onclick="playNoTag(this);">Audio</button>
-            {{/Word (audio filename)}}
-            {{#Word (pattern audio filename)}}
+                        data-aud="word" onclick="playNoTag(this);">Audio</button>
+            {{/Word (audio)}}
+            {{#Word (pattern audio)}}
                 <button class="btn-play-pat" type="button" id="bPat"
-                        data-file="{{text:Word (pattern audio filename)}}" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
-            {{/Word (pattern audio filename)}}
-            {{#Definition (audio filename)}}
+                        data-aud="pat" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
+            {{/Word (pattern audio)}}
+            {{#Definition (audio)}}
                 <button class="btn-play-de" type="button" id="bDef"
-                        data-file="{{text:Definition (audio filename)}}" onclick="playNoTag(this);">Definition</button>
-            {{/Definition (audio filename)}}
-            {{#Example 1 (audio filename)}}
+                        data-aud="def" onclick="playNoTag(this);">Definition</button>
+            {{/Definition (audio)}}
+            {{#Example 1 (audio)}}
                 <button class="btn-play1" type="button" id="bEg1"
-                        data-file="{{text:Example 1 (audio filename)}}" onclick="playNoTag(this);">E.g1</button>
-            {{/Example 1 (audio filename)}}
+                        data-aud="eg1" onclick="playNoTag(this);">E.g1</button>
+            {{/Example 1 (audio)}}
         </div>
     </div>
 
@@ -1551,77 +1891,130 @@ Audio
 </script>
 
 
+<div id="avAud" hidden>
+    <span data-aud="word">{{Word (audio)}}</span>
+    <span data-aud="pat">{{Word (pattern audio)}}</span>
+    <span data-aud="def">{{Definition (audio)}}</span>
+    <span data-aud="eg1">{{Example 1 (audio)}}</span>
+    <span data-aud="syn">{{Relation (synonym audio)}}</span>
+    <span data-aud="ant">{{Relation (antonym audio)}}</span>
+</div>
 <script>
+    /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
+       one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
+       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       blocks sound until a tap, the first button is marked and the first tap plays the side again.
+       R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
+       Never write a field reference in a script here: Anki renders it, even inside a comment. */
+    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
     }
-    window.onerror = function(msg, src, line, col){
-        dbg("JS ERROR: " + msg + " @ " + line + ":" + col);
-        return false;
-    };
     function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
-
-    function playNoTag(btn){
-        var filename = btn && btn.getAttribute("data-file");
-        filename = trim(filename);
-        dbg("NoTag filename=[" + filename + "]");
-
-        if (!filename) { dbg("empty filename"); return; }
-
-        var p = document.getElementById("dynPlayer");
-        if (!p) { dbg("missing dynPlayer"); return; }
-
-        // thử 2 path
-        var url1 = filename;
-        var url2 = "/" + filename;
-
+    function avFile(role){
+        var box = document.getElementById("avAud");
+        if (!box || !role) return "";
+        var spans = box.getElementsByTagName("span");
+        for (var i = 0; i < spans.length; i++) {
+            if (spans[i].getAttribute("data-aud") !== role) continue;
+            var el = spans[i].getElementsByTagName("audio")[0] || spans[i].getElementsByTagName("source")[0];
+            return el ? trim(el.getAttribute("src")) : "";
+        }
+        return "";
+    }
+    function avFileOf(el){
+        return el && el.getAttribute ? trim(el.getAttribute("data-file") || avFile(el.getAttribute("data-aud"))) : "";
+    }
+    function avSilence(){
+        if (window.avSilenceUri) return window.avSilenceUri;
+        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
+        function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
+        function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+        text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate); u16(1); u16(8);
+        text("data"); u32(n);
+        for (var i = 0; i < n; i++) bytes.push(128);
+        var bin = "";
+        for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+        window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
+        return window.avSilenceUri;
+    }
+    function avLast(set){
+        try {
+            if (set) sessionStorage.setItem("avLast", String(Date.now()));
+            return Number(sessionStorage.getItem("avLast") || 0);
+        } catch(e) {
+            if (set) window.avLastAt = Date.now();
+            return window.avLastAt || 0;
+        }
+    }
+    function avBlocked(){
+        var first = document.querySelector("button[data-aud]");
+        if (first) first.classList.add("avTap");
+        if (window.avWaitTap) return;
+        window.avWaitTap = true;
+        document.addEventListener("pointerdown", function tap(e){
+            document.removeEventListener("pointerdown", tap, true);
+            window.avWaitTap = false;
+            var marked = document.querySelector(".avTap");
+            if (marked) marked.classList.remove("avTap");
+            var t = e && e.target, onButton = t && t.closest && t.closest("button");
+            if (!onButton && typeof window.omniaReplay === "function") window.omniaReplay();
+        }, true);
+    }
+    function avStart(p, url){
         try { p.pause(); } catch(e){}
         try { p.currentTime = 0; } catch(e){}
-
-        dbg("try url1=" + url1);
-        p.src = url1;
+        p.src = url;
         try { p.load(); } catch(e){}
+        avLast(true);
         var prom = null;
         try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
-
-        if (prom && prom.catch){
-            prom.catch(function(err){
-                dbg("url1 rejected: " + err);
-                try { p.pause(); } catch(e2){}
-                try { p.currentTime = 0; } catch(e2){}
-                dbg("fallback url2=" + url2);
-                p.src = url2;
-                try { p.load(); } catch(e3){}
-                var prom2 = null;
-                try { prom2 = p.play(); } catch(e4) { dbg("url2 play threw: " + e4); return; }
-                if (prom2 && prom2.catch) prom2.catch(function(err2){ dbg("url2 rejected: " + err2); });
-            });
-        }
+        if (!prom || !prom.catch) return;
+        prom.catch(function(err){
+            dbg("play rejected: " + err);
+            if (err && err.name === "NotAllowedError") { p.onended = null; avBlocked(); return; }
+            if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
+            p.src = "/" + url;   /* some apps resolve media from the root */
+            try { p.load(); } catch(e2){}
+            try { var again = p.play(); if (again && again.catch) again.catch(function(){}); } catch(e3){}
+        });
+    }
+    function playNoTag(btn){
+        var file = avFileOf(btn), p = document.getElementById("dynPlayer");
+        if (!file || !p) { dbg("nothing to play"); return; }
+        var lead = p.onended && p.onended.avLeadIn;
+        if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
+        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
+        wake.avLeadIn = { then: then };
+        p.onended = wake;
+        avStart(p, avSilence());
+    }
+    function avReplayWith(run){
+        var last = -1e12;
+        window.omniaReplay = function(){
+            var now = Date.now();
+            if (now - last < AV_REPLAY_GAP_MS) return;
+            last = now;
+            var p = document.getElementById("dynPlayer");
+            if (p) { p.onended = null; try { p.pause(); } catch(e){} }
+            run();
+        };
+        if (window.avKeys) return;
+        window.avKeys = true;
+        document.addEventListener("keydown", function(e){
+            if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "r" && e.key !== "R")) return;
+            var t = e.target || {}, tag = String(t.tagName || "").toUpperCase();
+            if (tag === "INPUT" || tag === "TEXTAREA" || t.isContentEditable || (t.closest && t.closest("[contenteditable]"))) return;
+            if (typeof window.omniaReplay === "function") window.omniaReplay();
+        });
     }
 </script>
 
 <script>
-    function playWord (){
-        var audioDiv = document.getElementById('word');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playVN (){
-        var audioDiv = document.getElementById('vn');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playeg1 (){
-        var audioDiv = document.getElementById('eg1');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playeg2 (){
-        var audioDiv = document.getElementById('eg2');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
     function revealHintInNghia() {
         var hintLink = document.querySelector(".nghia .hint");
         if (!hintLink) return;
@@ -1661,14 +2054,16 @@ Audio
 <script>
     /* Answer side of Mean->Word: the word, then its usage pattern; every other clip is on its button. */
     /* the word, then its usage pattern */
-    setTimeout(function(){
+    function playBackSide(){
         var w = document.getElementById("bWord"), pat = document.getElementById("bPat");
         var p = document.getElementById("dynPlayer");
         function playPattern(){ if (pat && patOn()) { if (p) p.onended = null; playNoTag(pat); } }
         if (!w) { playPattern(); return; }
         if (p) p.onended = function(){ p.onended = null; setTimeout(playPattern, 300); };
         playNoTag(w);
-    }, 150);
+    }
+    avReplayWith(playBackSide);
+    setTimeout(playBackSide, 150);
 </script>
 
 <script>
@@ -1753,18 +2148,8 @@ Audio
 {{#Word (part of speech)}}<span class="class compact">{{Word (part of speech)}}</span>{{/Word (part of speech)}}
 <span class="ipa compact2">{{Word (ipa)}}</span>
 <div class="spaceSmall"></div>
-<button class="btn-play" onclick="playWord();">
-<div id="word" style="display:none">{{Word (audio)}}</div>
-Audio
-</button>
-
-<script>
-   function playWord (){
-       var audioDiv = document.getElementById('word');
-       var audio = audioDiv.getElementsByTagName("*");
-       if (audio.length) audio[0].click();
-   }
-</script>
+<audio id="dynPlayer" preload="auto"></audio>
+{{#Word (audio)}}<button class="btn-play" type="button" id="bWord" data-aud="word" onclick="playNoTag(this);">Audio</button>{{/Word (audio)}}
 <div class="wwPanel" id="wwPanel" data-side="front">
     <div class="wwRow">
         <div class="wwSlot wwSyn" data-slot="syn">
@@ -1772,7 +2157,7 @@ Audio
             <div class="wwBlank" data-answer=""></div>
             <div class="wwVi"></div>
             <div class="wwOpts"></div>
-            {{#Relation (synonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (synonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio filename)}}
+            {{#Relation (synonym audio)}}<button class="wwPlay" type="button" data-aud="syn" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio)}}
         </div>
         <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
         {{#Antonyms}}
@@ -1781,7 +2166,7 @@ Audio
             <div class="wwBlank" data-answer=""></div>
             <div class="wwVi"></div>
             <div class="wwOpts"></div>
-            {{#Relation (antonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (antonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio filename)}}
+            {{#Relation (antonym audio)}}<button class="wwPlay" type="button" data-aud="ant" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio)}}
         </div>
         {{/Antonyms}}
     </div>
@@ -1791,7 +2176,7 @@ Audio
         <div class="wwFamSentence"></div>
         <div class="wwOpts"></div>
         <div class="wwFamForms">{{Relation (family)}}
-            {{#Relation (family audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (family audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (family audio filename)}}
+            {{#Relation (family audio)}}<button class="wwPlay" type="button" data-aud="fam" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (family audio)}}
         </div>
     </div>
     {{/Relation (family)}}
@@ -2117,6 +2502,134 @@ Audio
 </script>
 
 {{/Synonyms}}
+<div id="avAud" hidden>
+    <span data-aud="word">{{Word (audio)}}</span>
+    <span data-aud="syn">{{Relation (synonym audio)}}</span>
+    <span data-aud="ant">{{Relation (antonym audio)}}</span>
+    <span data-aud="fam">{{Relation (family audio)}}</span>
+</div>
+<script>
+    /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
+       one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
+       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       blocks sound until a tap, the first button is marked and the first tap plays the side again.
+       R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
+       Never write a field reference in a script here: Anki renders it, even inside a comment. */
+    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
+    function dbg(msg){
+        var el = document.getElementById("dbg");
+        if (el) el.textContent += msg + "\n";
+    }
+    function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
+    function avFile(role){
+        var box = document.getElementById("avAud");
+        if (!box || !role) return "";
+        var spans = box.getElementsByTagName("span");
+        for (var i = 0; i < spans.length; i++) {
+            if (spans[i].getAttribute("data-aud") !== role) continue;
+            var el = spans[i].getElementsByTagName("audio")[0] || spans[i].getElementsByTagName("source")[0];
+            return el ? trim(el.getAttribute("src")) : "";
+        }
+        return "";
+    }
+    function avFileOf(el){
+        return el && el.getAttribute ? trim(el.getAttribute("data-file") || avFile(el.getAttribute("data-aud"))) : "";
+    }
+    function avSilence(){
+        if (window.avSilenceUri) return window.avSilenceUri;
+        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
+        function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
+        function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+        text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate); u16(1); u16(8);
+        text("data"); u32(n);
+        for (var i = 0; i < n; i++) bytes.push(128);
+        var bin = "";
+        for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+        window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
+        return window.avSilenceUri;
+    }
+    function avLast(set){
+        try {
+            if (set) sessionStorage.setItem("avLast", String(Date.now()));
+            return Number(sessionStorage.getItem("avLast") || 0);
+        } catch(e) {
+            if (set) window.avLastAt = Date.now();
+            return window.avLastAt || 0;
+        }
+    }
+    function avBlocked(){
+        var first = document.querySelector("button[data-aud]");
+        if (first) first.classList.add("avTap");
+        if (window.avWaitTap) return;
+        window.avWaitTap = true;
+        document.addEventListener("pointerdown", function tap(e){
+            document.removeEventListener("pointerdown", tap, true);
+            window.avWaitTap = false;
+            var marked = document.querySelector(".avTap");
+            if (marked) marked.classList.remove("avTap");
+            var t = e && e.target, onButton = t && t.closest && t.closest("button");
+            if (!onButton && typeof window.omniaReplay === "function") window.omniaReplay();
+        }, true);
+    }
+    function avStart(p, url){
+        try { p.pause(); } catch(e){}
+        try { p.currentTime = 0; } catch(e){}
+        p.src = url;
+        try { p.load(); } catch(e){}
+        avLast(true);
+        var prom = null;
+        try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
+        if (!prom || !prom.catch) return;
+        prom.catch(function(err){
+            dbg("play rejected: " + err);
+            if (err && err.name === "NotAllowedError") { p.onended = null; avBlocked(); return; }
+            if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
+            p.src = "/" + url;   /* some apps resolve media from the root */
+            try { p.load(); } catch(e2){}
+            try { var again = p.play(); if (again && again.catch) again.catch(function(){}); } catch(e3){}
+        });
+    }
+    function playNoTag(btn){
+        var file = avFileOf(btn), p = document.getElementById("dynPlayer");
+        if (!file || !p) { dbg("nothing to play"); return; }
+        var lead = p.onended && p.onended.avLeadIn;
+        if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
+        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
+        wake.avLeadIn = { then: then };
+        p.onended = wake;
+        avStart(p, avSilence());
+    }
+    function avReplayWith(run){
+        var last = -1e12;
+        window.omniaReplay = function(){
+            var now = Date.now();
+            if (now - last < AV_REPLAY_GAP_MS) return;
+            last = now;
+            var p = document.getElementById("dynPlayer");
+            if (p) { p.onended = null; try { p.pause(); } catch(e){} }
+            run();
+        };
+        if (window.avKeys) return;
+        window.avKeys = true;
+        document.addEventListener("keydown", function(e){
+            if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "r" && e.key !== "R")) return;
+            var t = e.target || {}, tag = String(t.tagName || "").toUpperCase();
+            if (tag === "INPUT" || tag === "TEXTAREA" || t.isContentEditable || (t.closest && t.closest("[contenteditable]"))) return;
+            if (typeof window.omniaReplay === "function") window.omniaReplay();
+        });
+    }
+</script>
+<script>
+    /* The front plays the word by itself (in every Anki app; R or a tap plays it again). */
+    (function(){
+        function run(){ var b = document.getElementById("bWord"); if (b) playNoTag(b); }
+        avReplayWith(run);
+        run();
+    })();
+</script>
 ```
 
 ```html back
@@ -2177,27 +2690,27 @@ Audio
 
         <div class="btnRow">
             <audio id="dynPlayer" preload="auto"></audio>
-            {{#Word (audio filename)}}
+            {{#Word (audio)}}
                 <button class="btn-play" type="button" id="bWord"
-                        data-file="{{text:Word (audio filename)}}" onclick="playNoTag(this);">Audio</button>
-            {{/Word (audio filename)}}
-            {{#Word (pattern audio filename)}}
+                        data-aud="word" onclick="playNoTag(this);">Audio</button>
+            {{/Word (audio)}}
+            {{#Word (pattern audio)}}
                 <button class="btn-play-pat" type="button" id="bPat"
-                        data-file="{{text:Word (pattern audio filename)}}" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
-            {{/Word (pattern audio filename)}}
-            {{#Definition (audio filename)}}
+                        data-aud="pat" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
+            {{/Word (pattern audio)}}
+            {{#Definition (audio)}}
                 <button class="btn-play-de" type="button" id="bDef"
-                        data-file="{{text:Definition (audio filename)}}" onclick="playNoTag(this);">Definition</button>
-            {{/Definition (audio filename)}}
-            {{#Example 1 (audio filename)}}
+                        data-aud="def" onclick="playNoTag(this);">Definition</button>
+            {{/Definition (audio)}}
+            {{#Example 1 (audio)}}
                 <button class="btn-play1" type="button" id="bEg1"
-                        data-file="{{text:Example 1 (audio filename)}}" onclick="playNoTag(this);">E.g1</button>
-            {{/Example 1 (audio filename)}}
-            {{#Meaning (vi, audio filename)}}
+                        data-aud="eg1" onclick="playNoTag(this);">E.g1</button>
+            {{/Example 1 (audio)}}
+            {{#Meaning (vi, audio)}}
                 <button class="btn-vi" type="button" id="bVi" aria-pressed="false"
                         title="Read the Vietnamese meaning a second after the other clips (on/off)"
-                        data-file="{{text:Meaning (vi, audio filename)}}" onclick="toggleViAudio(this);">VI</button>
-            {{/Meaning (vi, audio filename)}}
+                        data-aud="vi" onclick="toggleViAudio(this);">VI</button>
+            {{/Meaning (vi, audio)}}
         </div>
     </div>
 
@@ -2218,7 +2731,7 @@ Audio
             <div class="wwBlank" data-answer=""></div>
             <div class="wwVi"></div>
             <div class="wwOpts"></div>
-            {{#Relation (synonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (synonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio filename)}}
+            {{#Relation (synonym audio)}}<button class="wwPlay" type="button" data-aud="syn" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio)}}
         </div>
         {{/Synonyms}}
         <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
@@ -2228,7 +2741,7 @@ Audio
             <div class="wwBlank" data-answer=""></div>
             <div class="wwVi"></div>
             <div class="wwOpts"></div>
-            {{#Relation (antonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (antonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio filename)}}
+            {{#Relation (antonym audio)}}<button class="wwPlay" type="button" data-aud="ant" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio)}}
         </div>
         {{/Antonyms}}
     </div>
@@ -2238,7 +2751,7 @@ Audio
         <div class="wwFamSentence"></div>
         <div class="wwOpts"></div>
         <div class="wwFamForms">{{Relation (family)}}
-            {{#Relation (family audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (family audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (family audio filename)}}
+            {{#Relation (family audio)}}<button class="wwPlay" type="button" data-aud="fam" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (family audio)}}
         </div>
     </div>
     {{/Relation (family)}}
@@ -2307,77 +2820,132 @@ Audio
 </script>
 
 
+<div id="avAud" hidden>
+    <span data-aud="word">{{Word (audio)}}</span>
+    <span data-aud="pat">{{Word (pattern audio)}}</span>
+    <span data-aud="def">{{Definition (audio)}}</span>
+    <span data-aud="eg1">{{Example 1 (audio)}}</span>
+    <span data-aud="vi">{{Meaning (vi, audio)}}</span>
+    <span data-aud="syn">{{Relation (synonym audio)}}</span>
+    <span data-aud="ant">{{Relation (antonym audio)}}</span>
+    <span data-aud="fam">{{Relation (family audio)}}</span>
+</div>
 <script>
+    /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
+       one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
+       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       blocks sound until a tap, the first button is marked and the first tap plays the side again.
+       R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
+       Never write a field reference in a script here: Anki renders it, even inside a comment. */
+    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
     }
-    window.onerror = function(msg, src, line, col){
-        dbg("JS ERROR: " + msg + " @ " + line + ":" + col);
-        return false;
-    };
     function trim(s){ return (s || "").replace(/^\s+|\s+$/g, ""); }
-
-    function playNoTag(btn){
-        var filename = btn && btn.getAttribute("data-file");
-        filename = trim(filename);
-        dbg("NoTag filename=[" + filename + "]");
-
-        if (!filename) { dbg("empty filename"); return; }
-
-        var p = document.getElementById("dynPlayer");
-        if (!p) { dbg("missing dynPlayer"); return; }
-
-        // thử 2 path
-        var url1 = filename;
-        var url2 = "/" + filename;
-
+    function avFile(role){
+        var box = document.getElementById("avAud");
+        if (!box || !role) return "";
+        var spans = box.getElementsByTagName("span");
+        for (var i = 0; i < spans.length; i++) {
+            if (spans[i].getAttribute("data-aud") !== role) continue;
+            var el = spans[i].getElementsByTagName("audio")[0] || spans[i].getElementsByTagName("source")[0];
+            return el ? trim(el.getAttribute("src")) : "";
+        }
+        return "";
+    }
+    function avFileOf(el){
+        return el && el.getAttribute ? trim(el.getAttribute("data-file") || avFile(el.getAttribute("data-aud"))) : "";
+    }
+    function avSilence(){
+        if (window.avSilenceUri) return window.avSilenceUri;
+        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
+        function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
+        function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
+        text("RIFF"); u32(36 + n); text("WAVEfmt "); u32(16); u16(1); u16(1); u32(rate); u32(rate); u16(1); u16(8);
+        text("data"); u32(n);
+        for (var i = 0; i < n; i++) bytes.push(128);
+        var bin = "";
+        for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+        window.avSilenceUri = "data:audio/wav;base64," + (typeof btoa === "function" ? btoa(bin) : "");
+        return window.avSilenceUri;
+    }
+    function avLast(set){
+        try {
+            if (set) sessionStorage.setItem("avLast", String(Date.now()));
+            return Number(sessionStorage.getItem("avLast") || 0);
+        } catch(e) {
+            if (set) window.avLastAt = Date.now();
+            return window.avLastAt || 0;
+        }
+    }
+    function avBlocked(){
+        var first = document.querySelector("button[data-aud]");
+        if (first) first.classList.add("avTap");
+        if (window.avWaitTap) return;
+        window.avWaitTap = true;
+        document.addEventListener("pointerdown", function tap(e){
+            document.removeEventListener("pointerdown", tap, true);
+            window.avWaitTap = false;
+            var marked = document.querySelector(".avTap");
+            if (marked) marked.classList.remove("avTap");
+            var t = e && e.target, onButton = t && t.closest && t.closest("button");
+            if (!onButton && typeof window.omniaReplay === "function") window.omniaReplay();
+        }, true);
+    }
+    function avStart(p, url){
         try { p.pause(); } catch(e){}
         try { p.currentTime = 0; } catch(e){}
-
-        dbg("try url1=" + url1);
-        p.src = url1;
+        p.src = url;
         try { p.load(); } catch(e){}
+        avLast(true);
         var prom = null;
         try { prom = p.play(); } catch(e) { dbg("play threw: " + e); return; }
-
-        if (prom && prom.catch){
-            prom.catch(function(err){
-                dbg("url1 rejected: " + err);
-                try { p.pause(); } catch(e2){}
-                try { p.currentTime = 0; } catch(e2){}
-                dbg("fallback url2=" + url2);
-                p.src = url2;
-                try { p.load(); } catch(e3){}
-                var prom2 = null;
-                try { prom2 = p.play(); } catch(e4) { dbg("url2 play threw: " + e4); return; }
-                if (prom2 && prom2.catch) prom2.catch(function(err2){ dbg("url2 rejected: " + err2); });
-            });
-        }
+        if (!prom || !prom.catch) return;
+        prom.catch(function(err){
+            dbg("play rejected: " + err);
+            if (err && err.name === "NotAllowedError") { p.onended = null; avBlocked(); return; }
+            if (url.charAt(0) === "/" || url.indexOf("data:") === 0) return;
+            p.src = "/" + url;   /* some apps resolve media from the root */
+            try { p.load(); } catch(e2){}
+            try { var again = p.play(); if (again && again.catch) again.catch(function(){}); } catch(e3){}
+        });
+    }
+    function playNoTag(btn){
+        var file = avFileOf(btn), p = document.getElementById("dynPlayer");
+        if (!file || !p) { dbg("nothing to play"); return; }
+        var lead = p.onended && p.onended.avLeadIn;
+        if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
+        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
+        wake.avLeadIn = { then: then };
+        p.onended = wake;
+        avStart(p, avSilence());
+    }
+    function avReplayWith(run){
+        var last = -1e12;
+        window.omniaReplay = function(){
+            var now = Date.now();
+            if (now - last < AV_REPLAY_GAP_MS) return;
+            last = now;
+            var p = document.getElementById("dynPlayer");
+            if (p) { p.onended = null; try { p.pause(); } catch(e){} }
+            run();
+        };
+        if (window.avKeys) return;
+        window.avKeys = true;
+        document.addEventListener("keydown", function(e){
+            if (e.ctrlKey || e.metaKey || e.altKey || (e.key !== "r" && e.key !== "R")) return;
+            var t = e.target || {}, tag = String(t.tagName || "").toUpperCase();
+            if (tag === "INPUT" || tag === "TEXTAREA" || t.isContentEditable || (t.closest && t.closest("[contenteditable]"))) return;
+            if (typeof window.omniaReplay === "function") window.omniaReplay();
+        });
     }
 </script>
 
 <script>
-    function playWord (){
-        var audioDiv = document.getElementById('word');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playVN (){
-        var audioDiv = document.getElementById('vn');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playeg1 (){
-        var audioDiv = document.getElementById('eg1');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
-    function playeg2 (){
-        var audioDiv = document.getElementById('eg2');
-        var audio = audioDiv.getElementsByTagName("*");
-        audio[0].click();
-    }
     function revealHintInNghia() {
         var hintLink = document.querySelector(".nghia .hint");
         if (!hintLink) return;
@@ -2452,10 +3020,14 @@ Audio
        is on; nothing else plays by itself. The word was heard on the front, and the synonym,
        antonym and family forms play from their ▶ buttons, which name the words this card shows. */
     (function(){
-        var pat = document.getElementById("bPat"), p = document.getElementById("dynPlayer");
-        if (!pat || !p || !patOn()) { omniaViAfter(); return; }
-        p.onended = function(){ p.onended = null; omniaViAfter(); };
-        playNoTag(pat);
+        function run(){
+            var pat = document.getElementById("bPat"), p = document.getElementById("dynPlayer");
+            if (!pat || !p || !patOn()) { omniaViAfter(); return; }
+            p.onended = function(){ p.onended = null; omniaViAfter(); };
+            playNoTag(pat);
+        }
+        avReplayWith(run);
+        run();
     })();
 </script>
 
@@ -3092,6 +3664,17 @@ border-color: #82c4fd;
     outline-style:none;
 }
 
+/* The app blocked sound until a tap: the first ▶ asks for one (the tap plays the side). */
+.avTap {
+    outline: 3px solid #f59e0b;
+    outline-offset: 2px;
+    animation: avTapPulse 1s ease-in-out infinite alternate;
+}
+@keyframes avTapPulse {
+    from { outline-color: #f59e0b; }
+    to { outline-color: transparent; }
+}
+
 .btn-play-de {
 	color: black;
     border-radius: 10px;
@@ -3670,107 +4253,6 @@ border-color: #82c4fd;
 ```
 
 ## Tools
-
-### extract-audio-file-name
-
-```python
-# omnia-user-tool: {"prompt": "Với input là field của 1 sound, tôi cần extract file name của nó.\nVí dụ:\n[sound:4000B6_overdose_meaning.mp3]\n-> 4000B6_overdose_meaning.mp3"}
-from __future__ import annotations
-
-import re
-from typing import ClassVar
-
-from pydantic import Field
-
-from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
-
-
-class ExtractAudioFileNameParams(PersistedModel):
-    """Options for extracting audio filename tool."""
-
-    source_field: str = Field(
-        "", description="Field holding the sound reference. Blank = this rule's first prompt reference."
-    )
-
-
-@register_tool("user:extract-audio-file-name")
-class ExtractAudioFileNameTool(Tool):
-    """Extracts the file name from an audio/sound field tag or path."""
-
-    name: ClassVar[str] = "user:extract-audio-file-name"
-    label: ClassVar[str] = "Extract Audio Filename"
-    description: ClassVar[str] = "Extract the file name of an audio file from a sound tag or field."
-    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
-    deterministic: ClassVar[bool] = True
-    uses_provider: ClassVar[bool] = False
-    params_model: ClassVar[type[PersistedModel]] = ExtractAudioFileNameParams
-    input_kinds: ClassVar[dict[str, str]] = {"Sample": "audio"}
-
-    @classmethod
-    def reads_prompt(cls, params):
-        # Only when `source_field` is blank: it then falls back to the rule's first prompt ref.
-        return not str(params.get("source_field", "") or "").strip()
-
-    @classmethod
-    def referenced_fields(cls, params):
-        name = str(params.get("source_field", "") or "").strip()
-        return [name] if name else []
-
-    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
-        name = str(request.params.get("source_field", "") or "").strip()
-        value = _field_value(request.fields, name) if name else _first_value(request)
-        if not value.strip():
-            return NotApplicable("the source field is empty")
-
-        # Check for standard Anki audio format: [sound:filename.mp3]
-        match = re.search(r"\[sound:\s*([^\]]+?)\s*\]", value, re.IGNORECASE)
-        if match:
-            filename = match.group(1).strip()
-        else:
-            # Fallback: remove HTML tags and find standard filename pattern or stripped string
-            clean = re.sub(r"<[^>]+>", "", value).strip()
-            file_match = re.search(r"([^\s\\/]+\.[a-zA-Z0-9]{2,4})", clean)
-            if file_match:
-                filename = file_match.group(1).strip()
-            elif clean:
-                filename = clean
-            else:
-                return Empty("no audio filename found in the field")
-
-        if not filename:
-            return Empty("extracted filename is empty")
-
-        return Produced(GenerationResult("text", text=filename))
-
-
-def _field_value(fields, name):
-    """Read a note field case-insensitively."""
-    for key, value in fields.items():
-        if key.strip().lower() == name.strip().lower():
-            return str(value)
-    return ""
-
-
-def _first_value(request):
-    """Fall back to the field this rule's prompt references first, else the base field."""
-    from omnia.plugins.intelligence.smart_notes.engine.rules import rule_source_fields
-
-    sources = rule_source_fields(request.rule)
-    fallback = sources[0] if sources else request.rule.base_field
-    return _field_value(request.fields, fallback)
-
-```
 
 ### pick-relation
 

@@ -586,3 +586,34 @@ def random_note_of_type(
             query = f'{query} (deck:"{safe_deck}" or deck:"{safe_deck}::*")'
     note_ids = col.find_notes(query)
     return col.get_note(random.choice(list(note_ids))) if note_ids else None
+
+
+def backup_collection(reason: str) -> bool:
+    """Take an Anki backup of the open collection now; return whether one was made.
+
+    Into Anki's own backup folder (``mw.pm.backupFolder()``), so the file shows up in Anki's
+    restore list: a backup Omnia hid somewhere else is one the user cannot find on the day
+    they need it. Forced (whatever Anki's backup interval) and waited for on the Qt thread,
+    which is what Anki itself does before a risky operation: a backup taken after the risky
+    write has started is not a backup.
+
+    A failure is logged and reported as ``False``, never raised: the caller decides whether
+    to go on without one (a sync goes on; a sample update asks).
+
+    Args:
+        reason: Why, for the log line (``"before AnkiVocabulary 1.8.0"``).
+    """
+    from omnia.core.components.logs import get_logger
+
+    try:
+        mw = anki_compat.main_window()
+        mw.col.create_backup(
+            backup_folder=str(mw.pm.backupFolder()),
+            force=True,
+            wait_for_completion=True,
+        )
+    except Exception:  # reported as False; the caller decides
+        get_logger().exception("could not take a backup %s", reason)
+        return False
+    get_logger().info("took a backup %s", reason)
+    return True

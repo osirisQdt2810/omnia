@@ -1230,6 +1230,56 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     print(f"     turns read across note types: {questions}")
 
 
+def _check_ankivocabulary_html5_audio_update(smoke: OmniaSmoke) -> None:
+    """AnkiVocabulary 1.8.0 (ADR-102) against a real collection: migrate, Check Media, undo.
+
+    The note type is installed, then given back a 1.7 shape (its ``Word (audio filename)``
+    field, a note holding ``[sound:]`` + the file name). The library's update turns the note's
+    audio into ``<audio src>``, removes the filename field, writes the templates exactly as the
+    sample has them, and Check Media finds the file neither missing nor unused. Anki clears its
+    undo queue on the schema change, which is why the dialog takes a backup first.
+    """
+    from omnia.core.language.notes import AudioTag
+    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
+    from omnia.plugins.samples.sample_library.install.installer import (
+        InstallMode,
+        SampleInstaller,
+    )
+
+    col = smoke.anki.col
+    sample = SampleCatalog(_REPO / "docs" / "samples").get("ankivocabulary")
+    installer = SampleInstaller(sample)
+    installer.apply(col, installer.plan(col, InstallMode.CREATE))
+    model = col.models.by_name("AnkiVocabulary")
+    col.models.add_field(model, col.models.new_field("Word (audio filename)"))
+    col.models.update_dict(model)
+    note = col.new_note(col.models.by_name("AnkiVocabulary"))
+    note["Word"] = "resilient"
+    note["Word (audio)"] = "[sound:smoke word.mp3]"
+    note["Word (audio filename)"] = "smoke word.mp3"
+    col.add_note(note, smoke.anki.deck_id)
+    Path(col.media.dir(), "smoke word.mp3").write_bytes(b"ID3")
+
+    plan = installer.plan(col, InstallMode.UPDATE)
+    assert plan.diff.fields_to_remove == ("Word (audio filename)",), plan.diff
+    installer.apply(col, plan)
+
+    model = col.models.by_name("AnkiVocabulary")
+    assert "Word (audio filename)" not in col.models.field_names(model)
+    stored = {t["name"]: (t["qfmt"], t["afmt"]) for t in model["tmpls"]}
+    assert stored == {t.name: (t.front, t.back) for t in sample.note_type.templates}
+    assert col.get_note(note.id)["Word (audio)"] == AudioTag.html5("smoke word.mp3")
+    assert col.get_note(note.id).cards()[0].question_av_tags() == []
+    check = col.media.check()
+    assert "smoke word.mp3" not in check.unused, check.unused
+    assert "smoke word.mp3" not in check.missing, check.missing
+
+    # Removing a field is a schema change, and Anki clears its undo queue on one: the way back
+    # is the backup the dialog takes first (ADR-102), not Edit → Undo.
+    assert not col.undo_status().undo, col.undo_status()
+    print("     1.7 shape -> 1.8.0: converted, field gone, Check Media clean")
+
+
 def _check_every_plugin_disables(smoke: OmniaSmoke) -> None:
     """Untick everything: a disabled feature must leave NO trace behind.
 
@@ -1381,6 +1431,10 @@ _STEPS: tuple[tuple[str, Callable[[OmniaSmoke], None]], ...] = (
     (
         "sample_library · Conversation View on its note types only",
         _check_sample_feature_on_its_note_type,
+    ),
+    (
+        "sample_library · AnkiVocabulary 1.8.0 audio update + Check Media",
+        _check_ankivocabulary_html5_audio_update,
     ),
     ("disable EVERY plugin (no trace left)", _check_every_plugin_disables),
 )

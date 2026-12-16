@@ -287,8 +287,8 @@ _SETTINGS = {
             breaks the card is refused.
             """),
         example=_md("""
-            Definition (audio filename) → Example 1 (audio filename) and → Example 2 (audio
-            filename): a word you can type plays one of its examples about 7 times in 10.
+            Definition (audio) → Example 1 (audio) and → Example 2 (audio): a word you can
+            type plays one of its examples about 7 times in 10.
             """),
     ),
     "swap_share": SettingHelp(

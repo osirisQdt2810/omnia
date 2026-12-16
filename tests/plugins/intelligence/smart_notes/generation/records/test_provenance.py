@@ -374,3 +374,35 @@ class TestAnEmptyResultIsNotMarked:
 
     def test_a_real_value_is_still_marked(self):
         assert is_untouched(to_store("a definition", "text"))
+
+
+class TestTheHtml5AudioForm:
+    """An ``<audio src>`` element (ADR-102) is a media reference like ``[sound:]``."""
+
+    _OURS = '<audio src="omnia-1-Word (audio).mp3" preload="none"></audio>'
+
+    def test_it_is_read_as_a_reference(self):
+        from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
+            media_refs,
+        )
+
+        assert media_refs(self._OURS + '<audio src="x&amp;y.mp3"></audio>') == [
+            "omnia-1-Word (audio).mp3",
+            "x&y.mp3",
+        ]
+
+    def test_ours_alone_is_ours_and_with_user_text_is_not(self):
+        from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
+            is_ours,
+        )
+
+        assert is_ours(self._OURS)
+        assert is_ours(self._OURS + "<br>")
+        assert not is_ours(self._OURS + " stress on the second syllable")
+
+    def test_regenerating_supersedes_the_old_file(self):
+        from omnia.plugins.intelligence.smart_notes.generation.records.provenance import (
+            superseded_media,
+        )
+
+        assert superseded_media(self._OURS) == ["omnia-1-Word (audio).mp3"]

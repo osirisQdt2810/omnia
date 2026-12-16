@@ -42,3 +42,21 @@ class TestDominant:
     def test_a_tie_goes_to_text_and_all_empty_is_none(self):
         assert FieldKind.dominant(["a.mp3", "a word"]) == KIND_TEXT
         assert FieldKind.dominant(["", " "]) is None
+
+
+class TestHtml5Audio:
+    """A field holding an HTML5 ``<audio>`` element (ADR-102) is audio, like ``[sound:]``."""
+
+    def test_it_is_audio(self):
+        from omnia.core.language.notes import AudioTag
+
+        assert FieldKind.of(AudioTag.html5("w.mp3")) == "audio"
+
+    def test_media_names_the_file(self):
+        assert FieldKind.media('<audio src="w.mp3" preload="none"></audio>') == (
+            ("w.mp3",),
+            (),
+        )
+
+    def test_words_beside_it_make_it_text(self):
+        assert FieldKind.of('hello <audio src="w.mp3"></audio>') == "text"

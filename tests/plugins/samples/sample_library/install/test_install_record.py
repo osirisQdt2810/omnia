@@ -11,6 +11,7 @@ import pytest
 
 from omnia.core.language import i18n
 from omnia.plugins.samples.sample_library.catalog import (
+    FieldRenameSeed,
     SampleCatalog,
     VoiceAnswerFields,
     WordMasteryEntry,
@@ -662,3 +663,64 @@ class TestInstalledNoteTypes:
         library = self._library(catalog, {}, tmp_path)
 
         assert library.installed_note_types(["Vocab"]) == {}
+
+
+class TestRetiredFieldsInAStoredEntry:
+    """ADR-102: a stored Memory Stages entry naming a retired field is renamed on update."""
+
+    _STORED = {
+        "enabled": True,
+        "threshold": 3,
+        "templates": {
+            "word2mean": {
+                "back_audio_swaps": [
+                    {
+                        "from": "Definition (audio filename)",
+                        "to": "Example 1 (audio filename)",
+                    }
+                ],
+                "answer_field": "Definition (audio filename)",
+                "cue_style": "random",
+            },
+            "odd": ["newer", "shape"],
+        },
+    }
+    _SEED = FieldRenameSeed(
+        {
+            "Definition (audio filename)": "Definition (audio)",
+            "Example 1 (audio filename)": "Example 1 (audio)",
+        }
+    )
+
+    def test_swaps_and_field_keys_are_renamed_and_the_rest_kept(self):
+        merged = self._SEED.merged_into(self._STORED)
+
+        table = merged["templates"]["word2mean"]
+        assert table["back_audio_swaps"] == [
+            {"from": "Definition (audio)", "to": "Example 1 (audio)"}
+        ]
+        assert table["answer_field"] == "Definition (audio)"
+        assert table["cue_style"] == "random"
+        assert merged["templates"]["odd"] == ["newer", "shape"]
+        assert merged["threshold"] == 3
+
+    def test_no_entry_writes_nothing(self):
+        repo = FakeRepo()
+        link = NoteTypeEntryLink(repo, "word_mastery")
+
+        assert not link.has_entry("Vocab")
+        assert repo.writes == []
+
+    def test_a_stored_entry_is_found_and_rewritten(self):
+        repo = FakeRepo({"word_mastery": {"note_types": {"Vocab": self._STORED}}})
+        link = NoteTypeEntryLink(repo, "word_mastery")
+
+        assert link.has_entry("Vocab")
+        assert link.write("Vocab", self._SEED)
+        stored = repo.sections["word_mastery"]["note_types"]["Vocab"]
+        assert stored["templates"]["word2mean"]["back_audio_swaps"][0]["to"] == (
+            "Example 1 (audio)"
+        )
+
+    def test_an_empty_seed_is_empty(self):
+        assert FieldRenameSeed({}).is_empty

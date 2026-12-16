@@ -12,6 +12,7 @@ import re
 
 import pytest
 
+from omnia.core.language.notes import AudioTag
 from omnia.plugins.samples.sample_library.catalog.document import (
     DOCUMENT_FILE,
     SampleDocument,
@@ -22,6 +23,12 @@ from tests.plugins.samples.sample_library.learning_quiz_page import (
     CardTemplate,
     PageScript,
 )
+
+
+def _audio(name: str) -> str:
+    """An audio field as 1.8.0 stores it: an HTML5 element (ADR-102)."""
+    return AudioTag.html5(name)
+
 
 _QUIZ = {
     "syn": {"answer": "tough", "options": ["tough", "fragile", "noisy", "late"]},
@@ -34,22 +41,21 @@ _QUIZ = {
 }
 _FIELDS = {
     "Word": "resilient",
-    "Word (audio)": "[sound:word.mp3]",
-    "Word (audio filename)": "word.mp3",
+    "Word (audio)": _audio("word.mp3"),
     "Word (pattern)": "resilient to something",
-    "Word (pattern audio filename)": "pattern.mp3",
+    "Word (pattern audio)": _audio("pattern.mp3"),
     "Definition": "able to recover quickly",
-    "Definition (audio filename)": "definition.mp3",
+    "Definition (audio)": _audio("definition.mp3"),
     "Meaning (vi)": "kiên cường",
-    "Meaning (vi, audio filename)": "meaning-vi.mp3",
+    "Meaning (vi, audio)": _audio("meaning-vi.mp3"),
     "Example 1": "Children are often resilient.",
-    "Example 1 (audio filename)": "example1.mp3",
+    "Example 1 (audio)": _audio("example1.mp3"),
     "Synonyms": "<ul><li>tough</li><li>hardy</li><li>sturdy</li><li>robust</li></ul>",
     "Antonyms": "<ul><li>weak</li><li>fragile</li></ul>",
-    "Relation (synonym audio filename)": "relation-synonym.mp3",
-    "Relation (antonym audio filename)": "relation-antonym.mp3",
+    "Relation (synonym audio)": _audio("relation-synonym.mp3"),
+    "Relation (antonym audio)": _audio("relation-antonym.mp3"),
     "Relation (family)": "resilience",
-    "Relation (family audio filename)": "relation-family.mp3",
+    "Relation (family audio)": _audio("relation-family.mp3"),
     "Word (quiz)": json.dumps(_QUIZ),
 }
 _WORD_CLIPS = {"word.mp3", "pattern.mp3", "definition.mp3", "example1.mp3"}
@@ -86,7 +92,12 @@ var localStorage = {
   setItem: function (k, v) { store[k] = String(v); },
 };
 var played = [];
-Node.prototype.play = function () { played.push(this.src); this._playing = true; return null; };
+// The silent lead-in (a data: URI) is not a clip; it still has to end before the clip starts.
+Node.prototype.play = function () {
+  if (String(this.src).indexOf("data:") !== 0) { played.push(this.src); }
+  this._playing = true;
+  return null;
+};
 Node.prototype.pause = function () {};
 Node.prototype.load = function () {};
 function playThrough() {
@@ -661,3 +672,143 @@ class TestTheFamilyAndPhraseTables:
         )
         assert "background-color: hsl(var(--pairHue), 85%, 95%)" in rule
         assert "color: black" in rule
+
+
+#: An app that refuses to play until the learner taps (``play()`` rejects at once).
+_BLOCKING = r"""
+var blocked = true;
+var pagePlay = Node.prototype.play;
+Node.prototype.play = function () {
+  if (blocked) { return {catch: function (cb) { cb({name: "NotAllowedError"}); }}; }
+  return pagePlay.call(this);
+};
+"""
+
+
+def _front(card: tuple[CardTemplate, CardTemplate], *after: str) -> list[str]:
+    """A front side in the page, with no Omnia script and no ``pycmd`` call checked."""
+    return [PRELUDE, _PAGE, PageScript.side(card[0].render(_FIELDS)), *after]
+
+
+class TestTheCardsPlayTheirOwnAudio:
+    """1.8.0 (ADR-102): every side plays the ``<audio>`` its fields hold, with no ``[sound:]``."""
+
+    def test_no_side_reads_a_filename_or_the_text_of_an_audio_field(self):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        for template in sample.note_type["templates"]:
+            for source in (template["front"], template["back"]):
+                assert "filename" not in source, template["name"]
+                assert not re.search(r"\{\{text:[^}]*audio\)\}\}", source)
+                assert "[sound:" not in source
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("word2mean", ["word.mp3"]),
+            ("wordweb", ["word.mp3"]),
+            ("mean2word", ["definition.mp3", "meaning-vi.mp3"]),
+        ],
+    )
+    def test_each_front_plays_by_itself(self, run_in_page, cards, name, expected):
+        (played,) = run_in_page(
+            *_front(cards[name], "playThrough(); out.push(played);")
+        )
+
+        assert played == expected
+
+    def test_replay_plays_the_side_again_and_a_double_trigger_once(
+        self, run_in_page, cards
+    ):
+        again, double = run_in_page(
+            *_front(
+                cards["word2mean"],
+                """
+                playThrough(); played = [];
+                window.omniaReplay(); playThrough(); out.push(played); played = [];
+                clock += 1000;
+                window.omniaReplay(); window.omniaReplay(); playThrough(); out.push(played);
+                """,
+            )
+        )
+
+        assert again == ["word.mp3"]
+        assert double == ["word.mp3"]
+
+    def test_r_replays_but_not_while_typing(self, run_in_page, cards):
+        on_card, typing = run_in_page(
+            *_front(
+                cards["word2mean"],
+                """
+                playThrough(); played = []; clock += 1000;
+                key("r"); playThrough(); out.push(played); played = []; clock += 1000;
+                var box = make(document.body, "input", {});
+                key("R", box); playThrough(); out.push(played);
+                """,
+            )
+        )
+
+        assert on_card == ["word.mp3"]
+        assert typing == []
+
+    def test_a_blocked_start_marks_the_button_and_the_first_tap_plays(
+        self, run_in_page, cards
+    ):
+        marked, after_tap = run_in_page(
+            PRELUDE,
+            _PAGE,
+            _BLOCKING,
+            PageScript.side(cards["word2mean"][0].render(_FIELDS)),
+            """
+            out.push(document.getElementById("bWord").classList.contains("avTap"));
+            blocked = false; played = []; clock += 1000;
+            fire(document.body, "pointerdown");
+            playThrough(); out.push(played);
+            """,
+        )
+
+        assert marked is True
+        assert after_tap == ["word.mp3"]
+
+    def test_a_silent_lead_in_comes_first_only_after_a_pause(self, run_in_page, cards):
+        soon, later = run_in_page(
+            *_front(
+                cards["word2mean"],
+                """
+                playThrough();
+                var starts = [], realPlay = Node.prototype.play;
+                Node.prototype.play = function () {
+                  starts.push(String(this.src).slice(0, 5)); return realPlay.call(this);
+                };
+                clock += 1000; window.omniaReplay(); playThrough(); out.push(starts);
+                starts = []; clock += 6000; window.omniaReplay(); playThrough();
+                out.push(starts);
+                """,
+            )
+        )
+
+        assert soon == ["word."]
+        assert later == ["data:", "word."]
+
+    def test_a_back_audio_swap_makes_word2mean_play_example_1(self, run_in_page, cards):
+        # Memory Stages swaps Definition (audio) -> Example 1 (audio) in the template text.
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        (source,) = [
+            t["back"] for t in sample.note_type["templates"] if t["name"] == "word2mean"
+        ]
+        front = cards["word2mean"][0]
+        swapped = CardTemplate(
+            source.replace("{{Definition (audio)}}", "{{Example 1 (audio)}}")
+        )
+        (played,) = run_in_page(
+            _toggles(),
+            *_flip((front, swapped)),
+            "playThrough(); out.push(played);",
+        )
+
+        assert played == ["word.mp3", "example1.mp3"]

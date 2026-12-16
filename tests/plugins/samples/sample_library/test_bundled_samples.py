@@ -426,12 +426,12 @@ class TestTheShippedLibrary:
         assert tables["word2mean"] == {
             "back_audio_swaps": [
                 {
-                    "from": "Definition (audio filename)",
-                    "to": "Example 1 (audio filename)",
+                    "from": "Definition (audio)",
+                    "to": "Example 1 (audio)",
                 },
                 {
-                    "from": "Definition (audio filename)",
-                    "to": "Example 2 (audio filename)",
+                    "from": "Definition (audio)",
+                    "to": "Example 2 (audio)",
                 },
             ]
         }
@@ -515,7 +515,6 @@ class TestAgainstSmartNotes:
     @pytest.mark.parametrize(
         "slug",
         [
-            "extract-audio-file-name",
             "pick-relation",
             "relation-audio-pack",
             "speak-first-item",
@@ -994,7 +993,6 @@ class TestEverySmartNotesRuleNamesRealFields:
         before("Synonyms", "Word (quiz)")
         before("Antonyms", "Word (quiz)")
         before("Meaning (vi)", "Meaning (vi, audio)")
-        before("Meaning (vi, audio)", "Meaning (vi, audio filename)")
 
 
 class TestEveryVersionSaysWhatChanged:
@@ -1026,3 +1024,30 @@ class TestEveryVersionSaysWhatChanged:
             assert len(vietnamese) == len(english), entry["version"]
             assert all(note.strip() for note in [*english, *vietnamese])
             assert not set(english) & set(vietnamese), entry["version"]
+
+
+class TestAnkiVocabularyHtml5Audio:
+    """1.8.0 (ADR-102): one ``<audio>`` field per clip, and no filename copy anywhere."""
+
+    def test_no_filename_field_is_left(self, catalog):
+        sample = catalog.get("ankivocabulary")
+        assert sample.note_type is not None
+        assert not [f for f in sample.note_type.fields if "filename" in f]
+        rows = sample.smart_notes_entry["fields"]
+        assert not [r["field"] for r in rows if "filename" in r["field"]]
+        for row in rows:
+            assert "filename" not in row.get("prompt", ""), row["field"]
+            assert all("filename" not in d["field"] for d in row.get("depends_on", []))
+        assert "extract-audio-file-name" not in sample.tools
+
+    def test_every_spoken_row_writes_html5_audio(self, catalog):
+        rows = catalog.get("ankivocabulary").smart_notes_entry["fields"]
+        spoken = [r for r in rows if r["type"] == "tts"]
+        assert len(spoken) == 11
+        assert all(r.get("audio_tag") == "html5" for r in spoken)
+
+    def test_each_retired_filename_field_hands_over_to_its_audio_field(self, catalog):
+        retired = catalog.get("ankivocabulary").manifest.retired_fields
+        audio = {r.field: r.into for r in retired.removals if r.carry == "html5_audio"}
+        assert len(audio) == 11
+        assert all(f == a.replace(")", " filename)") for f, a in audio.items())
