@@ -856,6 +856,7 @@
    "overwrite": false,
    "prompt": "You are an expert visual prompt designer. Your sole task is to generate a highly descriptive, concrete image generation prompt that visually represents the target word in {{Word}}. Use the definition in {{Definition}} and the example in {{Example 1}} (or infer from {{Word}} if empty) to create a clear, literal, and easily recognizable scene depicting the concept. When {{Example 1}} is non-empty, the picture must show exactly the scene of that sentence, so the sentence describes the picture. Avoid abstract metaphors and any text or letters in the image; focus on concrete objects, actions, and settings. The prompt should be a single paragraph of descriptive English, under 40 words. Output ONLY the image prompt text.\n\nWrite it in English only; do not add a Vietnamese translation or a slash.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
+   "prompt_mode": "llm",
    "provider": "",
    "tools": [
     {

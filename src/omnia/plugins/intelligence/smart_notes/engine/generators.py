@@ -17,6 +17,10 @@ from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.plugins.intelligence.smart_notes.engine.markdown import (
     convert_markdown_to_html,
 )
+from omnia.plugins.intelligence.smart_notes.engine.models import (
+    ImagePromptMode,
+    VisualPromptWriter,
+)
 from omnia.plugins.intelligence.smart_notes.engine.rules import (
     prompt_for,
     prompt_parts_for,
@@ -80,18 +84,28 @@ class TextGenerator(Generator):
 
 
 class ImageGenerator(Generator):
-    """Generates a PNG image from the rule's interpolated prompt."""
+    """Generates a PNG image from the rule's prompt.
+
+    A rule whose ``prompt_mode`` is ``llm`` is a two-stage chain: the rendered prompt goes to
+    the text model (:class:`VisualPromptWriter`), and its reply is what the image model paints.
+    Otherwise (``direct``, or unset) the rendered prompt is the image prompt itself.
+    """
 
     def __init__(self, providers: ProviderHub) -> None:
         self._providers = providers
+        self._writer = VisualPromptWriter(providers)
 
     def generate(
         self, rule: SmartNotesFieldRule, fields: dict[str, str]
     ) -> GenerationResult:
+        if ImagePromptMode.uses_llm(rule.prompt_mode):
+            prompt = self._writer.write(rule, fields)
+        else:
+            prompt = prompt_for(rule, fields)
         # An image rule's model IS the image model; an unpinned rule follows Smart Notes' own
         # image choice, never its text one (ADR-034).
         llm = self._providers.image_llm(provider=rule.provider, model=rule.model)
-        data = llm.generate_image(prompt_for(rule, fields))
+        data = llm.generate_image(prompt)
         return GenerationResult("image", data=data, ext="png")
 
 

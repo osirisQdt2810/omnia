@@ -136,6 +136,8 @@ class FieldRowCodec:
                 extra["list_cleanup"] = previous.list_cleanup
             if previous is not None and previous.audio_tag:
                 extra["audio_tag"] = previous.audio_tag  # not on the page either
+            if previous is not None and previous.prompt_mode:
+                extra["prompt_mode"] = previous.prompt_mode  # nor is this
             configs.append(
                 SmartNotesFieldConfig(
                     field=name,
