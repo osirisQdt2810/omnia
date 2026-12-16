@@ -99,15 +99,22 @@ class SpokenScore:
         return [(label, paid) for label, paid in listed if paid > 0]
 
     def breakdown(self, self_correction: Any, help_label: Any) -> str:
-        """``"correct 100% × speed 0.92 × hesitation −5% = 87%"``; ``""`` for a guess."""
+        """``"correct 100% × speed 0.92 × hesitation 1.00 × self-correction 1.00 = 92%"``;
+        ``""`` for a guess.
+
+        Every factor is listed, even a ``1.00`` one, so the whole formula is visible; help is
+        shown only when it was declared (most cards never declare any).
+        """
         if self.guess:
             return ""
-        parts = [f"{tr(CORRECT)} {_percent(self.correctness)}"]
-        if self.speed < 1.0:
-            parts.append(f"{tr(SPEED)} {self.speed:.2f}")
-        for label, paid in self.deductions(self_correction, help_label):
-            if label is not SPEED:
-                parts.append(f"{tr(label)} −{_percent(paid)}")
+        parts = [
+            f"{tr(CORRECT)} {_percent(self.correctness)}",
+            f"{tr(SPEED)} {self.speed:.2f}",
+            f"{tr(HESITATION)} {1.0 - self.hesitation:.2f}",
+            f"{tr(self_correction)} {1.0 - self.self_correction:.2f}",
+        ]
+        if self.helped > 0:
+            parts.append(f"{tr(help_label)} {1.0 - self.helped:.2f}")
         return f"{' × '.join(parts)} = {_percent(self.score)}"
 
 

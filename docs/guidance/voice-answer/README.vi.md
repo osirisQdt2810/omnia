@@ -131,8 +131,8 @@ Khi bật **Chấm câu trả lời nói**, một câu trả lời nói được
   quá mức trừ đó.
 
 Mỗi phần có công tắc riêng trong nhóm **Điểm câu trả lời nói** dưới Chấm điểm, giống nhau cho
-mọi thẻ. Grading Status cho thấy điểm được tính thế nào, ví dụ *đúng 100% × tốc độ 0.88 × ngập
-ngừng −5% = 83% → Good*.
+mọi thẻ. Grading Status cho thấy điểm được tính thế nào, liệt kê cả những phần bằng 1,00 để thấy
+cả công thức, ví dụ *đúng 100% × tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00 = 83% → Good*.
 
 #### Một ví dụ, từng bước
 
@@ -236,9 +236,9 @@ miễn bốn: không bị trừ. Điểm **99% → Easy**.
 |---|---|---|---|
 | *"evoke"* | 1,2 giây | 100% | Easy |
 | *"evokes"* | 1,2 giây | một dạng khác của từ: 0,90 → 90% | Good |
-| *"um… evoke"* | 4 giây | tốc độ 0,88 × ngập ngừng −5% (một từ đệm và một khoảng ngừng, miễn một) → 83% | Good |
-| *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × ngập ngừng −10% → 68% | Hard |
-| *"invoke… evoke"* | 3 giây | tốc độ 0,94 × tự sửa −25% → 70% | Hard |
+| *"um… evoke"* | 4 giây | tốc độ 0,88 × ngập ngừng 0,95 × tự sửa 1,00 (một từ đệm và một khoảng ngừng, miễn một) → 83% | Good |
+| *"um, uh… evoke"* | 6 giây | tốc độ 0,75 × ngập ngừng 0,90 × tự sửa 1,00 → 68% | Hard |
+| *"invoke… evoke"* | 3 giây | tốc độ 0,94 × ngập ngừng 1,00 × tự sửa 0,75 → 70% | Hard |
 | *"provoke"* | 1,2 giây | 0,57, dưới 0,80: không phải từ đó → 0% | Again |
 
 *evokes* chỉ được tính là *evoke* khi **Đưa về từ gốc** của thẻ đang bật.

@@ -251,6 +251,21 @@ class TestSemanticSimilarity:
         assert not report.phrases[0].covered
         assert report.similarity is None
 
+    def test_a_single_word_phrase_never_earns_paraphrase_credit(self):
+        """ "hacksaw" said as "hackstar": a close-looking wrong word must not score as a
+        paraphrase just because a one-word embedding has no shorter stretch to compare
+        against (ADR regression: card 1497443513325)."""
+        tier1 = CoverageReport(phrases=(PhraseResult("hacksaw", False, 0.0),))
+        # Even a (faked) perfect cosine match must not be reached: the phrase is skipped.
+        embedder = _FakeEmbedder(
+            {"hacksaw": [1.0, 0.0, 0.0], "hackstar": [1.0, 0.0, 0.0]}
+        )
+        report = SemanticSimilarity(embedder, 0.6).extend(
+            tier1, "Hackstar. Hackstar. Hackstar.", ModelAnswer("", ("hacksaw",))
+        )
+        assert not report.phrases[0].covered
+        assert "hacksaw" not in embedder.calls[0]
+
 
 class _FakeLLM:
     def __init__(self, reply: str) -> None:

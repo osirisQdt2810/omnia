@@ -7,9 +7,13 @@ What it adds over Tier 1 is paraphrase: "over time" for "in the long run", "it p
 for "pay off". Two numbers come out of one embedding call:
 
 * the similarity of the whole spoken answer to the model answer (shown, never graded);
-* for each key phrase, its best similarity to any stretch of the transcript — at or above
-  ``threshold`` a phrase Tier 1 missed is counted as covered "by meaning", and any phrase is
-  marked ``meant`` (the spoken score gives it full credit: "delivered in time").
+* for each key phrase of two or more words, its best similarity to any stretch of the
+  transcript — at or above ``threshold`` a phrase Tier 1 missed is counted as covered "by
+  meaning", and any phrase is marked ``meant`` (the spoken score gives it full credit:
+  "delivered in time"). A single-word key phrase never earns paraphrase credit: a sentence
+  embedding has no shorter stretch to compare it with than the whole phrase, so a wrong but
+  similarly-spelled word ("hackstar" for "hacksaw") can score a high cosine from shared
+  sub-word tokens alone, with no paraphrase involved to credit.
 
 The embedder is injected (:class:`omnia.core.intelligence.providers.base.Embedder`, handed out by
 the provider hub), so this module never calls the endpoint itself and tests pass a fake. Omnia's
@@ -90,8 +94,11 @@ class SemanticSimilarity:
         if not chunks:
             return report
         # Every phrase, covered or not: one said in other words ("delivered in time") earns
-        # full credit in the spoken score, though its words already covered it.
-        phrases = [p.phrase for p in report.phrases]
+        # full credit in the spoken score, though its words already covered it. A one-word
+        # phrase is skipped: there is no shorter paraphrase of a single word, and a wrong word
+        # that merely looks similar ("hackstar" for "hacksaw") would otherwise earn credit
+        # from sub-word spelling overlap, not from meaning.
+        phrases = [p.phrase for p in report.phrases if len(p.phrase.split()) > 1]
         texts = [transcript, *chunks, *phrases]
         if answer.text:
             texts.append(answer.text)
