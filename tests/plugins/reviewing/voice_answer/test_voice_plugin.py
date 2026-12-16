@@ -770,13 +770,6 @@ class TestSettings:
             "grades",
             "submit_after_transcribing",
             "on_silence",
-            "match_override",
-            "match_strategy",
-            "max_attempts",
-            "match_coverage",
-            "word_match",
-            "self_correction_penalty",
-            "penalty_per_try",
         ]
 
 
@@ -1033,6 +1026,7 @@ class TestPronunciationCheckWiring:
         "pron_recheck",
         "pron_probe",
         "pron_width",
+        "pron_options",
     )
 
     def _speak(self, env) -> None:
@@ -1177,6 +1171,31 @@ class TestPronunciationCheckWiring:
             env.reviewer,
         )
         assert written == [("voice_answer", {"check_panel_width": 512})]
+
+    def test_a_pick_in_the_window_is_stored_in_the_synced_section(self, env):
+        env.enable(bridge=FakeBridge(side="answer"))
+        written: list = []
+        env.ctx.config.update_section = lambda section, values: written.append(
+            (section, values)
+        )
+        self._speak(env)
+        env.ctx.web._router.dispatch(
+            'omnia:{"plugin": "voice_answer", "op": "pron_options", '
+            '"data": {"hint": false}}',
+            env.reviewer,
+        )
+        assert written == [
+            (
+                "voice_answer",
+                {
+                    "check_hint": False,
+                    "check_listens_to": "words",
+                    "sounds_provider": "",
+                    "sounds_model": "",
+                    "sounds_mode": "",
+                },
+            )
+        ]
 
     def test_the_width_is_off_the_form(self, env):
         plugin = env.enable()

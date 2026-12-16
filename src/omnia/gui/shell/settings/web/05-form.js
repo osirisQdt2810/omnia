@@ -111,8 +111,7 @@
   }
 
   /**
-   * A text field. `secret` is the same control with the characters hidden. A field that
-   * carries `reset` ({value, label}) gets a button beside it that puts its default back.
+   * A text field. `secret` is the same control with the characters hidden.
    * @param {!Object} field The field payload.
    * @return {{node: !Element, read: function(): *}}
    */
@@ -121,21 +120,7 @@
     input.type = field.control === "secret" ? "password" : "text";
     input.className = "omnia-input";
     input.value = String(field.value);
-    const read = function () { return input.value; };
-    if (!field.reset) {
-      return {node: input, read: read};
-    }
-    const wrap = el("div", "omnia-text-reset");
-    const button = el("button", "omnia-btn omnia-reset", field.reset.label);
-    button.type = "button";
-    button.addEventListener("click", function () {
-      input.value = String(field.reset.value);
-      input.dispatchEvent(new Event("input", {bubbles: true}));
-      input.dispatchEvent(new Event("change", {bubbles: true}));
-    });
-    wrap.appendChild(input);
-    wrap.appendChild(button);
-    return {node: wrap, read: read};
+    return {node: input, read: function () { return input.value; }};
   }
 
   /**
@@ -436,9 +421,11 @@
    * @param {!Element} row The built row.
    * @param {string} name Its section heading, or "".
    * @param {?Element} open The group the previous row went into, if any.
+   * @param {boolean=} collapsible Whether a new group folds behind its header
+   *     (`ConfigField.collapsible`).
    * @return {?Element} The group this row went into.
    */
-  function placeRow(container, row, name, open) {
+  function placeRow(container, row, name, open, collapsible) {
     if (!name) {
       container.appendChild(row);
       return null;
@@ -452,11 +439,60 @@
       }
       group = el("section", "omnia-section");
       group.setAttribute("data-section", name);
-      group.appendChild(el("h3", "omnia-section-head", name));
+      group.appendChild(
+        collapsible ? groupToggle(group, name) : el("h3", "omnia-section-head", name)
+      );
       container.appendChild(group);
     }
     group.appendChild(row);
     return group;
+  }
+
+  // Where a collapsible group's open state is kept: this page's own storage, never config.
+  const GROUP_OPEN_KEY = "omnia.settings.groupOpen";
+
+  /**
+   * The open groups, by heading, as stored in this viewer (none when storage is unavailable).
+   * @return {!Object<string, boolean>}
+   */
+  function openGroups() {
+    try {
+      return JSON.parse(window.localStorage.getItem(GROUP_OPEN_KEY) || "{}") || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  /**
+   * The header of a collapsible group ("Advanced ›"): a button that folds the group's rows away
+   * and back. Collapsed until opened; the state is remembered per heading in this viewer.
+   * @param {!Element} group The group's element.
+   * @param {string} name Its heading.
+   * @return {!Element}
+   */
+  function groupToggle(group, name) {
+    const head = el("button", "omnia-section-head omnia-section-toggle");
+    head.type = "button";
+    head.appendChild(el("span", "omnia-section-name", name));
+    head.appendChild(el("span", "omnia-section-chevron", "\u203A"));
+    group.classList.add("omnia-section-collapsible");
+    const show = function (open) {
+      group.setAttribute("data-open", String(open));
+      head.setAttribute("aria-expanded", String(open));
+    };
+    show(openGroups()[name] === true);
+    head.addEventListener("click", function () {
+      const open = group.getAttribute("data-open") !== "true";
+      show(open);
+      const stored = openGroups();
+      stored[name] = open;
+      try {
+        window.localStorage.setItem(GROUP_OPEN_KEY, JSON.stringify(stored));
+      } catch (e) {
+        // Storage refused: the group still opens, only not remembered.
+      }
+    });
+    return head;
   }
 
   /**
@@ -536,7 +572,7 @@
       Object.keys(built.extra || {}).forEach(function (key) {
         form.readers[key] = built.extra[key];
       });
-      group = placeRow(container, built.node, field.section || "", group);
+      group = placeRow(container, built.node, field.section || "", group, !!field.collapsible);
     });
     linkRequires(fields, rows);
     if (!nested) {

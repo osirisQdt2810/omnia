@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Optional, cast
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.endpoints.waking import RuntimeWakingLLMProvider
 from omnia.core.intelligence.providers.endpoints.waking.stt import (
     RuntimeWakingSTTProvider,
@@ -38,6 +39,8 @@ if TYPE_CHECKING:
     from omnia.core.components.config.models import LLMSettings, TTSSettings
     from omnia.core.intelligence.providers.base import Embedder
     from omnia.core.system.network.transport import HttpClient
+
+_logger = get_logger("providers")
 
 #: What a transcription through one of the user's endpoints is told when neither the endpoint
 #: nor the choice names a speech model (omnia-infer installs with none).
@@ -309,7 +312,12 @@ class ProviderHub:
         return self._cache.get_or_build("tts", self._configs.tts_settings, key, build)
 
     def stt(
-        self, *, provider: str = "", model: str = "", mode: str = ""
+        self,
+        *,
+        provider: str = "",
+        model: str = "",
+        mode: str = "",
+        sounds: bool = False,
     ) -> STTProvider:
         """Build a speech-to-text provider, optionally pinned to a ``provider``/``model``.
 
@@ -324,6 +332,9 @@ class ProviderHub:
             provider: Override the active provider name (empty = the configured one).
             model: Override the provider's configured model (empty = its own).
             mode: Where an endpoint runs that model (``cpu``/``gpu``; empty = the server's).
+            sounds: The Pronunciation check's Sounds mode asks for a model that hears sounds
+                (ADR-101). Anything else never gets one: a stored choice naming a sounds-only
+                model is ignored, with a warning, for the configured speech-to-text provider.
 
         Raises:
             ProviderError: If the provider name is unknown or its config cannot build it.
@@ -348,9 +359,36 @@ class ProviderHub:
             # The endpoint named alone is the plugin's own choice: its model goes with it.
             config["model"] = preset.model
             config["mode"] = preset.mode
+        if not sounds:
+            config = self._words_only(config)
         built = create_stt_provider(config, self._http)
         waker = self._waker(config)
         return built if waker is None else RuntimeWakingSTTProvider(built, waker)
+
+    def _words_only(self, config: dict[str, Any]) -> dict[str, Any]:
+        """``config``, or the configured ``[stt]`` provider's when it names a model that hears
+        sounds only (``PhonemeModels``): such a model cannot write the words grading reads.
+
+        Raises:
+            ProviderError: When the configured provider has no words model either.
+        """
+        from omnia.core.intelligence.providers.stt.phonemes import PhonemeModels
+
+        model = str(config.get("model") or "")
+        if not PhonemeModels.hears_sounds_only(model):
+            return config
+        _logger.warning(
+            "providers: %r hears sounds, not words: using the configured speech model",
+            model,
+        )
+        fallback = self._configs.stt_config()
+        if (
+            not fallback.get("provider")
+            or fallback.pop("endpoint_without_model", False)
+            or PhonemeModels.hears_sounds_only(str(fallback.get("model") or ""))
+        ):
+            raise ProviderError(_NO_ENDPOINT_SPEECH_MODEL)
+        return fallback
 
     def _translate_legacy_stt(self, choice: AIChoice) -> AIChoice:
         """``faster_whisper`` (deleted, §5.1) → the local endpoint's ``whisper-<size>`` (§5.4).

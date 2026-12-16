@@ -52,8 +52,10 @@ Bạn học một thẻ luyện nói:
    - Khi bật **Chấm câu trả lời nói**, thanh **Các dải điểm** đổi điểm đó thành điểm chấm, không
      phải một model AI: Again dưới **Hard từ** (50%), Hard từ mốc đó, Good từ **Good từ** (80%),
      Easy từ **Easy từ** (95%). Kéo một mốc để dời nó. 75% là Hard: nhãn ghi *→ Hard do Voice
-     Answer*. Không gì khác làm nó giảm: gợi ý không trừ điểm câu trả lời nói.
-   - Tắt **Hiện đáp án sau khi chép lời** để xem lại lời của bạn trước khi thẻ lật.
+     Answer*. Không gì khác làm nó giảm: gợi ý không trừ điểm câu trả lời nói. Kéo mốc Easy tới
+     đầu bên phải để có *Easy: chỉ 100%*: chỉ điểm tuyệt đối mới là Easy, còn 99% là Good.
+   - Tắt **Hiện đáp án sau khi chép lời** (theo từng thẻ, trong Field theo từng note type › thẻ ›
+     **Nâng cao**) để xem lại lời của bạn trước khi thẻ lật.
 
    ![Mặt sau: Bạn đã nói, 3/4 cụm từ khóa (75%), "listen to a podcast" bị thiếu](images/05-result.vi.png)
 7. **Kiểm tra một từ bị nghe sai.** Nhấn **🗣 Kiểm tra phát âm** dưới những gì bạn đã nói. Nó cho
@@ -101,11 +103,9 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   *headstand* so với *handstand* được 0,78: không được chấp nhận ở 0,80, được chấp nhận ở 0,75.
   Cách mọi thứ khớp với nhau: [Dễ tính xếp lời bạn với đáp án thế nào](#dễ-tính-xếp-lời-bạn-với-đáp-án-thế-nào).
 - **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
-  trừ được tính một lần cho mỗi lần thử sai, không quá 100%. Với 25%, hai lần thử sai trừ 44%: câu trả
-  lời đủ được 56%, tức Hard.
-- **Theo từng note type:** trong Field theo từng note type › thẻ › **Nâng cao**, tick **Đặt riêng
-  cách so đáp án** để thẻ có cách so, số lần thử, khớp câu, khớp từ, mức trừ khi tự sửa và cách
-  tính theo lần thử riêng. Tắt
+  trừ được tính một lần cho mỗi lần thử sai, mỗi lần trên phần còn lại, không quá 100%. 25% mỗi
+  lần: một lần thử sai → 75%, hai lần → 56% (0,75 × 0,75), tức Hard.
+- **Cách so đáp án giống nhau cho mọi thẻ.** Theo từng note type, trong **Nâng cao** của thẻ, tắt
   **Voice Answer chấm note type này** thì vẫn nghe và kiểm tra, nhưng không chấm điểm.
 - Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
 
@@ -191,23 +191,25 @@ mat"*.
 - **Nhận dạng một từ nói riêng lẻ:** hãy dùng micro có sẵn của máy tính thay vì micro của tai
   nghe Bluetooth. Micro tai nghe gửi âm thanh chất lượng thấp, làm nhòe các âm như *s* và *f*, nên
   "surf" có thể thành một từ khác. **Nghiêng phần nhận dạng về phía đáp án** (bật sẵn, trong mục
-  **Nhận dạng**) cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, và với một từ thì
-  kèm câu ví dụ của thẻ, để nó không bị nghe thành một từ phổ biến hơn; model vẫn chép đúng những
-  gì bạn nói. Bên dưới: **Gửi những gì** (thêm đáp án là câu dài, hoặc bỏ câu ví dụ), **Mẫu lời
-  gợi ý** (lời của nó; **Đặt lại mặc định** trả về như cũ), **Thử lại không có gợi ý** (khi kết quả
-  có gợi ý trống hoặc không chắc chắn) và có dùng nó khi chấm điểm và cho Kiểm tra phát âm hay
-  không.
+  **Nhận dạng**) cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, để nó không bị
+  nghe thành một từ phổ biến hơn; model vẫn chép đúng những gì bạn nói, và đó là thứ được chấm.
+  Nó chỉ gửi đáp án, nguyên vẹn, dù là một từ hay một câu, ví dụ: *English vocabulary practice.
+  Expected answer: surf.* Nếu kết quả có gợi ý trống hoặc chắc chắn dưới 15%, câu trả lời được
+  nghe lại không có gợi ý và kết quả tốt hơn được giữ. Kiểm tra phát âm có **Gợi ý đáp án** riêng,
+  trong cửa sổ của nó.
 - **Chữ hoa và dấu câu cuối từ giọng nói:** khi bật **Bỏ qua chữ hoa và dấu câu cuối từ giọng
   nói** (bật sẵn, trong mục **Nhận dạng**), những gì bạn nói được điền vào ô gõ theo đúng chữ hoa
   của thẻ và không có dấu chấm, ! hay ? mà model nhận dạng thêm vào, nên "Knitting needle." không
   bị tính sai so với "knitting needle". Câu trả lời bạn tự gõ không bao giờ bị đổi.
-- **Không nói gì ở chế độ Tự động:** **Khi không nghe thấy gì**, nằm dưới **Hiện đáp án sau khi
-  chép lời** và chỉ hiện khi mục đó bật, quyết định: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại
-  câu hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm.
-  Từng thẻ có thể đặt riêng cả hai trong **Nâng cao**.
+- **Sau khi chép lời, theo từng thẻ:** trong Field theo từng note type › thẻ, nhấn **Nâng cao ›**
+  để mở (nó giữ đóng hay mở như bạn để lại). **Hiện đáp án sau khi chép lời** (bật sẵn) lật thẻ
+  khi lời bạn đã được chép xong. **Khi không nghe thấy gì**, chỉ hiện khi mục đó bật, quyết định
+  chế độ Tự động làm gì khi bạn không nói gì: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại câu
+  hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm. Note
+  type không có trong danh sách dùng mặc định.
 - **Cài đặt hiện theo công tắc của nó:** một cài đặt chỉ có tác dụng khi mục khác bật (Vị trí dưới
   **Hiện nút 🎤**, các cài đặt Tự động dưới **Chế độ**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
-  trị. **Bắt đầu nghe sau** tăng giảm theo bước 0,25 giây.
+  trị. **Bắt đầu nghe sau** đi từ 0 giây, theo bước 0,25 giây.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
   đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.

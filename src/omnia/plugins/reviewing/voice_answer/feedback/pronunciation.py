@@ -20,9 +20,14 @@ in the collection, never synced:
 * **is it me or the model?**: the expected answer spoken by that voice and transcribed by the
   SAME model; :class:`~omnia.core.intelligence.speech.pronunciation.PronunciationJudge` turns the evidence into a
   verdict per mismatched word;
-* in **Sounds** mode (``check_listens_to``, ADR-101), the take heard by the chosen sounds model too,
-  its sounds against the answer's (:class:`~omnia.core.intelligence.speech.pronunciation.modes.SoundsMode`);
+* in **Sounds** mode (ADR-101), the take heard by the chosen sounds model too, its sounds
+  against the answer's (:class:`~omnia.core.intelligence.speech.pronunciation.modes.SoundsMode`);
   the voice's reading goes through it as well, as a check on the sounds model itself.
+
+What it listens to, the sounds model and whether the take is sent the card's recognition prompt
+("Hint the expected answer") are the window's own picks
+(:class:`~omnia.plugins.reviewing.voice_answer.feedback.check_options.CheckOptions`), remembered
+like the re-check model; changing one hears the take again.
 
 What it shows is :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s, the same as the speech
 playground in AI settings. While the panel is open, Auto Flip's answer timer is held, through the
@@ -33,7 +38,8 @@ and a question shown right after an Undo, of the card it belongs to, takes it ba
 else lets it go.
 
 Diagnostic only: nothing here reaches a result, a grade or the ease pipeline. Every
-transcription (take, re-check, probe) is sent the take's own recognition prompt. Every slow step
+transcription (take, re-check, probe) is sent the card's recognition prompt while the window's
+hint is ticked. Every slow step
 runs off the Qt thread; each result carries the check it belongs to, so a late one never lands
 on the next card.
 """
@@ -56,6 +62,7 @@ from omnia.core.intelligence.speech.pronunciation.check import (
 from omnia.core.intelligence.speech.pronunciation.modes import MODES, CheckModels
 from omnia.core.language.i18n import Text, message_of, t, tr
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.check_options import CheckOptions
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_picker import RecheckPicker
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
@@ -96,7 +103,7 @@ class PronunciationCheck:
     """Keeps the last take and runs the Pronunciation check panel for the card on screen.
 
     Args:
-        settings: The plugin's settings (the last re-check pick).
+        settings: The plugin's settings (the window's last picks).
         bridge: The reviewer operations.
         providers: Returns the plugin's provider hub (its STT choice is the grading one).
         expected: The expected answer of a card, as plain text (``""``: none).
@@ -108,6 +115,7 @@ class PronunciationCheck:
         width: The side panel's width in pixels, as stored.
         remember_width: Stores a width the learner dragged the panel to.
         remember_choice: Stores the model the learner last re-checked with in the panel.
+        remember_options: Stores the window's other picks (hint, listen to, sounds model).
     """
 
     def __init__(
@@ -124,8 +132,11 @@ class PronunciationCheck:
         width: int = 420,
         remember_width: Callable[[int], None] = lambda _width: None,
         remember_choice: Callable[[RecheckChoice], None] = lambda _choice: None,
+        remember_options: Callable[[CheckOptions], None] = lambda _options: None,
     ) -> None:
         self._settings = settings
+        self._options = CheckOptions.stored(settings)
+        self._remember_options = remember_options
         self._bridge = bridge
         self._providers = providers
         self._picker = RecheckPicker(settings, providers, remember_choice)
@@ -145,7 +156,8 @@ class PronunciationCheck:
     # --- the take ---------------------------------------------------------------------
     def keep(self, card_id: int, audio: bytes, language: str, prompt: str = "") -> None:
         """Keep a new take of ``card_id``: a recording whose transcription heard something,
-        with the recognition ``prompt`` it was sent (``""``: none), sent again by the check.
+        with its card's recognition ``prompt`` (``""``: none), sent by the check while its
+        hint is ticked.
 
         Only when the card has an answer to check it against: the check lines the take up
         with what was meant, and a card with none (a back that is only a picture, a note type
@@ -361,12 +373,29 @@ class PronunciationCheck:
                 model=chosen,
             ),
             pending,
-            lambda: self._hear(stt, audio, mime, check, chosen),
+            lambda: self._hear(stt, audio, mime, check, chosen, self._prompt(check)),
             lambda heard: setattr(check, "stronger", heard),
         )
 
+    def options(self, data: dict[str, Any]) -> None:
+        """The learner changed a pick of the window (hint, listen to, sounds model).
+
+        Remembered for the next panel and session; the take is heard again with it (once no
+        step is under way: a pick made meanwhile applies to the next one).
+        """
+        picked = self._options.picked(data)
+        if picked == self._options:
+            return
+        self._options = picked
+        self._remember_options(picked)
+        check = self._live()
+        if check is None or not check.open or check.busy:
+            return
+        check.take = check.probe = None
+        self._transcribe_take(check)
+
     def list_models(self, request: dict[str, Any]) -> None:
-        """The re-check picker asks an endpoint for its speech models (answered by push)."""
+        """A picker asks an endpoint for its models of a kind (answered by push)."""
         from omnia.core.intelligence.providers.hub.views import ModelListRequest
 
         ModelListRequest(self._providers().llm_settings, self._bridge.eval)(request)
@@ -438,16 +467,15 @@ class PronunciationCheck:
     def _sounds_model(self) -> Any:
         """The sounds model's provider in Sounds mode (None: Words mode, or none chosen, or one
         that cannot be built: the Sounds section then says why)."""
-        settings = self._settings
-        if not MODES.create(settings.check_listens_to).hears_sounds:
-            return None
-        if not (settings.sounds_provider and settings.sounds_model):
+        sounds = self._options.sounds
+        if not (self._options.hears_sounds and sounds.provider and sounds.model):
             return None
         try:
             return self._providers().stt(
-                provider=settings.sounds_provider,
-                model=settings.sounds_model,
-                mode=settings.sounds_mode,
+                provider=sounds.provider,
+                model=sounds.model,
+                mode=sounds.mode,
+                sounds=True,
             )
         # Boundary: a choice that cannot be built is the same line as none chosen.
         except Exception:
@@ -457,16 +485,20 @@ class PronunciationCheck:
     def _listen(
         self, models: CheckModels, audio: bytes, mime: str, check: _Check, model: str
     ) -> Heard:
-        """Hear ``audio`` the way ``check_listens_to`` says (off the Qt thread)."""
-        return MODES.create(self._settings.check_listens_to).listen(
+        """Hear ``audio`` the way the window's Listen to says (off the Qt thread)."""
+        return MODES.create(self._options.listens_to).listen(
             models,
             audio,
             mime,
             language=check.language,
             expected=check.expected,
             model=model,
-            prompt=check.prompt,
+            prompt=self._prompt(check),
         )
+
+    def _prompt(self, check: _Check) -> str:
+        """The prompt the check sends for ``check``'s take (none while the hint is off)."""
+        return self._options.prompt(check.prompt)
 
     def _start(
         self,
@@ -502,7 +534,9 @@ class PronunciationCheck:
         self._render(check)
 
     @staticmethod
-    def _hear(stt: Any, audio: bytes, mime: str, check: _Check, model: str) -> Heard:
+    def _hear(
+        stt: Any, audio: bytes, mime: str, check: _Check, model: str, prompt: str
+    ) -> Heard:
         """Transcribe word by word and line the expected answer up (off the Qt thread)."""
         return Heard.listen(
             stt,
@@ -511,7 +545,7 @@ class PronunciationCheck:
             language=check.language,
             expected=check.expected,
             model=model,
-            prompt=check.prompt,
+            prompt=prompt,
         )
 
     @staticmethod
@@ -551,6 +585,9 @@ class PronunciationCheck:
         )
         payload["reveal"] = check.reveal
         payload["drawer"] = self._view.drawer(self._width)
+        payload["options"] = self._options.payload(
+            self._picker.sounds(self._options.sounds)
+        )
         return payload
 
     # --- Auto Flip, the take's card -----------------------------------------------------

@@ -11,6 +11,7 @@ from __future__ import annotations
 from omnia.core.intelligence.providers.stt import openai_compatible
 from omnia.core.intelligence.providers.stt.base import STTProvider, Transcript
 from omnia.core.intelligence.providers.stt.openai_compatible import CLOUD_STT_MODELS
+from omnia.core.intelligence.providers.stt.phonemes import PhonemeModels
 from omnia.core.intelligence.providers.stt.registry import (
     STT_REGISTRY,
     available_keyless_stt_providers,
@@ -22,6 +23,7 @@ from omnia.core.intelligence.providers.stt.registry import (
 __all__ = [
     "CLOUD_STT_MODELS",
     "STT_REGISTRY",
+    "PhonemeModels",
     "STTProvider",
     "Transcript",
     "available_keyless_stt_providers",

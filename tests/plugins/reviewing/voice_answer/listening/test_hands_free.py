@@ -685,7 +685,8 @@ class TestALiveStreamItCannotTrust:
 
         rig.controller.toggle()
 
-        assert len(rig.stt.calls) == 1
+        # Heard with the prompt, then once more plainly (the fixed retry): still no words.
+        assert len(rig.stt.calls) == 2
         assert rig.controller.result_for(rig.bridge.card) is None  # no "No answer"
         assert rig.bridge.answers_shown == 0
         assert rig.bridge.tooltips[-1].startswith("Nothing was heard")
@@ -726,17 +727,26 @@ def _started():
     return TurnEvent(SPEECH_STARTED, 500)
 
 
-def _when_nothing_heard(choice: str, **card) -> VoiceAnswerSettings:
-    """Globally ``on_silence=choice``; ``card`` overrides the Interview card's setup."""
+def _when_nothing_heard(choice: str = "", **card) -> VoiceAnswerSettings:
+    """The Interview card's setup (Fields per note type › Advanced): ``on_silence=choice``
+    and ``card``; nothing at all for a note type with no setup (the defaults)."""
+    setup = {**({"on_silence": choice} if choice else {}), **card}
     return VoiceAnswerSettings(
-        mode="auto",
-        on_silence=choice,
-        note_types={"Interview": card} if card else {},
+        mode="auto", note_types={"Interview": setup} if setup else {}
     )
 
 
 class TestWhenNothingIsHeard:
-    """ "When nothing is heard", the child of "Show the answer after transcribing"."""
+    """ "When nothing is heard", the child of a card's "Show the answer after transcribing"."""
+
+    def test_a_note_type_with_no_setup_shows_the_answer_anyway(self):
+        rig = _Rig(_when_nothing_heard())
+        rig.listen()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert rig.bridge.answers_shown == 1
+        assert rig.controller.result_for(rig.bridge.card).empty
 
     def test_show_the_answer_anyway_flips_as_before(self):
         rig = _Rig(_when_nothing_heard("show"))
@@ -784,10 +794,7 @@ class TestWhenNothingIsHeard:
         assert rig.controller.result_for(rig.bridge.card).transcript
 
     def test_with_its_parent_off_nothing_flips_whatever_it_says(self):
-        settings = VoiceAnswerSettings(
-            mode="auto", submit_after_transcribing=False, on_silence="stay"
-        )
-        rig = _Rig(settings)
+        rig = _Rig(_when_nothing_heard("stay", submit_after_transcribing=False))
         rig.listen()
 
         rig.listener.emit(NO_SPEECH, 6000)
@@ -796,31 +803,15 @@ class TestWhenNothingIsHeard:
         assert rig.bridge.answers_shown == 0
         assert rig.controller.result_for(rig.bridge.card).empty
 
-    def test_a_card_overrides_both_parent_and_child(self):
-        rig = _Rig(
-            _when_nothing_heard(
-                "show", submit_after_transcribing="on", on_silence="stay"
-            )
-        )
-        rig.listen()
-
-        rig.listener.emit(NO_SPEECH, 6000)
-
-        assert rig.bridge.answers_shown == 0
-
     def test_a_card_that_waits_never_flips(self):
-        rig = _Rig(_when_nothing_heard("show", submit_after_transcribing="off"))
+        rig = _Rig(_when_nothing_heard(submit_after_transcribing=False))
 
         rig.speak()
 
         assert rig.bridge.answers_shown == 0
 
-    def test_a_child_from_a_newer_build_reads_as_the_global_one(self):
-        rig = _Rig(
-            _when_nothing_heard(
-                "show", submit_after_transcribing="on", on_silence="vibrate"
-            )
-        )
+    def test_a_child_from_a_newer_build_reads_as_show_the_answer_anyway(self):
+        rig = _Rig(_when_nothing_heard("vibrate"))
         rig.listen()
 
         rig.listener.emit(NO_SPEECH, 6000)

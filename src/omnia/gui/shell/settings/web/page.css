@@ -686,6 +686,16 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-section-head {
   margin: 0 2px 8px; font-size: var(--t-body); font-weight: 650; color: var(--fg);
 }
+/* A collapsible group (ConfigField.collapsible): its heading is a toggle, "Advanced ›", whose
+   chevron turns down while open; folded, only the heading shows. */
+.omnia-section-toggle {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  padding: 0; border: 0; background: none; cursor: pointer; font-family: inherit;
+}
+.omnia-section-chevron { display: inline-block; transition: transform 0.15s ease; }
+.omnia-section-collapsible[data-open="true"] .omnia-section-chevron { transform: rotate(90deg); }
+.omnia-section-collapsible[data-open="false"] > .omnia-field { display: none; }
+.omnia-section-collapsible[data-open="false"] > .omnia-section-toggle { margin-bottom: 0; }
 
 /* One option: a row of a boxed list. A run of rows is one group — framed at its ends, a hairline
    between rows — without any wrapper of its own: the first row of a run is the container's
@@ -798,9 +808,6 @@ body[data-kind="embedded"] .omnia-content {
   box-shadow: var(--control-shadow);
 }
 .omnia-input::placeholder { color: var(--fg-faint); }
-/* A text field with its default one click away (`reset`): the box, then the button. */
-.omnia-text-reset { display: flex; align-items: center; gap: 8px; }
-.omnia-reset { flex: none; }
 /* An exact number: a stepper — the figures right-aligned so they do not jiggle, the unit
    inside the box, − and + beside it — with its range said before it. */
 .omnia-number { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }

@@ -747,6 +747,54 @@ class TestASpeechEndpointNamedAlone:
         ]
 
 
+class TestASoundsOnlyModelIsNeverASpeechModel:
+    """A model that hears sounds (``wav2vec2-phonemes-*``, ADR-101) cannot write words: only
+    the Pronunciation check's Sounds mode is ever built one."""
+
+    def test_a_stored_choice_naming_one_falls_back_with_a_warning(
+        self, config_repo, caplog
+    ):
+        provider = _named_endpoint(config_repo, "box")
+        config_repo.set_active_stt(provider, model="whisper-small.en")
+        config_repo.set_ai_choice(
+            "voice_answer", "stt", AIChoice(provider, "wav2vec2-phonemes-large", "cpu")
+        )
+        view = ProviderHub(config=config_repo).for_plugin("voice_answer")
+
+        with caplog.at_level("WARNING"):
+            stt = view.stt()
+
+        assert stt.model == "whisper-small.en"
+        assert "hears sounds, not words" in caplog.text
+
+    def test_a_pinned_one_falls_back_too(self, config_repo):
+        provider = _named_endpoint(config_repo, "box")
+        config_repo.set_active_stt(provider, model="whisper-small.en")
+
+        stt = ProviderHub(config=config_repo).stt(
+            provider=provider, model="wav2vec2-phonemes-base"
+        )
+
+        assert stt.model == "whisper-small.en"
+
+    def test_with_no_words_model_to_fall_back_on_it_says_so(self, config_repo):
+        provider = _named_endpoint(config_repo, "box")
+        config_repo.set_active_stt(provider, model="wav2vec2-phonemes-large")
+
+        with pytest.raises(ProviderError, match="no speech model chosen"):
+            ProviderHub(config=config_repo).stt()
+
+    def test_sounds_mode_is_built_the_one_it_asks_for(self, config_repo):
+        provider = _named_endpoint(config_repo, "box")
+        config_repo.set_active_stt(provider, model="whisper-small.en")
+
+        stt = ProviderHub(config=config_repo).stt(
+            provider=provider, model="wav2vec2-phonemes-large", sounds=True
+        )
+
+        assert stt.model == "wav2vec2-phonemes-large"
+
+
 def _named_endpoint(repo, label: str, **fields) -> str:
     provider = repo.add_custom_provider("llm", label)
     repo.set_provider_fields(

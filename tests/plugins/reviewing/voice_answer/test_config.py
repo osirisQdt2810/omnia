@@ -99,16 +99,8 @@ class TestTheForm:
             "extra_token_cap": ("match_strategy", "tolerant"),
             "self_correction_penalty": ("grade_from_coverage", ""),
             "good_from": ("grade_from_coverage", ""),
-            "recognition_content": ("bias_recognition", ""),
-            "recognition_template": ("bias_recognition", ""),
-            "recognition_retry": ("bias_recognition", ""),
-            "recognition_floor": ("recognition_retry", ""),
-            "recognition_in_grading": ("bias_recognition", ""),
-            "recognition_in_check": ("bias_recognition", ""),
-            "on_silence": ("submit_after_transcribing", ""),
             "penalty_per_try": ("self_correction_penalty", ""),
             "word_match": ("match_strategy", "tolerant"),
-            "sounds_model": ("check_listens_to", "sounds"),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -157,16 +149,32 @@ class TestTheNoteTypeMap:
             ("language", "choice"),
             ("mode", "choice"),
             ("grades", "bool"),
-            ("submit_after_transcribing", "choice"),
+            ("submit_after_transcribing", "bool"),
             ("on_silence", "choice"),
-            ("match_override", "bool"),
-            ("match_strategy", "choice"),
-            ("max_attempts", "int"),
-            ("match_coverage", "float"),
-            ("word_match", "float"),
-            ("self_correction_penalty", "float"),
-            ("penalty_per_try", "bool"),
         ]
+
+    def test_after_transcribing_is_copied_from_the_old_global_rows_under_advanced(self):
+        entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
+        fields = {f.key: f for f in entry.entry_fields}
+        parent, child = fields["submit_after_transcribing"], fields["on_silence"]
+
+        assert (parent.label, parent.default) == (
+            "Show the answer after transcribing",
+            True,
+        )
+        assert "press Enter (or Show Answer) yourself" in parent.help
+        assert (child.label, child.default, child.requires) == (
+            "When nothing is heard",
+            "show",
+            "submit_after_transcribing",
+        )
+        assert child.choices == ("show", "stay")
+        assert child.choice_labels["stay"] == "Stay on the question"
+        assert "press to answer again" in child.help
+        # Advanced folds away behind its header, closed until opened.
+        assert {f.section for f in (fields["grades"], parent, child)} == {"Advanced"}
+        assert parent.collapsible and child.collapsible and fields["grades"].collapsible
+        assert not fields["stem"].collapsible
 
     def test_a_card_must_name_its_key_phrases_and_may_keep_whole_words(self):
         entry = {f.key: f for f in VoiceAnswerPlugin().config_schema()}["note_types"]
@@ -322,14 +330,22 @@ class TestHandsFree:
         row = _rows()["listen_after_seconds"]
 
         assert VoiceAnswerSettings().listen_after_seconds == 1.0
-        assert (field.field_info.ge, field.field_info.le) == (1.0, 10.0)
+        assert (field.field_info.ge, field.field_info.le) == (0.0, 10.0)
         assert (row["label"], row["unit"], row["section"]) == (
             "Start listening after",
             "s",
             "Recording",
         )
+        # 0, 0.25, 0.5, …: the slider and its number box share the bounds and the step.
+        assert (row["control"], row["min"], row["max"], row["step"]) == (
+            "slider",
+            0.0,
+            10.0,
+            0.25,
+        )
+        assert VoiceAnswerSettings(listen_after_seconds=0).listen_after_seconds == 0
         with pytest.raises(ValidationError):
-            VoiceAnswerSettings(listen_after_seconds=0.5)
+            VoiceAnswerSettings(listen_after_seconds=-0.25)
 
     def test_the_mode_says_headphones_are_not_needed(self):
         help_text = VoiceAnswerSettings.__fields__["mode"].field_info.description
@@ -375,7 +391,6 @@ class TestHandsFreeAndOlderBuilds:
         # Every key an earlier build stored is still there, under its old name.
         assert {
             "shortcut",
-            "submit_after_transcribing",
             "show_button",
             "position",
             "note_types",
@@ -541,7 +556,8 @@ class TestTheMatchingSettings:
         assert row["value"] == "tolerant"
         assert set(row["choices"]) == {"tolerant", "exact"}
         assert row["section"] == "Answer matching"
-        assert "A card may override it" in row.get("info", "") + row["help"]
+        # Answer matching is global only: no card overrides it.
+        assert "override" not in row.get("info", "") + row["help"]
 
     def test_the_tolerance_defaults(self):
         settings = VoiceAnswerSettings()
@@ -619,20 +635,18 @@ class TestFieldsDeclaredInOtherModules:
         ]
         assert (
             settings.bias_recognition,
-            settings.recognition_floor,
-            settings.on_silence,
             settings.word_match,
             settings.self_correction_penalty,
-        ) == (True, 0.15, "show", 0.8, 0.25)
+        ) == (True, 0.8, 0.25)
 
     def test_their_constraints_hold(self):
         with pytest.raises(ValueError):
-            VoiceAnswerSettings(recognition_floor=2.0)
+            VoiceAnswerSettings(self_correction_penalty=2.0)
 
 
-class TestSoundsSettings:
-    """The Pronunciation check's Sounds settings (ADR-101): new keys, tolerant of a newer
-    build's value, and no sounds model until one is picked (ADR-075)."""
+class TestTheCheckWindowsOwnPicks:
+    """The Pronunciation check's own picks (hint, Listen to, sounds model; ADR-101): kept
+    with the settings, tolerant of a newer build's value, never on the form."""
 
     def test_the_defaults_are_words_and_no_sounds_model(self):
         settings = VoiceAnswerSettings()
@@ -649,10 +663,28 @@ class TestSoundsSettings:
         settings = VoiceAnswerSettings.parse_obj({"check_listens_to": "a-newer-mode"})
         assert isinstance(MODES.create(settings.check_listens_to), WordsMode)
 
-    def test_the_sounds_model_is_a_model_source_of_sounds_on_endpoints(self):
-        row = _rows()["sounds_model"]
-        assert row["control"] == "model_source"
-        assert (row["providerKey"], row.get("modeKey")) == (
+    def test_the_hint_is_on_by_default(self):
+        assert VoiceAnswerSettings().check_hint is True
+
+    def test_none_of_them_is_drawn_on_the_form(self):
+        drawn = set(_rows())
+
+        assert not drawn & {
+            "check_hint",
+            "check_listens_to",
             "sounds_provider",
+            "sounds_model",
             "sounds_mode",
-        )
+        }
+
+    def test_the_removed_settings_are_gone_from_the_model(self):
+        assert not set(VoiceAnswerSettings.__fields__) & {
+            "submit_after_transcribing",
+            "on_silence",
+            "recognition_content",
+            "recognition_template",
+            "recognition_retry",
+            "recognition_floor",
+            "recognition_in_grading",
+            "recognition_in_check",
+        }

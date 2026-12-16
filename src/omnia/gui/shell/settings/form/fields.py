@@ -23,8 +23,6 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 
 
-#: The button that puts a resettable text field's default back.
-_RESET = Text("Reset to default", "Đặt lại mặc định")
 #: The link at the foot of a field's ⓘ to the guide heading it names.
 _SEE_HOW = Text("See how →", "Xem cách hoạt động →")
 
@@ -86,6 +84,8 @@ def field_payload(
         "value": as_json(current, field),
         "section": tr(field.section),
     }
+    if field.collapsible:
+        payload["collapsible"] = True
     if field.required:
         payload["required"] = True
     if field.guide and payload["info"]:
@@ -95,8 +95,6 @@ def field_payload(
             "path": path,
             "href": f"{path.rsplit('/', 1)[-1]}#{anchor}" if anchor else path,
         }
-    if control == "text" and field.resettable:
-        payload["reset"] = {"value": as_json(field.default, field), "label": tr(_RESET)}
     if control in ("segmented", "dropdown"):
         payload["choices"] = _choices_with(field, current)
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])

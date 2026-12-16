@@ -22,9 +22,11 @@
  * The panel, as an element the page puts where it wants.
  * @param {!Object} payload `CheckReport.payload`: labels, legend, busy, status, error, expected,
  *     heard, verdicts, recheck, probe, can_probe, sounds (Sounds mode: title, error, heard, rows
- *     of {word, expected, heard, known, diffs[{op, line}]}, score).
+ *     of {word, expected, heard, known, diffs[{op, line}]}, score), and, from a page whose
+ *     check has picks of its own, options ({labels, hint, listens_to, modes[{id, label, help}],
+ *     sounds: the sounds picker's {sources, labels, selected} in Sounds mode, else null}).
  * @param {!Object} act What the page does, each optional: close(), replay(), say(text),
- *     recheck({provider, model}), probe().
+ *     recheck({provider, model}), probe(), options({hint?, listens_to?, sounds?}).
  * @return {!Element}
  */
 function omniaPronunciationPanel(payload, act) {
@@ -87,6 +89,10 @@ function omniaPronunciationPanel(payload, act) {
   if (payload.error) {
     add(panel, "div", "omnia-pron-error", payload.error).setAttribute("role", "alert");
   }
+  var options = act.options ? payload.options : null;
+  if (options) {
+    listenSection(options);
+  }
 
   if (payload.heard) {
     add(panel, "div", "omnia-pron-label", payload.heard.title);
@@ -129,9 +135,14 @@ function omniaPronunciationPanel(payload, act) {
     // The shared two-source picker: Builtin sizes, or a Remote endpoint and its model.
     var picker = omniaModelSource(recheck.sources, recheck.selected, recheck.labels || {});
     row.appendChild(picker.element);
+    if (options) {
+      hintBox(row, options);
+    }
     button(row, labels.recheck_go, labels.recheck_go, function () {
       act.recheck(picker.value());
     }, busy, true);
+  } else if (options) {
+    hintBox(add(panel, "div", "omnia-pron-row", ""), options);
   }
   if (recheck && recheck.words) {
     add(panel, "div", "omnia-pron-label", recheck.title);
@@ -153,6 +164,58 @@ function omniaPronunciationPanel(payload, act) {
     }
   }
   return panel;
+
+  /**
+   * The check's own "Listen to": Words or Sounds, and in Sounds the sounds model. A pick is
+   * sent at once (the page remembers it and hears the take again); a sounds model only once it
+   * names a model.
+   * @param {!Object} options The payload's ``options`` block.
+   */
+  function listenSection(options) {
+    var words = options.labels || {};
+    add(panel, "div", "omnia-pron-label", words.listens_to);
+    var modes = add(panel, "div", "omnia-pron-row omnia-pron-modes", "");
+    modes.setAttribute("role", "radiogroup");
+    modes.setAttribute("aria-label", words.listens_to || "");
+    (options.modes || []).forEach(function (mode) {
+      var on = mode.id === options.listens_to;
+      var node = button(modes, mode.label, mode.help, function () {
+        if (!on) { act.options({listens_to: mode.id}); }
+      }, busy, on);
+      node.setAttribute("role", "radio");
+      node.setAttribute("aria-checked", String(on));
+    });
+    var sounds = options.sounds;
+    if (!sounds || !sounds.sources) {
+      return;
+    }
+    add(panel, "div", "omnia-pron-label", words.sounds_model);
+    var row = add(panel, "div", "omnia-pron-row omnia-pron-row--picker", "");
+    var picker = omniaModelSource(sounds.sources, sounds.selected, sounds.labels || {},
+      function (value) {
+        if (value && value.model) { act.options({sounds: value}); }
+      });
+    row.appendChild(picker.element);
+    add(panel, "div", "omnia-pron-note", words.sounds_help);
+  }
+
+  /**
+   * "Hint the expected answer": a checkbox beside the re-check picker, sent at once.
+   * @param {!Element} parent Where it goes.
+   * @param {!Object} options The payload's ``options`` block.
+   */
+  function hintBox(parent, options) {
+    var words = options.labels || {};
+    var label = add(parent, "label", "omnia-pron-hint", "");
+    label.title = words.hint_help || "";
+    var box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !!options.hint;
+    box.disabled = busy;
+    box.addEventListener("change", function () { act.options({hint: !!box.checked}); });
+    label.appendChild(box);
+    add(label, "span", "", words.hint);
+  }
 
   /**
    * Sounds mode: one card per expected word, its IPA, what was heard there, and each difference

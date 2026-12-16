@@ -18,7 +18,7 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
   tools import it, ADR-039);
 * :mod:`.models`, :mod:`.schema` — the core sections' models, and a model's settings-form schema;
 * :mod:`.fields` — what that schema is made of: :class:`~.fields.ConfigField`, and the
-  :class:`~.fields.Bands` track several cutoffs share;
+  :class:`~.fields.Bands` track several cutoffs share, and a :class:`~.fields.Group` heading;
 * :mod:`.repository` — the read/write facade and its collaborators (the AI presets, the
   provider sections, the learner's endpoints, secret resolution, and the one-time move of the
   retired self-hosted slot, ADR-022);
@@ -29,7 +29,7 @@ each plugin (``plugins/<plugin>/config.py``) and resolved via the registry by
 
 from __future__ import annotations
 
-from omnia.core.components.config.fields import Band, Bands, ConfigField
+from omnia.core.components.config.fields import Band, Bands, ConfigField, Group
 from omnia.core.components.config.models import (
     LLMSettings,
     OmniaConfig,
@@ -55,6 +55,7 @@ __all__ = [
     "ConfigField",
     "ConfigLoader",
     "ConfigRepository",
+    "Group",
     "LLMSettings",
     "OmniaConfig",
     "STTSettings",

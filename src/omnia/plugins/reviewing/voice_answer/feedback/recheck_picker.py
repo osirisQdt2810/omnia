@@ -1,11 +1,13 @@
-"""What the Pronunciation check's re-check picker offers, and where it starts (no ``aqt`` import).
+"""What the Pronunciation check's model pickers offer, and where the re-check starts (no ``aqt``
+import).
 
-The picker is the shared two-source model control: the cloud speech-to-text providers set up on
-this computer, and the learner's own endpoints with the speech model each serves. It starts on
-the learner's last pick in it, remembered with the settings
-(:class:`~.recheck_choice.RecheckChoice`); before any pick, on the model that transcribed the
-take. Anything the provider hub cannot say leaves the picker working with less,
-never failing the panel.
+Both are the shared model control. The re-check picker offers the cloud speech-to-text
+providers set up on this computer and the learner's own endpoints with the speech model each
+serves; it starts on the learner's last pick in it, remembered with the settings
+(:class:`~.recheck_choice.RecheckChoice`), and before any pick on the model that transcribed the
+take. The sounds picker (Sounds mode) offers the learner's endpoints alone: only they serve a
+model that hears sounds (kind ``phonemes``, ADR-101), each asked for its own. Anything the
+provider hub cannot say leaves a picker working with less, never failing the panel.
 """
 
 from __future__ import annotations
@@ -63,6 +65,19 @@ class RecheckPicker:
             "sources": sources.payload(),
             "labels": sources.labels(),
             "selected": dict(selected),
+        }
+
+    def sounds(self, selected: RecheckChoice) -> dict[str, Any]:
+        """The sounds model picker as the panel draws it, on ``selected``."""
+        sources = ModelSources({}, self._endpoints(), kind="phonemes")
+        return {
+            "sources": sources.payload(),
+            "labels": sources.labels(),
+            "selected": {
+                "provider": selected.provider,
+                "model": selected.model,
+                "mode": selected.mode,
+            },
         }
 
     def stored_choice(self) -> RecheckChoice:

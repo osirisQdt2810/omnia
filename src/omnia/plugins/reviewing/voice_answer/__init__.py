@@ -28,7 +28,8 @@ confidence, lined up against the expected answer, re-checked by a bigger model, 
 me or the model?" probe. Its button sits in the card under what was heard; the 🗣 in the bottom
 bar (Voice Answer's second bar button) and a shortcut open it from anywhere. Diagnostic only: it
 never touches a grade. Both hear the take with a prompt naming the expected answer (on by
-default: :mod:`.listening.recognition`).
+default: :mod:`.listening.recognition`; the check's own "Hint the expected answer" in its
+window).
 
 Grading stays the learner's unless they switch on "Grade spoken answers": then covered key
 phrases ÷ phrases is a MEASURED ease (ADR-023, ADR-095) on every card it heard an answer on,
@@ -116,8 +117,9 @@ logger = get_logger("voice_answer")
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
-#: the shared answer fields (read when stored), and the check's width (set by dragging it) and
-#: last re-check pick (made in its own picker).
+#: the shared answer fields (read when stored), and the Pronunciation check's own picks: its
+#: width (set by dragging it), its last re-check model, its hint, what it listens to and its
+#: sounds model (each made in its window; a check-only setting lives there, never here).
 _OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
@@ -127,6 +129,11 @@ _OFF_FORM_FIELDS = (
     "check_provider",
     "check_model",
     "check_mode",
+    "check_hint",
+    "check_listens_to",
+    "sounds_provider",
+    "sounds_mode",
+    "sounds_model",
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
@@ -335,6 +342,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 self.id, {"check_panel_width": w}
             ),
             remember_choice=lambda c: ctx.config.update_section(self.id, c.to_values()),
+            remember_options=lambda o: ctx.config.update_section(
+                self.id, o.to_values()
+            ),
         )
         self._controller = HandsFreeController(
             settings,
@@ -548,6 +558,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 )
             ),
             "pron_probe": guarded(lambda check, _data: check.probe()),
+            # The window's own picks: hint, listen to, sounds model.
+            "pron_options": guarded(lambda check, data: check.options(data)),
             "pron_models": guarded(lambda check, data: check.list_models(data)),
         }
 
@@ -566,13 +578,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if (controller := self._controller) is None or (marks := self._marks) is None:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
-        # A card without key phrases (not ticked, or ticked without its field) is not graded.
+        # ``grades`` is ``CardReader.grades`` taken with the answer: key phrases to grade by
+        # (a card not ticked, or ticked without its field, has none), "Grade spoken answers",
+        # and the card's "Voice Answer grades this note type". Without one, no grade.
         if result is None or not result.grades:
             return None
         helped = self._helped(card)  # the help declared for the card (ADR-094)
-        return marks.measure(
-            result.report, empty=result.empty, setup=result.setup, helped=helped
-        )
+        return marks.measure(result.report, empty=result.empty, helped=helped)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
@@ -582,6 +594,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         answer = (
             result.answer if result is not None else controller.card.model_answer(card)
         )
+        # The same rule as the grade itself (``_transform``): key phrases to grade by, the
+        # coverage switch, the card's own "Voice Answer grades this note type".
         if not controller.card.grades(card, answer):
             return None
         if result is None:
@@ -591,6 +605,5 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self.name,
             result.report,
             empty=result.empty,
-            setup=result.setup,
             helped=self._helped(card),
         )

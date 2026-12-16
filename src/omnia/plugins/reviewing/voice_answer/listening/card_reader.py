@@ -3,9 +3,9 @@
 :class:`CardReader` reads a card through the reviewer bridge and Voice Answer's settings: the
 model answer and key phrases it is compared with, the text its typing box expects, whether
 Voice Answer runs on it and in which language, whether it listens hands-free, what it does once
-an answer is written down (and when nothing is heard), how its answer is matched, whether Voice
-Answer grades it, and the prompt the speech model is sent before it hears an answer. The controller and its hands-free extension ask it; the plugin asks
-it through the controller (:attr:`~.controller.VoiceController.card`).
+an answer is written down (and when nothing is heard), whether Voice Answer grades it, and the
+prompt the speech model is sent before it hears an answer. The controller and its hands-free
+extension ask it; the plugin asks it through the controller (:attr:`~.controller.VoiceController.card`).
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from omnia.core.components.logs import get_logger
 from omnia.plugins.reviewing.voice_answer.cards.after_transcribing import (
     AfterTranscribing,
 )
-from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     RecognitionHint,
 )
@@ -84,11 +83,7 @@ class CardReader:
 
     def after(self, card: Any) -> AfterTranscribing:
         """What ``card`` does once its answer is written down, and when nothing is heard."""
-        return AfterTranscribing.of(self._settings, self._setup(card))
-
-    def match_setup(self, card: Any) -> MatchSetup:
-        """How ``card``'s answer is matched and what a repair costs (its own, or global)."""
-        return MatchSetup.of(self._settings, self._setup(card))
+        return AfterTranscribing.of(self._setup(card))
 
     def grades(self, card: Any, answer: ModelAnswer) -> bool:
         """Whether Voice Answer measures an answer to ``card`` checked against ``answer``:
@@ -102,16 +97,13 @@ class CardReader:
         )
 
     def hint(self, card: Any) -> RecognitionHint:
-        """What the speech model is told before it hears an answer to ``card``, by the
-        Recognition settings (empty when the note cannot be read)."""
+        """What the speech model is told before it hears an answer to ``card``: its expected
+        answer (empty when the note cannot be read)."""
         if card is None:
             return RecognitionHint()
         try:
             return RecognitionHint.for_card(
-                self._settings,
-                self.expected(card),
-                self._bridge.note_fields(card),
-                self.language(card),
+                self._settings, self.expected(card), self.language(card)
             )
         # Boundary: a note that cannot be read is transcribed without a hint.
         except Exception:

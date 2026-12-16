@@ -235,6 +235,20 @@ class TestWhatAnEndpointServes:
         ]
         assert served["custom:plain"] == []  # typed, as before
 
+    def test_a_speech_picker_never_offers_a_model_that_hears_sounds_only(self):
+        def served(_endpoint):
+            return ["wav2vec2-phonemes-large", "whisper-small.en"]
+
+        speech = ModelSources({}, ["custom:box"], kind="stt", endpoint_models=served)
+        sounds = ModelSources(
+            {}, ["custom:box"], kind="phonemes", endpoint_models=served
+        )
+
+        assert [m["value"] for m in speech.payload()["providers"][0]["models"]] == [
+            "whisper-small.en"
+        ]
+        assert len(sounds.payload()["providers"][0]["models"]) == 2
+
     def test_each_kind_reads_its_own_field(self, config_repo):
         config_repo.add_custom_provider("llm", "e")
         config_repo.set_provider_fields(

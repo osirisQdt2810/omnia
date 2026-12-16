@@ -36,11 +36,15 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    - **Re-check with** starts on the model you last re-checked with here; the first time, on the
      model that heard your recording. An engine you have not set up yet errors until you add its
      key or [endpoint](../glossary/README.md#endpoint).
+   - **Hint the expected answer** (beside **Re-check**, on by default) tells the speech model the
+     answer the card expects before it hears your recording, as grading does. Untick it to hear
+     what the model makes of your recording alone; your recording is heard again at once. The
+     panel remembers it.
 
    ![Re-check with: a Provider, a Model, and the Re-check button](images/p03-recheck.png)
-4. **Hear your sounds.** Set **Pronunciation check listens to** to **Sounds** and pick a
-   **Sounds model** (both in *Tools → Omnia* → **Voice Answer**, under Checking). The panel then
-   adds a section with one card per word of the answer:
+4. **Hear your sounds.** In the panel, set **Listen to** to **Sounds** and pick a **Sounds
+   model** just below it. The panel remembers both, and adds a section with one card per word
+   of the answer:
    - **should sound** is the word in sound symbols (IPA, such as */s ɜː v/*); **heard** is what the
      sounds model heard there.
    - A card with a red edge has differences, one line each: */ɜː/ heard as /oʊ/* (you made another
@@ -53,6 +57,39 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    (see [Local server](../local-server/README.md#which-speech-models-to-install)). On a server
    from Omnia 1.2 or newer, it is listed under **Sounds model** once installed.
 
+### Words vs Sounds: how the check works
+
+1. **The shared steps.** You answer by voice and Voice Answer keeps your recording. The speech
+   model turns it into words (for example *Stove*), and Voice Answer grades those words against
+   the answer (*surf*). The sounds model plays no part in grading. On the back, the 🗣 or the
+   shortcut opens the check, where **Listen to** offers **Words** or **Sounds**.
+2. **Words.** A speech model (the one that heard your recording, or the one picked in
+   **Re-check with**) returns words, each with how sure it was. Each word of the answer is
+   compared, and a wrong one is shown in red: *surf → heard "Stove"*. You learn which word was
+   wrong, not which sound.
+3. **Sounds.** Your recording and the answer's text go to the sounds model (wav2vec2, on the
+   CPU). It hears your recording as sounds, */s t ɑː f/*, without guessing words, and turns
+   the answer into its standard sounds, */s ɜː f/*, from a pronunciation dictionary. The two
+   are lined up:
+
+   ```
+   standard: s – ɜː f
+   you:      s t ɑː f
+   ```
+
+   The differences are named: an extra */t/* after */s/* (a pause that sounds like "st"), and
+   */ɜː/ heard as /ɑː/* (a vowel too open). You learn exactly which sound to practise.
+
+| | Speech model | Sounds model |
+|---|---|---|
+| Gives | words | sounds |
+| Used for grading | yes | no |
+| Where | Voice Answer, and **Words** here | **Sounds** here only |
+| Answers | "Which word did you say?" | "How did you pronounce each sound?" |
+
+**Diagnostic only:** Sounds never changes the card's grade, and picking a sounds model never
+replaces Voice Answer's speech model.
+
 ### In the playground
 
 1. **Try it without a card.** *AI settings* → **Speech** → **Test playground**. Type
@@ -62,8 +99,8 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
 
 ## Watch out
 
-- **It never changes the grade.** Your answer is always transcribed without the expected answer, so
-  a mispronounced word is not hidden.
+- **It never changes the grade.** Nothing you pick here (hint, Listen to, models) reaches the
+  grade.
 - **Your recording is temporary.** It is kept on this computer until the next card, the end of the
   review, or Anki closing. It is never saved in your collection or synced.
 - **Every speech engine is reached over the network.** It receives the recording again, and the
@@ -89,5 +126,5 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
 
 - On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
   or `Ctrl+Shift+K`.
-- *Tools → Omnia* → **Voice Answer** → **Pronunciation check listens to** and **Sounds model**:
-  Words or Sounds, and the model that hears your sounds.
+- In the panel itself: **Re-check with** and **Hint the expected answer**, **Listen to** (Words
+  or Sounds) and **Sounds model**.

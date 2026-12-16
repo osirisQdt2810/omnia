@@ -166,25 +166,14 @@ class TestTheCleanedAnswer:
 
         assert result.verdict == AMBIGUOUS and result.said == ""
 
-    def test_a_cards_own_setup_picks_the_strategy_and_its_tries(self):
-        from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
-
-        settings = VoiceAnswerSettings()
-        exact = MatchSetup.of(
-            settings, {"match_override": True, "match_strategy": "exact"}
-        )
-        tight = MatchSetup.of(settings, {"match_override": True, "max_attempts": 1})
-        checker = _checker()
+    def test_the_global_strategy_and_tries_decide(self):
         answer = ModelAnswer("handstand")
 
-        assert (
-            checker.attempt("headstand handstand", answer, "en", setup=exact).verdict
-            == FAIL
-        )
-        assert (
-            checker.attempt("headstand handstand", answer, "en", setup=tight).verdict
-            == AMBIGUOUS
-        )
+        exact = _checker(match_strategy="exact")
+        tight = _checker(max_attempts=1)
+
+        assert exact.attempt("headstand handstand", answer, "en").verdict == FAIL
+        assert tight.attempt("headstand handstand", answer, "en").verdict == AMBIGUOUS
 
 
 class TestTheWordMatchSetting:
@@ -193,20 +182,6 @@ class TestTheWordMatchSetting:
 
     def test_headstand_is_handstand_at_0_75(self):
         assert _judge("headstand", "handstand", "en", word_match=0.75).verdict == FLUENT
-
-    def test_a_cards_own_word_match_wins(self):
-        from omnia.plugins.reviewing.voice_answer.cards.match_setup import MatchSetup
-
-        setup = MatchSetup.of(
-            VoiceAnswerSettings(), {"match_override": True, "word_match": 0.75}
-        )
-
-        assert (
-            _checker()
-            .attempt("headstand", ModelAnswer("handstand"), "en", setup=setup)
-            .verdict
-            == FLUENT
-        )
 
 
 class TestTheGuidesBigExample:

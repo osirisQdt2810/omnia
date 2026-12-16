@@ -173,7 +173,11 @@ class ModelSources:
     def _entry(self, name: str) -> dict[str, Any]:
         live = name in self._endpoints
         models = (
-            [{"value": model, "label": model} for model in self._endpoint_models(name)]
+            [
+                {"value": model, "label": model}
+                for model in self._endpoint_models(name)
+                if not self._sounds_only(model)
+            ]
             if live
             else [
                 {"value": model, "label": model or tr(LABELS["model_default"])}
@@ -197,6 +201,12 @@ class ModelSources:
                 for voice in self._remote_voices(name)
             ]
         return entry
+
+    def _sounds_only(self, model: str) -> bool:
+        """Whether ``model`` hears sounds only: never offered as a speech-to-text model."""
+        from omnia.core.intelligence.providers.stt.phonemes import PhonemeModels
+
+        return self._kind == "stt" and PhonemeModels.hears_sounds_only(model)
 
     def inherit_label(
         self, provider: str, model: str, mode: str = "", voice: str = ""

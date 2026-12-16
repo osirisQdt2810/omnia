@@ -32,6 +32,9 @@
    *   cover a handle at the end. A release AT the end, or a key press to it, keeps the band
    *   open with no width — "only a perfect answer" — which is a different setting from "no top
    *   band".
+   * - AN OPEN TOP BAND NEVER VANISHES. Its cutoff is inclusive, so one at the very end means
+   *   "only a perfect score" (Easy at 100%): on every track it keeps a sliver to see and click,
+   *   and its chip says "100% only".
    *
    * Each handle carries its value in a small label above it ("off" while parked), and a
    * tooltip naming its cutoff with what it means (also its accessible description, for the
@@ -158,6 +161,21 @@
       const r = Math.round(v * 100) / 100;
       return r % 1 === 0 ? r.toFixed(1) : String(r);
     };
+    const percent = field.format === "percent";
+    /**
+     * Band `j`'s range, as its chip prints it. A percent track reads in whole percents, each
+     * band's top one below the next cutoff ("Good 80–99%"), the top band's up to 100% ("Easy
+     * 100% only" when it starts there); any other track reads as its cutoffs ("0.9–1.0").
+     */
+    const rangeOf = function (j, startV, endV) {
+      if (!percent) {
+        return startV === endV ? fmt(startV) : fmt(startV) + "\u2013" + fmt(endV);
+      }
+      const from = Math.round(startV * 100);
+      const to = j === n ? Math.round(endV * 100) : Math.max(from, Math.round(endV * 100) - 1);
+      if (from !== to) { return from + "\u2013" + to + "%"; }
+      return j === n ? t("{v}% only", "chỉ {v}%", {v: from}) : from + "%";
+    };
 
     /**
      * Show a segment's label only where it fits. Measured on the laid-out segment — the label
@@ -181,14 +199,14 @@
      * `--omnia-bands-sliver`: at the far end it would otherwise have no width to click, and a
      * band that is on but cannot be seen reads as one that is off.
      *
-     * The cap applies to EVERY handle of a closable track, not only the top one: capped alone,
-     * the top handle at 1.0 was drawn left of a pass mark at 0.95 on a narrow track. `min()` is
-     * monotonic, so capping them all keeps the drawn order the stored order.
+     * The cap applies to EVERY handle, not only the top one: capped alone, the top handle at
+     * 1.0 was drawn left of a pass mark at 0.95 on a narrow track. `min()` is monotonic, so
+     * capping them all keeps the drawn order the stored order.
      */
     const edge = function (i) {
       if (isClosed(i)) { return "100%"; }
       const at = pct(pos[i]) + "%";
-      return canClose ? "min(" + at + ", calc(100% - var(--omnia-bands-sliver)))" : at;
+      return "min(" + at + ", calc(100% - var(--omnia-bands-sliver)))";  // i18n: keep (CSS)
     };
 
     /** Draw the current state. */
@@ -199,8 +217,8 @@
         const to = j === n ? "100%" : edge(j);
         const startV = j === 0 ? low : (isClosed(j - 1) ? high : pos[j - 1]);
         const endV = j === n ? high : (isClosed(j) ? high : pos[j]);
-        // The open top band of a closable track keeps its sliver even at the far end.
-        const sliver = canClose && j === n && !closed;
+        // An open top band keeps its sliver even at the far end: only a perfect score.
+        const sliver = j === n && !closed;
         seg.hidden = (j === n && closed) || (!sliver && !(endV > startV));
         seg.style.left = from;
         seg.style.width = "calc(" + to + " - " + from + ")";
@@ -213,7 +231,7 @@
         );
 
         const chip = chips[j];
-        const range = startV === endV ? fmt(startV) : fmt(startV) + "\u2013" + fmt(endV);
+        const range = rangeOf(j, startV, endV);
         chip.hidden = seg.hidden;
         chipItems[j].hidden = seg.hidden;
         chip.children[0].textContent = text;

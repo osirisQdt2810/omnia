@@ -70,7 +70,7 @@ function omniaPronBox() {
     pycmd("omnia:" + JSON.stringify({plugin: "voice_answer", op: op, data: data || {}}));
   }
 
-  // The re-check picker asks an endpoint for its speech models through this
+  // The re-check and sounds pickers ask an endpoint for its models through this
   // (gui/shell/kit/web/model-source.js); Python answers with omniaModelSourceLoaded(token, payload).
   window.omniaModelLoader = function (request) {
     send("pron_models", request);
@@ -92,6 +92,7 @@ function omniaPronBox() {
     say: function (text) { send("pron_say", {text: text}); },
     recheck: function (choice) { send("pron_recheck", choice); },
     probe: function () { send("pron_probe"); },
+    options: function (picks) { send("pron_options", picks); },
   });
   panel.id = "omnia-pron-panel";
   // Redrawn whole, in place: the drawer keeps its width and its scroll.

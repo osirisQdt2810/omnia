@@ -407,6 +407,15 @@ class EndpointModelLister:
             api_key=token, base_url=base_url, http=http
         ).list_models()
         ids = EndpointModelLister.of_kind(kind, listed)
+        if kind == "stt":
+            # A sounds model a listing labels speech cannot write words (ADR-101).
+            from omnia.core.intelligence.providers.stt.phonemes import PhonemeModels
+
+            ids = [
+                model_id
+                for model_id in ids
+                if not PhonemeModels.hears_sounds_only(model_id)
+            ]
         if not ids:
             return ModelList(error=_EMPTY.format(kind=_kind_words(kind)))
         return ModelList(models=tuple((model_id, model_id) for model_id in ids))

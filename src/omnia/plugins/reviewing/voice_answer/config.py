@@ -27,6 +27,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     MEDIUM,
     SENSITIVITIES,
 )
+from omnia.core.intelligence.speech.pronunciation.modes import DEFAULT_MODE
 from omnia.core.language.i18n import LEGACY_FIELD_NOTE, Text
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR
 from omnia.plugins.reviewing.voice_answer.cards import (
@@ -35,10 +36,8 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     LANGUAGE_LABELS,
     MODE_LABELS,
     NoteTypeFields,
-    after_transcribing,
     match_fields,
 )
-from omnia.plugins.reviewing.voice_answer.feedback import sounds_fields
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
@@ -123,7 +122,7 @@ class VoiceAnswerSettings(PersistedModel):
     # A new key (ADR-010): an older build ignores it and waits its fixed 0.4 s.
     listen_after_seconds: float = Field(
         1.0,
-        ge=1.0,
+        ge=0.0,
         le=10.0,
         step=0.25,
         title=Text("Start listening after", "Bắt đầu nghe sau"),
@@ -219,24 +218,6 @@ class VoiceAnswerSettings(PersistedModel):
         choices=(),
         description=LEGACY_FIELD_NOTE,
     )
-    submit_after_transcribing: bool = Field(
-        True,
-        title=Text(
-            "Show the answer after transcribing", "Hiện đáp án sau khi chép lời"
-        ),
-        section=_RECORDING,
-        description=Text(
-            "The card flips by itself once your words are written down. On a typing card "
-            "they go into the answer box first, so Answer Grading grades them exactly as if "
-            "you had typed; on a speaking card, what you said shows next to the model answer.\n"
-            "• Off: the transcript waits; press Enter (or Show Answer) yourself.",
-            "Thẻ tự lật khi lời bạn đã được chép xong. Ở thẻ gõ đáp án, lời bạn được điền vào ô "
-            "đáp án trước, nên Answer Grading chấm đúng như khi bạn gõ; ở thẻ nói, những gì "
-            "bạn đã nói hiện cạnh đáp án mẫu.\n"
-            "• Tắt: bản chép lời chờ sẵn; bạn tự nhấn Enter (hoặc Show Answer).",
-        ),
-    )
-    on_silence: str = after_transcribing.ON_SILENCE
     show_button: bool = Field(
         True,
         title=Text("Show the 🎤 button", "Hiện nút 🎤"),
@@ -315,12 +296,6 @@ class VoiceAnswerSettings(PersistedModel):
     # The Recognition section (new keys, ADR-010), declared beside the hint it configures.
     ignore_speech_case: bool = recognition_fields.TIDY
     bias_recognition: bool = recognition_fields.BIAS
-    recognition_content: str = recognition_fields.CONTENT
-    recognition_template: str = recognition_fields.TEMPLATE
-    recognition_retry: bool = recognition_fields.RETRY
-    recognition_floor: float = recognition_fields.FLOOR
-    recognition_in_grading: bool = recognition_fields.IN_GRADING
-    recognition_in_check: bool = recognition_fields.IN_CHECK
 
     phrase_threshold: float = Field(
         0.6,
@@ -386,11 +361,19 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tốn một request cho mỗi câu trả lời; không bao giờ đổi điểm.",
         ),
     )
-    # Off the form (``_OFF_FORM_FIELDS``): the Pronunciation check's last pick in its own
-    # picker, which it starts on next time (``feedback.recheck_choice.RecheckChoice``).
+    # Off the form (``_OFF_FORM_FIELDS``): the Pronunciation check window's own picks, which
+    # it starts on next time. Its re-check model (``feedback.recheck_choice.RecheckChoice``),
+    # and (``feedback.check_options.CheckOptions``) whether it hints the expected answer, what
+    # it listens to (Words | Sounds, ADR-101; a mode this build does not know reads as Words)
+    # and the sounds model (no default until the learner picks one, ADR-075).
     check_provider: str = ""
     check_model: str = ""
     check_mode: str = ""
+    check_hint: bool = True
+    check_listens_to: str = DEFAULT_MODE
+    sounds_provider: str = ""
+    sounds_mode: str = ""
+    sounds_model: str = ""
     # A new key (ADR-010): an older build ignores it.
     check_shortcut: str = Field(
         "Ctrl+Shift+K",
@@ -406,11 +389,6 @@ class VoiceAnswerSettings(PersistedModel):
             "• Phím mà Anki hoặc add-on khác đã dùng sẽ không được gán; bạn sẽ được báo lý do.",
         ),
     )
-    # The Pronunciation check's Sounds mode (ADR-101): new keys an older build ignores.
-    check_listens_to: str = sounds_fields.MODE
-    sounds_provider: str = sounds_fields.PROVIDER
-    sounds_mode: str = sounds_fields.RUNS_ON
-    sounds_model: str = sounds_fields.MODEL
     # New keys (ADR-010): an older build ignores them and checks as it always did.
     match_strategy: str = Field(
         strategies.DEFAULT_STRATEGY,

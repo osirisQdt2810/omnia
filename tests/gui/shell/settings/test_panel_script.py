@@ -177,24 +177,6 @@ class TestTheShippedPanel:
             "Grading",
         ]
 
-    def test_a_resettable_text_field_puts_its_default_back(
-        self, run_in_page, voice_payload
-    ):
-        (value,) = run_in_page(
-            _PAGE,
-            _script(),
-            _open(voice_payload),
-            "const reset = fields.querySelector('.omnia-reset');"
-            "const box = reset.parentNode.querySelector('.omnia-input');"
-            "box.value = 'Say {answer}.';"
-            "fire(reset, 'click');"
-            "out.push(box.value);",
-        )
-
-        assert value == (
-            "{language} vocabulary practice. Expected answer: {answer}. {example}"
-        )
-
     def test_a_field_whose_switch_is_off_is_hidden(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
         (drawn,) = run_in_page(
@@ -203,7 +185,7 @@ class TestTheShippedPanel:
         hidden = {key for key, row in zip(keys, drawn, strict=True) if row["hidden"]}
 
         # Manual mode, the meaning check and coverage grading are the defaults; the 🎤 button
-        # and "Show the answer after transcribing" are on.
+        # is on.
         assert hidden == {
             "listen_after_seconds",
             "start_timeout_seconds",
@@ -214,7 +196,6 @@ class TestTheShippedPanel:
             "self_correction_penalty",
             "good_from",
             "penalty_per_try",
-            "sounds_model",
         }
         assert not any(row["greyed"] for row in drawn)
 
@@ -222,8 +203,7 @@ class TestTheShippedPanel:
         "switch, child",
         [
             ("show_button", "position"),
-            ("submit_after_transcribing", "on_silence"),
-            ("bias_recognition", "recognition_template"),
+            ("grade_from_coverage", "self_correction_penalty"),
         ],
     )
     def test_turning_a_switch_off_hides_its_child_and_on_shows_it(
@@ -246,14 +226,96 @@ class TestTheShippedPanel:
     def test_a_child_of_a_hidden_child_is_hidden_too(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
         flip = (
-            f"const box = switchOf({keys.index('bias_recognition')});\n"
+            f"const box = switchOf({keys.index('grade_from_coverage')});\n"
+            "box.checked = true; fire(box, 'change'); out.push(rows());\n"
             "box.checked = false; fire(box, 'change'); out.push(rows());"
         )
 
-        (drawn,) = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
+        on, off = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), flip)
 
-        # The retry is still on, but it is hidden: so is the floor that depends on it.
-        assert drawn[keys.index("recognition_floor")]["hidden"] is True
+        # The penalty is still 25%, but it is hidden: so is "Per extra try" under it.
+        assert on[keys.index("penalty_per_try")]["hidden"] is False
+        assert off[keys.index("penalty_per_try")]["hidden"] is True
+
+    @staticmethod
+    def _grouped() -> dict:
+        advanced = {"section": "Advanced", "collapsible": True}
+        return panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                ConfigField("plain", "Plain", "bool", default=True),
+                ConfigField("a", "A", "bool", default=True, **advanced),
+                ConfigField("b", "B", "bool", default=True, **advanced),
+            ],
+            values={},
+        )
+
+    #: A viewer's own storage, and a reader of the group as drawn.
+    _GROUP = """
+    const stored = {};
+    window.localStorage = {
+      getItem: function (k) { return k in stored ? stored[k] : null; },
+      setItem: function (k, v) { stored[k] = String(v); },
+    };
+    function group() {
+      const box = fields.querySelector(".omnia-section-collapsible");
+      const head = box.children[0];
+      return {open: box.getAttribute("data-open"), expanded: head.getAttribute("aria-expanded"),
+              tag: head.tagName || head.tag, text: head.textContent, rows: box.children.length - 1};
+    }
+    """
+
+    def test_a_collapsible_group_is_a_toggle_header_closed_by_default(
+        self, run_in_page
+    ):
+        (drawn,) = run_in_page(
+            _PAGE, _script(), self._GROUP, _open(self._grouped()), "out.push(group());"
+        )
+
+        assert (drawn["open"], drawn["expanded"], drawn["rows"]) == (
+            "false",
+            "false",
+            2,
+        )
+        assert drawn["text"] == "Advanced\u203a"
+        assert drawn["tag"].lower() == "button"
+
+    def test_a_click_opens_it_a_second_closes_it_and_the_viewer_remembers(
+        self, run_in_page
+    ):
+        toggle = """
+        const head = () => fields.querySelector(".omnia-section-toggle");
+        fire(head(), "click"); out.push(group());
+        fire(head(), "click"); out.push(group());
+        fire(head(), "click");
+        """
+
+        opened, closed, again = run_in_page(
+            _PAGE,
+            _script(),
+            self._GROUP,
+            _open(self._grouped()),
+            toggle,
+            # Drawn again (another pane, the next visit): it opens as it was left.
+            "fire(configure, 'click'); out.push(group());",
+        )
+
+        assert (opened["open"], opened["expanded"]) == ("true", "true")
+        assert closed["open"] == "false"
+        assert again["open"] == "true"
+
+    def test_a_group_without_storage_still_opens(self, run_in_page):
+        toggle = (
+            "window.localStorage = undefined;"
+            "fire(fields.querySelector('.omnia-section-toggle'), 'click');"
+            "out.push(fields.querySelector('.omnia-section-collapsible')"
+            ".getAttribute('data-open'));"
+        )
+
+        (opened,) = run_in_page(_PAGE, _script(), _open(self._grouped()), toggle)
+
+        assert opened == "true"
 
     def test_a_field_that_asks_to_be_dimmed_is_greyed_with_the_reason(
         self, run_in_page
@@ -319,7 +381,7 @@ class TestTheShippedPanel:
             _script(),
             _READ,
             _open(voice_payload),
-            f"const box = switchOf({keys.index('submit_after_transcribing')});"
+            f"const box = switchOf({keys.index('show_button')});"
             "box.checked = !box.checked; fire(box, 'change');"
             "saveNow(); out.push(saves()[0]);",
         )
@@ -916,16 +978,9 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
-                    "on_silence": "",
+                    "on_silence": "show",
                     "grades": True,
-                    "submit_after_transcribing": "",
-                    "match_override": False,
-                    "match_strategy": "tolerant",
-                    "max_attempts": 3,
-                    "match_coverage": 0.9,
-                    "word_match": 0.8,
-                    "self_correction_penalty": 0.25,
-                    "penalty_per_try": False,
+                    "submit_after_transcribing": True,
                 },
                 "Gone": {
                     "answer_fields": "Back",
@@ -933,16 +988,9 @@ class TestThePerNoteTypeMap:
                     "stem": True,
                     "language": "",
                     "mode": "",
-                    "on_silence": "",
+                    "on_silence": "show",
                     "grades": True,
-                    "submit_after_transcribing": "",
-                    "match_override": False,
-                    "match_strategy": "tolerant",
-                    "max_attempts": 3,
-                    "match_coverage": 0.9,
-                    "word_match": 0.8,
-                    "self_correction_penalty": 0.25,
-                    "penalty_per_try": False,
+                    "submit_after_transcribing": True,
                 },
             },
             "removed": [],
@@ -989,16 +1037,9 @@ class TestThePerNoteTypeMap:
             "stem": True,
             "language": "",
             "mode": "",
-            "on_silence": "",
+            "on_silence": "show",
             "grades": True,
-            "submit_after_transcribing": "",
-            "match_override": False,
-            "match_strategy": "tolerant",
-            "max_attempts": 3,
-            "match_coverage": 0.9,
-            "word_match": 0.8,
-            "self_correction_penalty": 0.25,
-            "penalty_per_try": False,
+            "submit_after_transcribing": True,
         }
 
     def test_the_arrow_keys_reach_the_adders_options_and_come_back(

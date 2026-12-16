@@ -1,9 +1,8 @@
 """The words of Voice Answer's answer-matching settings, and the fields that share them (pure).
 
-The global settings (Answer matching, and the self-correction penalty under Grading) and a card's
-override under Advanced in Fields per note type say the same thing, so their tooltips live
-here once, each a plain explanation with an example. The new global keys are declared here
-too and assigned in the settings model (ADR-010: an older build ignores them).
+Answer matching is global only (Answer matching, and the self-correction penalty under
+Grading). Each tooltip is a plain explanation with an example; the newer keys are declared here
+and assigned in the settings model (ADR-010: an older build ignores them).
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -27,16 +26,14 @@ MATCHING = Text("Answer matching", "Cách so đáp án")
 GRADING = Text("Grading", "Chấm điểm")
 
 STRATEGY_HELP = Text(
-    "How a short answer is found in what you said. A card may override it (Fields per note "
-    "type › Advanced).\n"
+    "How a short answer is found in what you said.\n"
     "• Exact: “handstand” ✓, “um handstand” ✓ (fillers are cleaned), “headstand handstand” "
     "✗.\n"
     "• Tolerant: tries and restarts are forgiven. “um the cat sa- the cat sat on a the mat” "
     "for “the cat sat on the mat”: all 6 words in order (100% ≥ Sentence match), 4 extra "
     "words ÷ 6 = 0.7 ≤ 3, one restart: self-corrected, and the box gets “the cat sat on the "
     "mat”. “the cat on the mat” misses “sat” (83%): not said.",
-    "Cách tìm đáp án ngắn trong lời bạn nói. Từng thẻ có thể đặt riêng (Field theo từng note "
-    "type › Nâng cao).\n"
+    "Cách tìm đáp án ngắn trong lời bạn nói.\n"
     "• Chính xác: “handstand” ✓, “um handstand” ✓ (từ đệm được bỏ), “headstand handstand” "
     "✗.\n"
     "• Dễ tính: bỏ qua lần thử và nói lại. “um the cat sa- the cat sat on a the mat” cho "
@@ -83,12 +80,10 @@ PENALTY_HELP = Text(
 )
 PER_TRY_TITLE = Text("Per extra try", "Theo mỗi lần thử thêm")
 PER_TRY_HELP = Text(
-    "The penalty is paid once per wrong try before the right one, as independent "
-    "deductions, never above 100%. At 25%: two wrong tries pay 1 − 0.75 × 0.75 = 44%, so a "
-    "full answer scores 56% → Hard.",
-    "Mức trừ được tính một lần cho mỗi lần thử sai trước lần đúng, như các mức trừ độc lập, "
-    "không quá 100%. Với 25%: hai lần thử sai trừ 1 − 0,75 × 0,75 = 44%, nên câu trả lời đủ "
-    "được 56% → Hard.",
+    "The penalty is paid once per wrong try before the right one, each on what is left, "
+    "never above 100%. 25% per try: one wrong try → 75%, two → 56% (0.75×0.75).",
+    "Mức trừ được tính một lần cho mỗi lần thử sai trước lần đúng, mỗi lần trên phần còn lại, "
+    "không quá 100%. 25% mỗi lần: một lần thử sai → 75%, hai lần → 56% (0,75×0,75).",
 )
 #: Where the word-match threshold may be set.
 WORD_MATCH_RANGE = (0.5, 1.0)

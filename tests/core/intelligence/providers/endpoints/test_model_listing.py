@@ -282,6 +282,18 @@ class TestAnOpenAiListing:
 
         assert found.models == (("sdxl-turbo", "sdxl-turbo"),)
 
+    def test_a_sounds_model_labelled_speech_is_never_a_speech_model(self):
+        listing = {
+            "data": [
+                {"id": "wav2vec2-phonemes-large", "kind": "stt"},
+                {"id": "whisper-small.en", "kind": "stt"},
+            ]
+        }
+
+        found = _lister(_Http({"/v1/models": listing})).fetch("custom:gpu", "stt")
+
+        assert found.models == (("whisper-small.en", "whisper-small.en"),)
+
     def test_a_server_that_names_no_kind_is_guessed_from_the_ids(self):
         listing = {
             "data": [

@@ -123,6 +123,12 @@ class TestRecording:
         assert recorder.stops == 1 and len(stt.calls) == 1
 
 
+#: The card's own setup (Fields per note type › Advanced) turns the answer by itself off.
+_SUBMIT_OFF = VoiceAnswerSettings(
+    note_types={"Interview": {"submit_after_transcribing": False}}
+)
+
+
 class TestTypingCard:
     def test_the_transcript_is_typed_into_the_box_and_submitted(self):
         controller, bridge, _rec, stt, _ = _build(bridge=FakeBridge(box=True))
@@ -138,7 +144,7 @@ class TestTypingCard:
     def test_submit_off_fills_without_answering(self):
         controller, bridge, *_ = _build(
             bridge=FakeBridge(box=True),
-            settings=VoiceAnswerSettings(submit_after_transcribing=False),
+            settings=_SUBMIT_OFF,
         )
         _speak(controller)
         assert '("It will pay off", false)' in bridge.evals[-1]
@@ -231,9 +237,7 @@ class TestSpeakingCard:
         assert "window.omniaVoice = payload" in bridge.evals[-1]
 
     def test_submit_off_keeps_the_question_and_labels_the_button(self):
-        controller, bridge, *_ = _build(
-            settings=VoiceAnswerSettings(submit_after_transcribing=False)
-        )
+        controller, bridge, *_ = _build(settings=_SUBMIT_OFF)
         _speak(controller)
         assert bridge.answers_shown == 0
         assert '"text": "It will pay off"' in bridge.evals[-1]
@@ -527,23 +531,15 @@ class TestTheTakeIsHandedOn:
         _speak(controller)
         assert taken == [(42, b"RIFF-said", "en", _SURF)]
 
-    def test_the_check_is_prompted_even_when_grading_is_not(self):
+    def test_the_take_carries_its_prompt_even_when_grading_is_not_biased(self):
+        # The check's own "Hint the expected answer" decides whether it is sent there.
         stt = FakeSTT()
         controller, taken = self._controller(
-            stt=stt, settings=VoiceAnswerSettings(recognition_in_grading=False)
+            stt=stt, settings=VoiceAnswerSettings(bias_recognition=False)
         )
         _speak(controller)
         assert stt.prompts == []
         assert taken == [(42, b"RIFF-said", "en", _SURF)]
-
-    def test_out_of_the_checks_scope_the_take_goes_without_a_prompt(self):
-        stt = FakeSTT()
-        controller, taken = self._controller(
-            stt=stt, settings=VoiceAnswerSettings(recognition_in_check=False)
-        )
-        _speak(controller)
-        assert stt.prompts == [_SURF]
-        assert taken == [(42, b"RIFF-said", "en", "")]
 
     def test_nothing_recorded_hands_nothing_on(self):
         controller, taken = self._controller(FakeRecorder(b"", "too short"))
@@ -562,7 +558,7 @@ class TestTheTakeIsHandedOn:
 
 
 class TestRecognitionHint:
-    def test_a_word_card_sends_its_word_and_example(self):
+    def test_a_word_card_sends_its_word_alone_never_its_example(self):
         bridge = FakeBridge(
             card=FakeCard(
                 fields={"Front": "ride waves", "Back": "surf", "Example": "We surf."}
@@ -572,7 +568,7 @@ class TestRecognitionHint:
 
         _speak(controller)
 
-        assert stt.prompts == [f"{_SURF} Example: We surf."]
+        assert stt.prompts == [_SURF]
 
     def test_a_typing_card_sends_the_boxs_answer(self):
         bridge = FakeBridge(box=True)
@@ -583,17 +579,8 @@ class TestRecognitionHint:
 
         assert stt.prompts == [_SURF]
 
-    def test_a_sentence_card_sends_nothing_by_default(self):
+    def test_a_sentence_card_sends_the_sentence_whole(self):
         controller, _b, _r, stt, _ = _build()
-
-        _speak(controller)
-
-        assert stt.prompts == []
-
-    def test_a_sentence_card_sends_the_sentence_when_asked(self):
-        controller, _b, _r, stt, _ = _build(
-            settings=VoiceAnswerSettings(recognition_content="sentence")
-        )
 
         _speak(controller)
 
@@ -629,7 +616,7 @@ class TestRecognitionHint:
             _speak(controller)
 
         logged = " ".join(record.getMessage() for record in caplog.records)
-        assert "recognition prompt: expected 'surf', with an example" in logged
+        assert "recognition prompt: expected 'surf'" in logged
         assert "private" not in logged
 
 
@@ -669,39 +656,15 @@ class TestAPromptThatLosesTheWord:
 
         assert len(stt.calls) == 2
         assert controller.result_for(FakeCard(42)).transcript == "Staroff"
-        assert taken == [(42, b"RIFF-said", "en", "")]
+        # The check still gets the card's prompt: its own hint decides whether to send it.
+        assert taken == [(42, b"RIFF-said", "en", _SURF)]
 
 
-class TestEveryRecognitionSettingReachesTheRequest:
-    """Each Recognition setting changes what the provider is asked, on a word card."""
-
-    @pytest.mark.parametrize(
-        "settings, prompts",
-        [
-            ({}, [f"{_SURF} Example: We surf."]),
-            ({"bias_recognition": False}, []),
-            ({"recognition_content": "answer"}, [_SURF]),
-            ({"recognition_content": "sentence"}, [f"{_SURF} Example: We surf."]),
-            ({"recognition_template": "Word: {answer}"}, ["Word: surf"]),
-            ({"recognition_in_grading": False}, []),
-            ({"recognition_in_check": False}, [f"{_SURF} Example: We surf."]),
-        ],
-    )
-    def test_the_prompt_sent(self, settings, prompts):
-        bridge = FakeBridge(
-            card=FakeCard(fields={"Back": "surf", "Example": "We surf."})
-        )
-        controller, _b, _r, stt, _ = _build(
-            bridge=bridge, settings=VoiceAnswerSettings(**settings)
-        )
-
-        _speak(controller)
-
-        assert stt.prompts == prompts
+class TestTheFixedRetry:
+    """The retry is always on: an empty or unsure prompted take is heard again plainly."""
 
     @pytest.mark.parametrize(
-        "settings, calls",
-        [({}, 2), ({"recognition_retry": False}, 1), ({"recognition_floor": 0.0}, 2)],
+        "settings, calls", [({}, 2), ({"bias_recognition": False}, 1)]
     )
     def test_the_retry_of_an_empty_prompted_take(self, settings, calls):
         stt = _PromptLosingSTT()

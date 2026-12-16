@@ -8,8 +8,26 @@ here compares the two: that is ``speech.pronunciation.phonemes``.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Optional
+
+
+class PhonemeModels:
+    """Which models hear sounds only, and so can never write the words of an answer.
+
+    A catalog says so by capability (``phonemes``); where none is at hand — a stored choice
+    being resolved, a model an endpoint's card names — the id says it: every phoneme model
+    omnia-infer ships is named for it (``wav2vec2-phonemes-large``). Such a model is offered
+    and built only for the Pronunciation check's Sounds mode, never as a speech-to-text model.
+    """
+
+    _ID = re.compile(r"phonem", re.IGNORECASE)
+
+    @classmethod
+    def hears_sounds_only(cls, model_id: str) -> bool:
+        """Whether ``model_id`` names a model that hears sounds, not words."""
+        return bool(cls._ID.search(model_id or ""))
 
 
 @dataclass(frozen=True)

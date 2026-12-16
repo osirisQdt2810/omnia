@@ -18,14 +18,14 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., title=)`` -> the label; both stay the ``Text`` pairs they were declared as,
 * ``Field(..., choice_labels={value: Text(...)})`` -> what each stored choice reads as,
 * ``Field(..., step=, section=Text(...), requires="<bool key>")`` -> how far a numeric control
-  moves, the heading the field is grouped under, and the switch it depends on,
+  moves, the heading the field is grouped under, and the switch it depends on
+  (``section=Group(Text(...), collapsible=True)``: a group folded behind its header),
 * ``Field(..., blank_label=Text(...))`` -> what an empty value means, for a field picker,
 * ``Field(..., unit=Text(...), format="percent" | "multiplier", off_label=Text(...),
   on_value=7)`` -> what a number counts, how it reads, what its 0 reads as when 0 means
   "never", and what it becomes when switched on from 0,
 * ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
 * ``Field(..., guide="<guide>/README.md#<anchor>")`` -> a "See how →" link in the field's ⓘ,
-* ``Field(..., resettable=True)`` -> a text field the page offers to reset to its default,
 * ``Field(..., requires=…)`` -> hidden while its switch is off (shown again with it), or, with
   ``dim_when_off=True``, greyed with the reason instead,
 * ``Field(..., per_note_type=True)`` -> a value a note type may have its own of (ADR-090),
@@ -57,6 +57,7 @@ from omnia.core.components.config.fields import (
     NUMBER_FORMATS,
     Bands,
     ConfigField,
+    Group,
 )
 
 if TYPE_CHECKING:
@@ -108,6 +109,9 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     labels = field_info.extra.get("choice_labels")
     step = field_info.extra.get("step")
     section = field_info.extra.get("section")
+    group = section if isinstance(section, Group) else None
+    if group is not None:
+        section = group.title
     requires = field_info.extra.get("requires")
     allow_new = field_info.extra.get("allow_new")
     blank_label = field_info.extra.get("blank_label")
@@ -142,6 +146,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # never the field.
         step=float(step) if _is_positive_number(step) else None,
         section=section if isinstance(section, str) else "",
+        collapsible=group is not None and group.collapsible,
         requires=requires if isinstance(requires, str) else "",
         allow_new=allow_new is True,
         blank_label=blank_label if isinstance(blank_label, str) else "",
@@ -165,8 +170,6 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # literal True turns either on.
         by_card=field_info.extra.get("by_card") is True,
         required=field_info.extra.get("required") is True,
-        # Presentation only: only a literal True offers the reset button.
-        resettable=field_info.extra.get("resettable") is True,
         dim_when_off=field_info.extra.get("dim_when_off") is True,
         guide=guide if isinstance(guide := field_info.extra.get("guide"), str) else "",
     )

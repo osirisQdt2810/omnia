@@ -75,3 +75,83 @@ def test_an_error_is_the_section_s_only_line(run_in_page):
 def test_without_an_answer_the_heard_sounds_alone(run_in_page):
     drawn = _panel(run_in_page, {**_SOUNDS, "rows": []})
     assert drawn["ipa"] == ["/s t oʊ v/"] and drawn["cards"] == 0
+
+
+_OPTIONS = {
+    "labels": {
+        "hint": "Hint the expected answer",
+        "hint_help": "…",
+        "listens_to": "Listen to",
+        "sounds_model": "Sounds model",
+        "sounds_help": "…",
+    },
+    "hint": True,
+    "listens_to": "words",
+    "modes": [
+        {"id": "words", "label": "Words", "help": "w"},
+        {"id": "sounds", "label": "Sounds", "help": "s"},
+    ],
+    "sounds": None,
+}
+
+
+class TestTheChecksOwnPicks:
+    """Hint the expected answer and Listen to live in the panel (a page passes ``options``)."""
+
+    @staticmethod
+    def _run(run_in_page, steps: str, *, options=True) -> list:
+        import omnia.gui.shell.kit.assets as assets
+
+        payload = {"labels": _LABELS, "legend": [], "options": _OPTIONS}
+        act = "{options: function (p) { sent.push(p); }}" if options else "{}"
+        return run_in_page(
+            read_asset(assets.__file__, "web", "speech-words.js"),
+            read_asset(assets.__file__, "web", "pronunciation-panel.js"),
+            "const sent = [];"
+            f"const panel = omniaPronunciationPanel({json.dumps(payload)}, {act});"
+            "document.body.appendChild(panel);"
+            "const row = panel.querySelector('.omnia-pron-modes');"
+            "const modes = () => (row ? Array.from(row.children) : []);"
+            "const hint = () => panel.querySelector('input');",
+            steps,
+        )
+
+    def test_the_hint_box_and_the_modes_are_drawn_ticked_as_stored(self, run_in_page):
+        (drawn,) = self._run(
+            run_in_page,
+            "out.push({hint: hint().checked, modes: modes().map(b => b.textContent),"
+            " picked: modes().map(b => b.getAttribute('aria-checked'))});",
+        )
+
+        assert drawn == {
+            "hint": True,
+            "modes": ["Words", "Sounds"],
+            "picked": ["true", "false"],
+        }
+
+    def test_unticking_the_hint_sends_it(self, run_in_page):
+        (sent,) = self._run(
+            run_in_page,
+            "hint().checked = false; fire(hint(), 'change'); out.push(sent);",
+        )
+
+        assert sent == [{"hint": False}]
+
+    def test_picking_sounds_sends_it_and_the_picked_mode_sends_nothing(
+        self, run_in_page
+    ):
+        (sent,) = self._run(
+            run_in_page,
+            "fire(modes()[0], 'click'); fire(modes()[1], 'click'); out.push(sent);",
+        )
+
+        assert sent == [{"listens_to": "sounds"}]
+
+    def test_a_page_without_picks_of_its_own_draws_none(self, run_in_page):
+        (drawn,) = self._run(
+            run_in_page,
+            "out.push({hint: !!hint(), modes: modes().length});",
+            options=False,
+        )
+
+        assert drawn == {"hint": False, "modes": 0}

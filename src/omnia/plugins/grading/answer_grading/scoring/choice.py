@@ -85,9 +85,9 @@ class ChoiceBands:
 
     def ease_for(self, score: float) -> int:
         """Good, Hard or Again for ``score``; never Easy."""
-        if score >= self.good_from:
+        if GraderStatus.reaches(score, self.good_from):
             return EASE_GOOD
-        if score >= min(self.hard_from, self.good_from):
+        if GraderStatus.reaches(score, min(self.hard_from, self.good_from)):
             return EASE_HARD
         return EASE_AGAIN
 
