@@ -15,10 +15,11 @@ Một note tạo tối đa ba [thẻ](../../guidance/glossary/README.vi.md#thẻ
 | **mean2word** | nghĩa: là từ nào? | bấm một trong bốn từ, hoặc gõ từ | **Word** (mọi note); mặt trước hiện **Meaning (vi)**, **Definition (cloze)**; bốn từ lấy từ **Word (quiz)** |
 | **wordweb** | từ đồng nghĩa ≈, trái nghĩa ≠ và word family của nó | điền từng ô trống | chỉ được tạo khi **Synonyms** có nội dung; ≠ cần **Antonyms**, dòng word family cần **Relation (family)** |
 
-Ở mặt sau word2mean và mean2word, **Word (family)** là bảng góc trên bên trái (từ loại, từ và phát
-âm, nghĩa tiếng Việt); **Phrasal Verb** là bảng góc dưới bên phải, ô **Note** ngay dưới (trống: 📝 Note).
+Ở mặt sau word2mean và mean2word, **Synonyms** (trên trái) đối diện **Antonyms** (trên phải); **Word
+(family)** là bảng dưới Example 1 (từ loại, từ và phát âm, nghĩa tiếng Việt); **Phrasal Verb** là bảng
+góc dưới bên phải, ô **Note** ngay dưới (trống: 📝 Note).
 Từ ≈ / ≠ (ở mặt sau word2mean và trên wordweb) thay đổi qua mỗi lần ôn; từ càng gần nghĩa càng hay
-xuất hiện (từ gần nhất khoảng 4/10 số lần, các từ sau ít dần), và thẻ mới hiện từ gần nhất.
+xuất hiện, từ đã hiện nhiều lần thì ít hơn một chút, và thẻ mới hiện từ gần nhất.
 
 Bạn học từ *resilient*:
 

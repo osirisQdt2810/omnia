@@ -15,9 +15,9 @@ One note makes up to three [cards](../../guidance/glossary/README.md#card):
 | **mean2word** | the meaning: which word? | click one of four words, or type it | **Word** (every note); the front shows **Meaning (vi)**, **Definition (cloze)**; the four words come from **Word (quiz)** |
 | **wordweb** | its synonym ≈, antonym ≠ and word family | fill each blank | made only when **Synonyms** is filled; ≠ needs **Antonyms**, the family row **Relation (family)** |
 
-On word2mean's and mean2word's backs, **Word (family)** is a table top left, **Phrasal Verb** one bottom
-right with the **Note** under it (empty: 📝 Note). The ≈ / ≠ word changes each review: the closest
-about 4 in 10, the others less and less; a new card shows the closest.
+On word2mean's and mean2word's backs, **Synonyms** face **Antonyms** at the top, **Word (family)** is a
+table under Example 1, **Phrasal Verb** one bottom right, the **Note** under it (empty: 📝 Note). The ≈ / ≠
+word changes each review: closer words more often, one shown often a little less; a new card shows the closest.
 
 You learn the word *resilient*:
 
