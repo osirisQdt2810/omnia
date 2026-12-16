@@ -3,17 +3,18 @@ ADR-067): the controller over a fake server behind the client's ``Transport``, a
 page draws.
 
 What the maintainer asked of the card: ONE key, and a key the server lets manage models
-(``can_manage``) lists every model the endpoint supports,
-each "Installed · size" (with its 🗑 on the row in the open list) or "⬇ Download · size";
-picking an installed one is saved by the card's Save like any field, picking one not installed
-downloads it on Save (``POST /admin/models/{id}/fetch``, one per row) and writes it onto the card
-once installed; a use-only key lists what is installed and installs nothing; ``409
-model_not_prepared`` says where the model is prepared; an older server is said plainly.
+(``can_manage``) lists every model the endpoint supports in the row's mode, each "Installed ·
+size" with [Remove] or "⬇ Download · total" with [Download] (an ⓘ gives the runtime and the
+weights); picking an installed one is saved by the card's Save like any field; a model's
+Download fetches it (``POST /admin/models/{id}/fetch``) and writes it onto the card once
+installed; a use-only key lists what is installed and installs nothing; ``409
+model_not_prepared`` says to download again; an older server is said plainly.
 
-Since omnia-infer 1.1 (ADR-100): a model whose runtime is not prepared is "Prepare + Download"
-for a managing key; its Save prepares the runtime (a remote server only after one confirmation
-naming the server, the mode and the sizes), then downloads it; a failed or cancelled prepare
-writes nothing. A text model says its speed on the server.
+Since omnia-infer 1.1 (ADR-100): a model whose runtime is not prepared is still ONE Download for
+a managing key; it prepares the runtime (a remote server only after one confirmation naming the
+server, the mode and the sizes), then downloads it, the two drawn as one bar; a failed or
+cancelled prepare writes nothing. A text model says its speed on the server. A sounds model
+(ADR-101) is downloaded from the Speech row but never written onto the card.
 """
 
 from __future__ import annotations
@@ -329,7 +330,7 @@ class TestSaveDownloads:
             {"mode": "cpu"}
         ]
         assert _card_of(setup, "custom:gpu").pending_pick == (
-            "j1|text|qwen3-1.7b|gpu|fetch;j2|stt|whisper-small.en|cpu|fetch"
+            "j1|text|qwen3-1.7b|gpu|fetch|0|0;j2|stt|whisper-small.en|cpu|fetch|0|0"
         )
         pushed = _pushed(setup.evals, "__snEndpointSetup")
         assert pushed["running"] is True and pushed["model"] == "qwen3-1.7b"
@@ -344,6 +345,8 @@ class TestSaveDownloads:
             {"text": {"model": "q", "mode": "tpu"}},
             {"text": "qwen3-1.7b"},
             {"text": {"model": 3, "mode": "cpu"}},
+            {"text": {"model": "q", "mode": "cpu", "weights_mib": -1}},
+            {"text": {"model": "q", "mode": "cpu", "runtime_mib": "60"}},
         ],
     )
     def test_picks_that_are_not_one_are_refused_before_anything_is_sent(
@@ -362,7 +365,7 @@ class TestSaveDownloads:
         assert setup.runtime.wakes == 1
         assert setup.server.asked("POST", "/admin/models/qwen3-1.7b/fetch") == 1
 
-    def test_not_prepared_on_this_computer_points_to_native_runtimes(self, setup):
+    def test_not_prepared_on_this_computer_says_to_download_again(self, setup):
         setup.server.routes["POST /admin/models/qwen3-1.7b/fetch"] = (
             409,
             refusal("model_not_prepared", "x", model="qwen3-1.7b", mode="gpu"),
@@ -373,8 +376,8 @@ class TestSaveDownloads:
         pushed = _pushed(setup.evals, "__snEndpointSetup")
         assert pushed["error_code"] == "model_not_prepared"
         assert pushed["error"] == (
-            "qwen3-1.7b is not prepared on this computer yet: prepare it in AI settings → "
-            "Local models, then download it again."
+            "qwen3-1.7b's runtime is not on this computer yet: press its Download again in "
+            "AI settings → 🔑 Keys (it prepares the runtime first)."
         )
         assert _card_of(setup, setup.managed).pending_pick == ""
 
@@ -404,12 +407,39 @@ class TestSaveDownloads:
         )
 
         assert (
-            _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu|fetch"
+            _card_of(setup, "custom:gpu").pending_pick
+            == "j1|text|qwen3-1.7b|gpu|fetch|0|0"
         )
         assert (
             "installed models only"
             in _pushed(setup.evals, "__snEndpointSetup")["error"]
         )
+
+    def test_a_sounds_model_is_downloaded_and_written_nowhere(self, setup):
+        setup.server.routes["POST /admin/models/wav2vec2-phonemes-large/fetch"] = (
+            202,
+            job("j3", target="wav2vec2-phonemes-large"),
+        )
+        setup.server.routes["GET /admin/jobs/j3"] = (
+            200,
+            job("j3", target="wav2vec2-phonemes-large", percent=5.0),
+        )
+
+        # Sent from the Speech row: still a sounds model, never the card's speech model.
+        _install(setup, stt={"model": "wav2vec2-phonemes-large", "mode": "cpu"})
+        assert _card_of(setup, "custom:gpu").pending_pick.startswith(
+            "j3|phonemes|wav2vec2-phonemes-large|cpu"
+        )
+        setup.server.routes["GET /admin/jobs/j3"] = (
+            200,
+            job("j3", target="wav2vec2-phonemes-large", state="done"),
+        )
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        pushed = _pushed(setup.evals, "__snEndpointSetup")
+        assert pushed["state"] == "done" and "remembered" not in pushed
+        card = _card_of(setup, "custom:gpu")
+        assert card.stt_model != "wav2vec2-phonemes-large" and card.pending_pick == ""
 
     def test_a_started_download_drops_the_model_lists_kept_from_before(
         self, setup, monkeypatch
@@ -492,7 +522,9 @@ class TestFollowingTheDownloads:
         self, setup
     ):
         setup.repo.set_provider_fields(
-            "llm", "custom:gpu", [("pending_pick", "text", "j1|text|qwen3-1.7b|gpu")]
+            "llm",
+            "custom:gpu",
+            [("pending_pick", "text", "j1|text|qwen3-1.7b|gpu|fetch|0|1100")],
         )
         setup.server.routes["GET /admin/jobs/j1"] = (
             200,
@@ -582,7 +614,8 @@ class TestAProfileClose:
         assert not setup.server.sent("POST", "/admin/models/whisper-small.en/fetch")
         # The one started goes on downloading on the server, and is settled next time.
         assert (
-            _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu|fetch"
+            _card_of(setup, "custom:gpu").pending_pick
+            == "j1|text|qwen3-1.7b|gpu|fetch|0|0"
         )
         # ...and no job was asked about on the way out.
         assert setup.server.asked("GET", "/admin/jobs/j1") == 0
@@ -662,6 +695,11 @@ function rowLabel(name) {
 }
 function trash(name) { return rowLabel(name).parentNode.querySelector(".omnia-ml-action"); }
 function pickRow(kind, name) { open(kind); fire(rowLabel(name), "click"); }
+function download(kind, name) {
+  if (!list(kind).grid) { open(kind); }  // a disabled row's pick leaves its list open
+  fire(trash(name), "click");
+}
+function preview(res) { window.__snEndpointRemovePreview(PROVIDER, res); }
 function shownOn(kind) { return list(kind).shown.textContent; }
 function modes(kind) {
   const seg = row(kind)._seg;
@@ -678,7 +716,7 @@ function asked(op) { return sent(op).map(function (e) { return e.data; }); }
 function caps(payload) { window.__snEndpointCapabilities(PROVIDER, payload); }
 function job(payload) { window.__snEndpointSetup(PROVIDER, payload); }
 function said() { return card().querySelector(".sn-key-serving").textContent; }
-function pending() { return card().querySelector(".sn-key-pending").textContent; }
+function progress(kind) { return row(kind)._progress ? row(kind)._progress.textContent : ""; }
 function save() { reply = {ok: true}; fire(card().querySelector(".sn-key-save"), "click"); }
 function saved() {
   const all = asked("set_secrets");
@@ -735,7 +773,7 @@ class TestTheRowsListWhatTheServerSupports:
         assert state == {
             "lines": [
                 "Qwen3 4BInstalled · 2.5 GB🗑 Remove",
-                "Qwen3 1.7B⬇ Download · 1.1 GB",
+                "Qwen3 1.7B⬇ Download · 1.1 GBⓘ⬇ Download",
             ],
             "shown": "Qwen3 4B · Installed · 2.5 GB",
             "modes": [
@@ -772,7 +810,7 @@ class TestTheRowsListWhatTheServerSupports:
 
         assert line == "Installed: qwen3-4b (CPU, GPU) · loaded now: qwen3-4b (CPU)."
 
-    def test_nothing_prepared_here_points_to_native_runtimes(self, run_in_page, script):
+    def test_a_server_listing_nothing_says_so(self, run_in_page, script):
         (line,) = _draw(
             run_in_page,
             script,
@@ -781,7 +819,39 @@ class TestTheRowsListWhatTheServerSupports:
             "out.push(card().querySelector('.sn-key-models-count').textContent);",
         )
 
-        assert line.startswith("Nothing prepared on this server yet: prepare models")
+        assert line == "This server lists no model you can use yet."
+
+    def test_nothing_installed_says_to_press_download(self, run_in_page, script):
+        missing = [
+            samples.model(
+                "qwen3-1.7b",
+                "text",
+                "Qwen3 1.7B",
+                1100,
+                {"gpu": samples.mode(**_MISSING, weights_mib=1100)},
+            )
+        ]
+        (line,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(models=missing),
+            "out.push(card().querySelector('.sn-key-models-count').textContent);",
+        )
+
+        assert line.startswith("Nothing installed yet — open a row's list and press")
+
+    def test_a_downloads_parts_are_its_info(self, run_in_page, script):
+        (info,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            _caps(),
+            "open('text');"
+            "out.push(rowLabel('Qwen3 1.7B').querySelector('.omnia-ml-info').title);",
+        )
+
+        assert info == "Runtime already installed · weights 1.1 GB"
 
     def test_a_server_that_is_not_an_omnia_infer_keeps_plain_lists_and_no_mode(
         self, run_in_page, script
@@ -885,16 +955,14 @@ class TestPickingAModel:
             _card(),
             _caps(),
             "press('text', 'gpu'); pickRow('text', 'Qwen3 4B'); save();"
-            "out.push({saved: saved(), installs: asked('endpoint_install').length,"
-            " pending: pending()});",
+            "out.push({saved: saved(), installs: asked('endpoint_install').length});",
         )
 
         assert state["saved"]["text_model"] == "qwen3-4b"
         assert state["saved"]["text_mode"] == "gpu"
         assert state["installs"] == 0
-        assert state["pending"] == ""
 
-    def test_a_model_not_installed_waits_for_save_and_says_what_it_takes(
+    def test_a_model_not_installed_is_downloaded_by_its_button_never_picked(
         self, run_in_page, script
     ):
         (state,) = _draw(
@@ -903,24 +971,102 @@ class TestPickingAModel:
             _card(text="qwen3-4b", text_mode="cpu"),
             _caps(),
             "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B');"
-            "const before = {pending: pending(), installs: asked('endpoint_install').length};"
-            "save();"
-            "out.push({before: before, picks: asked('endpoint_install')[0].picks,"
-            " saved: saved()});",
+            "const picked = shownOn('text');"
+            "download('text', 'Qwen3 1.7B');"
+            "out.push({picked: picked, picks: asked('endpoint_install')[0].picks,"
+            " bar: progress('text'), saved: (save(), saved())});",
         )
 
-        assert state["before"] == {
-            "pending": "Not saved yet: Qwen3 1.7B on GPU (Download · 1.1 GB). Press Save "
-            "to download it.",
-            "installs": 0,
-        }
+        # Picking it does nothing: only its Download fetches it.
+        assert state["picked"] == "Qwen3 4B · Installed · 2.5 GB"
         assert state["picks"] == {
-            "text": {"model": "qwen3-1.7b", "mode": "gpu", "prepare": False}
+            "text": {
+                "model": "qwen3-1.7b",
+                "mode": "gpu",
+                "prepare": False,
+                "runtime_mib": 0,
+                "weights_mib": 1100,
+            }
         }
-        # The card keeps its model until the download is done: on the GPU it was moved to
-        # (it is installed there too).
+        assert state["bar"] == "qwen3-1.7b: Asking the server…"
+        # The card keeps its model until the download is done.
         assert state["saved"]["text_model"] == "qwen3-4b"
-        assert state["saved"]["text_mode"] == "gpu"
+
+    def test_a_sounds_model_is_listed_to_download_but_never_picked(
+        self, run_in_page, script
+    ):
+        sounds = [
+            samples.model(
+                "wav2vec2-phonemes-large",
+                "stt",
+                "wav2vec2 sound recogniser",
+                1400,
+                {"cpu": samples.mode(**_INSTALLED, weights_mib=1400)},
+                family="Sound recogniser",
+                installed_mib=1400,
+                capabilities=["phonemes"],
+            ),
+            samples.model(
+                "moonshine-base",
+                "stt",
+                "Moonshine base",
+                700,
+                {"cpu": samples.mode(env_mib=60, weights_mib=640)},
+                family="Moonshine",
+                capabilities=["word_timestamps"],
+            ),
+        ]
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(),
+            _caps(models=sounds),
+            "pickRow('stt', 'wav2vec2 sound recogniser');"
+            "const picked = shownOn('stt');"
+            "const shown = lines();"  # a pick it refused leaves the list open
+            "fire(trash('Moonshine base'), 'click');"
+            "out.push({picked: picked, lines: shown,"
+            " picks: asked('endpoint_install')[0].picks});",
+        )
+
+        assert state["picked"] == "(not set)"
+        assert state["lines"][0].startswith(
+            "wav2vec2 sound recogniserInstalled · 1.4 GB"
+        )
+        assert "Sounds model · for the Pronunciation check" in state["lines"][0]
+        assert state["lines"][1] == "Moonshine base⬇ Download · 700 MBⓘ⬇ Download"
+        assert state["picks"]["stt"]["prepare"] is True
+
+    def test_a_sounds_models_download_is_sent_as_one(self, run_in_page, script):
+        sounds = [
+            samples.model(
+                "wav2vec2-phonemes-large",
+                "stt",
+                "wav2vec2 sound recogniser",
+                1400,
+                {"cpu": samples.mode(env_mib=200, weights_mib=1200)},
+                family="Sound recogniser",
+                capabilities=["phonemes"],
+            )
+        ]
+        (picks,) = _draw(
+            run_in_page,
+            script,
+            _card(local=True),
+            _caps(models=sounds),
+            "download('stt', 'wav2vec2 sound recogniser');"
+            "out.push(asked('endpoint_install')[0].picks);",
+        )
+
+        assert picks == {
+            "phonemes": {
+                "model": "wav2vec2-phonemes-large",
+                "mode": "cpu",
+                "prepare": True,
+                "runtime_mib": 200,
+                "weights_mib": 1200,
+            }
+        }
 
     def test_the_other_mode_keeps_the_rows_model_when_it_is_installed_there(
         self, run_in_page, script
@@ -947,7 +1093,7 @@ class TestPickingAModel:
             _card(text="qwen3-1.7b", text_mode="gpu"),
             _caps(models=_ONE_MODE_EACH),
             "press('text', 'cpu'); save();"
-            "out.push({shown: shownOn('text'), saved: saved(), pending: pending()});",
+            "out.push({shown: shownOn('text'), saved: saved()});",
         )
 
         # The row's model is not installed on the CPU, Qwen3 4B is: that one, not "(not set)".
@@ -956,7 +1102,6 @@ class TestPickingAModel:
             "qwen3-4b",
             "cpu",
         )
-        assert state["pending"] == ""
 
     def test_the_other_mode_clears_the_rows_model_when_nothing_is_installed_there(
         self, run_in_page, script
@@ -1141,12 +1286,12 @@ class TestTheDownloadLine:
             _caps(),
             "timers.splice(0).forEach(function (fn) { fn(); });"
             f"job({json.dumps(self._RUNNING)});"
-            "out.push(card().querySelector('.sn-key-setup').textContent);"
+            "out.push(progress('text'));"
             "timers.splice(0).forEach(function (fn) { fn(); });"
             "out.push(asked('endpoint_job').length);"
             "const locked = [list('text').button.disabled, modes('text').every(function (m) {"
             " return m.disabled; })];"
-            "fire(card().querySelector('.sn-key-setup-cancel'), 'click');"
+            "fire(row('text')._progress.querySelector('.sn-key-setup-cancel'), 'click');"
             "out.push(asked('endpoint_job_cancel').map(function (d) { return d.job_id; }));"
             "out.push(locked);",
         )
@@ -1164,7 +1309,7 @@ class TestTheDownloadLine:
             script,
             _card(),
             _caps(),
-            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "press('text', 'gpu'); download('text', 'Qwen3 1.7B');"
             f"job({json.dumps(self._RUNNING)});"
             f"job({json.dumps(self._DONE)});"
             "out.push([row('text')._current, row('text')._modeInput.value]);"
@@ -1182,7 +1327,7 @@ class TestTheDownloadLine:
             script,
             _card(),
             _caps(),
-            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "press('text', 'gpu'); download('text', 'Qwen3 1.7B');"
             f"job({json.dumps(self._RUNNING)});"
             "const during = list('text').button.disabled;"
             f"job({json.dumps(self._DONE)});"
@@ -1199,8 +1344,8 @@ class TestTheDownloadLine:
         self, run_in_page, script
     ):
         refused = {
-            "error": "qwen3-1.7b is not prepared on this computer yet: prepare it in AI "
-            "settings → Local models, then download it again.",
+            "error": "qwen3-1.7b's runtime is not on this computer yet: press its Download "
+            "again in AI settings → 🔑 Keys (it prepares the runtime first).",
             "error_code": "model_not_prepared",
         }
 
@@ -1209,13 +1354,13 @@ class TestTheDownloadLine:
             script,
             _card(),
             _caps(),
-            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "press('text', 'gpu'); download('text', 'Qwen3 1.7B');"
             f"job({json.dumps(refused)});"
             "out.push({said: card().querySelector('.sn-key-setup').textContent,"
             " again: asked('endpoint_capabilities').length});",
         )
 
-        assert "then download it again" in state["said"]
+        assert "press its Download again" in state["said"]
         assert state["again"] >= 2
 
     def test_a_download_that_ended_before_the_card_opened_says_nothing(
@@ -1291,8 +1436,8 @@ function usable(kind) {
 
 
 class TestSwitchingModeWhileADownloadWaits:
-    """What the maintainer hit on a remote card: GPU on the Speech row, a model not installed
-    picked, then the card frozen. Picking and switching are the page's alone until Save.
+    """What the maintainer hit on a remote card: GPU on the Speech row, then the card frozen.
+    Switching is the page's alone; only a model's own Download sends anything.
     """
 
     def _draw(self, run_in_page, script, *steps: str) -> list:
@@ -1316,66 +1461,35 @@ class TestSwitchingModeWhileADownloadWaits:
         cpu, gpu = self._draw(
             run_in_page,
             script,
-            "press('stt', 'cpu'); out.push({shown: shownOn('stt'), pending: pending()});",
-            "press('stt', 'gpu'); out.push({shown: shownOn('stt'), pending: pending()});",
+            "press('stt', 'cpu'); out.push({shown: shownOn('stt')});",
+            "press('stt', 'gpu'); out.push({shown: shownOn('stt')});",
         )
 
         # Whisper small, not Parakeet (listed first) and never large-v3 (not installed).
-        assert cpu == {"shown": "Whisper small · Installed · 480 MB", "pending": ""}
-        assert gpu == {
-            "shown": "Whisper large-v3-turbo · Installed · 1.6 GB",
-            "pending": "",
-        }
+        assert cpu == {"shown": "Whisper small · Installed · 480 MB"}
+        assert gpu == {"shown": "Whisper large-v3-turbo · Installed · 1.6 GB"}
 
-    def test_a_model_not_installed_picked_locks_nothing_and_sends_nothing(
+    def test_a_model_not_installed_picked_changes_and_sends_nothing(
         self, run_in_page, script
     ):
-        before, picked, back = self._draw(
+        before, picked = self._draw(
             run_in_page,
             script,
             "out.push({install: asked('endpoint_install').length,"
             " job: asked('endpoint_job').length});",
-            "pickRow('stt', 'Whisper large-v3');"
-            "out.push({stt: usable('stt'), text: usable('text'), pending: pending(),"
+            "pickRow('stt', 'Whisper large-v3'); save();"
+            "out.push({stt: usable('stt'), text: usable('text'),"
             " install: asked('endpoint_install').length, job: asked('endpoint_job').length});",
-            "press('stt', 'cpu'); press('text', 'gpu');"
-            "out.push({stt: usable('stt'), text: usable('text'), pending: pending()});",
         )
 
         assert picked["stt"] == {
-            "shown": "Whisper large-v3 · Download · 3.1 GB",
+            "shown": "Whisper large-v3-turbo · Installed · 1.6 GB",
             "list": True,
             "modes": ["cpu+", "gpu*"],
         }
         assert picked["text"]["list"] is True and "gpu+" in picked["text"]["modes"]
-        assert picked["pending"].startswith("Not saved yet: Whisper large-v3 on GPU")
         # Nothing went to the server: no download, no new reading of its jobs.
         assert (picked["install"], picked["job"]) == (before["install"], before["job"])
-        assert back["stt"]["shown"] == "Whisper small · Installed · 480 MB"
-        assert back["stt"]["modes"] == ["cpu*", "gpu+"]
-        assert back["text"]["modes"] == ["cpu+", "gpu*"]
-        assert back["pending"] == ""
-
-    def test_the_download_starts_on_save_only_and_the_note_follows_it(
-        self, run_in_page, script
-    ):
-        (state,) = self._draw(
-            run_in_page,
-            script,
-            "pickRow('stt', 'Whisper large-v3'); press('text', 'gpu');"
-            "const unsaved = asked('endpoint_install').length;"
-            "save();"
-            "out.push({unsaved: unsaved, picks: asked('endpoint_install').map(function (d) {"
-            " return d.picks; }), pending: pending(), saved: saved().stt_model});",
-        )
-
-        assert state["unsaved"] == 0
-        assert state["picks"] == [
-            {"stt": {"model": "whisper-large-v3", "mode": "gpu", "prepare": False}}
-        ]
-        # Sent: no longer "not saved yet", and the card keeps its installed model meanwhile.
-        assert state["pending"] == ""
-        assert state["saved"] == "whisper-large-v3-turbo"
 
     _RUNNING = {
         "job_id": "j9",
@@ -1393,7 +1507,7 @@ class TestSwitchingModeWhileADownloadWaits:
         (state,) = self._draw(
             run_in_page,
             script,
-            "pickRow('stt', 'Whisper large-v3'); save();"
+            "download('stt', 'Whisper large-v3');"
             f"job({json.dumps(self._RUNNING)});"
             "out.push({stt: usable('stt'), text: usable('text'),"
             " why: list('stt').button.title});",
@@ -1412,14 +1526,13 @@ class TestSwitchingModeWhileADownloadWaits:
         cancelled, stopping = self._draw(
             run_in_page,
             script,
-            "pickRow('stt', 'Whisper large-v3'); save();"
+            "download('stt', 'Whisper large-v3');"
             f"job({json.dumps(self._RUNNING)});"
-            "fire(card().querySelector('.sn-key-setup-cancel'), 'click');"
+            "fire(row('stt')._progress.querySelector('.sn-key-setup-cancel'), 'click');"
             "out.push(usable('stt'));",
             # The server is still stopping it: the row stays usable, and says so.
             f"job({json.dumps(self._RUNNING)});"
-            "out.push({stt: usable('stt'),"
-            " said: card().querySelector('.sn-key-setup').textContent});",
+            "out.push({stt: usable('stt'), said: progress('stt')});",
         )
 
         assert cancelled["list"] is True and cancelled["modes"] == ["cpu+", "gpu*"]
@@ -1428,7 +1541,19 @@ class TestSwitchingModeWhileADownloadWaits:
 
 
 class TestRemovingAModel:
-    def test_the_trash_asks_who_uses_it_then_removes_it_for_every_mode(
+    _PREVIEW = {
+        "model": "qwen3-4b",
+        "mode": "gpu",
+        "possible": True,
+        "question": "Frees 2.5 GB. The GPU runtime stays: Qwen3 1.7B · GPU still uses it.",
+        "places": [
+            {"label": "🔑 Keys · omnia-infer (local) · Text", "after": "(not set)"},
+            {"label": "Phrase Check · Text", "after": "Omnia’s default"},
+        ],
+        "more": 2,
+    }
+
+    def test_remove_asks_what_it_frees_then_removes_it_from_the_rows_mode(
         self, run_in_page, script
     ):
         (state,) = _draw(
@@ -1436,28 +1561,36 @@ class TestRemovingAModel:
             script,
             _card(text="qwen3-4b", text_mode="gpu"),
             _caps(),
-            "reply = {places: [{label: '🔑 Keys · omnia-infer (local) · Text',"
-            " after: '(not set)'}, {label: 'Phrase Check · Text', after: 'Omnia’s default'}],"
-            " more: 2};"
             "open('text'); fire(trash('Qwen3 4B'), 'click');"
-            "out.push({preview: asked('endpoint_remove_preview'), question: questions[0],"
-            " removed: asked('endpoint_remove').map(function (d) { return d.model; }),"
+            "const before = questions.length;"
+            f"preview({json.dumps(self._PREVIEW)});"
+            "out.push({before: before, preview: asked('endpoint_remove_preview'),"
+            " question: questions[0],"
+            " removed: asked('endpoint_remove').map(function (d) {"
+            " return [d.model, d.mode]; }),"
             " picked: shownOn('text'), open: !!layer()});",
         )
 
-        assert state["preview"] == [{"provider": _PROVIDER, "model": "qwen3-4b"}]
+        assert state["before"] == 0  # asked only once the server said what it frees
+        assert state["preview"] == [
+            {
+                "base_url": "http://h/v1",
+                "api_key": "k",
+                "provider": _PROVIDER,
+                "model": "qwen3-4b",
+                "mode": "gpu",
+            }
+        ]
         assert state["question"] == (
-            "Remove Qwen3 4B? It frees 2.5 GB on the server.\n"
-            "It is removed for CPU and GPU.\n\n"
+            "Remove Qwen3 4B from GPU?\n\n"
+            "Frees 2.5 GB. The GPU runtime stays: Qwen3 1.7B · GPU still uses it.\n\n"
             "These use it, and will change:\n"
             "• 🔑 Keys · omnia-infer (local) · Text → (not set)\n"
             "• Phrase Check · Text → Omnia’s default\n"
             "and 2 more"
         )
-        assert state["removed"] == ["qwen3-4b"]
-        assert (
-            state["picked"] == "Qwen3 4B · Installed · 2.5 GB"
-        )  # the trash never picks
+        assert state["removed"] == [["qwen3-4b", "gpu"]]
+        assert state["picked"] == "Qwen3 4B · Installed · 2.5 GB"  # Remove never picks
         assert state["open"] is False
 
     def test_nothing_is_removed_when_the_learner_declines(self, run_in_page, script):
@@ -1466,12 +1599,37 @@ class TestRemovingAModel:
             script,
             _card(),
             _caps(),
-            "reply = {places: [], more: 0}; agree = false;"
+            "agree = false;"
             "press('text', 'gpu'); open('text'); fire(trash('Qwen3 4B'), 'click');"
+            f"preview({json.dumps(self._PREVIEW)});"
             "out.push(asked('endpoint_remove').length);",
         )
 
         assert removed == 0
+
+    def test_a_mode_that_cannot_go_alone_is_said_not_asked(self, run_in_page, script):
+        blocked = {
+            "model": "qwen3-4b",
+            "mode": "gpu",
+            "possible": False,
+            "question": "It cannot be removed on its own: its files are used by Qwen3 4B · "
+            "CPU, and its runtime by Qwen3 1.7B · GPU. Nothing is freed on disk.",
+            "places": [],
+            "more": 0,
+        }
+        (state,) = _draw(
+            run_in_page,
+            script,
+            _card(text="qwen3-4b", text_mode="gpu"),
+            _caps(),
+            "open('text'); fire(trash('Qwen3 4B'), 'click');"
+            f"preview({json.dumps(blocked)});"
+            "out.push({questions: questions.length, said: said(),"
+            " removed: asked('endpoint_remove').length});",
+        )
+
+        assert state["questions"] == 0 and state["removed"] == 0
+        assert "cannot be removed on its own" in state["said"]
 
     def test_once_removed_it_says_what_was_freed_and_the_rows_forget_it(
         self, run_in_page, script
@@ -1503,8 +1661,8 @@ class TestRemovingAModel:
             script,
             _card(text="qwen3-4b", text_mode="gpu"),
             _caps(),
-            "reply = {places: [], more: 0};"
             "open('text'); fire(trash('Qwen3 4B'), 'click');"
+            f"preview({json.dumps(self._PREVIEW)});"
             "const during = list('text').button.disabled;"
             "window.__snEndpointRemoved(PROVIDER, {model: 'qwen3-4b', freed: '2.5 GB',"
             " fell_back: 0});"
@@ -1624,7 +1782,15 @@ def _prepare(setup, provider: str = "custom:gpu", confirmed: bool = True) -> Non
         {
             "provider": provider,
             "confirmed": confirmed,
-            "picks": {"text": {"model": "qwen3-1.7b", "mode": "gpu", "prepare": True}},
+            "picks": {
+                "text": {
+                    "model": "qwen3-1.7b",
+                    "mode": "gpu",
+                    "prepare": True,
+                    "runtime_mib": 100,
+                    "weights_mib": 300,
+                }
+            },
         }
     )
 
@@ -1640,11 +1806,12 @@ class TestPrepareThenDownload:
         ]
         assert setup.server.asked("POST", "/admin/models/qwen3-1.7b/fetch") == 0
         assert _card_of(setup, "custom:gpu").pending_pick == (
-            "p1|text|qwen3-1.7b|gpu|prepare"
+            "p1|text|qwen3-1.7b|gpu|prepare|100|300"
         )
         pushed = _pushed(setup.evals, "__snEndpointSetup")
-        assert pushed["running"] is True and pushed["kind"] == "prepare"
-        assert pushed["step_label"] == "Preparing the runtime"
+        # One Download: its runtime's 10% is a tenth of the runtime's quarter of the bar.
+        assert pushed["running"] is True and pushed["percent"] == 2
+        assert pushed["step_label"] == "Downloading"
 
     def test_an_unconfirmed_remote_prepare_sends_nothing(self, setup):
         _prepare_routes(setup)
@@ -1673,11 +1840,23 @@ class TestPrepareThenDownload:
             {"mode": "gpu"}
         ]
         assert (
-            _card_of(setup, "custom:gpu").pending_pick == "j1|text|qwen3-1.7b|gpu|fetch"
+            _card_of(setup, "custom:gpu").pending_pick
+            == "j1|text|qwen3-1.7b|gpu|fetch|100|300"
         )
         pushed = _pushed(setup.evals, "__snEndpointSetup")
         assert pushed["running"] is True and pushed["model"] == "qwen3-1.7b"
         assert "remembered" not in pushed
+
+    def test_its_download_carries_the_bar_on_from_the_runtime(self, setup):
+        _prepare_routes(setup)
+        _prepare(setup)
+        _prepare_routes(setup, state="done")
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        # j1 is at 40% of the weights: the runtime's 25% plus 40% of the other 75%.
+        setup.controller.on_endpoint_job({"provider": "custom:gpu"})
+
+        assert _pushed(setup.evals, "__snEndpointSetup")["percent"] == 55
 
     def test_then_its_download_puts_the_model_on_the_card(self, setup):
         _prepare_routes(setup)
@@ -1728,12 +1907,16 @@ class TestPrepareThenDownload:
     @pytest.mark.parametrize(
         "entry, kept",
         [
-            ("j1|text|qwen3-1.7b|gpu", "j1|text|qwen3-1.7b|gpu|fetch"),
-            ("j1|text|qwen3-1.7b|gpu|fetch", "j1|text|qwen3-1.7b|gpu|fetch"),
-            ("j1|text|qwen3-1.7b|gpu|bake", ""),
+            (
+                "j1|text|qwen3-1.7b|gpu|fetch|0|1100",
+                "j1|text|qwen3-1.7b|gpu|fetch|0|1100",
+            ),
+            ("j1|text|qwen3-1.7b|gpu|fetch", ""),
+            ("j1|text|qwen3-1.7b|gpu|bake|0|0", ""),
+            ("j1|text|qwen3-1.7b|gpu|fetch|x|0", ""),
         ],
     )
-    def test_four_and_five_field_entries_are_read(self, setup, entry, kept):
+    def test_only_whole_entries_are_read(self, setup, entry, kept):
         setup.repo.set_provider_fields(
             "llm", "custom:gpu", [("pending_pick", "text", entry)]
         )
@@ -1763,7 +1946,7 @@ def _with_speed(payload: dict, model: str, mode: str, speed: str, viable=True) -
 
 
 class TestPreparingFromTheCard:
-    def test_a_preparable_model_says_both_sizes_and_what_save_does(
+    def test_a_model_with_no_runtime_says_one_size_and_its_parts(
         self, run_in_page, script
     ):
         (state,) = _draw(
@@ -1771,18 +1954,16 @@ class TestPreparingFromTheCard:
             script,
             _card(text="qwen3-4b", text_mode="cpu"),
             _caps(models=_PREPARABLE),
-            "press('text', 'gpu'); open('text'); const shown = lines();"
-            "fire(rowLabel('Qwen3 1.7B'), 'click');"
-            "out.push({lines: shown, pending: pending()});",
+            "press('text', 'gpu'); open('text');"
+            "out.push({lines: lines(),"
+            " info: rowLabel('Qwen3 1.7B').querySelector('.omnia-ml-info').title});",
         )
 
-        assert "Qwen3 1.7B⬇ Prepare + Download · 150 MB + 1.1 GB" in state["lines"]
-        assert state["pending"] == (
-            "Not saved yet: Qwen3 1.7B on GPU (Prepare + Download · 150 MB + 1.1 GB). "
-            "Press Save to prepare the server for it, then download it."
-        )
+        assert "Qwen3 1.7B⬇ Download · 1.2 GBⓘ⬇ Download" in state["lines"]
+        assert state["info"] == "Runtime 150 MB + weights 1.1 GB"
+        assert not any("Prepare" in line for line in state["lines"])
 
-    def test_save_on_a_remote_card_asks_once_naming_the_server_mode_and_sizes(
+    def test_download_on_a_remote_card_asks_once_naming_the_server_mode_and_sizes(
         self, run_in_page, script
     ):
         (state,) = _draw(
@@ -1790,32 +1971,37 @@ class TestPreparingFromTheCard:
             script,
             _card(text="qwen3-4b", text_mode="cpu"),
             _caps(models=_PREPARABLE),
-            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "press('text', 'gpu'); download('text', 'Qwen3 1.7B');"
             "const sent_ = asked('endpoint_install');"
             "out.push({questions: questions, picks: sent_[0].picks,"
             " confirmed: sent_[0].confirmed});",
         )
 
         (question,) = state["questions"]
-        assert "http://h/v1" in question
-        assert "Qwen3 1.7B on GPU: runtime 150 MB, then 1.1 GB" in question
+        assert "http://h/v1" in question and "Qwen3 1.7B on GPU" in question
+        assert "Download · 1.2 GB in all: Runtime 150 MB + weights 1.1 GB" in question
         assert state["picks"] == {
-            "text": {"model": "qwen3-1.7b", "mode": "gpu", "prepare": True}
+            "text": {
+                "model": "qwen3-1.7b",
+                "mode": "gpu",
+                "prepare": True,
+                "runtime_mib": 150,
+                "weights_mib": 1100,
+            }
         }
         assert state["confirmed"] is True
 
-    def test_cancel_keeps_the_pick_unsent(self, run_in_page, script):
-        (state,) = _draw(
+    def test_declining_sends_nothing(self, run_in_page, script):
+        (installs,) = _draw(
             run_in_page,
             script,
             _card(text="qwen3-4b", text_mode="cpu"),
             _caps(models=_PREPARABLE),
-            "agree = false; press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
-            "out.push({installs: asked('endpoint_install').length, pending: pending()});",
+            "agree = false; press('text', 'gpu'); download('text', 'Qwen3 1.7B');"
+            "out.push(asked('endpoint_install').length);",
         )
 
-        assert state["installs"] == 0
-        assert state["pending"].startswith("Not saved yet: Qwen3 1.7B on GPU")
+        assert installs == 0
 
     def test_this_computers_card_asks_nothing(self, run_in_page, script):
         (state,) = _draw(
@@ -1823,26 +2009,29 @@ class TestPreparingFromTheCard:
             script,
             _card(local=True, text="qwen3-4b", text_mode="cpu"),
             _caps(models=_PREPARABLE),
-            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B'); save();"
+            "press('text', 'gpu'); download('text', 'Qwen3 1.7B');"
             "out.push({questions: questions,"
             " confirmed: asked('endpoint_install')[0].confirmed});",
         )
 
         assert state == {"questions": [], "confirmed": False}
 
-    def test_a_running_prepare_is_said_as_one(self, run_in_page, script):
-        (text,) = _draw(
+    def test_a_running_download_is_one_bar_under_its_row(self, run_in_page, script):
+        (state,) = _draw(
             run_in_page,
             script,
             _card(),
             _caps(models=_PREPARABLE),
-            "job({job_id: 'p1', kind: 'prepare', state: 'running', running: true,"
-            " step_label: 'Preparing the runtime', percent: 30, cancellable: true,"
+            "job({job_id: 'p1', kind: 'fetch', state: 'running', running: true,"
+            " step_label: 'Downloading', percent: 30, cancellable: true,"
             " model: 'qwen3-1.7b', row: 'text', left: 1});"
-            "out.push(card().querySelector('.sn-key-setup').textContent);",
+            "out.push({row: progress('text'), bars:"
+            " row('text')._progress.querySelectorAll('.sn-oinf-bar').length,"
+            " card: card().querySelector('.sn-key-setup').textContent});",
         )
 
-        assert "qwen3-1.7b: Preparing the runtime · 30%" in text
+        assert state["row"] == "qwen3-1.7b: Downloading · 30%Cancel"
+        assert state["bars"] == 1 and state["card"] == ""
 
 
 class TestTheSpeedOnARow:
@@ -1879,7 +2068,7 @@ class TestTheSpeedOnARow:
 class TestTechDebtRowsAndPicks:
     """Two follow-ups from #380's review (td:2c393055, td:9cf1f190)."""
 
-    def test_the_other_mode_keeps_the_pending_model_before_the_cards(
+    def test_a_model_not_installed_never_becomes_the_rows_choice(
         self, run_in_page, script
     ):
         both_on_cpu = [
@@ -1917,7 +2106,9 @@ class TestTechDebtRowsAndPicks:
             "out.push(shownOn('stt'));",
         )
 
-        assert shown == "Whisper large-v3 · Installed · 3.1 GB"
+        # Large-v3 is not installed on the GPU: picking it there does nothing, so the CPU
+        # shows the card's own model.
+        assert shown == "Whisper large-v3-turbo · Installed · 1.6 GB"
 
     def test_a_row_whose_download_ended_is_usable_while_another_runs(
         self, run_in_page, script
@@ -1928,8 +2119,8 @@ class TestTechDebtRowsAndPicks:
             _card(text="qwen3-4b", text_mode="cpu"),
             _USABLE,
             _caps(),
-            "press('text', 'gpu'); pickRow('text', 'Qwen3 1.7B');"
-            "pickRow('stt', 'Whisper small.en'); save();"
+            "press('text', 'gpu'); download('text', 'Qwen3 1.7B');"
+            "download('stt', 'Whisper small.en');"
             "job({job_id: 'j1', state: 'running', running: true, step_label: 'Downloading',"
             " percent: 10, cancellable: true, model: 'qwen3-1.7b', row: 'text', left: 2});"
             "job({job_id: 'j2', state: 'running', running: true, step_label: 'Downloading',"

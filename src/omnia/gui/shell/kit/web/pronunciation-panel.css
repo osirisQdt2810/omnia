@@ -49,6 +49,9 @@
   color: var(--fg-muted, inherit); opacity: 0.9;
 }
 .omnia-pron-panel .omnia-pron-note { font-size: 0.88em; color: var(--fg-muted, inherit); opacity: 0.85; }
+/* Where a sounds model comes from: a quiet link, stressed while no endpoint could serve one. */
+.omnia-pron-panel .omnia-pron-link { color: var(--accent-text, LinkText); font-size: 0.9em; }
+.omnia-pron-panel .omnia-pron-keys--empty .omnia-pron-link { font-weight: 600; }
 .omnia-pron-panel .omnia-pron-score { font-weight: 650; margin: 0.25em 0; }
 .omnia-pron-panel .omnia-pron-status { margin: 0.5em 0; font-style: italic; color: var(--fg-muted, inherit); }
 .omnia-pron-panel .omnia-pron-error {

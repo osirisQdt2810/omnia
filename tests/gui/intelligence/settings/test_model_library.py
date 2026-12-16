@@ -1,5 +1,6 @@
-"""Local models → Models (§5.5): the controller over a fake omnia-infer 0.8 behind the
-client's ``Transport``, and the page the shipped script draws from its payload."""
+"""Local models → Models (§5.5), a read-only catalog: the controller over a fake omnia-infer
+0.8 behind the client's ``Transport``, and the page the shipped script draws from its payload
+(nothing on it acts: models are downloaded and removed in 🔑 Keys)."""
 
 from __future__ import annotations
 
@@ -19,7 +20,6 @@ from omnia.core.system.native_runtimes.omnia_infer import (
 from omnia.gui.intelligence.settings.document import build_ai_settings_html
 from tests.core.intelligence.providers.infer.fake_server import (
     FakeInferServer,
-    job,
     refusal,
 )
 from tests.core.system.native_runtimes.omnia_infer.report import samples
@@ -39,13 +39,6 @@ def _routes() -> dict:
     return {
         "GET /admin/machine": (200, samples.MACHINE),
         "GET /admin/models": (200, _LISTING),
-        "GET /admin/jobs": (200, samples.JOBS),
-        "POST /admin/models/qwen3-1.7b/prepare": (
-            202,
-            job("p1", "prepare", target="qwen3-1.7b"),
-        ),
-        "DELETE /admin/models/qwen3-4b": (202, job("r1", "remove", target="qwen3-4b")),
-        "DELETE /admin/jobs/j-mini": (200, job("j-mini", "prepare", "cancelled")),
     }
 
 
@@ -138,23 +131,6 @@ def _pushed(evals: list[str]) -> dict:
     return json.loads(found[-1][len("window.__snModelLibrary(") : -2])
 
 
-def _rows(payload: dict) -> list[dict]:
-    """Every size's row on the page (the kind shown), card by card: its own details with the
-    runtime that acts for it (its own in a mode its sizes do not share, else its family's).
-    """
-    rows = []
-    for group in payload["groups"]:
-        for family in group["families"]:
-            for variant in family["variants"]:
-                runtime = variant["runtime"] or family["runtime"] or {}
-                rows.append({**variant["row"], **runtime})
-    return rows
-
-
-#: The cancel tests' job prepares MiniLM: its kind's tab is the one shown.
-_EMBEDDINGS = {"job_id": "j-mini", "kind": "embeddings"}
-
-
 def test_the_endpoint_cards_poll_tolerates_the_same_misses():
     # _MISS_BUDGET's docstring promises the endpoint card's own setup poll the same budget;
     # the JS keeps its own literal, so this keeps the two in step.
@@ -217,7 +193,6 @@ class TestReadingThePage:
         payload = _pushed(library.evals)
         assert payload["page"] == "stopped"
         assert "press Update" in payload["reason"]
-        assert payload["busy"] is False
         assert library.runtime.wakes == 0
 
     def test_a_failed_runtime_says_its_own_reason(self, library):
@@ -230,63 +205,13 @@ class TestReadingThePage:
 
         assert _pushed(library.evals)["reason"] == "port in use"
 
-    def test_a_poll_during_a_job_reads_the_jobs_only(self, library):
-        library.controller.on_library({})
-        first = len(library.server.calls)
-
-        library.controller.on_library({"poll": True})
-
-        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert polled == {"/health", "/admin/jobs"}
-        assert _pushed(library.evals)["groups"]
-
-    def test_once_the_job_ends_the_list_is_read_again_but_not_the_machine(
-        self, library
-    ):
-        library.controller.on_library({})
-        library.server.routes["GET /admin/jobs"] = (200, [])
-        first = len(library.server.calls)
-
-        library.controller.on_library({"poll": True})
-
-        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert polled == {"/health", "/admin/jobs", "/admin/models"}
-
-    def test_a_transient_jobs_miss_keeps_the_list_and_keeps_polling(self, library):
-        # A prepare runs at 42% (samples.JOBS); the server hiccups once on /admin/jobs. The
-        # page must not vanish (groups stay) nor stop polling (busy stays true) — the next
-        # poll would have answered fine.
-        library.controller.on_library({})
-        library.server.routes["GET /admin/jobs"] = (502, refusal("engine_error"))
-        first = len(library.server.calls)
-
-        library.controller.on_library({"poll": True})
-
-        payload = _pushed(library.evals)
-        assert payload["page"] == "running" and payload["groups"]
-        assert payload["busy"] is True
-        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert "/admin/models" not in polled
-
-    def test_a_jobs_miss_budget_exceeded_gives_up(self, library):
-        library.controller.on_library({})
-        library.server.routes["GET /admin/jobs"] = (502, refusal("engine_error"))
-
-        for _ in range(5):  # _MISS_BUDGET: the fifth consecutive miss gives up
-            library.controller.on_library({"poll": True})
-
-        payload = _pushed(library.evals)
-        assert payload["page"] == "probe_failed"
-
     def test_a_transient_listing_miss_keeps_the_last_list(self, library):
-        # The job flips running -> done (running_ids changes, forcing a fresh listing)
-        # exactly when the server hiccups on /admin/models: the page must keep showing the
-        # last list, not flip to probe_failed on the very first miss.
+        # The server hiccups on /admin/models once: the page keeps showing the last list,
+        # not flipping to probe_failed on the very first miss.
         library.controller.on_library({})
-        library.server.routes["GET /admin/jobs"] = (200, [])
         library.server.routes["GET /admin/models"] = (502, refusal("engine_error"))
 
-        library.controller.on_library({"poll": True})
+        library.controller.on_library({})
 
         payload = _pushed(library.evals)
         assert payload["page"] == "running" and payload["groups"]
@@ -295,37 +220,11 @@ class TestReadingThePage:
         library.controller.on_library({})
         library.server.routes["GET /admin/models"] = (502, refusal("engine_error"))
 
-        for i in range(5):  # _MISS_BUDGET: the fifth consecutive miss gives up
-            # A different running job id each time, so the cache reuse never shortcuts the
-            # refetch attempt (the miss must come from /admin/models, not be skipped).
-            library.server.routes["GET /admin/jobs"] = (
-                200,
-                [job(f"j-{i}", "prepare", "running")],
-            )
-            library.controller.on_library({"poll": True})
+        for _ in range(5):  # _MISS_BUDGET: the fifth consecutive miss gives up
+            library.controller.on_library({})
 
         payload = _pushed(library.evals)
         assert payload["page"] == "probe_failed"
-
-    def test_a_second_queued_job_finishing_also_refetches_the_list(self, library):
-        # Prepare A running, Prepare B queued: A completes but B still runs — the set of
-        # running ids changed (not emptied), and the listing must still be refetched so A's
-        # row stops reading "Not prepared".
-        library.server.routes["GET /admin/jobs"] = (
-            200,
-            [job("j-a", "prepare", "running"), job("j-b", "prepare", "queued")],
-        )
-        library.controller.on_library({})
-        library.server.routes["GET /admin/jobs"] = (
-            200,
-            [job("j-b", "prepare", "queued")],
-        )
-        first = len(library.server.calls)
-
-        library.controller.on_library({"poll": True})
-
-        polled = {c[1].split("?")[0] for c in library.server.calls[first:]}
-        assert polled == {"/health", "/admin/jobs", "/admin/models"}
 
     def test_not_installed_carries_the_install_card(self, library):
         library.runtime.state = SetupState.NOT_INSTALLED
@@ -339,7 +238,7 @@ class TestReadingThePage:
         library.controller.on_library({})
 
         payload = _pushed(library.evals)
-        assert payload["page"] == "running" and payload["busy"] is True
+        assert payload["page"] == "running" and "busy" not in payload
         assert [g["kind"] for g in payload["groups"]] == ["text"]
         assert [k["id"] for k in payload["filters"]["kinds"]] == [
             "text",
@@ -353,8 +252,10 @@ class TestReadingThePage:
             "/health",
             "/admin/machine",
             "/admin/models",
-            "/admin/jobs",
         }
+
+    def test_the_catalog_offers_no_action(self, library):
+        assert set(library.controller.ops()) == {"model_library"}
 
     def test_the_filters_ride_along(self, library):
         library.controller.on_library({"kind": "stt"})
@@ -407,217 +308,9 @@ class TestReadingThePage:
 
     def test_every_call_runs_off_the_collection_thread(self, library):
         library.controller.on_library({})
-        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["gpu"]})
+        library.controller.on_library({"kind": "stt"})
 
         assert library.runs == [False, False]
-
-
-class TestActions:
-    def test_prepare_installs_the_runtime_for_the_modes_then_reads_again(self, library):
-        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["gpu", "cpu"]})
-
-        assert library.server.sent("POST", "/admin/models/qwen3-1.7b/prepare") == [
-            {"modes": ["gpu", "cpu"]}
-        ]
-        # Its runtime only: a model's weights are its endpoint card's, in 🔑 Keys.
-        assert not [c for c in library.server.calls if c[1].endswith("/fetch")]
-        assert _pushed(library.evals)["page"] == "running"
-
-    @pytest.mark.parametrize(
-        "data",
-        [{"model": "qwen3-1.7b", "modes": ["tpu"]}, {"model": "", "modes": ["cpu"]}],
-    )
-    def test_a_prepare_the_page_should_never_send_is_refused_unsent(
-        self, library, data
-    ):
-        library.controller.on_prepare(data)
-
-        assert _pushed(library.evals)["refresh"] is True
-        assert library.server.calls == []
-
-    @pytest.mark.parametrize("modes", [5, "gpu", None])
-    def test_modes_that_are_not_a_list_are_refused_unsent(self, library, modes):
-        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": modes})
-
-        assert _pushed(library.evals)["refresh"] is True
-        assert library.server.calls == []
-
-    def test_a_poll_while_a_prepare_is_on_its_way_offers_no_second_click(
-        self, library, monkeypatch
-    ):
-        # The poll reads jobs that predate the prepare's job: without the pending mark it
-        # would draw an enabled Prepare, and a second click would send a duplicate.
-        plain = library.server.request
-        during: list[dict] = []
-
-        def prepare_then_poll(method, url, **kwargs):
-            if method == "POST" and url.endswith("/prepare"):
-                library.controller.on_library({})
-                during.append(_pushed(library.evals))
-            return plain(method, url, **kwargs)
-
-        monkeypatch.setattr(library.server, "request", prepare_then_poll)
-
-        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["cpu"]})
-
-        def row(payload):
-            return next(r for r in _rows(payload) if r["id"] == "qwen3-1.7b")
-
-        assert row(during[0])["prepare"] == [] and row(during[0])["remove"] == []
-        assert row(_pushed(library.evals))["prepare"]  # the mark ends with the action
-
-    def test_a_click_never_waits_for_a_poll_holding_the_page_lock(
-        self, library, monkeypatch
-    ):
-        # A poll holds `_lock` across its HTTP reads; a click on the Qt thread must not
-        # queue behind it (a stuck server would freeze Anki).
-        import threading
-        import time
-
-        from omnia.core.system import anki_compat
-
-        monkeypatch.setattr(anki_compat, "run_in_background", lambda *a, **k: None)
-        held, release = threading.Event(), threading.Event()
-
-        def hold() -> None:
-            with library.controller._lock:
-                held.set()
-                release.wait(5)
-
-        holder = threading.Thread(target=hold)
-        holder.start()
-        held.wait(5)
-        try:
-            started = time.monotonic()
-            library.controller.on_remove({"model": "qwen3-4b", "part": "env"})
-            elapsed = time.monotonic() - started
-        finally:
-            release.set()
-            holder.join(5)
-
-        assert elapsed < 1.0
-        assert library.controller._pending_now() == {"qwen3-4b"}
-
-    def test_a_page_read_before_one_already_drawn_is_dropped(self, library):
-        older = library.controller._read({})
-        newer = library.controller._read({})
-
-        library.controller._draw(newer)
-        library.controller._draw(older)
-
-        assert len(library.evals) == 1
-
-    def test_an_older_page_with_a_notice_is_still_drawn(self, library):
-        older = library.controller._read({}, Text("refused", "bị từ chối"))
-        newer = library.controller._read({})
-
-        library.controller._draw(newer)
-        library.controller._draw(older)
-
-        assert _pushed(library.evals)["notice"] == "refused"
-
-    def test_a_stopped_runtime_prepares_nothing_and_says_start_it(self, library):
-        library.runtime.state = SetupState.STOPPED
-
-        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["cpu"]})
-
-        payload = _pushed(library.evals)
-        assert payload["notice"] == "Start omnia-infer to prepare or remove models."
-        assert library.server.calls == []
-
-    def test_a_refused_prepare_is_said_above_the_list(self, library):
-        library.server.routes["POST /admin/models/qwen3-1.7b/prepare"] = (
-            507,
-            refusal("disk_full", "needs 870 MB, 100 MB free"),
-        )
-
-        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["gpu"]})
-
-        payload = _pushed(library.evals)
-        assert payload["notice"].startswith("Not enough free disk space")
-        assert "870 MB, 100 MB" not in payload["notice"]  # never the server's sentence
-        assert payload["groups"]
-
-    def test_a_failed_prepare_is_retried_with_the_mode_the_learner_chose(self, library):
-        # qwen3-1.7b: neither mode prepared, neither recommended, so the old main-mode
-        # guess defaults to GPU. The learner explicitly asked for CPU; the controller must
-        # remember that so Retry retries CPU, not a multi-gigabyte GPU download nobody
-        # asked for (§3 of the review).
-        library.controller.on_prepare({"model": "qwen3-1.7b", "modes": ["cpu"]})
-        library.server.routes["GET /admin/jobs"] = (
-            200,
-            [
-                job(
-                    "p1",
-                    "prepare",
-                    "failed",
-                    target="qwen3-1.7b",
-                    error_code="disk_full",
-                )
-            ],
-        )
-
-        library.controller.on_library({})
-
-        (row,) = [r for r in _rows(_pushed(library.evals)) if r["id"] == "qwen3-1.7b"]
-        assert row["retry"]["modes"] == ["cpu"]
-        assert row["prepare"] == []
-
-    def test_remove_sends_the_runtime_and_the_mode(self, library):
-        library.controller.on_remove(
-            {"model": "qwen3-4b", "mode": "gpu", "part": "env"}
-        )
-
-        _m, path, _b = next(c for c in library.server.calls if c[0] == "DELETE")
-        assert "part=env" in path and "mode=gpu" in path
-
-    @pytest.mark.parametrize(
-        "data",
-        [
-            {"model": "qwen3-4b", "part": "engine"},
-            # A model's weights are removed on its endpoint card (🔑 Keys), never here.
-            {"model": "qwen3-4b", "part": "weights"},
-            {"model": "qwen3-4b", "part": "all"},
-            {"model": "qwen3-4b", "mode": "tpu"},
-            {"part": "env"},
-        ],
-    )
-    def test_a_remove_the_page_should_never_send_is_refused_unsent(self, library, data):
-        library.controller.on_remove(data)
-
-        assert library.server.calls == []
-
-    def test_cancel_deletes_the_job(self, library):
-        library.controller.on_cancel(_EMBEDDINGS)
-
-        assert library.server.asked("DELETE", "/admin/jobs/j-mini") == 1
-
-    def test_a_cancel_in_flight_says_cancelling_until_the_job_ends(self, library):
-        library.controller.on_cancel(_EMBEDDINGS)
-
-        rows = _rows(_pushed(library.evals))
-        (row,) = [r for r in rows if r["job"] and r["job"]["job_id"] == "j-mini"]
-        assert row["state"] == "cancelling" and row["job"]["cancellable"] is False
-
-        library.server.routes["GET /admin/jobs"] = (200, [])
-        library.controller.on_library({"poll": True, "kind": "embeddings"})
-
-        assert not any(
-            r["state"] == "cancelling" for r in _rows(_pushed(library.evals))
-        )
-
-    def test_a_refused_cancel_restores_the_cancel_button(self, library):
-        library.server.routes["DELETE /admin/jobs/j-mini"] = (
-            409,
-            refusal("engine_busy"),
-        )
-
-        library.controller.on_cancel(_EMBEDDINGS)
-
-        rows = _rows(_pushed(library.evals))
-        (row,) = [r for r in rows if r["job"] and r["job"]["job_id"] == "j-mini"]
-        assert row["state"] != "cancelling"
-        assert row["job"]["cancellable"] is True
 
 
 # --- the page ---------------------------------------------------------------------------
@@ -669,7 +362,6 @@ def _page_payload(page: str = "running", **kwargs) -> dict:
     defaults = {
         "machine": samples.machine(),
         "listing": samples.listing(),
-        "jobs": samples.jobs(),
     }
     if page not in ("running", "probe_failed"):
         defaults = {}
@@ -709,7 +401,7 @@ def _whisper_page() -> dict:
     listing = samples.listing(
         [_whisper("base", 145, weights="present"), _whisper("small", 480)]
     )
-    return _page_payload(listing=listing, jobs=(), filter=LibraryFilter("stt"))
+    return _page_payload(listing=listing, filter=LibraryFilter("stt"))
 
 
 class TestThePage:
@@ -758,48 +450,6 @@ class TestThePage:
         assert chips == [["cpu", True], ["gpu", True]]
         assert blocked is True
 
-    def test_a_running_job_asks_again_in_a_second(self, run_in_page, script):
-        (polls,) = _run(
-            run_in_page, script, _page_payload(), "out.push(timers.length);"
-        )
-
-        assert polls == 1
-
-    def test_the_poll_asks_for_the_jobs_and_arms_again_on_the_next_page(
-        self, run_in_page, script
-    ):
-        payload = json.dumps(_page_payload())
-        armed_before, asks, armed_after = _run(
-            run_in_page,
-            script,
-            _page_payload(),
-            # One read pending at a time: a page drawn before the timer fired arms none.
-            f"draw({payload}); out.push(timers.length);"
-            "const before = asked('model_library').length;"
-            "timers[0]();"
-            "out.push(asked('model_library').slice(before));"
-            # Fired, it arms again on the next page that is still busy.
-            f"draw({payload}); out.push(timers.length);",
-        )
-
-        assert asks == [{"kind": "", "poll": True}]
-        assert armed_before == 1 and armed_after == 2
-
-    def test_the_poll_asks_nothing_while_the_runtimes_tab_is_hidden(
-        self, run_in_page, script
-    ):
-        (asks,) = _run(
-            run_in_page,
-            script,
-            _page_payload(),
-            "document.getElementById('sn-runtimes').hidden = true;"
-            "const before = asked('model_library').length;"
-            "timers[0]();"
-            "out.push(asked('model_library').length - before);",
-        )
-
-        assert asks == 0
-
     def test_a_new_runtime_state_reads_the_list_again_the_same_one_does_not(
         self, run_in_page, script
     ):
@@ -834,113 +484,6 @@ class TestThePage:
         )
 
         assert same == 0 and changed == 1
-
-    def test_prepare_sends_the_recommended_mode_with_its_size(
-        self, run_in_page, script
-    ):
-        label, sent = _run(
-            run_in_page,
-            script,
-            _page_payload(),
-            "pickSize('qwen3-1.7b');"
-            "const btn = rowEl('qwen3-1.7b').querySelector('.sn-mlib-prepare');"
-            "out.push(btn.textContent); fire(btn, 'click');"
-            "out.push(asked('prepare_model'));",
-        )
-
-        assert label == "Prepare for GPU · 870 MB"
-        assert sent == [
-            {
-                "model": "qwen3-1.7b",
-                "modes": ["gpu"],
-                "kind": "",
-            }
-        ]
-
-    def test_the_menu_offers_every_other_mode(self, run_in_page, script):
-        labels, sent = _run(
-            run_in_page,
-            script,
-            _page_payload(),
-            "pickSize('qwen3-1.7b');"
-            "const menu = rowEl('qwen3-1.7b').querySelector('.sn-mlib-menu-prepare');"
-            "fire(menu.querySelector('.sn-mlib-menu-btn'), 'click');"
-            "const items = menu.querySelectorAll('.sn-mlib-menu-item');"
-            "out.push(items.map(function (i) { return i.textContent; }));"
-            "fire(items[1], 'click');"
-            "out.push(asked('prepare_model').map(function (d) { return d.modes; }));",
-        )
-
-        assert labels == [
-            "Prepare for CPU · 150 MB",
-            "Prepare for CPU and GPU · 1.0 GB",
-        ]
-        assert sent == [["cpu", "gpu"]]
-
-    def test_remove_asks_first_and_sends_the_part(self, run_in_page, script):
-        labels, sent, questions = _run(
-            run_in_page,
-            script,
-            _page_payload(),
-            "const menu = rowEl('qwen3-4b').querySelector('.sn-mlib-menu-remove');"
-            "fire(menu.querySelector('.sn-mlib-menu-btn'), 'click');"
-            "const items = menu.querySelectorAll('.sn-mlib-menu-item');"
-            "out.push(items.map(function (i) { return i.textContent; }));"
-            "fire(items[0], 'click');"
-            "out.push(asked('remove_model')); out.push(confirmed);",
-        )
-
-        # Its runtime only: the model's weights are its endpoint card's, in 🔑 Keys.
-        assert labels == ["Remove the GPU runtime"]
-        assert [(d["model"], d["mode"], d["part"]) for d in sent] == [
-            ("qwen3-4b", "gpu", "env"),
-        ]
-        # A runtime is shared: the question says so. Loaded now: it says what stops.
-        assert "Every model that uses this runtime" in questions[0]
-        assert "omnia-infer runs it now" in questions[0]
-
-    @pytest.mark.parametrize(
-        ("lang", "words"), [("en", "Remove runtime"), ("vi", "Gỡ runtime")]
-    )
-    def test_remove_is_a_button_that_says_so(self, run_in_page, script, lang, words):
-        """Words, not a bare ⋯: what the button does shows before it is opened."""
-        (seen,) = run_in_page(
-            _PAGE,
-            script,
-            _HELPERS,
-            f"window.__OMNIA_LANG = {json.dumps(lang)};",
-            f"draw({json.dumps(_page_payload())});",
-            "const btn = rowEl('qwen3-4b').querySelector('.sn-mlib-menu-remove')"
-            "  .querySelector('.sn-mlib-menu-btn');"
-            "out.push([btn.textContent, btn.title, btn.getAttribute('aria-label')]);",
-        )
-
-        assert seen == [words, words, words]
-
-    def test_a_preparing_row_has_its_bar_and_cancel(self, run_in_page, script):
-        width, sent = _run(
-            run_in_page,
-            script,
-            _page_payload(filter=LibraryFilter("embeddings")),
-            "const row = rowEl('all-minilm-l6-v2');"
-            "out.push(row.querySelector('.sn-oinf-bar-fill').style.width);"
-            "fire(row.querySelector('.sn-mlib-cancel'), 'click');"
-            "out.push(asked('cancel_model_job'));",
-        )
-
-        assert width == "42%"
-        assert sent[0]["job_id"] == "j-mini"
-
-    def test_a_failed_prepare_offers_retry_and_show_log(self, run_in_page, script):
-        (buttons,) = _run(
-            run_in_page,
-            script,
-            _page_payload(filter=LibraryFilter("tts")),
-            "out.push(rowEl('piper-vi').querySelectorAll('button')"
-            ".map(function (b) { return b.textContent; }));",
-        )
-
-        assert buttons[:2] == ["Retry", "Show log"]
 
     def test_a_kind_filter_reads_the_list_again_with_it(self, run_in_page, script):
         (sent,) = _run(
@@ -1028,82 +571,6 @@ class TestThePage:
 
         assert controls == 0
 
-    def test_switching_the_size_swaps_the_details_and_the_actions(
-        self, run_in_page, script
-    ):
-        before, after, sizes, sent = _run(
-            run_in_page,
-            script,
-            _page_payload(),
-            "function details() {"
-            " const card = cardEl('family:Qwen3 Instruct');"
-            " return [card.dataset.model, card.querySelector('.sn-mlib-size').textContent,"
-            "  card.querySelector('.sn-mlib-prepare').textContent,"
-            "  card.querySelectorAll('.sn-mlib-menu-remove').length];"
-            "}"
-            "out.push(details());"
-            "pickSize('qwen3-1.7b');"
-            "out.push(details());"
-            "out.push(lib().querySelectorAll('.sn-mlib-row').length);"
-            "fire(cardEl('family:Qwen3 Instruct').querySelector('.sn-mlib-prepare'),"
-            " 'click');"
-            "out.push(asked('prepare_model').map(function (d) { return d.model; }));",
-        )
-
-        # 4B is prepared for the GPU: the CPU is left to prepare, and it has a Remove.
-        assert before == ["qwen3-4b", "2.5 GB", "Prepare for CPU · 30 MB", 1]
-        # 1.7B is not prepared: its own Prepare, nothing to remove.
-        assert after == ["qwen3-1.7b", "1.1 GB", "Prepare for GPU · 870 MB", 0]
-        assert sizes == 2  # the card was swapped in place, not added
-        assert sent == ["qwen3-1.7b"]
-
-    def test_a_shared_runtime_has_one_prepare_for_the_family_whatever_size_is_shown(
-        self, run_in_page, script
-    ):
-        before, after, sent = _run(
-            run_in_page,
-            script,
-            _whisper_page(),
-            "function view() {"
-            " const card = cardEl('family:Whisper');"
-            " return [card.querySelectorAll('.sn-mlib-status')"
-            "  .map(function (l) { return l.textContent; }),"
-            "  card.querySelectorAll('.sn-mlib-prepare')"
-            "  .map(function (b) { return b.textContent; }),"
-            "  card.querySelectorAll('.sn-mlib-weights').length];"
-            "}"
-            "out.push(view());"
-            "pickSize('whisper-small');"
-            "out.push(view());"
-            "fire(cardEl('family:Whisper').querySelector('.sn-mlib-prepare'), 'click');"
-            "out.push(asked('prepare_model'));",
-        )
-
-        runtime = ["Ready · CPU (runtime 150 MB)"]
-        # No weights line: a model's weights are its endpoint card's, in 🔑 Keys.
-        assert before == [runtime, ["Prepare for GPU · 900 MB"], 0]
-        # Another size: the same runtime and Prepare.
-        assert after == [runtime, ["Prepare for GPU · 900 MB"], 0]
-        assert sent == [{"model": "whisper-base", "modes": ["gpu"], "kind": ""}]
-
-    def test_a_shared_runtime_is_removed_per_mode_whatever_size_is_shown(
-        self, run_in_page, script
-    ):
-        base, small = _run(
-            run_in_page,
-            script,
-            _whisper_page(),
-            "function items() {"
-            " const menu = cardEl('family:Whisper').querySelector('.sn-mlib-menu-remove');"
-            " return menu.querySelectorAll('.sn-mlib-menu-item')"
-            "  .map(function (i) { return i.textContent; });"
-            "}"
-            "out.push(items()); pickSize('whisper-small'); out.push(items());",
-        )
-
-        assert base == ["Remove the CPU runtime"]
-        assert small == ["Remove the CPU runtime"]
-
     def test_arrow_keys_pick_the_next_size(self, run_in_page, script):
         shown, checked = _run(
             run_in_page,
@@ -1129,6 +596,45 @@ class TestThePage:
 
         assert shown == "qwen3-1.7b"
 
+    def test_a_card_has_no_button_and_says_where_it_is_installed(
+        self, run_in_page, script
+    ):
+        buttons, status, chips = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "out.push(lib().querySelectorAll('.sn-mlib-row .sn-btn').length);"
+            "const card = cardEl('family:Qwen3 Instruct');"
+            "out.push(card.querySelector('.sn-mlib-status').textContent);"
+            "out.push(card.querySelectorAll('.sn-mlib-chip').map(function (c) {"
+            " return [c.dataset.mode, c.className.indexOf('sn-mlib-chip-ready') >= 0]; }));",
+        )
+
+        assert buttons == 0
+        assert status == "Installed (GPU) · Loaded now"
+        assert chips == [["cpu", False], ["gpu", True]]
+
+    def test_switching_the_size_swaps_the_details(self, run_in_page, script):
+        before, after, rows = _run(
+            run_in_page,
+            script,
+            _page_payload(),
+            "function details() {"
+            " const card = cardEl('family:Qwen3 Instruct');"
+            " return [card.dataset.model, card.querySelector('.sn-mlib-size').textContent,"
+            "  card.querySelector('.sn-mlib-status').textContent];"
+            "}"
+            "out.push(details());"
+            "pickSize('qwen3-1.7b');"
+            "out.push(details());"
+            "out.push(lib().querySelectorAll('.sn-mlib-row').length);",
+        )
+
+        assert before == ["qwen3-4b", "2.5 GB", "Installed (GPU) · Loaded now"]
+        assert after[:2] == ["qwen3-1.7b", "1.1 GB"]
+        assert after[2].startswith("Not installed")
+        assert rows == 2  # the card was swapped in place, not added
+
     def test_there_is_no_prepared_only_checkbox(self, run_in_page, script):
         (boxes,) = _run(
             run_in_page,
@@ -1146,7 +652,7 @@ class TestThePage:
             _page_payload(),
             f"draw({json.dumps(_page_payload('stopped'))});"
             "out.push(lib().querySelectorAll('.sn-mlib-frozen').length);"
-            "out.push(lib().querySelectorAll('.sn-mlib-prepare').length);"
+            "out.push(lib().querySelectorAll('.sn-mlib-row .sn-btn').length);"
             "fire(lib().querySelector('.sn-mlib-start-btn'), 'click');"
             "out.push(asked('omnia_infer_action'));",
         )
@@ -1172,21 +678,6 @@ class TestThePage:
         assert "GPU probe crashed" in text and "The GPU could not be read." in text
         assert after == before + 1
 
-    def test_a_refusal_without_a_page_is_said_and_the_list_read_again(
-        self, run_in_page, script
-    ):
-        before, text, after = _run(
-            run_in_page,
-            script,
-            _page_payload(),
-            "out.push(asked('model_library').length);"
-            "draw({notice: 'That is not possible right now', refresh: true});"
-            "out.push(lib().querySelector('.sn-mlib-notice').textContent);"
-            "out.push(asked('model_library').length);",
-        )
-
-        assert text == "That is not possible right now" and after == before + 1
-
     def test_the_vietnamese_page_draws_its_own_words(self, run_in_page, script):
         from omnia.core.language.i18n import set_language
 
@@ -1196,7 +687,7 @@ class TestThePage:
         (text,) = _run(run_in_page, script, payload, "out.push(lib().textContent);")
 
         assert "Văn bản" in text and "Nhúng câu (sentence embedding)" in text
-        assert "Qwen3 Instruct" in text and "Sẵn sàng · GPU" in text
+        assert "Qwen3 Instruct" in text and "Đã cài (GPU)" in text
 
 
 def test_a_provider_error_reads_as_its_own_words():

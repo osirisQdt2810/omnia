@@ -8,8 +8,9 @@
    * same take and puts the two side by side, the words they heard differently marked.
    * With an Expected text typed in, each result also carries the Pronunciation check against it,
    * drawn by the reviewer's panel (omniaPronunciationPanel, gui/shell/kit/web/pronunciation-panel.js):
-   * the alignment and its score, 🔊 per word, "Is it me or the model?", and "Compare with"'s
-   * model counted as the re-check.
+   * the alignment and its score, 🔊 per word, "Is it me or the model?", "Compare with"'s model
+   * counted as the re-check, and the reviewer's own controls: Words or Sounds, the sounds model,
+   * "Hint the expected answer", and the link to 🔑 Keys where a sounds model is downloaded.
    */
 
   const sttTestEl = document.getElementById("sn-stt-test");
@@ -118,6 +119,14 @@
     sttCheckEl.appendChild(omniaPronunciationPanel(check, {
       say: function (text) { send("stt_say", {text: text}, null); },
       probe: function () { send("stt_probe", {}, null); },
+      // The check's own picks: the answer is the check as they hear the take now (a part
+      // still on its way arrives in window.__sttCheck).
+      options: function (picks) {
+        send("stt_options", picks, function (res) {
+          if (res && res.ok) { sttDrawCheck(res.check || null); }
+        });
+      },
+      openKeys: function () { showSubtab("keys"); },
     }));
   }
 

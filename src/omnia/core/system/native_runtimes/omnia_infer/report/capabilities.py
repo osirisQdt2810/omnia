@@ -14,13 +14,19 @@ omnia-infer 0.8:
   answered with the installed models alone, and this reading keeps only those too.
 
 Omnia never widens that list (D7, D8): a model the server does not support in a mode is not
-offered there. No engine name is read (D6): a model is its id, name, size and mode.
+offered there. A model is its id, name, size and mode; its runtime's name (the engine, read
+from an admin key's ``diagnostics`` listing) is named only in a Download's ⓘ, as the size it
+adds (D6 amended: the maintainer asked to see which runtime a Download installs).
 
 Since omnia-infer 1.1 (ADR-100): for a key that may manage models, a model **available** in a
-mode whose runtime is **not prepared** yet is offered too, marked ``preparable`` ("Prepare +
-Download · 60 MB + 1.5 GB"): the card's Save prepares its runtime, then downloads it. And a text
-model says how fast it runs there ("about 31 tokens/s here", "measured …" once the server
-calibrated it); a server older than 1.1 says no speed, and none is shown.
+mode whose runtime is **not prepared** yet is offered too, marked ``preparable``: its ONE
+Download prepares its runtime, then fetches its weights, and says one size for both ("Download ·
+1.6 GB", the parts in its tooltip). And a text model says how fast it runs there ("about 31
+tokens/s here", "measured …" once the server calibrated it); a server older than 1.1 says no
+speed, and none is shown.
+
+A sounds model (``phonemes``, ADR-101) is listed among the speech models, marked ``sounds``,
+so the card can download and remove it; it is never a speech-to-text choice there.
 
 Pure: no ``aqt``/``anki``, no I/O.
 """
@@ -33,7 +39,8 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.language.i18n import Text, tr
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
-    prepare_text,
+    breakdown_text,
+    download_text,
     reason_text,
     size_text,
     speed_text,
@@ -54,6 +61,10 @@ _EMPTY = Text("", "")  # i18n: keep (empty)
 MODES = ("cpu", "gpu")
 #: The kinds of model the Keys card offers, in its order.
 KINDS = ("text", "image", "stt", "tts", "embeddings")
+#: A runtime the server is preparing now (a Download under way).
+_PREPARING = frozenset({"queued", "preparing"})
+#: A runtime a Download prepares first.
+_UNPREPARED = frozenset({"not_prepared", "failed"})
 
 
 @dataclass(frozen=True)
@@ -100,6 +111,9 @@ class CatalogModel:
     #: What a request to it can use (``prompt``, ``word_timestamps``, ``phonemes``; omnia-infer
     #: 1.2); empty from an older server.
     capabilities: tuple[str, ...] = ()
+    #: The runtime serving it in this mode, when the listing said (an admin key's, asked with
+    #: ``diagnostics``); named only in a Download's ⓘ.
+    engine: str = ""
 
     @property
     def hears_phonemes(self) -> bool:
@@ -112,15 +126,19 @@ class CatalogModel:
         return (self.installed_mib or self.weights_mib) if self.installed else 0
 
     def mark(self) -> Text:
-        """ "Installed · 1.5 GB", "Downloading", "Download · 1.5 GB" (:func:`weights_text`), or
-        "Prepare + Download · 60 MB + 1.5 GB" (:func:`prepare_text`)."""
-        if self.preparable:
-            return prepare_text(self.runtime_mib, self.weights_mib)
+        """ "Installed · 1.5 GB", "Downloading" (:func:`weights_text`), or "Download · 1.6 GB":
+        its runtime, when it is not prepared yet, and its weights as one size
+        (:func:`download_text`)."""
         if self.installed:
             return weights_text("present", self.installed_mib or self.weights_mib)
-        return weights_text(
-            "downloading" if self.downloading else "absent", self.weights_mib
-        )
+        if self.downloading:
+            return weights_text("downloading", self.weights_mib)
+        return download_text(self.runtime_mib, self.weights_mib)
+
+    def breakdown(self) -> Text:
+        """A Download's size in its parts, "Runtime faster_whisper 120 MB + weights 2.5 GB"
+        (its ⓘ)."""
+        return breakdown_text(self.runtime_mib, self.weights_mib, self.engine)
 
     def speed(self) -> Text:
         """ "about 31 tokens/s here" (:func:`speed_text`); empty when the server said none."""
@@ -143,9 +161,15 @@ class ServerCapabilities:
 
     @classmethod
     def read(
-        cls, machine: Optional[MachineReport], listing: LibraryListing
+        cls,
+        machine: Optional[MachineReport],
+        listing: LibraryListing,
+        *,
+        engines: bool = False,
     ) -> ServerCapabilities:
-        """Read the two typed answers (``machine`` None: its modes could not be read)."""
+        """Read the two typed answers (``machine`` None: its modes could not be read).
+        ``engines``: name each mode's runtime (the Keys card's ⓘ); else never read (D6).
+        """
         support = machine.mode_support if machine is not None else {}
         modes = {}
         for name in MODES:
@@ -164,7 +188,7 @@ class ServerCapabilities:
             if model.kind not in KINDS:
                 continue
             for mode in MODES:
-                entry = cls._entry(model, mode, can_setup)
+                entry = cls._entry(model, mode, can_setup, engines)
                 if entry is None or not (can_setup or entry.installed):
                     continue
                 by_kind.setdefault(model.kind, {m: [] for m in MODES})[mode].append(
@@ -194,20 +218,20 @@ class ServerCapabilities:
 
     @staticmethod
     def _entry(
-        model: LibraryModel, mode: str, can_setup: bool = False
+        model: LibraryModel, mode: str, can_setup: bool = False, engines: bool = False
     ) -> Optional[CatalogModel]:
         """``model`` as offered in ``mode``: None unless the server supports it there, or (a
-        key that may set up) it is available there with its runtime not prepared yet."""
+        key that may set up) it is available there with its runtime not prepared yet (or
+        being prepared, by a Download under way)."""
         state = model.modes.get(mode)
         if state is None:
             return None
-        preparable = (
-            can_setup
-            and not state.supported
-            and state.availability == "available"
-            and state.env == "not_prepared"
+        settable = (
+            can_setup and not state.supported and state.availability == "available"
         )
-        if not (state.supported or preparable):
+        preparable = settable and state.env in _UNPREPARED
+        preparing = settable and state.env in _PREPARING
+        if not (state.supported or preparable or preparing):
             return None
         # A server older than 1.1 has no ``speed`` (its client drops what it does not know).
         speed = getattr(state, "speed", None)
@@ -217,8 +241,8 @@ class ServerCapabilities:
             kind=model.kind,
             weights_mib=state.weights_mib or model.size_mib,
             # Weights on disk are not usable before their runtime is prepared.
-            installed=state.installed and not preparable,
-            downloading=state.weights == "downloading",
+            installed=state.installed and state.supported,
+            downloading=state.weights == "downloading" or preparing,
             loaded=state.loaded,
             installed_mib=model.installed_mib,
             viable=state.viable,
@@ -229,9 +253,10 @@ class ServerCapabilities:
             tokens_per_second=float(speed.tokens_per_second) if speed else 0.0,
             speed_measured=speed is not None and speed.source == "measured",
             preparable=preparable,
-            runtime_mib=state.env_mib if preparable else 0,
+            runtime_mib=state.env_mib if (preparable or preparing) else 0,
             # A server older than 1.2 says none (its client drops what it does not know).
             capabilities=tuple(getattr(model, "capabilities", ()) or ()),
+            engine=str(getattr(state.backend, "engine", "") or "") if engines else "",
         )
 
     def mode(self, name: str) -> ModeSupport:
@@ -307,6 +332,8 @@ class ServerCapabilities:
     def _entry_payload(model: CatalogModel) -> dict[str, Any]:
         return {
             "mark": tr(model.mark()),
+            "title": "" if model.installed else tr(model.breakdown()),
+            "sounds": model.hears_phonemes,
             "id": model.id,
             "name": model.name,
             "size_mb": model.weights_mib,
@@ -324,5 +351,4 @@ class ServerCapabilities:
             "speed": tr(model.speed()),
             "preparable": model.preparable,
             "runtime_mib": model.runtime_mib,
-            "runtime": size_text(model.runtime_mib) if model.preparable else "",
         }

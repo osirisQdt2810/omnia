@@ -1027,6 +1027,7 @@ class TestPronunciationCheckWiring:
         "pron_probe",
         "pron_width",
         "pron_options",
+        "pron_keys",
     )
 
     def _speak(self, env) -> None:

@@ -21,7 +21,7 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
      câu (sentence embedding)** sẽ liệt kê các model server có.
    - Với omnia-infer, mỗi danh sách có các model [đã cài](../glossary/README.vi.md#đã-cài-model) trên đó cho một chế độ, có
      **CPU | GPU** bên cạnh và dung lượng từng model. Nếu server cho key của bạn tải model về thì
-     danh sách còn có các model bạn cài được ở đó, mỗi cái có **⬇ Tải về** và dung lượng.
+     danh sách còn có các model bạn cài được ở đó, mỗi cái có nút **⬇ Tải về** và dung lượng.
    - Để danh sách ở **(chưa đặt)** khi server không có model loại đó.
    - Server không dùng key thì gõ gì vào **API key** cũng được.
    - Nếu đó là omnia-infer của máy này (địa chỉ lấy từ **[Model trên máy](../glossary/README.vi.md#model-trên-máy)**), thẻ ghi
@@ -40,23 +40,25 @@ Bạn kết nối tới một server mà ai đó đã đưa bạn địa chỉ v
    định key đó được làm gì. Thẻ ghi điều đó dưới các dòng: **Key này tải về và gỡ được model**, hoặc
    **Key này chỉ dùng được các model đã cài**. Với trường hợp sau, xin người chạy server một key
    được phép, dán nó vào **API key**, rồi bấm **Lưu**.
-2. **Cài: chọn một model có ⬇ Tải về, rồi Lưu.** Bấm **CPU** hay **GPU** trên dòng, rồi chọn model
-   của nó. Chưa có gì được gửi cho tới khi bạn bấm **Lưu**: thẻ ghi **Chưa lưu** và phần Lưu sẽ tải.
-   Sau khi **Lưu**, server tải model về; thẻ hiện tiến độ dưới các dòng, kèm **Hủy**. Cài xong, model
-   có trong mọi danh sách dùng nó.
+2. **Cài: bấm ⬇ Tải về trên model.** Bấm **CPU** hay **GPU** trên dòng, mở danh sách, rồi bấm
+   **⬇ Tải về** ở bên phải model (dung lượng ghi là toàn bộ; **ⓘ** cho biết runtime và trọng số). Khi
+   server phải cài runtime của model trước, Omnia hỏi bạn một lần, nêu server, chế độ và dung lượng.
+   Thanh dưới dòng hiện tiến độ, kèm **Hủy**. Cài xong, dòng đó dùng model này, và model có trong
+   mọi danh sách dùng nó.
    - Mỗi dòng giữ chế độ riêng: ví dụ văn bản trên GPU, giọng nói trên CPU.
-   - Danh sách chỉ có những gì người quản trị server đã chuẩn bị trên đó: Omnia không bao giờ chuẩn
-     bị model trên máy khác. Model còn thiếu thì người quản trị chuẩn bị.
+   - Model được cài theo từng chế độ: nó được tải về cho chế độ dòng đang hiện.
    - Model được nạp khi một yêu cầu cần nó lần đầu, nên câu trả lời đầu chậm; server gỡ nạp nó sau
      một lúc không dùng.
    - Dòng **GPU** giải phóng GPU (**■ Dừng GPU ngay**) hoặc đặt **Tự dừng sau** N phút. Nó bị làm mờ
      khi không có gì được nạp trên GPU.
-3. **Gỡ: bấm 🗑 trên dòng của model trong danh sách đang mở.** Omnia hỏi trước, nêu từng chỗ đang
-   dùng model và chỗ đó sẽ thành gì (mặc định của Omnia, hoặc không có). Model bị gỡ cho cả CPU và
-   GPU, và thẻ ghi dung lượng đã giải phóng.
+3. **Gỡ: bấm 🗑 Gỡ trên dòng của model trong danh sách đang mở.** Nó gỡ model khỏi chế độ của dòng.
+   Omnia hỏi trước, nêu phần được giải phóng (model, runtime của nó khi không model nào khác đã cài
+   dùng nó, hoặc không gì khi chế độ kia vẫn dùng tệp của nó) và, khi model rời chế độ cuối cùng,
+   từng chỗ đang dùng model và chỗ đó sẽ thành gì (mặc định của Omnia, hoặc không có). Sau đó thẻ
+   ghi dung lượng đã giải phóng.
 
    Với key chỉ dùng được các model đã cài, danh sách chỉ có các model đã cài trên server, không có
-   **⬇ Tải về** và không có 🗑.
+   **⬇ Tải về** và không có **🗑 Gỡ**.
 
    ![Thẻ của endpoint: mỗi dòng model có CPU hay GPU, các model đã cài, và một lượt tải đang chạy](images/05-model-rows.vi.png)
 
@@ -69,7 +71,7 @@ Lựa chọn tốt nhất, đo trên một máy Mac 16 GB:
 |---|---|---|
 | Voice Answer (câu trả lời ngắn) | `whisper-small.en` trên **GPU** | nghe một từ đơn lẻ tốt nhất khi Omnia cho nó biết đáp án, trong chưa tới nửa giây |
 | Trả lời bằng cả câu, hoặc bằng một ngôn ngữ châu Âu | `parakeet-tdt-0.6b-v3` trên **CPU** | đúng mọi câu, rất nhanh; nó không dùng đáp án |
-| Chế độ **Âm** của Kiểm tra phát âm | `wav2vec2-phonemes-large` trên **CPU** | nghe âm thay vì nghe từ; chọn nó làm **Model nghe âm** trong Voice Answer |
+| Chế độ **Âm** của Kiểm tra phát âm | `wav2vec2-phonemes-large` trên **CPU** | nghe âm thay vì nghe từ: tải nó về từ danh sách **Model giọng nói** trên thẻ (nó không bao giờ là model giọng nói), rồi chọn nó làm **Model nghe âm** trong phần kiểm tra |
 | Máy Mac 8 GB | `distil-whisper-small.en` trên **CPU** | chưa tới 1 GB |
 
 Tất cả đều chạy cùng lúc được trên máy Mac 16 GB. Chỉ các model Whisper (và
@@ -95,10 +97,10 @@ Tất cả đều chạy cùng lúc được trên máy Mac 16 GB. Chỉ các mo
 | Câu trả lời đầu mất một hai phút | Model đang khởi động. Các câu sau sẽ nhanh. |
 | Danh sách model báo không tải được | Kiểm tra **Base URL** và **[API key](../glossary/README.vi.md#api-key)**, bấm **Lưu**, hoặc mở lại danh sách (mỗi lần mở, danh sách hỏi lại). |
 | [Field](../glossary/README.vi.md#field) ảnh lỗi nhưng văn bản vẫn chạy | Server không có model ảnh. Chọn một model ở **Model ảnh**, hoặc dùng [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) khác. |
-| *no text model is set up on this server yet* (501) | Với [omnia-infer](../glossary/README.vi.md#omnia-infer), cài một model ở dòng **Model văn bản** trên thẻ (cần key tải được model) rồi **Lưu**, hoặc hỏi người chạy server. |
+| *no text model is set up on this server yet* (501) | Với [omnia-infer](../glossary/README.vi.md#omnia-infer), tải một model về ở dòng **Model văn bản** trên thẻ (cần key tải được model), hoặc hỏi người chạy server. |
 | "Endpoint này chưa cài …" | Model đã bị gỡ khỏi server. Chọn model khác, hoặc cài lại nó trên thẻ. |
-| "… chưa được [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) trên server này: người quản trị server sẽ chuẩn bị model ở phía server" | Nhờ người chạy server chuẩn bị model đó, hoặc chọn một model danh sách có sẵn. |
-| "Server này chưa chuẩn bị model nào" | Người quản trị chưa chuẩn bị model nào. Hãy nhờ họ. |
+| "… chưa được [chuẩn bị](../glossary/README.vi.md#chuẩn-bị) trên server này: người quản trị server sẽ chuẩn bị model ở phía server" | Nhờ người chạy server cài model đó, hoặc chọn một model danh sách có sẵn. |
+| "Server này chưa liệt kê model nào bạn dùng được" | Người quản trị chưa cài model nào bạn dùng được. Hãy nhờ họ. |
 | "omnia-infer trên server này đã cũ: Omnia cần omnia-infer 0.8 trở lên" | Nhờ người chạy server cập nhật omnia-infer. |
 | Thẻ ghi **Key này chỉ dùng được các model đã cài** | Server cho key của bạn dùng model nhưng không đổi được chúng. Xem *Cài hoặc gỡ model của một server omnia-infer*. |
 | Thẻ ghi **Chưa cài model nào** | Server chưa cài model nào. Cài ở từng dòng (cần key tải được model), hoặc nhờ người quản trị của nó. |

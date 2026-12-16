@@ -1,8 +1,10 @@
-"""The Local models model list of this computer's omnia-infer (§5.5), read for the page (pure).
+"""The Local models catalog of this computer's omnia-infer (§5.5), read for the page (pure).
 
-:class:`ModelLibraryView` turns what the local server answered — ``/admin/machine``,
-``/admin/models``, ``/admin/jobs`` — and the runtime's own state into the
-page's payload: the page state, the machine and disk lines, a tab per kind this computer lists
+The catalog is read only: every model this computer can run, its sizes, languages, licence,
+CPU / GPU badges and whether it is installed. Models are downloaded and removed in 🔑 Keys.
+
+:class:`ModelLibraryView` turns what the local server answered — ``/admin/machine`` and
+``/admin/models`` — and the runtime's own state into the page's payload: the page state, the machine and disk lines, a tab per kind this computer lists
 a model of (Text, Image, Speech, Voices, Sentence embedding), and the models of the
 kind shown, one card per
 :class:`~omnia.core.system.native_runtimes.omnia_infer.report.model_family.ModelFamily` (its
@@ -15,20 +17,18 @@ Page states:
 * ``installing``: the runtime row shows the install's progress;
 * ``probing``: the server is starting, or being read ("Looking at this computer…");
 * ``running``: the list;
-* ``stopped``: the server is not running; the page keeps its last list, read-only, with Start;
+* ``stopped``: the server is not running; the page keeps its last list, greyed, with Start;
 * ``probe_failed``: the machine could not be read: why, Retry, Show log, and CPU chips only.
 
 The kind shown is the page's own state, applied here so it tests headless. There is no "all
 kinds" view: a page that names no kind, or one this computer lists no model of, shows the first
-kind that has one. There is no "prepared only" view either: each card's size control already
-marks its prepared sizes. No engine name is read or shown anywhere (D6).
+kind that has one. No engine name is read or shown anywhere (D6).
 
 Pure: no ``aqt``/``anki``, no I/O.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Optional
 
@@ -41,7 +41,6 @@ from omnia.core.system.native_runtimes.omnia_infer.report.reasons import size_te
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer.contract import (
-        Job,
         LibraryListing,
         MachineReport,
     )
@@ -69,14 +68,14 @@ _HEADLINES: dict[str, Text] = {
     ),
     "probing": Text("Looking at this computer…", "Đang xem máy tính này…"),
     "running": Text(
-        "Prepare the runtimes your models run in; install the models themselves on the "
-        "endpoint's card in 🔑 Keys.",
-        "Hãy chuẩn bị runtime mà model của bạn chạy trong đó; cài chính các model trên thẻ "
-        "của endpoint trong 🔑 Key.",
+        "Every model this computer can run. Download and remove them on an omnia-infer "
+        "card in 🔑 Keys.",
+        "Mọi model máy tính này chạy được. Tải về và gỡ chúng trên một thẻ omnia-infer trong "
+        "🔑 Key.",
     ),
     "stopped": Text(
-        "Start omnia-infer to prepare or remove models.",
-        "Hãy chạy omnia-infer để chuẩn bị hoặc gỡ model.",
+        "Start omnia-infer to see what this computer can run.",
+        "Hãy chạy omnia-infer để xem máy tính này chạy được gì.",
     ),
     "probe_failed": Text(
         "omnia-infer could not read this computer.",
@@ -97,14 +96,14 @@ _BULLETS = (
     Text("Free: no key, no bill.", "Miễn phí: không cần key, không tốn tiền."),
 )
 _INSTALL_SIZE = Text(
-    "~200 MB to install omnia-infer; you prepare models after.",
-    "~200 MB để cài omnia-infer; bạn chuẩn bị model sau đó.",
+    "~200 MB to install omnia-infer; you download models after.",
+    "~200 MB để cài omnia-infer; bạn tải model về sau đó.",
 )
 _INSTALL_HOW = Text(
-    "Press Install omnia-infer. Then prepare a model here, add omnia-infer in 🔑 Keys as an "
-    "endpoint, and install the model on its card.",
-    "Bấm Cài omnia-infer. Sau đó chuẩn bị một model ở đây, thêm omnia-infer làm endpoint "
-    "trong 🔑 Key, rồi cài model trên thẻ của nó.",
+    "Press Install omnia-infer. Then add omnia-infer in 🔑 Keys as an endpoint, and "
+    "download a model on its card.",
+    "Bấm Cài omnia-infer. Sau đó thêm omnia-infer làm endpoint trong 🔑 Key, rồi tải một "
+    "model về trên thẻ của nó.",
 )
 
 
@@ -130,29 +129,17 @@ class ModelLibraryView:
         page: One of :data:`PAGES`.
         machine: ``/admin/machine`` (None: not read, or it failed).
         listing: ``/admin/models`` (None: not read).
-        jobs: ``/admin/jobs``, in the server's order: running and queued, then the finished
-            ones newest first.
         reason: Why the page is in ``probe_failed`` (the failure, in both languages).
         filter: The page's filter (the kind shown).
         platform: This computer, as the runtime reads it before omnia-infer is installed.
-        cancelling: The jobs Omnia asked the server to cancel (see :class:`LibraryRow`).
-        job_modes: The modes a Prepare was submitted for, by its job id — the controller's
-            own memory of what the learner chose (see :class:`LibraryRow`); empty once it
-            no longer knows (e.g. after a restart).
-        pending: The models a Prepare or Remove was clicked for that has not reached the
-            server yet: their rows offer no second click.
     """
 
     page: str
     machine: Optional[MachineReport] = None
     listing: Optional[LibraryListing] = None
-    jobs: tuple[Job, ...] = ()
     reason: Text = field(default_factory=lambda: Text("", ""))  # i18n: keep (empty)
     filter: LibraryFilter = field(default_factory=LibraryFilter)
     platform: str = ""
-    cancelling: frozenset[str] = frozenset()
-    job_modes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
-    pending: frozenset[str] = frozenset()
 
     def rows(self) -> list[LibraryRow]:
         """Every listed model's row (one with no build here is not listed)."""
@@ -161,21 +148,12 @@ class ModelLibraryView:
         rows = [
             LibraryRow(
                 model,
-                jobs=self.jobs,
                 in_use=any(state.loaded for state in model.modes.values()),
                 gpu_unread=self.page == "probe_failed",
-                cancelling=self.cancelling,
-                job_modes=self.job_modes,
-                pending=model.id in self.pending,
             )
             for model in self.listing.models
         ]
         return [row for row in rows if row.visible]
-
-    @property
-    def busy(self) -> bool:
-        """Whether a job runs on the server: the page asks again in a second."""
-        return any(job.state in ("queued", "running") for job in self.jobs)
 
     def payload(self) -> dict[str, Any]:
         """The page as it draws it, every word in Omnia's current language."""
@@ -183,7 +161,6 @@ class ModelLibraryView:
             "page": self.page,
             "headline": tr(_HEADLINES.get(self.page, _HEADLINES["running"])),
             "reason": tr(self.reason),
-            "busy": self.busy,
         }
         if self.page == "not_installed":
             payload["install"] = {

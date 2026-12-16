@@ -15,6 +15,9 @@ from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.stt.base import DetailedTranscript, TimedWord
 from omnia.core.intelligence.speech.pronunciation import TakeFile
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
+    StoredCheckOptions,
+)
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
 )
@@ -557,7 +560,9 @@ class TestTheWindowsOwnPicks:
         assert env.hub.grading.prompts == ["English vocabulary practice."]
         assert len(env.hub.grading.calls) == 2  # heard again, plainly
         assert env.hub.bigger["whisper-large-v3"].prompts == []
-        assert [o.to_values()["check_hint"] for o in env.options] == [False]
+        assert [StoredCheckOptions.values(o)["check_hint"] for o in env.options] == [
+            False
+        ]
 
     def test_a_stored_hint_off_starts_the_window_unticked(self, tmp_path):
         environment = _Env(tmp_path, settings=VoiceAnswerSettings(check_hint=False))
@@ -592,7 +597,9 @@ class TestTheWindowsOwnPicks:
         sounds = env.payload()["options"]["sounds"]
         assert sounds["sources"]["kind"] == "phonemes"
         assert [p["id"] for p in sounds["sources"]["providers"]] == ["custom:infer"]
-        assert env.options[-1].to_values()["check_listens_to"] == "sounds"
+        assert (
+            StoredCheckOptions.values(env.options[-1])["check_listens_to"] == "sounds"
+        )
 
     def test_a_mode_this_build_does_not_know_reads_as_words(self, env):
         env.check.open()
@@ -839,13 +846,13 @@ class TestSounds:
         )
 
         assert environment.keep_sounds.calls == [(b"RIFF-take", "audio/wav", "en")]
-        assert environment.options[-1].to_values()["sounds_model"] == (
+        assert StoredCheckOptions.values(environment.options[-1])["sounds_model"] == (
             "wav2vec2-phonemes-large"
         )
         # Grading's speech model is untouched: the words are still the grading model's.
         assert environment.payload()["heard"]["title"] == "What small.en heard:"
 
-    def test_words_mode_never_asks_a_sounds_model(self, tmp_path):
+    def test_words_mode_shows_no_sounds_but_asks_the_picked_model_ahead(self, tmp_path):
         environment = _sounds_env(
             tmp_path,
             check_listens_to="words",
@@ -855,8 +862,16 @@ class TestSounds:
 
         environment.check.open()
 
-        assert environment.keep_sounds.calls == []
         assert environment.payload()["sounds"] is None
+        # Asked once, after the words were shown: a switch to Sounds is then instant.
+        assert environment.keep_sounds.calls == [(b"RIFF-take", "audio/wav", "en")]
+
+    def test_words_mode_with_no_sounds_model_asks_none(self, tmp_path):
+        environment = _sounds_env(tmp_path, check_listens_to="words")
+
+        environment.check.open()
+
+        assert environment.keep_sounds.calls == []
 
     def test_the_probe_s_voice_goes_through_the_sounds_model_too(self, tmp_path):
         environment = _sounds_env(
@@ -869,3 +884,99 @@ class TestSounds:
         environment.check.probe()
 
         assert environment.keep_sounds.calls[-1][0] == b"SYNTH:" + EXPECTED.encode()
+
+
+class TestSwitchingModes:
+    """Words ↔ Sounds used to hear the take again each time (about 5 s): each part is kept for
+    as long as the take is, so a switch back is instant."""
+
+    def _env(self, tmp_path) -> _Env:
+        environment = _sounds_env(
+            tmp_path,
+            check_listens_to="words",
+            sounds_provider="custom:infer",
+            sounds_model="wav2vec2-phonemes-large",
+        )
+        environment.check.open()
+        return environment
+
+    def test_switching_back_and_forth_hears_the_take_once_per_model(self, tmp_path):
+        environment = self._env(tmp_path)
+
+        for mode in ("sounds", "words", "sounds", "words"):
+            environment.check.options({"listens_to": mode})
+
+        assert len(environment.hub.grading.calls) == 1
+        assert len(environment.keep_sounds.calls) == 1  # the prefetch, never again
+        assert environment.payload()["sounds"] is None
+
+    def test_a_switch_draws_its_result_at_once(self, tmp_path):
+        environment = self._env(tmp_path)
+        drawn = len(environment.bridge.evals)
+
+        environment.check.options({"listens_to": "sounds"})
+
+        # One drawing, the result itself: nothing was waited for.
+        assert len(environment.bridge.evals) == drawn + 1
+        payload = environment.payload()
+        assert payload["sounds"]["heard"] == "s t oʊ v" and not payload["busy"]
+
+    def test_a_mode_not_heard_yet_says_so_at_once_then_shows_it(self, tmp_path):
+        environment = _sounds_env(tmp_path, check_listens_to="words")
+        environment.check.open()
+        later = []
+        environment.bridge.run_in_background = (
+            lambda work, done, failed, label=None: later.append((work, done))
+        )
+
+        environment.check.options(
+            {
+                "listens_to": "sounds",
+                "sounds": {
+                    "provider": "custom:infer",
+                    "model": "wav2vec2-phonemes-large",
+                    "mode": "cpu",
+                },
+            }
+        )
+
+        waiting = environment.payload()
+        assert waiting["busy"] and waiting["status"].startswith(
+            "Listening to your sounds with wav2vec2-phonemes-large"
+        )
+        ((work, done),) = later  # only the sounds: the words were heard already
+        done(work())
+        assert environment.payload()["sounds"]["heard"] == "s t oʊ v"
+
+    def test_a_new_hint_is_a_new_hearing_and_the_old_one_comes_back_free(
+        self, tmp_path
+    ):
+        environment = self._env(tmp_path)
+
+        environment.check.options({"hint": False})
+        environment.check.options({"hint": True})
+
+        assert environment.hub.grading.prompts == ["Expected answer: x."]
+        assert len(environment.hub.grading.calls) == 2
+
+    def test_the_options_wait_while_a_recheck_runs(self, tmp_path):
+        environment = self._env(tmp_path)
+        environment.bridge.run_in_background = lambda *args, **kwargs: None
+
+        environment.check.recheck("custom:infer", "whisper-large-v3")
+
+        assert environment.payload()["options"]["locked"] is True
+
+
+def test_the_sounds_link_opens_ai_settings_on_keys(env):
+    opened: list[bool] = []
+    env.check._open_keys = lambda: opened.append(True)
+    env.check.open()
+    env.check.options({"listens_to": "sounds"})
+
+    env.check.open_keys()
+
+    assert opened == [True]
+    assert env.payload()["options"]["labels"]["keys_link"].startswith(
+        "Download a sounds model"
+    )

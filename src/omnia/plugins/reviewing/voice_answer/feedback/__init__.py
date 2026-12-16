@@ -3,8 +3,8 @@ check.
 
 Modules:
 
-- ``check_options``: The Pronunciation check window's own picks: the hint, what it listens to,
-  the sounds model (pure).
+- ``check_options``: Where the Pronunciation check window's own picks (the shared
+  ``CheckOptions``) are remembered: Voice Answer's settings (pure).
 - ``pronunciation``: The Pronunciation check: what the model heard in the last take, and why (no
   ``aqt`` import).
 - ``recheck_choice``: Which model the Pronunciation check re-checks with: always an explicit one

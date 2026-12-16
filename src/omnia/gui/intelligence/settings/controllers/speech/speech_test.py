@@ -89,6 +89,7 @@ class SpeechTestController:
             push=self._push_check,
             run_async=self._run_async,
             play_audio=anki_compat.play_audio,
+            take=lambda: (self._take.audio, self._take.mime),
         )
         # Bumped by every new take: a transcription of the previous one is dropped on arrival.
         self._generation = 0
@@ -106,6 +107,7 @@ class SpeechTestController:
             "stt_check": self.on_check,
             "stt_say": lambda data: self._check.say(str(data.get("text", ""))),
             "stt_probe": lambda _data: self._check.probe(),
+            "stt_options": self.on_options,
         }
 
     def close(self) -> None:
@@ -330,6 +332,12 @@ class SpeechTestController:
     def on_check(self, data: dict[str, Any]) -> dict[str, Any]:
         """The Expected text box changed: the check against it (None: nothing to check yet)."""
         return {"ok": True, "check": self._check.expect(str(data.get("expected", "")))}
+
+    def on_options(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A pick of the check's own (Words or Sounds, the sounds model, the hint): the check
+        as it hears the take now (a part still on its way is pushed to ``__sttCheck``).
+        """
+        return {"ok": True, "check": self._check.options(data)}
 
     def _configured_stt(self, provider: str, model: str) -> STTProvider:
         """The engine the picker shows, from this machine's settings (Omnia's default)."""

@@ -76,6 +76,9 @@ from omnia.core.reviewer.placement.corner import CORNERS
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
+    StoredCheckOptions,
+)
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
 )
@@ -343,8 +346,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             remember_choice=lambda c: ctx.config.update_section(self.id, c.to_values()),
             remember_options=lambda o: ctx.config.update_section(
-                self.id, o.to_values()
+                self.id, StoredCheckOptions.values(o)
             ),
+            open_keys=lambda: self._open_keys(ctx),
         )
         self._controller = HandsFreeController(
             settings,
@@ -561,7 +565,20 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # The window's own picks: hint, listen to, sounds model.
             "pron_options": guarded(lambda check, data: check.options(data)),
             "pron_models": guarded(lambda check, data: check.list_models(data)),
+            # The Sounds section's link: AI settings on 🔑 Keys.
+            "pron_keys": guarded(lambda check, _data: check.open_keys()),
         }
+
+    def _open_keys(self, ctx: PluginContext) -> None:
+        """AI settings on 🔑 Keys, where a sounds model is downloaded. Deferred by a 0 ms
+        timer: a webview dialog opened from inside a bridge callback never composites.
+        """
+        from omnia.gui.intelligence.settings.dialog import open_ai_settings
+
+        self._bridge.single_shot(
+            0,
+            lambda: open_ai_settings(ctx.config, anki_compat.main_window(), tab="keys"),
+        )
 
     @staticmethod
     def _from_reviewer(context: Any) -> bool:
@@ -584,6 +601,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if result is None or not result.grades:
             return None
         helped = self._helped(card)  # the help declared for the card (ADR-094)
+        # No per-card setup: answer matching is the plugin's own since per-note-type
+        # overrides were dropped, so the report already carries everything grading reads.
         return marks.measure(result.report, empty=result.empty, helped=helped)
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
@@ -600,6 +619,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             return None
         if result is None:
             return marks.status(self.id, self.name, None)
+        # As ``_transform``: no per-card setup to pass, the report is the whole input.
         return marks.measured_status(
             self.id,
             self.name,

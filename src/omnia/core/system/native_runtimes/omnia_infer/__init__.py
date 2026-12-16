@@ -9,8 +9,9 @@ endpoints at its address and starts the gateway if the learner left it running.
 
 * :mod:`.spec` — the pinned release and the serve command;
 * :mod:`.settings` — :class:`OmniaInferSettings`, ``machine.toml [omnia_infer]``;
-* :mod:`.report` — :class:`ServerCapabilities`, :class:`JobStatus` and
-  :class:`ModelLibraryView`, what the server answers about itself, its jobs and its models;
+* :mod:`.report` — :class:`ServerCapabilities`, :class:`JobStatus`, :class:`ModelLibraryView`
+  and :class:`RuntimeUsage`, what the server answers about itself, its jobs and its models, and
+  what removing one of them deletes;
 * :mod:`.setup_state` — :class:`OmniaInferSetup`, the row's state machine;
 * :mod:`.runtime_key` — :class:`RuntimeKey`, the key it takes requests with;
 * :mod:`.served_endpoints` — :class:`ServedEndpoints`, the endpoints at its address;
@@ -47,10 +48,13 @@ from omnia.core.system.native_runtimes.omnia_infer.control import (
     in_background,
 )
 from omnia.core.system.native_runtimes.omnia_infer.report import (
+    DownloadShare,
     JobStatus,
     LibraryFilter,
     ModelLibraryView,
     ModeSupport,
+    RemovalPlan,
+    RuntimeUsage,
     ServerCapabilities,
     refusal_text,
 )
@@ -77,6 +81,7 @@ __all__ = [
     "STOPPED_MESSAGE",
     "UPDATE_NEEDED",
     "VERSION",
+    "DownloadShare",
     "Failure",
     "InvalidTransition",
     "JobStatus",
@@ -87,8 +92,10 @@ __all__ = [
     "OmniaInferRuntime",
     "OmniaInferSettings",
     "OmniaInferSetup",
+    "RemovalPlan",
     "RuntimeKey",
     "RuntimeStatus",
+    "RuntimeUsage",
     "ServedEndpoints",
     "ServerCapabilities",
     "SetupState",

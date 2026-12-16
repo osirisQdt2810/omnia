@@ -363,7 +363,7 @@ class VoiceAnswerSettings(PersistedModel):
     )
     # Off the form (``_OFF_FORM_FIELDS``): the Pronunciation check window's own picks, which
     # it starts on next time. Its re-check model (``feedback.recheck_choice.RecheckChoice``),
-    # and (``feedback.check_options.CheckOptions``) whether it hints the expected answer, what
+    # and (``feedback.check_options.StoredCheckOptions``) whether it hints the expected answer, what
     # it listens to (Words | Sounds, ADR-101; a mode this build does not know reads as Words)
     # and the sounds model (no default until the learner picks one, ADR-075).
     check_provider: str = ""

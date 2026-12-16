@@ -54,8 +54,9 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
      difference on the synthetic voice too, the sounds model is the weak link for that word.
 
    The sounds model is one that hears sounds rather than words, installed on a server of your own
-   (see [Local server](../local-server/README.md#which-speech-models-to-install)). On a server
-   from Omnia 1.2 or newer, it is listed under **Sounds model** once installed.
+   (see [Local server](../local-server/README.md#which-speech-models-to-install)). None yet: the
+   link under the picker opens **🔑 Keys**, where you **⬇ Download** it in your server's **Speech
+   model** list.
 
 ### Words vs Sounds: how the check works
 
@@ -117,7 +118,7 @@ replaces Voice Answer's speech model.
 | **🔊** or *Is it me or the model?* shows a voice error | Set a default voice in *AI settings* → **Sound**, and press **Run test** there. |
 | **Re-check** takes long the first time | That model size is downloading; a progress window says so. |
 | *"Re-check failed: …"* | The model picked in **Re-check with** could not run; the message says why. Pick another, or set it up in *AI settings*. |
-| *"Choose a Sounds model…"* in the Sounds section | Pick one in **Sounds model**. None listed: install the sound recogniser on your server's card in *AI settings* → 🔑 **Keys**. |
+| *"Choose a Sounds model…"* in the Sounds section | Pick one in **Sounds model**. None listed: press **Download a sounds model in AI settings → Keys**, then **⬇ Download** the sound recogniser in your server's **Speech model** list. |
 | *"This server answered without sounds…"* | The server is older than 1.2, or the model picked hears words. Update the server, or pick the sound recogniser. |
 | Many sounds marked on a word you are sure of | The sounds model can mishear too: press **Is it me or the model?**. A difference on the synthetic voice as well is the model's, not yours. |
 | The panel covers the card | The window is too narrow for both. Widen the window, or drag the panel's edge to make it narrower. |
@@ -127,4 +128,5 @@ replaces Voice Answer's speech model.
 - On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
   or `Ctrl+Shift+K`.
 - In the panel itself: **Re-check with** and **Hint the expected answer**, **Listen to** (Words
-  or Sounds) and **Sounds model**.
+  or Sounds), **Sounds model** and its link to *AI settings* → 🔑 **Keys**.
+- *AI settings* → **Speech** → **Test playground**: the same panel, under a transcribed take.

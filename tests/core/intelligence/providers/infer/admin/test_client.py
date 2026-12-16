@@ -111,6 +111,31 @@ class TestCatalog:
 
         assert "llamacpp" not in repr(payload)
 
+    def test_the_keys_card_asks_for_the_engines_to_name_a_downloads_runtime(self):
+        server = self._server((200, _LISTING))
+
+        _admin(server).catalog(_REMOTE, engines=True)
+
+        paths = [c[1] for c in server.calls if c[1].startswith("/admin/models")]
+        assert paths == ["/admin/models?diagnostics=true"]
+
+    def test_a_use_only_key_refused_the_engines_is_read_plainly(self):
+        server = FakeInferServer(
+            {
+                "GET /admin/machine": (200, samples.MACHINE),
+                "GET /admin/models": [
+                    (403, refusal("forbidden", "diagnostics needs an admin token")),
+                    (200, {**_LISTING, "can_manage": False}),
+                ],
+            }
+        )
+
+        caps = _admin(server).catalog(_REMOTE, engines=True)
+
+        assert caps.can_setup is False
+        paths = [c[1] for c in server.calls if c[1].startswith("/admin/models")]
+        assert paths == ["/admin/models?diagnostics=true", "/admin/models"]
+
 
 class TestAnOlderServer:
     """Omnia speaks 0.8 or newer: the version is read from ``/health`` before any ``/admin``."""
@@ -303,7 +328,7 @@ class TestInstall:
         assert result.id == "j1" and result.kind == "fetch"
         assert server.sent("POST", "/admin/models/qwen3-4b/fetch") == [{"mode": "gpu"}]
 
-    def test_not_prepared_here_points_to_native_runtimes(self, config_repo):
+    def test_not_prepared_here_says_to_download_again(self, config_repo):
         server = FakeInferServer(
             {
                 "POST /admin/models/qwen3-4b/fetch": (
@@ -318,8 +343,8 @@ class TestInstall:
 
         assert raised.value.code == "model_not_prepared"
         assert str(raised.value) == (
-            "qwen3-4b is not prepared on this computer yet: prepare it in AI settings → "
-            "Local models, then download it again."
+            "qwen3-4b's runtime is not on this computer yet: press its Download again in "
+            "AI settings → 🔑 Keys (it prepares the runtime first)."
         )
 
     def test_not_prepared_there_points_to_the_operator(self, config_repo):

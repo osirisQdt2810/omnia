@@ -340,9 +340,11 @@ select:disabled { opacity: 0.7; }
    a time. A family is a card: name, size and a chip per mode on top; its sizes (when it has
    several) under them; licence and language, the runtime's line; its
    actions last. One column, 16 px gutters. */
+/* A Download's bar, under its model row on an endpoint card. */
+.sn-key-row-progress { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.sn-key-row-progress[hidden] { display: none; }
 .sn-mlib { margin-bottom: 8px; }
 .sn-mlib-head { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px; }
-.sn-mlib-notice:empty { display: none; }
 .sn-mlib-list { display: flex; flex-direction: column; gap: 8px; }
 .sn-mlib-frozen { opacity: 0.55; pointer-events: none; }
 /* The kind tabs: spaced pills that wrap at narrow widths; the kind shown is filled. */
@@ -393,25 +395,6 @@ select:disabled { opacity: 0.7; }
 .sn-mlib-blocked .sn-mlib-name, .sn-mlib-blocked .sn-mlib-size { color: var(--fg-muted); }
 .sn-mlib-blocked { opacity: 0.75; }
 .sn-mlib-status.sn-native-ok { color: var(--ok); font-weight: 600; }
-.sn-mlib-actions { position: relative; }
-.sn-mlib-menu { position: relative; display: inline-flex; }
-.sn-mlib-menu-list {
-  position: absolute; top: 100%; left: 0; z-index: 5; margin-top: 4px; min-width: 220px;
-  display: flex; flex-direction: column; padding: 4px; border-radius: var(--r-ctl);
-  background: var(--popover); box-shadow: var(--shadow-pop); border: 1px solid var(--hairline);
-}
-.sn-mlib-menu-list[hidden] { display: none; }
-.sn-mlib-menu-item {
-  text-align: left; padding: 6px 10px; border: none; background: none; color: var(--fg);
-  border-radius: var(--r-ctl); cursor: pointer; font: inherit; font-size: 12.5px;
-}
-.sn-mlib-menu-item:hover { background: var(--hover); }
-/* Remove runtime: a quiet secondary button tinted with the danger colour (words and border,
-   never a fill), as the kit's other destructive buttons. */
-.sn-mlib-menu-remove .sn-mlib-menu-btn {
-  color: var(--danger); border-color: rgba(var(--danger-rgb), .45);
-}
-.sn-mlib-menu-remove .sn-mlib-menu-btn:hover { background: rgba(var(--danger-rgb), .08); }
 .sn-mlib-bullets { margin: 2px 0 4px; padding-left: 18px; color: var(--fg); font-size: 12.5px; }
 .sn-mlib-install-title { font-size: var(--t-lead); }
 .sn-mlib-skeleton { display: flex; flex-direction: column; gap: 8px; }
@@ -427,6 +410,7 @@ select:disabled { opacity: 0.7; }
    block under them holds the downloads and what the server says. */
 .sn-key-row-mode { flex: 0 0 auto; }
 /* The list and its CPU | GPU stay on one line: the list shrinks (its text is clipped). */
+.sn-key-model-row { flex-wrap: wrap; }
 .sn-key-model-row .sn-key-controls { flex-wrap: nowrap; }
 .sn-key-model-row .sn-key-model { flex: 1 1 0; }
 /* A row showing the server's list keeps its select only as the field Save reads. */

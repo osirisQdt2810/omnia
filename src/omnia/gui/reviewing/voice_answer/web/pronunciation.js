@@ -93,6 +93,7 @@ function omniaPronBox() {
     recheck: function (choice) { send("pron_recheck", choice); },
     probe: function () { send("pron_probe"); },
     options: function (picks) { send("pron_options", picks); },
+    openKeys: function () { send("pron_keys"); },
   });
   panel.id = "omnia-pron-panel";
   // Redrawn whole, in place: the drawer keeps its width and its scroll.
