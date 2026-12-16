@@ -81,6 +81,24 @@ class TestCompanions:
         assert "Definition" not in pairs and "Definition (cloze)" not in pairs
         assert pairs["Definition (audio filename)"] == "Example 1 (audio filename)"
 
+    def test_audio_only_keeps_a_pair_of_html5_audio_fields(self):
+        # ADR-102: one "(audio)" field holding <audio src> is audio, so the back's swap stays.
+        from omnia.core.language.notes import AudioTag, FieldKind
+
+        fields = ["Definition", "Definition (audio)", "Example 1", "Example 1 (audio)"]
+        values = {
+            "Definition": "able to recover",
+            "Definition (audio)": AudioTag.html5("d.mp3"),
+            "Example 1": "She was resilient.",
+            "Example 1 (audio)": AudioTag.html5("e.mp3"),
+        }
+        kinds = {name: FieldKind.of(value) for name, value in values.items()}
+        swap = FieldSwap.companions(
+            fields, "Definition", "Example 1", kinds=kinds, audio_only=True
+        )
+
+        assert swap.pairs == (("Definition (audio)", "Example 1 (audio)"),)
+
     def test_held_by_drops_what_the_note_leaves_empty(self):
         note = {"Example 1": "She was resilient.", "Example 1 (cloze)": "", "Word": "x"}
         held = _swap(mask=True).held_by(note)
