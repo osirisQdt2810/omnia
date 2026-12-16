@@ -11,9 +11,9 @@ Một note tạo tối đa ba [thẻ](../../guidance/glossary/README.vi.md#thẻ
 
 | Thẻ | Hỏi gì | Bạn làm gì | Cần field |
 |---|---|---|---|
-| **word2mean** | từ, được đọc to: nghĩa là gì? | nhớ lại nghĩa, để thẻ lật | **Word** (mọi note); mặt sau hiện **Definition**, **Example 1**, **Example 2** |
+| **word2mean** | từ, được đọc to: nghĩa là gì? | nhớ lại nghĩa, để thẻ lật | **Word** (mọi note); mặt sau hiện **Definition**, **Example 1**, **Example 2**, **Synonyms** và **Antonyms** (mỗi danh sách 3 đến 5 từ, gần nghĩa nhất trước), và **Etymology** khi có nội dung |
 | **mean2word** | nghĩa: là từ nào? | bấm một trong bốn từ, hoặc gõ từ | **Word** (mọi note); mặt trước hiện **Meaning (vi)**, **Definition (cloze)**; bốn từ lấy từ **Word (quiz)** |
-| **wordweb** | từ đồng nghĩa ≈, trái nghĩa ≠ và word family của nó | điền từng ô trống | chỉ được tạo khi **Relation (synonym)** có nội dung; ≠ cần **Relation (antonym)**, dòng word family cần **Relation (family)** |
+| **wordweb** | từ đồng nghĩa ≈, trái nghĩa ≠ và word family của nó | điền từng ô trống | chỉ được tạo khi **Synonyms** có nội dung; ≠ cần **Antonyms**, dòng word family cần **Relation (family)** |
 
 Bạn học từ *resilient*:
 
@@ -121,8 +121,8 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 | wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động*, hoặc tự bấm Hard hay Again. |
 | Sau kỳ nghỉ, thẻ word2mean bị ghi Again | Đó là Overdue Guard với interval dài. Với FSRS, đặt **Again khi Hard vẫn chờ quá** là *Không bao giờ*. |
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
-| mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Relation (synonym)** trống. |
-| Một từ không có từ trái nghĩa ≠ | Từ đó không có từ trái nghĩa thật trong nghĩa này (đa số danh từ cụ thể), nên **Antonyms** được cố ý để trống. |
+| mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Synonyms** trống. |
+| Một từ không có từ trái nghĩa ≠, hoặc danh sách chỉ có 1 hay 2 từ | Chỉ những từ đó hợp với nghĩa này: danh sách có 3 đến 5 từ khi có đủ từ thật sự hợp, và để trống khi không có từ nào (đa số danh từ cụ thể không có từ trái nghĩa). |
 | Từ đồng nghĩa xoay vòng không có tiếng | Smart Notes chưa tạo **Synonyms (audio)** cho note này. |
 | Phím số ở mặt hỏi không có tác dụng | Phím 1 đến 4 không chấm gì trước khi thẻ lật. |
 | Samples ghi **Máy tính này thiếu công cụ của mẫu** | Note type đến qua đồng bộ, mà công cụ không đồng bộ. Bấm **Cài công cụ**. |

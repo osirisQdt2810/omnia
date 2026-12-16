@@ -202,7 +202,8 @@ class SamplePanes:
         Args:
             sample: The sample.
             with_structure: Whether to read the installed note type, to tell whether the
-                update adds a field or card type (the overview's one line does not need it).
+                update adds a field or card type, or renames or removes a field (the overview's
+                one line does not need it).
         """
         installed = self.library.installed_version(sample)
         if installed is None:
@@ -217,7 +218,10 @@ class SamplePanes:
             adds_structure=(
                 names is not None
                 and sample.note_type is not None
-                and not names.carries(sample.note_type)
+                and (
+                    not names.carries(sample.note_type)
+                    or sample.manifest.retired_fields.applies_to(names.fields)
+                )
             ),
         )
 

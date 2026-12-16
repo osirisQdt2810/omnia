@@ -116,6 +116,7 @@ class Sample:
         if note_type is not None:
             _require_known_templates(manifest.word_mastery, note_type)
             _require_known_fields(manifest.voice_answer, note_type)
+            _require_retired_fields(manifest, note_type)
         guides = {}
         for language, name in manifest.guide_files.items():
             path = inside(directory, name)
@@ -179,6 +180,24 @@ def _require_known_templates(entry: WordMasteryEntry, note_type: NoteTypeSpec) -
     missing = sorted(entry.field_names() - set(note_type.fields))
     if missing:
         raise ManifestError(f"word_mastery names fields that do not exist: {missing}")
+
+
+def _require_retired_fields(manifest: SampleManifest, note_type: NoteTypeSpec) -> None:
+    """Every rename and carry ends on one of the note type's fields; what goes is gone."""
+    retired = manifest.retired_fields
+    for rename in retired.renames:
+        if rename.new not in note_type.fields:
+            raise ManifestError(
+                f"field_renames renames to a missing field: {rename.new!r}"
+            )
+    for removal in retired.removals:
+        if removal.into and removal.into not in note_type.fields:
+            raise ManifestError(
+                f"field_removals hands content to a missing field: {removal.into!r}"
+            )
+    for name in retired.names():
+        if name in note_type.fields:
+            raise ManifestError(f"a renamed or removed field is still there: {name!r}")
 
 
 def _require_known_fields(voice: VoiceAnswerFields, note_type: NoteTypeSpec) -> None:

@@ -80,3 +80,72 @@ class TestWhatIsKept:
         value = _ul("<b>joyful</b> (ˈdʒɔɪfəl)", "happy", "content")
 
         assert ListSanitiser("glad").clean(value) == value
+
+
+class TestPlaceholders:
+    def test_a_plain_placeholder_becomes_empty(self):
+        assert ListSanitiser("glad").clean("No antonyms found.") == ""
+
+    def test_a_list_holding_only_a_placeholder_becomes_empty(self):
+        for placeholder in ("N/A", "none", "-", "No true antonym in this sense"):
+            assert ListSanitiser("glad").clean(_ul(placeholder)) == "", placeholder
+
+    def test_case_does_not_matter(self):
+        assert ListSanitiser("glad").clean(_ul("NONE", "n/a")) == ""
+
+    def test_an_explained_placeholder_is_dropped_too(self):
+        cleaned = ListSanitiser("glad").clean(
+            _ul("No synonyms found: nothing fits", "happy (ˈhæpi) (vui): plainer")
+        )
+
+        assert cleaned == _ul("happy (ˈhæpi) (vui): plainer")
+
+    def test_the_word_no_is_not_a_placeholder(self):
+        value = _ul("no (noʊ) (không): the opposite answer")
+
+        assert ListSanitiser("yes").clean(value) == value
+
+
+class TestTheLength:
+    def test_seven_items_are_cut_to_the_first_five(self):
+        words = ["happy", "cheerful", "joyful", "merry", "jolly", "elated", "content"]
+
+        assert ListSanitiser("glad").clean(_ul(*words)) == _ul(*words[:5])
+
+    def test_a_two_item_list_is_kept(self):
+        value = _ul("happy (ˈhæpi)", "cheerful (ˈtʃɪrfəl)")
+
+        assert ListSanitiser("glad").clean(value) == value
+
+    def test_the_cap_counts_only_kept_items(self):
+        words = [
+            "glad",
+            "happy",
+            "happy",
+            "cheerful",
+            "joyful",
+            "merry",
+            "jolly",
+            "elated",
+        ]
+
+        assert ListSanitiser("glad").clean(_ul(*words)) == _ul(
+            "happy", "cheerful", "joyful", "merry", "jolly"
+        )
+
+
+class TestTheExplainedFormat:
+    def test_the_head_word_is_removed_from_an_explained_list(self):
+        cleaned = ListSanitiser("scared").clean(
+            _ul(
+                "scared (skɛrd) (sợ hãi): the word itself",
+                "afraid (əˈfreɪd) (sợ): more formal than scared",
+            )
+        )
+
+        assert cleaned == _ul("afraid (əˈfreɪd) (sợ): more formal than scared")
+
+    def test_an_explanation_naming_the_head_word_does_not_drop_the_item(self):
+        value = _ul("cheerful: brighter than glad")
+
+        assert ListSanitiser("glad").clean(value) == value

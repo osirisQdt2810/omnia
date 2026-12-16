@@ -24,6 +24,11 @@ from omnia.plugins.samples.sample_library.catalog.validation import (
     parse_version,
     string_value,
 )
+from omnia.plugins.samples.sample_library.install.retired_fields import (
+    FieldRemoval,
+    FieldRename,
+    RetiredFields,
+)
 from omnia.plugins.samples.sample_library.install.smart_notes_entry import (
     TOOL_SLUG_RE,
 )
@@ -47,6 +52,11 @@ class SampleManifest:
 
     ``changes`` is the optional changelog (:class:`~.changes.ChangeLog`): what each version
     changed, in the learner's words.
+
+    ``retired_fields`` are the fields a version renamed (``field_renames``:
+    ``[{"from": …, "to": …}]``) or dropped (``field_removals``: ``[{"field": …, "into": …}]``,
+    ``into`` optional), so an update carries an older note type over
+    (:mod:`~..install.retired_fields`).
     """
 
     id: str
@@ -64,6 +74,7 @@ class SampleManifest:
     features: tuple[SampleFeatureDecl, ...] = ()
     voice_answer: VoiceAnswerFields = field(default_factory=VoiceAnswerFields)
     changes: ChangeLog = field(default_factory=ChangeLog)
+    retired_fields: RetiredFields = field(default_factory=RetiredFields)
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
@@ -115,6 +126,10 @@ class SampleManifest:
             features=SampleFeatureDecl.all_from(data.get("features")),
             voice_answer=VoiceAnswerFields.from_dict(data.get("voice_answer")),
             changes=ChangeLog.from_value(data.get("changes")),
+            retired_fields=RetiredFields(
+                renames=_field_renames(data.get("field_renames", [])),
+                removals=_field_removals(data.get("field_removals", [])),
+            ),
         )
 
     def is_newer_than(self, version: str) -> bool:
@@ -155,6 +170,30 @@ def _guide_files(data: Mapping[str, Any]) -> dict[str, str]:
             raise ManifestError(f"'guides' must name a file for {language!r}")
         files[language] = name
     return files
+
+
+def _field_renames(value: Any) -> tuple[FieldRename, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, Mapping) for v in value):
+        raise ManifestError("'field_renames' must be a list of objects")
+    renames = tuple(
+        FieldRename(string_value(item, "from"), string_value(item, "to"))
+        for item in value
+    )
+    if any(r.old == r.new for r in renames):
+        raise ManifestError("a field rename must change the name")
+    return renames
+
+
+def _field_removals(value: Any) -> tuple[FieldRemoval, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, Mapping) for v in value):
+        raise ManifestError("'field_removals' must be a list of objects")
+    removals = tuple(
+        FieldRemoval(string_value(item, "field"), str(item.get("into", "") or ""))
+        for item in value
+    )
+    if any(r.field == r.into for r in removals):
+        raise ManifestError("a removed field cannot hand its content to itself")
+    return removals
 
 
 def _recommended(value: Any) -> tuple[RecommendedSetting, ...]:

@@ -14,16 +14,23 @@ as written (its IPA, its markup, its order):
 * an item that is the head word, a simple variant of it (an inflection: *scattered* for
   *scatter*), or a phrase containing one (*daytime hours* for *daytime*);
 * an item already listed (the same word or a variant of it, in any case);
-* an item that is in the EXCLUDED list — the note's synonyms, when the list is its antonyms.
+* an item that is in the EXCLUDED list — the note's synonyms, when the list is its antonyms;
+* an item that is a placeholder instead of a word (*No antonyms found*, *N/A*, *none*, *-*);
+* every item past the fifth (:attr:`ListSanitiser.MAX_ITEMS`): a list holds at most 5.
+
+A list of 1 or 2 good items is kept as it is: the prompt asks for 3 to 5, but a word with only
+one or two true synonyms has only those.
 
 A row asks for it with ``list_cleanup`` (:class:`~omnia.plugins.intelligence.smart_notes.config.ListCleanup`):
 ``head_field`` names the head word's field (blank: the note type's base field) and
 ``exclude_field`` the other list (blank: none) — give the row a dependency on that field, so the
 other list is made first.
 
-An item's word is what comes before its first ``(``: ``calm (kɑm)`` is *calm*. A value with no
-list items is returned unchanged; a list that loses every item comes back empty, which is what
-"no real synonym / antonym in this sense" looks like.
+An item's word is what :class:`~omnia.plugins.intelligence.smart_notes.engine.lists.relations.
+RelationList` reads: the text before its first ``(`` or ``:``, so ``calm (kɑm) (bình tĩnh): stays
+relaxed`` is *calm*. A value with no list items is returned unchanged, unless all of it is
+a placeholder, which comes back empty; a list that loses every item comes back empty too, which
+is what "no real synonym / antonym in this sense" looks like.
 """
 
 from __future__ import annotations
@@ -33,13 +40,22 @@ import re
 from dataclasses import dataclass
 
 from omnia.core.language.notes.word_forms import word_variants
+from omnia.plugins.intelligence.smart_notes.engine.lists.relations import (
+    RelationItem,
+    RelationList,
+)
 
-_ITEM_RE = re.compile(r"<li\b[^>]*>(.*?)</li>", re.IGNORECASE | re.DOTALL)
+_ITEM_RE = re.compile(r"<li\b[^>]*>.*?</li>", re.IGNORECASE | re.DOTALL)
 _LIST_RE = re.compile(r"<(ul|ol)\b[^>]*>.*?</\1>", re.IGNORECASE | re.DOTALL)
 _OPENING_RE = re.compile(r"<[^>]+>")
 _TAG_RE = re.compile(r"<!--.*?-->|<[^>]+>", re.DOTALL)
-_GLOSS_RE = re.compile(r"\s*\(.*$", re.DOTALL)
 _TOKEN_RE = re.compile(r"[a-z][a-z'-]*")
+# What a model writes instead of an empty answer; matched against a whole item (or value).
+_PLACEHOLDER_RE = re.compile(
+    r"n/?a|none|not applicable|[-\u2013\u2014]+"
+    r"|(?:there (?:is|are) )?no (?:[\w-]+ ){0,3}?"
+    r"(?:synonyms?|antonyms?|opposites?|equivalents?)\b.*"
+)
 
 
 @dataclass(frozen=True)
@@ -51,10 +67,10 @@ class _Entry:
     forms: frozenset[str]
 
     @classmethod
-    def of(cls, raw: str) -> _Entry:
-        """The entry of a list item's inner HTML, or of a plain word."""
-        text = html.unescape(_TAG_RE.sub(" ", raw or "")).replace("\xa0", " ")
-        phrase = re.sub(r"\s+", " ", _GLOSS_RE.sub("", text)).strip().lower()
+    def of(cls, word: str) -> _Entry:
+        """The entry of a word or phrase (HTML allowed)."""
+        text = html.unescape(_TAG_RE.sub(" ", word or "")).replace("\xa0", " ")
+        phrase = re.sub(r"\s+", " ", text).strip().lower()
         tokens = tuple(_TOKEN_RE.findall(phrase))
         forms = frozenset(form for token in tokens for form in word_variants(token))
         return cls(phrase, tokens, forms)
@@ -80,29 +96,35 @@ class _Entry:
 
 
 class ListSanitiser:
-    """Drops the head word, repeats and excluded words from one generated list.
+    """Drops the head word, repeats, excluded words and placeholders, and keeps at most 5.
 
     Args:
         head: The head word (the note's word, HTML allowed); blank means no head-word rule.
         excluded: Another list's value (HTML) whose words may not appear here; blank for none.
     """
 
+    MAX_ITEMS = 5
+
     def __init__(self, head: str = "", excluded: str = "") -> None:
         self._head = _Entry.of(head)
-        self._excluded = [_Entry.of(item) for item in items(excluded)]
+        self._excluded = [_Entry.of(i.word) for i in RelationList(excluded).items]
 
     def clean(self, value: str) -> str:
         """``value`` with the offending items taken out (unchanged when it holds no list)."""
         if not _ITEM_RE.search(value or ""):
-            return value
+            return "" if _placeholder(_Entry.of(value or "").phrase) else value
         kept: list[str] = []
         seen: list[_Entry] = []
-        for match in _ITEM_RE.finditer(value):
-            entry = _Entry.of(match.group(1))
-            if not entry.phrase or self._drops(entry, seen):
+        for item in RelationList(value).items:
+            entry = _Entry.of(item.word)
+            if not entry.phrase or _is_placeholder_item(item):
+                continue
+            if self._drops(entry, seen):
                 continue
             seen.append(entry)
-            kept.append(match.group(0))
+            kept.append(item.html)
+            if len(kept) == self.MAX_ITEMS:
+                break
         if not kept:
             return ""
         return _rebuilt(value, kept)
@@ -115,9 +137,15 @@ class ListSanitiser:
         return any(entry.same_as(earlier) for earlier in seen)
 
 
-def items(value: str) -> list[str]:
-    """The inner HTML of every ``<li>`` in ``value``, in order."""
-    return [match.group(1) for match in _ITEM_RE.finditer(value or "")]
+def _is_placeholder_item(item: RelationItem) -> bool:
+    """Whether an item says "nothing here" (``N/A``, ``none (no antonym)``, ``No …: …``)."""
+    lead = item.text.split(":", 1)[0]
+    return any(_placeholder(text.lower()) for text in (item.text, item.word, lead))
+
+
+def _placeholder(text: str) -> bool:
+    """Whether ``text`` (lower case, one line) is a placeholder instead of a word."""
+    return bool(_PLACEHOLDER_RE.fullmatch(text.strip().strip(" .!\"'")))
 
 
 def _rebuilt(value: str, kept: list[str]) -> str:

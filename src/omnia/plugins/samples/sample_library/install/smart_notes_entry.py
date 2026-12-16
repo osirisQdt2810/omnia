@@ -12,7 +12,9 @@ The rules, which are the whole contract:
   cleared: deck ids are per-collection, and ``[]`` means "all decks");
 * **an entry exists** → rows for the sample's fields are REPLACED by the sample's, in place,
   except for the user's own model choices on them (:data:`KEPT_ON_REPLACE`); missing rows are
-  added; rows for fields the sample does not know are kept. That holds for an update, and also
+  added; rows for fields the sample does not know are kept, except the rows of fields the
+  sample RENAMED (``retired``): those fields are gone after the update, and the row under the
+  new name is the sample's. That holds for an update, and also
   for a fresh install or a copy that finds a STALE entry under its name (its note type was
   deleted, the entry stayed): the note type is the sample's, so its rules must be too;
 * in every case the entry's base field, deck restriction and graph layout stay the user's when
@@ -107,12 +109,14 @@ class EntryMergeResult:
         created_entry: The note type had no entry, and now has the sample's.
         added_rows: Fields that gained a row.
         replaced_rows: Fields whose existing row the sample replaced.
+        removed_rows: Retired fields (renamed by the sample) whose row was dropped.
     """
 
     blob: dict[str, Any]
     created_entry: bool
     added_rows: tuple[str, ...]
     replaced_rows: tuple[str, ...]
+    removed_rows: tuple[str, ...] = ()
 
 
 class SmartNotesEntryMerge:
@@ -121,12 +125,15 @@ class SmartNotesEntryMerge:
     def __init__(self, sample_entry: Mapping[str, Any]) -> None:
         self._entry = copy.deepcopy(dict(sample_entry))
 
-    def merge(self, stored: Any, note_type: str) -> EntryMergeResult:
+    def merge(
+        self, stored: Any, note_type: str, retired: Collection[str] = ()
+    ) -> EntryMergeResult:
         """Return the blob with the sample's entry merged in for ``note_type``.
 
         Args:
             stored: The blob as ``col.get_config`` returned it (``None`` when absent).
             note_type: The note type the entry is for (a copy's NEW name, for a copy).
+            retired: Field names the sample renamed away; their stored rows are dropped.
 
         Raises:
             SmartNotesBlobError: The blob or its ``note_types`` is not the expected kind of
@@ -160,10 +167,15 @@ class SmartNotesEntryMerge:
                 added_rows=tuple(r["field"] for r in self._rows()),
                 replaced_rows=(),
             )
-        entry, added, replaced = self._merge_entry(dict(entries[index]))
+        entry, removed = _without_rows(dict(entries[index]), retired)
+        entry, added, replaced = self._merge_entry(entry)
         entries[index] = entry
         return EntryMergeResult(
-            blob=blob, created_entry=False, added_rows=added, replaced_rows=replaced
+            blob=blob,
+            created_entry=False,
+            added_rows=added,
+            replaced_rows=replaced,
+            removed_rows=removed,
         )
 
     def _rows(self) -> list[dict[str, Any]]:
@@ -213,6 +225,30 @@ class SmartNotesEntryMerge:
                 **(dict(mine) if isinstance(mine, Mapping) else {}),
             }
         return entry, tuple(added), tuple(replaced)
+
+
+def _without_rows(
+    entry: dict[str, Any], retired: Collection[str]
+) -> tuple[dict[str, Any], tuple[str, ...]]:
+    """``entry`` without the rows (and graph positions) of the ``retired`` fields."""
+    rows = entry.get("fields")
+    if not retired or not isinstance(rows, list):
+        return entry, ()
+    gone = set(retired)
+    removed = tuple(
+        str(row.get("field"))
+        for row in rows
+        if isinstance(row, Mapping) and row.get("field") in gone
+    )
+    entry["fields"] = [
+        row
+        for row in rows
+        if not (isinstance(row, Mapping) and row.get("field") in gone)
+    ]
+    layout = entry.get("node_positions")
+    if isinstance(layout, Mapping):
+        entry["node_positions"] = {k: v for k, v in layout.items() if k not in gone}
+    return entry, removed
 
 
 def referenced_user_tools(entry: Mapping[str, Any]) -> list[str]:

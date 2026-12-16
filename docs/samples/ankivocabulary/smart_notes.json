@@ -473,85 +473,20 @@
     }
    ],
    "enabled": true,
-   "field": "Meaning (vi, formatted)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Meaning (vi)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Meaning (vi)"
-     },
-     "tool": "user:format-primary-meaning"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [],
-   "enabled": false,
-   "field": "Meaning (vi, detailed)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Meaning (vi, formatted)",
-     "kind": "hard"
-    }
-   ],
-   "enabled": true,
-   "field": "Meaning (vi, primary)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Meaning (vi, formatted)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Meaning (vi, formatted)"
-     },
-     "tool": "user:extract-primary-meaning"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Meaning (vi, primary)",
-     "kind": "hard"
-    }
-   ],
-   "enabled": true,
    "field": "Meaning (vi, audio)",
    "language": "vi",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Meaning (vi, primary)}}",
+   "prompt": "{{Meaning (vi)}}",
    "prompt_locked": true,
    "provider": "edge_tts",
    "tools": [
     {
-     "params": {},
-     "tool": "ai"
+     "params": {
+      "source_field": "Meaning (vi)",
+      "word_field": "Word"
+     },
+     "tool": "user:speak-first-item"
     }
    ],
    "type": "tts",
@@ -891,42 +826,7 @@
    },
    "model": "",
    "overwrite": false,
-   "prompt": "You are a senior lexicographer. List up to 5 common English synonyms of {{Word}} ({{Word (part of speech)}}) in exactly this sense: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nRules:\n- Same part of speech as {{Word}} here ({{Word (part of speech)}}): a noun for a noun, a verb for a verb, an adjective for an adjective.\n- This sense only. Ignore every other sense of {{Word}}: a synonym of another of its meanings is wrong here.\n- True synonyms only: a word that can stand in for {{Word}} in this sense without changing the meaning. Never a merely related word, a part of it, one kind of it, a wider category word or an example of it.\n- Never list {{Word}} itself, any inflection or spelling variant of it, or a phrase containing it, and never list the same word twice.\n- If the word has no true synonym in this sense, output nothing.\n\nRank the items by how well each one can take the place of {{Word}}: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning stays the same. The most substitutable synonym comes first; a word that changes the meaning (wider, narrower, or in a different register) comes later.\n\nEach item: word (US IPA without slashes), e.g. <li>appalled (əˈpɔld)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {},
-     "tool": "ai"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Word",
-     "kind": "hard"
-    },
-    {
-     "auto": false,
-     "field": "Synonyms",
-     "kind": "soft"
-    },
-    {
-     "auto": false,
-     "field": "Definition",
-     "kind": "soft"
-    }
-   ],
-   "enabled": true,
-   "field": "Synonyms (explained)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "Return an HTML list <ul><li>…</li></ul> comparing the English word {{Word}} (sense: {{Definition}}) with each of these synonyms: {{Synonyms}}\n\nOne <li> per synonym: synonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it differs from {{Word}}, e.g. <li>stunned (stʌnd) (sững sờ): stronger, leaves you unable to react</li>. Output only the list.\n\nKeep the synonyms in exactly the order given above. If {{Word}} itself is in that list, leave it out; never add an item for {{Word}}.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "You are a senior lexicographer. List the closest common English synonyms of {{Word}} ({{Word (part of speech)}}) in exactly this sense: {{Definition}}\n\nIf this sentence is non-empty, it is where the word was met; use the sense the word has there: {{Context}}\n\nHow many: at least 3 and at most 5, closest first. Look hard for 3 or more good ones first (the same part of speech, this sense only, each able to take the place of {{Word}} in the sentence above); give only 1 or 2 when no third one truly fits.\n\nRules:\n- Same part of speech as {{Word}} here ({{Word (part of speech)}}): a noun for a noun, a verb for a verb, an adjective for an adjective.\n- This sense only. Ignore every other sense of {{Word}}: a synonym of another of its meanings is wrong here.\n- True synonyms only: a word that can stand in for {{Word}} in this sense without changing the meaning. Never a merely related word, a part of it, one kind of it, a wider category word or an example of it.\n- Never list {{Word}} itself, any inflection or spelling variant of it, or a phrase containing it, and never list the same word twice.\n- If no word truly fits, output nothing at all (an empty answer). Never write a placeholder such as \"No synonyms found\", \"N/A\", \"none\" or \"-\".\n\nRank the items by how well each one can take the place of {{Word}}: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning stays the same. The most substitutable synonym comes first; a word that changes the meaning (wider, narrower, or in a different register) comes later.\n\nEach item: synonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it differs from {{Word}}, e.g. <li>stunned (stʌnd) (sững sờ): stronger, leaves you unable to react</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -1010,42 +910,7 @@
    },
    "model": "",
    "overwrite": false,
-   "prompt": "You are a senior lexicographer. List up to 5 common English antonyms of {{Word}} ({{Word (part of speech)}}) in exactly this sense: {{Definition}}\n\nIf this sentence is non-empty, use the sense the word has there: {{Context}}\n\nIts synonyms in this sense (none of them may appear as an antonym): {{Synonyms}}\n\nRules:\n- Same part of speech as {{Word}} here ({{Word (part of speech)}}): a noun for a noun, a verb for a verb, an adjective for an adjective.\n- This sense only. Ignore every other sense of {{Word}}: an opposite of another of its meanings is wrong here.\n- True opposites only: a word that turns the meaning of {{Word}} in this sense into its opposite. Never a word that is merely related, a response or counterpart to it (the one who obeys is not the opposite of the one who commands), a result of it, another thing of the same kind, or a synonym.\n- If {{Word}} has a direct opposite formed from it (formal and informal, legal and illegal, appear and disappear) that fits this sense, it comes first.\n- Many words have no true opposite, most concrete nouns among them (a place, a tool, a building, an animal). If {{Word}} has none in this sense, output nothing at all.\n- Never list {{Word}} itself, any inflection or spelling variant of it, or a phrase containing it, and never list the same word twice.\n\nRank the items by how directly each one is the opposite of {{Word}} in this sense: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning flips to its exact opposite. The closest antonym (the most direct opposite) comes first; a word that is only partly opposite, or opposite in a wider, narrower or different-register sense, comes later.\n\nEach item: word (US IPA without slashes), e.g. <li>calm (kɑm)</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {},
-     "tool": "ai"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Word",
-     "kind": "hard"
-    },
-    {
-     "auto": false,
-     "field": "Antonyms",
-     "kind": "soft"
-    },
-    {
-     "auto": false,
-     "field": "Definition",
-     "kind": "soft"
-    }
-   ],
-   "enabled": true,
-   "field": "Antonyms (explained)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "Return an HTML list <ul><li>…</li></ul> contrasting the English word {{Word}} (sense: {{Definition}}) with each of these antonyms: {{Antonyms}}\n\nOne <li> per antonym: antonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it is the opposite of {{Word}} in this sense, e.g. <li>calm (kɑm) (bình tĩnh): stays relaxed instead of upset</li>. Output only the list.\n\nKeep the antonyms in exactly the order given above. If {{Word}} itself is in that list, leave it out; never add an item for {{Word}}.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "You are a senior lexicographer. List the closest common English antonyms of {{Word}} ({{Word (part of speech)}}) in exactly this sense: {{Definition}}\n\nIf this sentence is non-empty, use the sense the word has there: {{Context}}\n\nIts synonyms in this sense (none of them may appear as an antonym): {{Synonyms}}\n\nHow many: at least 3 and at most 5, closest first. Look hard for 3 or more good ones first (the same part of speech, this sense only, each able to take the place of {{Word}} in the sentence above and turn its meaning into the opposite); give only 1 or 2 when no third one truly fits.\n\nRules:\n- Same part of speech as {{Word}} here ({{Word (part of speech)}}): a noun for a noun, a verb for a verb, an adjective for an adjective.\n- This sense only. Ignore every other sense of {{Word}}: an opposite of another of its meanings is wrong here.\n- True opposites only: a word that turns the meaning of {{Word}} in this sense into its opposite. Never a word that is merely related, a response or counterpart to it (the one who obeys is not the opposite of the one who commands), a result of it, another thing of the same kind, or a synonym.\n- If {{Word}} has a direct opposite formed from it (formal and informal, legal and illegal, appear and disappear) that fits this sense, it comes first.\n- Many words have no true opposite, most concrete nouns among them (a place, a tool, a building, an animal).\n- Never list {{Word}} itself, any inflection or spelling variant of it, or a phrase containing it, and never list the same word twice. Never list a word that is also one of its synonyms above.\n- If no word truly fits, output nothing at all (an empty answer). Never write a placeholder such as \"No antonyms found\", \"N/A\", \"none\" or \"-\".\n\nRank the items by how directly each one is the opposite of {{Word}} in this sense: put it in place of {{Word}} in the sentence above (or, if that sentence is empty, in the definition) and ask whether the meaning flips to its exact opposite. The closest antonym (the most direct opposite) comes first; a word that is only partly opposite, or opposite in a wider, narrower or different-register sense, comes later.\n\nEach item: antonym (US IPA without slashes) (nghĩa tiếng Việt): one short English sentence on how it is the opposite of {{Word}} in this sense, e.g. <li>calm (kɑm) (bình tĩnh): stays relaxed instead of upset</li>.\n\nFormat: an HTML list, one item per bullet: <ul><li>…</li><li>…</li></ul>. No text outside the list.\n\nIMPORTANT: write only in English and Vietnamese. Never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [
@@ -1207,87 +1072,20 @@
     }
    ],
    "enabled": true,
-   "field": "Relation (synonym)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Synonyms}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "explained_field": "Synonyms (explained)",
-      "part": "word",
-      "source_field": "Synonyms",
-      "which": "first",
-      "word_field": "Word"
-     },
-     "tool": "user:pick-relation"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Synonyms",
-     "kind": "hard",
-     "recompute": true
-    },
-    {
-     "auto": false,
-     "field": "Synonyms (explained)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Relation (synonym, vi)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Synonyms}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "explained_field": "Synonyms (explained)",
-      "part": "vi",
-      "source_field": "Synonyms",
-      "which": "first",
-      "word_field": "Word"
-     },
-     "tool": "user:pick-relation"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Relation (synonym)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
    "field": "Relation (synonym audio)",
    "language": "en",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Relation (synonym)}}",
+   "prompt": "{{Synonyms}}",
    "prompt_locked": true,
    "provider": "edge_tts",
    "tools": [
     {
-     "params": {},
-     "tool": "ai"
+     "params": {
+      "source_field": "Synonyms",
+      "word_field": "Word"
+     },
+     "tool": "user:speak-first-item"
     }
    ],
    "type": "tts",
@@ -1331,87 +1129,20 @@
     }
    ],
    "enabled": true,
-   "field": "Relation (antonym)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Antonyms}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "explained_field": "Antonyms (explained)",
-      "part": "word",
-      "source_field": "Antonyms",
-      "which": "first",
-      "word_field": "Word"
-     },
-     "tool": "user:pick-relation"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Antonyms",
-     "kind": "hard",
-     "recompute": true
-    },
-    {
-     "auto": false,
-     "field": "Antonyms (explained)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Relation (antonym, vi)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Antonyms}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "explained_field": "Antonyms (explained)",
-      "part": "vi",
-      "source_field": "Antonyms",
-      "which": "first",
-      "word_field": "Word"
-     },
-     "tool": "user:pick-relation"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Relation (antonym)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
    "field": "Relation (antonym audio)",
    "language": "en",
    "model": "",
    "overwrite": false,
-   "prompt": "{{Relation (antonym)}}",
+   "prompt": "{{Antonyms}}",
    "prompt_locked": true,
    "provider": "edge_tts",
    "tools": [
     {
-     "params": {},
-     "tool": "ai"
+     "params": {
+      "source_field": "Antonyms",
+      "word_field": "Word"
+     },
+     "tool": "user:speak-first-item"
     }
    ],
    "type": "tts",
@@ -1465,7 +1196,6 @@
    "tools": [
     {
      "params": {
-      "explained_field": "",
       "part": "family",
       "source_field": "Word (family)",
       "which": "first",
@@ -1535,13 +1265,18 @@
    "depends_on": [
     {
      "auto": false,
-     "field": "Relation (synonym)",
+     "field": "Synonyms",
      "kind": "hard"
     },
     {
      "auto": false,
      "field": "Definition (cloze)",
      "kind": "hard"
+    },
+    {
+     "auto": false,
+     "field": "Antonyms",
+     "kind": "soft"
     }
    ],
    "enabled": true,
@@ -1549,7 +1284,7 @@
    "language": "",
    "model": "",
    "overwrite": false,
-   "prompt": "You write multiple-choice options for an English vocabulary card for a Vietnamese learner.\n\nWord: {{Word}} ({{Word (part of speech)}})\nMeaning: {{Definition}}\nDefinition with the word hidden: {{Definition (cloze)}}\nClosest synonym (right answer for the synonym blank): {{Relation (synonym)}} ({{Relation (synonym, vi)}})\nClosest antonym (right answer for the antonym blank): {{Relation (antonym)}} ({{Relation (antonym, vi)}})\nWord family forms: {{Relation (family)}}\n\nReturn ONE JSON object, nothing else:\n{\"syn\": {\"answer\": \"<synonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<synonym>\", \"<the antonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"ant\": {\"answer\": \"<antonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<antonym>\", \"<the synonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"family\": {\"sentence\": \"<8-14 word sentence with one ___ where another family form fits>\", \"answer\": \"<that form>\", \"pos\": \"<its part of speech>\", \"options\": [\"<that form>\", \"<3 other real forms or look-alikes that do not fit>\"]},\n \"usage\": {\"answer\": \"{{Word}}\", \"options\": [\"{{Word}}\", \"<a family form or look-alike>\", \"<a near-synonym that does not fit the definition>\", \"<an unrelated word, same part of speech>\"]}}\n\nRules: every wrong option is a real, standard English word, same part of speech, plausible but clearly wrong; no wrong option may be a synonym (for the synonym blank) or an antonym (for the antonym blank) of the word. Leave out \"ant\" when there is no antonym and \"family\" when there are no other forms.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
+   "prompt": "You write multiple-choice options for an English vocabulary card for a Vietnamese learner.\n\nWord: {{Word}} ({{Word (part of speech)}})\nMeaning: {{Definition}}\nDefinition with the word hidden: {{Definition (cloze)}}\nSynonyms, closest first (the first one is the right answer for the synonym blank): {{Synonyms}}\nAntonyms, closest first (the first one is the right answer for the antonym blank; none when empty): {{Antonyms}}\nEach list item reads: word (IPA) (Vietnamese meaning): how it differs. An answer is the word alone; its \"vi\" is that Vietnamese meaning.\nWord family forms: {{Relation (family)}}\n\nReturn ONE JSON object, nothing else:\n{\"syn\": {\"answer\": \"<synonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<synonym>\", \"<the antonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"ant\": {\"answer\": \"<antonym>\", \"vi\": \"<its gloss>\", \"options\": [\"<antonym>\", \"<the synonym>\", \"<wrong 1>\", \"<wrong 2>\"]},\n \"family\": {\"sentence\": \"<8-14 word sentence with one ___ where another family form fits>\", \"answer\": \"<that form>\", \"pos\": \"<its part of speech>\", \"options\": [\"<that form>\", \"<3 other real forms or look-alikes that do not fit>\"]},\n \"usage\": {\"answer\": \"{{Word}}\", \"options\": [\"{{Word}}\", \"<a family form or look-alike>\", \"<a near-synonym that does not fit the definition>\", \"<an unrelated word, same part of speech>\"]}}\n\nRules: every wrong option is a real, standard English word, same part of speech, plausible but clearly wrong; no wrong option may be a synonym (for the synonym blank) or an antonym (for the antonym blank) of the word. Leave out \"ant\" when there is no antonym and \"family\" when there are no other forms.\n\nIMPORTANT: never use Chinese, Japanese or Korean characters. Output only the requested text, nothing else.",
    "prompt_locked": false,
    "provider": "",
    "tools": [

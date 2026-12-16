@@ -1,8 +1,9 @@
 """Fakes for the sample-library tests: a collection, a config repository, a sample folder.
 
 The collection fake mirrors the slice of Anki's API the installer calls — ``models.new`` /
-``new_field`` / ``add_field`` / ``new_template`` / ``add_template`` / ``set_sort_index`` /
-``add_dict`` / ``update_dict``, the config getters/setters with ``undoable``, and the custom
+``new_field`` / ``add_field`` / ``remove_field`` / ``rename_field`` / ``new_template`` /
+``add_template`` / ``set_sort_index`` / ``add_dict`` / ``update_dict`` / ``nids``, the notes
+(``get_note`` / ``update_notes``), the config getters/setters with ``undoable``, and the custom
 undo entry pair — and records every call so a test can assert there was ONE undo step.
 """
 
@@ -30,6 +31,8 @@ class FakeModels:
         self.notes: dict[str, int] = {}
         #: Set to make ``update_dict`` raise, as the backend can mid-op.
         self.fail_update = False
+        #: ``{note type id: [note id, ...]}`` — what ``nids`` answers.
+        self.note_ids: dict[int, list[int]] = {}
 
     def add_existing(
         self, name: str, fields: list[str], templates: list[str], css: str = ""
@@ -73,6 +76,18 @@ class FakeModels:
         field["ord"] = len(model["flds"])
         model["flds"].append(field)
 
+    def remove_field(self, model: dict[str, Any], field: dict[str, Any]) -> None:
+        assert field in model["flds"], "remove_field of a field the note type lacks"
+        model["flds"].remove(field)
+
+    def rename_field(
+        self, model: dict[str, Any], field: dict[str, Any], new_name: str
+    ) -> None:
+        assert field in model["flds"], "rename_field of a field the note type lacks"
+        taken = [f["name"].casefold() for f in model["flds"] if f is not field]
+        assert new_name.casefold() not in taken, "rename_field onto a taken name"
+        field["name"] = new_name
+
     def new_template(self, name: str) -> dict[str, Any]:
         return {"name": name, "ord": None, "qfmt": "", "afmt": ""}
 
@@ -93,6 +108,9 @@ class FakeModels:
         self._by_name[stored["name"]] = stored
         return "changes"
 
+    def nids(self, ntid: int) -> list[int]:
+        return list(self.note_ids.get(ntid, []))
+
     def use_count(self, model: dict[str, Any]) -> int:
         return self.notes.get(model["name"], 0)
 
@@ -105,6 +123,14 @@ class FakeModels:
         return "changes"
 
 
+class FakeNote(dict):
+    """A note: its fields by name (``note[name]``), and its id."""
+
+    def __init__(self, nid: int, fields: dict[str, str]) -> None:
+        super().__init__(fields)
+        self.id = nid
+
+
 class FakeCollection:
     """The slice of ``anki.collection.Collection`` the installer and exporter use."""
 
@@ -112,6 +138,24 @@ class FakeCollection:
         self.log: list[str] = []
         self.models = FakeModels(self.log)
         self.config: dict[str, Any] = {}
+        #: The stored notes by id; ``get_note`` hands out copies, ``update_notes`` stores them.
+        self.notes: dict[int, FakeNote] = {}
+
+    def add_notes(self, model: dict[str, Any], *fields: dict[str, str]) -> None:
+        """Test helper: store notes of ``model`` (its ``id``), one per ``fields`` dict."""
+        for values in fields:
+            nid = len(self.notes) + 1
+            self.notes[nid] = FakeNote(nid, values)
+            self.models.note_ids.setdefault(model["id"], []).append(nid)
+
+    def get_note(self, nid: int) -> FakeNote:
+        return FakeNote(nid, dict(self.notes[nid]))
+
+    def update_notes(self, notes: list[FakeNote]) -> str:
+        self.log.append(f"update_notes:{[n.id for n in notes]}")
+        for note in notes:
+            self.notes[note.id] = FakeNote(note.id, dict(note))
+        return "changes"
 
     def get_config(self, key: str, default: Any = None) -> Any:
         return copy.deepcopy(self.config.get(key, default))

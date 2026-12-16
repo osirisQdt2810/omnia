@@ -516,10 +516,9 @@ class TestAgainstSmartNotes:
         "slug",
         [
             "extract-audio-file-name",
-            "extract-primary-meaning",
-            "format-primary-meaning",
             "pick-relation",
             "relation-audio-pack",
+            "speak-first-item",
         ],
     )
     def test_each_tool_compiles_with_smart_notes_own_loader(
@@ -920,6 +919,81 @@ def _section(guide: str, heading: str) -> str:
 
 #: A version's notes are read before pressing Update: a few short bullets, never a list.
 _MAX_NOTES = 4
+
+
+class TestEverySmartNotesRuleNamesRealFields:
+    """Every rule, prompt placeholder, dependency and tool param names a field of the note type.
+
+    A renamed or removed field left in a rule reads as "generation quietly stopped": the prompt
+    gets an empty value, or a hard dependency blocks the row forever.
+    """
+
+    @pytest.fixture(scope="class")
+    def rules(self, catalog, tmp_path_factory):
+        from omnia.plugins.intelligence.smart_notes.config import (
+            SmartNotesNoteTypeConfig,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            compile_field_rule,
+        )
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.loader import (
+            UserToolLoader,
+        )
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.source import (
+            UserToolSource,
+        )
+        from omnia.plugins.intelligence.smart_notes.toolbox.user.store import (
+            UserToolStore,
+        )
+
+        sample = catalog.get("ankivocabulary")
+        # Compiled (and so registered) first: a user tool's params name fields too.
+        loader = UserToolLoader(UserToolStore(tmp_path_factory.mktemp("tools")))
+        for slug, text in sample.tools.items():
+            loader.compile_tool(UserToolSource.parse(slug, text))
+        config = SmartNotesNoteTypeConfig.parse_obj(sample.smart_notes_entry)
+        return sample, [compile_field_rule(f, config.base_field) for f in config.fields]
+
+    def test_no_rule_names_a_missing_field(self, rules):
+        from omnia.plugins.intelligence.smart_notes.engine.interpolation import (
+            extract_field_refs,
+        )
+        from omnia.plugins.intelligence.smart_notes.engine.rules import (
+            rule_prerequisites,
+        )
+
+        sample, compiled = rules
+        fields = set(sample.note_type.fields)
+        missing = {}
+        for rule in compiled:
+            named = {rule.target_field, *extract_field_refs(rule.prompt)}
+            named |= {dep.field for dep in rule.depends_on}
+            named |= {name for name, _kind in rule_prerequisites(rule)}
+            gone = sorted(named - fields)
+            if gone:
+                missing[rule.target_field] = gone
+
+        assert missing == {}
+
+    def test_the_rules_order_the_lists_before_what_reads_them(self, rules):
+        from omnia.plugins.intelligence.smart_notes.engine.dependencies.ordering import (
+            order_rules,
+        )
+
+        order = [rule.target_field for rule in order_rules(rules[1])]
+
+        def before(first, then):
+            assert order.index(first) < order.index(then), (first, then)
+
+        before("Synonyms", "Antonyms")
+        before("Synonyms", "Relation (synonym audio)")
+        before("Antonyms", "Relation (antonym audio)")
+        before("Synonyms", "Synonyms (audio)")
+        before("Antonyms", "Synonyms (audio)")
+        before("Synonyms", "Word (quiz)")
+        before("Antonyms", "Word (quiz)")
+        before("Meaning (vi)", "Meaning (vi, audio)")
+        before("Meaning (vi, audio)", "Meaning (vi, audio filename)")
 
 
 class TestEveryVersionSaysWhatChanged:
