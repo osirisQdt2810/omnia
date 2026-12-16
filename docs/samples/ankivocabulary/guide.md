@@ -11,9 +11,9 @@ One note makes up to three [cards](../../guidance/glossary/README.md#card):
 
 | Card | What it asks | What you do | Needs fields |
 |---|---|---|---|
-| **word2mean** | the word, read aloud: what does it mean? | recall the meaning, let it turn over | **Word** (every note); the back shows **Definition**, **Example 1**, **Example 2** |
+| **word2mean** | the word, read aloud: what does it mean? | recall the meaning, let it turn over | **Word** (every note); the back shows **Definition**, **Example 1**, **Example 2**, **Synonyms** and **Antonyms** (3 to 5 words each, closest first), and **Etymology** when it is filled |
 | **mean2word** | the meaning: which word? | click one of four words, or type it | **Word** (every note); the front shows **Meaning (vi)**, **Definition (cloze)**; the four words come from **Word (quiz)** |
-| **wordweb** | its synonym ≈, antonym ≠ and word family | fill each blank | made only when **Relation (synonym)** is filled; ≠ needs **Relation (antonym)**, the family row **Relation (family)** |
+| **wordweb** | its synonym ≈, antonym ≠ and word family | fill each blank | made only when **Synonyms** is filled; ≠ needs **Antonyms**, the family row **Relation (family)** |
 
 You learn the word *resilient*:
 
@@ -124,8 +124,8 @@ The days follow your answers. An Again puts that card back on the first row unti
 | wordweb got a plain Good, though you made mistakes | Its hints are not scored: your button grades it, and Auto Flip's Good lands if you do not press one. Use *Semi-auto*, or press Hard or Again yourself. |
 | After a break, word2mean cards are recorded as Again | That is Overdue Guard on long intervals. With FSRS, set **Again when Hard would wait over** to *Never*. |
 | A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
-| mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Relation (synonym)** is empty. |
-| A word has no ≠ antonym | It has no true opposite in this sense (most concrete nouns), so **Antonyms** is left empty on purpose. |
+| mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Synonyms** is empty. |
+| A word has no ≠ antonym, or a list has only 1 or 2 words | Only those fit this sense: a list holds 3 to 5 words when that many truly fit, and stays empty when none does (most concrete nouns have no opposite). |
 | A rotated synonym is silent | Smart Notes has not made **Synonyms (audio)** for this note yet. |
 | A number key on the question side did nothing | Keys 1 to 4 grade nothing before the card flips. |
 | Samples says **Tools missing on this computer** | The note type came by sync, and tools do not sync. Press **Install tools**. |

@@ -12,6 +12,8 @@ Modules:
   config.
 - ``note_type``: A note type as a sample carries it: fields in order, card templates, CSS, the
   sort field (pure).
+- ``retired_fields``: The fields a later version renamed or removed, and which note's content
+  moves where before they go (pure).
 - ``smart_notes_entry``: Merging a sample's Smart Notes entry into ``omnia:smart_notes`` as raw
   JSON (pure).
 - ``tools``: Copying a sample's user tools into ``user_files/tools/`` without clobbering the

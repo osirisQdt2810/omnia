@@ -26,12 +26,13 @@ REASSURANCE = Text(
     "Anki hoàn tác lại.",
 )
 
-#: Said in the pane when the update adds a field or card type (the confirmation's plan says it).
+#: Said in the pane when the update changes the note type's fields or card types (the
+#: confirmation's plan says it).
 FULL_SYNC = Text(
-    "This update adds a field or card type, so your next AnkiWeb sync asks for a one-way "
-    "(full) sync once.",
-    "Bản cập nhật này thêm field hoặc loại thẻ, nên lần đồng bộ AnkiWeb tới sẽ hỏi đồng bộ "
-    "một chiều (toàn bộ) một lần.",
+    "This update changes the note type's fields or card types, so your next AnkiWeb sync asks "
+    "for a one-way (full) sync once.",
+    "Bản cập nhật này thay đổi field hoặc loại thẻ của note type, nên lần đồng bộ AnkiWeb tới "
+    "sẽ hỏi đồng bộ một chiều (toàn bộ) một lần.",
 )
 
 
@@ -41,7 +42,8 @@ class UpdateNotes:
 
     Attributes:
         changes: The changelog entries newer than the installed version, newest first.
-        adds_structure: Whether the update adds a field or card type to the note type.
+        adds_structure: Whether the update adds, renames or removes a field, or adds a card
+            type.
     """
 
     #: The entries the pane lists in full; older ones are counted on one line.

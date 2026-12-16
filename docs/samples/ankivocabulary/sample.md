@@ -11,8 +11,57 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.6.1",
+  "version": "1.7.0",
+  "field_renames": [
+    {
+      "from": "Synonyms (explained)",
+      "to": "Synonyms"
+    },
+    {
+      "from": "Antonyms (explained)",
+      "to": "Antonyms"
+    }
+  ],
+  "field_removals": [
+    {
+      "field": "Meaning (vi, formatted)",
+      "into": "Meaning (vi)"
+    },
+    {
+      "field": "Meaning (vi, primary)"
+    },
+    {
+      "field": "Meaning (vi, detailed)"
+    },
+    {
+      "field": "Relation (synonym)"
+    },
+    {
+      "field": "Relation (synonym, vi)"
+    },
+    {
+      "field": "Relation (antonym)"
+    },
+    {
+      "field": "Relation (antonym, vi)"
+    }
+  ],
   "changes": [
+    {
+      "version": "1.7.0",
+      "en": [
+        "Back up your collection first: this update changes the note type, and the next sync asks for a full sync (choose Upload).",
+        "Synonyms and Antonyms are one field each now: the explained list (word, sound, Vietnamese meaning, how it differs) becomes Synonyms / Antonyms, and the short plain lists are removed. A note whose explained list was empty keeps its plain list.",
+        "Each list holds 3 to 5 words, closest first; fewer only when no more truly fit, and nothing at all when none does (never 'No antonyms found').",
+        "Fewer fields: Meaning (vi, formatted) merges into Meaning (vi) (the card marks the main meaning itself; a meaning you styled is kept), and Meaning (vi, primary), Meaning (vi, detailed), Relation (synonym), Relation (synonym, vi), Relation (antonym) and Relation (antonym, vi) are removed: the cards read the synonym and antonym straight from the lists. A new Etymology field shows on the back only when it is filled."
+      ],
+      "vi": [
+        "Hãy sao lưu collection trước: bản cập nhật này đổi note type, và lần sync sau sẽ hỏi full sync (chọn Upload).",
+        "Synonyms và Antonyms giờ mỗi loại chỉ còn một field: danh sách explained (từ, phát âm, nghĩa tiếng Việt, khác biệt) trở thành Synonyms / Antonyms, và danh sách ngắn bị bỏ. Note nào có danh sách explained rỗng thì giữ danh sách ngắn.",
+        "Mỗi danh sách có 3 đến 5 từ, gần nghĩa nhất trước; ít hơn chỉ khi thật sự không còn từ phù hợp, và để trống khi không có từ nào (không bao giờ ghi 'No antonyms found').",
+        "Ít field hơn: Meaning (vi, formatted) gộp vào Meaning (vi) (thẻ tự đánh dấu nghĩa chính; nghĩa bạn đã định dạng được giữ lại), và bỏ Meaning (vi, primary), Meaning (vi, detailed), Relation (synonym), Relation (synonym, vi), Relation (antonym), Relation (antonym, vi): thẻ đọc synonym và antonym thẳng từ danh sách. Field mới Etymology chỉ hiện ở mặt sau khi có nội dung."
+      ]
+    },
     {
       "version": "1.6.1",
       "en": [
@@ -273,9 +322,6 @@
     "Definition (cloze audio)",
     "Definition (cloze audio filename)",
     "Meaning (vi)",
-    "Meaning (vi, formatted)",
-    "Meaning (vi, detailed)",
-    "Meaning (vi, primary)",
     "Meaning (vi, audio)",
     "Meaning (vi, audio filename)",
     "Example 1",
@@ -288,10 +334,8 @@
     "Example 2 (vi)",
     "Example 2 (audio)",
     "Synonyms",
-    "Synonyms (explained)",
     "Synonyms (audio)",
     "Antonyms",
-    "Antonyms (explained)",
     "Phrasal Verb",
     "Note",
     "Image",
@@ -299,12 +343,8 @@
     "Meme",
     "Topic",
     "Context",
-    "Relation (synonym)",
-    "Relation (synonym, vi)",
     "Relation (synonym audio)",
     "Relation (synonym audio filename)",
-    "Relation (antonym)",
-    "Relation (antonym, vi)",
     "Relation (antonym audio)",
     "Relation (antonym audio filename)",
     "Relation (family)",
@@ -313,7 +353,8 @@
     "Word (quiz)",
     "Example 2 (audio filename)",
     "Example 1 (cloze audio filename)",
-    "Note ID"
+    "Note ID",
+    "Etymology"
   ],
   "sort_field": "Word"
 }
@@ -364,15 +405,15 @@ Audio
             <div class="pattern">{{edit:Word (pattern)}}</div>
         {{/Word (pattern)}}
 
-        {{#Relation (synonym)}}
-        <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+        {{#Synonyms}}
+        <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <div class="webLine" id="webLine">
-            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w="{{text:Relation (synonym)}}">{{text:Relation (synonym)}}</span> <i>{{text:Relation (synonym, vi)}}</i></span>
-            {{#Relation (antonym)}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w="{{text:Relation (antonym)}}">{{text:Relation (antonym)}}</span> <i>{{text:Relation (antonym, vi)}}</i></span>{{/Relation (antonym)}}
+            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
+            {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
             <span id="wlSynA" data-file="{{text:Relation (synonym audio filename)}}" hidden></span>
             <span id="wlAntA" data-file="{{text:Relation (antonym audio filename)}}" hidden></span>
         </div>
-        {{/Relation (synonym)}}
+        {{/Synonyms}}
 <script>
     /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
@@ -413,7 +454,7 @@ Audio
             var out = [];
             box.querySelectorAll(sel + " li").forEach(function(li){
                 var t = (li.textContent || "").replace(/\s+/g, " ").trim();
-                var w = t.replace(/\s*\(.*$/, "").trim();
+                var w = t.replace(/\s*[(:].*$/, "").trim();
                 if (w) out.push(w);
             });
             return out;
@@ -434,7 +475,7 @@ Audio
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
-        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
 </script>
@@ -463,14 +504,32 @@ Audio
             <div class="space"></div>
         {{/Definition}}
 
-        {{#Meaning (vi, formatted)}}
-            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi, formatted)}}</div>
-        {{/Meaning (vi, formatted)}}
-        {{^Meaning (vi, formatted)}}
-            {{#Meaning (vi)}}
-                <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
-            {{/Meaning (vi)}}
-        {{/Meaning (vi, formatted)}}
+        {{#Meaning (vi)}}
+            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
+            <script>
+                /* The first meaning is the main one: bold + underline it, unless the field
+                   already marks one. Plain card JS, so it works without Omnia too. */
+                (function(){
+                    try {
+                        var box = document.getElementById("vn-def-list");
+                        if (!box || box.querySelector("b, u, strong")) return;
+                        var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), node;
+                        while ((node = walker.nextNode())) {
+                            if (node.parentNode.closest && node.parentNode.closest("a")) continue;
+                            var text = node.nodeValue, m = text.match(/^(\s*)([^,;]*[^,;\s])/);
+                            if (!m) continue;
+                            var b = document.createElement("b"), u = document.createElement("u");
+                            u.textContent = m[2];
+                            b.appendChild(u);
+                            node.nodeValue = m[1];
+                            node.parentNode.insertBefore(b, node.nextSibling);
+                            b.parentNode.insertBefore(document.createTextNode(text.slice(m[0].length)), b.nextSibling);
+                            break;
+                        }
+                    } catch (e) {}
+                })();
+            </script>
+        {{/Meaning (vi)}}
 
         <div class="btnRow">
             <audio id="dynPlayer" preload="auto"></audio>
@@ -508,12 +567,9 @@ Audio
 
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
-            {{#Antonyms (explained)}}
-                <div class="therasus sideBox antSide">{{edit:Antonyms (explained)}}</div>
-            {{/Antonyms (explained)}}
-            {{^Antonyms (explained)}}{{#Antonyms}}
+            {{#Antonyms}}
                 <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
-            {{/Antonyms}}{{/Antonyms (explained)}}
+            {{/Antonyms}}
         </div>
     </div></div>
 </div>
@@ -522,14 +578,10 @@ Audio
     <div class="egCol leftEg">
         {{#Example 1}}<div class="example1">{{edit:Example 1}}</div>{{/Example 1}}
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
-        {{#Synonyms (explained)}}
+        {{#Synonyms}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox synExplained">{{edit:Synonyms (explained)}}</div>
-        {{/Synonyms (explained)}}
-        {{^Synonyms (explained)}}{{#Synonyms}}
-            <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox">{{edit:Synonyms}}</div>
-        {{/Synonyms}}{{/Synonyms (explained)}}
+            <div class="extraBox pvBox synExplained">{{edit:Synonyms}}</div>
+        {{/Synonyms}}
     </div>
 
     <div class="egCol midEg">
@@ -547,6 +599,10 @@ Audio
             <div class="gapAfterVN"></div>
             <div class="extraBox wfBox">{{edit:Word (family)}}</div>
         {{/Word (family)}}
+        {{#Etymology}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox etyBox"><div class="etyTitle">Etymology</div>{{edit:Etymology}}</div>
+        {{/Etymology}}
     </div>
 </div>
 
@@ -902,15 +958,15 @@ Audio
             <div class="pattern">{{edit:Word (pattern)}}</div>
         {{/Word (pattern)}}
 
-        {{#Relation (synonym)}}
-        <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+        {{#Synonyms}}
+        <div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <div class="webLine" id="webLine">
-            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w="{{text:Relation (synonym)}}">{{text:Relation (synonym)}}</span> <i>{{text:Relation (synonym, vi)}}</i></span>
-            {{#Relation (antonym)}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w="{{text:Relation (antonym)}}">{{text:Relation (antonym)}}</span> <i>{{text:Relation (antonym, vi)}}</i></span>{{/Relation (antonym)}}
+            <span class="wl wlSyn"><b>≈</b> <span class="wlW" data-w=""></span> <i></i></span>
+            {{#Antonyms}}<span class="wl wlAnt"><b>≠</b> <span class="wlW" data-w=""></span> <i></i></span>{{/Antonyms}}
             <span id="wlSynA" data-file="{{text:Relation (synonym audio filename)}}" hidden></span>
             <span id="wlAntA" data-file="{{text:Relation (antonym audio filename)}}" hidden></span>
         </div>
-        {{/Relation (synonym)}}
+        {{/Synonyms}}
 <script>
     /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
@@ -951,7 +1007,7 @@ Audio
             var out = [];
             box.querySelectorAll(sel + " li").forEach(function(li){
                 var t = (li.textContent || "").replace(/\s+/g, " ").trim();
-                var w = t.replace(/\s*\(.*$/, "").trim();
+                var w = t.replace(/\s*[(:].*$/, "").trim();
                 if (w) out.push(w);
             });
             return out;
@@ -972,7 +1028,7 @@ Audio
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
-        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
 </script>
@@ -1001,14 +1057,32 @@ Audio
             <div class="space"></div>
         {{/Definition}}
 
-        {{#Meaning (vi, formatted)}}
-            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi, formatted)}}</div>
-        {{/Meaning (vi, formatted)}}
-        {{^Meaning (vi, formatted)}}
-            {{#Meaning (vi)}}
-                <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
-            {{/Meaning (vi)}}
-        {{/Meaning (vi, formatted)}}
+        {{#Meaning (vi)}}
+            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
+            <script>
+                /* The first meaning is the main one: bold + underline it, unless the field
+                   already marks one. Plain card JS, so it works without Omnia too. */
+                (function(){
+                    try {
+                        var box = document.getElementById("vn-def-list");
+                        if (!box || box.querySelector("b, u, strong")) return;
+                        var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), node;
+                        while ((node = walker.nextNode())) {
+                            if (node.parentNode.closest && node.parentNode.closest("a")) continue;
+                            var text = node.nodeValue, m = text.match(/^(\s*)([^,;]*[^,;\s])/);
+                            if (!m) continue;
+                            var b = document.createElement("b"), u = document.createElement("u");
+                            u.textContent = m[2];
+                            b.appendChild(u);
+                            node.nodeValue = m[1];
+                            node.parentNode.insertBefore(b, node.nextSibling);
+                            b.parentNode.insertBefore(document.createTextNode(text.slice(m[0].length)), b.nextSibling);
+                            break;
+                        }
+                    } catch (e) {}
+                })();
+            </script>
+        {{/Meaning (vi)}}
 
         <div class="btnRow">
             <audio id="dynPlayer" preload="auto"></audio>
@@ -1033,12 +1107,9 @@ Audio
 
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
-            {{#Antonyms (explained)}}
-                <div class="therasus sideBox antSide">{{edit:Antonyms (explained)}}</div>
-            {{/Antonyms (explained)}}
-            {{^Antonyms (explained)}}{{#Antonyms}}
+            {{#Antonyms}}
                 <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
-            {{/Antonyms}}{{/Antonyms (explained)}}
+            {{/Antonyms}}
         </div>
     </div></div>
 </div>
@@ -1047,14 +1118,10 @@ Audio
     <div class="egCol leftEg">
         {{#Example 1}}<div class="example1">{{edit:Example 1}}</div>{{/Example 1}}
         {{#Example 1 (vi)}}<div class="example exampleVN">{{edit:Example 1 (vi)}}</div>{{/Example 1 (vi)}}
-        {{#Synonyms (explained)}}
+        {{#Synonyms}}
             <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox synExplained">{{edit:Synonyms (explained)}}</div>
-        {{/Synonyms (explained)}}
-        {{^Synonyms (explained)}}{{#Synonyms}}
-            <div class="gapAfterVN"></div>
-            <div class="extraBox pvBox">{{edit:Synonyms}}</div>
-        {{/Synonyms}}{{/Synonyms (explained)}}
+            <div class="extraBox pvBox synExplained">{{edit:Synonyms}}</div>
+        {{/Synonyms}}
     </div>
 
     <div class="egCol midEg">
@@ -1277,7 +1344,7 @@ Audio
 ### wordweb
 
 ```html front
-{{#Relation (synonym)}}
+{{#Synonyms}}
 <div class="wwCard">
 <div class="word">{{edit:Word}}</div>
 <div class="spaceSmall"></div>
@@ -1300,21 +1367,21 @@ Audio
     <div class="wwRow">
         <div class="wwSlot wwSyn" data-slot="syn">
             <div class="wwSign" title="closest synonym">≈</div>
-            <div class="wwBlank" data-answer="{{text:Relation (synonym)}}"></div>
-            <div class="wwVi">{{Relation (synonym, vi)}}</div>
+            <div class="wwBlank" data-answer=""></div>
+            <div class="wwVi"></div>
             <div class="wwOpts"></div>
             {{#Relation (synonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (synonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio filename)}}
         </div>
         <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
-        {{#Relation (antonym)}}
+        {{#Antonyms}}
         <div class="wwSlot wwAnt" data-slot="ant">
             <div class="wwSign" title="closest antonym">≠</div>
-            <div class="wwBlank" data-answer="{{text:Relation (antonym)}}"></div>
-            <div class="wwVi">{{Relation (antonym, vi)}}</div>
+            <div class="wwBlank" data-answer=""></div>
+            <div class="wwVi"></div>
             <div class="wwOpts"></div>
             {{#Relation (antonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (antonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio filename)}}
         </div>
-        {{/Relation (antonym)}}
+        {{/Antonyms}}
     </div>
     {{#Relation (family)}}
     <div class="wwFam" data-slot="fam">
@@ -1332,7 +1399,7 @@ Audio
 
 <div class="img">{{Image}}</div>
 </div>
-<div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+<div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <script>
     /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
@@ -1373,7 +1440,7 @@ Audio
             var out = [];
             box.querySelectorAll(sel + " li").forEach(function(li){
                 var t = (li.textContent || "").replace(/\s+/g, " ").trim();
-                var w = t.replace(/\s*\(.*$/, "").trim();
+                var w = t.replace(/\s*[(:].*$/, "").trim();
                 if (w) out.push(w);
             });
             return out;
@@ -1394,7 +1461,7 @@ Audio
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
-        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
 </script>
@@ -1604,19 +1671,16 @@ Audio
 })();
 </script>
 
-{{/Relation (synonym)}}
+{{/Synonyms}}
 ```
 
 ```html back
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
-            {{#Synonyms (explained)}}
-                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms (explained)}}</div>
-            {{/Synonyms (explained)}}
-            {{^Synonyms (explained)}}{{#Synonyms}}
-                <div class="therasus sideBox synSide">{{edit:Synonyms}}</div>
-            {{/Synonyms}}{{/Synonyms (explained)}}
+            {{#Synonyms}}
+                <div class="therasus sideBox synSide synExplained">{{edit:Synonyms}}</div>
+            {{/Synonyms}}
         </div>
     </div></div>
 
@@ -1639,14 +1703,32 @@ Audio
             <div class="space"></div>
         {{/Definition}}
 
-        {{#Meaning (vi, formatted)}}
-            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi, formatted)}}</div>
-        {{/Meaning (vi, formatted)}}
-        {{^Meaning (vi, formatted)}}
-            {{#Meaning (vi)}}
-                <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
-            {{/Meaning (vi)}}
-        {{/Meaning (vi, formatted)}}
+        {{#Meaning (vi)}}
+            <div class="nghia" id="vn-def-list">{{edit:hint:Meaning (vi)}}</div>
+            <script>
+                /* The first meaning is the main one: bold + underline it, unless the field
+                   already marks one. Plain card JS, so it works without Omnia too. */
+                (function(){
+                    try {
+                        var box = document.getElementById("vn-def-list");
+                        if (!box || box.querySelector("b, u, strong")) return;
+                        var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), node;
+                        while ((node = walker.nextNode())) {
+                            if (node.parentNode.closest && node.parentNode.closest("a")) continue;
+                            var text = node.nodeValue, m = text.match(/^(\s*)([^,;]*[^,;\s])/);
+                            if (!m) continue;
+                            var b = document.createElement("b"), u = document.createElement("u");
+                            u.textContent = m[2];
+                            b.appendChild(u);
+                            node.nodeValue = m[1];
+                            node.parentNode.insertBefore(b, node.nextSibling);
+                            b.parentNode.insertBefore(document.createTextNode(text.slice(m[0].length)), b.nextSibling);
+                            break;
+                        }
+                    } catch (e) {}
+                })();
+            </script>
+        {{/Meaning (vi)}}
 
         <div class="btnRow">
             <audio id="dynPlayer" preload="auto"></audio>
@@ -1676,37 +1758,34 @@ Audio
 
     <div class="sideBlock rightBlock"><div class="sideInner">
         <div class="sideCell antCell">
-            {{#Antonyms (explained)}}
-                <div class="therasus sideBox antSide">{{edit:Antonyms (explained)}}</div>
-            {{/Antonyms (explained)}}
-            {{^Antonyms (explained)}}{{#Antonyms}}
+            {{#Antonyms}}
                 <div class="therasus sideBox antSide">{{edit:Antonyms}}</div>
-            {{/Antonyms}}{{/Antonyms (explained)}}
+            {{/Antonyms}}
         </div>
     </div></div>
 </div>
 
 <div class="wwPanel" id="wwPanel" data-side="back">
     <div class="wwRow">
-        {{#Relation (synonym)}}
+        {{#Synonyms}}
         <div class="wwSlot wwSyn" data-slot="syn">
             <div class="wwSign" title="closest synonym">≈</div>
-            <div class="wwBlank" data-answer="{{text:Relation (synonym)}}"></div>
-            <div class="wwVi">{{Relation (synonym, vi)}}</div>
+            <div class="wwBlank" data-answer=""></div>
+            <div class="wwVi"></div>
             <div class="wwOpts"></div>
             {{#Relation (synonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (synonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (synonym audio filename)}}
         </div>
-        {{/Relation (synonym)}}
+        {{/Synonyms}}
         <div class="wwHub"><span class="wwArrow">←</span><span class="wwHead">{{text:Word}}</span><span class="wwArrow">→</span></div>
-        {{#Relation (antonym)}}
+        {{#Antonyms}}
         <div class="wwSlot wwAnt" data-slot="ant">
             <div class="wwSign" title="closest antonym">≠</div>
-            <div class="wwBlank" data-answer="{{text:Relation (antonym)}}"></div>
-            <div class="wwVi">{{Relation (antonym, vi)}}</div>
+            <div class="wwBlank" data-answer=""></div>
+            <div class="wwVi"></div>
             <div class="wwOpts"></div>
             {{#Relation (antonym audio filename)}}<button class="wwPlay" type="button" data-file="{{text:Relation (antonym audio filename)}}" onclick="playNoTag(this);" title="Play">▶</button>{{/Relation (antonym audio filename)}}
         </div>
-        {{/Relation (antonym)}}
+        {{/Antonyms}}
     </div>
     {{#Relation (family)}}
     <div class="wwFam" data-slot="fam">
@@ -1748,6 +1827,10 @@ Audio
             <div class="gapAfterVN"></div>
             <div class="extraBox wfBox">{{edit:Word (family)}}</div>
         {{/Word (family)}}
+        {{#Etymology}}
+            <div class="gapAfterVN"></div>
+            <div class="extraBox etyBox"><div class="etyTitle">Etymology</div>{{edit:Etymology}}</div>
+        {{/Etymology}}
     </div>
 </div>
 
@@ -1965,7 +2048,7 @@ Audio
 })();
 </script>
 
-<div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlSynX">{{Synonyms (explained)}}</div><div class="rlAnt">{{Antonyms}}</div><div class="rlAntX">{{Antonyms (explained)}}</div></div>
+<div id="relLists" hidden><div class="rlSyn">{{Synonyms}}</div><div class="rlAnt">{{Antonyms}}</div></div>
 <script>
     /* One synonym / antonym pair per day: day 1 shows the closest synonym and the closest
        antonym, later days walk through the rest of the note's lists, so every review teaches another.
@@ -2006,7 +2089,7 @@ Audio
             var out = [];
             box.querySelectorAll(sel + " li").forEach(function(li){
                 var t = (li.textContent || "").replace(/\s+/g, " ").trim();
-                var w = t.replace(/\s*\(.*$/, "").trim();
+                var w = t.replace(/\s*[(:].*$/, "").trim();
                 if (w) out.push(w);
             });
             return out;
@@ -2027,7 +2110,7 @@ Audio
         var reps = (typeof mm.reps === "number") ? mm.reps : Math.floor(Date.now() / 864e5) % 50;
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.fresh || walk.answers[0];
-        return { word: word, vi: gloss(kind === "syn" ? ".rlSynX" : ".rlAntX", word), all: list, answers: walk.answers,
+        return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
                  audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
 </script>
@@ -2782,6 +2865,13 @@ border-color: #82c4fd;
   border-left-color: #6a1bb5;   /* tím đậm */
 }
 
+/* Etymology (soft sand): imported data, shown only when the field is filled */
+.etyBox{
+  background: #fbf7ea;
+  border-left-color: #a08a3c;
+}
+.etyTitle{ font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #a08a3c; margin-bottom: 4px; }
+
 /* Phrasal Verb (soft blue) */
 .pvBox{
   background: #eef5ff;          /* xanh nhạt */
@@ -2795,6 +2885,7 @@ border-color: #82c4fd;
   box-shadow: 0 4px 10px rgba(0,0,0,0.35);
 }
 .nightMode .wfBox{ border-left-color: #82c4fd; }
+.nightMode .etyBox{ border-left-color: #c9b26b; }
 .nightMode .pvBox{ border-left-color: #82c4fd; }
 
 
@@ -2808,7 +2899,7 @@ border-color: #82c4fd;
 .therasus li, .extraBox li { margin: 2px 0; }
 
 
-/* --- 2026-11-13 layout: Synonyms | Note | centre | Antonyms (explained) --- */
+/* --- 2026-11-13 layout: Synonyms | Note | centre | Antonyms --- */
 .topGrid{ grid-template-columns: 250px 170px minmax(420px, 1fr) 360px; grid-template-rows: auto auto; }
 .leftSide{ grid-column: 1; grid-row: 1 / span 2; }
 .noteSide{ grid-column: 2; grid-row: 1 / span 2; }
@@ -2844,7 +2935,7 @@ border-color: #82c4fd;
   .leftSide > .sideBox, .rightSide > .sideBox, .noteSide > .noteBox{ position: static; }
 }
 
-/* Synonyms (explained) as a table: word | Vietnamese | nuance, no header */
+/* Synonyms as a table: word | Vietnamese | nuance, no header */
 .synTable{ width: 100%; border-collapse: collapse; text-align: left; color: inherit; font-size: inherit; font-family: inherit; line-height: inherit; }
 .synTable td{ color: inherit; font-size: inherit; }
 .synTable td{ padding: 3px 8px; vertical-align: top; border-bottom: 1px solid rgba(128,128,128,.25); }
@@ -3145,175 +3236,6 @@ def _first_value(request):
 
 ```
 
-### extract-primary-meaning
-
-```python
-# omnia-user-tool: {"prompt": "Lấy riêng nghĩa chính (phần in đậm + gạch chân) để đọc thành audio.\nVí dụ:\n<b><u>vô ý</u></b>, không chú ý\n-> vô ý"}
-from __future__ import annotations
-
-import html
-import re
-from typing import ClassVar
-
-from pydantic import Field
-
-from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
-
-# The primary meaning is the text that is BOTH bold and underlined, nested either way round.
-_PRIMARY = re.compile(
-    r"<b\b[^>]*>\s*<u\b[^>]*>(.*?)</u>\s*</b>|<u\b[^>]*>\s*<b\b[^>]*>(.*?)</b>\s*</u>",
-    re.I | re.S,
-)
-
-
-class ExtractPrimaryMeaningParams(PersistedModel):
-    """Options for the primary-meaning extractor."""
-
-    source_field: str = Field(
-        "", description="Field whose bold + underlined part is the primary meaning."
-    )
-
-
-@register_tool("user:extract-primary-meaning")
-class ExtractPrimaryMeaningTool(Tool):
-    """The bold + underlined part of a field as plain text; the first comma-separated
-    meaning when nothing is marked."""
-
-    name: ClassVar[str] = "user:extract-primary-meaning"
-    label: ClassVar[str] = "Extract Primary Meaning"
-    description: ClassVar[str] = "Plain text of the <b><u>…</u></b> part (else the first meaning)."
-    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
-    deterministic: ClassVar[bool] = True
-    uses_provider: ClassVar[bool] = False
-    params_model: ClassVar[type[PersistedModel]] = ExtractPrimaryMeaningParams
-
-    @classmethod
-    def reads_prompt(cls, params):
-        # Every field it reads is named by its params, so a prompt on its row is never read.
-        return False
-
-    @classmethod
-    def referenced_fields(cls, params):
-        name = str(params.get("source_field", "") or "").strip()
-        return [name] if name else []
-
-    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
-        name = str(request.params.get("source_field", "") or "").strip()
-        value = _field_value(request.fields, name) if name else ""
-        if not _plain(value):
-            return NotApplicable("the source field is empty")
-        match = _PRIMARY.search(value)
-        if match:
-            text = _plain(match.group(1) or match.group(2) or "")
-        else:
-            parts = [p.strip() for p in re.split(r"\s*[,;]\s*", _plain(value)) if p.strip()]
-            text = parts[0] if parts else ""
-        if not text:
-            return Empty("no primary meaning to extract")
-        return Produced(GenerationResult("text", text=text))
-
-
-def _plain(value):
-    """Text without tags, entities decoded, spaces collapsed."""
-    text = html.unescape(re.sub(r"<[^>]+>", "", value or ""))
-    return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
-
-
-def _field_value(fields, name):
-    """Read a note field case-insensitively."""
-    for key, value in fields.items():
-        if key.strip().lower() == name.strip().lower():
-            return str(value)
-    return ""
-
-```
-
-### format-primary-meaning
-
-```python
-# omnia-user-tool: {"prompt": "Định dạng nghĩa tiếng Việt: in đậm + gạch chân nghĩa đầu tiên.\nVí dụ:\nkinh khủng, khủng khiếp\n-> <b><u>kinh khủng</u></b>, khủng khiếp"}
-from __future__ import annotations
-
-import re
-from typing import ClassVar
-
-from pydantic import Field
-
-from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
-from omnia.plugins.intelligence.smart_notes.engine.tools import (
-    Empty,
-    NotApplicable,
-    Produced,
-    Tool,
-    ToolContext,
-    ToolOutcome,
-    ToolRequest,
-    register_tool,
-)
-
-
-class FormatPrimaryMeaningParams(PersistedModel):
-    """Options for the primary-meaning formatter."""
-
-    source_field: str = Field("", description="Field holding the comma-separated meanings.")
-
-
-@register_tool("user:format-primary-meaning")
-class FormatPrimaryMeaningTool(Tool):
-    """Bold + underline the first meaning of a comma-separated list; leave the rest as is."""
-
-    name: ClassVar[str] = "user:format-primary-meaning"
-    label: ClassVar[str] = "Format Primary Meaning"
-    description: ClassVar[str] = "Wrap the first comma-separated meaning in <b><u>…</u></b>."
-    kinds: ClassVar[frozenset[str]] = frozenset({"text"})
-    deterministic: ClassVar[bool] = True
-    uses_provider: ClassVar[bool] = False
-    params_model: ClassVar[type[PersistedModel]] = FormatPrimaryMeaningParams
-
-    @classmethod
-    def reads_prompt(cls, params):
-        # Every field it reads is named by its params, so a prompt on its row is never read.
-        return False
-
-    @classmethod
-    def referenced_fields(cls, params):
-        name = str(params.get("source_field", "") or "").strip()
-        return [name] if name else []
-
-    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
-        name = str(request.params.get("source_field", "") or "").strip()
-        value = _field_value(request.fields, name) if name else ""
-        text = re.sub(r"<[^>]+>", "", value).replace("&nbsp;", " ").strip()
-        if not text:
-            return NotApplicable("the source field is empty")
-        parts = [p.strip() for p in re.split(r"\s*[,;]\s*", text) if p.strip()]
-        if not parts:
-            return Empty("no meaning to format")
-        head = f"<b><u>{parts[0]}</u></b>"
-        return Produced(GenerationResult("text", text=", ".join([head, *parts[1:]])))
-
-
-def _field_value(fields, name):
-    """Read a note field case-insensitively."""
-    for key, value in fields.items():
-        if key.strip().lower() == name.strip().lower():
-            return str(value)
-    return ""
-
-```
-
 ### pick-relation
 
 ```python
@@ -3328,6 +3250,7 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.lists import RelationList
 from omnia.plugins.intelligence.smart_notes.engine.tools import (
     Empty,
     NotApplicable,
@@ -3346,7 +3269,6 @@ class PickRelationParams(PersistedModel):
     """Options for the relation picker."""
 
     source_field: str = Field("", description="List field: Synonyms, Antonyms or Word (family).")
-    explained_field: str = Field("", description="Its explained twin (for the Vietnamese gloss).")
     which: str = Field("first", description="first (the closest: both lists are closest first) or last.")
     part: str = Field("word", description="word, vi (its Vietnamese gloss) or family (the other forms).")
     word_field: str = Field("Word", description="The head word (never picked, and left out of the family forms).")
@@ -3371,43 +3293,45 @@ class PickRelationTool(Tool):
 
     @classmethod
     def referenced_fields(cls, params):
-        return [str(params.get(k, "") or "").strip() for k in ("source_field", "explained_field", "word_field")
+        return [str(params.get(k, "") or "").strip() for k in ("source_field", "word_field")
                 if str(params.get(k, "") or "").strip()]
 
     def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
         p = request.params
         source = _field_value(request.fields, str(p.get("source_field", "")))
-        entries = _items(source)
-        if not entries:
-            return NotApplicable("the source list is empty")
         part = str(p.get("part", "word") or "word")
         head = _plain(_field_value(request.fields, str(p.get("word_field", "Word")))).lower()
         if part == "family":
-            forms = []
-            for entry in entries:
-                m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\(([^()]*)\))?$", entry)
-                if m and m.group(1).lower() in _POS and m.group(2).strip().lower() != head \
-                        and len(m.group(2).split()) <= 3:
-                    forms.append(f"{m.group(1).lower()}: {m.group(2).strip()}")
-            return Produced(GenerationResult("text", text=" · ".join(forms[:4]))) if forms else Empty("no other forms")
-        words = []
-        for entry in entries:
-            # The word itself is never its own synonym, and a word listed twice counts once.
-            word = re.sub(r"\s*\(.*$", "", entry).strip()
-            if word and word.lower() != head and word.lower() not in {w.lower() for w in words}:
-                words.append(word)
+            return _family(source, head)
+        # One parser for every list: "word (IPA) (gloss): explanation", any part missing.
+        relations = RelationList(source)
+        if not relations.items:
+            # No synonym / antonym in this sense: no relation, nothing wrong.
+            return NotApplicable("the source list is empty")
+        # The word itself is never its own synonym, and a word listed twice counts once.
+        words = [w for w in relations.words() if w.lower() != head]
         if not words:
             return NotApplicable("the list holds only the word itself")
         word = words[-1] if str(p.get("which", "first")) == "last" else words[0]
         if part == "word":
             return Produced(GenerationResult("text", text=word))
-        for entry in _items(_field_value(request.fields, str(p.get("explained_field", "")))):
-            lead = entry.split(":", 1)[0]
-            if re.sub(r"\s*\(.*$", "", lead).strip().lower() == word.lower():
-                parens = re.findall(r"\(([^()]*)\)", lead)
-                if len(parens) >= 2:
-                    return Produced(GenerationResult("text", text=parens[-1].strip()))
+        item = relations.find(word)
+        if item is not None and item.vi:
+            return Produced(GenerationResult("text", text=item.vi))
         return Empty("no Vietnamese gloss for it")
+
+
+def _family(source, head):
+    entries = _items(source)
+    if not entries:
+        return NotApplicable("the source list is empty")
+    forms = []
+    for entry in entries:
+        m = re.match(r"^(\w+)\s*:\s*([^()]+?)\s*(?:\(([^()]*)\))?$", entry)
+        if m and m.group(1).lower() in _POS and m.group(2).strip().lower() != head \
+                and len(m.group(2).split()) <= 3:
+            forms.append(f"{m.group(1).lower()}: {m.group(2).strip()}")
+    return Produced(GenerationResult("text", text=" · ".join(forms[:4]))) if forms else Empty("no other forms")
 
 
 def _items(value):
@@ -3420,6 +3344,7 @@ def _plain(value):
 
 
 def _field_value(fields, name):
+    """Read a note field case-insensitively."""
     for key, value in fields.items():
         if key.strip().lower() == name.strip().lower():
             return str(value)
@@ -3434,7 +3359,6 @@ def _field_value(fields, name):
 from __future__ import annotations
 
 import hashlib
-import html
 import os
 import re
 from typing import ClassVar
@@ -3443,6 +3367,7 @@ from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
+from omnia.plugins.intelligence.smart_notes.engine.lists import RelationList
 from omnia.plugins.intelligence.smart_notes.engine.tools import (
     Empty,
     NotApplicable,
@@ -3494,9 +3419,9 @@ class RelationAudioPackTool(Tool):
             return NotApplicable("no media folder")
         words = []
         for name in self.referenced_fields(request.params):
-            for entry in _items(_field_value(request.fields, name)):
-                word = re.sub(r"\s*\(.*$", "", entry).strip()
-                if word and word.lower() not in (w.lower() for w in words):
+            # One parser for every list: "word (IPA) (gloss): explanation", any part missing.
+            for word in RelationList(_field_value(request.fields, name)).words():
+                if word.lower() not in (w.lower() for w in words):
                     words.append(word)
         if not words:
             return Empty("no synonyms or antonyms to voice")
@@ -3525,16 +3450,116 @@ class RelationAudioPackTool(Tool):
         return Produced(GenerationResult("text", text=" ".join(files)))
 
 
-def _items(value):
-    return [_plain(li) for li in re.findall(r"<li\b[^>]*>(.*?)</li>", value or "", re.S | re.I) if _plain(li)]
+def _field_value(fields, name):
+    for key, value in fields.items():
+        if key.strip().lower() == name.strip().lower():
+            return str(value)
+    return ""
+
+```
+
+### speak-first-item
+
+```python
+# omnia-user-tool: {"prompt": "Đọc thành audio mục đầu tiên của một field: với danh sách synonym / antonym là từ đầu tiên (bỏ qua chính từ đó), với nghĩa tiếng Việt là nghĩa chính (phần in đậm + gạch chân, nếu không có thì nghĩa đầu tiên).\nVí dụ:\nkinh khủng, khủng khiếp -> đọc \"kinh khủng\""}
+from __future__ import annotations
+
+import html
+import re
+from typing import ClassVar
+
+from pydantic import Field
+
+from omnia.core.components.config.base import PersistedModel
+from omnia.plugins.intelligence.smart_notes.engine.generators import (
+    GenerationResult,
+    ResolvedVoice,
+)
+from omnia.plugins.intelligence.smart_notes.engine.lists import RelationList
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    NotApplicable,
+    Produced,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
+
+# The main meaning is the text that is BOTH bold and underlined, nested either way round.
+_PRIMARY = re.compile(
+    r"<b\b[^>]*>\s*<u\b[^>]*>(.*?)</u>\s*</b>|<u\b[^>]*>\s*<b\b[^>]*>(.*?)</b>\s*</u>",
+    re.I | re.S,
+)
+
+
+class SpeakFirstItemParams(PersistedModel):
+    """Options for speaking a field's first item."""
+
+    source_field: str = Field(
+        "", description="A synonym / antonym list, or comma-separated meanings."
+    )
+    word_field: str = Field("Word", description="The head word (never spoken from a list).")
+
+
+@register_tool("user:speak-first-item")
+class SpeakFirstItemTool(Tool):
+    """Speak a field's first item with the row's voice: a list's first word (never the head
+    word), or the main meaning of comma-separated meanings."""
+
+    name: ClassVar[str] = "user:speak-first-item"
+    label: ClassVar[str] = "Speak First Item"
+    description: ClassVar[str] = "Audio of a list's first word, or of the main meaning."
+    kinds: ClassVar[frozenset[str]] = frozenset({"tts"})
+    # It calls TTS, never an LLM: the text is the note's own.
+    deterministic: ClassVar[bool] = True
+    # It speaks with the row's Provider / Voice.
+    uses_provider: ClassVar[bool] = True
+    params_model: ClassVar[type[PersistedModel]] = SpeakFirstItemParams
+
+    @classmethod
+    def reads_prompt(cls, params):
+        # Every field it reads is named by its params, so a prompt on its row is never read.
+        return False
+
+    @classmethod
+    def referenced_fields(cls, params):
+        return [str(params.get(k, "") or "").strip() for k in ("source_field", "word_field")
+                if str(params.get(k, "") or "").strip()]
+
+    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
+        p = request.params
+        value = _field_value(request.fields, str(p.get("source_field", "")))
+        if not _plain(value):
+            return NotApplicable("the source field is empty")
+        head = _plain(_field_value(request.fields, str(p.get("word_field", "Word")))).lower()
+        text = _first_item(value, head)
+        if not text:
+            return NotApplicable("nothing to speak (the list holds only the word itself)")
+        voice = ResolvedVoice.for_rule(ctx.providers, ctx.detector, request.rule, text)
+        return Produced(GenerationResult("tts", data=voice.synthesize(text), ext=voice.audio_ext))
+
+
+def _first_item(value, head):
+    """A list's first word that is not ``head``; else the main (or first) meaning."""
+    if re.search(r"<li\b", value, re.I):
+        words = [w for w in RelationList(value).words() if w.lower() != head]
+        return words[0] if words else ""
+    match = _PRIMARY.search(value)
+    if match:
+        return _plain(match.group(1) or match.group(2) or "")
+    parts = [p.strip() for p in re.split(r"\s*[,;]\s*", _plain(value)) if p.strip()]
+    return parts[0] if parts else ""
 
 
 def _plain(value):
-    text = html.unescape(re.sub(r"<!--.*?-->|<[^>]+>", " ", value or ""))
+    """Text without tags, entities decoded, spaces collapsed."""
+    text = html.unescape(re.sub(r"<[^>]+>", "", value or ""))
     return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
 
 
 def _field_value(fields, name):
+    """Read a note field case-insensitively."""
     for key, value in fields.items():
         if key.strip().lower() == name.strip().lower():
             return str(value)

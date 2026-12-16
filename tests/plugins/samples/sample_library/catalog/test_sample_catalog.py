@@ -29,6 +29,11 @@ from omnia.plugins.samples.sample_library.install.note_type import (
     NoteTypeSpec,
     NoteTypeSpecError,
 )
+from omnia.plugins.samples.sample_library.install.retired_fields import (
+    FieldRemoval,
+    FieldRename,
+    RetiredFields,
+)
 from tests.conftest import REPO_ROOT
 from tests.plugins.samples.sample_library.library_fakes import write_sample
 
@@ -511,6 +516,50 @@ class TestFeatureDeclarations:
     def test_a_malformed_block_is_refused(self, features, message):
         with pytest.raises(ManifestError, match=message):
             SampleFeatureDecl.all_from(features)
+
+
+class TestRetiredFields:
+    """``field_renames`` / ``field_removals``: what goes is gone, what takes over is there."""
+
+    def test_a_sample_without_them_retires_nothing(self, tmp_path):
+        assert Sample.load(write_sample(tmp_path)).manifest.retired_fields == (
+            RetiredFields()
+        )
+
+    def test_each_rename_and_removal_is_read_in_order(self, tmp_path):
+        manifest = {
+            "field_renames": [{"from": "Meaning (long)", "to": "Meaning"}],
+            "field_removals": [
+                {"field": "Old note"},
+                {"field": "Gloss", "into": "Word"},
+            ],
+        }
+        sample = Sample.load(write_sample(tmp_path, manifest=manifest))
+
+        assert sample.manifest.retired_fields == RetiredFields(
+            renames=(FieldRename("Meaning (long)", "Meaning"),),
+            removals=(FieldRemoval("Old note"), FieldRemoval("Gloss", "Word")),
+        )
+
+    @pytest.mark.parametrize(
+        "manifest, message",
+        [
+            ({"field_renames": {"from": "A", "to": "B"}}, "must be a list of objects"),
+            ({"field_renames": [{"from": "A", "to": "A"}]}, "must change the name"),
+            ({"field_renames": [{"from": "A", "to": "Missing"}]}, "to a missing field"),
+            ({"field_renames": [{"from": "Example", "to": "Meaning"}]}, "still there"),
+            ({"field_removals": ["Old"]}, "must be a list of objects"),
+            ({"field_removals": [{"into": "Word"}]}, "field"),
+            ({"field_removals": [{"field": "Old", "into": "Old"}]}, "to itself"),
+            ({"field_removals": [{"field": "Old", "into": "Gone"}]}, "missing field"),
+            ({"field_removals": [{"field": "Example"}]}, "still there"),
+        ],
+    )
+    def test_a_malformed_entry_refuses_the_sample(self, tmp_path, manifest, message):
+        folder = write_sample(tmp_path, manifest=manifest)
+
+        with pytest.raises(ManifestError, match=message):
+            Sample.load(folder)
 
 
 class TestVoiceAnswerPreset:

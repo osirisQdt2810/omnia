@@ -20,6 +20,10 @@ from omnia.plugins.samples.sample_library.install.installer import (
     NoteTypeDiff,
     SampleInstaller,
 )
+from omnia.plugins.samples.sample_library.install.retired_fields import (
+    FieldCarry,
+    FieldRename,
+)
 from omnia.plugins.samples.sample_library.install.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
 )
@@ -295,6 +299,183 @@ class TestUpdate:
 
         with pytest.raises(InstallError, match="nothing was changed"):
             SampleInstaller(sample).plan(col, InstallMode.UPDATE)
+
+
+class TestFieldRename:
+    """A later version renamed ``Meaning (long)`` to ``Meaning``, replacing the short one."""
+
+    @pytest.fixture()
+    def renamed(self, tmp_path):
+        write_sample(
+            tmp_path,
+            manifest={"field_renames": [{"from": "Meaning (long)", "to": "Meaning"}]},
+        )
+        return SampleCatalog(tmp_path).get("vocab")
+
+    @pytest.fixture()
+    def existing(self, col):
+        model = col.models.add_existing(
+            "Vocab", ["Word", "Meaning", "Meaning (long)"], ["Recognise"]
+        )
+        col.add_notes(
+            model,
+            {"Word": "a", "Meaning": "short a", "Meaning (long)": "long a"},
+            {"Word": "b", "Meaning": "short b", "Meaning (long)": ""},
+            {"Word": "c", "Meaning": "", "Meaning (long)": "<br>"},
+            {"Word": "d", "Meaning": "short d", "Meaning (long)": " <div>&nbsp;</div>"},
+        )
+        return model
+
+    def test_the_plan_removes_the_replaced_field_and_renames_the_other(
+        self, col, renamed, existing
+    ):
+        plan = SampleInstaller(renamed).plan(col, InstallMode.UPDATE)
+
+        assert plan.diff.fields_to_remove == ("Meaning",)
+        assert plan.diff.fields_to_rename == (FieldRename("Meaning (long)", "Meaning"),)
+        assert plan.diff.fields_to_carry == (FieldCarry("Meaning (long)", "Meaning"),)
+        assert plan.diff.fields_to_add == ("Example", "Word (audio)")
+        assert plan.diff.changes_schema
+        text = "\n".join(plan.describe())
+        assert "rename the field “Meaning (long)” to “Meaning”" in text
+        assert (
+            "a note whose “Meaning (long)” is empty keeps its “Meaning” content" in text
+        )
+        assert "no card or note is deleted" in text
+        assert "choose Upload" in text
+
+    def test_an_empty_renamed_field_takes_the_replaced_content_first(
+        self, col, renamed, existing
+    ):
+        _install(col, renamed, InstallMode.UPDATE)
+
+        long = {n["Word"]: n["Meaning (long)"] for n in col.notes.values()}
+        assert long == {"a": "long a", "b": "short b", "c": "<br>", "d": "short d"}
+
+    def test_content_then_remove_then_rename_in_one_undo_step(
+        self, col, renamed, existing
+    ):
+        _install(col, renamed, InstallMode.UPDATE)
+
+        assert col.log == [
+            "undo_entry:Install sample: Vocab",
+            "update_notes:[2, 4]",
+            "update_dict:Vocab",
+            f"set_config:{SMART_NOTES_CONFIG_KEY}:undoable=True",
+            "merge_undo:7",
+        ]
+        fields = col.models.by_name("Vocab")["flds"]
+        assert [f["name"] for f in fields] == [
+            "Word",
+            "Meaning",
+            "Example",
+            "Word (audio)",
+        ]
+        assert (
+            fields[1]["ord"] == 2
+        )  # the long field itself, renamed: its content stays
+
+    def test_no_note_to_carry_writes_no_notes(self, col, renamed):
+        model = col.models.add_existing(
+            "Vocab", ["Word", "Meaning", "Meaning (long)"], ["Recognise"]
+        )
+        col.add_notes(model, {"Word": "a", "Meaning": "", "Meaning (long)": "long"})
+
+        _install(col, renamed, InstallMode.UPDATE)
+
+        assert not any(line.startswith("update_notes") for line in col.log)
+
+    def test_a_note_type_without_the_old_field_is_not_renamed(self, col, renamed):
+        col.models.add_existing("Vocab", ["Word", "Meaning"], ["Recognise"])
+
+        plan = SampleInstaller(renamed).plan(col, InstallMode.UPDATE)
+
+        assert plan.diff.fields_to_rename == ()
+        assert plan.diff.fields_to_remove == ()
+
+    def test_the_renamed_fields_smart_notes_row_is_dropped(
+        self, col, renamed, existing
+    ):
+        col.config[SMART_NOTES_CONFIG_KEY] = {
+            "note_types": [
+                {
+                    "note_type": "Vocab",
+                    "fields": [{"field": "Meaning (long)", "prompt": "old"}],
+                    "node_positions": {"Meaning (long)": [0, 0]},
+                }
+            ]
+        }
+
+        plan, _ = _install(col, renamed, InstallMode.UPDATE)
+
+        entry = col.config[SMART_NOTES_CONFIG_KEY]["note_types"][0]
+        assert plan.smart_notes.removed_rows == ("Meaning (long)",)
+        assert [r["field"] for r in entry["fields"]] == ["Meaning", "Word (audio)"]
+        assert "Meaning (long)" not in entry["node_positions"]
+        assert "remove the rules of the renamed fields Meaning (long)" in "\n".join(
+            plan.describe()
+        )
+
+
+class TestFieldRemoval:
+    """A later version dropped ``Meaning (styled)`` (into ``Meaning``) and ``Old note``."""
+
+    @pytest.fixture()
+    def dropping(self, tmp_path):
+        removals = [
+            {"field": "Meaning (styled)", "into": "Meaning"},
+            {"field": "Old note"},
+        ]
+        write_sample(tmp_path, manifest={"field_removals": removals})
+        return SampleCatalog(tmp_path).get("vocab")
+
+    @pytest.fixture()
+    def existing(self, col):
+        model = col.models.add_existing(
+            "Vocab", ["Word", "Meaning", "Meaning (styled)", "Old note"], ["Recognise"]
+        )
+        col.add_notes(
+            model,
+            {"Word": "a", "Meaning": "x, y", "Meaning (styled)": "<b>x</b>, y"},
+            {"Word": "b", "Meaning": "edited", "Meaning (styled)": "<b>stale</b>"},
+            {"Word": "c", "Meaning": "", "Meaning (styled)": "<b>z</b>"},
+        )
+        for note in col.notes.values():
+            note["Old note"] = "old"
+        return model
+
+    def test_the_plan_names_each_removal_and_where_its_content_goes(
+        self, col, dropping, existing
+    ):
+        plan = SampleInstaller(dropping).plan(col, InstallMode.UPDATE)
+
+        assert plan.diff.fields_to_remove == ("Meaning (styled)", "Old note")
+        assert plan.diff.fields_to_carry == (FieldCarry("Meaning", "Meaning (styled)"),)
+        text = "\n".join(plan.describe())
+        assert (
+            "remove the field “Meaning (styled)”; a note whose “Meaning” is empty or "
+            "shows the same text takes its content first"
+        ) in text
+        assert "remove the field “Old note” and its content" in text
+
+    def test_the_successor_takes_the_content_only_where_it_loses_nothing(
+        self, col, dropping, existing
+    ):
+        _install(col, dropping, InstallMode.UPDATE)
+
+        meaning = {n["Word"]: n["Meaning"] for n in col.notes.values()}
+        assert meaning == {"a": "<b>x</b>, y", "b": "edited", "c": "<b>z</b>"}
+        assert [f["name"] for f in col.models.by_name("Vocab")["flds"]] == [
+            "Word",
+            "Meaning",
+            "Example",
+            "Word (audio)",
+        ]
+        assert col.log[:3] == [
+            "undo_entry:Install sample: Vocab",
+            "update_notes:[1, 3]",
+            "update_dict:Vocab",
+        ]
 
 
 class TestABackendFailureMidOp:

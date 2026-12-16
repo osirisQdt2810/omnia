@@ -18,7 +18,14 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from omnia.plugins.samples.sample_library.install.retired_fields import (
+        FieldCarry,
+        FieldRename,
+        RetiredFields,
+    )
 
 #: Anki's note type kinds. A sample carries no kind yet, so it can only describe a STANDARD
 #: note type; a cloze one would be rebuilt as standard and lose its cloze cards.
@@ -263,6 +270,12 @@ class NoteTypeDiff:
         blank_fields: Added fields that the rewritten/added templates render outside their
             own ``{{#Field}}`` section — existing notes have them empty, so those cards show
             a gap until they are generated.
+        fields_to_rename: The sample's renames that apply, with ``old`` as the note type
+            spells it.
+        fields_to_remove: Fields removed: the sample dropped them, or a renamed field
+            replaces them (see :mod:`~.retired_fields`).
+        fields_to_carry: Before the removal, which field takes which removed field's content
+            on the notes that need it.
     """
 
     fields_to_add: tuple[str, ...] = ()
@@ -272,11 +285,24 @@ class NoteTypeDiff:
     css_changes: bool = False
     case_mismatches: tuple[tuple[str, str], ...] = ()
     blank_fields: tuple[str, ...] = ()
+    fields_to_rename: tuple[FieldRename, ...] = ()
+    fields_to_remove: tuple[str, ...] = ()
+    fields_to_carry: tuple[FieldCarry, ...] = ()
 
     @classmethod
-    def between(cls, model: Mapping[str, Any], spec: NoteTypeSpec) -> NoteTypeDiff:
-        """Compare Anki's note type dict ``model`` with ``spec``."""
+    def between(
+        cls,
+        model: Mapping[str, Any],
+        spec: NoteTypeSpec,
+        retired: RetiredFields | None = None,
+    ) -> NoteTypeDiff:
+        """Compare Anki's note type dict ``model`` with ``spec``, after ``retired``."""
         fields = [str(f.get("name", "")) for f in model.get("flds", [])]
+        changes = retired.resolve(fields) if retired is not None else None
+        if changes is not None:
+            fields = [f for f in fields if f not in changes.removed]
+            for rename in changes.renames:
+                fields[fields.index(rename.old)] = rename.new
         templates = [str(t.get("name", "")) for t in model.get("tmpls", [])]
         sample_templates = [t.name for t in spec.templates]
         fields_to_add = tuple(f for f in spec.fields if _match(f, fields) is None)
@@ -298,12 +324,23 @@ class NoteTypeDiff:
                 *_case_only(sample_templates, templates),
             ),
             blank_fields=tuple(f for f in fields_to_add if f in rendered),
+            fields_to_rename=changes.renames if changes else (),
+            fields_to_remove=changes.removed if changes else (),
+            fields_to_carry=changes.carries if changes else (),
         )
 
     @property
     def changes_schema(self) -> bool:
-        """Adding a field or a card type is a schema change: AnkiWeb then needs a full sync."""
-        return bool(self.fields_to_add or self.templates_to_add)
+        """Adding, renaming or removing a field, or adding a card type, is a schema change.
+
+        AnkiWeb then needs a full sync.
+        """
+        return bool(
+            self.fields_to_add
+            or self.templates_to_add
+            or self.fields_to_rename
+            or self.fields_to_remove
+        )
 
 
 def _match(name: str, names: list[str]) -> str | None:
