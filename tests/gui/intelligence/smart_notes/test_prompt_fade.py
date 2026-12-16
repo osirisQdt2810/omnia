@@ -120,10 +120,6 @@ def test_the_sample_tools_declare_what_they_read_and_call(sample_tools):
         assert cls.uses_provider is (slug == "speak-first-item"), slug
         assert cls.reads_prompt({"source_field": "Synonyms"}) is False, slug
     assert get_tool("user:pick-relation").reads_prompt({"source_field": ""}) is False
-    # The audio-file-name tool DOES fall back to the prompt's first ref when left blank.
-    names = get_tool("user:extract-audio-file-name")
-    assert names.reads_prompt({"source_field": ""}) is True
-    assert names.reads_prompt({"source_field": "Word (audio)"}) is False
 
 
 def test_the_relation_family_row_arrives_with_its_prompt_marked_unread(sample_tools):

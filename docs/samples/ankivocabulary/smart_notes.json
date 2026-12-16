@@ -63,6 +63,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -86,34 +87,6 @@
    ],
    "type": "tts",
    "voice": "en-US-AriaNeural"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Word (audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Word (audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Word (audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Word (audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -151,6 +124,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -174,34 +148,6 @@
    ],
    "type": "tts",
    "voice": "random:en"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Word (pattern audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Word (pattern audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Word (pattern audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Word (pattern audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -274,6 +220,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -297,34 +244,6 @@
    ],
    "type": "tts",
    "voice": "en-US-GuyNeural"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Definition (audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Definition (audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Definition (audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Definition (audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -360,6 +279,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -390,34 +310,6 @@
    ],
    "type": "tts",
    "voice": "en-US-GuyNeural"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Definition (cloze audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Definition (cloze audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Definition (cloze audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Definition (cloze audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -465,6 +357,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -491,34 +384,6 @@
    ],
    "type": "tts",
    "voice": "random:vi"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Meaning (vi, audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Meaning (vi, audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Meaning (vi, audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Meaning (vi, audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -591,6 +456,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -614,34 +480,6 @@
    ],
    "type": "tts",
    "voice": "en-US-JennyNeural"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Example 1 (audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Example 1 (audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Example 1 (audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Example 1 (audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -677,6 +515,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -770,6 +609,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -1083,6 +923,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -1112,34 +953,7 @@
    "voice": "random:en"
   },
   {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Relation (synonym audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Relation (synonym audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Relation (synonym audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Relation (synonym audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -1167,34 +981,6 @@
    ],
    "type": "tts",
    "voice": "random:en"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Relation (antonym audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Relation (antonym audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Relation (antonym audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Relation (antonym audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -1228,6 +1014,7 @@
    "voice": ""
   },
   {
+   "audio_tag": "html5",
    "depends_on": [
     {
      "auto": false,
@@ -1252,34 +1039,6 @@
    ],
    "type": "tts",
    "voice": "random:en"
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Relation (family audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Relation (family audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Relation (family audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Relation (family audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
   },
   {
    "depends_on": [
@@ -1311,62 +1070,6 @@
     {
      "params": {},
      "tool": "ai"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Example 2 (audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Example 2 (audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Example 2 (audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Example 2 (audio)"
-     },
-     "tool": "user:extract-audio-file-name"
-    }
-   ],
-   "type": "text",
-   "voice": ""
-  },
-  {
-   "depends_on": [
-    {
-     "auto": false,
-     "field": "Example 1 (cloze audio)",
-     "kind": "hard",
-     "recompute": true
-    }
-   ],
-   "enabled": true,
-   "field": "Example 1 (cloze audio filename)",
-   "language": "",
-   "model": "",
-   "overwrite": false,
-   "prompt": "{{Example 1 (cloze audio)}}",
-   "prompt_locked": false,
-   "provider": "",
-   "tools": [
-    {
-     "params": {
-      "source_field": "Example 1 (cloze audio)"
-     },
-     "tool": "user:extract-audio-file-name"
     }
    ],
    "type": "text",

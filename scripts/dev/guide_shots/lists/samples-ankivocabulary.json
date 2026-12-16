@@ -14,7 +14,7 @@
         "Word": "resilient",
         "Word (ipa)": "rɪˈzɪliənt",
         "Word (part of speech)": "adjective",
-        "Word (audio)": "[sound:omnia-demo-tone.wav]",
+        "Word (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Word (pattern)": "(someone) is resilient to (something)",
         "Definition": "able to recover quickly after something difficult or unpleasant",
         "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
@@ -50,7 +50,7 @@
         "Word": "resilient",
         "Word (ipa)": "rɪˈzɪliənt",
         "Word (part of speech)": "adjective",
-        "Word (audio)": "[sound:omnia-demo-tone.wav]",
+        "Word (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Word (pattern)": "(someone) is resilient to (something)",
         "Definition": "able to recover quickly after something difficult or unpleasant",
         "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
@@ -82,7 +82,7 @@
         "Word": "resilient",
         "Word (ipa)": "rɪˈzɪliənt",
         "Word (part of speech)": "adjective",
-        "Word (audio)": "[sound:omnia-demo-tone.wav]",
+        "Word (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Word (pattern)": "(someone) is resilient to (something)",
         "Definition": "able to recover quickly after something difficult or unpleasant",
         "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
@@ -118,7 +118,7 @@
         "Word": "resilient",
         "Word (ipa)": "rɪˈzɪliənt",
         "Word (part of speech)": "adjective",
-        "Word (audio)": "[sound:omnia-demo-tone.wav]",
+        "Word (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Word (pattern)": "(someone) is resilient to (something)",
         "Definition": "able to recover quickly after something difficult or unpleasant",
         "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
@@ -154,7 +154,7 @@
         "Word": "resilient",
         "Word (ipa)": "rɪˈzɪliənt",
         "Word (part of speech)": "adjective",
-        "Word (audio)": "[sound:omnia-demo-tone.wav]",
+        "Word (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Word (pattern)": "(someone) is resilient to (something)",
         "Definition": "able to recover quickly after something difficult or unpleasant",
         "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
@@ -295,12 +295,12 @@
                 "word2mean": {
                   "back_audio_swaps": [
                     {
-                      "from": "Definition (audio filename)",
-                      "to": "Example 1 (audio filename)"
+                      "from": "Definition (audio)",
+                      "to": "Example 1 (audio)"
                     },
                     {
-                      "from": "Definition (audio filename)",
-                      "to": "Example 2 (audio filename)"
+                      "from": "Definition (audio)",
+                      "to": "Example 2 (audio)"
                     }
                   ]
                 },
@@ -360,12 +360,12 @@
                 "word2mean": {
                   "back_audio_swaps": [
                     {
-                      "from": "Definition (audio filename)",
-                      "to": "Example 1 (audio filename)"
+                      "from": "Definition (audio)",
+                      "to": "Example 1 (audio)"
                     },
                     {
-                      "from": "Definition (audio filename)",
-                      "to": "Example 2 (audio filename)"
+                      "from": "Definition (audio)",
+                      "to": "Example 2 (audio)"
                     }
                   ]
                 },
@@ -412,12 +412,12 @@
             "word2mean": {
               "back_audio_swaps": [
                 {
-                  "from": "Definition (audio filename)",
-                  "to": "Example 1 (audio filename)"
+                  "from": "Definition (audio)",
+                  "to": "Example 1 (audio)"
                 },
                 {
-                  "from": "Definition (audio filename)",
-                  "to": "Example 2 (audio filename)"
+                  "from": "Definition (audio)",
+                  "to": "Example 2 (audio)"
                 }
               ]
             },
