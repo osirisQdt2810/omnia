@@ -6,7 +6,10 @@ steps, in this order, inside one undo step:
 
 1. **carry**: a field that goes away hands its content to the field that replaces it, on
    every note where that field is empty or shows the same text (the leaving field only added
-   markup) — so a note never loses what only the leaving field held;
+   markup) — so a note never loses what only the leaving field held. An ``html5_audio``
+   removal (ADR-102) carries differently: its successor holds the note's audio, which becomes
+   an HTML5 ``<audio>`` element (:class:`AudioCarry`), rebuilt from the leaving filename field
+   when the audio field is empty;
 2. **remove** the leaving fields;
 3. **rename**: Anki cannot rename a field onto a name still in use, so this comes last.
 
@@ -20,7 +23,13 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from omnia.core.language.notes import AudioTag
 from omnia.plugins.samples.sample_library.install.note_type import same_name
+
+#: The one declared way a removed field's content is carried other than by copying it: the
+#: field it goes into holds audio, written as an HTML5 ``<audio>`` element (ADR-102).
+CARRY_HTML5_AUDIO = "html5_audio"
+CARRY_KINDS = ("", CARRY_HTML5_AUDIO)
 
 _TAG_RE = re.compile(r"<[^>]*>")
 _SPACE_RE = re.compile(r"\s+")
@@ -44,11 +53,13 @@ class FieldRemoval:
     """A field a later version dropped (the manifest's ``field_removals``).
 
     ``into`` names the field that takes its content where that field is empty or shows the
-    same text (see :class:`FieldCarry`); blank when nothing needs it.
+    same text (see :class:`FieldCarry`); blank when nothing needs it. ``carry`` is how:
+    blank copies it, ``html5_audio`` makes ``into`` an ``<audio>`` element (:class:`AudioCarry`).
     """
 
     field: str
     into: str = ""
+    carry: str = ""
 
 
 @dataclass(frozen=True)
@@ -69,6 +80,28 @@ class FieldCarry:
             return False
         return _blank(target_value) or _letters(target_value) == _letters(source_value)
 
+    def carried(self, target_value: str, source_value: str) -> str | None:
+        """``target``'s new value on a note, or None to leave it as it is."""
+        return source_value if self.takes(target_value, source_value) else None
+
+
+@dataclass(frozen=True)
+class AudioCarry(FieldCarry):
+    """Before the filename field ``source`` goes, the audio field ``target`` becomes HTML5.
+
+    ``[sound:x]`` in ``target`` becomes ``<audio src="x">`` (text beside it stays); an empty
+    ``target`` with a file name in ``source`` gets that file's element; anything else (already
+    converted, both empty) is left alone, so running it again changes nothing.
+    """
+
+    def carried(self, target_value: str, source_value: str) -> str | None:
+        """``target``'s new value on a note, or None to leave it as it is."""
+        converted = AudioTag.from_sound_tags(target_value or "")
+        if _blank(converted) and not AudioTag.sources(converted):
+            name = _text(source_value)
+            converted = AudioTag.html5(name) if name else target_value
+        return converted if converted != (target_value or "") else None
+
 
 @dataclass(frozen=True)
 class RetiredFields:
@@ -80,6 +113,18 @@ class RetiredFields:
     def names(self) -> tuple[str, ...]:
         """The names that go away: each rename's old name and each removed field."""
         return (*(r.old for r in self.renames), *(r.field for r in self.removals))
+
+    def successors(self) -> dict[str, str]:
+        """``{leaving name: the field that now holds its content}``, for settings that name it.
+
+        Each rename, and each ``html5_audio`` removal (its audio field plays what the filename
+        field named). A plain removal has no successor: its content may have gone nowhere.
+        """
+        found = {r.old: r.new for r in self.renames}
+        found.update(
+            {r.field: r.into for r in self.removals if r.carry == CARRY_HTML5_AUDIO}
+        )
+        return found
 
     def applies_to(self, fields: Sequence[str]) -> bool:
         """Whether a note type with ``fields`` still has a field that goes away."""
@@ -106,7 +151,8 @@ class RetiredFields:
             removed.append(gone)
             into = _match(removal.into, fields) if removal.into else None
             if into is not None and into not in removed:
-                carries.append(FieldCarry(into, gone))
+                kind = AudioCarry if removal.carry == CARRY_HTML5_AUDIO else FieldCarry
+                carries.append(kind(into, gone))
         return RetiredChanges(tuple(renames), tuple(removed), tuple(carries))
 
 

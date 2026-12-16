@@ -139,6 +139,61 @@ class WordMasteryEntry:
         )
 
 
+class FieldRenameSeed:
+    """Renames the fields a sample retired inside a stored Memory Stages entry (ADR-102).
+
+    A learner's entry may name a field an update removes or renames (a back audio swap
+    ``Definition (audio filename) -> Example 1 (audio filename)`` copied from an older version
+    of the sample). Left alone it would name fields that are gone, and the sample's own
+    swaps would never be filled in over it (``merged_into`` keeps what the learner has). Each
+    ``*_field`` value and each side of each swap is renamed to its successor; every other key
+    is kept as stored. Written with ``NoteTypeEntryLink`` only when an entry exists.
+    """
+
+    def __init__(self, renames: Mapping[str, str]) -> None:
+        """``renames``: ``{retired field: the field that now holds its content}``."""
+        self._renames = dict(renames)
+
+    @property
+    def is_empty(self) -> bool:
+        """True when nothing is renamed."""
+        return not self._renames
+
+    def merged_into(self, stored: Any) -> dict[str, Any]:
+        """``stored`` with every retired field name replaced (a non-map entry: unchanged)."""
+        entry = dict(stored) if isinstance(stored, Mapping) else {}
+        tables = entry.get("templates")
+        if not isinstance(tables, Mapping):
+            return entry
+        entry["templates"] = {
+            name: self._renamed(table) if isinstance(table, Mapping) else table
+            for name, table in tables.items()
+        }
+        return entry
+
+    def _renamed(self, table: Mapping[str, Any]) -> dict[str, Any]:
+        out = dict(table)
+        for key in TEMPLATE_FIELD_KEYS:
+            value = out.get(key)
+            if isinstance(value, str) and value in self._renames:
+                out[key] = self._renames[value]
+        for key in TEMPLATE_SWAP_KEYS:
+            pairs = out.get(key)
+            if isinstance(pairs, list):
+                out[key] = [self._pair(pair) for pair in pairs]
+        return out
+
+    def _pair(self, pair: Any) -> Any:
+        if not isinstance(pair, Mapping):
+            return pair
+        renamed = dict(pair)
+        for side in ("from", "to"):
+            value = renamed.get(side)
+            if isinstance(value, str) and value in self._renames:
+                renamed[side] = self._renames[value]
+        return renamed
+
+
 def _template_keys(name: str, table: Any) -> dict[str, Any]:
     """One template's table of a manifest's ``word_mastery`` object, type-checked."""
     if not isinstance(table, Mapping):

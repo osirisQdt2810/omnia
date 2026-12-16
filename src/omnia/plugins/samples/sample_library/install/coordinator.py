@@ -20,7 +20,11 @@ from typing import Any, Optional
 
 from omnia.core.components import services
 from omnia.core.language import i18n
-from omnia.plugins.samples.sample_library.catalog import Sample, SampleCatalog
+from omnia.plugins.samples.sample_library.catalog import (
+    FieldRenameSeed,
+    Sample,
+    SampleCatalog,
+)
 from omnia.plugins.samples.sample_library.install.installer import (
     InstallMode,
     InstallPlan,
@@ -244,6 +248,11 @@ class SampleLibrary:
             replace: The conflicting tools the user agreed to replace.
         """
         copied = self._tools.apply(actions, sample.tools, replace=replace)
+        renames = FieldRenameSeed(sample.manifest.retired_fields.successors())
+        if not renames.is_empty and self._mastery.has_entry(plan.target_name):
+            # Before the sample's preset: a stored swap naming a retired field would keep the
+            # sample's new swap out (``merged_into`` keeps what the learner has).
+            self._mastery.write(plan.target_name, renames)
         mastery_written = self._mastery.write(
             plan.target_name, sample.manifest.word_mastery
         )

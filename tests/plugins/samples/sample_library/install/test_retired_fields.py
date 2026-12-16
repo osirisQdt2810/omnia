@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.language.notes import AudioTag
 from omnia.plugins.samples.sample_library.install.retired_fields import (
+    AudioCarry,
     FieldCarry,
     FieldRemoval,
     FieldRename,
@@ -89,3 +91,52 @@ class TestFieldCarry:
         self, target, source, takes
     ):
         assert FieldCarry.takes(target, source) is takes
+
+
+class TestHtml5AudioCarry:
+    """``carry: html5_audio`` (ADR-102): the audio field becomes an ``<audio>`` element."""
+
+    _CARRY = AudioCarry("Word (audio)", "Word (audio filename)")
+
+    @pytest.mark.parametrize(
+        ("audio", "filename", "expected"),
+        [
+            ("[sound:a.mp3]", "a.mp3", AudioTag.html5("a.mp3")),
+            ("[sound:a.mp3]", "", AudioTag.html5("a.mp3")),
+            ("", "b b.mp3", AudioTag.html5("b b.mp3")),
+            ("<br>", "x&amp;y.mp3", AudioTag.html5("x&y.mp3")),
+            ("say [sound:a.mp3]", "a.mp3", f"say {AudioTag.html5('a.mp3')}"),
+            (AudioTag.html5("c.mp3"), "c.mp3", None),
+            ("", "", None),
+            ("plain words", "d.mp3", None),
+        ],
+    )
+    def test_each_note_converts_once(self, audio, filename, expected):
+        assert self._CARRY.carried(audio, filename) == expected
+
+    def test_resolve_makes_an_audio_carry(self):
+        retired = RetiredFields(
+            removals=(
+                FieldRemoval("Word (audio filename)", "Word (audio)", "html5_audio"),
+            )
+        )
+
+        changes = retired.resolve(["Word", "Word (audio)", "Word (audio filename)"])
+
+        assert changes.removed == ("Word (audio filename)",)
+        assert changes.carries == (self._CARRY,)
+        assert isinstance(changes.carries[0], AudioCarry)
+
+    def test_successors_name_renames_and_audio_removals_only(self):
+        retired = RetiredFields(
+            renames=(FieldRename("Old", "New"),),
+            removals=(
+                FieldRemoval("Word (audio filename)", "Word (audio)", "html5_audio"),
+                FieldRemoval("Gone", "Word"),
+            ),
+        )
+
+        assert retired.successors() == {
+            "Old": "New",
+            "Word (audio filename)": "Word (audio)",
+        }

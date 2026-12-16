@@ -113,7 +113,30 @@ class SampleActions:
             defaultno=not plan.confirm_by_default,
         ):
             return
+        if plan.needs_backup and not self._backed_up(sample):
+            return
         self._run(installer, sample, plan, actions, replace)
+
+    def _backed_up(self, sample: Sample) -> bool:
+        """Take a backup before an update removes fields; on failure ask (default No)."""
+        from aqt.utils import askUser
+
+        reason = f"before {sample.title} {sample.manifest.version}"
+        if anki_compat.backup_collection(reason):
+            return True
+        return bool(
+            askUser(
+                t(
+                    "Anki could not make a backup of your collection, and this update "
+                    "removes fields. Update without a backup?",
+                    "Anki không tạo được bản sao lưu collection, mà bản cập nhật này xóa "
+                    "field. Vẫn cập nhật khi không có bản sao lưu?",
+                ),
+                parent=self._parent,
+                title=sample.title,
+                defaultno=True,
+            )
+        )
 
     def _mark_installed(self, sample: Sample) -> None:
         """Record a sample the collection already holds as installed; change nothing in it."""

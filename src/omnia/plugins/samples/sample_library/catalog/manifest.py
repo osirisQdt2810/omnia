@@ -25,6 +25,8 @@ from omnia.plugins.samples.sample_library.catalog.validation import (
     string_value,
 )
 from omnia.plugins.samples.sample_library.install.retired_fields import (
+    CARRY_HTML5_AUDIO,
+    CARRY_KINDS,
     FieldRemoval,
     FieldRename,
     RetiredFields,
@@ -54,7 +56,8 @@ class SampleManifest:
     changed, in the learner's words.
 
     ``retired_fields`` are the fields a version renamed (``field_renames``:
-    ``[{"from": …, "to": …}]``) or dropped (``field_removals``: ``[{"field": …, "into": …}]``,
+    ``[{"from": …, "to": …}]``) or dropped (``field_removals``: ``[{"field": …, "into": …,
+    "carry": "" | "html5_audio"}]``,
     ``into`` optional), so an update carries an older note type over
     (:mod:`~..install.retired_fields`).
     """
@@ -188,11 +191,19 @@ def _field_removals(value: Any) -> tuple[FieldRemoval, ...]:
     if not isinstance(value, list) or not all(isinstance(v, Mapping) for v in value):
         raise ManifestError("'field_removals' must be a list of objects")
     removals = tuple(
-        FieldRemoval(string_value(item, "field"), str(item.get("into", "") or ""))
+        FieldRemoval(
+            string_value(item, "field"),
+            str(item.get("into", "") or ""),
+            str(item.get("carry", "") or ""),
+        )
         for item in value
     )
     if any(r.field == r.into for r in removals):
         raise ManifestError("a removed field cannot hand its content to itself")
+    if any(r.carry not in CARRY_KINDS for r in removals):
+        raise ManifestError(f"a removal's 'carry' must be one of {list(CARRY_KINDS)}")
+    if any(r.carry == CARRY_HTML5_AUDIO and not r.into for r in removals):
+        raise ManifestError("an html5_audio removal must name the audio field 'into'")
     return removals
 
 

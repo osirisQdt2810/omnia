@@ -245,6 +245,13 @@ class NoteTypeEntryLink:
         self._repo = repo
         self._section = section
 
+    def has_entry(self, note_type: str) -> bool:
+        """Whether ``note_type`` already has an entry in that ``note_types`` map."""
+        stored = self._repo.raw_section(self._section).get("note_types")
+        return isinstance(stored, Mapping) and isinstance(
+            stored.get(note_type), Mapping
+        )
+
     def write(self, note_type: str, seed: EntrySeed) -> bool:
         """Fill in what ``note_type``'s stored entry lacks; return whether it wrote.
 

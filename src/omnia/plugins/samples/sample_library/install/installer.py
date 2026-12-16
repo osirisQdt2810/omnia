@@ -14,7 +14,9 @@ stated once here:
   with its content, and a B the note type already had is removed first; or a later version
   dropped field C (``field_removals``). A field that goes away first hands its content to its
   successor on every note where that one is empty (:mod:`~.retired_fields`), and the plan
-  names every rename and removal;
+  names every rename and removal. An ``html5_audio`` removal (ADR-102) retires a filename
+  field after its audio field became an ``<audio>`` element on every note; the dialog asks for
+  a backup first;
 * **update** adds the fields the note type is missing (at the end, in the sample's order),
   rewrites the front/back of the templates both have, adds the templates it lacks, and replaces
   the CSS — each of which the plan states, the CSS included, since the user's styling is lost.
@@ -40,6 +42,7 @@ from omnia.plugins.samples.sample_library.install.note_type import (
     NoteTypeDiff,
     NoteTypeSpec,
 )
+from omnia.plugins.samples.sample_library.install.retired_fields import AudioCarry
 from omnia.plugins.samples.sample_library.install.smart_notes_entry import (
     SMART_NOTES_CONFIG_KEY,
     EntryMergeResult,
@@ -80,6 +83,15 @@ class InstallPlan:
     def confirm_by_default(self) -> bool:
         """Whether the confirmation may default to Yes: not for an update of an existing one."""
         return self.mode is not InstallMode.UPDATE
+
+    @property
+    def needs_backup(self) -> bool:
+        """Whether the dialog takes a backup first: an update that removes fields (ADR-102).
+
+        A removed field's content is gone for good once the note type is saved, and the one
+        undo step does not survive closing Anki; a backup does.
+        """
+        return self.mode is InstallMode.UPDATE and bool(self.diff.fields_to_remove)
 
     def describe(self) -> list[str]:
         """The plan as short lines for the confirmation dialog, in Omnia's language."""
@@ -204,7 +216,21 @@ class InstallPlan:
         d = self.diff
         carried = {c.source: c.target for c in d.fields_to_carry}
         replaced = {carried[f] for f in d.fields_to_remove if f in carried}
+        audio = [c for c in d.fields_to_carry if isinstance(c, AudioCarry)]
         lines = []
+        if audio:
+            lines.append(
+                t(
+                    "• make {count} audio fields play in every Anki app (their sound "
+                    "becomes an HTML5 player the cards start themselves), then remove the "
+                    "{count} filename fields they no longer need: {names}",
+                    "• cho {count} field audio phát được trên mọi ứng dụng Anki (âm thanh "
+                    "thành trình phát HTML5 do thẻ tự chạy), rồi xóa {count} field tên tệp "
+                    "không còn cần: {names}",
+                    count=len(audio),
+                    names=", ".join(c.source for c in audio),
+                )
+            )
         for rename in d.fields_to_rename:
             lines.append(
                 t(
@@ -226,10 +252,11 @@ class InstallPlan:
                 )
             )
         renamed = {r.old for r in d.fields_to_rename}
+        converted = {c.source for c in audio}
         for field_name in d.fields_to_remove:
             into = carried.get(field_name)
-            if into in renamed:
-                continue  # said with its rename above
+            if into in renamed or field_name in converted:
+                continue  # said with its rename / the audio line above
             lines.append(
                 t(
                     "• remove the field “{name}”; a note whose “{into}” is empty or shows "
@@ -523,8 +550,9 @@ class SampleInstaller:
             note = col.get_note(nid)
             changed = False
             for carry in carries:
-                if carry.takes(note[carry.target], note[carry.source]):
-                    note[carry.target] = note[carry.source]
+                value = carry.carried(note[carry.target], note[carry.source])
+                if value is not None:
+                    note[carry.target] = value
                     changed = True
             if changed:
                 notes.append(note)
