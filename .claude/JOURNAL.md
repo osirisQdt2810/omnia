@@ -24,6 +24,11 @@ Format for each entry:
 
 ---
 
+## 2026-12-18 (Friday)
+
+### Done today
+- Interview Prep pane UI (PR feat/interview-prep-pane-ui): deck pickers everywhere a setting names a deck (`subdeck` kind, kit deck picker, arch test), Decks = where to study / Topics = what you know with a topic dependency flow (kit `OmniaFlowView`, Smart Notes shares `omniaFlow`), status first + member roles, bundle form without the "For every note type" scope, ⓘ on every sample feature row, guide journey section.
+
 ## 2026-12-17 (Thursday)
 
 ### Done today

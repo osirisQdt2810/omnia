@@ -26,15 +26,21 @@ practice is. It comes with the **Interview Prep** sample, for its two
    1 a day (**Mock cards opened a day**). Tag a Mock card with a section
    (`topic::networking::naming`) and it waits for every technique of that section; tag it with
    a track (`topic::networking`) and it waits for every section of the track.
-5. **Read your map.** It sits at the top of the **Interview Prep** pane: your streak and what
-   opened today, the **Next unlock** (how many cards are still to secure, and **Study these**
-   opens them in Browse), then **Decks** (a card per track, its sections inside it, each with its
-   own Learn → Interview → Mock) or **Topics** (the topic tree, track → section → technique).
-   Click a topic for its steps in order, **You are here**, and why its notes wait.
+5. **Read your map.** It sits in the **Interview Prep** pane, under its status: your streak and
+   what opened today, the **Next unlock** (how many cards are still to secure, and **Study these**
+   opens them in Browse), then two views. **Decks** is where to study: a card per track, its
+   sections inside it, each stage deck (Learn → Interview → Mock) with its cards **due** today,
+   the **new** ones open to you and the **locked** ones still held. **Topics** is what you know:
+   the topic tree (track → section → technique), each topic's status, the decks its cards live in
+   and what it opens next. Pick a topic: its flow runs from its lessons to the interview notes
+   they open, then the section's and the track's Mock, green where secure and dashed where still
+   waiting, and **Learn this → unlocks that** says it in numbers. **Steps and waiting notes…**
+   lists its steps in order, **You are here**, and why its notes wait.
 6. **Organise decks, if you like.** Keep a deck per track, a deck per section inside it, and a
    stage deck in each section (`1 Learn`, `2 Interview`, `3 Mock`), plus `9 Track Mock` in the
    track for its whole-track Mock cards: for example
-   `Interview::01 Networking::02 Naming::1 Learn`. The names are under **Topic tags and decks**.
+   `Interview::01 Networking::02 Naming::1 Learn`. The names are under **Topic tags and decks**,
+   each picked from your decks; **Add deck…** adds a name you do not have yet.
    Press **Organise decks…**: it lists every move first, and **Move** puts each card in the stage
    deck of the section its topic tag names. Cards are moved, never made again: their history
    stays.
@@ -64,9 +70,9 @@ practice note waits. A few days later the three lessons are secure: the note at 
 
 | You see | What to do |
 |---|---|
-| Practice notes never open | Their topic's lessons are not secure yet. Click the topic on the map: it says how many cards are still needed |
+| Practice notes never open | Their topic's lessons are not secure yet. Pick the topic under **Topics**: it says how many cards are still needed |
 | A practice note opened at once | Its topic has no lessons (check the tag spelling), or you had started it |
-| The map says the path starts here | Install or update **Interview Prep**, and tick **Use on this note type** for its note types |
+| The map says the path starts here | Install or update **Interview Prep**, and turn on its two note types under **Study Path** (**Learning: Learning Quiz**, **Interview practice: Interview Speaking**) |
 | *Nothing on the path yet* | Give your note types a role, and tag your notes `topic::…` |
 | Cards are suspended and you do not know why | In Browse, search `has-cd:omsp is:suspended`: those wait for Study Path. Unsuspending one opens it |
 | **Organise decks** left some cards | A card in a [filtered deck](../glossary/README.md#filtered-deck) waits until you study that deck; a card with no track needs a track deck, or a topic that names one; a topic two decks of one name match is skipped |
