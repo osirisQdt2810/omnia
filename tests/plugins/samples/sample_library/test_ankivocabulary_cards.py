@@ -245,6 +245,144 @@ class TestWord2meanBackIsUnchanged:
 
         assert played == ["word.mp3", "definition.mp3"]
 
+    def test_a_pause_separates_the_word_from_its_definition(self, run_in_page, cards):
+        front, back = cards["word2mean"]
+        played, scheduled = run_in_page(
+            _toggles(),
+            PRELUDE,
+            _PAGE,
+            PageScript.side(front.render(_FIELDS)),
+            "playThrough(); played = [];",
+            # each timer the back sets, with the clip that had just played
+            "var scheduled = [], pageTimeout = setTimeout;"
+            "setTimeout = function (fn, ms) {"
+            "  scheduled.push([ms, played[played.length - 1] || null]);"
+            "  return pageTimeout(fn, ms); };",
+            PageScript.side(back.render(_FIELDS)),
+            "playThrough(); out.push(played); out.push(scheduled);",
+        )
+
+        assert played == ["word.mp3", "definition.mp3"]
+        assert [500, "word.mp3"] in scheduled
+
+
+class TestWord2meanClipToggles:
+    """Definition, E.g1 and E.g2 are on/off toggles like Pattern; the autoplay skips an off clip."""
+
+    @staticmethod
+    def _store(**clips: bool) -> str:
+        return (
+            "var store = "
+            + json.dumps(
+                {f"omniaAudio:{clip}": str(int(on)) for clip, on in clips.items()}
+            )
+            + ";"
+        )
+
+    @staticmethod
+    def _swapped(cards, target: str) -> tuple[CardTemplate, CardTemplate]:
+        """word2mean with Memory Stages' back audio swap: Definition (audio) -> ``target``."""
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        (source,) = [
+            t["back"] for t in sample.note_type["templates"] if t["name"] == "word2mean"
+        ]
+        swapped = source.replace("{{Definition (audio)}}", "{{" + target + "}}")
+        swapped = swapped.replace("{{#Definition (audio)}}", "{{#" + target + "}}")
+        swapped = swapped.replace("{{/Definition (audio)}}", "{{/" + target + "}}")
+        return cards["word2mean"][0], CardTemplate(swapped)
+
+    def test_each_clip_has_a_toggle_and_a_key_of_its_own(self, cards):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        (source,) = [
+            t["back"] for t in sample.note_type["templates"] if t["name"] == "word2mean"
+        ]
+        for button, clip in (("bDef", "def"), ("bEg1", "ex1"), ("bEg2", "ex2")):
+            markup = re.search(rf'<button[^>]*id="{button}"[^>]*>', source)
+            assert markup is not None, button
+            assert f'data-clip="{clip}"' in markup.group(0)
+            assert 'onclick="toggleClip(this);"' in markup.group(0)
+        assert 'localStorage.getItem("omniaAudio:" + clip)' in source
+        assert 'localStorage.setItem("omniaAudio:" + clip' in source
+
+    def test_every_clip_starts_on(self, run_in_page, cards):
+        front, back = cards["word2mean"]
+        fields = {**_FIELDS, "Example 2 (audio)": _audio("example2.mp3")}
+        (pressed,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            PageScript.side(front.render(fields)),
+            PageScript.side(back.render(fields)),
+            "out.push(['bDef', 'bEg1', 'bEg2'].map(function (id) {"
+            "  var b = document.getElementById(id);"
+            "  return b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true'; }));",
+        )
+
+        assert pressed == [True, True, True]
+
+    def test_an_off_definition_is_skipped_and_the_chain_goes_on(
+        self, run_in_page, cards
+    ):
+        played, web = run_in_page(
+            self._store(**{"def": False}),
+            "store.omniaWebAudio = '1';",
+            *_flip(cards["word2mean"]),
+            "playThrough(); out.push(played); out.push(webFiles());",
+        )
+
+        assert len(web) == 2
+        assert played == ["word.mp3", *web]
+
+    @pytest.mark.parametrize(
+        ("target", "clip", "file"),
+        [
+            ("Example 1 (audio)", "ex1", "example1.mp3"),
+            ("Example 2 (audio)", "ex2", "example2.mp3"),
+        ],
+    )
+    def test_a_swapped_in_example_follows_its_own_toggle(
+        self, run_in_page, cards, target, clip, file
+    ):
+        fields = {**_FIELDS, "Example 2 (audio)": _audio("example2.mp3")}
+        front, back = self._swapped(cards, target)
+        results = []
+        for store in (
+            self._store(**{"def": False, clip: True}),
+            self._store(**{clip: False}),
+        ):
+            (played,) = run_in_page(
+                store,
+                PRELUDE,
+                _PAGE,
+                PageScript.side(front.render(fields)),
+                "playThrough(); played = [];",
+                PageScript.side(back.render(fields)),
+                "playThrough(); out.push(played);",
+            )
+            results.append(played)
+
+        assert results == [["word.mp3", file], ["word.mp3"]]
+
+    def test_switching_a_clip_on_plays_it_once_and_remembers_it(
+        self, run_in_page, cards
+    ):
+        played, stored, on = run_in_page(
+            self._store(**{"def": False}),
+            *_flip(cards["word2mean"]),
+            "playThrough(); played = [];"
+            "toggleClip(document.getElementById('bDef')); playThrough();"
+            "out.push(played); out.push(store['omniaAudio:def']);"
+            "out.push(document.getElementById('bDef').classList.contains('on'));",
+        )
+
+        assert played == ["definition.mp3"]
+        assert (stored, on) == ("1", True)
+
 
 class TestMean2wordBackIsUnchanged:
     @pytest.mark.parametrize(
@@ -294,7 +432,7 @@ class TestWordwebSaysWhenItAsksNothing:
 
 
 class TestTheChipWordFavoursCloserWords:
-    """The ≈ / ≠ word is a draw over the list, weight (2/3)^index, the same on every side."""
+    """The ≈ / ≠ word is a draw over the list, weight DECAY^index, the same on every side."""
 
     _FIVE = "<ul><li>tough</li><li>hardy</li><li>sturdy</li><li>robust</li><li>firm</li></ul>"
 
@@ -412,19 +550,243 @@ class TestTheChipWordFavoursCloserWords:
 
         assert ok
 
-    def test_the_decay_and_repeat_are_constants_alike_on_every_side(self, sides):
+    def test_the_draw_matches_its_odds_over_2000_reviews(self, run_in_page, sides):
+        # The chip a card shows at review r, for r = 1..2000, against the chance the template
+        # gave each word at that review (CFG.DECAY^i / (1 + CFG.REPEAT * shown_i), normalised):
+        # a biased seed or replay would pull the counts away from the summed chances.
+        page = sides[0].render({**_FIELDS, "Synonyms": self._FIVE})
+        (seen,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            """
+            var words = ["tough", "hardy", "sturdy", "robust", "firm"], n = 2000;
+            var drawn = [0, 0, 0, 0, 0], expected = [0, 0, 0, 0, 0], ok = true;
+            for (var r = 1; r <= n; r++) {
+              window.omniaCard.reps = r;
+              var p = window.omniaRelPick("syn"), sum = 0;
+              drawn[words.indexOf(p.word)]++;
+              p.odds.forEach(function (o, i) { expected[i] += o.p; sum += o.p; });
+              var marked = p.odds.filter(function (o) { return o.drawn; });
+              ok = ok && Math.abs(sum - 1) < 1e-9 && marked.length === 1 && marked[0].word === p.word;
+            }
+            out.push({drawn: drawn.map(function (c) { return c / n; }),
+                      expected: expected.map(function (e) { return e / n; }), ok: ok});
+            """,
+        )
+
+        print("chip draw over 2000 reviews:", seen)
+        assert seen["ok"]
+        for got, want in zip(seen["drawn"], seen["expected"], strict=True):
+            assert abs(got - want) < 0.03, seen
+        # the shown penalty keeps building: over 2000 reviews the closest word settles near
+        # a third, not at the 52 % a fresh list would give it
+        assert 0.30 < seen["drawn"][0] < 0.42, seen
+
+    def test_a_new_card_gives_the_closest_word_every_chance(self, run_in_page, sides):
+        page = sides[0].render({**_FIELDS, "Synonyms": self._FIVE})
+        (odds,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            'out.push(window.omniaRelPick("syn").odds);',
+        )
+
+        assert [(o["word"], o["p"], o["shown"], o["drawn"]) for o in odds] == [
+            ("tough", 1, 0, True),
+            ("hardy", 0, 0, False),
+            ("sturdy", 0, 0, False),
+            ("robust", 0, 0, False),
+            ("firm", 0, 0, False),
+        ]
+
+    def test_the_decay_and_repeat_are_settings_alike_on_every_side(self, sides):
         sample = SampleDocument.read(
             REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
         )
         assert sample.note_type is not None
-        walks = {
-            re.search(r"function omniaRelWalk.*?\n    }\n", t[side], re.S).group(0)
+        sources = [
+            t[side]
             for t in sample.note_type["templates"]
             for side in ("front", "back")
             if "function omniaRelWalk" in t[side]
+        ]
+        walks = {
+            re.search(r"function omniaRelWalk.*?\n    }\n", source, re.S).group(0)
+            for source in sources
         }
         (walk,) = walks
-        assert "var DECAY = 2 / 3, REPEAT = 0.05;" in walk
+        assert "Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i])" in walk
+        for source in sources:
+            settings = _Settings.of(source).values
+            assert (settings["DECAY"], settings["REPEAT"]) == ("1 / 2", "0.05")
+
+
+class _Settings:
+    """A side's one Settings block (``var CFG = {...}``) and the source around it."""
+
+    BEGIN = "/* ===== Settings: edit these to tune this card ===== */"
+    END = "/* ===== end of settings ===== */"
+    _ENTRY = re.compile(r"^\s*([A-Z_]+): (.+?),?\s+// \S", re.M)
+
+    def __init__(self, block: str, rest: str) -> None:
+        self.values = dict(self._ENTRY.findall(block))
+        self.rest = rest
+
+    @classmethod
+    def of(cls, source: str) -> _Settings:
+        start, end = source.index(cls.BEGIN), source.index(cls.END)
+        return cls(source[start:end], source[:start] + source[end:])
+
+
+class TestTheChipOddsTip:
+    """The ⓘ after a ≈ / ≠ word's Vietnamese: every word's chance this review, on hover or tap."""
+
+    _FIVE = TestTheChipWordFavoursCloserWords._FIVE
+    _READ = """
+    function tipOf(sel) {
+      var host = document.querySelector(sel);
+      var btn = host && host.querySelector(".oddsI");
+      if (!btn) { return null; }
+      return {
+        rows: btn.querySelectorAll(".oddsW").map(function (c) { return c.textContent; }),
+        drawn: btn.querySelectorAll(".oddsW.drawn").map(function (c) { return c.textContent; }),
+        cells: btn.querySelectorAll(".oddsP").map(function (c) { return c.textContent; }),
+        head: btn.querySelector(".oddsHead").textContent,
+      };
+    }
+    """
+
+    def _page(self, cards, name: str, side: int, after: str) -> list[str]:
+        fields = {**_FIELDS, "Synonyms": self._FIVE}
+        return [
+            PRELUDE,
+            _PAGE,
+            self._READ,
+            "window.omniaCard = {card_id: 7, reps: 6};",
+            PageScript.side(cards[name][side].render(fields)),
+            after,
+        ]
+
+    @pytest.mark.parametrize("name", ["word2mean", "mean2word"])
+    def test_the_back_lists_every_word_and_marks_the_one_shown(
+        self, run_in_page, cards, name
+    ):
+        tip, shown = run_in_page(
+            *self._page(
+                cards,
+                name,
+                1,
+                'out.push(tipOf("#webLine .wlSyn i"));'
+                'out.push(document.querySelector("#webLine .wlSyn .wlW").getAttribute("data-w"));',
+            )
+        )
+
+        assert tip["rows"] == ["tough", "hardy", "sturdy", "robust", "firm"]
+        assert tip["drawn"] == [shown]
+        assert tip["head"] == "≈ chance of each word (this review)"
+        assert sum(int(c.rstrip("%")) for c in tip["cells"]) in range(98, 103)
+
+    def test_a_tap_opens_it_and_never_reaches_the_chip(self, run_in_page, cards):
+        opened, closed, reached = run_in_page(
+            *self._page(
+                cards,
+                "word2mean",
+                1,
+                """
+                var reached = 0;
+                document.getElementById("webLine").addEventListener("click", function () { reached++; });
+                var tip = document.querySelector("#webLine .wlSyn .oddsI");
+                fire(tip, "click"); out.push(tip.classList.contains("open"));
+                fire(tip, "click"); out.push(tip.classList.contains("open"));
+                out.push(reached);
+                """,
+            )
+        )
+
+        assert (opened, closed, reached) == (True, False, 0)
+
+    def test_wordweb_shows_it_on_the_back_only(self, run_in_page, cards):
+        front, back = (
+            run_in_page(
+                *self._page(
+                    cards, "wordweb", side, 'out.push(tipOf("#wwPanel .wwSyn .wwVi"));'
+                )
+            )[0]
+            for side in (0, 1)
+        )
+
+        assert front is None
+        assert back is not None and len(back["drawn"]) == 1
+
+
+class TestEachSideHasOneSettingsBlock:
+    """Every tunable number of a side sits in one Settings block at the top of its first script."""
+
+    #: The former tunables, as they were written before 1.8.3.
+    _FORMER = re.compile(
+        r"\b(?:var|let|const)\s+(?:DECAY|REPEAT|WEB_GAP_MS|VI_DELAY_MS|HINT_DELAY_SECONDS"
+        r"|AV_LEAD_IN_MS|AV_IDLE_MS|AV_REPLAY_GAP_MS|GAP_\w+)\b"
+    )
+    #: The one timer left a literal: the Note box folds once focus has left it (not a tunable).
+    _LITERAL_TIMERS = {"setTimeout(fold, 80)"}
+
+    @pytest.fixture(scope="class")
+    def sources(self) -> dict[str, str]:
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        return {
+            f"{t['name']} {side}": t[side]
+            for t in sample.note_type["templates"]
+            for side in ("front", "back")
+        }
+
+    def test_one_block_opens_the_first_script(self, sources):
+        for name, source in sources.items():
+            assert source.count(_Settings.BEGIN) == 1, name
+            assert source.count(_Settings.END) == 1, name
+            first = re.search(r"<script>(.*?)</script>", source, re.S)
+            assert first is not None, name
+            assert first.group(1).strip().startswith(_Settings.BEGIN), name
+            assert "var CFG = {" in first.group(1), name
+            assert "{{" not in first.group(1), name
+
+    def test_no_former_tunable_is_left_outside_it(self, sources):
+        for name, source in sources.items():
+            rest = _Settings.of(source).rest
+            assert not self._FORMER.search(rest), (name, self._FORMER.search(rest))
+            timers = re.findall(r"setTimeout\([^;]*?,\s*\d+\s*\)", rest)
+            assert set(timers) <= self._LITERAL_TIMERS, (name, timers)
+            assert "? 900 : 2200" not in rest, name
+
+    def test_each_side_defines_exactly_the_settings_it_uses(self, sources):
+        for name, source in sources.items():
+            settings = _Settings.of(source)
+            used = set(re.findall(r"\bCFG\.([A-Z_]+)", settings.rest))
+            assert used == set(settings.values), name
+
+    def test_the_timings_keep_their_values(self, sources):
+        word2mean = _Settings.of(sources["word2mean back"]).values
+        assert {
+            k: word2mean[k] for k in ("GAP_AFTER_WORD_MS", "GAP_BEFORE_WEB_MS")
+        } == {
+            "GAP_AFTER_WORD_MS": "500",
+            "GAP_BEFORE_WEB_MS": "500",
+        }
+        assert word2mean["GAP_BETWEEN_WEB_MS"] == "300"
+        assert word2mean["VI_DELAY_MS"] == "1000"
+        assert word2mean["HINT_DELAY_SECONDS"] == "2"
+        for name, source in sources.items():
+            values = _Settings.of(source).values
+            assert (
+                values["AV_LEAD_IN_MS"],
+                values["AV_IDLE_MS"],
+                values["AV_REPLAY_GAP_MS"],
+            ) == ("300", "5000", "300"), name
 
 
 #: The table API the list scripts use beyond ``fake_dom.js``, and ``rows(sel)``: each row's cells.

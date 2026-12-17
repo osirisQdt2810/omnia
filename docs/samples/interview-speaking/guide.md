@@ -115,10 +115,12 @@ last that measured your answer decides, and Overdue Guard comes last (Grading St
   field: it is not a Memory Stages stage.
 - **Notes made before 1.6.0** fill one of **AskCard**, **OrderCard**, **ShadowCard** or
   **RunCard** and keep making that one card, as before: nothing merges them for you. A note with
-  none of those fields makes its cards from its content.
-- **Updating to 1.6.0 adds the Parts field**, so Anki asks for a full sync on the next sync.
-  Sync your other devices first, then choose **Upload** on the computer you updated.
+  none of those fields makes its cards from its content. Updating to 1.6.0 adds the Parts field,
+  so Anki asks for a full sync: sync your other devices first, then choose **Upload** here.
 - **Long answers are graded part by part:** an Again on part 3 does not touch the others.
+- **Timings** (Order's turn-over, the Run timer's amber and red): edit the Settings block at the top
+  of the card's script (**Manage Note Types → Cards**); a Sample Library Update replaces your edits.
+  The Run back draws one follow-up per review: the ⓘ beside it shows each one's chance.
 
 ## When something looks wrong
 

@@ -49,6 +49,12 @@ FIELDS = [
     "SelfCard",
 ]
 _SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
+_SETTINGS = "/* ===== Settings: edit these to tune this card ===== */"
+
+
+def _scripts(side: str) -> list[str]:
+    """A side's scripts after its Settings block, when it has one."""
+    return [s for s in _SCRIPT.findall(side) if _SETTINGS not in s]
 
 
 @pytest.fixture(scope="module")
@@ -85,13 +91,14 @@ class TestTheNoteType:
         # note type; configuring roles would also draw its answer overlay under the card.
         assert sample.manifest.word_mastery.is_empty
 
-    def test_version_1_3_0_offers_installed_copies_the_update(self, sample):
+    def test_version_1_3_1_offers_installed_copies_the_update(self, sample):
         # 1.1.0 added the What to do box; 1.1.1 corrects who it says grades the card; 1.2.0
         # answers each widget aloud (Voice Answer); 1.2.1 reads a typed Fraction(a, b); 1.2.2
         # reads the card through window.omniaCard; 1.3.0 reports to core's answer events
-        # (Answer Grading grades them): an installed 1.2.2 is offered Update.
-        assert sample.manifest.version == "1.3.0"
-        assert sample.manifest.is_newer_than("1.2.2")
+        # (Answer Grading grades them); 1.3.1 gathers the Quiz card's flip delays in a
+        # Settings block: an installed 1.3.0 is offered Update.
+        assert sample.manifest.version == "1.3.1"
+        assert sample.manifest.is_newer_than("1.3.0")
 
     def test_the_recommended_setup_switches_auto_flip_off_and_gathers_by_deck(
         self, sample
@@ -171,9 +178,7 @@ class TestTheTemplateSource:
     def test_every_side_opens_with_the_same_helpers(self):
         # A side can be shown alone (a preview, another app), so each carries the helpers;
         # the copies must not drift apart.
-        cores = {
-            _SCRIPT.findall(side)[0] for sides in templates().values() for side in sides
-        }
+        cores = {_scripts(side)[0] for sides in templates().values() for side in sides}
 
         assert len(cores) == 1
         assert "window.LQ = (function () {" in cores.pop()

@@ -116,14 +116,17 @@ The days follow your answers. An Again puts that card back on the first row unti
   click on a choice or a quiz, by default)<!-- setting: overdue_guard.trust_choice -->.
   Hard then waits at most **Late Hard waits at most** (1.2× by default)<!-- setting: overdue_guard.hard_cap_factor --> its old
   interval. Again only with **Again when Hard would wait over** switched on.
-- **Sound:** the cards play their own sound in every Anki app, with or without Omnia; ▶ plays a
-  clip, **R** the side again. An app that blocks sound until a tap (often AnkiMobile and AnkiWeb
-  on the first card) outlines the first ▶: tap anywhere. In the editor an audio field looks
-  empty (its player is not drawn there); the sound is still in it.
-- **Bluetooth headphones** fall asleep after a pause and can cut off the start of the first word:
-  the cards play a short silence first after 5 quiet seconds so they wake up in time.
-- **Deck options:** FSRS on, desired retention about 0.90. 10 to 20 new words a day: each one
-  becomes three cards.
+- **Sound:** the cards play their own sound in every Anki app, with or without Omnia; **R** plays
+  the side again. An app that blocks sound until a tap (often AnkiMobile and AnkiWeb on the first
+  card) outlines the first ▶: tap anywhere. An audio field looks empty in the editor; the sound is
+  still in it. After 5 quiet seconds a short silence plays first, so Bluetooth headphones wake up.
+- **Turn a sound on or off:** on word2mean's back, **Definition**, **E.g1**, **E.g2**, **Pattern**,
+  **≈≠** and **VI** are switches: filled = the autoplay reads it, outlined = it is skipped (even
+  when Memory Stages picks that example). Switching one on plays it once.
+- **Pauses and the chip draw:** the ⓘ after a ≈ / ≠ word shows each word's chance. To change them,
+  edit the Settings block at the top of the card's script (**Manage Note Types → Cards**); a Sample
+  Library Update replaces your edits.
+- **Deck options:** FSRS on, desired retention about 0.90; 10 to 20 new words a day (three cards each).
 
 ## When something looks wrong
 

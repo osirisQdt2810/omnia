@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.8.1",
+  "version": "1.8.3",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,28 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.8.3",
+      "en": [
+        "All of a card's timing and chip settings now sit in one Settings block at the top of its script; a half-second pause now separates the word from its definition or example.",
+        "On word2mean's back, Definition, E.g1 and E.g2 are switches like Pattern: one switched off is skipped by the autoplay, even when Memory Stages picks that example; switching one on plays it once.",
+        "A small ⓘ after a ≈ / ≠ word's Vietnamese lists every word of the list with its chance this review and how often it was shown."
+      ],
+      "vi": [
+        "Mọi cài đặt thời gian và chip của một thẻ giờ nằm chung trong một khối Settings ở đầu script của thẻ; một khoảng nghỉ nửa giây giờ tách từ với định nghĩa hoặc ví dụ của nó.",
+        "Ở mặt sau word2mean, Definition, E.g1 và E.g2 là công tắc như Pattern: cái nào tắt sẽ bị tự phát bỏ qua, kể cả khi Memory Stages chọn ví dụ đó; bật một công tắc sẽ phát nó một lần.",
+        "Một nút ⓘ nhỏ sau nghĩa tiếng Việt của từ ≈ / ≠ liệt kê mọi từ trong danh sách cùng khả năng được chọn ở lần ôn này và số lần nó đã hiện."
+      ]
+    },
+    {
+      "version": "1.8.2",
+      "en": [
+        "The ≈ / ≠ chip now sticks closer to the list's order: each word down the list is half as likely as the one above it (was two thirds), so the closest synonym or antonym shows about half the time."
+      ],
+      "vi": [
+        "Chip ≈ / ≠ giờ bám thứ tự danh sách hơn: mỗi từ phía dưới chỉ có khả năng bằng một nửa từ ngay trên nó (trước là hai phần ba), nên từ gần nghĩa nhất hiện khoảng một nửa số lần."
+      ]
+    },
     {
       "version": "1.8.1",
       "en": [
@@ -459,6 +481,15 @@
 ### word2mean
 
 ```html front
+<script>
+    /* ===== Settings: edit these to tune this card ===== */
+    var CFG = {
+        AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
+        AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
+        AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
+    };
+    /* ===== end of settings ===== */
+</script>
 <div class="word">{{edit:Word}}</div>
 <div class="spaceSmall"></div>
 {{#Word (part of speech)}}<span class="class compact">{{Word (part of speech)}}</span>{{/Word (part of speech)}}
@@ -473,12 +504,11 @@
 <script>
     /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
        one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
-       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
-       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after CFG.AV_IDLE_MS of
+       quiet, a short silence (CFG.AV_LEAD_IN_MS) plays first so they wake before the word. When the app
        blocks sound until a tap, the first button is marked and the first tap plays the side again.
        R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
        Never write a field reference in a script here: Anki renders it, even inside a comment. */
-    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
@@ -500,7 +530,7 @@
     }
     function avSilence(){
         if (window.avSilenceUri) return window.avSilenceUri;
-        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        var rate = 8000, n = Math.round(rate * CFG.AV_LEAD_IN_MS / 1000), bytes = [];
         function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
         function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
         function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
@@ -558,7 +588,7 @@
         if (!file || !p) { dbg("nothing to play"); return; }
         var lead = p.onended && p.onended.avLeadIn;
         if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
-        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        if (Date.now() - avLast(false) <= CFG.AV_IDLE_MS) { avStart(p, file); return; }
         var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
         wake.avLeadIn = { then: then };
         p.onended = wake;
@@ -568,7 +598,7 @@
         var last = -1e12;
         window.omniaReplay = function(){
             var now = Date.now();
-            if (now - last < AV_REPLAY_GAP_MS) return;
+            if (now - last < CFG.AV_REPLAY_GAP_MS) return;
             last = now;
             var p = document.getElementById("dynPlayer");
             if (p) { p.onended = null; try { p.pause(); } catch(e){} }
@@ -595,6 +625,23 @@
 ```
 
 ```html back
+<script>
+    /* ===== Settings: edit these to tune this card ===== */
+    var CFG = {
+        DECAY: 1 / 2,             // each word down the ≈/≠ list is this times as likely as the one above
+        REPEAT: 0.05,             // a word shown often comes up a little less (this much per earlier showing)
+        GAP_AFTER_WORD_MS: 500,   // word or usage pattern → definition / example
+        GAP_BEFORE_WEB_MS: 500,   // definition / example → synonym/antonym audio
+        GAP_BETWEEN_WEB_MS: 300,  // between the synonym and antonym clips
+        VI_DELAY_MS: 1000,        // last clip → Vietnamese meaning, when VI is on
+        HINT_DELAY_SECONDS: 2,    // the Vietnamese meaning's hint opens after this many seconds
+        DEFAULT_ON: { def: true, ex1: true, ex2: true },  // Definition / E.g1 / E.g2 toggles until you switch one
+        AV_LEAD_IN_MS: 300,       // the short silence that wakes Bluetooth headphones
+        AV_IDLE_MS: 5000,         // after this much quiet, that silence plays before the next clip
+        AV_REPLAY_GAP_MS: 300     // two replays closer together than this play once
+    };
+    /* ===== end of settings ===== */
+</script>
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
@@ -657,13 +704,12 @@
     }
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
-           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           CFG.DECAY^index / (1 + CFG.REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -688,20 +734,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -730,8 +782,36 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
@@ -743,7 +823,7 @@
             if (pick.word === orig) return;
             var w = el.querySelector(".wlW"), vi = el.querySelector("i");
             if (w) { w.setAttribute("data-w", pick.word); w.textContent = pick.word; }
-            if (vi) vi.textContent = pick.vi;
+            if (vi) { vi.textContent = pick.vi; omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick); }
             var a = document.getElementById(k[2]);
             if (a && pick.audio) a.setAttribute("data-file", pick.audio);
         });
@@ -796,16 +876,16 @@
                         data-aud="pat" aria-pressed="false" title="Read the usage pattern in the autoplay (on/off)" onclick="togglePatAudio(this);">Pattern</button>
             {{/Word (pattern audio)}}
             {{#Definition (audio)}}
-                <button class="btn-play-de" type="button" id="bDef"
-                        data-aud="def" onclick="playNoTag(this);">Definition</button>
+                <button class="btn-play-de" type="button" id="bDef" data-clip="def" aria-pressed="true"
+                        data-aud="def" title="Read the definition in the autoplay (on/off)" onclick="toggleClip(this);">Definition</button>
             {{/Definition (audio)}}
             {{#Example 1 (audio)}}
-                <button class="btn-play1" type="button" id="bEg1"
-                        data-aud="eg1" onclick="playNoTag(this);">E.g1</button>
+                <button class="btn-play1" type="button" id="bEg1" data-clip="ex1" aria-pressed="true"
+                        data-aud="eg1" title="Read Example 1 when the autoplay comes to it (on/off)" onclick="toggleClip(this);">E.g1</button>
             {{/Example 1 (audio)}}
             {{#Example 2 (audio)}}
-                <button class="btn-play1" type="button" id="bEg2"
-                        data-aud="eg2" onclick="playNoTag(this);">E.g2</button>
+                <button class="btn-play1" type="button" id="bEg2" data-clip="ex2" aria-pressed="true"
+                        data-aud="eg2" title="Read Example 2 when the autoplay comes to it (on/off)" onclick="toggleClip(this);">E.g2</button>
             {{/Example 2 (audio)}}
             {{#Relation (synonym audio)}}
                 <button class="btn-web" type="button" id="bWeb" aria-pressed="false"
@@ -1024,12 +1104,11 @@
 <script>
     /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
        one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
-       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
-       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after CFG.AV_IDLE_MS of
+       quiet, a short silence (CFG.AV_LEAD_IN_MS) plays first so they wake before the word. When the app
        blocks sound until a tap, the first button is marked and the first tap plays the side again.
        R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
        Never write a field reference in a script here: Anki renders it, even inside a comment. */
-    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
@@ -1051,7 +1130,7 @@
     }
     function avSilence(){
         if (window.avSilenceUri) return window.avSilenceUri;
-        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        var rate = 8000, n = Math.round(rate * CFG.AV_LEAD_IN_MS / 1000), bytes = [];
         function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
         function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
         function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
@@ -1109,7 +1188,7 @@
         if (!file || !p) { dbg("nothing to play"); return; }
         var lead = p.onended && p.onended.avLeadIn;
         if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
-        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        if (Date.now() - avLast(false) <= CFG.AV_IDLE_MS) { avStart(p, file); return; }
         var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
         wake.avLeadIn = { then: then };
         p.onended = wake;
@@ -1119,7 +1198,7 @@
         var last = -1e12;
         window.omniaReplay = function(){
             var now = Date.now();
-            if (now - last < AV_REPLAY_GAP_MS) return;
+            if (now - last < CFG.AV_REPLAY_GAP_MS) return;
             last = now;
             var p = document.getElementById("dynPlayer");
             if (p) { p.onended = null; try { p.pause(); } catch(e){} }
@@ -1146,14 +1225,12 @@
         }
     }
 
-    var HINT_DELAY_SECONDS = 2;
-    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+    setTimeout(revealHintInNghia, CFG.HINT_DELAY_SECONDS * 1000);
 </script>
 
 <script>
     /* Vietnamese meaning audio. The VI toggle is remembered for this Anki session; while it is
        on, the answer side reads the Vietnamese meaning about a second after its own clips end. */
-    var VI_DELAY_MS = 1000;
     function viOn(){
         try { return localStorage.getItem("omniaViAudio") === "1"; } catch(e) { return !!window.omniaViOn; }
     }
@@ -1179,7 +1256,7 @@
         if (viOn()) playViNow();          /* switching it on lets you hear it once */
     }
     function omniaViAfter(){
-        if (viOn() && document.getElementById("bVi")) setTimeout(playViNow, VI_DELAY_MS);
+        if (viOn() && document.getElementById("bVi")) setTimeout(playViNow, CFG.VI_DELAY_MS);
     }
     paintVi();
 </script>
@@ -1207,8 +1284,47 @@
     paintPat();
 </script>
 <script>
-    /* Auto-play chain on Word -> Mean: the word (or its usage pattern), then the Definition
-       button's audio, then the synonym/antonym tail. Omnia's Memory Stages may have this card
+    /* Clip toggles (Definition, E.g1, E.g2), remembered for this Anki session like Pattern: filled
+       = on. The autoplay reads a clip only while it is on (CFG.DEFAULT_ON until you switch it);
+       switching one on plays it once. Omnia's Memory Stages may have the Definition slot play
+       Example 1 or Example 2: the slot then follows the toggle of the clip it plays. */
+    var CLIP_ROLES = { def: "def", ex1: "eg1", ex2: "eg2" };
+    function clipOn(clip){
+        var v;
+        try { v = localStorage.getItem("omniaAudio:" + clip); } catch(e) { v = (window.omniaAudio || {})[clip]; }
+        return v === "1" || (v !== "0" && !!CFG.DEFAULT_ON[clip]);
+    }
+    function setClipOn(clip, on){
+        try { localStorage.setItem("omniaAudio:" + clip, on ? "1" : "0"); } catch(e) {}
+        (window.omniaAudio = window.omniaAudio || {})[clip] = on ? "1" : "0";
+    }
+    function paintClips(){
+        var btns = document.querySelectorAll("button[data-clip]");
+        for (var i = 0; i < btns.length; i++) {
+            var on = clipOn(btns[i].getAttribute("data-clip"));
+            btns[i].classList.toggle("on", on);
+            btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+        }
+    }
+    function toggleClip(btn){
+        var clip = btn.getAttribute("data-clip");
+        setClipOn(clip, !clipOn(clip));
+        paintClips();
+        if (clipOn(clip)) { var p = document.getElementById("dynPlayer"); if (p) p.onended = null; playNoTag(btn); }
+    }
+    /* The clip a slot's file is: another clip whose own audio is the same file (a swapped-in
+       example), else the slot's own clip. */
+    function clipOfFile(file, clip){
+        for (var other in CLIP_ROLES) {
+            if (other !== clip && file && avFile(CLIP_ROLES[other]) === file) return other;
+        }
+        return clip;
+    }
+    paintClips();
+</script>
+<script>
+    /* Auto-play chain on Word -> Mean: the word (or its usage pattern), a short pause, then the
+       Definition button's audio, then the synonym/antonym tail. Omnia's Memory Stages may have this card
        play Example 1 or Example 2 there instead as the word gets stronger (its back audio);
        the template itself reads nothing from Omnia. */
     (function(){
@@ -1225,15 +1341,15 @@
         function run(){
             if (played) return; played = true;
             var second = data("bDef");
+            if (second && !clipOn(clipOfFile(second, "def"))) second = "";   /* switched off: skip it */
             var first = (patOn() && data("bPat")) || data("bWord");
             // A beat between the definition / example and the synonym-antonym audio, so they don't run together.
-            var WEB_GAP_MS = 500;
-            var tail = function(){ setTimeout(webTail, WEB_GAP_MS); };
+            var tail = function(){ setTimeout(webTail, CFG.GAP_BEFORE_WEB_MS); };
             var webTail = function(){
                 var q = (typeof webOn === "function" && webOn()) ? webFiles() : [];
-                (function next(){ var f = q.shift(); if (!f) { omniaViAfter(); return; } playFile(f, function(){ setTimeout(next, 300); }); })();
+                (function next(){ var f = q.shift(); if (!f) { omniaViAfter(); return; } playFile(f, function(){ setTimeout(next, CFG.GAP_BETWEEN_WEB_MS); }); })();
             };
-            if (first) playFile(first, function(){ playFile(second, tail); });
+            if (first) playFile(first, function(){ setTimeout(function(){ playFile(second, tail); }, CFG.GAP_AFTER_WORD_MS); });
             else playFile(second, tail);
         }
         avReplayWith(function(){ played = false; run(); });
@@ -1314,6 +1430,18 @@
 ### mean2word
 
 ```html front
+<script>
+    /* ===== Settings: edit these to tune this card ===== */
+    var CFG = {
+        START_DELAY_MS: 150,    // the side waits this long before its first clip
+        GAP_BEFORE_VI_MS: 500,  // definition → Vietnamese meaning
+        HINT_DELAY_SECONDS: 2,  // the Vietnamese meaning's hint opens after this many seconds
+        AV_LEAD_IN_MS: 300,     // the short silence that wakes Bluetooth headphones
+        AV_IDLE_MS: 5000,       // after this much quiet, that silence plays before the next clip
+        AV_REPLAY_GAP_MS: 300   // two replays closer together than this play once
+    };
+    /* ===== end of settings ===== */
+</script>
 <div class="nghia">{{edit:hint:Meaning (vi)}}</div>
 <div class="space"></div>
 
@@ -1348,8 +1476,7 @@
         }
     }
 
-    var HINT_DELAY_SECONDS = 2;
-    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+    setTimeout(revealHintInNghia, CFG.HINT_DELAY_SECONDS * 1000);
 </script>
 
 <script>
@@ -1374,10 +1501,10 @@
             if (w && d.indexOf(w.slice(0, Math.max(4, w.length - 2))) >= 0) def = "";
         }
         playFront(def, function(){
-            setTimeout(function(){ playFront(frontFile("fVi"), null); }, 500);
+            setTimeout(function(){ playFront(frontFile("fVi"), null); }, CFG.GAP_BEFORE_VI_MS);
         });
     }
-    setTimeout(function(){ avReplayWith(playFrontSide); playFrontSide(); }, 150);
+    setTimeout(function(){ avReplayWith(playFrontSide); playFrontSide(); }, CFG.START_DELAY_MS);
 </script>
 <div id="avAud" hidden>
     <span data-aud="dcloze">{{Definition (cloze audio)}}</span>
@@ -1387,12 +1514,11 @@
 <script>
     /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
        one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
-       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
-       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after CFG.AV_IDLE_MS of
+       quiet, a short silence (CFG.AV_LEAD_IN_MS) plays first so they wake before the word. When the app
        blocks sound until a tap, the first button is marked and the first tap plays the side again.
        R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
        Never write a field reference in a script here: Anki renders it, even inside a comment. */
-    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
@@ -1414,7 +1540,7 @@
     }
     function avSilence(){
         if (window.avSilenceUri) return window.avSilenceUri;
-        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        var rate = 8000, n = Math.round(rate * CFG.AV_LEAD_IN_MS / 1000), bytes = [];
         function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
         function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
         function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
@@ -1472,7 +1598,7 @@
         if (!file || !p) { dbg("nothing to play"); return; }
         var lead = p.onended && p.onended.avLeadIn;
         if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
-        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        if (Date.now() - avLast(false) <= CFG.AV_IDLE_MS) { avStart(p, file); return; }
         var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
         wake.avLeadIn = { then: then };
         p.onended = wake;
@@ -1482,7 +1608,7 @@
         var last = -1e12;
         window.omniaReplay = function(){
             var now = Date.now();
-            if (now - last < AV_REPLAY_GAP_MS) return;
+            if (now - last < CFG.AV_REPLAY_GAP_MS) return;
             last = now;
             var p = document.getElementById("dynPlayer");
             if (p) { p.onended = null; try { p.pause(); } catch(e){} }
@@ -1501,6 +1627,21 @@
 ```
 
 ```html back
+<script>
+    /* ===== Settings: edit these to tune this card ===== */
+    var CFG = {
+        DECAY: 1 / 2,                // each word down the ≈/≠ list is this times as likely as the one above
+        REPEAT: 0.05,                // a word shown often comes up a little less (this much per earlier showing)
+        START_DELAY_MS: 150,         // the side waits this long before its first clip
+        GAP_BEFORE_PATTERN_MS: 300,  // word → usage pattern, when Pattern is on
+        CUE_REVEAL_MS: 1500,         // the ≈/≠ cues show their whole word after this long
+        HINT_DELAY_SECONDS: 2,       // the Vietnamese meaning's hint opens after this many seconds
+        AV_LEAD_IN_MS: 300,          // the short silence that wakes Bluetooth headphones
+        AV_IDLE_MS: 5000,            // after this much quiet, that silence plays before the next clip
+        AV_REPLAY_GAP_MS: 300        // two replays closer together than this play once
+    };
+    /* ===== end of settings ===== */
+</script>
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
@@ -1563,13 +1704,12 @@
     }
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
-           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           CFG.DECAY^index / (1 + CFG.REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -1594,20 +1734,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -1636,8 +1782,36 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
@@ -1649,7 +1823,7 @@
             if (pick.word === orig) return;
             var w = el.querySelector(".wlW"), vi = el.querySelector("i");
             if (w) { w.setAttribute("data-w", pick.word); w.textContent = pick.word; }
-            if (vi) vi.textContent = pick.vi;
+            if (vi) { vi.textContent = pick.vi; omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick); }
             var a = document.getElementById(k[2]);
             if (a && pick.audio) a.setAttribute("data-file", pick.audio);
         });
@@ -1911,12 +2085,11 @@
 <script>
     /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
        one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
-       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
-       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after CFG.AV_IDLE_MS of
+       quiet, a short silence (CFG.AV_LEAD_IN_MS) plays first so they wake before the word. When the app
        blocks sound until a tap, the first button is marked and the first tap plays the side again.
        R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
        Never write a field reference in a script here: Anki renders it, even inside a comment. */
-    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
@@ -1938,7 +2111,7 @@
     }
     function avSilence(){
         if (window.avSilenceUri) return window.avSilenceUri;
-        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        var rate = 8000, n = Math.round(rate * CFG.AV_LEAD_IN_MS / 1000), bytes = [];
         function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
         function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
         function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
@@ -1996,7 +2169,7 @@
         if (!file || !p) { dbg("nothing to play"); return; }
         var lead = p.onended && p.onended.avLeadIn;
         if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
-        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        if (Date.now() - avLast(false) <= CFG.AV_IDLE_MS) { avStart(p, file); return; }
         var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
         wake.avLeadIn = { then: then };
         p.onended = wake;
@@ -2006,7 +2179,7 @@
         var last = -1e12;
         window.omniaReplay = function(){
             var now = Date.now();
-            if (now - last < AV_REPLAY_GAP_MS) return;
+            if (now - last < CFG.AV_REPLAY_GAP_MS) return;
             last = now;
             var p = document.getElementById("dynPlayer");
             if (p) { p.onended = null; try { p.pause(); } catch(e){} }
@@ -2033,8 +2206,7 @@
         }
     }
 
-    var HINT_DELAY_SECONDS = 2;
-    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+    setTimeout(revealHintInNghia, CFG.HINT_DELAY_SECONDS * 1000);
 </script>
 
 <script>
@@ -2068,11 +2240,11 @@
         var p = document.getElementById("dynPlayer");
         function playPattern(){ if (pat && patOn()) { if (p) p.onended = null; playNoTag(pat); } }
         if (!w) { playPattern(); return; }
-        if (p) p.onended = function(){ p.onended = null; setTimeout(playPattern, 300); };
+        if (p) p.onended = function(){ p.onended = null; setTimeout(playPattern, CFG.GAP_BEFORE_PATTERN_MS); };
         playNoTag(w);
     }
     avReplayWith(playBackSide);
-    setTimeout(playBackSide, 150);
+    setTimeout(playBackSide, CFG.START_DELAY_MS);
 </script>
 
 <script>
@@ -2142,7 +2314,7 @@
             w.classList.add("cue");
             w.addEventListener("click", function(){ w.textContent = full; w.classList.remove("cue"); });
         });
-        setTimeout(function(){ words.forEach(function(w){ w.textContent = w.getAttribute("data-w") || ""; w.classList.remove("cue"); w.classList.add("shown"); }); }, 1500);
+        setTimeout(function(){ words.forEach(function(w){ w.textContent = w.getAttribute("data-w") || ""; w.classList.remove("cue"); w.classList.add("shown"); }); }, CFG.CUE_REVEAL_MS);
     })();
 </script>
 ```
@@ -2150,6 +2322,19 @@
 ### wordweb
 
 ```html front
+<script>
+    /* ===== Settings: edit these to tune this card ===== */
+    var CFG = {
+        DECAY: 1 / 2,               // each word down the ≈/≠ list is this times as likely as the one above
+        REPEAT: 0.05,               // a word shown often comes up a little less (this much per earlier showing)
+        FLIP_AFTER_RIGHT_MS: 900,   // a finished quiz turns the card after this long when all is right
+        FLIP_AFTER_WRONG_MS: 2200,  // ... and after this long when something was wrong
+        AV_LEAD_IN_MS: 300,         // the short silence that wakes Bluetooth headphones
+        AV_IDLE_MS: 5000,           // after this much quiet, that silence plays before the next clip
+        AV_REPLAY_GAP_MS: 300       // two replays closer together than this play once
+    };
+    /* ===== end of settings ===== */
+</script>
 {{#Synonyms}}
 <div class="wwCard">
 <div class="word">{{edit:Word}}</div>
@@ -2228,13 +2413,12 @@
     }
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
-           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           CFG.DECAY^index / (1 + CFG.REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -2259,20 +2443,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -2301,14 +2491,43 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
         var data = document.getElementById("wwData"), quiz = {};
         try { quiz = JSON.parse((data || {}).textContent || "{}"); } catch(e) {}
         var day = Math.floor(Date.now() / 864e5), changed = false, picks = {};
+        var panel = document.getElementById("wwPanel"), back = !!panel && panel.getAttribute("data-side") === "back";
         [["syn", ".wwSyn"], ["ant", ".wwAnt"]].forEach(function(k){
             var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
             if (!pick) return;
@@ -2319,6 +2538,7 @@
                 var blank = slot.querySelector(".wwBlank"), vi = slot.querySelector(".wwVi"), play = slot.querySelector(".wwPlay");
                 if (blank) blank.setAttribute("data-answer", pick.word);
                 if (vi) vi.textContent = pick.vi;
+                if (vi && back) omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick);   /* the front would give the answer away */
                 if (play && pick.audio) play.setAttribute("data-file", pick.audio);
             }
         });
@@ -2397,7 +2617,7 @@
         if (typeof pycmd === "function") {
             pycmd("omnia:answer:quiz:" + correct + ":" + total + ":" + (Date.now() - started)
                   + (m.card_id ? ":" + m.card_id : ""));   /* the card id stops a late report grading the next card */
-            setTimeout(function(){ pycmd("ans"); }, correct === total ? 900 : 2200);
+            setTimeout(function(){ pycmd("ans"); }, correct === total ? CFG.FLIP_AFTER_RIGHT_MS : CFG.FLIP_AFTER_WRONG_MS);
         }
     }
     function answered(slot, ok){
@@ -2520,12 +2740,11 @@
 <script>
     /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
        one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
-       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
-       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after CFG.AV_IDLE_MS of
+       quiet, a short silence (CFG.AV_LEAD_IN_MS) plays first so they wake before the word. When the app
        blocks sound until a tap, the first button is marked and the first tap plays the side again.
        R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
        Never write a field reference in a script here: Anki renders it, even inside a comment. */
-    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
@@ -2547,7 +2766,7 @@
     }
     function avSilence(){
         if (window.avSilenceUri) return window.avSilenceUri;
-        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        var rate = 8000, n = Math.round(rate * CFG.AV_LEAD_IN_MS / 1000), bytes = [];
         function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
         function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
         function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
@@ -2605,7 +2824,7 @@
         if (!file || !p) { dbg("nothing to play"); return; }
         var lead = p.onended && p.onended.avLeadIn;
         if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
-        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        if (Date.now() - avLast(false) <= CFG.AV_IDLE_MS) { avStart(p, file); return; }
         var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
         wake.avLeadIn = { then: then };
         p.onended = wake;
@@ -2615,7 +2834,7 @@
         var last = -1e12;
         window.omniaReplay = function(){
             var now = Date.now();
-            if (now - last < AV_REPLAY_GAP_MS) return;
+            if (now - last < CFG.AV_REPLAY_GAP_MS) return;
             last = now;
             var p = document.getElementById("dynPlayer");
             if (p) { p.onended = null; try { p.pause(); } catch(e){} }
@@ -2642,6 +2861,21 @@
 ```
 
 ```html back
+<script>
+    /* ===== Settings: edit these to tune this card ===== */
+    var CFG = {
+        DECAY: 1 / 2,               // each word down the ≈/≠ list is this times as likely as the one above
+        REPEAT: 0.05,               // a word shown often comes up a little less (this much per earlier showing)
+        VI_DELAY_MS: 1000,          // last clip → Vietnamese meaning, when VI is on
+        HINT_DELAY_SECONDS: 2,      // the Vietnamese meaning's hint opens after this many seconds
+        FLIP_AFTER_RIGHT_MS: 900,   // a finished quiz turns the card after this long when all is right
+        FLIP_AFTER_WRONG_MS: 2200,  // ... and after this long when something was wrong
+        AV_LEAD_IN_MS: 300,         // the short silence that wakes Bluetooth headphones
+        AV_IDLE_MS: 5000,           // after this much quiet, that silence plays before the next clip
+        AV_REPLAY_GAP_MS: 300       // two replays closer together than this play once
+    };
+    /* ===== end of settings ===== */
+</script>
 <div class="topGrid v3">
     <div class="sideBlock leftBlock"><div class="sideInner">
         <div class="sideCell synCell">
@@ -2842,12 +3076,11 @@
 <script>
     /* Audio. Each "(audio)" field holds an HTML5 <audio src> element; #avAud holds this side's ones,
        one span per role. Every clip plays through the one #dynPlayer, so the card plays in every
-       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after AV_IDLE_MS of
-       quiet, a short silence (AV_LEAD_IN_MS) plays first so they wake before the word. When the app
+       Anki app, with Omnia or without. Bluetooth headphones sleep when idle: after CFG.AV_IDLE_MS of
+       quiet, a short silence (CFG.AV_LEAD_IN_MS) plays first so they wake before the word. When the app
        blocks sound until a tap, the first button is marked and the first tap plays the side again.
        R replays the side (window.omniaReplay; Omnia calls it for Anki's own replay too).
        Never write a field reference in a script here: Anki renders it, even inside a comment. */
-    var AV_LEAD_IN_MS = 300, AV_IDLE_MS = 5000, AV_REPLAY_GAP_MS = 300;
     function dbg(msg){
         var el = document.getElementById("dbg");
         if (el) el.textContent += msg + "\n";
@@ -2869,7 +3102,7 @@
     }
     function avSilence(){
         if (window.avSilenceUri) return window.avSilenceUri;
-        var rate = 8000, n = Math.round(rate * AV_LEAD_IN_MS / 1000), bytes = [];
+        var rate = 8000, n = Math.round(rate * CFG.AV_LEAD_IN_MS / 1000), bytes = [];
         function u32(v){ bytes.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255); }
         function u16(v){ bytes.push(v & 255, (v >> 8) & 255); }
         function text(s){ for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i)); }
@@ -2927,7 +3160,7 @@
         if (!file || !p) { dbg("nothing to play"); return; }
         var lead = p.onended && p.onended.avLeadIn;
         if (lead) p.onended = lead.then;   /* a clip asked for during the lead-in replaces it */
-        if (Date.now() - avLast(false) <= AV_IDLE_MS) { avStart(p, file); return; }
+        if (Date.now() - avLast(false) <= CFG.AV_IDLE_MS) { avStart(p, file); return; }
         var then = p.onended, wake = function(){ p.onended = then; avStart(p, file); };
         wake.avLeadIn = { then: then };
         p.onended = wake;
@@ -2937,7 +3170,7 @@
         var last = -1e12;
         window.omniaReplay = function(){
             var now = Date.now();
-            if (now - last < AV_REPLAY_GAP_MS) return;
+            if (now - last < CFG.AV_REPLAY_GAP_MS) return;
             last = now;
             var p = document.getElementById("dynPlayer");
             if (p) { p.onended = null; try { p.pause(); } catch(e){} }
@@ -2964,14 +3197,12 @@
         }
     }
 
-    var HINT_DELAY_SECONDS = 2;
-    setTimeout(revealHintInNghia, HINT_DELAY_SECONDS * 1000);
+    setTimeout(revealHintInNghia, CFG.HINT_DELAY_SECONDS * 1000);
 </script>
 
 <script>
     /* Vietnamese meaning audio. The VI toggle is remembered for this Anki session; while it is
        on, the answer side reads the Vietnamese meaning about a second after its own clips end. */
-    var VI_DELAY_MS = 1000;
     function viOn(){
         try { return localStorage.getItem("omniaViAudio") === "1"; } catch(e) { return !!window.omniaViOn; }
     }
@@ -2997,7 +3228,7 @@
         if (viOn()) playViNow();          /* switching it on lets you hear it once */
     }
     function omniaViAfter(){
-        if (viOn() && document.getElementById("bVi")) setTimeout(playViNow, VI_DELAY_MS);
+        if (viOn() && document.getElementById("bVi")) setTimeout(playViNow, CFG.VI_DELAY_MS);
     }
     paintVi();
 </script>
@@ -3128,13 +3359,12 @@
     }
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
-           DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           CFG.DECAY^index / (1 + CFG.REPEAT * shown), shown = how many earlier reviews picked that word.
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -3159,20 +3389,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(DECAY, i) / (1 + REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -3201,14 +3437,43 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
         var data = document.getElementById("wwData"), quiz = {};
         try { quiz = JSON.parse((data || {}).textContent || "{}"); } catch(e) {}
         var day = Math.floor(Date.now() / 864e5), changed = false, picks = {};
+        var panel = document.getElementById("wwPanel"), back = !!panel && panel.getAttribute("data-side") === "back";
         [["syn", ".wwSyn"], ["ant", ".wwAnt"]].forEach(function(k){
             var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
             if (!pick) return;
@@ -3219,6 +3484,7 @@
                 var blank = slot.querySelector(".wwBlank"), vi = slot.querySelector(".wwVi"), play = slot.querySelector(".wwPlay");
                 if (blank) blank.setAttribute("data-answer", pick.word);
                 if (vi) vi.textContent = pick.vi;
+                if (vi && back) omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick);   /* the front would give the answer away */
                 if (play && pick.audio) play.setAttribute("data-file", pick.audio);
             }
         });
@@ -3297,7 +3563,7 @@
         if (typeof pycmd === "function") {
             pycmd("omnia:answer:quiz:" + correct + ":" + total + ":" + (Date.now() - started)
                   + (m.card_id ? ":" + m.card_id : ""));   /* the card id stops a late report grading the next card */
-            setTimeout(function(){ pycmd("ans"); }, correct === total ? 900 : 2200);
+            setTimeout(function(){ pycmd("ans"); }, correct === total ? CFG.FLIP_AFTER_RIGHT_MS : CFG.FLIP_AFTER_WRONG_MS);
         }
     }
     function answered(slot, ok){
@@ -4141,6 +4407,15 @@ border-color: #82c4fd;
 .nightMode .btn-play-pat{ color: #ce93d8; border-color: #ce93d8; }
 .nightMode .btn-play-pat.on{ background: #ce93d8; color: #111; }
 
+/* Clip toggles (Definition, E.g1, E.g2 on word2mean's back): outlined while off, filled while on
+   (like Pattern); the autoplay reads only the clips that are on. */
+.btn-play-de[data-clip]{ background: transparent; color: #b86e00; border: 2px solid #ff9e11; }
+.btn-play-de[data-clip].on{ background: #FFB344; color: black; }
+.btn-play1[data-clip]{ background: transparent; color: #2e7d32; border: 2px solid #43A047; }
+.btn-play1[data-clip].on{ background: #4CAF50; color: #fff; }
+.nightMode .btn-play-de[data-clip]{ color: #FFB344; } .nightMode .btn-play-de[data-clip].on{ color: black; }
+.nightMode .btn-play1[data-clip]{ color: #81c784; } .nightMode .btn-play1[data-clip].on{ color: #fff; }
+
 /* ===== v4: Word web card + focus highlight (Omnia word_mastery) ===== */
 .wwPanel{ max-width: 860px; margin: 14px auto 4px; padding: 14px 16px 12px; border-radius: 18px;
   background: #fbfaf3; box-shadow: 0 6px 18px rgba(0,0,0,.12); border: 2px solid #035397; }
@@ -4212,6 +4487,22 @@ border-color: #82c4fd;
 .webLine .wlW{ font-weight: 700; letter-spacing: .3px; transition: opacity .3s; }
 .webLine .wlW.cue{ letter-spacing: 2px; opacity: .75; cursor: pointer; }
 .webLine i{ font-size: 14px; opacity: .85; }
+
+/* The ⓘ after a ≈ / ≠ word's Vietnamese: each word's chance this review, on hover or tap. */
+.oddsI{ position: relative; display: inline-block; margin-left: 4px; font-size: .75em; font-style: normal;
+  color: #8a8a8a; cursor: help; vertical-align: baseline; }
+.oddsTip{ display: none; position: absolute; left: 50%; top: 1.7em; transform: translateX(-50%); z-index: 50;
+  grid-template-columns: auto auto auto auto; column-gap: 10px; row-gap: 2px; padding: 8px 12px;
+  border-radius: 8px; background: #fff; color: #333; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  font-size: 13px; font-weight: 400; letter-spacing: 0; white-space: nowrap; text-align: left; }
+.oddsTip .oddsHead{ grid-column: 1 / -1; font-weight: 700; margin-bottom: 3px; }
+.oddsTip .oddsN, .oddsTip .oddsP{ text-align: right; }
+.oddsTip .drawn{ font-weight: 700; color: #0b5cad; }
+.oddsI.open .oddsTip{ display: grid; }
+@media (hover: hover){ .oddsI:hover .oddsTip{ display: grid; } }
+.nightMode .oddsI{ color: #9a9a9a; }
+.nightMode .oddsTip{ background: #1f1f1f; color: #ddd; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.nightMode .oddsTip .drawn{ color: #82c4fd; }
 .btn-web{ font-size: 13px; font-weight: 700; padding: 3px 10px; margin-left: 6px; border-radius: 12px; background: transparent;
   color: #0b5cad; border: 2px solid #0b5cad; cursor: pointer; }
 .btn-web.on{ background: #0b5cad; color: #fff; }

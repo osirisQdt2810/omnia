@@ -96,12 +96,16 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 
 ## Lưu ý
 
-- **Âm thanh:** thẻ tự phát âm thanh trên mọi ứng dụng Anki, có hay không có Omnia; ▶ phát một
-  đoạn, **R** phát lại mặt thẻ. Ứng dụng chặn âm thanh cho tới khi bạn chạm (thường là AnkiMobile
-  và AnkiWeb ở thẻ đầu) sẽ viền nút ▶ đầu tiên: chạm vào bất kỳ đâu. Trong editor, field audio trông
-  trống (trình phát không được vẽ ở đó); âm thanh vẫn nằm trong field.
-- **Tai nghe Bluetooth** ngủ khi nghỉ và có thể làm mất phần đầu của từ đầu tiên: sau 5 giây yên
-  lặng, thẻ phát một đoạn im lặng ngắn trước để tai nghe kịp thức.
+- **Âm thanh:** thẻ tự phát âm thanh trên mọi ứng dụng Anki, có hay không có Omnia; **R** phát lại
+  mặt thẻ. Ứng dụng chặn âm thanh cho tới khi bạn chạm (thường là AnkiMobile và AnkiWeb ở thẻ đầu)
+  sẽ viền nút ▶ đầu tiên: chạm vào bất kỳ đâu. Trong editor field audio trông trống; âm thanh vẫn
+  nằm trong đó. Sau 5 giây yên lặng, một đoạn im lặng ngắn phát trước để tai nghe Bluetooth kịp thức.
+- **Bật hoặc tắt một âm thanh:** ở mặt sau word2mean, **Definition**, **E.g1**, **E.g2**,
+  **Pattern**, **≈≠** và **VI** là công tắc: tô đầy = tự phát đọc nó, chỉ viền = bỏ qua (kể cả khi
+  Memory Stages chọn ví dụ đó). Bật một công tắc sẽ phát nó một lần.
+- **Khoảng nghỉ và cách rút chip:** nút ⓘ sau từ ≈ / ≠ cho thấy khả năng của từng từ. Muốn đổi, sửa
+  khối Settings ở đầu script của thẻ (**Manage Note Types → Cards**); một lần Update của Sample
+  Library sẽ thay mất phần bạn sửa.
 - **mean2word mà không có Answer Grading:** cả từ gõ lẫn cú bấm đều không được đo, nên nút bạn bấm
   quyết định.
 - **Auto Flip:** **Chế độ** của nó là một cài đặt chung cho mọi deck. Đổi chế độ khi đổi deck,
@@ -121,8 +125,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
   bấm vào lựa chọn hoặc bài kiểm tra)<!-- setting: overdue_guard.trust_choice -->, xuống Hard.
   Hard khi đó chờ tối đa **Hard khi trễ chờ tối đa** (mặc định 1.2×)<!-- setting: overdue_guard.hard_cap_factor --> interval
   cũ. Chỉ thành Again khi bật **Again khi Hard vẫn chờ quá**.
-- **Tùy chọn deck:** bật FSRS, desired retention khoảng 0.90. 10 đến 20 từ mới mỗi ngày: mỗi từ
-  thành ba thẻ.
+- **Tùy chọn deck:** bật FSRS, desired retention khoảng 0.90; 10 đến 20 từ mới mỗi ngày (mỗi từ ba thẻ).
 
 ## Khi có gì đó không đúng
 

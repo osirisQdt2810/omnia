@@ -120,6 +120,8 @@ chấm theo câu trả lời của bạn.
   lời đáng tin**.
 - **Không có Omnia** (AnkiMobile, AnkiDroid, xem trước): đúng sai vẫn hiện, không có gì được báo
   về, và thẻ ghi "grade yourself" (tự chấm). Hãy dùng các nút.
+- **Thẻ Quiz chờ bao lâu trước khi lật:** sửa khối Settings ở đầu script của thẻ (**Manage Note
+  Types → Cards**); một lần Update của Sample Library sẽ thay mất phần bạn sửa.
 
 ## Khi có gì đó không đúng
 
