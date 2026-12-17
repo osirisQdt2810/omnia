@@ -460,7 +460,6 @@
 .omnia-sample-details { flex: none; }
 /* A bundle's members (ADR-107): a row each, opening its pane; a member's way to its bundle. */
 .omnia-sample-members { max-width: 80ch; margin: 12px 0 0; display: flex; flex-direction: column; gap: 4px; }
-.omnia-sample-members-title { margin: 0 0 2px; font-size: var(--t-body); font-weight: 650; }
 .omnia-sample-member {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 10px;
   border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--surface-2);
