@@ -14,16 +14,22 @@ You study a [speaking card](terms.md#speaking-card):
    give it its own under **Model**.
 
    ![Voice Answer's page: Record shortcut, Speech model and Mode](images/02-pane.png)
-3. **Set up your cards.** Voice Answer runs on every card with the settings on its page. The
-   fields it reads sit with the check that uses them (click a group's title to open it):
-   - **Key phrases field** (under **Key phrase matching ›**): the [field](../glossary/README.md#field) listing what a good answer says, `||` between phrases:
-     *wake up || have breakfast || take the bus || listen to a podcast*. Any field works: on a
-     vocabulary card, the word itself (*Word*). A card whose note has no such field is heard,
-     never graded.
-   - **Reduce words to their stem**: on, *invested* counts for *invest* and *resilient* for
-     *resilience*; off, only the word itself counts. Turn it off when the exact word is the answer.
-   - **Model answer fields** are under **Answer matching ›**, and **Language** under
-     **Listening & recognition**.
+3. **Set up your cards.** Voice Answer runs on every card with the settings on its page (click a
+   group's title to open it):
+   - **The fields it reads** are a note type's own, so they are chosen only for a note type or
+     card (see the next point); on the page they read *Pick a note type / card under Note types /
+     cards to choose its fields*. Left blank, Voice Answer works them out from the card:
+     - **Model answer fields** (under **Answer matching ›**): on a cloze card the hidden text,
+       otherwise the first field the back shows that the front does not (*Back* on a Basic card).
+     - **Key phrases field** (under **Key phrase matching ›**): the [field](../glossary/README.md#field) listing what a good answer
+       says, `||` between phrases: *wake up || have breakfast || take the bus || listen to a
+       podcast*. Blank finds a field named like *Key phrases* (*KeyPhrases*, *Key Phrases*); any
+       other field works once you pick it, on a vocabulary card the word itself (*Word*). A card
+       with no key phrases is heard and graded only as a short answer.
+   - **Reduce words to their stem** (right under **Word match**): on, *invested* counts for
+     *invest* and *resilient* for *resilience*, in both Answer matching and Key phrase matching;
+     off, only the word itself counts. Turn it off when the exact word is the answer.
+   - **Language** is under **Listening & recognition**.
    - **One note type or card its own way:** press **Note types / cards** beside **Guide**, then
      **Add a note type or card…**. Until you change it, a card uses its
      [note type](../glossary/README.md#note-type)'s settings, and a note type uses the page's (the banner says so); press
@@ -109,8 +115,8 @@ Again.
 - **Per extra try** (under Grading, off by default, shown while the penalty is above 0%): the
   penalty is paid once per wrong try, each on what is left, never above 100%. 25% per try: one
   wrong try → 75%, two → 56% (0.75 × 0.75), which is Hard.
-- **Voice Answer grades these cards** (under **Grading**) off still listens and checks, but sets
-  no grade: customise it off for a note type or card another grader decides.
+- **Grade spoken answers** off for a note type or card (customise it there) still listens and
+  checks, but sets no grade: use it where another grader decides.
 - A long model answer is not looked for as a whole: its key phrases are checked as before.
 
 ### How the spoken score is worked out
@@ -353,7 +359,7 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 | *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
 | *"Voice Answer is not set up for this card"* | **Answer by voice** is off for this card or its note type. Open **Note types / cards**, pick the card, **Customise**, and turn it on. |
-| A card is never graded | Its note has no **Key phrases field** of that name. Pick the right field, on the page or for its note type in **Note types / cards**. |
+| A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and keep **Bias recognition toward the expected answer** on. |

@@ -193,21 +193,21 @@ class TestASectionThatIsAlreadyUnreadable:
         assert repo.feature_settings("overdue_guard").min_days == 7
 
 
-def _card_map_plugin():
-    """A feature whose settings hold a per-card note-type map (the kit's stand-in)."""
+def _map_plugin():
+    """A feature whose settings hold a note-type map (the kit's stand-in)."""
     from omnia.core.plugin import FeaturePlugin
-    from tests.gui.shell.settings.card_map import CardMapSettings
+    from tests.gui.shell.settings.map_settings import MapSettings
 
-    class CardMapPlugin(FeaturePlugin):
-        id = "card_map"
-        name = "Card map"
-        config_model = CardMapSettings
+    class MapPlugin(FeaturePlugin):
+        id = "note_type_map"
+        name = "Note type map"
+        config_model = MapSettings
 
-    return CardMapPlugin()
+    return MapPlugin()
 
 
 class TestASavedNoteTypeMap:
-    """A per-card note-type map arrives as an edit, merged onto what is stored."""
+    """A note-type map arrives as an edit, merged onto what is stored."""
 
     _STORED = {
         "Kept": {"answer_fields": "Back", "future_key": 1},
@@ -216,46 +216,38 @@ class TestASavedNoteTypeMap:
     }
 
     def _save(self, repo, posted):
-        repo.update_section("card_map", {"note_types": self._STORED})
-        dialog = _dialog(_Manager(repo, _card_map_plugin()))
+        repo.update_section("note_type_map", {"note_types": self._STORED})
+        dialog = _dialog(_Manager(repo, _map_plugin()))
         return dialog._on_save_config(
-            {"id": "card_map", "values": {"note_types": posted}}
+            {"id": "note_type_map", "values": {"note_types": posted}}
         )
 
     def test_the_edit_lands_and_nothing_it_did_not_draw_is_lost(self, repo):
-        # Kept is from before cards: its keys stay for an older build, and its All cards
-        # setup (ADR-095) takes the edit with the key this build does not know.
+        # Kept takes the edit and keeps the key this build does not know.
         answer = self._save(
             repo,
             {
                 "entries": {
-                    "Kept": {"cards": {"*": {"answer_fields": "Say"}}},
-                    "New": {
-                        "cards": {"Card 2": {"answer_fields": "Text"}},
-                        "unticked": ["*", "Card 1"],
-                    },
+                    "Kept": {"answer_fields": "Say"},
+                    "New": {"answer_fields": "Text"},
                 },
                 "removed": ["Gone"],
             },
         )
 
         assert answer == {}
-        assert repo.raw_section("card_map")["note_types"] == {
-            "Kept": {
-                "answer_fields": "Back",
-                "future_key": 1,
-                "cards": {"*": {"answer_fields": "Say", "future_key": 1}},
-            },
+        assert repo.raw_section("note_type_map")["note_types"] == {
+            "Kept": {"answer_fields": "Say", "future_key": 1},
             "Odd": "a newer build's shape",
-            "New": {"cards": {"Card 2": {"answer_fields": "Text"}}},
+            "New": {"answer_fields": "Text"},
         }
 
     def test_the_section_still_reads_with_the_entry_it_cannot_parse(self, repo):
         self._save(repo, {"entries": {}, "removed": []})
 
-        from tests.gui.shell.settings.card_map import CardMapSettings
+        from tests.gui.shell.settings.map_settings import MapSettings
 
-        settings = CardMapSettings.parse_obj(repo.raw_section("card_map"))
+        settings = MapSettings.parse_obj(repo.raw_section("note_type_map"))
 
         assert settings.note_types["Odd"] == "a newer build's shape"
         assert settings.note_types["Kept"]["answer_fields"] == "Back"

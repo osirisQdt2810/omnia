@@ -155,7 +155,6 @@ def field_payload(
     if control == "note_type_map":
         # The table travels as its rows; the page reads back an edit, never the whole table.
         payload["value"] = None
-        payload["byCard"] = field.by_card
 
         def entry_form(
             values: Mapping[str, Any], fields_of_note_type: Sequence[str]

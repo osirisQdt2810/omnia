@@ -4,14 +4,15 @@ Each field here is assigned to its key in Voice Answer's settings model, beside 
 setting a note type or one card of it may have its own of (``per_note_type=True``, through the
 shared Note types / cards button; ADR-090, ADR-098), in the group of the flow it acts in
 (:mod:`.sections`). The global value is what every card reads until its note type, or the card
-itself, is customised there.
+itself, is customised there; the two field settings have none (``scoped_only``): only a note
+type or card names its own fields, and blank detects them from the card.
 
 - Whether Voice Answer listens on the card at all (``answer_by_voice``, Listening): off on a
   note type and on for one of its cards answers that card only.
-- Its model answer fields (Answer matching), its key phrases field and stemming (Key phrase
-  matching).
-- Whether Voice Answer grades the card (Grading), and what it does once an answer is written
-  down (After answering, :mod:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing`).
+- Stemming (Word match), its model answer fields (Answer matching) and its key phrases field
+  (Key phrase matching).
+- What the card does once an answer is written down (After answering,
+  :mod:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing`).
 
 Also the choice tables the settings share: the answer languages and the recording modes.
 
@@ -25,11 +26,7 @@ from pydantic import Field
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.cards import after_transcribing, sections
-from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
-    AUTO,
-    DEFAULT_KEY_PHRASES_FIELD,
-    MANUAL,
-)
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MANUAL
 
 #: The languages an answer can be in, by code; "" first: let the model detect it. Borrowed
 #: from the TTS voice list (codes and names Omnia already translates): the speech-to-text
@@ -46,8 +43,8 @@ MODE_LABELS = {
     MANUAL: Text("Manual", "Thủ công"),
     AUTO: Text("Auto (hands-free)", "Tự động (rảnh tay)"),
 }
-#: What an empty field choice means: no field at all.
-_NO_FIELD = Text("(none)", "(không có)")
+#: What an empty field choice means: worked out from the card.
+_DETECT = Text("Detect from the card", "Tự nhận ra từ thẻ")
 
 ANSWER_BY_VOICE = Field(
     True,
@@ -69,66 +66,59 @@ ANSWER_BY_VOICE = Field(
 ANSWER_FIELDS = Field(
     "",
     per_note_type=True,
+    scoped_only=True,
     title=Text("Model answer fields", "Field đáp án mẫu"),
     renders_as="note_fields",
-    blank_label=Text("Detect from the card", "Tự nhận ra từ thẻ"),
+    blank_label=_DETECT,
     section=sections.MATCHING,
     description=Text(
-        "The fields holding the model answer, in order; their text is joined.\n"
+        "The fields of this note type holding the model answer, in order; their text is "
+        "joined. Chosen per note type or card under Note types / cards.\n"
         "• Detect from the card: on a cloze card, the hidden text; otherwise the first field "
         "the back of the card shows that its front does not (Back on a Basic card).\n"
         "• Example: Back, Say compares what you say with the Back field, then Say.",
-        "Các field chứa đáp án mẫu, theo thứ tự; nội dung của chúng được nối lại.\n"
+        "Các field của note type này chứa đáp án mẫu, theo thứ tự; nội dung của chúng được "
+        "nối lại. Chọn cho từng note type hoặc thẻ ở Note type / thẻ.\n"
         "• Tự nhận ra từ thẻ: ở thẻ cloze là phần chữ bị che; ở thẻ khác là field đầu tiên mà "
         "mặt sau hiện còn mặt trước thì không (Back ở thẻ Basic).\n"
         "• Ví dụ: Back, Say so lời bạn nói với field Back, rồi Say.",
     ),
 )
 KEY_PHRASES_FIELD = Field(
-    DEFAULT_KEY_PHRASES_FIELD,
+    "",
     per_note_type=True,
+    scoped_only=True,
     title=Text("Key phrases field", "Field cụm từ khóa"),
     renders_as="note_field",
-    blank_label=_NO_FIELD,
+    blank_label=_DETECT,
     section=sections.KEY_PHRASES,
     description=Text(
-        "The field listing the phrases a good answer uses (|| or one per line), which a "
-        "spoken answer is graded on; any field, such as Word.\n"
+        "The field of this note type listing the phrases a good answer uses (|| or one per "
+        "line), which a spoken answer is graded on; any field, such as Word. Chosen per note "
+        "type or card under Note types / cards.\n"
         "• Example: “pay off || in the long run”; you say “it will pay off”: 1 of 2.\n"
-        "• A field spelt another way still counts (KeyPhrases finds “Key Phrases”). "
-        "(none): what you say is shown, never graded.",
-        "Field liệt kê các cụm từ của một câu trả lời tốt (|| hoặc mỗi dòng một cụm), dùng "
-        "để chấm câu trả lời nói; field nào cũng được, như Word.\n"
+        "• Detect from the card: a field named like Key phrases (“KeyPhrases”, “Key "
+        "Phrases”), else none: what you say is shown, graded only as a short answer.",
+        "Field của note type này liệt kê các cụm từ của một câu trả lời tốt (|| hoặc mỗi "
+        "dòng một cụm), dùng để chấm câu trả lời nói; field nào cũng được, như Word. Chọn cho "
+        "từng note type hoặc thẻ ở Note type / thẻ.\n"
         "• Ví dụ: “pay off || in the long run”; bạn nói “it will pay off”: 1 trên 2.\n"
-        "• Field viết kiểu khác vẫn được tính (KeyPhrases tìm thấy “Key Phrases”). (không "
-        "có): chỉ hiện những gì bạn nói, không bao giờ chấm.",
+        "• Tự nhận ra từ thẻ: field có tên như Key phrases (“KeyPhrases”, “Key Phrases”), "
+        "nếu không có thì không dùng: lời bạn nói được hiển thị, chỉ chấm như đáp án ngắn.",
     ),
 )
 STEM = Field(
     True,
     per_note_type=True,
     title=Text("Reduce words to their stem", "Đưa về từ gốc"),
-    section=sections.KEY_PHRASES,
+    section=sections.WORD_MATCH,
     description=Text(
-        "On: word forms match (invest / invested / investing). Off: only the word itself "
-        "counts, so “resilience” does not cover “resilient” (English answers).",
-        "Bật: các dạng của từ đều khớp (invest / invested / investing). Tắt: chỉ đúng từ đó "
-        "mới được tính, nên “resilience” không khớp “resilient” (câu trả lời tiếng Anh).",
-    ),
-)
-GRADES = Field(
-    True,
-    per_note_type=True,
-    title=Text("Voice Answer grades these cards", "Voice Answer chấm các thẻ này"),
-    section=sections.GRADING,
-    requires="grade_from_coverage",
-    description=Text(
-        "Off: Voice Answer still listens, fills the box and shows its check, but sets no "
-        "grade for these cards; another grader or your press decides.\n"
-        "• Example: a typing card where Answer Grading should grade the spelling alone.",
-        "Tắt: Voice Answer vẫn nghe, điền ô đáp án và hiện phần kiểm tra, nhưng không chấm "
-        "các thẻ này; bộ chấm khác hoặc nút bạn nhấn quyết định.\n"
-        "• Ví dụ: thẻ gõ đáp án mà chỉ Answer Grading chấm chính tả.",
+        "On: word forms match (invest / invested / investing), in both matchings below. "
+        "Off: only the word itself counts, so “resilience” does not cover “resilient” "
+        "(English answers).",
+        "Bật: các dạng của từ đều khớp (invest / invested / investing), ở cả hai cách so bên "
+        "dưới. Tắt: chỉ đúng từ đó mới được tính, nên “resilience” không khớp “resilient” "
+        "(câu trả lời tiếng Anh).",
     ),
 )
 SUBMIT_AFTER_TRANSCRIBING = Field(

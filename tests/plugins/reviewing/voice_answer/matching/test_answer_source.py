@@ -73,10 +73,11 @@ class TestWhatTheCardShows:
 
         assert _resolver().answer(card).text == "A"
 
-    def test_with_nothing_shown_it_is_the_older_default(self):
+    def test_with_nothing_shown_there_is_no_model_answer(self):
+        # No "Back, Say" stands in any more: nothing to go by is nothing to compare with.
         fields = {"Front": "Q", "Back": "A", "Say": "B"}
 
-        assert _resolver().answer(_card(back="", fields=fields)).text == "A\nB"
+        assert _resolver().answer(_card(back="", fields=fields)).text == ""
 
 
 class TestInterviewSpeakingsAskCard:
@@ -137,10 +138,15 @@ class TestKeyPhrases:
 
         assert resolver.answer(_card(fields=self._FIELDS)).key_phrases == ("a", "b")
 
-    def test_none_means_none(self):
+    def test_none_named_detects_a_field_named_like_key_phrases(self):
         resolver = _resolver(key_phrases_field="")
 
-        assert resolver.answer(_card(fields=self._FIELDS)).key_phrases == ()
+        assert resolver.answer(_card(fields=self._FIELDS)).key_phrases == ("c",)
+
+    def test_none_named_and_none_found_is_none(self):
+        fields = {"Front": "Q", "Back": "A", "Points": "a || b"}
+
+        assert _resolver().answer(_card(fields=fields)).key_phrases == ()
 
     def test_the_default_finds_a_field_spelt_another_way(self):
         assert _resolver().answer(_card(fields=self._FIELDS)).key_phrases == ("c",)

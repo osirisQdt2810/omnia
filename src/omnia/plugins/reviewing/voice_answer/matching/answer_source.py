@@ -1,26 +1,26 @@
 """Which fields a spoken answer is compared with, on any card (pure).
 
 Voice Answer reads a card's model answer, transcribes what the learner says, and compares the
-two. Which field holds that answer is a setting a note type, or one card of it, may have its
-own of (Model answer fields; the settings resolved for the card, card > note type > global), so
-a resolver is built for one card's settings, and answers in this order, the first that names a
-field this note has winning:
+two. Which field holds that answer is a setting only a note type, or one card of it, has
+(Model answer fields, ``scoped_only``: there is no feature-wide value; the settings resolved
+for the card, card > note type), so a resolver is built for one card's settings, and answers in
+this order, the first that names a field this note has winning:
 
-1. **The fields the settings name** (blank: detect from the card).
+1. **The fields the card's note type or card names** (blank, or none set: step 2).
 2. **What the card shows**: on a cloze card, the text its deletions hide; otherwise the first
    field its back shows that its front does not, holding text and no picture on this note
    (``Back`` on Basic, ``Front`` on the reversed card). An empty field says nothing to compare
    with, and a picture's field (a diagram, its caption) is not the answer, so the next is taken.
-3. **The older default**, ``Back, Say``, when the card shows nothing to go by.
+   A card that shows nothing to go by has no model answer.
 
 A card whose settings turn off "Answer by voice" is not answered by voice at all
 (:attr:`ModelAnswerResolver.runs`).
 
-The key phrases are what a spoken answer is GRADED on, so the settings name their field and
-nothing stands in for it: a field the note lacks, or "(none)", is no key phrases (the card is
-heard and shown, never graded). The name is matched loosely: ``KeyPhrases`` finds a field
-called ``Key Phrases`` or ``key_phrases``. The language, the mode and "Reduce words to their
-stem" are the settings' too.
+The key phrases are what a spoken answer is GRADED on, found the same way: the field the note
+type or card names, matched loosely (``KeyPhrases`` finds a field called ``Key Phrases`` or
+``key_phrases``); with none named, the note's field named like "key phrases"; else none (the
+card is heard and shown, and graded only as a short answer). The language, the mode and
+"Reduce words to their stem" are the settings' too.
 
 A field a note type does not have never stops the answer's search: it is skipped, and the next
 step answers. Nothing here writes a setting.
@@ -50,10 +50,8 @@ if TYPE_CHECKING:
     # Only the annotation: the domain does not load the plugin's settings model.
     from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
-#: The answer fields Voice Answer always read before it could tell them from the card.
-LEGACY_ANSWER_FIELDS = ("Back", "Say")
-#: The key phrases field the settings name until changed (the form's default).
-DEFAULT_KEY_PHRASES_FIELD = "KeyPhrases"
+#: The name a key phrases field is detected by when none is named (compared loosely).
+KEY_PHRASES_NAME = "KeyPhrases"
 #: How a recording starts and stops (``mode``): a press each way, or hands-free.
 MANUAL = "manual"
 AUTO = "auto"
@@ -145,7 +143,7 @@ class ModelAnswerResolver:
             return ModelAnswer(
                 "\n".join(t for t in texts if t), tuple(phrases), self._stem
             )
-        fields = named or self._shown_answer_fields(card) or LEGACY_ANSWER_FIELDS
+        fields = named or self._shown_answer_fields(card)
         return replace(
             AnswerFields(fields, phrases_field).read(card.fields), stem=self._stem
         )
@@ -154,11 +152,12 @@ class ModelAnswerResolver:
         """The field listing ``card``'s key phrases, or ``""`` for none.
 
         The field the settings name, when the note has it; else the note's field whose name
-        reads the same loosely (``Key Phrases`` for ``KeyPhrases``). No other fallback: it is
-        what the card is graded on.
+        reads the same loosely (``Key Phrases`` for ``KeyPhrases``). With none named, the
+        note's field named like :data:`KEY_PHRASES_NAME`. A named field the note lacks is no
+        key phrases: it is what the card is graded on, so nothing stands in for it.
         """
-        chosen = self._phrases_field
-        if not chosen or chosen in card.fields:
+        chosen = self._phrases_field or KEY_PHRASES_NAME
+        if chosen in card.fields:
             return chosen
         wanted = _plain(chosen)
         return next((name for name in card.fields if _plain(name) == wanted), "")

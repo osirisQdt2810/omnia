@@ -8,7 +8,6 @@ or the greying would pass while the shipped code was broken.
 
 from __future__ import annotations
 
-import dataclasses
 import json
 
 import pytest
@@ -28,7 +27,7 @@ from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from tests.gui.model_menu_page import MENU_STEPS
-from tests.gui.shell.settings.card_map import CardMapSettings
+from tests.gui.shell.settings.map_settings import MapSettings
 
 #: What the page script needs of the document and the window to load and open a pane, beyond
 #: what the fake DOM gives: the skeleton of ``settings.html`` with one feature's pane, its
@@ -255,6 +254,29 @@ class TestTheShippedPanel:
         ]
         assert [name for name, info in helps if info] == ["Spoken score"]
 
+    def test_a_group_with_a_line_is_marked_so_folding_keeps_its_gap(
+        self, run_in_page, voice_payload
+    ):
+        # page.css drops a folded heading's foot only without ``data-help``: the mark must be
+        # there folded and open alike, or the line under the heading moves.
+        (states,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            """
+            const group = fields.querySelectorAll('.omnia-section-collapsible').filter(
+              function (g) { return g.getAttribute('data-section') === 'Advanced'; })[0];
+            const mark = function () {
+              return [group.getAttribute('data-open'), group.hasAttribute('data-help')];
+            };
+            const folded = mark();
+            fire(group.querySelector('.omnia-section-toggle'), 'click');
+            out.push([folded, mark()]);
+            """,
+        )
+
+        assert states == [["false", True], ["true", True]]
+
     def test_a_field_whose_switch_is_off_is_hidden(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
         (drawn,) = run_in_page(
@@ -274,7 +296,6 @@ class TestTheShippedPanel:
             "self_correction_penalty",
             "good_from",
             "penalty_per_try",
-            "grades",
             "grace_seconds",
             "slow_floor",
             "hesitation_cost",
@@ -1002,24 +1023,12 @@ class TestADropdownsListIsDrawnOverEverything:
         assert (bottom, height) == ("84px", "232px")
 
 
-def _one_form_per_note_type(fields: list[ConfigField]) -> list[ConfigField]:
-    """The per-card map's fields with the map drawn as one form per note type."""
-    return [
-        (
-            dataclasses.replace(field, by_card=False)
-            if field.key == "note_types"
-            else field
-        )
-        for field in fields
-    ]
-
-
 @pytest.fixture
 def map_payload() -> dict:
     return panel_payload(
         plugin_id="va",
         name="Voice Answer",
-        fields=_one_form_per_note_type(schema_from_model(CardMapSettings)),
+        fields=schema_from_model(MapSettings),
         values={
             "note_types": {
                 "Interview": {"answer_fields": "Back, Say"},
@@ -1253,193 +1262,6 @@ class TestThePerNoteTypeMap:
             "note": "Not in this collection: kept as it is.",
             "sent": "Back",
         }
-
-
-@pytest.fixture
-def cards_payload() -> dict:
-    """A map kept per card (ADR-095)."""
-    return panel_payload(
-        plugin_id="va",
-        name="Voice Answer",
-        fields=schema_from_model(CardMapSettings),
-        values={
-            "note_types": {
-                "Vocab": {
-                    "cards": {
-                        "mean2word": {"key_phrases_field": "Word", "stem": False},
-                        "wordweb": {"key_phrases_field": ""},
-                    }
-                },
-                "Interview": {"answer_fields": "Back, Say"},
-            }
-        },
-        choices=CollectionChoices(
-            note_types=("Basic", "Interview", "Vocab"),
-            fields_by_note_type={
-                "Basic": ("Front", "Back"),
-                "Interview": ("Prompt", "Back", "Say", "KeyPhrases"),
-                "Vocab": ("Word", "Definition"),
-            },
-            templates_by_note_type={
-                "Basic": ("Card 1",),
-                "Interview": ("Ask", "Run"),
-                "Vocab": ("word2mean", "mean2word", "wordweb"),
-            },
-        ),
-    )
-
-
-#: The open note type's cards as the test reads them.
-_CARDS = """
-function cardChips() {
-  return pane().querySelectorAll(".omnia-ticks-chip").map(function (chip) {
-    return {
-      card: chip.querySelector(".omnia-chip-label").textContent,
-      selected: chip.getAttribute("aria-selected") === "true",
-      state: chip.getAttribute("data-state"),
-    };
-  });
-}
-function chip(label) {
-  return pane().querySelectorAll(".omnia-ticks-chip").filter(function (c) {
-    return c.querySelector(".omnia-chip-label").textContent === label;
-  })[0];
-}
-function tickList(label) {
-  fire(pane().querySelector(".omnia-ticks-title"), "click");
-  const item = document.querySelector(".omnia-drop-floating").querySelectorAll(".omnia-ticks-item").filter(function (i) {
-    return i.textContent.indexOf(label) >= 0;
-  })[0];
-  fire(item, "click");
-}
-function shownForm() {
-  return pane().querySelectorAll(".omnia-ticks-form").filter(function (f) {
-    return !f.hidden;
-  });
-}
-function incomplete() {
-  const note = pane().querySelector(".omnia-ticks-note");
-  return note.hidden ? "" : note.textContent;
-}
-"""
-
-
-class TestAMapKeptPerCard:
-    def _run(self, run_in_page, payload, check: str):
-        return run_in_page(_PAGE, _script(), _MAP, _CARDS, _open(payload), check)[0]
-
-    def test_the_ticked_cards_are_chips_and_the_first_is_selected(
-        self, run_in_page, cards_payload
-    ):
-        drawn = self._run(
-            run_in_page,
-            cards_payload,
-            'fire(item("Vocab"), "click"); out.push(cardChips());',
-        )
-
-        assert drawn == [
-            {"card": "mean2word", "selected": True, "state": ""},
-            {"card": "wordweb", "selected": False, "state": "incomplete"},
-        ]
-
-    def test_an_entry_from_before_cards_is_one_all_cards_chip(
-        self, run_in_page, cards_payload
-    ):
-        drawn = self._run(
-            run_in_page,
-            cards_payload,
-            'fire(item("Interview"), "click"); out.push(cardChips());',
-        )
-
-        assert drawn == [{"card": "All cards", "selected": True, "state": ""}]
-
-    def test_a_chip_selects_its_cards_form_and_says_what_is_missing(
-        self, run_in_page, cards_payload
-    ):
-        drawn = self._run(
-            run_in_page,
-            cards_payload,
-            """
-            fire(item("Vocab"), "click");
-            fire(chip("wordweb"), "click");
-            out.push({chips: cardChips(), forms: shownForm().length, note: incomplete()});
-            """,
-        )
-
-        assert [c["selected"] for c in drawn["chips"]] == [False, True]
-        assert drawn["forms"] == 1
-        assert drawn["note"] == "Incomplete: choose a Key phrases field."
-
-    def test_a_save_sends_the_ticked_cards_and_the_rest_as_unticked(
-        self, run_in_page, cards_payload
-    ):
-        sent = self._run(
-            run_in_page, cards_payload, "touch(); out.push(saved().entries.Vocab);"
-        )
-
-        assert set(sent["cards"]) == {"mean2word", "wordweb"}
-        assert sent["cards"]["mean2word"]["key_phrases_field"] == "Word"
-        assert sent["cards"]["mean2word"]["stem"] is False
-        assert sent["unticked"] == ["*", "word2mean"]
-
-    def test_the_cross_unticks_a_card_and_the_toast_says_so(
-        self, run_in_page, cards_payload
-    ):
-        drawn = self._run(
-            run_in_page,
-            cards_payload,
-            """
-            fire(item("Vocab"), "click");
-            fire(chip("wordweb").querySelector(".omnia-chip-x"), "click");
-            tick();  // the save the click asks for, without Ctrl+S
-            const sent = JSON.parse(
-              saves()[saves().length - 1].slice("omnia:".length)
-            ).data.values.note_types.entries.Vocab;
-            const toast = document.getElementById("omnia-toast");
-            out.push({
-              chips: cardChips().map(function (c) { return c.card; }),
-              unticked: sent.unticked,
-              toast: toast.querySelector(".omnia-toast-text").textContent,
-              undo: !toast.querySelector(".omnia-toast-undo").hidden,
-            });
-            """,
-        )
-
-        assert drawn == {
-            "chips": ["mean2word"],
-            "unticked": ["*", "word2mean", "wordweb"],
-            "toast": "wordweb removed from Vocab",
-            "undo": True,
-        }
-
-    def test_all_cards_stands_alone(self, run_in_page, cards_payload):
-        drawn = self._run(
-            run_in_page,
-            cards_payload,
-            """
-            fire(item("Vocab"), "click");
-            tickList("All cards");
-            const first = cardChips().map(function (c) { return c.card; });
-            tickList("word2mean");
-            out.push({first: first, then: cardChips().map(function (c) { return c.card; })});
-            """,
-        )
-
-        assert drawn == {"first": ["All cards"], "then": ["word2mean"]}
-
-    def test_a_note_type_added_starts_with_all_cards(self, run_in_page, cards_payload):
-        drawn = self._run(
-            run_in_page,
-            cards_payload,
-            'add("bas"); out.push({chips: cardChips(), sent: saved().entries.Basic});',
-        )
-
-        # Basic has no KeyPhrases field: the card is incomplete until one is chosen.
-        assert drawn["chips"] == [
-            {"card": "All cards", "selected": True, "state": "incomplete"}
-        ]
-        assert list(drawn["sent"]["cards"]) == ["*"]
-        assert drawn["sent"]["unticked"] == ["Card 1"]
 
 
 #: A pane with one switch, and Python's answers as the test sets them.

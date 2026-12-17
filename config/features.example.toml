@@ -205,9 +205,9 @@ speech_provider = ""                 # "" | openai | groq | openai_compatible | 
 local_model = ""                     # legacy: an old build's local Whisper size, read once (ADR-024)
 # Every key below may differ per note type and card (Settings → Voice Answer → Note types /
 # cards), stored under note_type_overrides; a card reads its own, else its note type's, else these.
+# Its answer and key phrases fields are set ONLY there (answer_fields, key_phrases_field): there
+# is no value here; blank = worked out from the card.
 answer_by_voice = true               # false: these cards are not answered by voice
-answer_fields = ""                   # "" = worked out from the card; else e.g. "Back, Say"
-key_phrases_field = "KeyPhrases"     # "" = none (heard, never graded); matched loosely ("Key Phrases")
 stem = true                          # word forms match (invest / invested)
 language = "en"                      # two-letter code; empty = detect. ja/zh/th: no key-phrase check
 submit_after_transcribing = true     # typing card: fill + answer; speaking card: flip

@@ -38,6 +38,11 @@ def scoped(section: dict[str, Any]) -> NoteTypeSettings[VoiceAnswerSettings]:
     return NoteTypeSettings(VoiceAnswerSettings, section)
 
 
+#: A Basic card's templates: the back shows Back, which the front does not (the detected answer).
+BASIC_FRONT = "{{Front}}"
+BASIC_BACK = "{{FrontSide}}<hr id=answer>{{Back}}"
+
+
 class FakeNote:
     def __init__(self, fields: dict[str, str]) -> None:
         self._fields = fields
@@ -52,8 +57,8 @@ class FakeCard:
         cid: int = 7,
         fields: Optional[dict[str, str]] = None,
         *,
-        front: str = "",
-        back: str = "",
+        front: str = BASIC_FRONT,
+        back: str = BASIC_BACK,
         ord: int = 0,
         template: str = CARD_1,
         note_type_id: int = NOTE_TYPE_ID,

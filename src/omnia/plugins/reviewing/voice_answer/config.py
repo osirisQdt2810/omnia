@@ -11,6 +11,8 @@ Every setting a card can use differently (its answer and key phrases fields, the
 the checks, the grading and the spoken score) may differ per note type and per card of it
 (``per_note_type=True``): the pane's Note types / cards button edits them (ADR-090, ADR-098),
 and the plugin reads them per card through ``NoteTypeSettings`` (card > note type > these).
+The two field settings have no value here (``scoped_only``): only a note type or card names
+its fields; blank detects them from the card.
 The shortcuts, the 🎤 button and the model choices are read once, for every card.
 """
 
@@ -247,8 +249,9 @@ class VoiceAnswerSettings(PersistedModel):
     bias_recognition: bool = recognition_fields.BIAS
     ignore_speech_case: bool = recognition_fields.TIDY
 
-    # --- Word match: one cut-off, for both matchings below.
+    # --- Word match: one cut-off and stemming, for both matchings below.
     word_match: float = match_fields.WORD_MATCH
+    stem: bool = note_type_fields.STEM
 
     # --- Answer matching: the whole model answer (folded).
     answer_fields: str = note_type_fields.ANSWER_FIELDS
@@ -306,12 +309,11 @@ class VoiceAnswerSettings(PersistedModel):
         section=_KEY_PHRASES,
         description=Text(
             "How much of a key phrase you must say for it to count (0.6: two words of "
-            "three). Word forms match unless a card turns off Reduce words to their stem.",
+            "three). Word forms match unless Reduce words to their stem is off.",
             "Bạn phải nói được bao nhiêu phần của một cụm từ khóa thì nó mới được tính (0.6: "
-            "hai trên ba từ). Các dạng của từ vẫn khớp, trừ khi thẻ tắt Đưa về từ gốc.",
+            "hai trên ba từ). Các dạng của từ vẫn khớp, trừ khi tắt Đưa về từ gốc.",
         ),
     )
-    stem: bool = note_type_fields.STEM
     semantic_check: bool = Field(
         False,
         per_note_type=True,
@@ -372,7 +374,6 @@ class VoiceAnswerSettings(PersistedModel):
             "• Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm thẻ.",
         ),
     )
-    grades: bool = note_type_fields.GRADES
     self_correction_penalty: float = match_fields.PENALTY
     penalty_per_try: bool = match_fields.PER_TRY
     # The Spoken score group, folded inside Grading (``matching.score``): three rows.

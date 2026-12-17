@@ -151,7 +151,6 @@ _DESCRIBED = (
     "language",
     "mode",
     "grade_from_coverage",
-    "grades",
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
 _BAR_ORDER = 10
@@ -639,9 +638,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if (controller := self._controller) is None or not self._grading:
             return None
         result = controller.take_result(card) if apply else controller.result_for(card)
-        # ``grades`` is ``CardReader.grades`` taken with the answer: key phrases to grade by
-        # (a card not answered by voice, or without its field, has none), "Grade spoken answers",
-        # and the card's "Voice Answer grades these cards". Without one, no grade.
+        # ``grades`` is ``CardReader.grades`` taken with the answer: something to grade by
+        # (a card not answered by voice has nothing) and the card's "Grade spoken answers".
+        # Without either, no grade.
         if result is None or not result.grades:
             return None
         helped = self._helped(card)  # the help declared for the card (ADR-094)
@@ -663,8 +662,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         answer = (
             result.answer if result is not None else controller.card.model_answer(card)
         )
-        # The same rule as the grade itself (``_transform``): key phrases to grade by, the
-        # coverage switch, the card's own "Voice Answer grades these cards".
+        # The same rule as the grade itself (``_transform``): something to grade by, and the
+        # card's own "Grade spoken answers".
         if not controller.card.grades(card, answer):
             return None
         if result is None:

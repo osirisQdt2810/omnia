@@ -43,8 +43,16 @@ class NoteTypePanel:
         self._by_key = {
             field.key: field for field in self._fields if field.per_note_type
         }
+        # A scoped-only field has no feature value: its default is the field's own.
         self._defaults = {
-            key: as_json(defaults.get(key, field.default), field)
+            key: as_json(
+                (
+                    field.default
+                    if field.scoped_only
+                    else defaults.get(key, field.default)
+                ),
+                field,
+            )
             for key, field in self._by_key.items()
         }
         self._override = {
@@ -111,6 +119,7 @@ class NoteTypePanel:
             name=name,
             fields=self._fields,
             values=values,
+            for_scope=True,
             **panel_kwargs,
         )
         payload.update(

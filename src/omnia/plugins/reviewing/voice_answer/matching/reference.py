@@ -65,8 +65,8 @@ class AnswerFields:
         key_phrases: The field listing the key phrases, or ``""`` for none.
     """
 
-    answer: tuple[str, ...] = ("Back", "Say")
-    key_phrases: str = "KeyPhrases"
+    answer: tuple[str, ...] = ()
+    key_phrases: str = ""
 
     def read(self, fields: Mapping[str, str]) -> ModelAnswer:
         """Build the :class:`ModelAnswer` from a note's ``{field name: HTML}``.
