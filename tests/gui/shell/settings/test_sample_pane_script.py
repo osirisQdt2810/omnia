@@ -248,6 +248,67 @@ class TestOpeningASample:
         assert tip == "Install the sample first."
 
 
+_BUNDLE = {
+    **_SAMPLE,
+    "members": [
+        {
+            "id": "learning-quiz",
+            "pane": "sample:learning-quiz",
+            "title": "Learning Quiz",
+            "noteType": "Learning Quiz",
+            "role": "Learning",
+            "roleHelp": "Lessons that teach a topic. For example, quiz cards.",
+            "version": "1.0.0",
+            "status": "Installed",
+            "tone": "green",
+        }
+    ],
+}
+
+
+class TestABundlesPane:
+    def test_where_it_stands_is_drawn_above_the_page_its_feature_draws(
+        self, run_in_page
+    ):
+        in_top, in_body = _run(
+            run_in_page,
+            "const top = make(pane, 'div', {class: 'omnia-sample-top'});"
+            "fire(navVocab, 'click');"
+            "out.push(!!top.querySelector('.omnia-sample-badge'),"
+            " !!body.querySelector('.omnia-sample-badge'));",
+        )
+
+        assert (in_top, in_body) == (True, False)
+
+    def test_a_member_is_its_role_its_info_marker_and_its_note_type(self, run_in_page):
+        role, marker, name, heading = _run(
+            run_in_page,
+            "fire(navVocab, 'click');"
+            "const mrow = body.querySelector('.omnia-sample-member');"
+            "out.push(mrow.querySelector('.omnia-sample-member-role').textContent,"
+            " !!mrow.querySelector('.omnia-im-btn'),"
+            " mrow.querySelector('.omnia-sample-member-name').textContent,"
+            " body.querySelectorAll('.omnia-sample-members-title').length);",
+            sample=_BUNDLE,
+        )
+
+        assert role.startswith("Learning") and role.endswith(":")
+        assert marker is True
+        assert name == "Learning Quiz"
+        assert heading == 0
+
+    def test_its_note_type_is_the_way_to_the_members_pane(self, run_in_page):
+        (target,) = _run(
+            run_in_page,
+            "fire(navVocab, 'click');"
+            "out.push(body.querySelector('.omnia-sample-member-name')"
+            ".getAttribute('data-pane'));",
+            sample=_BUNDLE,
+        )
+
+        assert target == "sample:learning-quiz"
+
+
 class TestWhatAnUpdateBrings:
     def test_the_pane_says_what_is_new_and_what_is_kept(self, run_in_page, tmp_path):
         sample = _outdated(tmp_path)

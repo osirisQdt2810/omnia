@@ -37,6 +37,19 @@ from omnia.plugins.samples.sample_library.install.smart_notes_entry import (
 
 
 @dataclass(frozen=True)
+class MemberRole:
+    """What one member of a bundle is for, as the bundle's pane names it (ADR-107).
+
+    Attributes:
+        title: The role, in a few words ("Learning", "Interview practice").
+        help: One or two sentences with an example, behind the role's ⓘ.
+    """
+
+    title: Text
+    help: Text
+
+
+@dataclass(frozen=True)
 class SampleManifest:
     """The manifest: what a sample is and which of its files it uses.
 
@@ -58,7 +71,9 @@ class SampleManifest:
     ``members`` makes the sample a BUNDLE (ADR-107): the ids of other samples it installs and
     updates as one, under its own version, change notes and sample features. A bundle has no
     note type of its own; its members stay ordinary samples (their note types, templates and
-    guides), offered through it.
+    guides), offered through it. ``member_roles`` says what each member is for
+    (:class:`MemberRole`, ``{member id: {"title": {"en", "vi"}, "help": {"en", "vi"}}}``), which
+    the bundle's pane shows beside the member.
 
     ``retired_fields`` are the fields a version renamed (``field_renames``:
     ``[{"from": …, "to": …}]``) or dropped (``field_removals``: ``[{"field": …, "into": …,
@@ -84,6 +99,7 @@ class SampleManifest:
     changes: ChangeLog = field(default_factory=ChangeLog)
     retired_fields: RetiredFields = field(default_factory=RetiredFields)
     members: tuple[str, ...] = ()
+    member_roles: dict[str, MemberRole] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
@@ -149,6 +165,7 @@ class SampleManifest:
                 removals=_field_removals(data.get("field_removals", [])),
             ),
             members=members,
+            member_roles=_member_roles(data.get("member_roles", {}), members),
         )
 
     @property
@@ -174,6 +191,35 @@ def _members(data: Mapping[str, Any], sample_id: str) -> tuple[str, ...]:
     if len(set(members)) != len(members):
         raise ManifestError("'members' names a sample twice")
     return members
+
+
+def _member_roles(value: Any, members: tuple[str, ...]) -> dict[str, MemberRole]:
+    """``member_roles``: each named member's title and help, English required."""
+    if not isinstance(value, Mapping):
+        raise ManifestError("'member_roles' must map a member id to its role")
+    strays = sorted(set(value) - set(members))
+    if strays:
+        raise ManifestError(
+            f"'member_roles' names samples that are not members: {strays}"
+        )
+    return {
+        str(member): MemberRole(
+            title=_pair(role, "title", member), help=_pair(role, "help", member)
+        )
+        for member, role in value.items()
+    }
+
+
+def _pair(role: Any, key: str, member: str) -> Text:
+    """``role[key]`` as a :class:`Text`: ``{"en": …, "vi": …}``, the Vietnamese optional."""
+    words = role.get(key) if isinstance(role, Mapping) else None
+    english = words.get("en") if isinstance(words, Mapping) else None
+    vietnamese = words.get("vi", "") if isinstance(words, Mapping) else ""
+    if not isinstance(english, str) or not english.strip():
+        raise ManifestError(f"'member_roles' {member!r} needs {key!r} with 'en' words")
+    if not isinstance(vietnamese, str):
+        raise ManifestError(f"'member_roles' {member!r}: {key!r} 'vi' must be words")
+    return Text(english, vietnamese or english)  # i18n: keep (its own words)
 
 
 def _summary(data: Mapping[str, Any]) -> Text:

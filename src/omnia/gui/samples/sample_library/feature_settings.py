@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
 from pydantic import ValidationError
@@ -55,6 +56,28 @@ EVERY_NOTE_TYPE = Text("For every note type", "Cho mọi note type")
 
 #: The heading over the note types a feature is added to, on the Features pane.
 PER_NOTE_TYPE = Text("Per note type", "Theo từng note type")
+
+#: The heading over a bundle's members, each with its switch (:meth:`FeatureSettings.members_payload`).
+MEMBERS = Text("Note types in this bundle", "Các note type trong gói này")
+
+#: The key a bundle member's switch is posted under: this, then its note type's name. A config
+#: key never holds a colon, so it cannot meet a setting's key.
+MEMBER_KEY = "note_types:"
+
+
+@dataclass(frozen=True)
+class BundleMember:
+    """One member of a bundle as its feature form shows it (ADR-107).
+
+    Attributes:
+        note_type: The note type it is installed as.
+        role: What it is for ("Learning"), or ``""`` when the bundle names nothing.
+        help: The sentence behind the role's ⓘ, with an example; ``""`` with no role.
+    """
+
+    note_type: str
+    role: str = ""
+    help: str = ""
 
 
 class FeatureSettings:
@@ -174,6 +197,71 @@ class FeatureSettings:
             "fields": [*form["fields"], rows],
         }
 
+    def members_payload(
+        self,
+        members: Sequence[BundleMember],
+        *,
+        choices: Optional[CollectionChoices] = None,
+        describe_shortcut: ShortcutDescriber = str,
+    ) -> dict[str, Any]:
+        """The feature's form on a bundle's pane: its members' switches, then its settings.
+
+        A bundle names its members' note types and the role each plays, so there is no list to
+        add a note type to and no role to pick: each installed member gets one switch (is the
+        feature on there), named by its role and note type, and the feature's settings follow
+        under their own headings, never "For every note type". A member not installed here has
+        no row. The switches post under :data:`MEMBER_KEY` (:meth:`save_posted`).
+
+        Returns:
+            As :meth:`payload`.
+        """
+        switches = [
+            (field, value)
+            for member in members
+            if member.note_type in self._rows
+            for field, value in (self._member_switch(member),)
+        ]
+        form = panel_payload(
+            plugin_id=self.feature.id,
+            name=self.feature.name,
+            fields=[field for field, _value in switches] + self.form_fields,
+            values={
+                **{field.key: value for field, value in switches},
+                **self.values(),
+            },
+            describe_shortcut=describe_shortcut,
+            choices=choices,
+        )
+        return {**form, "description": tr(self.feature.description)}
+
+    def _member_switch(self, member: BundleMember) -> tuple[ConfigField, bool]:
+        """A member's switch and its value now: on when the feature is on there."""
+        enabled = next(f for f in self.entry_fields if f.key == ENABLED_KEY)
+        role_help = member.help or tr(enabled.help)
+        field = dataclasses.replace(
+            enabled,
+            key=MEMBER_KEY + member.note_type,
+            label=(
+                t(
+                    "{role}: {name}",
+                    "{role}: {name}",
+                    role=member.role,
+                    name=member.note_type,
+                )
+                if member.role
+                else member.note_type
+            ),
+            help=t(
+                "{help}\n• Off: {feature} neither counts nor holds {name}'s cards.",
+                "{help}\n• Tắt: {feature} không tính cũng không giữ thẻ của {name}.",
+                help=role_help,
+                feature=self.feature.name,
+                name=member.note_type,
+            ),
+            section=MEMBERS,
+        )
+        return field, bool(self._rows[member.note_type].get(ENABLED_KEY))
+
     def _parts(
         self,
         choices: Optional[CollectionChoices],
@@ -205,7 +293,8 @@ class FeatureSettings:
         """Write what the page posted; return why nothing was written, or ``""``.
 
         ``values`` is the form as read: the shared settings by key, and under ``note_types``
-        the map's edit, ``{"entries": {note type: entry}, "removed": [note type]}``.
+        the map's edit, ``{"entries": {note type: entry}, "removed": [note type]}``; a bundle's
+        form posts each member's switch under :data:`MEMBER_KEY` instead.
         """
         edit = values.get(NOTE_TYPES_KEY)
         entries = edit.get("entries") if isinstance(edit, Mapping) else None
@@ -215,7 +304,17 @@ class FeatureSettings:
             for name, entry in (entries.items() if isinstance(entries, Mapping) else ())
             if isinstance(entry, Mapping)
         }
-        form = {key: value for key, value in values.items() if key != NOTE_TYPES_KEY}
+        # A bundle member's switch (``members_payload``): its note type's row, its switch only.
+        rows.update(
+            (key[len(MEMBER_KEY) :], {ENABLED_KEY: value})
+            for key, value in values.items()
+            if key.startswith(MEMBER_KEY) and isinstance(value, bool)
+        )
+        form = {
+            key: value
+            for key, value in values.items()
+            if key != NOTE_TYPES_KEY and not key.startswith(MEMBER_KEY)
+        }
         gone = [str(name) for name in removed] if isinstance(removed, list) else []
         return self.save(form, rows, gone)
 

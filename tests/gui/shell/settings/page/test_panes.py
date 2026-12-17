@@ -290,6 +290,16 @@ class TestTheSamplePanes:
         assert '<div class="omnia-sample" data-sample="vocab"></div>' in pane
         assert "omnia-pane-refused" in pane
 
+    def test_where_it_stands_comes_before_a_page_its_feature_draws(self):
+        import dataclasses
+
+        framed = dataclasses.replace(sample("prep", title="Prep"), framed=True)
+        categories = category_models([], order=("Samples & study",), samples=[framed])
+        pane = _pane(Panes(categories).html(shown=""), "sample:prep")
+
+        top = pane.index('<div class="omnia-sample-top"></div>')
+        assert top < pane.index("<iframe") < pane.index('class="omnia-sample"')
+
     def test_a_sample_without_a_guide_offers_none(self):
         assert "omnia-guide" not in _pane(self._html(), "sample:quiz")
 

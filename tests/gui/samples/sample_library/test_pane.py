@@ -285,6 +285,102 @@ class TestABundle:
         assert models["interview-prep"].framed and not models["ankivocabulary"].framed
 
 
+def _bundle_installed(catalog: SampleCatalog) -> tuple[FakeRepo, _Reader]:
+    """Interview Prep installed: its record and both members', both note types here."""
+    quiz, speaking = catalog.get("learning-quiz"), catalog.get("interview-speaking")
+    prep = catalog.get("interview-prep")
+    record = {
+        sample.id: {
+            "version": sample.manifest.version,
+            "note_type": sample.note_type.name if sample.note_type else "",
+            "tools": {},
+        }
+        for sample in (quiz, speaking, prep)
+    }
+    repo = FakeRepo({"sample_library": {"installed": record}})
+    return repo, _Reader((quiz.note_type.name, speaking.note_type.name, "Basic"))
+
+
+class TestABundlesPane:
+    """The bundle's pane names what each member is for, and its features by member."""
+
+    def test_each_member_has_a_role_its_help_and_its_note_type(self, catalog, tmp_path):
+        payload = _panes(catalog, tmp_path).payload(catalog.get("interview-prep"))
+
+        quiz, speaking = payload["members"]
+        assert (quiz["role"], quiz["noteType"]) == ("Learning", "Learning Quiz")
+        assert (speaking["role"], speaking["noteType"]) == (
+            "Interview practice",
+            _INTERVIEW,
+        )
+        assert "example" in quiz["roleHelp"].lower()
+
+    def test_the_roles_speak_vietnamese(self, catalog, tmp_path):
+        from omnia.core.language import i18n
+
+        i18n.set_language("vi")
+        try:
+            payload = _panes(catalog, tmp_path).payload(catalog.get("interview-prep"))
+        finally:
+            i18n.set_language("en")
+
+        assert payload["members"][0]["role"] == "Học"
+
+    def test_study_path_shows_one_switch_per_member_and_no_note_type_list(
+        self, catalog, tmp_path
+    ):
+        repo, reader = _bundle_installed(catalog)
+        panes = _panes(catalog, tmp_path, repo=repo, reader=reader)
+
+        (feature,) = panes.payload(catalog.get("interview-prep"), choices=_CHOICES)[
+            "features"
+        ]
+
+        controls = [f["control"] for f in feature["fields"]]
+        assert "note_type_map" not in controls
+        first, second = feature["fields"][:2]
+        assert (first["label"], first["value"]) == ("Learning: Learning Quiz", True)
+        assert second["label"] == f"Interview practice: {_INTERVIEW}"
+        assert "For every note type" not in {f["section"] for f in feature["fields"]}
+        assert "role" not in {f["key"] for f in feature["fields"]}
+
+    def test_a_member_switch_saves_that_note_types_entry_only(self, catalog, tmp_path):
+        repo, reader = _bundle_installed(catalog)
+        panes = _panes(catalog, tmp_path, repo=repo, reader=reader)
+
+        error = panes.save_feature(
+            panes.feature("study_path"),
+            {"note_types:Learning Quiz": False, "daily_mock_unlocks": 1},
+        )
+
+        assert error == ""
+        assert repo.sections["study_path"]["note_types"] == {
+            "Learning Quiz": {"enabled": False}
+        }
+
+    def test_every_row_of_every_sample_feature_form_has_its_help(
+        self, catalog, tmp_path
+    ):
+        """Every setting row a sample's pane draws has an ⓘ: help that says more than a line."""
+        repo, reader = _bundle_installed(catalog)
+        panes = _panes(catalog, tmp_path, repo=repo, reader=reader)
+        missing = []
+        for sample_id in ("interview-prep", "interview-speaking", "learning-quiz"):
+            for feature in panes.payload(catalog.get(sample_id), choices=_CHOICES)[
+                "features"
+            ]:
+                for row in feature["fields"]:
+                    for drawn in [row] + [
+                        f for n in row.get("noteTypes", ()) for f in n["fields"]
+                    ]:
+                        if drawn["control"] != "note_type_map" and not drawn["info"]:
+                            missing.append(
+                                f"{sample_id}/{feature['id']}/{drawn['key']}"
+                            )
+
+        assert missing == []
+
+
 class TestWhatAnUpdateBrings:
     """With an update available, the pane and the row say what changed since the install."""
 

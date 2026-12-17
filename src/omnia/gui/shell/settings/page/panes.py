@@ -351,9 +351,11 @@ class Panes:
         """A sample's pane: its Guide in the header, its summary under its title.
 
         Its body is filled from what Python sends when it opens (``open-pane``, 06-samples): a
-        change Python refuses is said above it. A sample whose feature draws a page of its own
-        (Study Path's map) has that page's frame first, under the header: as tall as its page,
-        up to most of the window, where the page scrolls inside it (its drawer stays in view).
+        change Python refuses is said above it, then where the sample stands (``.omnia-sample-
+        top``: its status, buttons and members), then its features. A sample whose feature draws
+        a page of its own (Study Path's map) has that page's frame between the two: as tall as
+        its page, up to most of the window, where the page scrolls inside it (its drawer stays
+        in view).
         """
         guide = (
             # A toggle, as a feature's (06-guide): its study guide, read in place.
@@ -374,6 +376,7 @@ class Panes:
                 '<div class="omnia-callout omnia-callout-error omnia-pane-refused" '
                 f'role="alert" hidden>{icon_svg(ICONS["alert"])}'
                 '<span class="omnia-callout-text"></span></div>'
+                + '<div class="omnia-sample-top"></div>'
                 + (
                     cls._frame_html(sample.pane_id, sample.title, fit=True, cap=True)
                     if sample.framed

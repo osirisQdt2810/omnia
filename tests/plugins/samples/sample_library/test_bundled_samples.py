@@ -109,6 +109,17 @@ class TestTheShippedLibrary:
             "card_roles": {"Mock": "mock"},
         }
 
+    def test_every_bundle_says_what_each_member_is_for(self, catalog):
+        for bundle in [s for s in catalog.samples(include_hidden=True) if s.is_bundle]:
+            roles = bundle.manifest.member_roles
+            assert set(roles) == set(bundle.manifest.members), bundle.id
+            for role in roles.values():
+                assert role.title.vi != str(role.title)
+                assert role.help.vi != str(role.help)
+                # One or two sentences, with an example.
+                assert "example" in str(role.help).lower()
+                assert str(role.help).count(". ") <= 2
+
     def test_interview_speaking_is_listed_and_installable(self, catalog):
         speaking = catalog.get("interview-speaking")
 
