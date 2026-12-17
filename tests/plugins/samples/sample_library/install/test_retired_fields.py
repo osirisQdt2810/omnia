@@ -109,6 +109,24 @@ class TestHtml5AudioCarry:
             (AudioTag.html5("c.mp3"), "c.mp3", None),
             ("", "", None),
             ("plain words", "d.mp3", None),
+            # A bare ``omnia-…`` name with nothing wrapping it — a version before every audio
+            # row embedded its own clip (ADR-102) could leave one — becomes its own element,
+            # from ITSELF rather than ``source``: the file it already names is the one that
+            # exists, never the filename field's (which may hold a different file, or none).
+            (
+                "omnia-1-Word (audio).mp3",
+                "e.mp3",
+                AudioTag.html5("omnia-1-Word (audio).mp3"),
+            ),
+            (
+                "<!--omnia:78c5aa-->omnia-1-Word (audio)-52dea8.mp3",
+                "",
+                AudioTag.html5("omnia-1-Word (audio)-52dea8.mp3"),
+            ),
+            # Narrow on purpose: neither our prefix nor a recognised extension alone is enough,
+            # so a learner's own short note is never mistaken for an orphaned filename.
+            ("not-ours-1-Word (audio).mp3", "e.mp3", None),
+            ("omnia-1-Word (audio).pdf", "e.mp3", None),
         ],
     )
     def test_each_note_converts_once(self, audio, filename, expected):
