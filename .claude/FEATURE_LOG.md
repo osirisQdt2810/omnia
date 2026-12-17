@@ -10,6 +10,13 @@ shared seam). Skip tiny edits, typo fixes, and pure docs — those belong in `JO
 Format for each entry:
 
 ```
+## 2026-12-17 — Sample templates: one Settings block per side, per-clip sound switches, odds tips (AnkiVocabulary 1.8.2–1.8.3, Interview Speaking 1.9.1, Learning Quiz 1.3.1)
+- AnkiVocabulary chip draw DECAY 1/2 (was 2/3), REPEAT 0.05 (PR #422).
+- Every scripted template side starts with one `CFG` Settings block holding its tunables (DECAY, REPEAT, gaps, delays); new 0.5 s pause word/pattern → definition/example (PR #423).
+- word2mean back: Definition / Example 1 / Example 2 are on/off switches like Pattern and ≈/≠ (localStorage, per device); a switched-off clip is skipped even when Memory Stages swaps it in.
+- ⓘ odds tip on every weighted rotation (≈/≠ chips; Interview Speaking Run follow-up, now seeded by card + review). A 2000-review replay test confirms the draw matches the formula (word 1 settles near 36 % because REPEAT grows with each showing).
+- All template-only: cards keep working without Omnia.
+
 ## YYYY-MM-DD — <Feature / change title>
 
 **What:** <1–3 sentences: what now exists or changed>
