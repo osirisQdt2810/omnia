@@ -49,8 +49,12 @@ class StudyPathNoteType(PersistedModel):
         False,
         title=Text("Use on this note type", "Dùng cho note type này"),
         description=Text(
-            "Count this note type's cards on the study path.",
-            "Tính các thẻ của note type này trên lộ trình học.",
+            "Count this note type's cards on the study path.\n"
+            "• Example: on for Learning Quiz, its lessons open each topic's practice. Off: "
+            "Study Path neither counts nor holds its cards.",
+            "Tính các thẻ của note type này trên lộ trình học.\n"
+            "• Ví dụ: bật cho Learning Quiz thì bài học của nó mở phần luyện tập của từng chủ "
+            "đề. Tắt: Study Path không tính cũng không giữ thẻ của nó.",
         ),
     )
     role: str = Field(
@@ -107,8 +111,12 @@ class StudyPathSettings(PersistedModel):
         title=Text("…and still recalled at", "…và vẫn nhớ được ở mức"),
         section=_SECURE,
         description=Text(
-            "Its chance of recall now (FSRS retrievability) at least this.",
-            "Khả năng nhớ lại lúc này (retrievability của FSRS) ít nhất là mức này.",
+            "Its chance of recall now (FSRS retrievability) at least this.\n"
+            "• Example: at 85 %, a lesson you would now recall 80 % of the time is not secure "
+            "yet, however long it has lasted.",
+            "Khả năng nhớ lại lúc này (retrievability của FSRS) ít nhất là mức này.\n"
+            "• Ví dụ: ở mức 85 %, một bài học lúc này bạn chỉ nhớ được 80 % số lần thì chưa "
+            "vững, dù nó đã bền bao lâu.",
         ),
     )
     learned_share: float = Field(
@@ -135,8 +143,12 @@ class StudyPathSettings(PersistedModel):
         unit=_DAYS,
         section=_SECURE,
         description=Text(
-            "The same for practice cards: what opens the Mock cards.",
-            "Tương tự cho thẻ luyện tập: điều kiện mở các thẻ Mock.",
+            "The same for practice cards: what opens the Mock cards.\n"
+            "• Example: at 7 days, an Ask card answered well for a week counts toward its "
+            "topic's Mock card.",
+            "Tương tự cho thẻ luyện tập: điều kiện mở các thẻ Mock.\n"
+            "• Ví dụ: với 7 ngày, một thẻ Ask đã trả lời tốt suốt một tuần được tính vào thẻ "
+            "Mock của chủ đề.",
         ),
     )
     practice_retrievability: float = Field(
@@ -148,8 +160,12 @@ class StudyPathSettings(PersistedModel):
         title=Text("…and still recalled at", "…và vẫn nhớ được ở mức"),
         section=_SECURE,
         description=Text(
-            "A practice card's chance of recall now at least this.",
-            "Khả năng nhớ lại của thẻ luyện tập lúc này ít nhất là mức này.",
+            "A practice card's chance of recall now at least this.\n"
+            "• Example: at 85 %, a practice card you have started to forget does not count "
+            "until you review it again.",
+            "Khả năng nhớ lại của thẻ luyện tập lúc này ít nhất là mức này.\n"
+            "• Ví dụ: ở mức 85 %, một thẻ luyện tập bạn bắt đầu quên sẽ không được tính cho "
+            "tới khi bạn ôn lại.",
         ),
     )
     practiced_share: float = Field(
@@ -162,8 +178,10 @@ class StudyPathSettings(PersistedModel):
         section=_SECURE,
         description=Text(
             "The share of a topic's practice cards that must be secure before its Mock "
-            "cards open.",
-            "Tỉ lệ thẻ luyện tập của một chủ đề phải vững trước khi các thẻ Mock mở.",
+            "cards open.\n"
+            "• Example: 90 % of 10 practice cards is 9.",
+            "Tỉ lệ thẻ luyện tập của một chủ đề phải vững trước khi các thẻ Mock mở.\n"
+            "• Ví dụ: 90 % của 10 thẻ luyện tập là 9.",
         ),
     )
     daily_practice_unlocks: int = Field(
@@ -177,9 +195,13 @@ class StudyPathSettings(PersistedModel):
         section=_OPENING,
         description=Text(
             "At most this many practice notes open each day, in the order the deck teaches "
-            "them; the rest wait for the next day.",
+            "them; the rest wait for the next day.\n"
+            "• Example: at 3, a topic that unlocks 8 interview questions brings 3 today, 3 "
+            "tomorrow and 2 the day after.",
             "Mỗi ngày mở tối đa ngần này note luyện tập, theo thứ tự deck dạy; phần còn lại "
-            "chờ tới hôm sau.",
+            "chờ tới hôm sau.\n"
+            "• Ví dụ: ở mức 3, một chủ đề mở khóa 8 câu hỏi phỏng vấn sẽ mang tới 3 câu hôm "
+            "nay, 3 câu ngày mai và 2 câu ngày kia.",
         ),
     )
     daily_mock_unlocks: int = Field(
@@ -192,8 +214,12 @@ class StudyPathSettings(PersistedModel):
         on_value=1,
         section=_OPENING,
         description=Text(
-            "At most this many Mock notes open each day.",
-            "Mỗi ngày mở tối đa ngần này note Mock.",
+            "At most this many Mock notes open each day.\n"
+            "• Example: at 1, two sections practiced on the same day bring their Mock cards "
+            "one day apart.",
+            "Mỗi ngày mở tối đa ngần này note Mock.\n"
+            "• Ví dụ: ở mức 1, hai phần luyện xong cùng ngày sẽ mở thẻ Mock của chúng cách "
+            "nhau một ngày.",
         ),
     )
     release_to_front: bool = Field(
@@ -225,8 +251,11 @@ class StudyPathSettings(PersistedModel):
         title=Text("Say when something opens", "Báo khi có gì mở ra"),
         section=_OPENING,
         description=Text(
-            "A short note at the bottom of the window when practice or a Mock card opens.",
-            "Một thông báo ngắn ở cuối cửa sổ khi phần luyện tập hoặc thẻ Mock mở ra.",
+            "A short note at the bottom of the window when practice or a Mock card opens.\n"
+            "• Example: “Practice opened: 3 notes of DNS basics”. Off: the map still shows it.",
+            "Một thông báo ngắn ở cuối cửa sổ khi phần luyện tập hoặc thẻ Mock mở ra.\n"
+            "• Ví dụ: “Đã mở luyện tập: 3 note của DNS basics”. Tắt: bản đồ vẫn hiện điều "
+            "đó.",
         ),
     )
     topic_prefix: str = Field(
@@ -245,52 +274,80 @@ class StudyPathSettings(PersistedModel):
     tracks_deck: str = Field(
         "",
         title=Text("Tracks deck", "Deck chứa các nhánh"),
+        renders_as="deck",
+        blank_label=Text(
+            "(any deck holding a stage deck)", "(deck nào chứa deck giai đoạn)"
+        ),
         section=_DECKS,
         description=Text(
-            "The deck whose sub-decks are your tracks (Interview, say); a track may hold "
-            "sections, and those more levels still. Blank: any deck holding a stage deck "
-            "is a group.",
-            "Deck có các deck con là các nhánh học của bạn (ví dụ Interview); một nhánh có "
-            "thể chứa các phần, và các phần lại chứa thêm cấp nữa. Để trống: deck nào chứa "
-            "một deck giai đoạn thì là một nhóm.",
+            "The deck whose sub-decks are your tracks; a track may hold sections, and "
+            "those more levels still.\n"
+            "• Example: Interview, whose sub-decks 01 Networking and 02 Storage are your "
+            "tracks.\n"
+            "• None: any deck holding a stage deck is a group.",
+            "Deck có các deck con là các nhánh học của bạn; một nhánh có thể chứa các phần, "
+            "và các phần lại chứa thêm cấp nữa.\n"
+            "• Ví dụ: Interview, với các deck con 01 Networking và 02 Storage là các nhánh "
+            "của bạn.\n"
+            "• Không chọn: deck nào chứa một deck giai đoạn thì là một nhóm.",
         ),
     )
     learn_deck: str = Field(
         "1 Learn",
         title=Text("Learn stage deck", "Deck giai đoạn học"),
+        renders_as="subdeck",
         section=_DECKS,
         description=Text(
-            "The name of the sub-deck for lessons, in each section.",
-            "Tên deck con dành cho bài học, trong mỗi phần.",
+            "The name of the sub-deck for lessons, in each section.\n"
+            "• Example: 1 Learn puts a section's lessons in Interview::01 Networking::1 Learn.",
+            "Tên deck con dành cho bài học, trong mỗi phần.\n"
+            "• Ví dụ: 1 Learn đặt bài học của một phần vào Interview::01 Networking::1 Learn.",
         ),
     )
     practice_deck: str = Field(
         "2 Interview",
         title=Text("Practice stage deck", "Deck giai đoạn luyện tập"),
+        renders_as="subdeck",
         section=_DECKS,
         description=Text(
-            "The name of the sub-deck for practice, in each section.",
-            "Tên deck con dành cho luyện tập, trong mỗi phần.",
+            "The name of the sub-deck for practice, in each section.\n"
+            "• Example: 2 Interview holds a section's interview questions, beside its 1 Learn.",
+            "Tên deck con dành cho luyện tập, trong mỗi phần.\n"
+            "• Ví dụ: 2 Interview chứa các câu hỏi phỏng vấn của một phần, cạnh 1 Learn của "
+            "phần đó.",
         ),
     )
     mock_deck: str = Field(
         "3 Mock",
         title=Text("Mock stage deck", "Deck giai đoạn Mock"),
+        renders_as="subdeck",
         section=_DECKS,
         description=Text(
-            "The name of the sub-deck for a section's Mock cards.",
-            "Tên deck con dành cho thẻ Mock của một phần.",
+            "The name of the sub-deck for a section's Mock cards.\n"
+            "• Example: 3 Mock holds the timed scenario that checks the whole section.",
+            "Tên deck con dành cho thẻ Mock của một phần.\n"
+            "• Ví dụ: 3 Mock chứa tình huống có giờ kiểm tra cả phần.",
         ),
     )
     track_mock_deck: str = Field(
         "9 Track Mock",
         title=Text("Track mock deck", "Deck Mock của nhánh"),
+        renders_as="subdeck",
+        blank_label=Text(
+            "(the track's Mock stage deck)", "(deck giai đoạn Mock của nhánh)"
+        ),
         section=_DECKS,
         description=Text(
             "The name of a track's sub-deck for Mock cards about the whole track (tagged "
-            "with the track alone). Blank: they go in the track's Mock stage deck.",
+            "with the track alone).\n"
+            "• Example: 9 Track Mock holds Interview::01 Networking::9 Track Mock, the mock "
+            "interview that mixes every section of the track.\n"
+            "• None: they go in the track's Mock stage deck.",
             "Tên deck con của một nhánh dành cho thẻ Mock về cả nhánh (chỉ gắn tag của "
-            "nhánh). Để trống: chúng vào deck giai đoạn Mock của nhánh.",
+            "nhánh).\n"
+            "• Ví dụ: 9 Track Mock là Interview::01 Networking::9 Track Mock, buổi phỏng vấn "
+            "thử trộn mọi phần của nhánh.\n"
+            "• Không chọn: chúng vào deck giai đoạn Mock của nhánh.",
         ),
     )
     # Internal: ``{role: {day, count}}``, the notes opened per role on that collection day.

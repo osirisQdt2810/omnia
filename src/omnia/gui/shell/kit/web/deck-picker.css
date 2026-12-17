@@ -1,0 +1,28 @@
+/* The deck picker (web/deck-picker.js): the choice menu's button (choice-menu.css), the
+   Add deck… form under it, and the line saying a stored deck is not in the collection. On
+   Omnia's tokens in both themes; the form wraps on a phone-width window. */
+.omnia-dp { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 100%; }
+.omnia-dp .omnia-mm-button { max-width: min(22em, 100%); }
+.omnia-dp-form {
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px;
+  max-width: 100%;
+}
+.omnia-dp-form[hidden], .omnia-dp-note[hidden], .omnia-dp-error[hidden] { display: none; }
+.omnia-dp-input {
+  min-width: 0; width: 16em; max-width: 100%; height: 30px; padding: 0 8px; font: inherit;
+  color: var(--fg, FieldText); background: var(--control-bg, Field);
+  border: 1px solid var(--control-border, ButtonBorder); border-radius: var(--r-ctl, 6px);
+}
+.omnia-dp-input:focus-visible, .omnia-dp-btn:focus-visible {
+  outline: 2px solid var(--focus, Highlight); outline-offset: 1px;
+}
+.omnia-dp-btn {
+  height: 30px; padding: 0 10px; font: inherit; cursor: pointer;
+  color: var(--fg, ButtonText); background: var(--control-bg, ButtonFace);
+  border: 1px solid var(--control-border, ButtonBorder); border-radius: var(--r-ctl, 6px);
+}
+.omnia-dp-confirm { color: var(--on-accent, HighlightText); background: var(--accent, Highlight); border-color: transparent; }
+.omnia-dp-btn:disabled { opacity: .55; cursor: default; }
+.omnia-dp-note, .omnia-dp-error { flex-basis: 100%; font-size: var(--t-help, 12px); text-align: right; }
+.omnia-dp-note { color: var(--fg-muted, GrayText); }
+.omnia-dp-error { color: var(--danger, #c62828); }

@@ -12,7 +12,13 @@ import json
 
 from omnia.core.language import i18n
 from omnia.gui.shell.clippers import document
-from omnia.gui.shell.kit.assets import read_asset, with_i18n, with_sender
+from omnia.gui.shell.kit.assets import (
+    deck_picker,
+    popup_layer,
+    read_asset,
+    with_i18n,
+    with_sender,
+)
 
 _ON = {"lookup": True, "add_note": True, "regenerate": True, "fix_phrase": True}
 
@@ -57,7 +63,6 @@ const portMsg = make(document.body, "span", {id: "cl-port-msg"});
 const state = make(document.body, "span", {id: "cl-service-state"});
 const list = make(document.body, "div", {id: "cl-clippers"});
 const discard = make(document.body, "input", {id: "cl-discard"});
-const decks = make(document.body, "datalist", {id: "cl-decks"});
 make(document.body, "datalist", {id: "cl-note-types"});
 function panelOf(key) { return list.querySelector('section[data-key="' + key + '"]'); }
 function rowOf(key, name) {
@@ -70,7 +75,7 @@ function switchOf(key, name) { return rowOf(key, name).querySelector("input"); }
 def _script(payload: dict = _PAYLOAD) -> str:
     page = read_asset(document.__file__, "web", "page.js")
     return f"window.__CLIPPERS = {json.dumps(payload)};\n" + with_i18n(
-        with_sender(page)
+        with_sender("\n".join([popup_layer(), deck_picker()[1], page]))
     )
 
 
@@ -116,7 +121,8 @@ class TestItDraws:
             " rowOf('web_clipper', 'add_note').textContent,"
             " rowOf('web_clipper', 'fix_phrase').querySelectorAll('input')"
             ".map(function (i) { return i.value; }),"
-            " decks.querySelectorAll('option').length);",
+            " rowOf('web_clipper', 'fix_phrase').querySelector('.omnia-mm-value')"
+            ".textContent);",
         )
 
         assert (
@@ -125,9 +131,9 @@ class TestItDraws:
         # Smart Notes is off: said, with the way to it, and the toggle still under it.
         assert "Smart Notes is off" in notes and "Open Smart Notes" in notes
         assert "Auto-generate cards." in notes
-        # The switch, then the two boxes.
-        assert fix[1:] == ["Omnia::Phrase Check", "Omnia Phrase Check"]
-        assert decks == 2
+        # The switch, then the note type box; the deck is picked, never typed.
+        assert fix[-1] == "Omnia Phrase Check"
+        assert decks == "Omnia::Phrase Check"
 
     def test_a_switch_that_is_off_hides_what_it_needs(self, run_in_page):
         payload = copy.deepcopy(_PAYLOAD)
@@ -279,19 +285,39 @@ class TestItSends:
             _SHELL,
             _script(),
             _answering(stored),
-            "const box = rowOf('desktop_clipper', 'fix_phrase')"
-            ".querySelector('input[data-save=\"deck\"]');"
-            'box.value = "Reading::Fixes"; fire(box, "change");',
+            "fire(rowOf('desktop_clipper', 'fix_phrase').querySelector('.omnia-mm-button'),"
+            " 'click');"
+            "fire(document.querySelectorAll('.omnia-mm-item')[0], 'click');",
             "out.push(calls, rowOf('desktop_clipper', 'fix_phrase')"
-            ".querySelector('input[data-save=\"deck\"]').value);",
+            ".querySelector('.omnia-mm-value').textContent);",
         )
 
         assert _ops(calls)[-1]["data"] == {
             "key": "desktop_clipper",
             "field": "deck",
-            "value": "Reading::Fixes",
+            "value": "Default",
         }
         assert shown == "Reading::Fixes"
+
+    def test_add_deck_asks_python_to_create_it(self, run_in_page):
+        (calls,) = run_in_page(
+            _SHELL,
+            _script(),
+            "pycmd = function (msg, cb) { calls.push(msg);"
+            " if (cb) cb({name: 'Reading::Fixes'}); };",
+            "const row = rowOf('web_clipper', 'fix_phrase');"
+            "fire(row.querySelector('.omnia-mm-button'), 'click');"
+            "const items = document.querySelectorAll('.omnia-mm-item');"
+            "fire(items[items.length - 1], 'click');"
+            "row.querySelector('.omnia-dp-input').value = 'Reading::Fixes';"
+            "fire(row.querySelector('.omnia-dp-confirm'), 'click');"
+            "out.push(calls);",
+        )
+
+        sent = [op for op in _ops(calls) if op["op"] in ("create_deck", "set_save")]
+        assert [op["op"] for op in sent] == ["create_deck", "set_save"]
+        assert sent[0]["data"] == {"name": "Reading::Fixes"}
+        assert sent[1]["data"]["value"] == "Reading::Fixes"
 
 
 class TestTheInstallButtons:

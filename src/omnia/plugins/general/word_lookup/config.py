@@ -155,9 +155,12 @@ class ClipperFeatures(PersistedModel):
         title="Fix a phrase",
         description="Shows the clipper's wand, which checks and fixes a phrase.",
     )
+    # Picked on the Clippers page with the kit's deck picker, never typed (ADR-042).
     save_deck: str = Field(
         "",
         title="Save fixed phrases to deck",
+        renders_as="deck",
+        blank_label="(the deck Phrase Check saves to)",
         description="Empty: the deck Phrase Check saves to.",
     )
     save_note_type: str = Field(

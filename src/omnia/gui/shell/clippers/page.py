@@ -26,6 +26,7 @@ from omnia.gui.shell.clippers.payload import (
 )
 from omnia.gui.shell.clippers.service import ConnectionService
 from omnia.gui.shell.clippers.switches import ClipperSwitches
+from omnia.gui.shell.kit.deck_creator import DeckCreator
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.plugins.general.word_lookup.config import WordLookupSettings
 from omnia.plugins.intelligence.smart_notes.clippers.integrations import (
@@ -106,6 +107,7 @@ class ClippersPage(EmbeddedPage):
             "apply_port": self._on_apply_port,
             "set_switch": self._on_set_switch,
             "set_save": self._on_set_save,
+            "create_deck": self._on_create_deck,
             "set_autogen": self._on_set_autogen,
             "set_discard": self._on_set_discard,
             "open_feature": self._on_open_feature,
@@ -161,6 +163,11 @@ class ClippersPage(EmbeddedPage):
             integration.key, str(data.get("field", "")), data.get("value")
         )
         return {"saved": saved, "payload": self.payload()}
+
+    @staticmethod
+    def _on_create_deck(data: dict[str, Any]) -> dict[str, Any]:
+        """Make the deck the deck picker's Add deck… names (:class:`DeckCreator`)."""
+        return DeckCreator().create(data)
 
     def _on_set_autogen(self, data: dict[str, Any]) -> dict[str, Any]:
         """Whether Smart Notes fills the notes one clipper adds (its ``auto_generate_integrations``).

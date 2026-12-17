@@ -18,6 +18,9 @@ from omnia.core.components.logs import get_logger
 
 logger = get_logger()
 
+#: Anki's deck path separator.
+DECK_SEPARATOR = "::"
+
 
 @dataclass(frozen=True)
 class CollectionChoices:
@@ -69,8 +72,23 @@ class CollectionChoices:
             templates_by_note_type=templates,
         )
 
+    @property
+    def subdecks(self) -> tuple[str, ...]:
+        """The own names of the collection's sub-decks (``A::B::1 Learn`` -> ``1 Learn``),
+        once each, sorted: what a ``subdeck`` picker offers."""
+        return _sorted(
+            [
+                name.rsplit(DECK_SEPARATOR, 1)[1]
+                for name in self.decks
+                if DECK_SEPARATOR in name
+            ]
+        )
+
     def names_for(self, kind: str) -> tuple[str, ...]:
-        """What a picker of ``kind`` (``"deck"`` or ``"note_type"``) offers; none for others."""
+        """What a picker of ``kind`` (``"deck"``, ``"subdeck"`` or ``"note_type"``) offers; none
+        for others."""
+        if kind == "subdeck":
+            return self.subdecks
         return {"deck": self.decks, "note_type": self.note_types}.get(kind, ())
 
     def fields_of(self, note_type: str) -> tuple[str, ...]:

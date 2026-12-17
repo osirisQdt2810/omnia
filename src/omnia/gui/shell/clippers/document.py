@@ -15,6 +15,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from omnia.gui.shell.kit.assets import (
+    deck_picker,
+    popup_layer,
     read_asset,
     script_safe,
     with_i18n,
@@ -24,10 +26,25 @@ from omnia.gui.shell.kit.assets import (
 
 
 def build_clippers_html(*, dark: bool, payload: Mapping[str, Any]) -> str:
-    """The complete Clippers page, in Omnia's current language, drawn from ``payload``."""
+    """The complete Clippers page, in Omnia's current language, drawn from ``payload``.
+
+    A clipper's save deck is picked with the kit's deck picker (never typed).
+    """
     return read_asset(__file__, "web", "page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
-        css=with_tokens(read_asset(__file__, "web", "page.css")),
+        css=with_tokens(
+            deck_picker()[0] + "\n" + read_asset(__file__, "web", "page.css")
+        ),
         payload=script_safe(json.dumps(payload)),
-        js=with_i18n(with_sender(read_asset(__file__, "web", "page.js"))),
+        js=with_i18n(
+            with_sender(
+                "\n".join(
+                    [
+                        popup_layer(),
+                        deck_picker()[1],
+                        read_asset(__file__, "web", "page.js"),
+                    ]
+                )
+            )
+        ),
     )

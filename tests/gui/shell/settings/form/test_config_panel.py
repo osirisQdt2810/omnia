@@ -786,9 +786,26 @@ class TestAPicker:
 
         return CollectionChoices(decks=("Default", "Words"), note_types=("Basic",))
 
-    @pytest.mark.parametrize("kind", ["deck", "note_type"])
-    def test_it_gets_the_picker_control(self, kind):
-        assert control_for(_field(kind=kind)) == "picker"
+    def test_a_note_type_gets_the_picker_control(self):
+        assert control_for(_field(kind="note_type")) == "picker"
+
+    @pytest.mark.parametrize("kind", ["deck", "subdeck"])
+    def test_a_deck_gets_the_deck_picker_never_a_text_box(self, kind):
+        assert control_for(_field(kind=kind)) == "deck_picker"
+
+    def test_a_subdeck_picker_offers_the_leaf_names_once_each(self):
+        from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+
+        choices = CollectionChoices(
+            decks=("Prep", "Prep::A::1 Learn", "Prep::B::1 Learn", "Prep::A::2 Talk")
+        )
+        row = field_payload(_field(kind="subdeck"), "1 Learn", choices=choices)
+
+        assert row["options"] == ["1 Learn", "2 Talk"]
+        assert row["leaf"] is True
+
+    def test_a_full_deck_picker_is_not_a_leaf_one(self):
+        assert field_payload(_field(kind="deck"), "Default")["leaf"] is False
 
     def test_it_offers_the_collections_names_for_its_kind(self):
         row = field_payload(_field(kind="deck"), "Words", choices=self._choices())

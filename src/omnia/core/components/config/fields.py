@@ -17,7 +17,9 @@ from typing import Any, Optional
 # from a field's type; the rest say what a value MEANS, declared with
 # ``Field(..., renders_as=<kind>)`` (ADR-042) — a key combination is stored as text, but is
 # recorded by pressing it; a deck, a note type or a field is stored by name, but picked from
-# the collection's. ``note_field`` (one field of the note type being configured) and
+# the collection's: a ``deck`` by its full name (``Parent::Child``), a ``subdeck`` by its own
+# name alone (``1 Learn``: a sub-deck every parent of some kind has, as Study Path's stage
+# decks are), picked from the leaf names of the collection's decks. ``note_field`` (one field of the note type being configured) and
 # ``field_map`` (``{source field: target field}``) are Note Maintenance's ``OptionKind`` values,
 # spelt the same so its declarations keep working. ``note_fields`` is several fields of that
 # note type, in order, stored comma-joined. ``note_type_map`` is a ``{note type: entry}`` table
@@ -36,6 +38,7 @@ FIELD_KINDS = (
     "color",
     "shortcut",
     "deck",
+    "subdeck",
     "note_type",
     "note_field",
     "field_map",
@@ -234,9 +237,10 @@ class ConfigField:
             switch is off (or another value is chosen), this
             field is hidden (greyed with the reason with :attr:`dim_when_off`); its value is
             kept and saved as it is. ``""``: it always acts.
-        allow_new: For a ``deck`` or ``note_type``: a name the collection does not have yet may
-            be typed, because the feature creates it the first time it is used. Without it,
-            only an existing one can be picked (a stored name that has gone is still kept).
+        allow_new: For a ``note_type``: a name the collection does not have yet may be typed,
+            because the feature creates it the first time it is used. Without it, only an
+            existing one can be picked (a stored name that has gone is still kept). A ``deck``
+            or ``subdeck`` never takes typed text: its picker's **Add deck…** asks for the name.
         blank_label: For a field picker: what an empty value MEANS, as the picker offers it
             ("(none)", "Detect from the card"). ``""``: no blank entry is offered (a stored
             blank is still kept). Inside a ``note_type_map`` entry it also decides what a

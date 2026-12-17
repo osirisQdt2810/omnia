@@ -328,7 +328,8 @@ class TestItDraws:
 
         assert "Connection service" in html and "Notes from the clippers" in html
         assert 'window.__OMNIA_LANG = "en"' in html
-        assert '<datalist id="cl-decks">' in html
+        assert '<datalist id="cl-note-types">' in html
+        assert "function omniaDeckPicker" in html
         web = _baked(html)["clippers"][0]
         assert web["lookup"].startswith("Searches the whole collection")
 

@@ -292,6 +292,18 @@ def deck_names(col: Optional[Any] = None) -> list[tuple[int, str]]:
     return [(int(deck.id), deck.name) for deck in col.decks.all_names_and_ids()]
 
 
+def create_deck(name: str, col: Optional[Any] = None) -> str:
+    """Make the deck ``name`` (its parents too, ``Parent::Child``); return its name as stored.
+
+    A deck of that name already there is left as it is. Anki tidies the name (spaces around
+    ``::``), so the stored one is what a setting should keep.
+    """
+    if col is None:
+        col = anki_compat.main_window().col
+    deck_id = int(col.decks.id(name, create=True))
+    return str(col.decks.name(deck_id))
+
+
 def move_cards_to_decks(
     col: Any, moves: Mapping[str, Sequence[int]], *, undo_label: str
 ) -> Any:
