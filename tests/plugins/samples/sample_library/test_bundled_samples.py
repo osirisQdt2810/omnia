@@ -513,7 +513,7 @@ class TestNothingPrivateShips:
 
         return public_provider_names()
 
-    @pytest.mark.parametrize("sample_id", ["ankivocabulary"])
+    @pytest.mark.parametrize("sample_id", ["ankivocabulary", "interview-speaking"])
     def test_every_row_uses_the_default_or_a_public_provider(
         self, catalog, public, sample_id
     ):
@@ -523,7 +523,7 @@ class TestNothingPrivateShips:
             assert not provider.startswith("custom:"), row["field"]
             assert "http" not in row.get("prompt", ""), row["field"]
 
-    @pytest.mark.parametrize("sample_id", ["ankivocabulary"])
+    @pytest.mark.parametrize("sample_id", ["ankivocabulary", "interview-speaking"])
     def test_no_layout_and_no_decks(self, catalog, sample_id):
         entry = catalog.get(sample_id).smart_notes_entry
 
@@ -892,6 +892,7 @@ class TestInterviewSpeakingFigure:
             f"undo_entry:Install sample: {sample.title}",
             f"update_dict:{name}",  # the new fields, saved before the templates
             f"update_dict:{name}",
+            "set_config:omnia:smart_notes:undoable=True",  # the audio rows (1.11.0)
             "merge_undo:7",
         ]
 

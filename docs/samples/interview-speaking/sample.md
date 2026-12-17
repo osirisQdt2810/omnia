@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.10.0",
+  "version": "1.11.0",
   "changes": [
+    {
+      "version": "1.11.0",
+      "en": [
+        "Smart Notes can now make the Prompt audio and Answer audio: it reads the Prompt and the Answer aloud in an English voice of the speech provider you set up.",
+        "A note gets its Shadow card once its Answer audio is made."
+      ],
+      "vi": [
+        "Smart Notes giờ tạo được Prompt audio và Answer audio: nó đọc to Prompt và Answer bằng một giọng tiếng Anh của nhà cung cấp giọng nói bạn đã thiết lập.",
+        "Một note có thẻ Shadow khi Answer audio của nó đã được tạo."
+      ]
+    },
     {
       "version": "1.10.0",
       "en": [
@@ -149,7 +160,7 @@
     }
   ],
   "hidden": false,
-  "smart_notes": "",
+  "smart_notes": "smart_notes.json",
   "guide": "guide.md",
   "guides": {
     "en": "guide.md",

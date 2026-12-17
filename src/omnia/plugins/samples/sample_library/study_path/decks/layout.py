@@ -15,9 +15,8 @@ its children are the TRACKS; without one, any deck holding a stage deck is a gro
 every deck above it but the top-level one (a track holding only sections has no stage deck of
 its own; the top-level deck holds the tracks).
 
-A card is placed by its topic (``topic::serving::rag::chunking``): the deepest group whose path
-reads like the topic's first segments (``01 Serving::02 RAG`` ~ ``serving::rag``, the numbers in
-front dropped). Its role then names the stage deck of that group.
+A card is placed by its topic (``topic::serving::rag::chunking``): the deepest group its topic
+names (:class:`~.topic_map.TopicDeckMap`). Its role then names the stage deck of that group.
 """
 
 from __future__ import annotations
@@ -28,7 +27,6 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from omnia.plugins.samples.sample_library.study_path.rules import Role
-from omnia.plugins.samples.sample_library.study_path.topics import TopicPath
 
 #: Anki's deck path separator.
 SEPARATOR = "::"
@@ -145,34 +143,6 @@ class DeckLayout:
                     SEPARATOR.join(segments[:cut]) for cut in range(2, len(segments))
                 )
         return found
-
-    def groups_for_topic(self, topic: TopicPath, groups: Iterable[str]) -> list[str]:
-        """The deepest groups whose path reads like the topic's first segments, sorted.
-
-        With a tracks deck, a group's path below it must match from the track down; without
-        one, its last segments are matched (so a deck around the tracks does not matter).
-        """
-        best: list[str] = []
-        depth = 0
-        for group in groups:
-            matched = self.matched(group, topic)
-            if matched > depth:
-                best, depth = [group], matched
-            elif matched and matched == depth:
-                best.append(group)
-        return sorted(best)
-
-    def matched(self, group: str, topic: TopicPath) -> int:
-        """How many of the topic's segments ``group`` matches (0: it does not)."""
-        wanted = [slug(s) for s in topic.segments]
-        if self._root:
-            rel = [slug(s) for s in self.relative(group)]
-            return len(rel) if rel and rel == wanted[: len(rel)] else 0
-        segments = [slug(s) for s in parts(group)]
-        for length in range(min(len(segments), len(wanted)), 0, -1):
-            if segments[-length:] == wanted[:length]:
-                return length
-        return 0
 
     def name(self, group: str) -> str:
         """A group's own name (the last segment of its path)."""

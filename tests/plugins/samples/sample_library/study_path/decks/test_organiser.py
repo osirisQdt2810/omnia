@@ -214,6 +214,53 @@ class TestDeepDecks:
         )
 
     def test_with_no_tag_the_card_stays_in_its_own_section(self):
-        plan = self._plan(card(Role.MOCK, home_deck_id=5))
+        plan = self._plan(card(Role.MOCK, home_deck_id=5, topics=frozenset()))
 
         assert plan.moves[0].to_deck == "Interview::01 Serving::03 Batching::3 Mock"
+
+    @pytest.mark.parametrize("tracks_deck", ["Interview", ""])
+    def test_a_short_tag_finds_a_deck_named_in_full(self, tracks_deck):
+        names = [
+            "Default",
+            "Interview",
+            "Interview::01 Web Development",
+            "Interview::01 Web Development::02 HTTP and APIs",
+            "Interview::01 Web Development::02 HTTP and APIs::1 Learn",
+            "Interview::02 Data Structures (Classic)",
+            "Interview::02 Data Structures (Classic)::01 Trees",
+            "Interview::02 Data Structures (Classic)::01 Trees::1 Learn",
+        ]
+        decks = dict(enumerate(names, start=1))
+        web = card(
+            Role.PRACTICE,
+            home_deck_id=1,
+            topics=frozenset({TopicPath.of("web-dev", "http-apis", "rest")}),
+        )
+        trees = card(
+            Role.LEARN,
+            home_deck_id=1,
+            topics=frozenset({TopicPath.of("classic-ds", "trees")}),
+        )
+        layout = DeckLayout(tracks_deck, self.DEEP_STAGES, "9 Track Mock")
+
+        plan = DeckOrganiser(layout).plan(PathSnapshot(cards=(web, trees), decks=decks))
+
+        assert {m.card_id: m.to_deck for m in plan.moves} == {
+            web.card_id: "Interview::01 Web Development::02 HTTP and APIs::2 Interview",
+            trees.card_id: "Interview::02 Data Structures (Classic)::01 Trees::1 Learn",
+        }
+
+    def test_a_renamed_deck_keeps_the_cards_of_its_topic(self):
+        decks = {1: "Default", 2: "Interview::Old notes::1 Learn"}
+        topic = frozenset({TopicPath.of("networking")})
+        placed = [card(Role.LEARN, home_deck_id=2, topics=topic) for _ in range(3)]
+        newcomer = card(Role.PRACTICE, home_deck_id=1, topics=topic)
+        layout = DeckLayout("Interview", self.DEEP_STAGES)
+
+        plan = DeckOrganiser(layout).plan(
+            PathSnapshot(cards=(*placed, newcomer), decks=decks)
+        )
+
+        assert [(m.card_id, m.to_deck) for m in plan.moves] == [
+            (newcomer.card_id, "Interview::Old notes::2 Interview")
+        ]

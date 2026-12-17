@@ -43,8 +43,10 @@ tập của chủ đề đã vững. Nó đi kèm mẫu **Interview Prep**, cho 
    `Interview::01 Networking::02 Naming::1 Learn`. Các tên này nằm ở **Tag chủ đề và deck**, mỗi
    tên chọn từ các deck của bạn; **Thêm deck…** thêm một tên bạn chưa có. Bấm
    **Sắp xếp deck…**: nó liệt kê mọi thay đổi trước, và **Chuyển** đưa từng thẻ vào deck giai đoạn
-   của phần mà tag chủ đề của thẻ chỉ tới. Thẻ được chuyển, không bao giờ tạo lại: lịch sử của thẻ
-   được giữ.
+   của phần mà tag chủ đề của thẻ chỉ tới. Một tag tìm deck của nó theo tên deck, kể cả dạng viết
+   tắt (`topic::web-dev::http-apis` tìm thấy `01 Web Development::02 HTTP and APIs`), hoặc theo deck
+   đang chứa phần lớn thẻ của nó, nên deck bạn đổi tên vẫn giữ chủ đề của nó. Thẻ được chuyển,
+   không bao giờ tạo lại: lịch sử của thẻ được giữ.
 
 ### Ví dụ
 
@@ -76,7 +78,7 @@ Ask của nó tới cùng các thẻ mới của bạn.
 | Bản đồ ghi lộ trình bắt đầu ở đây | Cài hoặc cập nhật **Interview Prep**, và bật hai note type của nó ở **Study Path** (**Học: Learning Quiz**, **Luyện phỏng vấn: Interview Speaking**) |
 | *Chưa có gì trên lộ trình* | Đặt vai trò cho các note type, và gắn tag `topic::…` cho note |
 | Thẻ bị tạm hoãn mà bạn không biết vì sao | Trong Browse, tìm `has-cd:omsp is:suspended`: đó là các thẻ chờ Study Path. Bỏ tạm hoãn một thẻ sẽ mở nó |
-| **Sắp xếp deck** để lại một số thẻ | Thẻ trong [filtered deck](../glossary/README.vi.md#filtered-deck) chờ tới khi bạn học deck đó; thẻ không có nhánh cần một deck nhánh, hoặc một chủ đề gọi tên nhánh đó; chủ đề khớp với hai deck cùng tên thì bị bỏ qua |
+| **Sắp xếp deck** để lại một số thẻ | Thẻ trong [filtered deck](../glossary/README.vi.md#filtered-deck) chờ tới khi bạn học deck đó; thẻ không có nhánh cần một deck nhánh, hoặc một chủ đề có các từ mà tên deck đó viết ra; chủ đề khớp với hai deck cùng tên thì bị bỏ qua |
 | *Các deck của bạn đã đổi từ lúc xem trước* | Bấm **Sắp xếp deck…** lần nữa và xem danh sách mới |
 
 ## Ở đâu

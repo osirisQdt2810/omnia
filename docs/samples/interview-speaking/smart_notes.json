@@ -1,0 +1,58 @@
+{
+ "base_field": "Prompt",
+ "decks": [],
+ "fields": [
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Prompt",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Prompt audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Prompt}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": ""
+  },
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Answer",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Answer audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Answer}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": ""
+  }
+ ],
+ "node_positions": {},
+ "note_type": "Interview Speaking"
+}

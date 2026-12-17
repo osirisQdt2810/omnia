@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "changes": [
+    {
+      "version": "1.1.0",
+      "en": [
+        "Interview Speaking 1.11.0: Smart Notes can make each question's Prompt audio and Answer audio, so its Shadow card can open."
+      ],
+      "vi": [
+        "Interview Speaking 1.11.0: Smart Notes tạo được Prompt audio và Answer audio cho mỗi câu hỏi, nên thẻ Shadow của nó có thể mở."
+      ]
+    },
     {
       "version": "1.0.0",
       "en": [

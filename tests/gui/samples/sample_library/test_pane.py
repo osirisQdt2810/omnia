@@ -274,7 +274,10 @@ class TestABundle:
         assert payload["status"]["label"] == "Update available"
         assert _ops(payload) == [("update", True, True)]
         # Before its first Update, every change of the bundle is news.
-        assert payload["whatsNew"]["entries"][0]["version"] == "Version 1.0.0"
+        assert [e["version"] for e in payload["whatsNew"]["entries"]] == [
+            "Version 1.1.0",
+            "Version 1.0.0",
+        ]
 
     def test_the_list_shows_the_bundle_not_its_members(self, catalog, tmp_path):
         models = {m.id: m for m in _panes(catalog, tmp_path).models()}
