@@ -325,3 +325,51 @@ def write_sample(
     )
     (folder / "guide.md").write_text(guide, encoding="utf-8")
     return folder
+
+
+def write_bundle(
+    root: Path,
+    bundle_id: str = "prep",
+    members: tuple[str, ...] = ("vocab", "speak"),
+    *,
+    manifest: dict[str, Any] | None = None,
+    guide: str = "# Guide\n\nStudy them together.\n",
+) -> Path:
+    """Write a bundle sample (ADR-107): a manifest naming ``members``, and a guide."""
+    folder = root / bundle_id
+    folder.mkdir(parents=True, exist_ok=True)
+    base_manifest: dict[str, Any] = {
+        "manifest_version": 1,
+        "id": bundle_id,
+        "title": "Prep",
+        "summary": "Two note types, studied together.",
+        "version": "1.0.0",
+        "members": list(members),
+        "guide": "guide.md",
+    }
+    base_manifest.update(manifest or {})
+    SampleDocument(manifest=base_manifest).write(folder / DOCUMENT_FILE)
+    (folder / "guide.md").write_text(guide, encoding="utf-8")
+    return folder
+
+
+def write_member(root: Path, sample_id: str, note_type: str) -> Path:
+    """Write a plain sample whose note type is ``note_type`` (a bundle member, say)."""
+    return write_sample(
+        root,
+        sample_id,
+        manifest={"title": note_type},
+        note_type={
+            "name": note_type,
+            "fields": FIELDS,
+            "templates": TEMPLATES,
+            "css": ".card { color: red; }",
+            "sort_field": "Word",
+        },
+        entry={
+            "note_type": note_type,
+            "base_field": "Word",
+            "decks": [],
+            "fields": sample_rows(),
+        },
+    )

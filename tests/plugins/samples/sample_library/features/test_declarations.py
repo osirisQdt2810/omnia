@@ -167,3 +167,57 @@ class TestDescribe:
         assert (
             FeatureDeclarations(catalog, FakeRepo(), ["Basic"]).describe("Basic") == ""
         )
+
+
+class TestABundleDeclares:
+    """ADR-107: a bundle's declaration gives each member's note type its own entry."""
+
+    @pytest.fixture
+    def bundled(self, tmp_path) -> SampleCatalog:
+        from tests.plugins.samples.sample_library.library_fakes import write_bundle
+
+        _another(tmp_path, "vocab", "Vocab")
+        _another(tmp_path, "speak", "Speak")
+        features = {
+            "echo": {
+                "members": {
+                    "vocab": {"field_a": "Meaning"},
+                    "speak": {"field_a": "Word"},
+                }
+            }
+        }
+        write_bundle(
+            tmp_path, "prep", ("vocab", "speak"), manifest={"features": features}
+        )
+        return SampleCatalog(tmp_path)
+
+    def _repo(self, *records: str) -> FakeRepo:
+        installed = {
+            sample_id: {"version": "1.0.0", "note_type": note_type, "tools": {}}
+            for sample_id, note_type in (r.split("=") for r in records)
+        }
+        return FakeRepo({"sample_library": {"installed": installed}})
+
+    def test_each_member_note_type_gets_its_entry_once_the_bundle_is_in(self, bundled):
+        repo = self._repo("prep=", "vocab=Vocab", "speak=Speak")
+
+        found = FeatureDeclarations(bundled, repo, ["Vocab", "Speak"]).declared(Echo)
+
+        assert {name: d.note_type for name, d in found.items()} == {
+            "Vocab": {"field_a": "Meaning"},
+            "Speak": {"field_a": "Word"},
+        }
+
+    def test_members_installed_alone_get_nothing_until_the_bundle_is(self, bundled):
+        repo = self._repo("vocab=Vocab", "speak=Speak")
+
+        assert (
+            FeatureDeclarations(bundled, repo, ["Vocab", "Speak"]).declared(Echo) == {}
+        )
+
+    def test_a_member_not_installed_gets_nothing(self, bundled):
+        repo = self._repo("prep=", "vocab=Vocab")
+
+        found = FeatureDeclarations(bundled, repo, ["Vocab"]).declared(Echo)
+
+        assert list(found) == ["Vocab"]

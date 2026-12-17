@@ -22,6 +22,11 @@ class SampleCatalog:
     A broken sample is logged and left out of the list (and kept in :attr:`broken` for a
     diagnostic), never offered: the library must not be the thing that half-installs a note
     type.
+
+    A bundle (ADR-107) is checked against the others once all are read: each member must be a
+    sample here that is not a bundle itself and belongs to no other bundle, or the bundle is
+    broken. Its members stay in the list as they are (their guides, their note types); the
+    settings window offers them through their bundle (:meth:`bundle_of`).
     """
 
     def __init__(self, root: Path, log: Optional[logging.Logger] = None) -> None:
@@ -43,6 +48,15 @@ class SampleCatalog:
     def get(self, sample_id: str) -> Optional[Sample]:
         """The sample with ``sample_id`` (hidden or not), or None."""
         return next((s for s in self._samples if s.id == sample_id), None)
+
+    def members(self, bundle: Sample) -> list[Sample]:
+        """The samples ``bundle`` installs, in its manifest's order (none for a non-bundle)."""
+        found = (self.get(member_id) for member_id in bundle.manifest.members)
+        return [member for member in found if member is not None]
+
+    def bundle_of(self, sample: Sample) -> Optional[Sample]:
+        """The bundle ``sample`` is a member of, or None."""
+        return next((s for s in self._samples if sample.id in s.manifest.members), None)
 
     @staticmethod
     def default_root() -> Path:
@@ -75,4 +89,32 @@ class SampleCatalog:
                 self._log.warning(
                     "sample_library: skipped the sample %r: %s", directory.name, exc
                 )
+        self._drop_broken_bundles()
         self._samples.sort(key=lambda s: s.title.casefold())
+
+    def _drop_broken_bundles(self) -> None:
+        """Leave out a bundle whose members are not all plain samples of its own alone."""
+        ids = {s.id: s for s in self._samples}
+        claimed: dict[str, str] = {}
+        for bundle in [s for s in self._samples if s.is_bundle]:
+            problem = ""
+            for member_id in bundle.manifest.members:
+                member = ids.get(member_id)
+                if member is None:
+                    problem = f"its member {member_id!r} is not a sample here"
+                elif member.is_bundle:
+                    problem = f"its member {member_id!r} is a bundle itself"
+                elif claimed.get(member_id, bundle.id) != bundle.id:
+                    problem = (
+                        f"{member_id!r} is already a member of {claimed[member_id]!r}"
+                    )
+                if problem:
+                    break
+            if problem:
+                self._samples.remove(bundle)
+                self.broken[bundle.id] = problem
+                self._log.warning(
+                    "sample_library: skipped the bundle %r: %s", bundle.id, problem
+                )
+                continue
+            claimed.update(dict.fromkeys(bundle.manifest.members, bundle.id))

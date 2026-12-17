@@ -9,6 +9,11 @@ A sample's note type counts as installed when the install record names a note ty
 collection has, or, without a usable record, when the collection has a note type of the
 sample's own name (a collection that got the sample before the record existed).
 
+A bundle (ADR-107) declares a feature for its members: once the bundle itself is installed
+(recorded), each member's installed note type gets the entry the bundle names for that member.
+A member installed on its own, before its bundle, gets nothing from the bundle until the
+bundle's first Update adopts it.
+
 Pure: the collection's note type names are handed in.
 """
 
@@ -93,9 +98,33 @@ class FeatureDeclarations:
         found: dict[str, SampleFeatureDecl] = {}
         for sample in self._catalog.samples(include_hidden=True):
             decl = _declaration(sample, feature.id)
+            if decl is None:
+                continue
+            if sample.is_bundle:
+                found.update(
+                    (name, entry)
+                    for name, entry in self._bundle_declared(feature, sample, decl)
+                    if name not in found
+                )
+                continue
             name = self._installed_note_type(sample)
-            if decl is not None and name:
+            if name:
                 found.setdefault(name, _checked(feature, sample, decl))
+        return found
+
+    def _bundle_declared(
+        self, feature: type[SampleFeature], bundle: Sample, decl: SampleFeatureDecl
+    ) -> list[tuple[str, SampleFeatureDecl]]:
+        """Each member's installed note type with its entry, once the bundle is installed."""
+        if self._ledger.record(bundle.id) is None:
+            return []
+        found = []
+        for member in self._catalog.members(bundle):
+            name = self._installed_note_type(member)
+            if name:
+                found.append(
+                    (name, _checked(feature, member, decl.for_member(member.id)))
+                )
         return found
 
     def features_on(self, note_type: str) -> list[type[SampleFeature]]:

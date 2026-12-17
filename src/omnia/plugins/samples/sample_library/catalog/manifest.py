@@ -55,6 +55,11 @@ class SampleManifest:
     ``changes`` is the optional changelog (:class:`~.changes.ChangeLog`): what each version
     changed, in the learner's words.
 
+    ``members`` makes the sample a BUNDLE (ADR-107): the ids of other samples it installs and
+    updates as one, under its own version, change notes and sample features. A bundle has no
+    note type of its own; its members stay ordinary samples (their note types, templates and
+    guides), offered through it.
+
     ``retired_fields`` are the fields a version renamed (``field_renames``:
     ``[{"from": …, "to": …}]``) or dropped (``field_removals``: ``[{"field": …, "into": …,
     "carry": "" | "html5_audio"}]``,
@@ -78,6 +83,7 @@ class SampleManifest:
     voice_answer: VoiceAnswerFields = field(default_factory=VoiceAnswerFields)
     changes: ChangeLog = field(default_factory=ChangeLog)
     retired_fields: RetiredFields = field(default_factory=RetiredFields)
+    members: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, data: Any, *, folder_name: str) -> SampleManifest:
@@ -115,6 +121,15 @@ class SampleManifest:
         bad = [slug for slug in tools if not TOOL_SLUG_RE.match(slug)]
         if bad:
             raise ManifestError(f"not usable tool names: {bad}")
+        members = _members(data, sample_id)
+        features = SampleFeatureDecl.all_from(data.get("features"))
+        strays = sorted(
+            {name for decl in features for name in decl.members} - set(members)
+        )
+        if strays:
+            raise ManifestError(
+                f"'features' names samples that are not members: {strays}"
+            )
         return cls(
             id=sample_id,
             title=string_value(data, "title"),
@@ -126,14 +141,20 @@ class SampleManifest:
             tools=tools,
             word_mastery=WordMasteryEntry.from_dict(data.get("word_mastery")),
             recommended=_recommended(data.get("recommended", [])),
-            features=SampleFeatureDecl.all_from(data.get("features")),
+            features=features,
             voice_answer=VoiceAnswerFields.from_dict(data.get("voice_answer")),
             changes=ChangeLog.from_value(data.get("changes")),
             retired_fields=RetiredFields(
                 renames=_field_renames(data.get("field_renames", [])),
                 removals=_field_removals(data.get("field_removals", [])),
             ),
+            members=members,
         )
+
+    @property
+    def is_bundle(self) -> bool:
+        """Whether the sample installs other samples (its :attr:`members`) as one."""
+        return bool(self.members)
 
     def is_newer_than(self, version: str) -> bool:
         """Whether this manifest's version is newer than ``version`` (an unparsable one: yes)."""
@@ -142,6 +163,17 @@ class SampleManifest:
         except ManifestError:
             return True
         return parse_version(self.version) > installed
+
+
+def _members(data: Mapping[str, Any], sample_id: str) -> tuple[str, ...]:
+    """The ``members`` of a bundle: sample ids, each once, never the bundle's own."""
+    members = name_list(data, "members")
+    bad = [m for m in members if not SAMPLE_ID_RE.match(m) or m == sample_id]
+    if bad:
+        raise ManifestError(f"'members' must name other samples by id: {bad}")
+    if len(set(members)) != len(members):
+        raise ManifestError("'members' names a sample twice")
+    return members
 
 
 def _summary(data: Mapping[str, Any]) -> Text:

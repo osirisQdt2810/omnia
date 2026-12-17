@@ -71,9 +71,15 @@ class Sample:
         return self.manifest.title
 
     @property
+    def is_bundle(self) -> bool:
+        """Whether it installs other samples as one (its manifest's ``members``, ADR-107)."""
+        return self.manifest.is_bundle
+
+    @property
     def installable(self) -> bool:
-        """Whether there is a note type to install (a placeholder sample has none)."""
-        return self.note_type is not None
+        """Whether there is something to install: a note type, or a bundle's members (a
+        placeholder sample has neither)."""
+        return self.note_type is not None or self.is_bundle
 
     @classmethod
     def load(cls, directory: Path) -> Sample:
@@ -91,6 +97,10 @@ class Sample:
         )
         note_type: Optional[NoteTypeSpec] = None
         entry: Optional[dict[str, Any]] = None
+        if manifest.is_bundle and document.note_type is not None:
+            raise ManifestError(
+                "a bundle installs its members' note types, not one of its own"
+            )
         if document.note_type is not None:
             try:
                 note_type = NoteTypeSpec.from_dict(document.note_type)

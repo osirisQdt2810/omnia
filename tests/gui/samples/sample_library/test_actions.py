@@ -13,7 +13,7 @@ install_gui_stubs()
 
 from omnia.gui.samples.sample_library.actions import SampleActions  # noqa: E402
 
-_SAMPLE = types.SimpleNamespace(id="vocab", title="Vocab", tools={})
+_SAMPLE = types.SimpleNamespace(id="vocab", title="Vocab", tools={}, is_bundle=False)
 
 
 class _Library:
@@ -100,6 +100,7 @@ class TestTheButtons:
 
 class _Plan:
     confirm_by_default = False
+    needs_backup = False
 
     @staticmethod
     def describe():
@@ -171,3 +172,168 @@ class TestTheUpdateConfirmation:
 
         (text,) = asked
         assert text.startswith("Update the note type “Vocab”:")
+
+
+class _Op:
+    """A synchronous ``CollectionOp``: runs at once, then its success or failure."""
+
+    fail_on: set = set()
+
+    def __init__(self, *, parent=None, op=None) -> None:
+        self._op = op
+        self._ok = self._bad = None
+
+    def success(self, cb):
+        self._ok = cb
+        return self
+
+    def failure(self, cb):
+        self._bad = cb
+        return self
+
+    def run_in_background(self, **_kw):
+        try:
+            changes = self._op("col")
+        except RuntimeError as exc:
+            self._bad(exc)
+            return
+        self._ok(changes)
+
+
+class _Member:
+    def __init__(self, sample_id: str, fail: bool = False) -> None:
+        self.id = sample_id
+        self.title = sample_id.title()
+        self.tools = {}
+        self.is_bundle = False
+        self.fail = fail
+
+
+class _BundleLibrary:
+    """Members planned, applied and finished, every call recorded."""
+
+    def __init__(self, members) -> None:
+        self._members = members
+        self.calls: list[str] = []
+
+    def members(self, _bundle):
+        return list(self._members)
+
+    def member_steps(self, _bundle, _statuses):
+        from omnia.plugins.samples.sample_library.install.coordinator import MemberStep
+        from omnia.plugins.samples.sample_library.install.installer import InstallMode
+
+        return [MemberStep(m, InstallMode.UPDATE, m.title) for m in self._members]
+
+    def installer(self, member):
+        calls = self.calls
+
+        def apply(_col, _plan):
+            calls.append(f"apply:{member.id}")
+            if member.fail:
+                raise RuntimeError("disk full")
+            return "changes"
+
+        return types.SimpleNamespace(
+            plan=lambda _col, _mode, target_name="": _Plan(), apply=apply
+        )
+
+    def tool_plan(self, _sample):
+        return []
+
+    @staticmethod
+    def conflicts(_actions):
+        return []
+
+    def finish(self, member, _plan, _actions, *, replace):
+        self.calls.append(f"finish:{member.id}")
+        return types.SimpleNamespace(
+            lines=lambda: [f"{member.title} in."], loads_tools=False
+        )
+
+    def refresh_derived_fields(self, _member, _plan):
+        return False
+
+    def finish_bundle(self, bundle, reports):
+        self.calls.append(f"bundle:{len(reports)}")
+        return types.SimpleNamespace(lines=lambda: ["“Prep” is ready."])
+
+    def mark_installed(self, member):
+        self.calls.append(f"mark:{member.id}")
+
+    def record_bundle(self, _bundle):
+        self.calls.append("record")
+
+
+_BUNDLE = types.SimpleNamespace(id="prep", title="Prep", tools={}, is_bundle=True)
+
+
+class TestABundle:
+    @pytest.fixture
+    def asked(self, monkeypatch, said) -> list[str]:
+        from omnia.gui.samples.sample_library import actions as module
+
+        asked: list[str] = []
+        sys.modules["aqt.utils"].askUser = (
+            lambda text, **_kw: asked.append(text) or True
+        )
+        operations = types.ModuleType("aqt.operations")
+        operations.CollectionOp = _Op
+        monkeypatch.setitem(sys.modules, "aqt.operations", operations)
+        monkeypatch.setattr(
+            module.anki_compat,
+            "main_window",
+            lambda: types.SimpleNamespace(col=object()),
+        )
+        return asked
+
+    def _actions(self, library, done, statuses=None):
+        panes = types.SimpleNamespace(
+            library=library,
+            update_notes=lambda _s: None,
+            member_statuses=lambda _b: statuses or {},
+        )
+        return SampleActions(
+            panes, None, on_done=done.append, on_features_changed=lambda: None
+        )
+
+    def test_update_confirms_once_then_installs_every_member_in_order(
+        self, asked, said
+    ):
+        library, done = _BundleLibrary([_Member("quiz"), _Member("speak")]), []
+
+        self._actions(library, done).run("update", _BUNDLE)
+
+        (question,) = asked
+        assert "Quiz:" in question and "Speak:" in question
+        assert library.calls == [
+            "apply:quiz",
+            "finish:quiz",
+            "apply:speak",
+            "finish:speak",
+            "bundle:2",
+        ]
+        assert said == [("info", "“Prep” is ready.")] and done == ["prep"]
+
+    def test_a_member_failing_stops_the_chain_and_records_no_bundle(self, asked, said):
+        library = _BundleLibrary([_Member("quiz"), _Member("speak", fail=True)])
+        done: list = []
+
+        self._actions(library, done).run("install", _BUNDLE)
+
+        assert library.calls == ["apply:quiz", "finish:quiz", "apply:speak"]
+        assert said[0][0] == "warning" and "disk full" in said[0][1]
+        assert done == ["prep"]
+
+    def test_mark_records_the_members_already_here_and_the_bundle(self, asked):
+        from omnia.plugins.samples.sample_library.install.ledger import SampleStatus
+
+        library, done = _BundleLibrary([_Member("quiz"), _Member("speak")]), []
+        statuses = {
+            "quiz": SampleStatus.IN_COLLECTION,
+            "speak": SampleStatus.NOT_INSTALLED,
+        }
+
+        self._actions(library, done, statuses).run("mark", _BUNDLE)
+
+        assert library.calls == ["mark:quiz", "record"] and done == ["prep"]

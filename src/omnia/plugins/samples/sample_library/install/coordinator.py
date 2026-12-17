@@ -10,11 +10,17 @@ An install runs in two halves because the halves need different threads. The col
 it succeeds, on the main thread: it copies the tools, hands the card templates' setup to Memory Stages
 and the answer fields to Voice Answer, and records the install. None of that is part of the undo step — files and add-on config are
 not the collection's to undo — which the guide states.
+
+A bundle (ADR-107) is installed member by member, each exactly as above: :meth:`SampleLibrary.
+member_steps` says how each member goes in (created, updated in place, or the learner asked
+about a name clash), and once every member is finished :meth:`SampleLibrary.finish_bundle`
+records the bundle. A member the library installed before its bundle existed is simply updated
+in place: its notes, cards and review history stay, and the bundle adopts it.
 """
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -61,6 +67,8 @@ class InstallReport:
     tools: ToolCopyResult
     mastery_written: bool = False
     voice_written: bool = False
+    #: Lines said right under the headline: a bundle's, what each member's install said.
+    details: tuple[str, ...] = ()
 
     @property
     def loads_tools(self) -> bool:
@@ -70,7 +78,7 @@ class InstallReport:
 
     def lines(self) -> list[str]:
         """The summary, as short lines, in Omnia's language."""
-        lines = [self.headline]
+        lines = [self.headline, *self.details]
         if self.tools.written:
             lines.append(
                 i18n.t(
@@ -129,6 +137,33 @@ class InstallReport:
         return lines
 
 
+@dataclass(frozen=True)
+class MemberStep:
+    """How one member of a bundle goes in (ADR-107).
+
+    Attributes:
+        sample: The member.
+        mode: Create, or update in place; None when a note type of its name is someone
+            else's, and the learner chooses (update it, or install a copy).
+        target_name: The note type an update rewrites (``""``: the member's own name).
+    """
+
+    sample: Sample
+    mode: Optional[InstallMode]
+    target_name: str = ""
+
+
+#: How a member's status says it goes in: updated where the library (or the learner) already
+#: has it, created where nothing of it is here.
+_MEMBER_MODES = {
+    SampleStatus.INSTALLED: InstallMode.UPDATE,
+    SampleStatus.OUTDATED: InstallMode.UPDATE,
+    SampleStatus.TOOLS_MISSING: InstallMode.UPDATE,
+    SampleStatus.IN_COLLECTION: InstallMode.UPDATE,
+    SampleStatus.NOT_INSTALLED: InstallMode.CREATE,
+}
+
+
 class SampleLibrary:
     """The catalog plus the install record, the Word Mastery link and the tools folder."""
 
@@ -180,6 +215,69 @@ class SampleLibrary:
             sample, note_type_names, self.missing_tools(sample), same_name
         )
 
+    def members(self, bundle: Sample) -> list[Sample]:
+        """The samples ``bundle`` installs, in its order (none for a sample that is no bundle)."""
+        return self._catalog.members(bundle)
+
+    def bundle_of(self, sample: Sample) -> Optional[Sample]:
+        """The bundle ``sample`` is installed with, or None."""
+        return self._catalog.bundle_of(sample)
+
+    def bundle_status(
+        self, bundle: Sample, members: Mapping[str, SampleStatus]
+    ) -> SampleStatus:
+        """Where ``bundle`` stands, given each member's own status (see the ledger)."""
+        return self._ledger.bundle_status(bundle, members)
+
+    def member_steps(
+        self, bundle: Sample, members: Mapping[str, SampleStatus]
+    ) -> list[MemberStep]:
+        """How each member of ``bundle`` goes in, in its order, from its own status.
+
+        A member that has nothing to install (a placeholder) is left out.
+        """
+        steps = []
+        for member in self.members(bundle):
+            status = members.get(member.id, SampleStatus.NOT_INSTALLED)
+            if status is SampleStatus.COMING_SOON:
+                continue
+            mode = _MEMBER_MODES.get(status)
+            target = ""
+            if mode is InstallMode.UPDATE and status is not SampleStatus.IN_COLLECTION:
+                target = self.installed_as(member) or ""
+            steps.append(MemberStep(member, mode, target))
+        return steps
+
+    def finish_bundle(
+        self, bundle: Sample, reports: Collection[InstallReport]
+    ) -> InstallReport:
+        """Record ``bundle`` once every member is in, and say it all in one summary.
+
+        Args:
+            bundle: The bundle.
+            reports: What finishing each member said, in order.
+        """
+        self.record_bundle(bundle)
+        lines: list[str] = []
+        for report in reports:
+            lines.extend(line for line in report.lines() if line not in lines)
+        names = ", ".join(member.title for member in self.members(bundle))
+        headline = i18n.t(
+            "“{title}” is ready: {names}.",
+            "“{title}” đã sẵn sàng: {names}.",
+            title=bundle.title,
+            names=names,
+        )
+        return InstallReport(
+            headline=headline, tools=ToolCopyResult(), details=tuple(lines)
+        )
+
+    def record_bundle(self, bundle: Sample) -> InstalledRecord:
+        """Record ``bundle`` as installed at its version (its members keep their own records)."""
+        record = InstalledRecord(version=bundle.manifest.version, note_type="")
+        self._ledger.save(bundle.id, record)
+        return record
+
     @property
     def guide_language(self) -> str:
         """The language the guides are read in: Omnia's interface language (its one EN | VI
@@ -187,8 +285,11 @@ class SampleLibrary:
         return i18n.language()
 
     def missing_tools(self, sample: Sample) -> list[str]:
-        """The sample's tools with no file on this computer (tools never sync)."""
-        return [slug for slug in sample.tools if self._tools.read(slug) is None]
+        """The sample's tools with no file on this computer (tools never sync); a bundle's are
+        its members'."""
+        samples = self.members(sample) if sample.is_bundle else [sample]
+        slugs = dict.fromkeys(slug for each in samples for slug in each.tools)
+        return [slug for slug in slugs if self._tools.read(slug) is None]
 
     def installed_as(self, sample: Sample) -> Optional[str]:
         """The note type ``sample`` was last installed as, if the library installed it."""

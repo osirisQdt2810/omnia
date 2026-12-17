@@ -20,6 +20,7 @@ from omnia.gui.shell.settings.page.entries import (
     SAMPLES_PANE,
     CategoryModel,
     OmniaPane,
+    SampleModel,
     SettingsPane,
 )
 
@@ -29,6 +30,8 @@ _IN_SECTION = Text("{feature} › {section}", "{feature} › {section}")
 #: Where a sample still being prepared lives: search is the one place it is listed, and says
 #: so. Searching for the words lists every such sample.
 _IN_PREPARATION = Text("{category} · in preparation", "{category} · đang được chuẩn bị")
+#: Where a member of a bundle lives (ADR-107): listed through its bundle, found by search.
+_PART_OF = Text("{category} · part of {bundle}", "{category} · thuộc {bundle}")
 
 
 @dataclass(frozen=True)
@@ -84,11 +87,7 @@ class SearchIndex:
             entries.extend(
                 SearchEntry(
                     label=sample.title,
-                    where=(
-                        tr(_IN_PREPARATION.format(category=category.title))
-                        if sample.hidden
-                        else category.title
-                    ),
+                    where=cls._sample_where(category, sample),
                     pane=sample.pane_id,
                 )
                 for sample in category.samples
@@ -100,6 +99,15 @@ class SearchIndex:
             for pane in OMNIA_PANES
         )
         return cls(entries)
+
+    @staticmethod
+    def _sample_where(category: CategoryModel, sample: SampleModel) -> str:
+        """Where a sample is said to be: its category, and why it is not listed there."""
+        if sample.hidden:
+            return tr(_IN_PREPARATION.format(category=category.title))
+        if sample.part_of:
+            return tr(_PART_OF.format(category=category.title, bundle=sample.part_of))
+        return category.title
 
     @staticmethod
     def _samples_panes(category: CategoryModel) -> list[SearchEntry]:

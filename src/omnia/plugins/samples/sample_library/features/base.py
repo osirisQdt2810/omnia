@@ -57,4 +57,16 @@ class SampleFeature(ABC):
 
     @abstractmethod
     def detach(self, ctx: PluginContext) -> None:
-        """Take everything :meth:`attach` added off again; harmless when it never attached."""
+        """Take everything :meth:`attach` added off again; harmless when it never attached.
+
+        Called on every stop of the library: a profile closing, and a restart after a setting
+        changed. It must not undo what the feature left in the collection (Study Path's locks):
+        that is :meth:`idle`'s to decide.
+        """
+
+    def idle(self, ctx: PluginContext) -> None:  # noqa: B027 - optional hook, a no-op
+        """The feature is on for no note type at this start: the learner switched it off.
+
+        A feature that leaves state in the collection while it runs (Study Path's suspended
+        cards) lets go of it here. Nothing by default.
+        """

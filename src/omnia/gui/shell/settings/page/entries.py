@@ -238,6 +238,9 @@ class SampleModel:
             when nothing needs doing.
         news: With an update available, its newest change in one line, under its status on
             its row of the Samples pane; ``""`` otherwise.
+        part_of: The title of the bundle it is installed with (ADR-107): listed through that
+            bundle, not on its own, and found by search, which says so; ``""`` for none.
+        framed: Its pane draws a page of its own under its body (a sample feature's map).
     """
 
     id: str
@@ -249,6 +252,8 @@ class SampleModel:
     hidden: bool = False
     action: SampleAction | None = None
     news: str = ""
+    part_of: str = ""
+    framed: bool = False
 
     @property
     def pane_id(self) -> str:
@@ -499,8 +504,13 @@ class CategoryModel:
 
     @property
     def listed_samples(self) -> tuple[SampleModel, ...]:
-        """Its samples the sidebar and the overview list: all but those still being prepared."""
-        return tuple(sample for sample in self.samples if not sample.hidden)
+        """Its samples the sidebar and the overview list: all but those still being prepared,
+        and the members of a bundle (listed through it)."""
+        return tuple(
+            sample
+            for sample in self.samples
+            if not sample.hidden and not sample.part_of
+        )
 
     @property
     def features_pane(self) -> OmniaPane | None:
