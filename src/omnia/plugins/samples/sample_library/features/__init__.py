@@ -9,7 +9,8 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.scope` — which note types a feature is on, and its entry for each (pure);
 * :mod:`.declarations` — what the installed samples declare, joined with what is stored;
 * :mod:`.host` — :class:`SampleFeatureHost`, which attaches and detaches them all;
-* :mod:`.thread_view` — Conversation View, the first one.
+* :mod:`.thread_view` — Conversation View, the first one;
+* :mod:`.study_path` — Study Path, the Interview Prep bundle's (ADR-107).
 
 Importing this package registers every feature.
 
@@ -45,6 +46,9 @@ from omnia.plugins.samples.sample_library.features.scope import (
 from omnia.plugins.samples.sample_library.features.thread_view import (  # isort: skip
     ConversationViewFeature,
 )
+from omnia.plugins.samples.sample_library.features.study_path import (  # isort: skip
+    StudyPathFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -54,6 +58,7 @@ __all__ = [
     "FeatureScopeResolver",
     "SampleFeature",
     "SampleFeatureHost",
+    "StudyPathFeature",
     "register_sample_feature",
     "registered_sample_features",
 ]

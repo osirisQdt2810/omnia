@@ -351,7 +351,9 @@ class Panes:
         """A sample's pane: its Guide in the header, its summary under its title.
 
         Its body is filled from what Python sends when it opens (``open-pane``, 06-samples): a
-        change Python refuses is said above it.
+        change Python refuses is said above it. A sample whose feature draws a page of its own
+        (Study Path's map) has that page's frame first, under the header: as tall as its page,
+        up to most of the window, where the page scrolls inside it (its drawer stays in view).
         """
         guide = (
             # A toggle, as a feature's (06-guide): its study guide, read in place.
@@ -372,7 +374,12 @@ class Panes:
                 '<div class="omnia-callout omnia-callout-error omnia-pane-refused" '
                 f'role="alert" hidden>{icon_svg(ICONS["alert"])}'
                 '<span class="omnia-callout-text"></span></div>'
-                f'<div class="omnia-sample" data-sample="{html.escape(sample.id)}"></div>'
+                + (
+                    cls._frame_html(sample.pane_id, sample.title, fit=True, cap=True)
+                    if sample.framed
+                    else ""
+                )
+                + f'<div class="omnia-sample" data-sample="{html.escape(sample.id)}"></div>'
             ),
             kind="sample",
             shown=shown,
@@ -489,13 +496,16 @@ class Panes:
         )
 
     @staticmethod
-    def _frame_html(pane_id: str, title: str, *, fit: bool = False) -> str:
+    def _frame_html(
+        pane_id: str, title: str, *, fit: bool = False, cap: bool = False
+    ) -> str:
         """The frame a page of its own is drawn in (``gui/shell/kit/embedded``), named for a reader.
 
         ``fit``: the frame sits in the pane's flow, under a form, and is as tall as its page
-        (06-embed's ``fitFrame``) rather than taking the rest of the window.
+        (06-embed's ``fitFrame``) rather than taking the rest of the window. ``cap``: only up to
+        most of the window's height; a taller page scrolls inside it.
         """
-        kind = " omnia-embed-fit" if fit else ""
+        kind = (" omnia-embed-fit" if fit else "") + (" omnia-embed-cap" if cap else "")
         return (
             f'<iframe class="omnia-embed-frame{kind}" data-embed="{html.escape(pane_id)}" '
             f'aria-label="{html.escape(title)}"></iframe>'

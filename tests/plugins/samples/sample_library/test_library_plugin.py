@@ -68,6 +68,7 @@ class TestRegistration:
         assert SampleLibraryFacility.config_sections() == (
             "sample_library",
             "thread_view",
+            "study_path",
         )
 
 

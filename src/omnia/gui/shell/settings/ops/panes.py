@@ -70,7 +70,11 @@ class PaneOps:
         if samples_pane is not None:
             return {}
         if sample is not None:
-            return {"sample": window._samples_ops.sample_payload(sample)}
+            payload = {"sample": window._samples_ops.sample_payload(sample)}
+            if window._frames.has(pane_id):
+                # A page under the sample's body (Study Path's map), the first time only.
+                payload.update(self.embed_payload(pane_id))
+            return payload
         if category is not None:
             return self.settings_payload(category)
         if plugin is not None and plugin.id in window._feature_pages():

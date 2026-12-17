@@ -17,6 +17,7 @@ install_gui_stubs()
 from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.gui.samples.sample_library import actions as sample_actions  # noqa: E402
 from omnia.gui.samples.sample_library.pane import SamplePanes  # noqa: E402
+from omnia.gui.shell.kit.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.shell.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
 from omnia.plugins.samples.sample_library.catalog import (  # noqa: E402
     SampleCatalog,
@@ -69,6 +70,9 @@ def dialog(tmp_path, profile, monkeypatch):
         reader=_Reader(),
     )
     window._settings_category = lambda _pane: None
+    window._frames = EmbeddedFrames(
+        {}, eval_js=lambda _js: None, parent_widget=lambda: None
+    )
     window.titles = []
     window.setWindowTitle = window.titles.append
     window.pushed = []
@@ -83,13 +87,50 @@ def dialog(tmp_path, profile, monkeypatch):
 
 
 class TestOpeningASample:
+    def test_a_bundle_pane_has_its_study_path_map_under_it(self, dialog, monkeypatch):
+        pages = []
+
+        class _Page:
+            follows_feature = False
+
+            def __init__(self, host):
+                pages.append(host)
+
+            def html(self):
+                return "<html><head></head><body>map</body></html>"
+
+            def ops(self):
+                return {}
+
+            def shown(self):
+                pass
+
+        from omnia.gui.samples.study_path import page as page_module
+        from omnia.gui.shell.settings.ops.pane_pages import PanePages
+
+        monkeypatch.setattr(page_module, "StudyPathPage", _Page)
+        dialog._pane_scripts = {}
+        dialog._frames = EmbeddedFrames(
+            PanePages(dialog).samples(),
+            eval_js=lambda _js: None,
+            parent_widget=lambda: None,
+        )
+
+        answer = dialog._on_open_pane({"id": "sample:interview-prep"})
+
+        assert answer["sample"]["id"] == "interview-prep"
+        assert "map" in answer["embed"] and len(pages) == 1
+        # Opened again, the frame keeps its page: nothing is sent twice.
+        assert "embed" not in dialog._on_open_pane({"id": "sample:interview-prep"})
+
     def test_its_pane_is_answered_titled_and_remembered(self, dialog, profile):
         answer = dialog._on_open_pane({"id": "sample:interview-speaking"})
 
         assert answer["sample"]["id"] == "interview-speaking"
-        # A note type of its name that is not the sample: Install asks what to do.
+        # A note type of its name that is not the sample: its bundle's Install asks.
         assert answer["sample"]["status"]["label"] == "Another note type uses this name"
-        assert [a["op"] for a in answer["sample"]["actions"]] == ["install"]
+        assert answer["sample"]["actions"] == []  # installed with Interview Prep
+        assert answer["sample"]["partOf"]["id"] == "interview-prep"
         assert answer["sample"]["features"][0]["id"] == "thread_view"
         assert dialog.titles == ["Omnia — Interview Speaking"]
         assert profile["omnia.settings.pane"] == "sample:interview-speaking"
@@ -188,8 +229,8 @@ class TestTheSamplesCategorysPanes:
     def test_the_features_pane_sends_every_features_form(self, dialog, profile):
         answer = dialog._on_open_pane({"id": "samples:features"})
 
-        (form,) = answer["sampleFeatures"]["features"]
-        assert form["id"] == "thread_view"
+        forms = answer["sampleFeatures"]["features"]
+        assert [form["id"] for form in forms] == ["thread_view", "study_path"]
         # The collection's Interview Speaking was not installed by the library.
         assert answer["sampleFeatures"]["note"]
         assert dialog.titles == ["Omnia — Note type features"]

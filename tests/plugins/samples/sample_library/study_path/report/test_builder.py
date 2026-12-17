@@ -1,0 +1,203 @@
+"""The map's JSON: tracks and stages, the topic tree, the next unlock, the drawers."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from omnia.plugins.samples.sample_library.study_path.decks import DeckLayout
+from omnia.plugins.samples.sample_library.study_path.report import (
+    PathReport,
+    ReportBuilder,
+)
+from omnia.plugins.samples.sample_library.study_path.report.builder import plain
+from omnia.plugins.samples.sample_library.study_path.rules import (
+    LOCKED,
+    MARK_KEY,
+    DailyBudget,
+    PathCard,
+    PathGate,
+    PathPlan,
+    PathSnapshot,
+    Role,
+)
+from omnia.plugins.samples.sample_library.study_path.topics import TopicTree
+from tests.plugins.samples.sample_library.study_path.path_fakes import (
+    EVAL,
+    RAG,
+    RULES,
+    card,
+)
+
+STAGES = {Role.LEARN: "1 Learn", Role.PRACTICE: "2 Practice", Role.MOCK: "3 Mock"}
+DECKS = {
+    1: "Default",
+    3: "Prep::Serving::1 Learn",
+    4: "Prep::Serving::2 Practice",
+    5: "Prep::Behavioral::2 Practice",
+}
+
+
+def _lessons(secure: int, total: int, topic=RAG, note0=900) -> list[PathCard]:
+    return [
+        card(
+            Role.LEARN,
+            note=note0 + i,
+            topics=frozenset({topic}),
+            ctype=2 if i < secure else 0,
+            secure=i < secure,
+            reps=int(i < secure),
+            home_deck_id=3,
+            note_type_id=10,
+            sort_text=f"<b>Lesson</b> {i}",
+        )
+        for i in range(total)
+    ]
+
+
+def _report(cards, plan=None) -> PathReport:
+    snapshot = PathSnapshot(
+        cards=tuple(cards),
+        decks=DECKS,
+        today=200,
+        review_days=frozenset({199, 200}),
+        reviews_today=5,
+    )
+    tree = TopicTree()
+    for c in snapshot.cards:
+        tree.add(c.topics, c.role.value, secure=c.secure, started=c.reps > 0)
+    budgets = {Role.PRACTICE: DailyBudget(3, 200, 1), Role.MOCK: DailyBudget(1)}
+    return ReportBuilder(DeckLayout("", STAGES)).build(
+        snapshot, tree, PathGate(tree, RULES), plan or PathPlan(), budgets
+    )
+
+
+def _locked(note: int, topics=frozenset({RAG}), deck: int = 4, **kw) -> PathCard:
+    return card(
+        Role.PRACTICE,
+        note=note,
+        topics=topics,
+        queue=-1,
+        custom={MARK_KEY: LOCKED},
+        home_deck_id=deck,
+        note_type_id=20,
+        **kw,
+    )
+
+
+class TestPayload:
+    def test_is_json_and_live(self):
+        payload = _report([*_lessons(5, 10), _locked(1)]).payload()
+
+        assert json.loads(json.dumps(payload))["state"] == "live"
+        assert payload["today"] == {
+            "reviews": 5,
+            "streak": {"days": 2, "active": True},
+            "unlocked": {"practice": [1, 3], "mock": [0, 1]},
+        }
+
+    def test_tracks_group_stages_and_their_topics(self):
+        payload = _report([*_lessons(5, 10), _locked(1), _locked(2, deck=5)]).payload()
+
+        serving, behavioral = (
+            next(t for t in payload["tracks"] if t["name"] == name)
+            for name in ("Serving", "Behavioral")
+        )
+        assert [s["role"] for s in serving["stages"]] == ["learn", "practice"]
+        learn, practice = serving["stages"]
+        assert (learn["notes"], learn["secure"], learn["total"]) == (10, 5, 10)
+        assert (practice["open"], practice["waiting"]) == (0, 1)
+        assert practice["topics"] == [
+            {"key": "llm::rag", "label": "rag", "status": "learning", "share": 0.0}
+        ]
+        # A behavioral track with no lessons draws no Learn stage.
+        assert [s["role"] for s in behavioral["stages"]] == ["practice"]
+
+    def test_cards_outside_every_track_are_their_own_group(self):
+        payload = _report([card(Role.LEARN, home_deck_id=1)]).payload()
+
+        assert payload["tracks"][0]["path"] == ""
+
+    def test_the_plan_is_counted_as_written(self):
+        fresh = card(Role.PRACTICE, note=1, home_deck_id=4)
+        plan = PathPlan(lock=[fresh.card_id])
+
+        payload = _report([*_lessons(2, 10), fresh], plan).payload()
+
+        practice = payload["tracks"][0]["stages"][1]
+        assert practice["waiting"] == 1
+
+    def test_the_topic_tree(self):
+        payload = _report([*_lessons(9, 10), _locked(1)]).payload()
+
+        by_key = {n["key"]: n for n in payload["topics"]}
+        assert by_key["llm"]["depth"] == 1 and by_key["llm::rag"]["parent"] == "llm"
+        assert by_key["llm::rag"]["status"] == "learned"
+        assert by_key["llm::rag"]["learn"] == [9, 10]
+        assert by_key["llm::rag"]["waiting"] == 1
+
+
+class TestNextUnlock:
+    def test_picks_the_smallest_deficit_that_opens_a_note(self):
+        cards = [
+            *_lessons(7, 10, topic=RAG),
+            *_lessons(2, 10, topic=EVAL, note0=800),
+            _locked(1, topics=frozenset({RAG})),
+            _locked(2, topics=frozenset({RAG})),
+            _locked(3, topics=frozenset({EVAL})),
+        ]
+
+        upcoming = _report(cards).payload()["next"]
+
+        assert upcoming["key"] == "llm::rag"
+        assert (upcoming["needed"], upcoming["opens"]) == (2, 2)
+        assert (upcoming["secure"], upcoming["target"], upcoming["total"]) == (7, 9, 10)
+        assert upcoming["query"] == '"tag:topic::llm::rag" (mid:10) -is:suspended'
+
+    def test_a_note_missing_two_topics_opens_nothing_alone(self):
+        both = _locked(1, topics=frozenset({RAG, EVAL}))
+        cards = [*_lessons(2, 10), *_lessons(2, 10, topic=EVAL, note0=800), both]
+
+        assert _report(cards).payload()["next"] is None
+
+
+class TestDrawer:
+    def test_steps_run_in_teaching_order_with_the_current_one_marked(self):
+        cards = [*_lessons(2, 3), _locked(1, position=5)]
+
+        drawer = _report(cards).steps("llm::rag")
+
+        assert drawer is not None
+        assert [s["state"] for s in drawer["steps"]] == [
+            "secure",
+            "secure",
+            "new",
+            "locked",
+        ]
+        assert [s["current"] for s in drawer["steps"]] == [False, False, True, False]
+        assert drawer["steps"][0]["note"] == "Lesson 0"
+
+    def test_why_a_note_is_locked(self):
+        drawer = _report([*_lessons(5, 10), _locked(1)]).steps("llm::rag")
+
+        assert drawer["locked"][0]["missing"] == [{"label": "rag", "needed": 4}]
+        assert "has-cd:omsp" in drawer["query"]
+
+    def test_an_unknown_topic_has_no_drawer(self):
+        report = _report(_lessons(1, 2))
+
+        assert report.steps("nope") is None
+        assert report.knows("llm::rag") and not report.knows("nope")
+
+
+class TestEmpty:
+    @pytest.mark.parametrize("state", ["off", "empty"])
+    def test_an_empty_map_says_why(self, state):
+        assert PathReport.empty(state).payload() == {"state": state, "fsrs": True}
+
+
+class TestPlain:
+    def test_markup_and_entities_and_length(self):
+        assert plain("<div>Tell&nbsp;me <b>about</b></div>") == "Tell me about"
+        assert plain("x" * 100).endswith("…") and len(plain("x" * 100)) == 80

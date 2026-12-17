@@ -69,6 +69,9 @@
         });
       } else if (payload && payload.sample) {
         openSample(id, payload.sample);
+        if (payload.embed) {
+          mountEmbed(id, payload.embed);  // a page of its own under the sample (Study Path)
+        }
       } else if (payload && payload.sampleFeatures) {
         openSampleFeatures(id, payload.sampleFeatures);
       } else if (payload && payload.embed) {
