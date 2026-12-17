@@ -3,14 +3,15 @@
 Pure: no ``aqt``/``anki`` import.
 
 For each card of a note type Study Path is on, with a role: its GROUP is the deepest group its
-topic reads like (``topic::serving::rag::chunking`` -> ``Interview::01 Serving::02 RAG``), else
-the group its own deck sits in; its target is that group's stage deck of its role. A Mock card
+topic names (``topic::serving::rag::chunking`` -> ``Interview::01 Serving::02 RAG``; by name or
+by the cards already there, see :class:`~.topic_map.TopicDeckMap`), else the group its own deck
+sits in; its target is that group's stage deck of its role. A Mock card
 whose topic names a whole track goes in the track's mock deck (``9 Track Mock``), one whose
 topic names a section in the section's (``3 Mock``). Nothing assumes how deep the decks go.
 
 A card already in its target (or a deck under it) is left alone. Skipped, each with its reason:
-a card in a filtered deck (study that deck first), one with no group, one whose topic reads like
-more than one group. A target whose options preset differs from the card's deck is flagged:
+a card in a filtered deck (study that deck first), one with no group, one whose topic names two
+groups equally. A target whose options preset differs from the card's deck is flagged:
 desired retention, FSRS parameters and limits would change for it.
 
 The plan's :attr:`MovePlan.fingerprint` is what the learner confirmed: the move re-plans inside
@@ -26,6 +27,9 @@ from dataclasses import dataclass, field
 from omnia.plugins.samples.sample_library.study_path.decks.layout import (
     SEPARATOR,
     DeckLayout,
+)
+from omnia.plugins.samples.sample_library.study_path.decks.topic_map import (
+    TopicDeckMap,
 )
 from omnia.plugins.samples.sample_library.study_path.rules import (
     PathCard,
@@ -119,18 +123,30 @@ class DeckOrganiser:
     def plan(self, snapshot: PathSnapshot) -> MovePlan:
         """Where each card in play would go (see the module docstring)."""
         groups = self._layout.groups(snapshot.decks.values())
+        in_play = [
+            card
+            for card in snapshot.cards
+            if card.role is not Role.NONE and card.role in self._layout.stage_names
+        ]
+        topics = TopicDeckMap(
+            self._layout,
+            groups,
+            (
+                (min(card.topics), snapshot.decks.get(card.home_deck_id, ""))
+                for card in in_play
+                if card.topics
+            ),
+        )
         ids_by_name = {name: deck_id for deck_id, name in snapshot.decks.items()}
         moves: list[CardPlacement] = []
         create: dict[str, None] = {}
         skipped: dict[str, int] = {}
-        for card in snapshot.cards:
-            if card.role is Role.NONE or card.role not in self._layout.stage_names:
-                continue
+        for card in in_play:
             if card.filtered:
                 skipped[FILTERED] = skipped.get(FILTERED, 0) + 1
                 continue
             home = snapshot.decks.get(card.home_deck_id, "")
-            target, reason = self._target(card, home, groups)
+            target, reason = self._target(card, home, groups, topics)
             if target is None:
                 skipped[reason] = skipped.get(reason, 0) + 1
                 continue
@@ -156,20 +172,19 @@ class DeckOrganiser:
         return MovePlan(tuple(moves), tuple(create), skipped)
 
     def _target(
-        self, card: PathCard, home: str, groups: set[str]
+        self, card: PathCard, home: str, groups: set[str], topics: TopicDeckMap
     ) -> tuple[str | None, str]:
         """The card's stage deck, or None and why."""
         topic = min(card.topics) if card.topics else None
         if topic is not None:
-            matches = self._layout.groups_for_topic(topic, groups)
-            if len(matches) > 1:
+            match = topics.find(topic)
+            if match.ambiguous:
                 return None, AMBIGUOUS
-            if matches:
-                group = matches[0]
+            if match.group is not None:
                 # The topic names this group itself (nothing deeper): a track's own mock.
-                whole = self._layout.matched(group, topic) == topic.depth
-                track = whole and self._layout.is_track(group, groups)
-                return self._layout.target(group, card.role, track=track), ""
+                whole = match.depth == topic.depth
+                track = whole and self._layout.is_track(match.group, groups)
+                return self._layout.target(match.group, card.role, track=track), ""
         own = self._layout.place(home).group
         if own:
             return self._layout.target(own, card.role), ""

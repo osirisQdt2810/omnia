@@ -7,7 +7,6 @@ import pytest
 from omnia.plugins.samples.sample_library.study_path.decks import DeckLayout, DeckPlace
 from omnia.plugins.samples.sample_library.study_path.decks.layout import slug
 from omnia.plugins.samples.sample_library.study_path.rules import Role
-from omnia.plugins.samples.sample_library.study_path.topics import TopicPath
 
 STAGES = {Role.LEARN: "1 Learn", Role.PRACTICE: "2 Interview", Role.MOCK: "3 Mock"}
 TRACK_MOCK = "9 Track Mock"
@@ -100,52 +99,3 @@ class TestTracks:
         assert layout.is_track("P::Serving", groups)
         assert not layout.is_track("P::Serving::RAG", groups)
         assert not layout.is_track("P::Flat", groups)
-
-
-class TestGroupsForTopic:
-    def test_matches_by_slug(self):
-        layout = DeckLayout("", STAGES)
-        groups = ["Prep::01 AI-ML System Design", "Prep::02 Behavioral"]
-
-        found = layout.groups_for_topic(
-            TopicPath.of("ai-ml-system-design", "x"), groups
-        )
-
-        assert found == ["Prep::01 AI-ML System Design"]
-
-    def test_two_groups_of_one_name_are_both_found(self):
-        layout = DeckLayout("", STAGES)
-
-        found = layout.groups_for_topic(
-            TopicPath.of("behavioral"), ["A::Behavioral", "B::02 Behavioral"]
-        )
-
-        assert len(found) == 2
-
-    @pytest.mark.parametrize("tracks_deck", ["", "Interview"])
-    def test_the_deepest_group_wins(self, tracks_deck):
-        layout = DeckLayout(tracks_deck, STAGES)
-        groups = [
-            "Interview::01 Serving",
-            "Interview::01 Serving::02 RAG",
-            "Interview::01 Serving::03 Batching",
-        ]
-        technique = TopicPath.of("serving", "rag", "chunking")
-
-        assert layout.groups_for_topic(technique, groups) == [
-            "Interview::01 Serving::02 RAG"
-        ]
-        assert layout.matched("Interview::01 Serving::02 RAG", technique) == 2
-        assert layout.groups_for_topic(TopicPath.of("serving"), groups) == [
-            "Interview::01 Serving"
-        ]
-
-    def test_a_tracks_deck_matches_from_the_track_down(self):
-        layout = DeckLayout("Interview", STAGES)
-
-        assert (
-            layout.groups_for_topic(
-                TopicPath.of("rag"), ["Interview::01 Serving::02 RAG"]
-            )
-            == []
-        )

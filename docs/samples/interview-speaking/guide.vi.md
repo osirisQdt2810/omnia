@@ -10,7 +10,7 @@ chứa một câu hỏi và tạo tối đa năm [thẻ](../../guidance/glossary
 |---|---|---|---|
 | **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, rồi trả lời theo gợi ý, rồi cả câu, gõ hoặc nói | **Answer**; **Options** tạo các lựa chọn |
 | **Order** | các phần của câu trả lời, đã bị xáo | chạm theo thứ tự bạn sẽ nói | **Parts** (các phần theo đúng thứ tự, ngăn bằng \|\|) |
-| **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu | **Answer audio** |
+| **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu | **Answer audio**: Smart Notes đọc to **Answer** (và **Prompt** vào Prompt audio) |
 | **Run** | câu hỏi, mỗi phần một cue | kể cả câu trả lời trong 60 đến 120 giây | **RunCues**; **KeyPhrases** (các con số phải nói), **FollowUps** |
 | **Mock** | một tình huống, có đồng hồ | nói hết trong thời gian cho phép, rồi đánh dấu rubric | **MockCard** (số phút); **Back** (rubric, ngăn bằng \|\|), **FollowUps**. Note như vậy chỉ tạo thẻ này |
 

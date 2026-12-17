@@ -10,7 +10,7 @@ its own [fields](../../guidance/glossary/README.md#field). Every card needs the 
 |---|---|---|---|
 | **Ask** | an interviewer's question | pick the answer, then answer it from a hint, then all of it, typed or said | **Answer**; **Options** make the choices |
 | **Order** | the parts of the answer, shuffled | tap them in the order you would say them | **Parts** (the parts in the right order, split by \|\|) |
-| **Shadow** | the answer, played aloud | repeat it with the same rhythm | **Answer audio** |
+| **Shadow** | the answer, played aloud | repeat it with the same rhythm | **Answer audio**: Smart Notes reads **Answer** (and **Prompt** into Prompt audio) aloud |
 | **Run** | the question, with one cue per part | tell the whole answer in 60 to 120 seconds | **RunCues**; **KeyPhrases** (numbers to say), **FollowUps** |
 | **Mock** | a scenario, with a timer | talk it through in the time box, then tick the rubric | **MockCard** (the minutes); **Back** (the rubric, split by \|\|), **FollowUps**. Such a note makes only this card |
 

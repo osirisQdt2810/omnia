@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-18 — Interview Speaking audio rows (1.11.0, Interview Prep 1.1.0); Organise decks finds decks by name or cards
+
+**What:** Interview Speaking ships `smart_notes.json`: tts rows Prompt audio ← `{{Prompt}}` and Answer audio ← `{{Answer}}` (language `en`, provider/voice blank = the learner's speech provider, `[sound:]` tags because the templates rely on Anki's `.replay-button`, not an `<audio>` player). Study Path's Organise decks maps topic segments to groups with `decks/topic_map.TopicDeckMap` (name via `decks/likeness.NameLikeness`: words, word starts, short forms, initials; plus the overlap of the topic's cards with the group's), one group per segment best first, name breaks ties, equal ties ambiguous. `DeckLayout.groups_for_topic`/`matched` removed.
+**Why:** The speaking sample's audio fields could not be generated, so no note got a Shadow card; Organise decks only matched equal slugs, so short tags (`classic-ds`) never found decks named in full, and a renamed deck lost its topic.
+**Files:** `docs/samples/interview-speaking/{smart_notes.json,sample.md}`, `docs/samples/interview-prep/sample.md`, `src/omnia/plugins/samples/sample_library/study_path/decks/{likeness,topic_map,organiser,layout}.py`.
+**How to verify:** `pytest tests/plugins/samples/sample_library/test_interview_audio_rows.py tests/plugins/samples/sample_library/study_path/decks -q`.
+**Notes / rollback:** No setup or stored config: the map is recomputed on every dry run. A tag no deck name spells, with its cards not mostly in one deck, still falls back to the card's own group.
+
 ## 2026-12-18 — Interview Prep pane: deck pickers, two genuinely different map views, the topic flow, member roles
 
 **What:** A deck setting is never free text: a new `subdeck` field kind and the kit's deck picker (`gui/shell/kit/web/deck-picker.js`, `DeckCreator`) with **Add deck…**, used by every deck setting (Study Path's tracks and stage decks, each clipper's save deck); `tests/architecture/test_deck_settings.py` fails on a deck-named text field. The Study path map's **Decks** view is now where to study (due / new / locked per stage deck and group) and **Topics** what you know (status, decks, what opens next, and the picked topic's dependency flow + worked "learn this → unlocks that", `report/flow.py`), drawn with the kit's `OmniaFlowView` (`flow-graph.js`, whose `omniaFlow` geometry Smart Notes' field graph now uses too). The bundle pane puts its status first and lists members as role ⓘ: note type (`member_roles` in the manifest); its Study Path form shows one switch per member and no "For every note type" scope. Every sample feature setting row has an ⓘ with an example (tested). The Interview Prep guide gains "Your learning journey" (diagram, timeline, how many cards at once).

@@ -7,6 +7,8 @@ the roles, not the decks, decide what opens. Organise moves the cards of the not
 Path is on into their stage decks: moved, never re-created, so their history and schedule stay.
 
 - ``layout``: :class:`DeckLayout`, groups and stage decks read from deck names (pure).
+- ``likeness``: :class:`NameLikeness`, how well a deck's name spells a topic tag (pure).
+- ``topic_map``: :class:`TopicDeckMap`, which group each topic names, by name or cards (pure).
 - ``organiser``: :class:`DeckOrganiser` and its :class:`MovePlan`, the dry run (pure).
 - ``mover``: :class:`DeckMover`, the move, re-planned and checked inside the op.
 """

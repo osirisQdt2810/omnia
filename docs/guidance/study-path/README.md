@@ -42,8 +42,10 @@ practice is. It comes with the **Interview Prep** sample, for its two
    `Interview::01 Networking::02 Naming::1 Learn`. The names are under **Topic tags and decks**,
    each picked from your decks; **Add deck…** adds a name you do not have yet.
    Press **Organise decks…**: it lists every move first, and **Move** puts each card in the stage
-   deck of the section its topic tag names. Cards are moved, never made again: their history
-   stays.
+   deck of the section its topic tag names. A tag finds its deck by the deck's name, short forms
+   too (`topic::web-dev::http-apis` finds `01 Web Development::02 HTTP and APIs`), or by the deck
+   most of its cards are already in, so a deck you rename keeps its topic. Cards are moved, never
+   made again: their history stays.
 
 ### Example
 
@@ -75,7 +77,7 @@ practice note waits. A few days later the three lessons are secure: the note at 
 | The map says the path starts here | Install or update **Interview Prep**, and turn on its two note types under **Study Path** (**Learning: Learning Quiz**, **Interview practice: Interview Speaking**) |
 | *Nothing on the path yet* | Give your note types a role, and tag your notes `topic::…` |
 | Cards are suspended and you do not know why | In Browse, search `has-cd:omsp is:suspended`: those wait for Study Path. Unsuspending one opens it |
-| **Organise decks** left some cards | A card in a [filtered deck](../glossary/README.md#filtered-deck) waits until you study that deck; a card with no track needs a track deck, or a topic that names one; a topic two decks of one name match is skipped |
+| **Organise decks** left some cards | A card in a [filtered deck](../glossary/README.md#filtered-deck) waits until you study that deck; a card with no track needs a track deck, or a topic whose words that deck's name spells; a topic two decks of one name match is skipped |
 | *Your decks changed since the preview* | Press **Organise decks…** again and check the new list |
 
 ## Where
