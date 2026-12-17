@@ -24,6 +24,17 @@ Format for each entry:
 
 ---
 
+## 2026-12-17 (Thursday)
+
+### Done today
+- `feat/interview-prep-bundle-study-path`: bundle samples (Interview Prep = Learning Quiz + Interview Speaking), Study Path as its sample feature (ADR-107), the `CardHolds` seam, the sample pane's frame slot and the Study path map, Interview Speaking 1.10.0's Mock card. Topic tags and deck groups work at any depth (track → section → technique).
+
+### Decisions made
+- ADR-107: bundles; Study Path is a sample feature; card holds; locks released only when switched off everywhere.
+
+### Next up
+- Guide screenshots for Interview Prep and Study Path from a scratch profile; strict per-topic order; a reviewer hint on lesson cards.
+
 ## 2026-12-13 (Sunday)
 
 ### Done today
