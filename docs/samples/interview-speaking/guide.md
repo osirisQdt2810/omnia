@@ -120,6 +120,7 @@ last that measured your answer decides, and Overdue Guard comes last (Grading St
 - **Long answers are graded part by part:** an Again on part 3 does not touch the others.
 - **Timings** (Order's turn-over, the Run timer's amber and red): edit the Settings block at the top
   of the card's script (**Manage Note Types → Cards**); a Sample Library Update replaces your edits.
+  The Run back draws one follow-up per review: the ⓘ beside it shows each one's chance.
 
 ## When something looks wrong
 

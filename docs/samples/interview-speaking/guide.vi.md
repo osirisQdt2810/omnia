@@ -120,6 +120,7 @@ chấm sau cùng đo được câu trả lời quyết định, và Overdue Guar
 - **Câu trả lời dài được chấm từng phần:** Again ở phần 3 không ảnh hưởng các phần khác.
 - **Thời gian** (lúc thẻ Order lật, mốc vàng và đỏ của đồng hồ Run): sửa khối Settings ở đầu script
   của thẻ (**Manage Note Types → Cards**); một lần Update của Sample Library sẽ thay mất phần bạn sửa.
+  Mặt sau thẻ Run rút một câu hỏi tiếp theo mỗi lần ôn: nút ⓘ cạnh nó cho thấy khả năng của từng câu.
 
 ## Khi có gì đó không đúng
 

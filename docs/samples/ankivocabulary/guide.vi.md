@@ -103,8 +103,9 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 - **Bật hoặc tắt một âm thanh:** ở mặt sau word2mean, **Definition**, **E.g1**, **E.g2**,
   **Pattern**, **≈≠** và **VI** là công tắc: tô đầy = tự phát đọc nó, chỉ viền = bỏ qua (kể cả khi
   Memory Stages chọn ví dụ đó). Bật một công tắc sẽ phát nó một lần.
-- **Khoảng nghỉ và cách rút chip:** muốn đổi, sửa khối Settings ở đầu script của thẻ (**Manage Note
-  Types → Cards**); một lần Update của Sample Library sẽ thay mất phần bạn sửa.
+- **Khoảng nghỉ và cách rút chip:** nút ⓘ sau từ ≈ / ≠ cho thấy khả năng của từng từ. Muốn đổi, sửa
+  khối Settings ở đầu script của thẻ (**Manage Note Types → Cards**); một lần Update của Sample
+  Library sẽ thay mất phần bạn sửa.
 - **mean2word mà không có Answer Grading:** cả từ gõ lẫn cú bấm đều không được đo, nên nút bạn bấm
   quyết định.
 - **Auto Flip:** **Chế độ** của nó là một cài đặt chung cho mọi deck. Đổi chế độ khi đổi deck,
@@ -124,8 +125,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
   bấm vào lựa chọn hoặc bài kiểm tra)<!-- setting: overdue_guard.trust_choice -->, xuống Hard.
   Hard khi đó chờ tối đa **Hard khi trễ chờ tối đa** (mặc định 1.2×)<!-- setting: overdue_guard.hard_cap_factor --> interval
   cũ. Chỉ thành Again khi bật **Again khi Hard vẫn chờ quá**.
-- **Tùy chọn deck:** bật FSRS, desired retention khoảng 0.90. 10 đến 20 từ mới mỗi ngày: mỗi từ
-  thành ba thẻ.
+- **Tùy chọn deck:** bật FSRS, desired retention khoảng 0.90; 10 đến 20 từ mới mỗi ngày (mỗi từ ba thẻ).
 
 ## Khi có gì đó không đúng
 

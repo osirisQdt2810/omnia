@@ -105,10 +105,14 @@
     {
       "version": "1.8.3",
       "en": [
-        "All of a card's timing and chip settings now sit in one Settings block at the top of its script; a half-second pause now separates the word from its definition or example."
+        "All of a card's timing and chip settings now sit in one Settings block at the top of its script; a half-second pause now separates the word from its definition or example.",
+        "On word2mean's back, Definition, E.g1 and E.g2 are switches like Pattern: one switched off is skipped by the autoplay, even when Memory Stages picks that example; switching one on plays it once.",
+        "A small ⓘ after a ≈ / ≠ word's Vietnamese lists every word of the list with its chance this review and how often it was shown."
       ],
       "vi": [
-        "Mọi cài đặt thời gian và chip của một thẻ giờ nằm chung trong một khối Settings ở đầu script của thẻ; một khoảng nghỉ nửa giây giờ tách từ với định nghĩa hoặc ví dụ của nó."
+        "Mọi cài đặt thời gian và chip của một thẻ giờ nằm chung trong một khối Settings ở đầu script của thẻ; một khoảng nghỉ nửa giây giờ tách từ với định nghĩa hoặc ví dụ của nó.",
+        "Ở mặt sau word2mean, Definition, E.g1 và E.g2 là công tắc như Pattern: cái nào tắt sẽ bị tự phát bỏ qua, kể cả khi Memory Stages chọn ví dụ đó; bật một công tắc sẽ phát nó một lần.",
+        "Một nút ⓘ nhỏ sau nghĩa tiếng Việt của từ ≈ / ≠ liệt kê mọi từ trong danh sách cùng khả năng được chọn ở lần ôn này và số lần nó đã hiện."
       ]
     },
     {
@@ -730,20 +734,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -772,8 +782,36 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
@@ -785,7 +823,7 @@
             if (pick.word === orig) return;
             var w = el.querySelector(".wlW"), vi = el.querySelector("i");
             if (w) { w.setAttribute("data-w", pick.word); w.textContent = pick.word; }
-            if (vi) vi.textContent = pick.vi;
+            if (vi) { vi.textContent = pick.vi; omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick); }
             var a = document.getElementById(k[2]);
             if (a && pick.audio) a.setAttribute("data-file", pick.audio);
         });
@@ -1696,20 +1734,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -1738,8 +1782,36 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
@@ -1751,7 +1823,7 @@
             if (pick.word === orig) return;
             var w = el.querySelector(".wlW"), vi = el.querySelector("i");
             if (w) { w.setAttribute("data-w", pick.word); w.textContent = pick.word; }
-            if (vi) vi.textContent = pick.vi;
+            if (vi) { vi.textContent = pick.vi; omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick); }
             var a = document.getElementById(k[2]);
             if (a && pick.audio) a.setAttribute("data-file", pick.audio);
         });
@@ -2371,20 +2443,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -2413,14 +2491,43 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
         var data = document.getElementById("wwData"), quiz = {};
         try { quiz = JSON.parse((data || {}).textContent || "{}"); } catch(e) {}
         var day = Math.floor(Date.now() / 864e5), changed = false, picks = {};
+        var panel = document.getElementById("wwPanel"), back = !!panel && panel.getAttribute("data-side") === "back";
         [["syn", ".wwSyn"], ["ant", ".wwAnt"]].forEach(function(k){
             var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
             if (!pick) return;
@@ -2431,6 +2538,7 @@
                 var blank = slot.querySelector(".wwBlank"), vi = slot.querySelector(".wwVi"), play = slot.querySelector(".wwPlay");
                 if (blank) blank.setAttribute("data-answer", pick.word);
                 if (vi) vi.textContent = pick.vi;
+                if (vi && back) omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick);   /* the front would give the answer away */
                 if (play && pick.audio) play.setAttribute("data-file", pick.audio);
             }
         });
@@ -3281,20 +3389,26 @@
             if (fresh && seen.indexOf(fresh) < 0) seen.push(fresh);
             prev = answers;
         }
-        var chip = list[0], shown = list.map(function(){ return 0; });
+        /* odds: this review's draw, word by word: its chance, how many earlier reviews showed it,
+           and whether it is the one drawn (the ⓘ beside the chip lists them) */
+        var chip = list[0], shown = list.map(function(){ return 0; }), odds = [];
         for (var cr = 0; cr <= reps; cr++) {
-            var at = 0;
+            var at = 0, cw = list.map(function(_, i){ return i ? 0 : 1; });
             if (cr > 0 && list.length > 1) {
                 var draw = rng(hash(seedText + "|chip|" + cr));
-                var cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
+                cw = list.map(function(_, i){ return Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i]); });
                 var cx = draw() * cw.reduce(function(a, b){ return a + b; }, 0);
                 for (at = 0; at < list.length - 1; at++) { cx -= cw[at]; if (cx <= 0) break; }
+            }
+            if (cr === reps) {
+                var total = cw.reduce(function(a, b){ return a + b; }, 0);
+                odds = list.map(function(w, i){ return { word: w, p: cw[i] / total, shown: shown[i], drawn: i === at }; });
             }
             chip = list[at]; shown[at]++;
         }
         /* the quiz takes the chip word as its answer, so it is always one of the right answers */
         if (chip && answers.indexOf(chip) < 0) answers = [chip].concat(answers).slice(0, 4);
-        return { answers: answers, fresh: fresh, seen: seen, chip: chip };
+        return { answers: answers, fresh: fresh, seen: seen, chip: chip, odds: odds };
     }
     window.omniaRelPick = window.omniaRelPick || function(kind){
         var box = document.getElementById("relLists");
@@ -3323,14 +3437,43 @@
         var seed = String(mm.card_id || (document.querySelector(".wwHead, .word") || {}).textContent || "") + "|" + kind;
         var walk = omniaRelWalk(list, seed, reps), word = walk.chip;
         return { word: word, vi: gloss(kind === "syn" ? ".rlSyn" : ".rlAnt", word), all: list, answers: walk.answers,
-                 audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
+                 odds: walk.odds, audio: "_ow-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".mp3" };
     };
+    /* A small ⓘ at the end of host (a chip's Vietnamese): hover, or tap, shows every word of the
+       list with its chance this review, how many earlier reviews showed it, and ▸ on the one drawn.
+       A tap on it stays on it: the chip around it never sees the click. */
+    function omniaOddsTip(host, sign, pick){
+        if (!host || !pick || !pick.odds || !pick.odds.length) return;
+        var old = host.querySelector(".oddsI");
+        if (old) old.parentNode.removeChild(old);
+        function cell(parent, cls, text){
+            var c = document.createElement("span");
+            c.className = cls; c.textContent = text; parent.appendChild(c); return c;
+        }
+        var btn = document.createElement("span"), tip = document.createElement("span");
+        btn.className = "oddsI"; btn.setAttribute("role", "button"); btn.setAttribute("tabindex", "0");
+        btn.setAttribute("aria-label", "chance of each word");
+        cell(btn, "oddsMark", "ⓘ");
+        tip.className = "oddsTip";
+        cell(tip, "oddsHead", sign + " chance of each word (this review)");
+        pick.odds.forEach(function(o, n){
+            var cls = o.drawn ? " drawn" : "";
+            cell(tip, "oddsN" + cls, (o.drawn ? "▸ " : "") + (n + 1) + ".");
+            cell(tip, "oddsW" + cls, o.word);
+            cell(tip, "oddsP" + cls, Math.round(o.p * 100) + "%");
+            cell(tip, "oddsS" + cls, "· shown " + o.shown + "×");
+        });
+        btn.appendChild(tip);
+        btn.addEventListener("click", function(e){ if (e && e.stopPropagation) e.stopPropagation(); btn.classList.toggle("open"); });
+        host.appendChild(btn);
+    }
 </script>
 <script>
     (function(){
         var data = document.getElementById("wwData"), quiz = {};
         try { quiz = JSON.parse((data || {}).textContent || "{}"); } catch(e) {}
         var day = Math.floor(Date.now() / 864e5), changed = false, picks = {};
+        var panel = document.getElementById("wwPanel"), back = !!panel && panel.getAttribute("data-side") === "back";
         [["syn", ".wwSyn"], ["ant", ".wwAnt"]].forEach(function(k){
             var pick = window.omniaRelPick && window.omniaRelPick(k[0]);
             if (!pick) return;
@@ -3341,6 +3484,7 @@
                 var blank = slot.querySelector(".wwBlank"), vi = slot.querySelector(".wwVi"), play = slot.querySelector(".wwPlay");
                 if (blank) blank.setAttribute("data-answer", pick.word);
                 if (vi) vi.textContent = pick.vi;
+                if (vi && back) omniaOddsTip(vi, k[0] === "syn" ? "≈" : "≠", pick);   /* the front would give the answer away */
                 if (play && pick.audio) play.setAttribute("data-file", pick.audio);
             }
         });
@@ -4343,6 +4487,22 @@ border-color: #82c4fd;
 .webLine .wlW{ font-weight: 700; letter-spacing: .3px; transition: opacity .3s; }
 .webLine .wlW.cue{ letter-spacing: 2px; opacity: .75; cursor: pointer; }
 .webLine i{ font-size: 14px; opacity: .85; }
+
+/* The ⓘ after a ≈ / ≠ word's Vietnamese: each word's chance this review, on hover or tap. */
+.oddsI{ position: relative; display: inline-block; margin-left: 4px; font-size: .75em; font-style: normal;
+  color: #8a8a8a; cursor: help; vertical-align: baseline; }
+.oddsTip{ display: none; position: absolute; left: 50%; top: 1.7em; transform: translateX(-50%); z-index: 50;
+  grid-template-columns: auto auto auto auto; column-gap: 10px; row-gap: 2px; padding: 8px 12px;
+  border-radius: 8px; background: #fff; color: #333; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  font-size: 13px; font-weight: 400; letter-spacing: 0; white-space: nowrap; text-align: left; }
+.oddsTip .oddsHead{ grid-column: 1 / -1; font-weight: 700; margin-bottom: 3px; }
+.oddsTip .oddsN, .oddsTip .oddsP{ text-align: right; }
+.oddsTip .drawn{ font-weight: 700; color: #0b5cad; }
+.oddsI.open .oddsTip{ display: grid; }
+@media (hover: hover){ .oddsI:hover .oddsTip{ display: grid; } }
+.nightMode .oddsI{ color: #9a9a9a; }
+.nightMode .oddsTip{ background: #1f1f1f; color: #ddd; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+.nightMode .oddsTip .drawn{ color: #82c4fd; }
 .btn-web{ font-size: 13px; font-weight: 700; padding: 3px 10px; margin-left: 6px; border-radius: 12px; background: transparent;
   color: #0b5cad; border: 2px solid #0b5cad; cursor: pointer; }
 .btn-web.on{ background: #0b5cad; color: #fff; }

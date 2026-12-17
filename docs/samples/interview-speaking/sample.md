@@ -16,10 +16,12 @@
     {
       "version": "1.9.1",
       "en": [
-        "The Order and Run cards' timings (the turn-over after the last beat, the Run timer's amber and red marks) now sit in one Settings block at the top of the card's script."
+        "The Order and Run cards' timings (the turn-over after the last beat, the Run timer's amber and red marks) now sit in one Settings block at the top of the card's script.",
+        "The Run card's back picks its follow-up from the card and its review count, so it stays the same on a redraw; a small ⓘ beside the heading shows each follow-up's chance and how often it was asked."
       ],
       "vi": [
-        "Các mốc thời gian của thẻ Order và Run (lúc lật thẻ sau nhịp cuối, mốc vàng và đỏ của đồng hồ Run) giờ nằm chung trong một khối Settings ở đầu script của thẻ."
+        "Các mốc thời gian của thẻ Order và Run (lúc lật thẻ sau nhịp cuối, mốc vàng và đỏ của đồng hồ Run) giờ nằm chung trong một khối Settings ở đầu script của thẻ.",
+        "Mặt sau thẻ Run chọn câu hỏi tiếp theo dựa trên thẻ và số lần ôn, nên vẫn giữ nguyên khi vẽ lại; một nút ⓘ nhỏ cạnh tiêu đề cho thấy khả năng của từng câu và số lần nó đã được hỏi."
       ]
     },
     {
@@ -592,7 +594,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 
   {{#KeyPhrases}}<div class="label">Numbers you must have said</div><div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
   {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
-  {{#FollowUps}}<div class="label">Now answer one follow-up aloud</div><ul class="fu" id="iv-fu"></ul>{{/FollowUps}}
+  {{#FollowUps}}<div class="label" id="iv-fu-label">Now answer one follow-up aloud</div><ul class="fu" id="iv-fu"></ul>{{/FollowUps}}
 
   <div class="foot"><span>Grade: Again = missed a beat · Hard = all beats, over 2 min · Good = all beats in time · Easy = fluent and under 90 s</span><span class="src">{{ID}}</span></div>
 </div>
@@ -603,7 +605,23 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   if(window.__ivTimer)clearInterval(window.__ivTimer);
   var ol=document.getElementById('iv-cues');IV.split(document.getElementById('iv-raw-cues').textContent).forEach(function(x){var li=document.createElement('li');li.textContent=x;ol.appendChild(li);});
   var k=document.getElementById('iv-keys');if(k)IV.split(document.getElementById('iv-raw-keys').textContent).forEach(function(x){var s=document.createElement('span');s.className='key';s.textContent=x;k.appendChild(s);});
-  var fu=document.getElementById('iv-fu');if(fu){var arr=IV.split(document.getElementById('iv-raw-fu').textContent);if(arr.length){var li=document.createElement('li');li.textContent=arr[Math.floor(Math.random()*arr.length)];fu.appendChild(li);}}
+  var fu=document.getElementById('iv-fu');if(fu){var arr=IV.split(document.getElementById('iv-raw-fu').textContent);if(arr.length){var pick=followUp(arr);var li=document.createElement('li');li.textContent=arr[pick.at];fu.appendChild(li);oddsTip(document.getElementById('iv-fu-label'),pick.odds);}}
+  // One follow-up per review, each as likely as the others, drawn from the card and its review
+  // count, so a redraw agrees and the earlier reviews' picks can be counted (as AnkiVocabulary's chip).
+  function followUp(arr){var m=window.omniaCard||{},reps=typeof m.reps==='number'?m.reps:Math.floor(Date.now()/864e5)%50;
+    var seed=String(m.card_id||(document.querySelector('.src')||{}).textContent||'')+'|fu',shown=arr.map(function(){return 0;}),at=0;
+    function hash(t){var h=2166136261>>>0;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
+    function rng(a){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;}
+    for(var r=0;r<=reps;r++){at=Math.floor(rng(hash(seed+'|'+r))*arr.length);if(r<reps)shown[at]++;}
+    return {at:at,odds:arr.map(function(x,i){return {word:x,p:1/arr.length,shown:shown[i],drawn:i===at};})};}
+  // A small ⓘ after the heading: hover, or tap, lists every follow-up with its chance this review,
+  // how many earlier reviews asked it, and ▸ on this one.
+  function oddsTip(host,odds){if(!host)return;var b=document.createElement('span'),tip=document.createElement('span');
+    function cell(p,c,t){var e=document.createElement('span');e.className=c;e.textContent=t;p.appendChild(e);}
+    b.className='oddsI';b.setAttribute('role','button');b.setAttribute('tabindex','0');b.setAttribute('aria-label','chance of each follow-up');cell(b,'oddsMark','ⓘ');
+    tip.className='oddsTip';cell(tip,'oddsHead','chance of each follow-up (this review)');
+    odds.forEach(function(o,n){var d=o.drawn?' drawn':'';cell(tip,'oddsN'+d,(o.drawn?'▸ ':'')+(n+1)+'.');cell(tip,'oddsW'+d,o.word);cell(tip,'oddsP'+d,Math.round(o.p*100)+'%');cell(tip,'oddsS'+d,'· shown '+o.shown+'×');});
+    b.appendChild(tip);b.addEventListener('click',function(e){if(e&&e.stopPropagation)e.stopPropagation();b.classList.toggle('open');});host.appendChild(b);}
 })();
 </script>
 
@@ -679,6 +697,15 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 .keys { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .key { font-size: 14px; background: var(--iv-chip); border-radius: 8px; padding: 4px 8px; color: var(--iv-ink-2); }
 .fu { margin: 4px 0 0 0; padding-left: 18px; color: var(--iv-ink-2); font-size: 15px; }
+/* the ⓘ after the follow-up heading: each follow-up's chance this review, on hover or tap */
+.oddsI { position: relative; display: inline-block; margin-left: 4px; font-size: .9em; color: var(--iv-ink-3); cursor: help; text-transform: none; letter-spacing: 0; }
+.oddsTip { display: none; position: absolute; left: 0; top: 1.6em; z-index: 50; grid-template-columns: auto minmax(0, 28em) auto auto; column-gap: 10px; row-gap: 2px; padding: 8px 12px; border-radius: 8px; background: var(--iv-card); color: var(--iv-ink); border: 1px solid var(--iv-line); box-shadow: 0 4px 14px rgba(0,0,0,.18); font-size: 13px; font-weight: 400; text-align: left; }
+.oddsTip .oddsHead { grid-column: 1 / -1; font-weight: 700; margin-bottom: 3px; }
+.oddsTip .oddsW { white-space: normal; }
+.oddsTip .oddsN, .oddsTip .oddsP, .oddsTip .oddsS { white-space: nowrap; }
+.oddsTip .drawn { font-weight: 700; color: var(--iv-accent); }
+.oddsI.open .oddsTip { display: grid; }
+@media (hover: hover) { .oddsI:hover .oddsTip { display: grid; } }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--iv-line); font-size: 12px; color: var(--iv-ink-3); }
 .foot .src { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* typed */

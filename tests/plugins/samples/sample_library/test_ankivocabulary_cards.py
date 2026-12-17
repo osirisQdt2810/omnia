@@ -550,6 +550,58 @@ class TestTheChipWordFavoursCloserWords:
 
         assert ok
 
+    def test_the_draw_matches_its_odds_over_2000_reviews(self, run_in_page, sides):
+        # The chip a card shows at review r, for r = 1..2000, against the chance the template
+        # gave each word at that review (CFG.DECAY^i / (1 + CFG.REPEAT * shown_i), normalised):
+        # a biased seed or replay would pull the counts away from the summed chances.
+        page = sides[0].render({**_FIELDS, "Synonyms": self._FIVE})
+        (seen,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            """
+            var words = ["tough", "hardy", "sturdy", "robust", "firm"], n = 2000;
+            var drawn = [0, 0, 0, 0, 0], expected = [0, 0, 0, 0, 0], ok = true;
+            for (var r = 1; r <= n; r++) {
+              window.omniaCard.reps = r;
+              var p = window.omniaRelPick("syn"), sum = 0;
+              drawn[words.indexOf(p.word)]++;
+              p.odds.forEach(function (o, i) { expected[i] += o.p; sum += o.p; });
+              var marked = p.odds.filter(function (o) { return o.drawn; });
+              ok = ok && Math.abs(sum - 1) < 1e-9 && marked.length === 1 && marked[0].word === p.word;
+            }
+            out.push({drawn: drawn.map(function (c) { return c / n; }),
+                      expected: expected.map(function (e) { return e / n; }), ok: ok});
+            """,
+        )
+
+        print("chip draw over 2000 reviews:", seen)
+        assert seen["ok"]
+        for got, want in zip(seen["drawn"], seen["expected"], strict=True):
+            assert abs(got - want) < 0.03, seen
+        # the shown penalty keeps building: over 2000 reviews the closest word settles near
+        # a third, not at the 52 % a fresh list would give it
+        assert 0.30 < seen["drawn"][0] < 0.42, seen
+
+    def test_a_new_card_gives_the_closest_word_every_chance(self, run_in_page, sides):
+        page = sides[0].render({**_FIELDS, "Synonyms": self._FIVE})
+        (odds,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            "window.omniaCard = {card_id: 7, reps: 0};",
+            PageScript.side(page),
+            'out.push(window.omniaRelPick("syn").odds);',
+        )
+
+        assert [(o["word"], o["p"], o["shown"], o["drawn"]) for o in odds] == [
+            ("tough", 1, 0, True),
+            ("hardy", 0, 0, False),
+            ("sturdy", 0, 0, False),
+            ("robust", 0, 0, False),
+            ("firm", 0, 0, False),
+        ]
+
     def test_the_decay_and_repeat_are_settings_alike_on_every_side(self, sides):
         sample = SampleDocument.read(
             REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
@@ -587,6 +639,87 @@ class _Settings:
     def of(cls, source: str) -> _Settings:
         start, end = source.index(cls.BEGIN), source.index(cls.END)
         return cls(source[start:end], source[:start] + source[end:])
+
+
+class TestTheChipOddsTip:
+    """The ⓘ after a ≈ / ≠ word's Vietnamese: every word's chance this review, on hover or tap."""
+
+    _FIVE = TestTheChipWordFavoursCloserWords._FIVE
+    _READ = """
+    function tipOf(sel) {
+      var host = document.querySelector(sel);
+      var btn = host && host.querySelector(".oddsI");
+      if (!btn) { return null; }
+      return {
+        rows: btn.querySelectorAll(".oddsW").map(function (c) { return c.textContent; }),
+        drawn: btn.querySelectorAll(".oddsW.drawn").map(function (c) { return c.textContent; }),
+        cells: btn.querySelectorAll(".oddsP").map(function (c) { return c.textContent; }),
+        head: btn.querySelector(".oddsHead").textContent,
+      };
+    }
+    """
+
+    def _page(self, cards, name: str, side: int, after: str) -> list[str]:
+        fields = {**_FIELDS, "Synonyms": self._FIVE}
+        return [
+            PRELUDE,
+            _PAGE,
+            self._READ,
+            "window.omniaCard = {card_id: 7, reps: 6};",
+            PageScript.side(cards[name][side].render(fields)),
+            after,
+        ]
+
+    @pytest.mark.parametrize("name", ["word2mean", "mean2word"])
+    def test_the_back_lists_every_word_and_marks_the_one_shown(
+        self, run_in_page, cards, name
+    ):
+        tip, shown = run_in_page(
+            *self._page(
+                cards,
+                name,
+                1,
+                'out.push(tipOf("#webLine .wlSyn i"));'
+                'out.push(document.querySelector("#webLine .wlSyn .wlW").getAttribute("data-w"));',
+            )
+        )
+
+        assert tip["rows"] == ["tough", "hardy", "sturdy", "robust", "firm"]
+        assert tip["drawn"] == [shown]
+        assert tip["head"] == "≈ chance of each word (this review)"
+        assert sum(int(c.rstrip("%")) for c in tip["cells"]) in range(98, 103)
+
+    def test_a_tap_opens_it_and_never_reaches_the_chip(self, run_in_page, cards):
+        opened, closed, reached = run_in_page(
+            *self._page(
+                cards,
+                "word2mean",
+                1,
+                """
+                var reached = 0;
+                document.getElementById("webLine").addEventListener("click", function () { reached++; });
+                var tip = document.querySelector("#webLine .wlSyn .oddsI");
+                fire(tip, "click"); out.push(tip.classList.contains("open"));
+                fire(tip, "click"); out.push(tip.classList.contains("open"));
+                out.push(reached);
+                """,
+            )
+        )
+
+        assert (opened, closed, reached) == (True, False, 0)
+
+    def test_wordweb_shows_it_on_the_back_only(self, run_in_page, cards):
+        front, back = (
+            run_in_page(
+                *self._page(
+                    cards, "wordweb", side, 'out.push(tipOf("#wwPanel .wwSyn .wwVi"));'
+                )
+            )[0]
+            for side in (0, 1)
+        )
+
+        assert front is None
+        assert back is not None and len(back["drawn"]) == 1
 
 
 class TestEachSideHasOneSettingsBlock:
