@@ -103,8 +103,6 @@
    */
   function memberList(members) {
     const block = el("div", "omnia-sample-members");
-    block.appendChild(el("h3", "omnia-sample-members-title",
-      t("Installed and updated together", "Được cài và cập nhật cùng nhau")));
     members.forEach(function (member) {
       const row = el("button", "omnia-sample-member");
       row.type = "button";
