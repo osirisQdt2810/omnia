@@ -64,6 +64,9 @@ What a sample's status asks of you:
 - **An edited tool** asks first: **Replace (keep a backup)** or **Keep mine**.
 - **A sample still being prepared** is not listed. Search finds it by name, marked *in
   preparation*.
+- **A sample can hold several note types** (Interview Prep holds Learning Quiz and Interview
+  Speaking): its pane installs and updates them together, and lists them. Their own panes keep
+  their guides.
 
 ## When something looks wrong
 

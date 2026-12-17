@@ -18,8 +18,8 @@ bất kỳ, ví dụ *x*. Thẻ Quiz hỏi theo cách field **Grading** của n�
 
 Bạn học module đầu tiên của một môn Python:
 
-1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Learning Quiz** rồi bấm
-   **Cài**. Sau đó đặt các tính năng chấm điểm của Omnia cho các deck này:
+1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Prep** (nó gồm
+   **Learning Quiz** và Interview Speaking) rồi bấm **Cài**. Sau đó đặt các tính năng chấm điểm:
    - **Answer Grading:** bật, không cần thiết lập gì: phần **Chọn** của nó biến kết quả của mỗi
      thẻ thành điểm.
    - **Auto Flip:** tắt cho các deck này. Trong danh sách deck, bánh răng của deck →

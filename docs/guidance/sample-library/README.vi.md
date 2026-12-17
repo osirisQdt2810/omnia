@@ -65,6 +65,9 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 - **Công cụ bạn đã sửa** sẽ được hỏi trước: **Thay (giữ bản sao lưu)** hoặc **Giữ bản của tôi**.
 - **Mẫu đang được chuẩn bị** không được liệt kê. Tìm kiếm theo tên sẽ thấy nó, có ghi *đang được
   chuẩn bị*.
+- **Một mẫu có thể gồm nhiều note type** (Interview Prep gồm Learning Quiz và Interview
+  Speaking): khung của nó cài và cập nhật chúng cùng lúc, và liệt kê chúng. Khung riêng của từng
+  note type vẫn giữ hướng dẫn của nó.
 
 ## Khi có gì đó không đúng
 

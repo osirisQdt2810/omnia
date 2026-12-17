@@ -19,8 +19,8 @@ card with **Options** is a choice, one without is typed; *self* gives nothing to
 
 You study the first module of a Python subject:
 
-1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Learning Quiz** and press
-   **Install**. Then set Omnia's graders for these decks:
+1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Interview Prep** (it brings
+   **Learning Quiz** with Interview Speaking) and press **Install**. Then set Omnia's graders:
    - **Answer Grading:** on, nothing to set up: its **Choice** section turns each card's result
      into its grade.
    - **Auto Flip:** off for these decks. In the deck list, the deck's gear → **Omnia: Auto-Flip…**,

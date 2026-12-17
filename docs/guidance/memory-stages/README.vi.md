@@ -129,6 +129,8 @@ Câu trả lời được chấm thế nào:
   [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó, nên bấm đúng trên thẻ quá hạn có thể thành **Hard**.
 - **Template có bài kiểm tra riêng** giữ bài của nó: Memory Stages không hỏi trên thẻ đó, và phần
   **Chọn** của Answer Grading chấm bài kiểm tra.
+- **Study Path** có thể giữ cả một note lại trước (Interview Prep): chuỗi mở khóa chạy khi note đó
+  mở, và thẻ Study Path đang giữ vẫn tạm hoãn tới khi cả hai cùng thả ra.
 
 ## Khi có gì đó không đúng
 

@@ -36,6 +36,7 @@ How to use each Omnia feature, one worked example at a time.
 | [Sample Library](sample-library/README.md) | Installs a ready-made [note type](glossary/README.md#note-type) with its study guide |
 | [Smart Notes](smart-notes/README.md) | Type the word; Omnia writes the rest of the note |
 | [Answer Grading](answer-grading/README.md) | Grades a typed answer by how much of it was right, and a click or a quiz by the share right |
+| [Study Path](study-path/README.md) | Opens practice, then the Mock card, once their topics are learned |
 | [Voice Answer](voice-answer/README.md) | Say your answer instead of typing it |
 
 ## Shared settings and tools

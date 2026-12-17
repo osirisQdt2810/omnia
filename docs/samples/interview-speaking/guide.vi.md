@@ -3,7 +3,7 @@
 ## Cách dùng
 
 Luyện trả lời câu hỏi phỏng vấn xin việc thành tiếng. Một [note](../../guidance/glossary/README.vi.md#note)
-chứa một câu hỏi và tạo tối đa bốn [thẻ](../../guidance/glossary/README.vi.md#thẻ), mỗi thẻ từ
+chứa một câu hỏi và tạo tối đa năm [thẻ](../../guidance/glossary/README.vi.md#thẻ), mỗi thẻ từ
 [field](../../guidance/glossary/README.vi.md#field) riêng của nó. Thẻ nào cũng cần **Prompt**:
 
 | Thẻ | Hỏi gì | Bạn làm gì | Được tạo khi note có |
@@ -12,11 +12,12 @@ chứa một câu hỏi và tạo tối đa bốn [thẻ](../../guidance/glossar
 | **Order** | các phần của câu trả lời, đã bị xáo | chạm theo thứ tự bạn sẽ nói | **Parts** (các phần theo đúng thứ tự, ngăn bằng \|\|) |
 | **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu | **Answer audio** |
 | **Run** | câu hỏi, mỗi phần một cue | kể cả câu trả lời trong 60 đến 120 giây | **RunCues**; **KeyPhrases** (các con số phải nói), **FollowUps** |
+| **Mock** | một tình huống, có đồng hồ | nói hết trong thời gian cho phép, rồi đánh dấu rubric | **MockCard** (số phút); **Back** (rubric, ngăn bằng \|\|), **FollowUps**. Note như vậy chỉ tạo thẻ này |
 
 Bạn làm buổi phỏng vấn thử hôm nay:
 
-1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Speaking** rồi
-   bấm **Cài**. Thêm câu hỏi và câu trả lời của bạn, hoặc nhập một deck. Khi cài, Omnia thiết lập:
+1. **Thiết lập một lần.** Trong *Tools → Omnia* → **Samples**, chọn **Interview Prep** (nó gồm **Interview Speaking**
+   và Learning Quiz) rồi bấm **Cài**. Thêm câu hỏi, hoặc nhập một deck. Khi cài, Omnia thiết lập:
    - **Memory Stages:** hỏi thẻ Ask trong một khung dưới thẻ (**Field câu trả lời** Answer, **Lựa
      chọn lấy từ** Options, **Nhóm lựa chọn theo** Section, **Tách lựa chọn theo** Topic), và **Mở
      sau** (Order sau Ask, Shadow sau Order, Run sau Shadow). Không có nó, thẻ Ask chỉ hiện câu
@@ -135,6 +136,7 @@ chấm sau cùng đo được câu trả lời quyết định, và Overdue Guar
 | Một note cũ chỉ tạo một thẻ | Nó điền một field đánh dấu (**AskCard**, **OrderCard**…): note như vậy giữ đúng một thẻ của nó. |
 | Anki hỏi tải lên hay tải xuống toàn bộ | Bản cập nhật đã thêm field Parts. Chọn **Upload** trên máy bạn đã cập nhật. |
 | Một thẻ có nhãn **verify** | Dữ kiện của nó chưa được xác nhận. Kiểm tra và sửa note. |
+| Thẻ Mock mãi không tới | Study Path của Interview Prep giữ nó cho tới khi chủ đề của nó đã luyện xong: bản đồ ở đầu khung Interview Prep cho biết còn bao xa |
 
 ## Ở đâu
 

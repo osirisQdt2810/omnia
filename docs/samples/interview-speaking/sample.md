@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.9.1",
+  "version": "1.10.0",
   "changes": [
+    {
+      "version": "1.10.0",
+      "en": [
+        "A new Mock card: a timed scenario with a rubric to tick and one follow-up. Add a note with MockCard filled (the time box in minutes), Prompt (the scenario), Back (the rubric, split by ||) and FollowUps.",
+        "A note with MockCard makes only its Mock card; your other notes keep their cards.",
+        "Update adds the MockCard field, so Anki asks for a full sync: choose Upload on the computer you updated."
+      ],
+      "vi": [
+        "Thẻ Mock mới: một tình huống có giờ, một rubric để đánh dấu và một câu hỏi tiếp theo. Hãy thêm note có điền MockCard (số phút cho phép), Prompt (tình huống), Back (rubric, ngăn bằng ||) và FollowUps.",
+        "Note có MockCard chỉ tạo thẻ Mock của nó; các note khác của bạn vẫn giữ thẻ của chúng.",
+        "Update thêm field MockCard nên Anki sẽ đòi đồng bộ toàn bộ: hãy chọn Upload trên máy bạn đã cập nhật."
+      ]
+    },
     {
       "version": "1.9.1",
       "en": [
@@ -253,7 +266,8 @@
     "ShadowCard",
     "RunCard",
     "Figure",
-    "Parts"
+    "Parts",
+    "MockCard"
   ],
   "sort_field": "ID"
 }
@@ -288,7 +302,7 @@
   <div class="foot"><span id="iv-how">Say it out loud, then flip.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-tags" class="hidden">{{Tags}}</div>
-{{/AskCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer}}
+{{/AskCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#Answer}}
 <div class="iv">
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
@@ -310,7 +324,7 @@
   <div class="foot"><span id="iv-how">Say it out loud, then flip.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-tags" class="hidden">{{Tags}}</div>
-{{/Answer}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{/Answer}}{{/Prompt}}{{/MockCard}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
@@ -401,7 +415,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="foot"><span>Then tell the answer once from the ordered beats.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-raw-opts" class="hidden">{{#OrderCard}}{{Options}}{{/OrderCard}}{{^OrderCard}}{{#Parts}}{{Parts}}{{/Parts}}{{/OrderCard}}</div>
-{{/OrderCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Parts}}
+{{/OrderCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#Parts}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="focus">{{Prompt}}</div>
@@ -411,7 +425,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="foot"><span>Then tell the answer once from the ordered beats.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-raw-opts" class="hidden">{{#OrderCard}}{{Options}}{{/OrderCard}}{{^OrderCard}}{{#Parts}}{{Parts}}{{/Parts}}{{/OrderCard}}</div>
-{{/Parts}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{/Parts}}{{/Prompt}}{{/MockCard}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
     /* ===== Settings: edit these to tune this card ===== */
     var CFG = {
@@ -488,7 +502,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
   <div class="foot"><span>Flip when you have said it twice.</span><span class="src">{{ID}}</span></div>
 </div>
-{{/ShadowCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#Answer audio}}
+{{/ShadowCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#Answer audio}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
@@ -500,7 +514,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
   <div class="foot"><span>Flip when you have said it twice.</span><span class="src">{{ID}}</span></div>
 </div>
-{{/Answer audio}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{/Answer audio}}{{/Prompt}}{{/MockCard}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){var m=document.getElementById('iv-mask'),b=document.getElementById('iv-text-btn');var on=IV.get('shadowText',false);
@@ -547,7 +561,7 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
   <div class="foot"><span>{{Cue}}</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-raw-cues" class="hidden">{{RunCues}}</div>
-{{/RunCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{#Prompt}}{{#RunCues}}
+{{/RunCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#RunCues}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
 
@@ -561,7 +575,7 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
   <div class="foot"><span>{{Cue}}</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-raw-cues" class="hidden">{{RunCues}}</div>
-{{/RunCues}}{{/Prompt}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
+{{/RunCues}}{{/Prompt}}{{/MockCard}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
     /* ===== Settings: edit these to tune this card ===== */
     var CFG = {
@@ -624,6 +638,98 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
     b.appendChild(tip);b.addEventListener('click',function(e){if(e&&e.stopPropagation)e.stopPropagation();b.classList.toggle('open');});host.appendChild(b);}
 })();
 </script>
+
+```
+
+### Mock
+
+```html front
+<!-- Which notes get this card: a note that fills MockCard (the time box in minutes; anything
+     that is not a number means the default below). Such a note makes this card only. -->
+{{#MockCard}}<template>{{MockCard}}</template>
+<div class="iv mock">
+  <div class="iv-top"><span class="chip mock-chip">mock</span><span class="chip">{{Section}}</span><span class="iv-spacer"></span><span class="mock-clock" id="mock-clock"><svg class="mock-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="mock-ring-track" cx="18" cy="18" r="15.5"></circle><circle class="mock-ring-value" id="mock-ring" cx="18" cy="18" r="15.5"></circle></svg><span class="mock-time" id="mock-time">0:00</span></span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+
+  <div class="label">The scenario</div>
+  <div class="focus" id="mock-brief">{{Prompt}}</div>
+  {{#Prompt audio}}<div class="audio-row">{{Prompt audio}}<span>interviewer</span></div>{{/Prompt audio}}
+
+  <div class="foot"><span>Talk it through, then flip.</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="mock-minutes" class="hidden">{{MockCard}}</div>
+{{/MockCard}}
+<script>
+    /* ===== Settings: edit these to tune this card ===== */
+    var CFG = {
+        DEFAULT_MINUTES: 5,   // the time box when MockCard is not a number
+        AMBER_AT: 0.8,        // the clock turns amber at this share of the time box (red at the end)
+        TICK_MS: 500          // how often the clock redraws
+    };
+    /* ===== end of settings ===== */
+</script>
+<script>
+(function(){
+  var box=document.getElementById('mock-minutes');if(!box)return;
+  var minutes=parseFloat((box.textContent||'').replace(',','.'));
+  var total=Math.round((minutes>0&&minutes<=180?minutes:CFG.DEFAULT_MINUTES)*60);
+  var ring=document.getElementById('mock-ring'),time=document.getElementById('mock-time'),clock=document.getElementById('mock-clock');
+  var length=2*Math.PI*15.5,t0=Date.now();
+  ring.style.strokeDasharray=length.toFixed(2);
+  function mmss(s){return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+  function draw(){var s=Math.floor((Date.now()-t0)/1000),share=Math.min(1,s/total);
+    time.textContent=s<=total?mmss(total-s):'+'+mmss(s-total);
+    ring.style.strokeDashoffset=(length*share).toFixed(2);
+    clock.className='mock-clock'+(share>=1?' red':share>=CFG.AMBER_AT?' amber':'');}
+  if(window.__mockTimer)clearInterval(window.__mockTimer);
+  draw();window.__mockTimer=setInterval(draw,CFG.TICK_MS);
+})();
+</script>
+
+
+```
+
+```html back
+{{#MockCard}}
+<div class="iv mock">
+  <div class="iv-top"><span class="chip mock-chip">mock</span><span class="chip">{{Section}}</span><span class="iv-spacer"></span><span class="mock-clock done">done</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="sec"><b>Scenario</b> · {{Prompt}}</div>
+
+  {{#Back}}<div class="label">Rubric · <span id="mock-score"></span></div><ul class="mock-rubric" id="mock-rubric"></ul>{{/Back}}
+  {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
+  {{#FollowUps}}<div class="label">Now answer one follow-up aloud</div><ul class="fu" id="mock-fu"></ul>
+  <div class="row"><button class="btn" id="mock-more-btn" type="button">more follow-ups</button></div><ul class="fu hidden" id="mock-more"></ul>{{/FollowUps}}
+
+  <div class="foot"><span>Again = most of the rubric missed · Hard = about half · Good = most, in time · Easy = all, in time</span><span class="src">{{ID}}</span></div>
+</div>
+<div id="mock-raw-rubric" class="hidden">{{Back}}</div><div id="mock-raw-fu" class="hidden">{{FollowUps}}</div>
+{{/MockCard}}
+<script>
+window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
+(function(){
+  if(window.__mockTimer)clearInterval(window.__mockTimer);
+  // The rubric: tap what you covered; the count is for you (nothing is graded from it).
+  var list=document.getElementById('mock-rubric');
+  if(list){var items=IV.split(document.getElementById('mock-raw-rubric').textContent),hit=0,score=document.getElementById('mock-score');
+    function say(){score.textContent=hit+' of '+items.length+' hit';}
+    items.forEach(function(text){var li=document.createElement('li');li.className='mock-item';li.setAttribute('role','checkbox');li.setAttribute('aria-checked','false');li.tabIndex=0;li.textContent=text;
+      function flip(){var on=!li.classList.contains('on');li.classList.toggle('on',on);li.setAttribute('aria-checked',on?'true':'false');hit+=on?1:-1;say();}
+      li.onclick=flip;li.onkeydown=function(e){if(e&&(e.key===' '||e.key==='Enter')){if(e.preventDefault)e.preventDefault();flip();}};list.appendChild(li);});
+    say();}
+  // One follow-up per review, drawn from the card and its review count (a redraw agrees); the
+  // others behind "more follow-ups".
+  var fu=document.getElementById('mock-fu');if(!fu)return;
+  var arr=IV.split(document.getElementById('mock-raw-fu').textContent);if(!arr.length)return;
+  var m=window.omniaCard||{},reps=typeof m.reps==='number'?m.reps:Math.floor(Date.now()/864e5)%50;
+  var seed=String(m.card_id||(document.querySelector('.src')||{}).textContent||'')+'|mock|'+reps,h=2166136261>>>0;
+  for(var i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+  var at=h%arr.length,first=document.createElement('li');first.textContent=arr[at];fu.appendChild(first);
+  var more=document.getElementById('mock-more'),btn=document.getElementById('mock-more-btn'),open=false;
+  arr.forEach(function(text,n){if(n!==at){var li=document.createElement('li');li.textContent=text;more.appendChild(li);}});
+  if(arr.length<2){btn.classList.add('hidden');return;}
+  btn.onclick=function(){open=!open;more.classList.toggle('hidden',!open);btn.classList.toggle('on',open);btn.textContent=open?'fewer follow-ups':'more follow-ups';};
+})();
+</script>
+
 
 ```
 
@@ -732,5 +838,23 @@ code#typeans { font-size: 18px; display: block; padding: 10px 12px; border-radiu
 .iv-figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; border: 1px solid var(--iv-line); border-radius: 12px; background: #fff; }
 .iv-figure.zoom { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 1000; max-width: none; margin: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .82); cursor: zoom-out; }
 .iv-figure.zoom img { max-width: 96vw; max-height: 94vh; }
+
+/* the Mock card: a timed scenario, a rubric to tick, one follow-up (self-graded) */
+.chip.mock-chip { color: var(--iv-accent-ink); background: var(--iv-accent); }
+.iv.mock .focus { border-left-color: var(--iv-warn); }
+.mock-clock { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 700; color: var(--iv-ink-2); }
+.mock-clock.done { font-size: 13px; color: var(--iv-ink-3); }
+.mock-ring { width: 30px; height: 30px; transform: rotate(-90deg); }
+.mock-ring-track { fill: none; stroke: var(--iv-chip); stroke-width: 4; }
+.mock-ring-value { fill: none; stroke: var(--iv-accent); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .4s linear; }
+.mock-clock.amber { color: var(--iv-warn); } .mock-clock.amber .mock-ring-value { stroke: var(--iv-warn); }
+.mock-clock.red { color: var(--iv-bad); } .mock-clock.red .mock-ring-value { stroke: var(--iv-bad); }
+.mock-rubric { margin: 6px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.mock-item { position: relative; padding: 8px 12px 8px 38px; border: 1.5px solid var(--iv-line); border-radius: 12px; background: var(--iv-card); font-size: 16px; cursor: pointer; }
+.mock-item::before { content: ""; position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border: 2px solid var(--iv-line); border-radius: 5px; box-sizing: border-box; }
+.mock-item.on { border-color: var(--iv-ok); background: var(--iv-ok-bg); }
+.mock-item.on::before { border-color: var(--iv-ok); background: var(--iv-ok); box-shadow: inset 0 0 0 2px var(--iv-ok-bg); }
+@media (prefers-reduced-motion: reduce) { .mock-ring-value { transition: none; } }
+
 
 ```

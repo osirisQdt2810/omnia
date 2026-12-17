@@ -3,7 +3,7 @@
 ## How to use
 
 Practise answering job-interview questions out loud. One [note](../../guidance/glossary/README.md#note)
-holds one question and makes up to four [cards](../../guidance/glossary/README.md#card), each from
+holds one question and makes up to five [cards](../../guidance/glossary/README.md#card), each from
 its own [fields](../../guidance/glossary/README.md#field). Every card needs the **Prompt**:
 
 | Card | What it asks | What you do | Made when the note has |
@@ -12,11 +12,12 @@ its own [fields](../../guidance/glossary/README.md#field). Every card needs the 
 | **Order** | the parts of the answer, shuffled | tap them in the order you would say them | **Parts** (the parts in the right order, split by \|\|) |
 | **Shadow** | the answer, played aloud | repeat it with the same rhythm | **Answer audio** |
 | **Run** | the question, with one cue per part | tell the whole answer in 60 to 120 seconds | **RunCues**; **KeyPhrases** (numbers to say), **FollowUps** |
+| **Mock** | a scenario, with a timer | talk it through in the time box, then tick the rubric | **MockCard** (the minutes); **Back** (the rubric, split by \|\|), **FollowUps**. Such a note makes only this card |
 
 You take today's mock interview:
 
-1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Interview Speaking** and press
-   **Install**. Add your questions and answers, or import a deck. Install sets up:
+1. **Set it up once.** In *Tools → Omnia* → **Samples**, select **Interview Prep** (it brings **Interview Speaking**
+   with Learning Quiz) and press **Install**. Add your questions, or import a deck. Install sets up:
    - **Memory Stages:** asks the Ask card in a panel under it (**Answer field** Answer, **Choices
      from** Options, **Group options by** Section, **Keep options apart by** Topic), and **Opens
      after** (Order after Ask, Shadow after Order, Run after Shadow). Without it, an Ask card shows
@@ -41,8 +42,7 @@ You take today's mock interview:
    the first and last letter style: *I e _ _ _ y m y c _ _ _ _ _ t t _ _ m, b _ t I w _ _ t …*,
    with a box to answer in right on the hint line. Type the answer there, or say it and Voice
    Answer types it in; Enter turns the card over. Voice Answer grades the key phrases you said,
-   with **Grade spoken answers** on; otherwise Answer Grading grades what is in the
-   box.
+   with **Grade spoken answers** on; otherwise Answer Grading grades what is in the box.
 
    ![An Ask card's hint, with the box to answer in](images/03-ask-cued.png)
 4. **Ask, known: all of it.** From **Type from stability** (7 days by default) and **Type from
@@ -135,6 +135,7 @@ last that measured your answer decides, and Overdue Guard comes last (Grading St
 | An old note makes only one card | It fills a marker field (**AskCard**, **OrderCard**…): such a note keeps its one card. |
 | Anki asks to upload or download everything | The update added the Parts field. Choose **Upload** on the computer you updated. |
 | A card shows a **verify** chip | Its fact is not confirmed yet. Check it and edit the note. |
+| A Mock card never comes | Interview Prep's Study Path holds it until its topic is practiced: its map, at the top of the Interview Prep pane, says how far |
 
 ## Where
 
