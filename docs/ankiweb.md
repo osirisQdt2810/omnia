@@ -25,6 +25,28 @@ Open it from **Tools → Omnia**.
 | **Cultivation** | Your English level as CEFR (A1–C2) from what your Anki cards show you can recall, named as a cultivation realm, rising with practice and falling with neglect. Read-only on your collection. |
 | **Sample Library** | Ready-made note types — fields, card templates, styling and their Smart Notes setup — installed in one click, each with a guide to how its cards are meant to be studied. Never deletes a field or a note. Always there: Samples in the settings' sidebar lists every sample, and a sample's own features (Conversation View) are turned on per note type in its pane, or added to any installed sample's note type from Features. |
 
+## New in 0.5.0
+
+- **Voice Answer, scored.** A spoken answer gets a graded score from 0 to 1 instead of a plain
+  pass or fail, matching tolerates hesitations and self-corrections, and a single-word key
+  phrase is no longer rescued by a near meaning. The Pronunciation check hears the sounds you
+  made.
+- **Voice Answer settings, reorganised.** Settings follow the order you meet them, are set per
+  note type and per card, keep the advanced ones folded away, and grading is one switch.
+- **Grading order: the last grader wins.** When several graders measure an answer, the last one
+  in your order decides, and each card type can have its own order. Display Interval keeps
+  Anki's time on a button a grader lowers.
+- **Memory Stages journey preview** answers with Again/Hard/Good/Easy, and its same-day and
+  sub-day waits match Anki.
+- **Note type settings per card**, with full copies, and the check opens as a side panel.
+- **Smart Notes**: one "Generate Smart Fields…" action, stricter synonym and antonym lists, image
+  fields that chain the text model into the image model, and long jobs that stop cleanly when the
+  profile closes.
+- **AnkiVocabulary 1.7–1.8**: one Synonyms/Antonyms field with 3–5 weighted items, synonyms facing
+  the antonyms, and one HTML5 audio field per clip that the templates play themselves.
+- **Keys** installs models, Local models is a catalog showing each model's speed, and local
+  models run on omnia-infer 1.1.
+
 ## New in 0.4.0
 
 - **Memory Stages, redesigned.** Each card is asked as a choice, a cue or typed, worked out from

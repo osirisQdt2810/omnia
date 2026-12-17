@@ -72,8 +72,8 @@ jobs:
           cache-dependency-path: requirements/requirements-dev.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # The page-script tests run in node; pin it so every OS runs the same major.
-          node-version: '22'
+          # The page-script tests run in node; .nvmrc pins one major for every OS and dev machine.
+          node-version-file: .nvmrc
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Lint (pre-commit on the PR's changes, pinned hooks)
@@ -112,7 +112,7 @@ jobs:
           cache-dependency-path: requirements/requirements-dev.txt
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
       - name: Install dev tooling
         run: pip install -r requirements/requirements-dev.txt
       - name: Measure coverage
