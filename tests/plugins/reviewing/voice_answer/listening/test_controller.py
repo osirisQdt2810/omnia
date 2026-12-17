@@ -742,6 +742,6 @@ class TestTheNoteTypesGradingSwitch:
         assert self._result().grades is True
 
     def test_off_it_still_checks_but_grades_nothing(self):
-        result = self._result(grades=False)
+        result = self._result(grade_from_coverage=False)
 
         assert result.grades is False and result.report is not None

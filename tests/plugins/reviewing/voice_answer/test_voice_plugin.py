@@ -486,13 +486,11 @@ class TestGrading:
         decision = env.ctx.ease.decide(card, 3, ease_max=4)
         assert decision.final == 4 and decision.source is GradeSource.SPOKEN
 
-    def test_a_note_type_voice_answer_does_not_grade_is_checked_but_not_graded(
-        self, env
-    ):
+    def test_a_note_type_that_does_not_grade_is_checked_but_not_graded(self, env):
         env.enable(
             grade_from_coverage=True,
             section=scoped_section(
-                {"key_phrases_field": "KeyPhrases", "grades": False}
+                {"key_phrases_field": "KeyPhrases", "grade_from_coverage": False}
             ),
         )
         card = env.bridge.card
@@ -594,7 +592,8 @@ class TestGrading:
         assert "Self-corrected (2 tries)" in status.reason
 
     def test_a_long_card_without_key_phrases_is_heard_but_not_graded(self, env):
-        card = FakeCard(fields={"Back": _LONG_ANSWER, "KeyPhrases": "pay off"})
+        # "Points" is not named like key phrases, and nothing names it.
+        card = FakeCard(fields={"Back": _LONG_ANSWER, "Points": "pay off"})
         env.enable(
             grade_from_coverage=True,
             section=scoped_section({"key_phrases_field": ""}),

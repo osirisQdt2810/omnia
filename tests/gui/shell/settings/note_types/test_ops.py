@@ -168,7 +168,6 @@ class TestVoiceAnswersFieldPickers:
             "",
             "Word",
             "Definition",
-            "KeyPhrases",
         ]
         assert rows["key_phrases_field"]["overridable"] is True
         assert rows["shortcut"]["overridable"] is False

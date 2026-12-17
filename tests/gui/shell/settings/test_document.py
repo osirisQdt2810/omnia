@@ -358,6 +358,30 @@ class TestPageAssets:
 
         assert re.search(r"\.omnia-pane\[hidden\][^{]*\{\s*display:\s*none", css)
 
+    def test_a_folded_group_keeps_its_heading_to_line_gap(self):
+        """Folded, a collapsible group's heading sits as far from its one line as open.
+
+        The heading's foot (``.omnia-section-head``'s margin) spaces it from the line
+        (``.omnia-section-help``); the rule that drops that foot while folded must skip a group
+        with a line (``data-help``), or the line jumps up as the group folds. The folded rows
+        stay in the DOM, so ``:last-child`` could never tell the two apart.
+        """
+        css = _page_css(self._page())
+        rules = re.findall(
+            r'([^{}]*\[data-open="(?:true|false)"\][^{]*>\s*\.omnia-section-toggle\s*)'
+            r"\{([^}]*)\}",
+            css,
+        )
+
+        folded = [(sel, body) for sel, body in rules if 'data-open="false"' in sel]
+        assert folded, "the folded heading's rule is gone"
+        for selector, body in rules:
+            if "margin" in body or "padding" in body:
+                assert (
+                    'data-open="false"' in selector
+                ), selector  # open: nothing moves it
+                assert ":not([data-help])" in selector, selector
+
     def test_reduced_motion_is_honoured(self):
         assert "prefers-reduced-motion" in _page_css(self._page())
 

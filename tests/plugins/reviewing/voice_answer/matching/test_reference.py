@@ -65,7 +65,7 @@ class TestAnswerFields:
             "Say": "In the long run.",
             "KeyPhrases": "pay off || in the long run",
         }
-        answer = AnswerFields().read(fields)
+        answer = AnswerFields(("Back", "Say"), "KeyPhrases").read(fields)
         assert answer == ModelAnswer(
             "It pays off.\nIn the long run.", ("pay off", "in the long run")
         )

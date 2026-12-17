@@ -47,6 +47,9 @@ CONTROLS = (
     # A feature's own model for one kind of AI work, placed among its rows by
     # ``FeatureModels.place`` (never from a field: it is stored in ``[ai_presets]``).
     "ai_model",
+    # A field only a note type or card has a value of (``scoped_only``), on the feature's own
+    # page: a line saying where to set it (``panel_payload``), never from ``control_for``.
+    "scope_note",
 )
 
 

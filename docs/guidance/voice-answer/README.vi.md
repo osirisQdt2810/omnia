@@ -14,16 +14,22 @@ Bạn học một thẻ luyện nói:
    nó model riêng ở **Model**.
 
    ![Trang của Voice Answer: Phím ghi âm, Model giọng nói và Chế độ](images/02-pane.vi.png)
-3. **Thiết lập các thẻ.** Voice Answer chạy trên mọi thẻ với các cài đặt trên trang của nó. Các
-   field nó đọc nằm cùng phần kiểm tra dùng chúng (nhấn tiêu đề của một nhóm để mở):
-   - **Field cụm từ khóa** (trong **So cụm từ khóa ›**): [field](../glossary/README.vi.md#field) liệt kê những gì một câu trả lời tốt sẽ nói, các cụm cách
-     nhau bằng `||`: *wake up || have breakfast || take the bus || listen to a podcast*. Field nào
-     cũng được: ở thẻ từ vựng, chính là từ đó (*Word*). Thẻ mà note không có field này thì được
-     nghe, nhưng không bao giờ được chấm.
-   - **Đưa về từ gốc**: bật thì *invested* được tính cho *invest* và *resilient* cho *resilience*;
-     tắt thì chỉ đúng từ đó mới được tính. Hãy tắt khi đáp án là chính xác từ đó.
-   - **Field đáp án mẫu** nằm trong **Cách so đáp án ›**, còn **Ngôn ngữ** trong **Nghe & nhận
-     dạng**.
+3. **Thiết lập các thẻ.** Voice Answer chạy trên mọi thẻ với các cài đặt trên trang của nó (nhấn
+   tiêu đề của một nhóm để mở):
+   - **Các field nó đọc** là field của riêng một note type, nên chỉ được chọn cho một note type
+     hoặc thẻ (xem ý tiếp theo); trên trang, chúng ghi *Chọn một note type / thẻ ở Note type /
+     thẻ để chọn field của nó*. Để trống thì Voice Answer tự nhận ra từ thẻ:
+     - **Field đáp án mẫu** (trong **Cách so đáp án ›**): ở thẻ cloze là phần chữ bị che, ở thẻ
+       khác là field đầu tiên mà mặt sau hiện còn mặt trước thì không (*Back* ở thẻ Basic).
+     - **Field cụm từ khóa** (trong **So cụm từ khóa ›**): [field](../glossary/README.vi.md#field) liệt kê những gì một câu trả lời
+       tốt sẽ nói, các cụm cách nhau bằng `||`: *wake up || have breakfast || take the bus ||
+       listen to a podcast*. Để trống thì tìm field có tên như *Key phrases* (*KeyPhrases*, *Key
+       Phrases*); field khác cũng được khi bạn chọn nó, ở thẻ từ vựng chính là từ đó (*Word*).
+       Thẻ không có cụm từ khóa thì được nghe, và chỉ được chấm như một đáp án ngắn.
+   - **Đưa về từ gốc** (ngay dưới **Khớp từ**): bật thì *invested* được tính cho *invest* và
+     *resilient* cho *resilience*, ở cả Cách so đáp án lẫn So cụm từ khóa; tắt thì chỉ đúng từ đó
+     mới được tính. Hãy tắt khi đáp án là chính xác từ đó.
+   - **Ngôn ngữ** nằm trong **Nghe & nhận dạng**.
    - **Một note type hoặc một thẻ theo cách riêng:** nhấn **Note type / thẻ** cạnh **Hướng dẫn**,
      rồi **Thêm note type hoặc thẻ…**. Tới khi bạn đổi, một thẻ dùng cài đặt của
      [note type](../glossary/README.vi.md#note-type) của nó, còn note type dùng cài đặt của trang (dải thông báo nói rõ); nhấn
@@ -108,9 +114,8 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
 - **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
   trừ được tính một lần cho mỗi lần thử sai, mỗi lần trên phần còn lại, không quá 100%. 25% mỗi
   lần: một lần thử sai → 75%, hai lần → 56% (0,75 × 0,75), tức Hard.
-- Tắt **Voice Answer chấm các thẻ này** (trong **Chấm điểm**) thì vẫn nghe và kiểm
-  tra, nhưng không chấm điểm: hãy tùy chỉnh nó tắt cho note type hoặc thẻ mà bộ chấm khác quyết
-  định.
+- Tắt **Chấm câu trả lời nói** cho một note type hoặc thẻ (tùy chỉnh ở đó) thì vẫn nghe và kiểm
+  tra, nhưng không chấm điểm: dùng nó ở nơi bộ chấm khác quyết định.
 - Một đáp án mẫu dài không được tìm nguyên cả câu: các cụm từ khóa của nó được kiểm tra như trước.
 
 ### Điểm câu trả lời nói được tính thế nào
@@ -352,7 +357,7 @@ Answer Grading đo thêm chính tả.
 | *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Đặt **Độ nhạy** thành *Cao*, hoặc tăng **Chờ bạn bắt đầu nói**. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
 | *"Voice Answer chưa được thiết lập cho thẻ này"* | **Trả lời bằng giọng nói** đang tắt cho thẻ này hoặc note type của nó. Mở **Note type / thẻ**, chọn thẻ, **Tùy chỉnh**, rồi bật nó. |
-| Một thẻ không bao giờ được chấm | Note của nó không có **Field cụm từ khóa** tên đó. Chọn đúng field, trên trang hoặc cho note type của nó trong **Note type / thẻ**. |
+| Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc thẻ không có cụm từ khóa và đáp án dài hơn 15 từ. Mở **Note type / thẻ**, thêm note type của nó và chọn **Field cụm từ khóa**. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và để bật **Nghiêng phần nhận dạng về phía đáp án**. |

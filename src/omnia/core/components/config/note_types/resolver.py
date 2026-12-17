@@ -8,6 +8,8 @@ model, parsed from its stored section with the note type's own values on top and
 top of those (card > note type > feature), so the model's validators run on the result exactly
 as on the section. A stored scope is a full copy, so a later edit of the feature's own setting
 does not reach it; the lower levels only fill a key a newer build added since it was saved.
+A field declared ``scoped_only=True`` has no feature-wide value: its section value is never
+read, so a scope without one of its own reads the field's default.
 
 Cheap where nothing differs: with no scope stored, every answer is the settings the feature was
 enabled with, without reading the card; a card's template is read only when its note type has
@@ -55,9 +57,16 @@ class NoteTypeSettings(Generic[M]):
         plugin_id: str = "",
     ) -> None:
         self._model = model
-        self._section = dict(section)
+        scoped_only = self.scoped_only_keys(model)
+        self._section = {
+            key: value for key, value in section.items() if key not in scoped_only
+        }
         self._plugin_id = plugin_id
-        self._base = base if base is not None else self._parsed(self._section)
+        self._base = (
+            self._parsed(self._section)
+            if base is None
+            else self._unscoped(base, scoped_only)
+        )
         self._known = self.overridable_keys(model)
         self._overrides = NoteTypeOverrides.of_section(self._section)
         # The stored scopes (note type id, card) with at least one value this build reads.
@@ -98,6 +107,15 @@ class NoteTypeSettings(Generic[M]):
             name
             for name, field in model.__fields__.items()
             if field.field_info.extra.get("per_note_type") is True
+        )
+
+    @staticmethod
+    def scoped_only_keys(model: type[BaseModel]) -> frozenset[str]:
+        """The fields of ``model`` only a note type or card has a value of (``scoped_only``)."""
+        return frozenset(
+            name
+            for name, field in model.__fields__.items()
+            if field.field_info.extra.get("scoped_only") is True
         )
 
     @property
@@ -187,6 +205,16 @@ class NoteTypeSettings(Generic[M]):
             self._base,
             *(self.for_note_type(ntid, card) for ntid, card in sorted(self._scopes)),
         ]
+
+    def _unscoped(self, base: M, scoped_only: frozenset[str]) -> M:
+        """``base`` with each scoped-only field at its default."""
+        if not scoped_only:
+            return base
+        fields = self._model.__fields__
+        unscoped: M = base.copy(
+            update={key: fields[key].get_default() for key in scoped_only}
+        )
+        return unscoped
 
     def _parsed(self, section: dict[str, Any]) -> M:
         try:

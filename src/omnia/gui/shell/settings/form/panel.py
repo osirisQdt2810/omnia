@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.form.fields import (
     ShortcutDescriber,
@@ -19,6 +20,12 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 
 logger = get_logger()
+
+#: What a scoped-only row says on the feature's own page, in place of its control.
+_PICK_A_SCOPE = Text(
+    "Pick a note type / card under Note types / cards to choose its fields.",
+    "Chọn một note type / thẻ ở Note type / thẻ để chọn field của nó.",
+)
 
 
 def stored_values(repo: ConfigRepository, plugin_id: str) -> dict[str, Any]:
@@ -48,6 +55,7 @@ def panel_payload(
     choices: Optional[CollectionChoices] = None,
     models: Optional[ModelChoices] = None,
     note_fields: Sequence[str] = (),
+    for_scope: bool = False,
 ) -> dict[str, Any]:
     """Everything the page needs to draw one plugin's settings.
 
@@ -67,14 +75,24 @@ def panel_payload(
             the shipped providers only.
         note_fields: The fields a field picker offers: the note type's, on a form edited for
             one note type or card; every note type's, on a feature's own page.
+        for_scope: Whether the form is edited for one note type or card. On a feature's own
+            page (False) a ``scoped_only`` field, which has no feature-wide value, is drawn as
+            a line pointing to the Note types / cards editor (``scope_note``), saving nothing.
 
     Returns:
         A JSON-serializable dict.
     """
-    return {
-        "id": plugin_id,
-        "name": name,
-        "fields": field_payloads(
-            fields, values, describe_shortcut, choices, note_fields, models=models
-        ),
-    }
+    rows = field_payloads(
+        fields, values, describe_shortcut, choices, note_fields, models=models
+    )
+    if not for_scope:
+        scoped_only = {field.key for field in fields if field.scoped_only}
+        rows = [
+            (
+                {**row, "control": "scope_note", "note": tr(_PICK_A_SCOPE)}
+                if row.get("key") in scoped_only
+                else row
+            )
+            for row in rows
+        ]
+    return {"id": plugin_id, "name": name, "fields": rows}

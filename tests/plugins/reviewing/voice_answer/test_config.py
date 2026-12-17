@@ -19,13 +19,14 @@ from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
 
-def _rows(**values: object) -> dict[str, dict]:
+def _rows(*, for_scope: bool = False, **values: object) -> dict[str, dict]:
     plugin = VoiceAnswerPlugin()
     payload = panel_payload(
         plugin_id=plugin.id,
         name=plugin.name,
         fields=plugin.config_schema(),
         values={**VoiceAnswerSettings().dict(), **values},
+        for_scope=for_scope,
     )
     return {row["key"]: row for row in payload["fields"]}
 
@@ -99,7 +100,7 @@ class TestTheForm:
             "bias_recognition",
             "ignore_speech_case",
         ]
-        assert of("Word match") == ["word_match"]
+        assert of("Word match") == ["word_match", "stem"]
         assert of("Answer matching") == [
             "answer_fields",
             "match_strategy",
@@ -110,13 +111,11 @@ class TestTheForm:
         assert of("Key phrase matching") == [
             "key_phrases_field",
             "phrase_threshold",
-            "stem",
             "semantic_check",
             "semantic_threshold",
         ]
         assert of("Grading") == [
             "grade_from_coverage",
-            "grades",
             "self_correction_penalty",
             "penalty_per_try",
             "good_from",
@@ -161,7 +160,6 @@ class TestTheForm:
             "match_coverage": ("match_strategy", "tolerant"),
             "extra_token_cap": ("match_strategy", "tolerant"),
             "self_correction_penalty": ("grade_from_coverage", ""),
-            "grades": ("grade_from_coverage", ""),
             "good_from": ("grade_from_coverage", ""),
             "penalty_per_try": ("self_correction_penalty", ""),
             "on_silence": ("submit_after_transcribing", ""),
@@ -199,13 +197,31 @@ class TestTheCardSettings:
     """What the old per-note-type map held is now part of the settings every scope has."""
 
     def test_their_blanks_say_what_they_mean(self):
-        rows = _rows()
+        rows = _rows(for_scope=True)
 
         assert rows["answer_fields"]["control"] == "fields_picker"
         assert rows["answer_fields"]["blankLabel"] == "Detect from the card"
         assert rows["key_phrases_field"]["control"] == "field_picker"
-        assert rows["key_phrases_field"]["options"][0]["label"] == "(none)"
+        assert (
+            rows["key_phrases_field"]["options"][0]["label"] == "Detect from the card"
+        )
         assert rows["language"]["label"] == "Language"
+
+    def test_the_field_settings_have_no_global_value(self):
+        # Every note type: no field to pick, a line pointing to Note types / cards instead.
+        rows = _rows()
+
+        for key in ("answer_fields", "key_phrases_field"):
+            assert rows[key]["control"] == "scope_note"
+            assert rows[key]["note"].startswith("Pick a note type / card")
+
+    def test_a_stored_global_field_value_is_never_read(self):
+        settings = NoteTypeSettings(
+            VoiceAnswerSettings,
+            {"answer_fields": "Back, Say", "key_phrases_field": "Points"},
+        ).base
+
+        assert (settings.answer_fields, settings.key_phrases_field) == ("", "")
 
     def test_advanced_folds_away_inside_after_answering(self):
         rows = _rows()
@@ -236,10 +252,9 @@ class TestTheCardSettings:
             settings.answer_fields,
             settings.key_phrases_field,
             settings.stem,
-            settings.grades,
             settings.submit_after_transcribing,
             settings.on_silence,
-        ) == (True, "", "KeyPhrases", True, True, True, "show")
+        ) == (True, "", "", True, True, "show")
 
 
 #: Read once at enable, for every card: never a note type's or a card's own.

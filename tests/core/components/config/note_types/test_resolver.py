@@ -306,3 +306,33 @@ class TestCardScopes:
             _Settings, _section(**{"42": _carded(a={"delay": 1.0})})
         )
         assert [s.delay for s in settings.every()] == [2.0, 5.0, 1.0]
+
+
+class _Fields(BaseModel):
+    delay: float = Field(3.0, per_note_type=True)
+    field: str = Field("", per_note_type=True, scoped_only=True)
+
+
+class TestAScopedOnlyField:
+    """A ``scoped_only`` field has no feature-wide value: only a note type's or card's own."""
+
+    def test_its_section_value_is_never_read(self):
+        settings = NoteTypeSettings(_Fields, {"delay": 2.0, "field": "Back"})
+
+        assert (settings.base.delay, settings.base.field) == (2.0, "")
+        assert NoteTypeSettings.scoped_only_keys(_Fields) == frozenset({"field"})
+
+    def test_a_note_type_reads_its_own(self):
+        section = {
+            "field": "Back",
+            OVERRIDES_KEY: {"42": {"name": "Basic", "values": {"field": "Say"}}},
+        }
+        settings = NoteTypeSettings(_Fields, section)
+
+        assert settings.for_note_type(42).field == "Say"
+        assert settings.for_note_type(7).field == ""
+
+    def test_a_given_base_drops_it_too(self):
+        settings = NoteTypeSettings(_Fields, {}, base=_Fields(delay=1.0, field="Back"))
+
+        assert (settings.base.delay, settings.base.field) == (1.0, "")

@@ -245,10 +245,11 @@ class ConfigField:
             it per card, through ``core/components/config/note_types``, so the settings page
             offers it when editing for a note type. Opt-in: a field read once at enable (a
             shortcut, a model, a hook) would do nothing there.
-        by_card: For a ``note_type_map``: each note type's entry is kept per card template
-            (``core/components/config/note_types.CardSetups``): the page ticks "All cards" or
-            some of the note type's card templates, each with an entry form of its own
-            (ADR-095).
+        scoped_only: For a :attr:`per_note_type` field: it has no feature-wide value, only a
+            note type's or a card's own (a field of THAT note type, say). Its section value is
+            never read (``core/components/config/note_types.NoteTypeSettings`` reads the field's
+            default instead), and the feature's own page shows a line pointing to the Note types
+            / cards editor in place of its control.
         required: For a field of a map entry: a blank value leaves the entry incomplete, which
             the page marks (the value is still saved; the feature says what it skips).
         guide: The guide heading the field's ⓘ links to ("See how →"), as
@@ -296,7 +297,7 @@ class ConfigField:
     mode_key: str = ""
     offers_default: bool = False
     per_note_type: bool = False
-    by_card: bool = False
+    scoped_only: bool = False
     required: bool = False
     dim_when_off: bool = False
     guide: str = ""

@@ -116,7 +116,7 @@ class TestWhatTheScopeReaches:
         )
 
     def test_grading_can_be_switched_off_for_one_card(self):
-        section = scoped_section(cards={"Card 2": {"grades": False}})
+        section = scoped_section(cards={"Card 2": {"grade_from_coverage": False}})
         reader = _reader({**section, "grade_from_coverage": True})
         answer = reader.model_answer(_CARD_1)
 

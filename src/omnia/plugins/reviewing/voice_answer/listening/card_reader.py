@@ -99,11 +99,10 @@ class CardReader:
 
     def grades(self, card: Any, answer: ModelAnswer) -> bool:
         """Whether Voice Answer measures an answer to ``card`` checked against ``answer``:
-        "Grade spoken answers" on, "Voice Answer grades these cards" on (the default), as
-        ``card`` reads them, and something to grade by: key phrases, else a short answer the
-        matching strategy looks for. A typing box changes nothing here."""
-        settings = self.settings(card)
-        if not settings.grade_from_coverage or settings.grades is False:
+        "Grade spoken answers" on, as ``card`` reads it, and something to grade by: key
+        phrases, else a short answer the matching strategy looks for. A typing box changes
+        nothing here."""
+        if not self.settings(card).grade_from_coverage:
             return False
         return bool(
             answer.key_phrases or target_words(answer.text, self.language(card))

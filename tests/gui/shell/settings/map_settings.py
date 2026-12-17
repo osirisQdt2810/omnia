@@ -1,9 +1,7 @@
-"""A settings model with a note-type map kept per card (``by_card``, ADR-095), for the kit's tests.
+"""A settings model with a note-type map, for the kit's tests.
 
-Voice Answer shipped the only such map until its settings moved to the shared Note types / cards
-editor; the map control still offers it, so its tests draw this stand-in: a switch first (what a
-test touches to make the form dirty), then the map, whose entry is the setup Voice Answer's map
-held (its fields, a required key phrases field, an Advanced group).
+A switch first (what a test touches to make the form dirty), then the map, whose entry holds
+field pickers, a required field and an Advanced group.
 """
 
 from __future__ import annotations
@@ -20,8 +18,8 @@ from omnia.core.language.i18n import Text
 _ADVANCED = Group(Text("Advanced", "Nâng cao"), collapsible=True)
 
 
-class CardSetup(PersistedModel):
-    """One ticked card's setup."""
+class MapEntry(PersistedModel):
+    """One note type's entry."""
 
     answer_fields: str = Field(
         "",
@@ -77,8 +75,8 @@ class CardSetup(PersistedModel):
     )
 
 
-class CardMapSettings(PersistedModel):
-    """A switch, then the per-card map."""
+class MapSettings(PersistedModel):
+    """A switch, then the note-type map."""
 
     show_button: bool = Field(
         True,
@@ -89,7 +87,6 @@ class CardMapSettings(PersistedModel):
         default_factory=dict,
         title=Text("Fields per note type", "Field theo từng note type"),
         renders_as="note_type_map",
-        entry_model=CardSetup,
-        by_card=True,
-        description=Text("Each note type's cards.", "Các thẻ của mỗi note type."),
+        entry_model=MapEntry,
+        description=Text("Each note type's entry.", "Entry của mỗi note type."),
     )

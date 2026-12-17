@@ -143,6 +143,16 @@
   }
 
   /**
+   * A setting only a note type or card has a value of (`scoped_only`), on the feature's own
+   * page: the line saying where to set it, in place of a control. Saves nothing.
+   * @param {!Object} field The field payload (`note`).
+   * @return {{node: !Element, read: null}}
+   */
+  function scopeNoteControl(field) {
+    return {node: el("div", "omnia-scope-note", field.note || ""), read: null};
+  }
+
+  /**
    * A model choice, in the shared two-source control (gui/shell/kit/web/model-source.js) as its cascading
    * menu, one button on the row's line: Omnia's default (where the field offers it), Builtin ▸
    * engine ▸ model, Remote ▸ provider ▸ model. The field stores the model; the provider
@@ -224,6 +234,7 @@
     note_type_map: noteTypeMapControl,
     model_source: modelSourceControl,
     ai_model: aiModelControl,
+    scope_note: scopeNoteControl,
   };
 
   /**
@@ -374,7 +385,7 @@
    * @return {boolean}
    */
   function isWide(field) {
-    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map"]
+    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "scope_note"]
       .indexOf(field.control) >= 0;
   }
 
@@ -476,6 +487,8 @@
           help.appendChild(omniaInfoMarker(name, field.sectionInfo));
         }
         group.appendChild(help);
+        // Folded, a heading with a line under it keeps its gap to it (page.css).
+        group.setAttribute("data-help", "");
       }
       host.appendChild(group);
     }
