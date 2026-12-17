@@ -5328,3 +5328,30 @@ One explainable path from what was said to the grade; every number in the guide 
 ### Alternatives considered
 - Correctness = key phrases only (rejected by the maintainer: keep max(A, B)).
 - Voice Answer grading choice cards (proposed, then withdrawn by the maintainer).
+
+## ADR-106: Answer-side "done" moves on; it is a key press, not a grade
+**Date:** 2026-12-17
+**Status:** Accepted
+
+### Context
+Voice Answer listened only on the question side. A learner answering hands-free still had to reach for Enter on the back of every card. A spoken "move on" could have been folded into grading (a second measured take), but the back is where the learner reads the answer, not where they answer it.
+
+### Decision
+- **What it is:** on the back of a card whose `done_enabled` is on (scoped per note type → card), a take whose cleaned transcript (case-folded, punctuation dropped) contains the exact word "done" answers the card exactly as Enter / Space: `reviewer._answerCard(reviewer._defaultEase())` (Good), through the ease pipeline, so a measured spoken grade from the question side replaces Good by the Grading order. No aliases, no fuzzy match.
+- **Never a grade:** the take is not scored, matched or typed; no `VoiceResult` is stored; it is not kept for the Pronunciation check; the spoken grade of the question side is untouched.
+- **Listening:** Auto starts once ALL of the back's own audio has ended (the shared side audio gate, now fed `reviewer_will_play_answer_sounds` and the media watcher on the answer side too) plus `done_listen_after_seconds`; Manual starts on the first press of the record shortcut / 🎤 on the back. Then it keeps listening until "done": a miss shows "Say “done” to go on — heard: “…”" and listens again at once; nothing said in an internal 10 s window re-arms quietly; each take is endpointed (`done_end_silence_seconds`, `done_sensitivity`, an internal 3 s cap) and transcribed on its own, in English, with the hint "done" only while the scope's `bias_recognition` is on.
+- **It stops only** when "done" is heard, the card is answered (a key or Auto Flip: first one wins), the card or side changes, the feature or switch is off, or after `done_idle_minutes` (default 5) with no speech at all ("Listening paused: press 🎤 to listen again"). The Pronunciation check's open panel pauses it; closing the panel resumes it. A failure (microphone, transcription) stops it with a message, never a loop.
+- **Settings UI:** the Mode row carries a view switch, **On the question | On the answer** (`Views` on the lead field, `view="mode=<view>"` on each row; a way of looking, never stored), drawn with the kit's segmented control. The answer view: `done_enabled` → `done_mode`, `done_listen_after_seconds`, `done_end_silence_seconds`, `done_sensitivity`, `done_idle_minutes`.
+
+### Rationale
+"done" is a hands-free Enter: keeping it a key press keeps one path for grades (the ease pipeline and the Grading order) and one measured take per card. Listening until "done" (bounded by an idle limit) matches how a learner reads the back: as long as they need.
+
+### Consequences
+- (+) A whole review can run without a key; Auto Flip and a key press keep working, whichever comes first.
+- (+) The form kit gains a generic view switch (`Views` / `view`) any feature can use.
+- (−) The microphone stays open on the back until "done" or 5 minutes of silence; each take with speech costs one transcription.
+
+### Alternatives considered
+- Aliases ("next", "okay") or fuzzy matching (rejected: a misheard word must never answer the card).
+- A tries cap (3 takes per back) and a "Wait for you to speak" / "Longest answer" setting (dropped by the maintainer: listening continues until "done"; the timings are internal).
+- Grading the "done" take, or storing it as a result (rejected: it is a key press).

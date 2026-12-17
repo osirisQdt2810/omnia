@@ -398,8 +398,39 @@ def field_payloads(
                 # A child of its switch: hidden while the switch is off (its value kept),
                 # unless it asked to be greyed with the reason instead.
                 payload["requiresHides"] = True
+        if field.views is not None:
+            # A way of looking at the rows below, drawn on this row; nothing is saved for it.
+            payload["views"] = {
+                "options": list(field.views.options),
+                "labels": [tr(label) for label in field.views.options.values()],
+            }
+        shown_in = _view_of(field, by_key, owned)
+        if shown_in is not None:
+            payload["view"], payload["viewValue"] = shown_in
         payloads.append(payload)
     return payloads
+
+
+def _view_of(
+    field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
+) -> Optional[tuple[str, str]]:
+    """The view switch ``field`` is drawn under and the view it is drawn in, or None.
+
+    The switch must be another field of the same form that declares :attr:`ConfigField.views`
+    offering that view, and is drawn as a row. Not resolving costs the switching: the field
+    is then drawn in every view, never lost.
+    """
+    key, _, wanted = field.view.partition("=")
+    lead = by_key.get(key) if key else None
+    if (
+        lead is None
+        or lead.key == field.key
+        or lead.key in owned
+        or lead.views is None
+        or wanted not in lead.views.options
+    ):
+        return None
+    return lead.key, wanted
 
 
 def _inline_member(

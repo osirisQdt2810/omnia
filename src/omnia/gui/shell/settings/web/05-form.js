@@ -265,6 +265,19 @@
       label.appendChild(omniaInfoMarker(field.label, field.info, guideLink(field, label)));
     }
     head.appendChild(label);
+    // A view switch (`views`): which rows below are shown. A way of looking, never saved, so
+    // it registers no reader; the form opens on the first view.
+    let views = null;
+    if (field.views) {
+      views = segmentedControl({
+        value: field.views.options[0],
+        choices: field.views.options,
+        choiceLabels: field.views.labels,
+      });
+      views.node.classList.add("omnia-field-views");
+      views.node.setAttribute("aria-label", field.label);
+      head.appendChild(views.node);
+    }
     const control = (CONTROLS[field.control] || textControl)(field, form);
     // Every control's root names its control, so one can be restyled without knowing how it
     // is built.
@@ -327,6 +340,8 @@
       // which can be told about a clash on the panel.
       set: control.set || null,
       warn: control.warn || null,
+      // The row's view switch, when it carries one (`linkViews` follows it).
+      views: views,
       // Hidden while its switch is off (`requiresHides`, the default), or greyed with the
       // reason for a field that asked to be dimmed; read on save either way, so the value is
       // kept as it is.
@@ -434,6 +449,42 @@
       });
     });
     follow();
+  }
+
+  /**
+   * Show the rows of the view each view switch (`views`) is on, and follow it. A row of another
+   * view is set aside (`data-view-off`), whatever its own switch holds, and comes back as it
+   * was; away from its first view, the switch's own row keeps only its label and the switch
+   * (`data-view-away`). Separate from `hidden`, which a row's `requires` owns. Nothing here
+   * is saved.
+   * @param {!Array<!Object>} fields The field payloads.
+   * @param {!Object<string, !Object>} rows The built rows, by key.
+   */
+  function linkViews(fields, rows) {
+    fields.forEach(function (lead) {
+      const views = rows[lead.key] && rows[lead.key].views;
+      if (!views) {
+        return;
+      }
+      const mark = function (node, name, on) {
+        if (on) {
+          node.setAttribute(name, "");
+        } else {
+          node.removeAttribute(name);
+        }
+      };
+      const follow = function () {
+        const shown = views.read();
+        mark(rows[lead.key].node, "data-view-away", shown !== lead.views.options[0]);
+        fields.forEach(function (field) {
+          if (field.view === lead.key && rows[field.key]) {
+            mark(rows[field.key].node, "data-view-off", field.viewValue !== shown);
+          }
+        });
+      };
+      views.node.addEventListener("click", follow);
+      follow();
+    });
   }
 
   /**
@@ -623,6 +674,7 @@
       group = placeRow(container, built.node, field, group);
     });
     linkRequires(fields, rows);
+    linkViews(fields, rows);
     if (!nested) {
       forms.push(form);
     }

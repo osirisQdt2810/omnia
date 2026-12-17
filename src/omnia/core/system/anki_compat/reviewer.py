@@ -86,6 +86,17 @@ def reviewer_answer_card(ease: int) -> None:
     anki_compat.main_window().reviewer._answerCard(ease)
 
 
+#: What Enter / Space grade on the answer side when the reviewer cannot say (Good).
+_GOOD = 3
+
+
+def reviewer_default_ease() -> int:
+    """The ease Enter / Space grade the answer side with: the reviewer's default (Good)."""
+    reviewer = anki_compat.main_window().reviewer
+    default = getattr(reviewer, "_defaultEase", None)
+    return int(default()) if callable(default) else _GOOD
+
+
 def reviewer_eval(js: str) -> None:
     """Evaluate ``js`` in the reviewer webview (no-op if not currently reviewing).
 

@@ -1,9 +1,11 @@
-"""When the question on screen has finished playing its own audio (glue over Anki's signals).
+"""When the side on screen has finished playing its own audio (glue over Anki's signals).
 
-Hands-free listening must not record the card itself. It waits on the same signals Auto Flip's
+Hands-free listening must not record the card itself, on the question (an answer) or on the
+answer (a "done", :mod:`.done`). It waits on the same signals Auto Flip's
 ``wait_for_audio`` arms on, and reads them the same way:
 
-* ``reviewer_will_play_question_sounds(card, sounds)``: whether the side plays any ``[sound:]``;
+* ``reviewer_will_play_question_sounds(card, sounds)`` and
+  ``reviewer_will_play_answer_sounds``: whether the side plays any ``[sound:]``;
 * ``av_player_did_end_playing``: a clip ended, and the side is quiet once ``av_player``'s queue
   is empty too (``anki_compat.audio_still_playing``), since the hook fires per clip;
 * the shared HTML5 media watcher (:mod:`omnia.core.reviewer.media_watch`): ``media_busy`` /
@@ -13,8 +15,8 @@ On top of Auto Flip's, ``av_player_will_play``: a clip starting AFTER the side w
 learner pressed R to hear the question again) makes the side busy again, so a listen that has
 not heard speech yet stands down until it ends.
 
-The plugin feeds the hooks and pycmd ops in; the controller is told through the two callbacks
-it gave :meth:`QuestionAudioGate.subscribe`.
+The plugin feeds the hooks and pycmd ops in; each listener (the question's controller, the
+answer's "done") is told through the two callbacks it gave :meth:`QuestionAudioGate.subscribe`.
 """
 
 from __future__ import annotations
@@ -36,14 +38,13 @@ class QuestionAudioGate:
         self._still_playing = still_playing or anki_compat.audio_still_playing
         self._av_busy = False
         self._media_busy = False
-        self._on_quiet: Callable[[], None] = lambda: None
-        self._on_busy: Callable[[], None] = lambda: None
+        self._subscribers: list[tuple[Callable[[], None], Callable[[], None]]] = []
 
     def subscribe(
         self, on_quiet: Callable[[], None], on_busy: Callable[[], None]
     ) -> None:
-        """Call ``on_quiet`` whenever the audio ends, ``on_busy`` whenever it starts."""
-        self._on_quiet, self._on_busy = on_quiet, on_busy
+        """Also call ``on_quiet`` whenever the audio ends, ``on_busy`` whenever it starts."""
+        self._subscribers.append((on_quiet, on_busy))
 
     @property
     def quiet(self) -> bool:
@@ -57,10 +58,14 @@ class QuestionAudioGate:
         # The previous side's template audio died with its page (the watcher re-reports).
         self._media_busy = False
 
+    def answer_sounds(self, card: Any, sounds: Any) -> None:
+        """An answer is about to play ``sounds``: read exactly as a question's."""
+        self.question_sounds(card, sounds)
+
     def clip_started(self, *_args: Any) -> None:
         """``av_player`` started a clip."""
         self._av_busy = True
-        self._on_busy()
+        self._busied()
 
     def clip_ended(self, *_args: Any) -> None:
         """``av_player`` finished a clip: quiet once its queue is empty too."""
@@ -72,13 +77,18 @@ class QuestionAudioGate:
     def media_busy(self, _data: Any = None, _context: Any = None) -> None:
         """The template's own ``<audio>``/``<video>`` started (the watcher's pycmd op)."""
         self._media_busy = True
-        self._on_busy()
+        self._busied()
 
     def media_idle(self, _data: Any = None, _context: Any = None) -> None:
         """Everything the template played has stopped (the watcher's pycmd op)."""
         self._media_busy = False
         self._quieted()
 
+    def _busied(self) -> None:
+        for _on_quiet, on_busy in list(self._subscribers):
+            on_busy()
+
     def _quieted(self) -> None:
         if self.quiet:
-            self._on_quiet()
+            for on_quiet, _on_busy in list(self._subscribers):
+                on_quiet()

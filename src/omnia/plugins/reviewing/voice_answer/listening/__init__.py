@@ -2,7 +2,7 @@
 
 Modules:
 
-- ``audio_gate``: When the question on screen has finished playing its own audio (glue over
+- ``audio_gate``: When the side on screen has finished playing its own audio (glue over
   Anki's signals).
 - ``card_reader``: What the card on screen expects of a spoken answer (:class:`CardReader`; no
   ``aqt`` import).
@@ -14,6 +14,7 @@ Modules:
 - ``voice_result``: What one spoken answer produced, for the card it was spoken on
   (:class:`VoiceResult`).
 
-Subpackage: ``recognition`` (the prompt the speech model is sent, its retry and scope, and
-the Recognition settings).
+Subpackages: ``recognition`` (the prompt the speech model is sent, its retry and scope, and
+the Recognition settings) and ``done`` (saying "done" on the answer side to move on, and its
+settings).
 """

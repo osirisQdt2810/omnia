@@ -97,6 +97,12 @@ class TestTheForm:
             "start_timeout_seconds",
             "max_duration_seconds",
             "sensitivity",
+            "done_enabled",
+            "done_mode",
+            "done_listen_after_seconds",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
             "bias_recognition",
             "ignore_speech_case",
         ]
@@ -127,6 +133,42 @@ class TestTheForm:
         ]
         assert of("Advanced") == ["llm_feedback"]
 
+    def test_the_mode_row_switches_between_the_question_and_the_answer(self):
+        rows = _rows()
+
+        assert rows["mode"]["views"] == {
+            "options": ["question", "answer"],
+            "labels": ["On the question", "On the answer"],
+        }
+        assert {
+            key: row["viewValue"]
+            for key, row in rows.items()
+            if row.get("view") == "mode"
+        } == {
+            "listen_after_seconds": "question",
+            "end_silence_seconds": "question",
+            "start_timeout_seconds": "question",
+            "max_duration_seconds": "question",
+            "sensitivity": "question",
+            "done_enabled": "answer",
+            "done_mode": "answer",
+            "done_listen_after_seconds": "answer",
+            "done_end_silence_seconds": "answer",
+            "done_sensitivity": "answer",
+            "done_idle_minutes": "answer",
+        }
+
+    def test_the_view_names_follow_the_language(self):
+        i18n.set_language("vi")
+
+        assert _rows()["mode"]["views"]["labels"] == ["Ở câu hỏi", "Ở đáp án"]
+
+    def test_saying_done_is_off_until_switched_on(self):
+        settings = VoiceAnswerSettings()
+
+        assert (settings.done_enabled, settings.done_mode) == (False, "auto")
+        assert settings.done_idle_minutes == 5
+
     def test_each_group_says_its_role_in_one_line(self):
         rows = _rows()
 
@@ -155,6 +197,11 @@ class TestTheForm:
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
+            "done_mode": ("done_enabled", ""),
+            "done_listen_after_seconds": ("done_mode", "auto"),
+            "done_end_silence_seconds": ("done_enabled", ""),
+            "done_sensitivity": ("done_enabled", ""),
+            "done_idle_minutes": ("done_enabled", ""),
             "semantic_threshold": ("semantic_check", ""),
             "max_attempts": ("match_strategy", "tolerant"),
             "match_coverage": ("match_strategy", "tolerant"),

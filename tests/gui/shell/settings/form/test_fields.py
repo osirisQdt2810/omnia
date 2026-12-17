@@ -1,10 +1,12 @@
-"""Two numbers on one row (``inline_with``), as the payload folds them."""
+"""Two numbers on one row (``inline_with``), and a view switch (``views``), as the payload
+folds them."""
 
 from __future__ import annotations
 
+import pytest
 from pydantic import BaseModel, Field
 
-from omnia.core.components.config.fields import ConfigField
+from omnia.core.components.config.fields import ConfigField, Views
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.language.i18n import Text
 from omnia.gui.shell.settings.form.fields import field_payloads
@@ -49,3 +51,56 @@ class TestInlineNumbers:
         grace = schema_from_model(Model)[0]
 
         assert (grace.inline_with, grace.inline_joiner) == ("extra", "+")
+
+
+_SIDES = Views(
+    {"q": Text("On the question", "Ở câu hỏi"), "a": Text("On the answer", "Ở đáp án")}
+)
+
+
+class TestAViewSwitch:
+    def _form(self, *extra: ConfigField) -> list[ConfigField]:
+        return [
+            ConfigField(
+                "mode", "Mode", "choice", "x", choices=("x", "y"), views=_SIDES
+            ),
+            ConfigField("ask", "Ask", "bool", True, view="mode=q"),
+            ConfigField("say", "Say", "bool", False, view="mode=a"),
+            *extra,
+        ]
+
+    def test_the_lead_carries_its_views_and_each_row_names_its_own(self):
+        rows = {row["key"]: row for row in field_payloads(self._form(), {})}
+
+        assert rows["mode"]["views"] == {
+            "options": ["q", "a"],
+            "labels": ["On the question", "On the answer"],
+        }
+        assert (rows["ask"]["view"], rows["ask"]["viewValue"]) == ("mode", "q")
+        assert (rows["say"]["view"], rows["say"]["viewValue"]) == ("mode", "a")
+
+    def test_a_view_that_does_not_resolve_is_drawn_in_every_view(self):
+        rows = field_payloads(
+            self._form(
+                ConfigField("odd", "Odd", "bool", view="mode=elsewhere"),
+                ConfigField("gone", "Gone", "bool", view="missing=q"),
+                ConfigField("self", "Self", "bool", view="self=q"),
+                ConfigField("flat", "Flat", "bool", view="ask=q"),
+            ),
+            {},
+        )
+
+        assert [row["key"] for row in rows if "view" in row] == ["ask", "say"]
+
+    def test_the_schema_reads_both_from_the_model(self):
+        class Model(BaseModel):
+            mode: str = Field("x", views=_SIDES)
+            ask: bool = Field(True, view="mode=q")
+
+        mode, ask = schema_from_model(Model)
+
+        assert (mode.views, ask.view) == (_SIDES, "mode=q")
+
+    def test_one_view_is_no_switch(self):
+        with pytest.raises(ValueError):
+            Views({"only": "Only"})

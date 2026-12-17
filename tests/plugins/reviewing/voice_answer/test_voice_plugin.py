@@ -9,6 +9,10 @@ import pytest
 
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.intelligence.providers.presets import AIChoice
+from omnia.core.intelligence.speech.listening.turn_detector import (
+    SPEECH_STARTED,
+    TURN_ENDED,
+)
 from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource, MeasuredEase
@@ -1235,3 +1239,86 @@ class TestPronunciationCheckWiring:
         # The grading transcription ran once, with no expected answer handed to it.
         (_audio, options), *_detailed = env.stt.calls
         assert options == {"mime": "audio/wav", "language": "en"}
+
+
+class TestSayingDoneWiring:
+    """The answer side's "done": its hooks, the 🎤 on the back, and the check's pause."""
+
+    @staticmethod
+    def _show_back(env) -> None:
+        env.hooks.reviewer_will_play_answer_sounds.fire(env.bridge.card, [])
+        env.hooks.reviewer_did_show_answer.fire(env.bridge.card)
+
+    def test_off_the_back_is_not_listened_to(self, env):
+        env.enable(bridge=FakeBridge(side="answer"))
+        self._show_back(env)
+        env.bridge.fire_all_timers()
+
+        assert env.plugin._done.phase == "idle" and env.listener.starts == 0
+        assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
+
+    def test_on_the_back_listens_and_done_answers_with_the_default_ease(self, env):
+        env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
+        env.stt.text = "done"
+        self._show_back(env)
+        env.bridge.fire_timers(1000)
+        assert env.plugin._done.phase == "listening"
+
+        env.listener.emit(SPEECH_STARTED, 300)
+        env.listener.emit(TURN_ENDED, 900)
+
+        assert env.bridge.default_answers == 1
+        # No answer kept: nothing for a grader, nothing for the Pronunciation check.
+        assert env.plugin._controller.result_for(env.bridge.card) is None
+        assert env.plugin._check._check is None
+
+    def test_on_the_back_the_record_button_takes_a_done_in_manual(self, env):
+        env.enable(
+            bridge=FakeBridge(side="answer"), done_enabled=True, done_mode="manual"
+        )
+        env.stt.text = "Done."
+        self._show_back(env)
+
+        env.ctx.web._router.dispatch("omnia:voice_answer:toggle", env.reviewer)
+        _handled, reply = env.ctx.web._router.dispatch(
+            "omnia:voice_answer:toggle", env.reviewer
+        )
+
+        assert env.bridge.default_answers == 1 and reply["ok"]
+        assert env.plugin._controller.result_for(env.bridge.card) is None
+
+    def test_the_open_check_pauses_it_and_closing_listens_again(self, env):
+        env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
+        env.plugin._controller.toggle()  # a spoken answer, kept for the check
+        env.plugin._controller.toggle()
+        self._show_back(env)
+        env.bridge.fire_timers(1000)
+        assert env.plugin._done.phase == "listening"
+
+        env.ctx.web._router.dispatch("omnia:voice_answer:pron_open", env.reviewer)
+        assert env.plugin._done.phase == "idle" and not env.listener.listening
+        env.bridge.fire_timers(1000)
+        assert env.plugin._done.phase == "idle"
+
+        env.ctx.web._router.dispatch("omnia:voice_answer:pron_close", env.reviewer)
+        assert env.plugin._done.phase == "waiting"
+        env.bridge.fire_timers(1000)
+        assert env.plugin._done.phase == "listening"
+
+    def test_an_answered_card_drops_the_done(self, env):
+        env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
+        self._show_back(env)
+        env.bridge.fire_timers(1000)
+
+        env.hooks.reviewer_did_answer_card.fire(object(), env.bridge.card, 3)
+
+        assert env.plugin._done.phase == "idle" and not env.listener.listening
+
+    def test_disable_leaves_no_answer_side_hook(self, env):
+        plugin = env.enable(bridge=FakeBridge(side="answer"), done_enabled=True)
+
+        plugin.on_disable(env.ctx)
+
+        assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
+        assert env.hooks.reviewer_did_answer_card.count() == 0
+        assert plugin._done is None

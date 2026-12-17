@@ -126,6 +126,10 @@ function rows() {
       section: heading,
       greyed: row.getAttribute("aria-disabled") === "true",
       hidden: row.hidden === true,
+      // Set aside by a view switch (another view's row), and a switch's row away from its
+      // first view.
+      viewOff: row.hasAttribute("data-view-off"),
+      away: row.hasAttribute("data-view-away"),
       reason: reason && !reason.hidden ? reason.textContent : "",
     });
   });
@@ -292,6 +296,12 @@ class TestTheShippedPanel:
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
+            # "Say “done” to move on" is off: its rows wait under it.
+            "done_mode",
+            "done_listen_after_seconds",
+            "done_end_silence_seconds",
+            "done_sensitivity",
+            "done_idle_minutes",
             "semantic_threshold",
             "self_correction_penalty",
             "good_from",
@@ -462,6 +472,83 @@ class TestTheShippedPanel:
 
         assert [auto[keys.index(key)]["hidden"] for key in hands_free] == [False] * 4
         assert [manual[keys.index(key)]["hidden"] for key in hands_free] == [True] * 4
+
+    #: The rows each view of the Mode row's switch shows.
+    _QUESTION_ROWS = (
+        "listen_after_seconds",
+        "end_silence_seconds",
+        "start_timeout_seconds",
+        "max_duration_seconds",
+        "sensitivity",
+    )
+    _ANSWER_ROWS = (
+        "done_enabled",
+        "done_mode",
+        "done_listen_after_seconds",
+        "done_end_silence_seconds",
+        "done_sensitivity",
+        "done_idle_minutes",
+    )
+
+    def test_the_mode_row_draws_both_views_and_opens_on_the_question(
+        self, run_in_page, voice_payload
+    ):
+        (switch,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "const row = fields.querySelector('[data-key=\"mode\"]');"
+            "const views = row.querySelector('.omnia-field-views');"
+            "out.push(views.querySelectorAll('.omnia-seg-btn').map(function (b) {"
+            "  return [b.textContent, b.getAttribute('aria-pressed')]; }));",
+        )
+
+        assert switch == [["On the question", "true"], ["On the answer", "false"]]
+
+    def test_the_switch_shows_one_sides_rows_at_a_time(
+        self, run_in_page, voice_payload
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        flip = (
+            "const btns = fields.querySelector('.omnia-field-views')"
+            ".querySelectorAll('.omnia-seg-btn');\n"
+            "out.push(rows());\n"
+            "fire(btns[1], 'click'); out.push(rows());\n"
+            "fire(btns[0], 'click'); out.push(rows());"
+        )
+
+        question, answer, back = run_in_page(
+            _PAGE, _script(), _READ, _open(voice_payload), flip
+        )
+
+        def set_aside(drawn, names):
+            return [drawn[keys.index(key)]["viewOff"] for key in names]
+
+        assert set_aside(question, self._QUESTION_ROWS) == [False] * 5
+        assert set_aside(question, self._ANSWER_ROWS) == [True] * 6
+        assert set_aside(answer, self._QUESTION_ROWS) == [True] * 5
+        assert set_aside(answer, self._ANSWER_ROWS) == [False] * 6
+        # The Mode row keeps its label and the switch; its Manual / Auto is the question's.
+        mode = keys.index("mode")
+        assert (question[mode]["away"], answer[mode]["away"]) == (False, True)
+        assert not answer[mode]["viewOff"]
+        assert back == question
+        # On the answer, "Say “done” to move on" is off: the rows under it wait for it.
+        assert answer[keys.index("done_enabled")]["hidden"] is False
+        assert answer[keys.index("done_mode")]["hidden"] is True
+
+    def test_switching_views_saves_nothing(self, run_in_page, voice_payload):
+        (count,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(voice_payload),
+            "const btns = fields.querySelector('.omnia-field-views')"
+            ".querySelectorAll('.omnia-seg-btn');"
+            "fire(btns[1], 'click'); tick(); tick(); saveNow();"
+            "out.push(saves().length);",
+        )
+
+        assert count == 0
 
     def test_turning_the_switch_on_frees_the_field(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]

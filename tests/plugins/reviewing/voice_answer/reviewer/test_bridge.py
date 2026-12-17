@@ -101,3 +101,31 @@ class TestHoldingAutoFlip:
             ReviewerBridge().hold_auto_flip_answer(7)  # an older Auto Flip: no error
         finally:
             services.revoke("auto_flip.runtime")
+
+
+class TestAnsweringAsEnterDoes:
+    """A "done" answers through the reviewer's own answer, at its default ease."""
+
+    class _Reviewer:
+        def __init__(self, default=None) -> None:
+            self.answered: list[int] = []
+            if default is not None:
+                self._defaultEase = lambda: default
+
+        def _answerCard(self, ease: int) -> None:
+            self.answered.append(ease)
+
+    def _answer(self, monkeypatch, reviewer) -> list[int]:
+        import types
+
+        monkeypatch.setattr(
+            anki_compat, "main_window", lambda: types.SimpleNamespace(reviewer=reviewer)
+        )
+        ReviewerBridge().answer_default()
+        return reviewer.answered
+
+    def test_the_reviewers_default_ease(self, monkeypatch):
+        assert self._answer(monkeypatch, self._Reviewer(default=2)) == [2]
+
+    def test_good_when_the_reviewer_cannot_say(self, monkeypatch):
+        assert self._answer(monkeypatch, self._Reviewer()) == [3]
