@@ -339,3 +339,65 @@ class TestBackupCollection:
         self._mw(monkeypatch, boom)
 
         assert backup_collection("before a test") is False
+
+
+class _DeckCollection:
+    """Decks by name, ``set_deck`` and the undo calls, all recorded."""
+
+    def __init__(self, decks: dict[str, int]) -> None:
+        self.calls: list[tuple] = []
+        self._decks = dict(decks)
+        self.decks = types.SimpleNamespace(id=self._deck_id)
+
+    def _deck_id(self, name: str, create: bool = False) -> int:
+        if name not in self._decks:
+            assert create
+            self.calls.append(("create", name))
+            self._decks[name] = 900 + len(self._decks)
+        return self._decks[name]
+
+    def add_custom_undo_entry(self, label: str) -> int:
+        self.calls.append(("undo_entry", label))
+        return 5
+
+    def set_deck(self, ids: list[int], deck_id: int) -> None:
+        self.calls.append(("set_deck", ids, deck_id))
+
+    def merge_undo_entries(self, entry: int) -> str:
+        self.calls.append(("merge", entry))
+        return "changes"
+
+
+class TestMoveCardsToDecks:
+    def test_moves_into_one_undo_step_creating_a_missing_deck(self):
+        from omnia.core.system.anki_compat import move_cards_to_decks
+
+        col = _DeckCollection({"Prep::Track::1 Learn": 11})
+
+        result = move_cards_to_decks(
+            col,
+            {"Prep::Track::1 Learn": [1, 2], "Prep::Track::3 Mock": [3]},
+            undo_label="Omnia: organise",
+        )
+
+        assert result == "changes"
+        assert col.calls == [
+            ("undo_entry", "Omnia: organise"),
+            ("set_deck", [1, 2], 11),
+            ("create", "Prep::Track::3 Mock"),
+            ("set_deck", [3], 901),
+            ("merge", 5),
+        ]
+
+    def test_nothing_to_move_opens_no_entry(self, monkeypatch):
+        import sys
+
+        from omnia.core.system.anki_compat import move_cards_to_decks
+
+        anki_collection = types.ModuleType("anki.collection")
+        anki_collection.OpChanges = lambda: "empty"
+        monkeypatch.setitem(sys.modules, "anki.collection", anki_collection)
+        col = _DeckCollection({})
+
+        assert move_cards_to_decks(col, {"X": []}, undo_label="x") == "empty"
+        assert col.calls == []

@@ -20,8 +20,11 @@ or what any of it does.
 The map and its operations live in ``registry``; callers import :func:`provide`,
 :func:`revoke` and :func:`lookup` from this package, and :func:`provided` for every service
 published under a name prefix (contributions a consumer cannot name, ADR-089).
+``card_holds`` builds one convention on that: :class:`CardHolds`, the marks every component that
+suspends cards declares, so none unsuspends a card another still holds (ADR-107).
 """
 
+from omnia.core.components.services.card_holds import CardHolds, HoldMark
 from omnia.core.components.services.registry import lookup, provide, provided, revoke
 
-__all__ = ["lookup", "provide", "provided", "revoke"]
+__all__ = ["CardHolds", "HoldMark", "lookup", "provide", "provided", "revoke"]

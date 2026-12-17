@@ -313,6 +313,20 @@ class TestLifecycle:
             None,
         )
 
+    def test_its_lock_mark_is_a_card_hold_while_it_runs(self, gui_hooks, col, ops):
+        from omnia.core.components.services import CardHolds
+
+        instance = WordMasteryPlugin()
+        ctx = _ctx()
+        instance.on_enable(ctx)
+
+        assert [m.owner for m in CardHolds.now().marks] == ["word_mastery"]
+        assert CardHolds.now().holders({MARK_KEY: "locked"}) == {"word_mastery"}
+
+        instance.on_disable(ctx)
+
+        assert CardHolds.now().marks == ()
+
     def test_switching_off_releases_the_locked_cards(self, gui_hooks, col, ops):
         instance = WordMasteryPlugin()
         ctx = _ctx()

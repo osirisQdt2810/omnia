@@ -44,6 +44,7 @@ from __future__ import annotations
 from typing import Any, Optional, cast
 
 from omnia.core.components.logs import get_logger
+from omnia.core.components.services import CardHolds
 from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
@@ -59,7 +60,7 @@ from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.relations.schedule import (
     SweepSchedule,
 )
-from omnia.plugins.reviewing.word_mastery.relations.sweeper import CardReader
+from omnia.plugins.reviewing.word_mastery.relations.sweeper import HOLD, CardReader
 from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
 from omnia.plugins.reviewing.word_mastery.stages.forms import (
     AnswerForm,
@@ -173,6 +174,9 @@ class WordMasteryPlugin(FeaturePlugin):
         self._renderer = CardRenderer(self._plan_for)
         self._renderer.install()
         self._sweeps.open(ctx, settings, self._setups, self._lapsed)
+        # Its lock mark is a card hold: another locking component never unsuspends what it
+        # holds (ADR-107).
+        CardHolds.declare(HOLD)
         anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
         anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.subscribe_hook("reviewer_did_answer_card", self._on_answer)
@@ -197,6 +201,7 @@ class WordMasteryPlugin(FeaturePlugin):
         # Switched off by the user (not a profile close, not a settings reload — both leave the
         # flag on): leave no trace.
         self._sweeps.close(switched_off=not ctx.config.is_enabled(self.id))
+        CardHolds.withdraw(self.id)
         self._ctx = None
         self._setups = {}
         self._chains = {}
