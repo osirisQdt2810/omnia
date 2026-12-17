@@ -621,7 +621,7 @@ class TestTheChipWordFavoursCloserWords:
         assert "Math.pow(CFG.DECAY, i) / (1 + CFG.REPEAT * shown[i])" in walk
         for source in sources:
             settings = _Settings.of(source).values
-            assert (settings["DECAY"], settings["REPEAT"]) == ("1 / 2", "0.05")
+            assert (settings["DECAY"], settings["REPEAT"]) == ("1 / 2", "0.025")
 
 
 class _Settings:

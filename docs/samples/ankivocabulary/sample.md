@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.8.3",
+  "version": "1.8.4",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.8.4",
+      "en": [
+        "The ≈ / ≠ chip repeats its closest word a little more: a word's chance now drops by 2.5 % (was 5 %) for each earlier time it was shown."
+      ],
+      "vi": [
+        "Chip ≈ / ≠ lặp lại từ gần nghĩa nhất nhiều hơn một chút: mỗi lần một từ đã được hiện, khả năng của nó chỉ giảm 2,5 % (trước là 5 %)."
+      ]
+    },
     {
       "version": "1.8.3",
       "en": [
@@ -629,7 +638,7 @@
     /* ===== Settings: edit these to tune this card ===== */
     var CFG = {
         DECAY: 1 / 2,             // each word down the ≈/≠ list is this times as likely as the one above
-        REPEAT: 0.05,             // a word shown often comes up a little less (this much per earlier showing)
+        REPEAT: 0.025,            // a word shown often comes up a little less (this much per earlier showing)
         GAP_AFTER_WORD_MS: 500,   // word or usage pattern → definition / example
         GAP_BEFORE_WEB_MS: 500,   // definition / example → synonym/antonym audio
         GAP_BETWEEN_WEB_MS: 300,  // between the synonym and antonym clips
@@ -708,7 +717,7 @@
            DECAY: the closer the word, the likelier; each step down halves the chance, so five
            fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
+           to 1/1.1 and the five read 49 / 27 / 14 / 7 / 3 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -1631,7 +1640,7 @@
     /* ===== Settings: edit these to tune this card ===== */
     var CFG = {
         DECAY: 1 / 2,                // each word down the ≈/≠ list is this times as likely as the one above
-        REPEAT: 0.05,                // a word shown often comes up a little less (this much per earlier showing)
+        REPEAT: 0.025,               // a word shown often comes up a little less (this much per earlier showing)
         START_DELAY_MS: 150,         // the side waits this long before its first clip
         GAP_BEFORE_PATTERN_MS: 300,  // word → usage pattern, when Pattern is on
         CUE_REVEAL_MS: 1500,         // the ≈/≠ cues show their whole word after this long
@@ -1708,7 +1717,7 @@
            DECAY: the closer the word, the likelier; each step down halves the chance, so five
            fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
+           to 1/1.1 and the five read 49 / 27 / 14 / 7 / 3 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -2326,7 +2335,7 @@
     /* ===== Settings: edit these to tune this card ===== */
     var CFG = {
         DECAY: 1 / 2,               // each word down the ≈/≠ list is this times as likely as the one above
-        REPEAT: 0.05,               // a word shown often comes up a little less (this much per earlier showing)
+        REPEAT: 0.025,              // a word shown often comes up a little less (this much per earlier showing)
         FLIP_AFTER_RIGHT_MS: 900,   // a finished quiz turns the card after this long when all is right
         FLIP_AFTER_WRONG_MS: 2200,  // ... and after this long when something was wrong
         AV_LEAD_IN_MS: 300,         // the short silence that wakes Bluetooth headphones
@@ -2417,7 +2426,7 @@
            DECAY: the closer the word, the likelier; each step down halves the chance, so five
            fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
+           to 1/1.1 and the five read 49 / 27 / 14 / 7 / 3 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -2865,7 +2874,7 @@
     /* ===== Settings: edit these to tune this card ===== */
     var CFG = {
         DECAY: 1 / 2,               // each word down the ≈/≠ list is this times as likely as the one above
-        REPEAT: 0.05,               // a word shown often comes up a little less (this much per earlier showing)
+        REPEAT: 0.025,              // a word shown often comes up a little less (this much per earlier showing)
         VI_DELAY_MS: 1000,          // last clip → Vietnamese meaning, when VI is on
         HINT_DELAY_SECONDS: 2,      // the Vietnamese meaning's hint opens after this many seconds
         FLIP_AFTER_RIGHT_MS: 900,   // a finished quiz turns the card after this long when all is right
@@ -3363,7 +3372,7 @@
            DECAY: the closer the word, the likelier; each step down halves the chance, so five
            fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
+           to 1/1.1 and the five read 49 / 27 / 14 / 7 / 3 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
