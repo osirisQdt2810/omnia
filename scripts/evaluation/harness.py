@@ -46,8 +46,8 @@ class AssistantHarness:
     ) -> AssistantService:
         """The Assistant as the add-on wires it, over the shipped guides and sample guides
         (and Omnia's own code with ``code``: the agent's ``search_code`` reads it)."""
-        from omnia.plugins.samples.sample_library.catalog import SampleCatalog
-        from omnia.plugins.samples.sample_library.publishing.guide_shelf import (
+        from omnia.plugins.samples.library.catalog import SampleCatalog
+        from omnia.plugins.samples.library.publishing.guide_shelf import (
             SampleGuideShelf,
         )
 

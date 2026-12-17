@@ -254,7 +254,14 @@ That is the shape to avoid. When you write or move code:
   first or last word; no name shadows a stdlib module; a module under ~40 lines imported by only
   one sibling is merged into it. At most 6 subpackages per package (the pinned roots excepted) and
   at most 5 package levels below `omnia`, a provider sub-package under `providers/<kind>/vendors/`
-  one more (`test_names.py`, `test_package_shape.py`).
+  and one sample's own code under `plugins/samples/sample/<name>/` one more (ADR-108;
+  `test_names.py`, `test_package_shape.py`).
+- **Shared code sits above per-item code, never beside it** (ADR-108): a folder `A/` holds one
+  subpackage per item `A/B/`, `A/C/` and only the `A/x.py` modules every item shares. The
+  Samples section: `plugins/samples/library/` manages samples (catalog, install, publishing),
+  `plugins/samples/sample/*.py` is what every sample feature shares, and
+  `plugins/samples/sample/<name>/` one sample's own features (`interview_prep/study_path`,
+  `interview_speaking/conversation_view`); `gui/samples/` mirrors it.
 - **The package-size limit is enforced with no exceptions**: `OVER_LIMIT` in
   `tests/architecture/test_package_size.py` is empty (package layout v2 emptied it) and must stay
   so — split before you add the 8th module.

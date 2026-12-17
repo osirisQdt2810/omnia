@@ -23,7 +23,7 @@ DECK_KINDS = ("deck", "subdeck")
 def _models() -> list[type[PersistedModel]]:
     """Every persisted model the add-on defines, once its plugins have registered."""
     import omnia.plugins  # noqa: F401  (registration side effect)
-    from omnia.plugins.samples.sample_library.features import (
+    from omnia.plugins.samples.sample import (
         registered_sample_features,
     )
 

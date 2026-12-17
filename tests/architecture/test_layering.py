@@ -40,6 +40,13 @@ def _top(dotted: str) -> str:
     return dotted.partition(".")[0]
 
 
+#: ``{package: the plugin package it belongs to}`` for code a component owns outside its own
+#: folder. The samples' own code (ADR-108) sits beside the Sample Library, not inside it, so
+#: that ``library`` is what is generic about managing samples and ``sample`` what samples are
+#: made of; the library hosts the sample features, so ``sample`` counts as its code.
+OWNED_BY = {"omnia.plugins.samples.sample": "omnia.plugins.samples.library"}
+
+
 class _Plugins:
     """Which package of ``omnia.plugins`` is a plugin: the one whose ``__init__`` registers it.
 
@@ -64,6 +71,9 @@ class _Plugins:
 
     def of(self, dotted: str) -> str:
         """The plugin package ``dotted`` belongs to; ``""`` outside every plugin."""
+        for package, owner in OWNED_BY.items():
+            if dotted == package or dotted.startswith(package + "."):
+                return owner
         found = ""
         for package in self.packages:
             if (dotted == package or dotted.startswith(package + ".")) and len(

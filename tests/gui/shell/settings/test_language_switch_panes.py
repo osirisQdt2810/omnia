@@ -35,7 +35,7 @@ from omnia.core.components.config import ConfigLoader, ConfigRepository  # noqa:
 from omnia.core.language import i18n  # noqa: E402
 from omnia.core.language.guides import GuideCatalog  # noqa: E402
 from omnia.core.registry import COMPONENT_REGISTRY  # noqa: E402
-from omnia.gui.samples.sample_library.pane import SamplePanes  # noqa: E402
+from omnia.gui.samples.library.pane import SamplePanes  # noqa: E402
 from omnia.gui.shell.kit.assets import with_i18n  # noqa: E402
 from omnia.gui.shell.kit.embedded import EmbeddedFrames, EmbeddedPage  # noqa: E402
 from omnia.gui.shell.settings import dialog as settings_dialog  # noqa: E402
@@ -43,7 +43,7 @@ from omnia.gui.shell.settings import document as settings_html  # noqa: E402
 from omnia.gui.shell.settings.dialog import SettingsDialog  # noqa: E402
 from omnia.gui.shell.settings.form.undo import SettingsUndo  # noqa: E402
 from omnia.gui.shell.settings.page.status_lines import StatusLines  # noqa: E402
-from omnia.plugins.samples.sample_library.catalog import (  # noqa: E402
+from omnia.plugins.samples.library.catalog import (  # noqa: E402
     SampleCatalog,
 )
 from tests.conftest import REPO_ROOT, FakeHost  # noqa: E402

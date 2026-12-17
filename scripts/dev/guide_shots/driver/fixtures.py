@@ -132,8 +132,8 @@ class SyntheticCollection:
         """
         if sample_id in self._installed:
             return
-        from omnia.plugins.samples.sample_library.catalog import SampleCatalog
-        from omnia.plugins.samples.sample_library.install.installer import (
+        from omnia.plugins.samples.library.catalog import SampleCatalog
+        from omnia.plugins.samples.library.install.installer import (
             InstallMode,
             SampleInstaller,
         )
@@ -153,10 +153,10 @@ class SyntheticCollection:
     def _finish(self, catalog: Any, sample: Any, plan: Any) -> None:
         """The Sample Library's finish step, as after its Install button's collection op."""
         from omnia import addon_user_files_dir
-        from omnia.plugins.samples.sample_library.install.coordinator import (
+        from omnia.plugins.samples.library.install.coordinator import (
             SampleLibrary,
         )
-        from omnia.plugins.samples.sample_library.install.tools import UserToolFolder
+        from omnia.plugins.samples.library.install.tools import UserToolFolder
 
         library = SampleLibrary.build(
             self._repo, catalog, UserToolFolder(addon_user_files_dir() / "tools")

@@ -85,7 +85,9 @@ class PanePages:
     def study_path(self, host: FrameHost) -> EmbeddedPage:
         """Study Path's map, under its bundle's pane (ADR-107). It finds the running feature
         by name, so it is drawn whether the feature runs or not, and says which."""
-        from omnia.gui.samples.study_path.page import StudyPathPage
+        from omnia.gui.samples.sample.interview_prep.study_path.page import (
+            StudyPathPage,
+        )
 
         return StudyPathPage(host)
 

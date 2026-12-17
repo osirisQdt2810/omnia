@@ -84,6 +84,13 @@ NAMED_BY_PERSISTED_ID = {
     "omnia.plugins.grading.answer_grading": "answer_grading",
     "omnia.gui.grading.answer_grading": "answer_grading",
 }
+#: R8 exemptions by design, each with its reason.
+NAMED_BY_DESIGN = {
+    # What samples are made of, beside the library that manages them (ADR-108): one sample's
+    # code is ``samples/sample/<name>``, read as "the sample <name>".
+    "omnia.plugins.samples.sample": "sample",
+    "omnia.gui.samples.sample": "sample",
+}
 
 
 @pytest.fixture(scope="module")
@@ -118,7 +125,7 @@ def repeated_word_offenders(tree: SourceTree) -> set[str]:
     """R8: names whose last word is a word of their own package path."""
     found = set()
     for module in _named(tree):
-        if module.name in NAMED_BY_PERSISTED_ID:
+        if module.name in NAMED_BY_PERSISTED_ID or module.name in NAMED_BY_DESIGN:
             continue
         parts = module.name.split(".")[1:]
         path_words = {fold(w) for part in parts[:-1] for w in part.split("_")}

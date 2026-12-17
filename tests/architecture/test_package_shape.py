@@ -4,9 +4,11 @@
   the exceptions, pinned at their size: ``omnia.plugins`` holds the seven settings sections and
   ``omnia.gui`` the same seven plus ``shell``.
 - R5: no package sits more than :data:`MAX_DEPTH` levels below ``omnia``
-  (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes). The one exception is
-  a provider sub-package under a ``providers.<kind>.vendors`` package (a provider spanning more
-  than one file, ``…tts.vendors.edge``): it sits one level deeper.
+  (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes). Two exceptions sit
+  one level deeper: a provider sub-package under a ``providers.<kind>.vendors`` package (a
+  provider spanning more than one file, ``…tts.vendors.edge``), and a package of one sample's
+  own code (``omnia.plugins.samples.sample.<name>…``, ADR-108), where the sample's folder is the
+  one level a plugin does not have (``…sample.interview_prep.study_path.decks``).
 """
 
 from __future__ import annotations
@@ -55,12 +57,21 @@ def _is_provider_package(name: str) -> bool:
     )
 
 
+#: The package one sample's own code sits under, one level deeper than a plugin's (ADR-108).
+SAMPLE_ROOT = "omnia.plugins.samples.sample."
+
+
+def _allowed_depth(name: str) -> int:
+    """:data:`MAX_DEPTH`, one more for a provider package or one sample's own code."""
+    return MAX_DEPTH + (_is_provider_package(name) or name.startswith(SAMPLE_ROOT))
+
+
 def deep_offenders(tree: SourceTree) -> set[str]:
-    """R5: packages deeper than :data:`MAX_DEPTH` below ``omnia`` (provider packages: one more)."""
+    """R5: packages deeper than they may sit below ``omnia`` (:func:`_allowed_depth`)."""
     return {
         package.name
         for package in tree.packages("omnia")
-        if package.name.count(".") > MAX_DEPTH + _is_provider_package(package.name)
+        if package.name.count(".") > _allowed_depth(package.name)
     }
 
 
@@ -105,3 +116,16 @@ class TestTheRulesBite:
         offenders = deep_offenders(fresh)
         assert "omnia.core.intelligence.providers.tts.vendors.fake" not in offenders
         assert "omnia.core.intelligence.providers.tts.vendors.fake.inner" in offenders
+
+    def test_a_sample_package_may_sit_one_level_deeper_and_no_more(self):
+        fresh = SourceTree(REPO_ROOT)
+        for name in (
+            "omnia.plugins.samples.sample.fake.feature.inner",
+            "omnia.plugins.samples.sample.fake.feature.inner.deeper",
+        ):
+            fresh.modules[name] = ModuleFile(
+                name, REPO_ROOT / "fake" / "__init__.py", source='"""Fake."""\n'
+            )
+        offenders = deep_offenders(fresh)
+        assert "omnia.plugins.samples.sample.fake.feature.inner" not in offenders
+        assert "omnia.plugins.samples.sample.fake.feature.inner.deeper" in offenders

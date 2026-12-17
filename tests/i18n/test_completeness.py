@@ -49,14 +49,7 @@ class TestTheScannerStaysWired:
     """A module move that breaks the import match empties the scan rather than failing it."""
 
     def test_a_file_that_imports_the_i18n_module_yields_pairs(self):
-        path = (
-            SRC
-            / "plugins"
-            / "samples"
-            / "sample_library"
-            / "install"
-            / "coordinator.py"
-        )
+        path = SRC / "plugins" / "samples" / "library" / "install" / "coordinator.py"
 
         found = PythonScanner(path).scan()
 

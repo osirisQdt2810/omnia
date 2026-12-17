@@ -88,7 +88,7 @@ from omnia.core.intelligence.providers.stt.registry import STT_REGISTRY
 from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
 from omnia.core.system.native_runtimes import native_runtimes_by_section
 from omnia.plugins.editing.note_maintenance.tasks.registry import TASK_REGISTRY
-from omnia.plugins.samples.sample_library.features.registry import SAMPLE_FEATURE_REGISTRY
+from omnia.plugins.samples.sample.registry import SAMPLE_FEATURE_REGISTRY
 from omnia.plugins.intelligence.smart_notes.engine.tools.registry import TOOL_REGISTRY
 
 print(json.dumps({
