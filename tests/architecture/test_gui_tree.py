@@ -3,9 +3,12 @@
 - R15: each child of ``omnia.gui`` is a settings section's package (by the same name as under
   ``omnia.plugins``) or ``shell``, the Omnia-level window, kit, guides, Assistant and Sync. A
   package directly under a gui section, or under ``gui/grading/settings``, is named after a
-  component (or sample feature) of that section, or is ``settings``: under ``gui/grading``, the
-  section settings' GUIs by id; elsewhere the section's own settings pane, whose packages are
-  its own. So a feature's views sit where its plugin sits.
+  component of that section, or is ``settings``: under ``gui/grading``, the section settings'
+  GUIs by id; elsewhere the section's own settings pane, whose packages are its own. Or it is
+  named after a package of the section's plugins that is not a component (the Samples section's
+  ``library`` and ``sample``, ADR-108); then every gui package below it sits at the same path
+  as a plugins package (``gui/samples/sample/interview_prep/study_path``). So a feature's views
+  sit where its plugin sits.
 - R16: every file in a ``web/`` folder is named in some Python module (none is left behind by a
   move), and its name does not repeat its feature folder's (``answer_grading/web/stats.css``,
   not ``answer_grading/web/answer_grading.css``).
@@ -33,13 +36,10 @@ def tree() -> SourceTree:
 
 
 def _ids_by_section() -> dict[str, set[str]]:
-    """``{section package name: the component and sample-feature ids it holds}``."""
+    """``{section package name: the component ids it holds}``."""
     import omnia.plugins  # noqa: F401 - the import registers every component and section
     from omnia.core.components.sections import registered_sections
     from omnia.core.registry import get_registered
-    from omnia.plugins.samples.sample_library.features.registry import (
-        SAMPLE_FEATURE_REGISTRY,
-    )
 
     package_of = {
         group: section.__module__.rpartition(".")[2]
@@ -49,8 +49,12 @@ def _ids_by_section() -> dict[str, set[str]]:
     for component_id, cls in get_registered().items():
         if cls.group in package_of:
             found[package_of[cls.group]].add(component_id)
-    found.setdefault("samples", set()).update(SAMPLE_FEATURE_REGISTRY)
     return found
+
+
+def _mirrors_a_plugins_package(tree: SourceTree, parts: list[str]) -> bool:
+    """Whether ``gui.<parts>`` sits under a non-component plugins package, at a path it has."""
+    return f"omnia.plugins.{'.'.join(parts)}" in tree.modules
 
 
 def mirror_offenders(tree: SourceTree) -> set[str]:
@@ -64,8 +68,11 @@ def mirror_offenders(tree: SourceTree) -> set[str]:
         section = parts[0]
         if section not in ids:
             found.add(package.name)
-        elif len(parts) == 2:
-            if parts[1] not in ids[section] | {SECTION_SETTINGS}:
+        elif len(parts) == 1:
+            continue
+        elif parts[1] not in ids[section] | {SECTION_SETTINGS}:
+            # Not a component's nor the settings pane: it mirrors a plugins package, all the way.
+            if not _mirrors_a_plugins_package(tree, parts):
                 found.add(package.name)
         elif len(parts) == 3 and parts[1] == SECTION_SETTINGS:
             # A section whose plugins hold settings components (Grading's) keeps their GUIs

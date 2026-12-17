@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-18 — Samples split into library/ and sample/<name>/ (ADR-108)
+
+**What:** `plugins/samples/sample_library/` became `plugins/samples/library/` (catalog, install, publishing: the generic Sample Library) and `plugins/samples/sample/` (the shared sample-feature base/registry/scope/declarations/host) with one subpackage per sample that has Python: `interview_prep/study_path/` (feature + engine) and `interview_speaking/{conversation_view,merge}/`. Thread View is Conversation View in code. `gui/samples/` and the tests mirror it.
+**Why:** The maintainer's hierarchy rule: shared modules above per-item subpackages, never mixed at one level.
+**Files:** `src/omnia/plugins/samples/{library,sample}/`, `src/omnia/gui/samples/{library,sample}/`, `tests/plugins/samples/`, `tests/gui/samples/`, `tests/architecture/{test_package_shape,test_names,test_gui_tree,test_layering}.py`.
+**How to verify:** `pytest tests -m "not live_endpoint" -q`.
+**Notes / rollback:** No persisted id changed (`sample_library`, `thread_view`, `study_path`, `sample_library.guides`). Pure move: revert the PR.
+
 ## 2026-12-18 — Interview Speaking audio rows (1.11.0, Interview Prep 1.1.0); Organise decks finds decks by name or cards
 
 **What:** Interview Speaking ships `smart_notes.json`: tts rows Prompt audio ← `{{Prompt}}` and Answer audio ← `{{Answer}}` (language `en`, provider/voice blank = the learner's speech provider, `[sound:]` tags because the templates rely on Anki's `.replay-button`, not an `<audio>` player). Study Path's Organise decks maps topic segments to groups with `decks/topic_map.TopicDeckMap` (name via `decks/likeness.NameLikeness`: words, word starts, short forms, initials; plus the overlap of the topic's cards with the group's), one group per segment best first, name breaks ties, equal ties ambiguous. `DeckLayout.groups_for_topic`/`matched` removed.

@@ -30,7 +30,7 @@ from omnia.plugins.grading.settings.grading_status import GradingStatusSetting
 from omnia.plugins.editing.note_maintenance import NoteMaintenancePlugin
 from omnia.plugins.grading.overdue_guard import OverdueGuardPlugin
 from omnia.plugins.intelligence.phrase_check import PhraseCheckPlugin
-from omnia.plugins.samples.sample_library import SampleLibraryFacility
+from omnia.plugins.samples.library import SampleLibraryFacility
 from omnia.plugins.intelligence.smart_notes import SmartNotesPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from omnia.plugins.general.word_lookup import WordLookupFacility

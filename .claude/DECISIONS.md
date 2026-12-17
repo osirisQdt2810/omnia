@@ -5385,3 +5385,30 @@ A bundle keeps each sample small and independently testable while giving the lea
 - Study Path as a standalone feature plugin with per-note-type role editing (dropped by the maintainer: it belongs to the sample).
 - Merging the two note types into one sample (rejected: they have different templates, graders and histories).
 - Releasing locks on profile close (rejected: every restart would re-lock and re-release).
+
+## ADR-108: Samples split into library/ and sample/<name>/
+**Date:** 2026-12-18
+**Status:** Accepted
+
+### Context
+`plugins/samples/sample_library/` mixed three kinds of code at one level: what is generic about managing samples (catalog, install, publishing), what every sample feature shares (`features/{base,registry,scope,declarations,host}.py`), and what belongs to one sample only (`features/thread_view`, `features/study_path` plus its engine in `study_path/`, `interview_merge/`). The maintainer's rule: a folder `A/` holds one subpackage per item (`A/B`, `A/C`) and only the `A/x.py` modules every item shares; shared code and per-item code never sit side by side.
+
+### Decision
+- `plugins/samples/library/`: the Sample Library facility (`@register("sample_library")`, unchanged id): `catalog/`, `install/`, `publishing/`, `config.py`.
+- `plugins/samples/sample/*.py`: what every sample feature shares (`base`, `registry`, `scope`, `declarations`, `host`); its `__init__` registers every sample feature.
+- `plugins/samples/sample/<name>/`: one sample's own Python, only for samples that have some: `interview_prep/study_path/` (the feature, its `config`/`service`, and the engine `topics/rules/sweep/report/decks/` below it), `interview_speaking/conversation_view/` (Thread View renamed Conversation View in code: `ConversationViewSettings`, `ConversationViewNoteType`; `conversation.py` → `turns.py`) and `interview_speaking/merge/` (was `interview_merge/`).
+- `gui/samples/` mirrors it: `library/`, `sample/interview_prep/study_path/`, `sample/interview_speaking/conversation_view/`; tests mirror both.
+- Persisted identifiers are untouched: the facility id and config section `sample_library`, the sample-feature ids `thread_view` and `study_path` (config sections, card slot `data-omnia="thread_view"`, pycmd namespaces, `legacy_plugin_id`), the `sample_library.guides` capability, the guide slug `thread-view`, custom data and tags.
+- The architecture tests follow the design on purpose: R5 allows one more level under `plugins/samples/sample/` (the sample's folder is the one level a plugin does not have); R8 exempts the `sample` package names (read "the sample <name>"); R15 lets a gui package mirror a non-component plugins package all the way down; the layering test counts `plugins/samples/sample` as the Sample Library's code (it hosts the sample features), so the two may import each other.
+
+### Rationale
+Each sample's features can be found, read and removed with the sample; a new sample feature lands in its sample's folder without touching the library; what the library and the host do for every sample stays in one place.
+
+### Consequences
+- (+) Shared and per-sample code are never mixed at one level; `library/` is generic.
+- (−) One package level deeper under `sample/`, and four deliberate exceptions in the architecture tests.
+- No behaviour change, no config migration.
+
+### Alternatives considered
+- Keeping `sample_library/features/` (rejected: the mixing the maintainer asked to remove).
+- Flattening `study_path`'s engine to stay within five levels (rejected: it hides the design to satisfy a rule).

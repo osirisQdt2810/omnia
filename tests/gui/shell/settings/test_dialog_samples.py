@@ -15,15 +15,15 @@ from tests.gui.aqt_stubs import install_gui_stubs
 install_gui_stubs()
 
 from omnia.core.language.guides import GuideCatalog  # noqa: E402
-from omnia.gui.samples.sample_library import actions as sample_actions  # noqa: E402
-from omnia.gui.samples.sample_library.pane import SamplePanes  # noqa: E402
+from omnia.gui.samples.library import actions as sample_actions  # noqa: E402
+from omnia.gui.samples.library.pane import SamplePanes  # noqa: E402
 from omnia.gui.shell.kit.embedded import EmbeddedFrames  # noqa: E402
 from omnia.gui.shell.settings.dialog import HANDLERS, SettingsDialog  # noqa: E402
-from omnia.plugins.samples.sample_library.catalog import (  # noqa: E402
+from omnia.plugins.samples.library.catalog import (  # noqa: E402
     SampleCatalog,
 )
 from tests.conftest import REPO_ROOT, FakeHost  # noqa: E402
-from tests.plugins.samples.sample_library.library_fakes import FakeRepo  # noqa: E402
+from tests.plugins.samples.library.library_fakes import FakeRepo  # noqa: E402
 
 _INTERVIEW = "Interview Speaking"
 
@@ -105,7 +105,9 @@ class TestOpeningASample:
             def shown(self):
                 pass
 
-        from omnia.gui.samples.study_path import page as page_module
+        from omnia.gui.samples.sample.interview_prep.study_path import (
+            page as page_module,
+        )
         from omnia.gui.shell.settings.ops.pane_pages import PanePages
 
         monkeypatch.setattr(page_module, "StudyPathPage", _Page)

@@ -146,11 +146,11 @@ def _run(run_in_page, *steps: str, sample: dict = _SAMPLE) -> list:
 def _shipped(tmp_path) -> dict:
     """What Python sends for the shipped Interview Speaking sample, its note type here."""
     from omnia.core.language.guides import GuideCatalog
-    from omnia.gui.samples.sample_library.pane import SamplePanes
+    from omnia.gui.samples.library.pane import SamplePanes
     from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
-    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
+    from omnia.plugins.samples.library.catalog import SampleCatalog
     from tests.conftest import REPO_ROOT
-    from tests.plugins.samples.sample_library.library_fakes import FakeRepo
+    from tests.plugins.samples.library.library_fakes import FakeRepo
 
     class _Reader:
         note_types = staticmethod(lambda: ["Interview Speaking", "Basic"])
@@ -181,10 +181,10 @@ def _shipped(tmp_path) -> dict:
 def _outdated(tmp_path) -> dict:
     """What Python sends for the shipped Learning Quiz installed at 1.1.0, its note type here."""
     from omnia.core.language.guides import GuideCatalog
-    from omnia.gui.samples.sample_library.pane import SamplePanes
-    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
+    from omnia.gui.samples.library.pane import SamplePanes
+    from omnia.plugins.samples.library.catalog import SampleCatalog
     from tests.conftest import REPO_ROOT
-    from tests.plugins.samples.sample_library.library_fakes import FakeRepo
+    from tests.plugins.samples.library.library_fakes import FakeRepo
 
     catalog = SampleCatalog(REPO_ROOT / "docs" / "samples")
     sample = catalog.get("learning-quiz")

@@ -74,7 +74,7 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   ├── editing/            # note_maintenance
 │   ├── intelligence/       # phrase_check, smart_notes/{engine,toolbox,authoring,generation,clippers,transfer}
 │   ├── progress/           # cultivation
-│   ├── samples/            # sample_library (a section facility)
+│   ├── samples/            # library/ (the Sample Library facility), sample/<name>/ (each sample's features)
 │   └── general/            # word_lookup (a section facility)
 └── gui/                    # mirrors plugins/ by section: gui/<section>/<feature>/ (+ web/ assets beside their Python)
     ├── shell/              # the settings window (settings/), shared widgets (kit/), guides/, assistant/, sync/

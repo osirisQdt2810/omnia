@@ -193,7 +193,7 @@ def _registry_terms() -> list[str]:
     try:
         import omnia.plugins  # noqa: F401  (registration side effect)
         from omnia.core.registry import COMPONENT_REGISTRY
-        from omnia.plugins.samples.sample_library.features import (
+        from omnia.plugins.samples.sample import (
             SAMPLE_FEATURE_REGISTRY,
         )
 
@@ -1309,7 +1309,7 @@ class RegistryScanner:
     def _sample_features(self) -> None:
         """Each sample feature's description and the fields the Sample Library draws."""
         from omnia.core.components.config.schema import schema_from_model
-        from omnia.plugins.samples.sample_library.features import (
+        from omnia.plugins.samples.sample import (
             SAMPLE_FEATURE_REGISTRY,
         )
 

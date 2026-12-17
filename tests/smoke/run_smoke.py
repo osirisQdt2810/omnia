@@ -1172,15 +1172,15 @@ def _check_sample_feature_on_its_note_type(smoke: OmniaSmoke) -> None:
     until Basic is switched on for it, through the library's own settings model.
     """
     from omnia.core.system import anki_compat
-    from omnia.gui.samples.sample_library.feature_settings import FeatureSettings
-    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
-    from omnia.plugins.samples.sample_library.features import (
-        ConversationViewFeature,
-        FeatureDeclarations,
-    )
-    from omnia.plugins.samples.sample_library.install.installer import (
+    from omnia.gui.samples.library.feature_settings import FeatureSettings
+    from omnia.plugins.samples.library.catalog import SampleCatalog
+    from omnia.plugins.samples.library.install.installer import (
         InstallMode,
         SampleInstaller,
+    )
+    from omnia.plugins.samples.sample import (
+        ConversationViewFeature,
+        FeatureDeclarations,
     )
 
     anki = smoke.anki
@@ -1240,8 +1240,8 @@ def _check_ankivocabulary_html5_audio_update(smoke: OmniaSmoke) -> None:
     undo queue on the schema change, which is why the dialog takes a backup first.
     """
     from omnia.core.language.notes import AudioTag
-    from omnia.plugins.samples.sample_library.catalog import SampleCatalog
-    from omnia.plugins.samples.sample_library.install.installer import (
+    from omnia.plugins.samples.library.catalog import SampleCatalog
+    from omnia.plugins.samples.library.install.installer import (
         InstallMode,
         SampleInstaller,
     )

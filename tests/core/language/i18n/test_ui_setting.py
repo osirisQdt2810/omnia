@@ -106,7 +106,7 @@ class TestLegacyKeysMatchTheirOwners:
         )
 
     def test_sample_library_guide_language(self):
-        from omnia.plugins.samples.sample_library.config import SampleLibrarySettings
+        from omnia.plugins.samples.library.config import SampleLibrarySettings
 
         assert ("sample_library", "guide_language") in UiLanguage.LEGACY
         assert (
