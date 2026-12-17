@@ -16,9 +16,15 @@ CHUNKING = TopicPath.of("serving", "rag", "chunking")
 
 
 def _note(
-    role: Role, group: str, *, secure: bool = False, locked=False, stage: str = ""
+    role: Role,
+    group: str,
+    *,
+    secure: bool = False,
+    locked=False,
+    stage: str = "",
+    **state,
 ):
-    cards = (card(role, topics=frozenset({CHUNKING}), secure=secure),)
+    cards = (card(role, topics=frozenset({CHUNKING}), secure=secure, **state),)
     return NoteRole(
         note_id=cards[0].card_id,
         role=role,
@@ -36,7 +42,7 @@ def _note(
 
 def _lanes(notes, groups, tracks_deck: str = "Interview"):
     layout = DeckLayout(tracks_deck, STAGES, "9 Track Mock")
-    return DeckLanes(layout, {CHUNKING: "learning"}).build(notes, groups)
+    return DeckLanes(layout).build(notes, groups)
 
 
 class TestNesting:
@@ -88,3 +94,39 @@ class TestNesting:
         )
 
         assert [c["path"] for c in cards] == ["Interview::T", ""]
+
+
+class TestWhereToStudy:
+    """Each stage deck and group says what is due, new and locked: where to study today."""
+
+    def test_a_stage_counts_its_due_new_and_locked_cards(self):
+        rag = "Interview::01 Serving::02 RAG"
+        notes = [
+            _note(Role.LEARN, rag, ctype=2, queue=2, due_today=True),
+            _note(Role.LEARN, rag),
+            _note(Role.LEARN, rag, ctype=2, queue=2),
+            _note(Role.PRACTICE, rag, locked=True, queue=-1),
+        ]
+
+        (serving,) = _lanes(notes, {"Interview::01 Serving", rag})
+
+        learn, practice = serving["groups"][0]["stages"]
+        assert (learn["due"], learn["new"], learn["locked"]) == (1, 1, 0)
+        assert (practice["due"], practice["new"], practice["locked"]) == (0, 0, 1)
+        assert learn["deck"] == f"{rag}::1 Learn"
+        # The group rolls them up, its sections' included.
+        assert (serving["due"], serving["new"], serving["locked"]) == (1, 1, 1)
+
+    def test_a_card_the_learner_suspended_counts_nowhere(self):
+        rag = "Interview::01 Serving::02 RAG"
+
+        (serving,) = _lanes([_note(Role.LEARN, rag, queue=-1)], {rag})
+
+        assert (serving["due"], serving["new"], serving["locked"]) == (0, 0, 0)
+
+    def test_no_topic_is_listed_on_a_stage(self):
+        rag = "Interview::01 Serving::02 RAG"
+
+        (serving,) = _lanes([_note(Role.LEARN, rag)], {rag})
+
+        assert "topics" not in serving["stages"][0]

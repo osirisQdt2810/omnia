@@ -90,7 +90,8 @@ class PathReader:
             Role.LEARN: self._secure(col, self._rules.learn, scope, fsrs),
             Role.PRACTICE: self._secure(col, self._rules.practice, scope, fsrs),
         }
-        cards = tuple(self._cards(col, mids, secure))
+        cutoff = int(getattr(col.sched, "day_cutoff", 0) or 0)
+        cards = tuple(self._cards(col, mids, secure, DueLine(today, cutoff)))
         decks = dict(anki_compat.deck_names(col))
         filtered = frozenset(
             row["id"] for row in anki_compat.deck_tree_rows(col) if row["filtered"]
@@ -111,7 +112,11 @@ class PathReader:
 
     # --- the cards ---------------------------------------------------------------------
     def _cards(
-        self, col: Any, mids: Sequence[int], secure: Mapping[Role, frozenset[int]]
+        self,
+        col: Any,
+        mids: Sequence[int],
+        secure: Mapping[Role, frozenset[int]],
+        due: DueLine,
     ) -> list[PathCard]:
         marks = ",".join("?" * len(mids))
         rows = col.db.all(
@@ -130,7 +135,7 @@ class PathReader:
             ctype,
             queue,
             reps,
-            due,
+            due_at,
             data,
             mid,
             tags,
@@ -151,12 +156,14 @@ class PathReader:
                     ctype=int(ctype),
                     queue=int(queue),
                     reps=int(reps),
-                    position=int(due) if int(ctype) == 0 else None,
+                    position=int(due_at) if int(ctype) == 0 else None,
                     custom=custom,
                     topics=TopicPath.leaves(self._parser.parse(str(tags or ""))),
                     secure=int(ctype) == _REVIEW and int(cid) in secure[bar],
                     held_elsewhere=self._holds.held_by_others(custom, OWNER),
                     sort_text=str(sfld or ""),
+                    template=self._roles.template(int(mid), int(ord_)),
+                    due_today=due.reached(int(queue), int(due_at)),
                 )
             )
         return cards
@@ -247,6 +254,35 @@ class PathReader:
             f"select count() {join}", *mids, (cutoff - _SECS_PER_DAY) * 1000
         )
         return days, int(count or 0)
+
+
+class DueLine:
+    """Whether a card is due by the end of today, from its queue and ``due`` column.
+
+    A review or day-learning card's ``due`` is a collection day; an intraday learning card's
+    is a time in seconds, due before the day's cutoff. A suspended, buried or new card is not
+    due.
+
+    Args:
+        today: The collection's day number.
+        cutoff: When the collection's day ends, in epoch seconds (0: unknown, none is due
+            from the learning queue).
+    """
+
+    _LEARNING = 1
+    _DAY_QUEUES = (2, 3)
+
+    def __init__(self, today: int, cutoff: int) -> None:
+        self._today = today
+        self._cutoff = cutoff
+
+    def reached(self, queue: int, due: int) -> bool:
+        """Whether a card in ``queue`` with ``due`` is due by the end of today."""
+        if queue in self._DAY_QUEUES:
+            return due <= self._today
+        if queue == self._LEARNING:
+            return bool(self._cutoff) and due < self._cutoff
+        return False
 
 
 def custom_data(data: Optional[str]) -> dict[str, Any]:

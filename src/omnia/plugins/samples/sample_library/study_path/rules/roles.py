@@ -91,6 +91,11 @@ class RoleMap:
             return cards[names[ord_]]
         return role
 
+    def template(self, note_type_id: int, ord_: int) -> str:
+        """The name of card template ``ord_`` of note type ``note_type_id`` (``""``: unknown)."""
+        names = self._templates.get(note_type_id, ())
+        return names[ord_] if 0 <= ord_ < len(names) else ""
+
     def note_type_ids(self) -> frozenset[int]:
         """The note types where some card plays a role."""
         return frozenset(

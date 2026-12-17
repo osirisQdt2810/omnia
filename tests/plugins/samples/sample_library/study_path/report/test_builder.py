@@ -97,7 +97,7 @@ class TestPayload:
             "unlocked": {"practice": [1, 3], "mock": [0, 1]},
         }
 
-    def test_tracks_group_stages_and_their_topics(self):
+    def test_tracks_group_stages_and_where_to_study(self):
         payload = _report([*_lessons(5, 10), _locked(1), _locked(2, deck=5)]).payload()
 
         serving, behavioral = (
@@ -108,9 +108,10 @@ class TestPayload:
         learn, practice = serving["stages"]
         assert (learn["notes"], learn["secure"], learn["total"]) == (10, 5, 10)
         assert (practice["open"], practice["waiting"]) == (0, 1)
-        assert practice["topics"] == [
-            {"key": "llm::rag", "label": "rag", "status": "learning", "share": 0.0}
-        ]
+        assert (practice["locked"], practice["deck"]) == (
+            1,
+            "Prep::Serving::2 Practice",
+        )
         # A behavioral track with no lessons draws no Learn stage.
         assert [s["role"] for s in behavioral["stages"]] == ["practice"]
 
@@ -136,6 +137,118 @@ class TestPayload:
         assert by_key["llm::rag"]["status"] == "learned"
         assert by_key["llm::rag"]["learn"] == [9, 10]
         assert by_key["llm::rag"]["waiting"] == 1
+
+
+class TestTheTopicsView:
+    """What you know: each topic's status, the decks its cards live in, what it opens next."""
+
+    def test_a_topic_says_where_its_cards_live(self):
+        payload = _report([*_lessons(9, 10), _locked(1)]).payload()
+
+        rag = next(n for n in payload["topics"] if n["key"] == "llm::rag")
+        assert rag["decks"] == ["Prep::Serving"]
+
+    def test_a_topic_not_learned_opens_its_practice_next(self):
+        payload = _report([*_lessons(5, 10), _locked(1), _locked(2)]).payload()
+
+        rag = next(n for n in payload["topics"] if n["key"] == "llm::rag")
+        assert rag["next"] == {"role": "practice", "needed": 4, "waiting": 2}
+
+    def test_a_learned_topic_with_no_mock_opens_nothing_more(self):
+        payload = _report([*_lessons(9, 10), _locked(1)]).payload()
+
+        rag = next(n for n in payload["topics"] if n["key"] == "llm::rag")
+        assert rag["next"] is None
+
+    def test_the_decks_view_and_the_topics_view_differ(self):
+        payload = _report([*_lessons(9, 10), _locked(1)]).payload()
+
+        stage = payload["tracks"][0]["stages"][0]
+        topic = payload["topics"][0]
+        assert {"due", "new", "locked", "deck"} <= set(stage)
+        assert {"status", "next", "decks"} <= set(topic)
+        assert "status" not in stage and "due" not in topic
+
+
+class TestTheFocus:
+    """A topic picked in the topics view: its flow, its worked explanation, its decks."""
+
+    def test_the_flow_runs_lessons_to_notes_with_their_cards(self):
+        report = _report(
+            [
+                *_lessons(5, 10),
+                _locked(1, sort_text="Walk me through it", template="Ask"),
+            ]
+        )
+
+        flow = report.steps("llm::rag")["flow"]
+
+        kinds = [n["kind"] for n in flow["nodes"]]
+        assert kinds == ["learn", "practice"]
+        learn, note = flow["nodes"]
+        assert (learn["secure"], learn["total"], learn["state"]) == (5, 10, "studying")
+        assert (note["label"], note["state"]) == ("Walk me through it", "locked")
+        assert note["cards"] == [{"name": "Ask", "secure": False}]
+        assert flow["edges"] == [
+            {"src": "learn:llm::rag", "dst": note["id"], "state": "waiting"}
+        ]
+        assert note["x"] > learn["x"] and flow["bounds"]["width"] > 0
+
+    def test_a_note_needing_two_topics_draws_an_edge_from_each(self):
+        both = frozenset({RAG, EVAL})
+        report = _report(
+            [
+                *_lessons(9, 10, topic=RAG),
+                *_lessons(2, 10, topic=EVAL, note0=800),
+                _locked(1, topics=both),
+            ]
+        )
+
+        flow = report.steps("llm::rag")["flow"]
+
+        assert sorted((e["src"], e["state"]) for e in flow["edges"]) == [
+            ("learn:llm::eval", "waiting"),
+            ("learn:llm::rag", "met"),
+        ]
+
+    def test_the_section_and_track_mocks_follow(self):
+        section = frozenset({RAG.parent}) if RAG.parent else frozenset()
+        mock = card(
+            Role.MOCK,
+            note=7,
+            topics=section,
+            queue=-1,
+            custom={MARK_KEY: LOCKED},
+            home_deck_id=4,
+            sort_text="Mock interview",
+        )
+        report = _report([*_lessons(9, 10), _locked(1), mock])
+
+        flow = report.steps("llm::rag")["flow"]
+
+        # ``llm`` is the track: a Mock tagged with it is the track's.
+        assert [n["kind"] for n in flow["nodes"]][-1] == "track"
+
+    def test_the_worked_explanation_counts_the_chain(self):
+        report = _report([*_lessons(5, 10), _locked(1), _locked(2)])
+
+        explain = report.steps("llm::rag")["explain"]
+
+        assert explain["learn"]["needed"] == 4
+        assert explain["learn"]["target"] == 9
+        assert explain["learn"]["days"] == 3.0
+        assert explain["practice"]["notes"] == 2
+        assert explain["practice"]["waiting"] == 2
+        assert explain["practice"]["days"] == 7.0
+        assert explain["mock"] is None
+
+    def test_the_focus_names_the_stage_decks(self):
+        report = _report([*_lessons(5, 10), _locked(1)])
+
+        assert report.steps("llm::rag")["decks"] == [
+            {"deck": "Prep::Serving::1 Learn", "role": "learn", "cards": 10},
+            {"deck": "Prep::Serving::2 Practice", "role": "practice", "cards": 1},
+        ]
 
 
 class TestNextUnlock:

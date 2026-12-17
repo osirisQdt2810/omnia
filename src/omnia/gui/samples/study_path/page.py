@@ -1,7 +1,9 @@
 """The Study path map: drawn in a frame under its bundle's pane (``PanePages.samples``).
 
 The map is a shell the script fills from JSON (``window.studyPath.update(payload)``): the today
-strip, the next unlock, the decks view and the topics view, and a drawer per topic. Python
+strip, the next unlock, the decks view (where to study) and the topics view (what you know: the
+tree, and the picked topic's flow drawn with the kit's ``OmniaFlowView``), and a drawer per
+topic. Python
 pushes each sweep's map as it lands, so the view and the scroll position survive a refresh.
 
 The page holds no handle to the running feature: it asks for it by name each time
@@ -22,6 +24,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import (
+    flow_graph,
     read_asset,
     side_drawer,
     with_i18n,
@@ -44,14 +47,19 @@ _MAX_QUERY = 600
 
 
 def build_study_path_html(*, dark: bool) -> str:
-    """The complete map page, on Omnia's tokens, with the kit's side drawer."""
+    """The complete map page, on Omnia's tokens, with the kit's side drawer and flow."""
     drawer_css, drawer_js = side_drawer()
+    flow_css, flow_js = flow_graph()
     return read_asset(__file__, "web", "page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=HUE,
-        css=with_tokens(drawer_css + "\n" + read_asset(__file__, "web", "page.css")),
+        css=with_tokens(
+            "\n".join([drawer_css, flow_css, read_asset(__file__, "web", "page.css")])
+        ),
         js=with_i18n(
-            with_sender(drawer_js + "\n" + read_asset(__file__, "web", "page.js"))
+            with_sender(
+                "\n".join([drawer_js, flow_js, read_asset(__file__, "web", "page.js")])
+            )
         ),
     )
 

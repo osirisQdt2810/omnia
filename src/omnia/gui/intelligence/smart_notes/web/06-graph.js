@@ -394,75 +394,27 @@
     return defs;
   }
 
+  // The arrowheads, an edge's S-curve and where it leaves a box are the kit's flow geometry
+  // (gui/shell/kit/web/flow-graph.js: omniaFlow), shared with Study Path's topic flow.
   function arrowMarker(id, color) {
-    const m = svgEl("marker");
-    m.setAttribute("id", id);
-    m.setAttribute("viewBox", "0 0 10 10");
-    m.setAttribute("refX", "9");
-    m.setAttribute("refY", "5");
-    m.setAttribute("markerWidth", "5");
-    m.setAttribute("markerHeight", "5");
-    m.setAttribute("orient", "auto-start-reverse");
-    const p = svgEl("path");
-    p.setAttribute("d", "M0,0 L10,5 L0,10 z");
-    p.setAttribute("fill", color);
-    m.appendChild(p);
-    return m;
+    return omniaFlow.arrowMarker(id, color);
   }
 
-  /** The centre point of a node's box in world coords. */
-  function nodeCenter(node) {
+  /** A node's box in world coords: its moved position when it has one, else Python's. */
+  function nodeBox(node) {
     const p = nodePos(node);
     const s = nodeSize(node);
-    return {x: p.x + s.w / 2, y: p.y + s.h / 2};
+    return {x: p.x, y: p.y, w: s.w, h: s.h};
   }
 
-  /**
-   * The point on a node's border rect where the ray from its centre toward (tx, ty) exits — so an
-   * edge attaches to the nearest border point instead of a fixed port.
-   * @param {!Object} node The node.
-   * @param {number} tx Target x (world coords).
-   * @param {number} ty Target y (world coords).
-   * @return {{x: number, y: number}}
-   */
+  /** Where the ray from a node's centre toward (tx, ty) leaves its box (world coords). */
   function borderPoint(node, tx, ty) {
-    const p = nodePos(node);
-    const s = nodeSize(node);
-    const cx = p.x + s.w / 2;
-    const cy = p.y + s.h / 2;
-    const dx = tx - cx;
-    const dy = ty - cy;
-    if (dx === 0 && dy === 0) {
-      return {x: cx + s.w / 2, y: cy};
-    }
-    const tX = dx !== 0 ? s.w / 2 / Math.abs(dx) : Infinity;
-    const tY = dy !== 0 ? s.h / 2 / Math.abs(dy) : Infinity;
-    const k = Math.min(tX, tY);
-    return {x: cx + dx * k, y: cy + dy * k};
+    return omniaFlow.borderPoint(nodeBox(node), tx, ty);
   }
 
-  /**
-   * The S-curve `d` for an edge, attaching to each node's border point along the line between
-   * their centres. Control points follow the dominant axis so a mostly-horizontal edge bends
-   * horizontally and a mostly-vertical one bends vertically.
-   */
+  /** The S-curve `d` for an edge between two nodes, attached at their borders. */
   function edgeD(s, d) {
-    const sc = nodeCenter(s);
-    const dc = nodeCenter(d);
-    const a = borderPoint(s, dc.x, dc.y);
-    const b = borderPoint(d, sc.x, sc.y);
-    if (Math.abs(b.x - a.x) >= Math.abs(b.y - a.y)) {
-      const mx = (a.x + b.x) / 2;
-      return (
-        "M" + a.x + "," + a.y + " C" + mx + "," + a.y + " " +
-        mx + "," + b.y + " " + b.x + "," + b.y
-      );
-    }
-    const my = (a.y + b.y) / 2;
-    return (
-      "M" + a.x + "," + a.y + " C" + a.x + "," + my + " " +
-      b.x + "," + my + " " + b.x + "," + b.y
-    );
+    return omniaFlow.edgePath(nodeBox(s), nodeBox(d));
   }
 
   /**
@@ -925,16 +877,8 @@
       applyViewTransform();
       return;
     }
-    const k = clampK(Math.min(vb.width / bw, vb.height / bh, 1));
-    view = {
-      tx: (vb.width - bw * k) / 2,
-      ty: (vb.height - bh * k) / 2,
-      k: k
-    };
+    view = omniaFlow.fit(bounds, vb, MIN_K, MAX_K);
     applyViewTransform();
-  }
-  function clampK(k) {
-    return Math.max(MIN_K, Math.min(MAX_K, k));
   }
 
   // Pan = drag empty canvas. mousedown on the bare SVG (not a node/edge) starts it; the screen
@@ -982,15 +926,11 @@
       const vb = graphSvg.viewBox.baseVal;
       const sx = r.width ? vb.width / r.width : 1;
       const sy = r.height ? vb.height / r.height : 1;
-      const vbx = (ev.clientX - r.left) * sx;
-      const vby = (ev.clientY - r.top) * sy;
-      const k1 = clampK(view.k * (ev.deltaY < 0 ? 1.1 : 1 / 1.1));
-      // world point under the cursor must stay put: vb = tx + world*k.
-      const wx = (vbx - view.tx) / view.k;
-      const wy = (vby - view.ty) / view.k;
-      view.tx = vbx - wx * k1;
-      view.ty = vby - wy * k1;
-      view.k = k1;
+      // The world point under the cursor stays put.
+      view = omniaFlow.zoomAt(
+        view, (ev.clientX - r.left) * sx, (ev.clientY - r.top) * sy,
+        ev.deltaY < 0 ? 1.1 : 1 / 1.1, MIN_K, MAX_K
+      );
       applyViewTransform();
     },
     {passive: false}
