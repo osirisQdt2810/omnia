@@ -9,7 +9,9 @@ steps, in this order, inside one undo step:
    markup) — so a note never loses what only the leaving field held. An ``html5_audio``
    removal (ADR-102) carries differently: its successor holds the note's audio, which becomes
    an HTML5 ``<audio>`` element (:class:`AudioCarry`), rebuilt from the leaving filename field
-   when the audio field is empty;
+   when the audio field is empty — or from ITSELF when it already holds nothing but an
+   orphaned ``omnia-…`` filename (a version before every audio row embedded its own clip wrote
+   that bare, unplayable);
 2. **remove** the leaving fields;
 3. **rename**: Anki cannot rename a field onto a name still in use, so this comes last.
 
@@ -33,6 +35,14 @@ CARRY_KINDS = ("", CARRY_HTML5_AUDIO)
 
 _TAG_RE = re.compile(r"<[^>]*>")
 _SPACE_RE = re.compile(r"\s+")
+#: A field holding nothing but a bare ``omnia-…`` media name — no ``[sound:]``, no ``<audio>``,
+#: no wrapper at all. ``FieldKind``'s own bare-filename pattern assumes a name with no spaces,
+#: but Smart Notes' own filenames embed the target field's display name verbatim
+#: (``omnia-{nid}-Example 2 (audio).mp3``), spaces and all — so this one allows them, and is
+#: narrowed to OUR prefix instead so it never mistakes a learner's own short note for a filename.
+_STRAY_AUDIO_RE = re.compile(
+    r"^omnia-[^<>\[\]]+\.(?:mp3|wav|m4a|ogg|oga|opus|webm)$", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -90,16 +100,22 @@ class AudioCarry(FieldCarry):
     """Before the filename field ``source`` goes, the audio field ``target`` becomes HTML5.
 
     ``[sound:x]`` in ``target`` becomes ``<audio src="x">`` (text beside it stays); an empty
-    ``target`` with a file name in ``source`` gets that file's element; anything else (already
-    converted, both empty) is left alone, so running it again changes nothing.
+    ``target`` with a file name in ``source`` gets that file's element; a ``target`` that is
+    ITSELF nothing but a bare ``omnia-…`` filename — a version before every audio row embedded
+    its own clip (ADR-102) could write that, unplayable as it stands — becomes that same file's
+    element too; anything else (already converted, both empty, or the learner's own text) is
+    left alone, so running it again changes nothing.
     """
 
     def carried(self, target_value: str, source_value: str) -> str | None:
         """``target``'s new value on a note, or None to leave it as it is."""
         converted = AudioTag.from_sound_tags(target_value or "")
-        if _blank(converted) and not AudioTag.sources(converted):
-            name = _text(source_value)
-            converted = AudioTag.html5(name) if name else target_value
+        if not AudioTag.sources(converted):
+            stray = _text(converted)
+            orphaned = _STRAY_AUDIO_RE.match(stray)
+            if _blank(converted) or orphaned:
+                name = stray if orphaned else _text(source_value)
+                converted = AudioTag.html5(name) if name else target_value
         return converted if converted != (target_value or "") else None
 
 
