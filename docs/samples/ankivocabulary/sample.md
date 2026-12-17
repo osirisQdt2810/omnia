@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.8.1",
+  "version": "1.8.2",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.8.2",
+      "en": [
+        "The ≈ / ≠ chip now sticks closer to the list's order: each word down the list is half as likely as the one above it (was two thirds), so the closest synonym or antonym shows about half the time."
+      ],
+      "vi": [
+        "Chip ≈ / ≠ giờ bám thứ tự danh sách hơn: mỗi từ phía dưới chỉ có khả năng bằng một nửa từ ngay trên nó (trước là hai phần ba), nên từ gần nghĩa nhất hiện khoảng một nửa số lần."
+      ]
+    },
     {
       "version": "1.8.1",
       "en": [
@@ -658,12 +667,12 @@
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
            DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
+        var DECAY = 1 / 2, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -1564,12 +1573,12 @@
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
            DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
+        var DECAY = 1 / 2, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -2229,12 +2238,12 @@
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
            DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
+        var DECAY = 1 / 2, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */
@@ -3129,12 +3138,12 @@
     function omniaRelWalk(list, seedText, reps){
         /* The chip word (shown as ≈ / ≠ and spoken) is drawn over the whole list with weight
            DECAY^index / (1 + REPEAT * shown), shown = how many earlier reviews picked that word.
-           DECAY: the closer the word, the likelier; each step down divides the chance by 1.5, so five
-           fresh words come up about 38 %, 26 %, 17 %, 11 % and 8 %. REPEAT: a word shown often comes up
+           DECAY: the closer the word, the likelier; each step down halves the chance, so five
+           fresh words come up about 52 %, 26 %, 13 %, 6 % and 3 %. REPEAT: a word shown often comes up
            a little less: had the first word been shown 4 times and the others never, its weight drops
-           to 1/1.2 and the five read 34 / 27 / 18 / 12 / 8 %. The earlier draws are replayed from the same seeds,
+           to 1/1.2 and the five read 47 / 28 / 14 / 7 / 4 %. The earlier draws are replayed from the same seeds,
            so every side agrees with no storage. Review 0 (a new card) shows the closest one. */
-        var DECAY = 2 / 3, REPEAT = 0.05;
+        var DECAY = 1 / 2, REPEAT = 0.05;
         function hash(s){ var h = 2166136261 >>> 0; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
         function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
         function weighted(items, rand){   /* closer words (earlier in the list) are a bit more likely */

@@ -424,7 +424,7 @@ class TestTheChipWordFavoursCloserWords:
             if "function omniaRelWalk" in t[side]
         }
         (walk,) = walks
-        assert "var DECAY = 2 / 3, REPEAT = 0.05;" in walk
+        assert "var DECAY = 1 / 2, REPEAT = 0.05;" in walk
 
 
 #: The table API the list scripts use beyond ``fake_dom.js``, and ``rows(sel)``: each row's cells.
