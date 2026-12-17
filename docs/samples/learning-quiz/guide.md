@@ -120,6 +120,8 @@ grades from your answer.
   answers**.
 - **Without Omnia** (AnkiMobile, AnkiDroid, a preview): right and wrong still show, nothing is
   reported, and the card says "grade yourself". Use the buttons.
+- **How long a Quiz card waits before it turns over:** edit the Settings block at the top of the
+  card's script (**Manage Note Types → Cards**); a Sample Library Update replaces your edits.
 
 ## When something looks wrong
 

@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Answer Grading biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
   },
-  "version": "1.3.0",
+  "version": "1.3.1",
   "changes": [
+    {
+      "version": "1.3.1",
+      "en": [
+        "How long the Quiz card waits before it turns over after an answer now sits in one Settings block at the top of the card's script."
+      ],
+      "vi": [
+        "Thời gian thẻ Quiz chờ trước khi lật sau một câu trả lời giờ nằm trong một khối Settings ở đầu script của thẻ."
+      ]
+    },
     {
       "version": "1.3.0",
       "en": [
@@ -164,6 +173,14 @@
 ### Quiz
 
 ```html front
+<script>
+  /* ===== Settings: edit these to tune this card ===== */
+  var CFG = {
+    FLIP_AFTER_RIGHT_MS: 900,   // a right answer turns the card over after this long
+    FLIP_AFTER_WRONG_MS: 2200   // a wrong one after this long, so you can read the result
+  };
+  /* ===== end of settings ===== */
+</script>
 {{#QuizCard}}
 <div class="lq" id="lq-card">
   <div class="lq-top">
@@ -458,7 +475,7 @@ window.LQ.chips();
     if (live) {
       setTimeout(function () {
         if (root.isConnected) pycmd("ans");
-      }, right ? 900 : 2200);
+      }, right ? CFG.FLIP_AFTER_RIGHT_MS : CFG.FLIP_AFTER_WRONG_MS);
     }
   }
   function problem(text) {

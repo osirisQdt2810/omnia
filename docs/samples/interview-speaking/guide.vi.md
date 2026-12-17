@@ -115,10 +115,11 @@ chấm sau cùng đo được câu trả lời quyết định, và Overdue Guar
   nó không phải giai đoạn của Memory Stages.
 - **Note tạo trước 1.6.0** điền một trong các field **AskCard**, **OrderCard**, **ShadowCard** hoặc
   **RunCard** và vẫn tạo đúng một thẻ đó như trước: không có gì tự gộp chúng. Note không điền
-  field nào trong số đó thì tạo thẻ theo nội dung của nó.
-- **Cập nhật lên 1.6.0 thêm field Parts**, nên lần đồng bộ sau Anki sẽ đòi đồng bộ toàn bộ. Hãy
-  đồng bộ các thiết bị khác trước, rồi chọn **Upload** trên máy bạn đã cập nhật.
+  field nào trong số đó thì tạo thẻ theo nội dung của nó. Cập nhật lên 1.6.0 thêm field Parts, nên
+  Anki sẽ đòi đồng bộ toàn bộ: đồng bộ các thiết bị khác trước, rồi chọn **Upload** ở máy này.
 - **Câu trả lời dài được chấm từng phần:** Again ở phần 3 không ảnh hưởng các phần khác.
+- **Thời gian** (lúc thẻ Order lật, mốc vàng và đỏ của đồng hồ Run): sửa khối Settings ở đầu script
+  của thẻ (**Manage Note Types → Cards**); một lần Update của Sample Library sẽ thay mất phần bạn sửa.
 
 ## Khi có gì đó không đúng
 

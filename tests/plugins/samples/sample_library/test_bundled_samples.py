@@ -1048,3 +1048,46 @@ class TestAnkiVocabularyHtml5Audio:
         audio = {r.field: r.into for r in retired.removals if r.carry == "html5_audio"}
         assert len(audio) == 11
         assert all(f == a.replace(")", " filename)") for f, a in audio.items())
+
+
+class TestSettingsBlocks:
+    """1.8.3 / 1.9.1 / 1.3.1: a side's tunable timings sit in one Settings block, its first script."""
+
+    _BEGIN = "/* ===== Settings: edit these to tune this card ===== */"
+    _SCRIPT = re.compile(r"<script>(.*?)</script>", re.S)
+    _KEY = re.compile(r"^\s*([A-Z_]+):", re.M)
+    #: The sides that have something to tune; every other side has no block.
+    _TUNED = {
+        "interview-speaking": {"Order front", "Run front"},
+        "learning-quiz": {"Quiz front"},
+    }
+
+    @staticmethod
+    def _sides(sample_id: str) -> dict[str, str]:
+        sample = SampleDocument.read(SHIPPED / sample_id / DOCUMENT_FILE)
+        assert sample.note_type is not None
+        return {
+            f"{t['name']} {side}": t[side]
+            for t in sample.note_type["templates"]
+            for side in ("front", "back")
+        }
+
+    @pytest.mark.parametrize("sample_id", sorted(_TUNED))
+    def test_a_tuned_side_opens_with_one_block_of_exactly_what_it_uses(self, sample_id):
+        for name, source in self._sides(sample_id).items():
+            scripts = self._SCRIPT.findall(source)
+            blocks = [s for s in scripts if self._BEGIN in s]
+            if name not in self._TUNED[sample_id]:
+                assert not blocks and "CFG." not in source, name
+                continue
+            assert len(blocks) == 1 and scripts[0] is blocks[0], name
+            defined = set(self._KEY.findall(blocks[0]))
+            used = set(re.findall(r"\bCFG\.([A-Z_]+)", "".join(scripts[1:])))
+            assert defined and used == defined, name
+
+    def test_no_former_delay_is_left_a_literal(self):
+        sides = {**self._sides("interview-speaking"), **self._sides("learning-quiz")}
+        source = "".join(sides.values())
+        assert "setTimeout(IV.showAnswer,1000)" not in source
+        assert "s>=120" not in source and "},500);" not in source
+        assert "right ? 900 : 2200" not in source

@@ -648,7 +648,8 @@ class TestWhatToDo:
     the card is familiar."""
 
     def test_the_usual_ways_cover_every_format_the_cards_name(self):
-        core = templates()["Quiz"][0].split("<script>")[1]
+        # the first script after the Settings block: the shared helpers
+        core = templates()["Quiz"][0].split("<script>")[2]
         formats = re.search(r"var FORMATS = \{(.*?)\};", core, re.S)
 
         assert formats is not None
