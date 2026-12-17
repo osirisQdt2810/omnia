@@ -121,8 +121,8 @@ The days follow your answers. An Again puts that card back on the first row unti
   card) outlines the first ▶: tap anywhere. An audio field looks empty in the editor; the sound is
   still in it. After 5 quiet seconds a short silence plays first, so Bluetooth headphones wake up.
 - **Turn a sound on or off:** on word2mean's back, **Definition**, **E.g1**, **E.g2**, **Pattern**,
-  **≈≠** and **VI** are switches: filled = the autoplay reads it, outlined = it is skipped (even
-  when Memory Stages picks that example). Switching one on plays it once.
+  **≈**, **≠** and **VI** are switches: filled = the autoplay reads it, outlined = it is skipped
+  (even when Memory Stages picks that example). Switching one on plays it once.
 - **Pauses and the chip draw:** the ⓘ after a ≈ / ≠ word shows each word's chance. To change them,
   edit the Settings block at the top of the card's script (**Manage Note Types → Cards**); a Sample
   Library Update replaces your edits.
