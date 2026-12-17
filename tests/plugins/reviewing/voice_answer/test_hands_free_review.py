@@ -4,7 +4,7 @@ Both real plugins, on one ease pipeline, over a faked Anki: the reviewer flips a
 through the same calls Anki's would, and every hook fires as Anki fires it. Only the microphone
 (the listener and Anki's recorder) and the speech provider are fakes. The learner never
 presses a key: they speak (or not), and each card is listened to, transcribed, turned over,
-graded and followed by the next.
+graded and followed by the next. On the back, saying "done" moves on as Enter would.
 """
 
 from __future__ import annotations
@@ -70,6 +70,10 @@ class _Review:
         self.hooks.reviewer_will_play_answer_sounds.fire(self.card, [])
         self.hooks.reviewer_did_show_answer.fire(self.card)
 
+    def _defaultEase(self) -> int:
+        """What Enter / Space grade the back with: Good."""
+        return 3
+
     def _answerCard(self, ease: int) -> None:
         # The ease pipeline wraps Anki's _answerCard: every transformer has its say.
         self.hooks.reviewer_will_answer_card.fire((True, ease), self, self.card)
@@ -104,7 +108,7 @@ class _Review:
 
 
 @pytest.fixture
-def review(monkeypatch, gui_hooks):
+def review(request, monkeypatch, gui_hooks):
     ease = EasePipeline()
     cards = [
         FakeCard(1),
@@ -152,7 +156,9 @@ def review(monkeypatch, gui_hooks):
     voice.id = "voice_answer"
     voice_ctx = types.SimpleNamespace(
         plugin_id="voice_answer",
-        settings=VoiceAnswerSettings(mode="auto", grade_from_coverage=True),
+        settings=VoiceAnswerSettings(
+            mode="auto", grade_from_coverage=True, **getattr(request, "param", {})
+        ),
         log=logging.getLogger("omnia.test"),
         ease=ease,
         web=web,
@@ -225,3 +231,56 @@ class TestHandsFreeReview:
         rev.fire(ANSWER_DELAY_MS)
         # Nothing was said, so nothing measured: Auto Flip's own Good stands.
         assert rev.graded == [(1, 3)]
+
+
+#: Voice Answer listening for "done" on the back too (its own "Start listening after": 1 s).
+_DONE = {"done_enabled": True}
+
+
+@pytest.mark.parametrize("review", [_DONE], indirect=True)
+class TestSayingDone:
+    def test_done_moves_on_and_the_spoken_grade_still_counts(self, review):
+        rev, listener = review.rev, review.listener
+        rev.next()
+        rev.fire(SETTLE_MS)
+        listener.emit(SPEECH_STARTED, 400)
+        listener.emit(TURN_ENDED, 2600)
+        assert rev.state == "answer" and review.voice._done.phase == "waiting"
+
+        rev.fire(SETTLE_MS)  # the back's audio is over: listening for "done"
+        assert review.voice._done.phase == "listening"
+        review.stt.text = "Done."
+        listener.emit(SPEECH_STARTED, 300)
+        listener.emit(TURN_ENDED, 900)
+
+        # Enter's Good, replaced by the measured spoken grade (Hard), before Auto Flip's timer.
+        assert rev.graded == [(1, 2)]
+        assert rev.card.id == 2 and _phase(review) == "waiting"
+
+    def test_done_grades_nothing_itself(self, review):
+        rev, listener = review.rev, review.listener
+        rev.next()
+        review.voice._controller.cancel()  # Esc: the question is answered by hand
+        rev._showAnswer()
+        rev.fire(SETTLE_MS)
+        review.stt.text = "done"
+
+        listener.emit(SPEECH_STARTED, 300)
+        listener.emit(TURN_ENDED, 900)
+
+        # Nothing measured on the question, and the "done" take is no answer: Good stands.
+        assert rev.graded == [(1, 3)]
+        assert review.voice._controller.result_for(FakeCard(1)) is None
+
+    def test_auto_flip_answering_first_cancels_listening(self, review):
+        rev = review.rev
+        rev.next()
+        review.voice._controller.cancel()
+        rev._showAnswer()
+        rev.fire(SETTLE_MS)
+        assert review.voice._done.phase == "listening"
+
+        rev.fire(ANSWER_DELAY_MS)
+
+        assert rev.graded == [(1, 3)]
+        assert review.voice._done.phase == "idle"

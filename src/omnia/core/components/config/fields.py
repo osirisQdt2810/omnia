@@ -2,7 +2,8 @@
 
 :class:`ConfigField` describes one option the settings GUI renders generically (its kind is one
 of :data:`FIELD_KINDS`), and :class:`Bands` / :class:`Band` several cutoffs on one axis drawn as
-one track. ``core/components/config/schema`` derives them from a plugin's settings model; a plugin may also
+one track, and :class:`Views` a switch between sets of rows that is not a setting.
+``core/components/config/schema`` derives them from a plugin's settings model; a plugin may also
 declare them by hand. Pure: dataclasses only.
 """
 
@@ -140,6 +141,34 @@ class Bands:
 
 
 @dataclass(frozen=True)
+class Views:
+    """A view switch on a field's row: which of a few sets of rows below it are shown.
+
+    A way of looking at the form, never a setting: nothing is stored, and the form opens on the
+    first view each time. Declared on the field whose row carries the switch (the lead); a field
+    shown in one view names it with ``ConfigField.view`` (``"<lead key>=<view>"``), and the
+    lead's own control belongs to the first view. Voice Answer's Mode row switches between
+    listening on the question and on the answer.
+
+    The labels are shown, so they are :class:`~omnia.core.language.i18n.Text` pairs.
+
+    Attributes:
+        options: ``{view: label}``, in the order drawn; the first is the lead's own.
+    """
+
+    options: Mapping[str, str]
+
+    def __post_init__(self) -> None:
+        if len(self.options) < 2:
+            raise ValueError("Views needs at least two views")
+
+    @property
+    def first(self) -> str:
+        """The view the form opens on, which holds the lead's own control."""
+        return next(iter(self.options))
+
+
+@dataclass(frozen=True)
 class Group:
     """A section heading that says more than its words: ``Field(..., section=Group(...))``.
 
@@ -265,6 +294,11 @@ class ConfigField:
             both. Both are drawn as typed numbers. ``""``: none.
         inline_joiner: The words between the two inputs of an :attr:`inline_with` row ("+"; a
             ``Text`` pair).
+        views: A view switch drawn on this field's row (:class:`Views`); its own control is
+            shown in the first view only. ``None``: none.
+        view: ``"<lead key>=<view>"``: this field is drawn only while that field's
+            :attr:`views` switch shows that view (and, as ever, while its :attr:`requires`
+            holds). ``""``: in every view.
     """
 
     key: str
@@ -303,6 +337,8 @@ class ConfigField:
     guide: str = ""
     inline_with: str = ""
     inline_joiner: str = ""
+    views: Optional[Views] = None
+    view: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

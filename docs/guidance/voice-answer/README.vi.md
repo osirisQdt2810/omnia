@@ -298,6 +298,37 @@ Answer Grading đo thêm chính tả.
 
    ![Nút 🎤 ghi "Đang nghe…" với viền đỏ nét đứt](images/08-listening.vi.png)
 
+### Nói “done” để qua thẻ
+
+Ở mặt sau của thẻ, nói **“done”** là thẻ được qua, y như khi bạn nhấn Enter: thẻ được chấm
+**Good**. Nếu câu trả lời nói ở mặt trước đã được đo (**Chấm câu trả lời nói**), mức điểm đó thay
+cho Good, theo [thứ tự chấm](../glossary/README.vi.md#thứ-tự-chấm-điểm). Bản thân việc nói “done”
+không bao giờ được chấm.
+
+1. **Bật nó lên.** Trên trang của Voice Answer, trong **Nghe & nhận dạng**, hàng **Chế độ** có
+   một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi bật **Nói “done” để
+   qua thẻ**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng
+   (**Note type / thẻ**).
+2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**):
+   - *Tự động (rảnh tay)*, mặc định: nó bắt đầu nghe khi **toàn bộ** audio của mặt sau đã phát
+     xong và qua **Bắt đầu nghe sau** (1 giây). Nói “done” khi audio còn phát thì không được tính.
+   - *Thủ công*: nhấn phím ghi âm hoặc nút 🎤 một lần ở mặt sau; sau đó nó nghe y như vậy.
+3. **Nói “done”.** Chỉ đúng từ đó được tính (“Done.”, “okay, done” được; “down” hay “dawn” thì
+   không). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
+
+Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
+cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc sau **Dừng sau khi không nói trong**
+(5 phút) mà không nói gì cả: khi đó nó hiện *Đã tạm dừng nghe: nhấn 🎤 để nghe lại*. Khi **Kiểm
+tra phát âm** đang mở, nó không nghe, và nghe lại khi bạn đóng nó. Nhấn phím vẫn hoạt động như
+thường.
+
+Nó nghe thế nào:
+
+- **Phòng yên tĩnh:** bạn nói “done” → ngừng một chút (**Kết thúc sau khi ngừng nói**, 0,8 giây)
+  → được nhận ra → thẻ tiếp theo.
+- **Tiếng ồn nền liên tục:** nó nghe từng đoạn 3 giây nối tiếp nhau. Mỗi đoạn được kiểm tra; đoạn
+  không có “done” thì đoạn tiếp theo được nghe ngay; đoạn có “done” → thẻ tiếp theo.
+
 ## Lưu ý
 
 - **Auto Flip:** ở chế độ *Thủ công*, đồng hồ của nó vẫn chạy khi bạn ghi âm. Tạm dừng bằng
@@ -339,6 +370,9 @@ Answer Grading đo thêm chính tả.
 - **Cài đặt hiện theo công tắc của nó:** một cài đặt chỉ có tác dụng khi mục khác bật (các cài đặt
   Tự động dưới **Chế độ**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
   trị. **Bắt đầu nghe sau** đi từ 0 giây, theo bước 0,25 giây.
+- **“done” ở mặt sau** được nghe bằng tiếng Anh, dù **Ngôn ngữ** của thẻ là gì, và chỉ báo cho
+  model nhận dạng chờ “done” khi bật **Nghiêng phần nhận dạng về phía đáp án**. Các hàng của nó
+  (**Ở đáp án**) tách riêng khỏi các hàng của câu hỏi.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
   đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
@@ -364,6 +398,7 @@ Answer Grading đo thêm chính tả.
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Khớp cụm từ** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Số lần thử** hay **Số từ thừa trên mỗi từ của đáp án**. |
+| Nói “done” không có tác dụng | **Nói “done” để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
 | Lần chép lời đầu tiên lâu | Server của bạn đang nạp model. Các lần sau chỉ mất vài giây. |
 
 ## Ở đâu

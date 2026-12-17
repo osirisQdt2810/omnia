@@ -32,6 +32,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   (``scoped_only=True``: only a note type or card has one; no feature-wide value),
 * ``Field(..., inline_with="<number key>", inline_joiner=Text(...))`` on a number -> that other
   number drawn on this field's row, after the joiner, instead of on a row of its own,
+* ``Field(..., views=Views({...}))`` -> a view switch on this field's row (nothing stored), and
+  ``Field(..., view="<lead key>=<view>")`` -> a field drawn only in that view,
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
   (``required=True`` on an entry field: a blank leaves the entry incomplete),
@@ -60,6 +62,7 @@ from omnia.core.components.config.fields import (
     Bands,
     ConfigField,
     Group,
+    Views,
 )
 
 if TYPE_CHECKING:
@@ -187,6 +190,11 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
             if isinstance(joiner := field_info.extra.get("inline_joiner"), str)
             else ""
         ),
+        # Presentation only: a wrong shape costs the view switch, never a field.
+        views=(
+            views if isinstance(views := field_info.extra.get("views"), Views) else None
+        ),
+        view=view if isinstance(view := field_info.extra.get("view"), str) else "",
     )
 
 

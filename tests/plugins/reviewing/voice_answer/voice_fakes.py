@@ -100,6 +100,8 @@ class FakeBridge:
         self.evals: list[str] = []
         self.tooltips: list[str] = []
         self.answers_shown = 0
+        # Each answer given as Enter / Space would (``answer_default``).
+        self.default_answers = 0
         self.labels: list[Optional[str]] = []
         self.timers: list[tuple[int, Any]] = []
         self.defer = False
@@ -123,6 +125,9 @@ class FakeBridge:
     def show_answer(self) -> None:
         self.answers_shown += 1
         self.side_value = "answer"
+
+    def answer_default(self) -> None:
+        self.default_answers += 1
 
     def tooltip(self, text: str, period_ms=None) -> None:
         self.tooltips.append(text)
@@ -306,23 +311,24 @@ class FakeListener:
 
 
 class FakeGate:
-    """The question-audio gate: a test says when the card's own audio starts and ends."""
+    """The side-audio gate: a test says when the card's own audio starts and ends."""
 
     def __init__(self, *, quiet: bool = True) -> None:
         self.quiet = quiet
-        self._on_quiet: Any = None
-        self._on_busy: Any = None
+        self._subscribers: list[tuple[Any, Any]] = []
 
     def subscribe(self, on_quiet, on_busy) -> None:
-        self._on_quiet, self._on_busy = on_quiet, on_busy
+        self._subscribers.append((on_quiet, on_busy))
 
     def audio_starts(self) -> None:
         self.quiet = False
-        self._on_busy()
+        for _on_quiet, on_busy in self._subscribers:
+            on_busy()
 
     def audio_ends(self) -> None:
         self.quiet = True
-        self._on_quiet()
+        for on_quiet, _on_busy in self._subscribers:
+            on_quiet()
 
 
 class FakeLiveInput:

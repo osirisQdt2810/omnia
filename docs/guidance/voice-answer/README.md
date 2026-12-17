@@ -299,6 +299,41 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
    ![The 🎤 button reads "Listening…" with a dashed red outline](images/08-listening.png)
 
+### Say “done” to move on
+
+On the back of a card, say **“done”** and the card moves on, exactly as if you pressed Enter:
+it is graded **Good**. If your spoken answer on the front was measured (**Grade spoken
+answers**), that grade replaces Good, as the [grading order](../glossary/README.md#grading-order)
+decides. Saying “done” is never graded itself.
+
+1. **Switch it on.** On Voice Answer's page, under **Listening & recognition**, the **Mode** row
+   has a switch at its right: **On the question | On the answer**. Pick **On the answer**, then
+   turn on **Say “done” to move on**. Like every Voice Answer setting, a note type or a card can
+   have its own (**Note types / cards**).
+2. **Pick how it starts** (**Mode on the answer**):
+   - *Auto (hands-free)*, the default: it starts listening once **all** of the back's own audio
+     has finished and **Start listening after** (1 s) has passed. A “done” said while the audio
+     still plays does not count.
+   - *Manual*: press the record shortcut or the 🎤 once on the back; it then listens the same
+     way.
+3. **Say “done”.** Only that exact word counts (“Done.”, “okay, done” work; “down” or “dawn” do
+   not). Another word shows *Say “done” to go on — heard: “…”*, and it listens again straight
+   away.
+
+It keeps listening until it hears “done”. It stops only when the card is answered (a key
+press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
+or after **Stop after no speech for** (5 min) with nothing said at all: then it shows
+*Listening paused: press 🎤 to listen again*. While the **Pronunciation check** is open it
+does not listen, and it starts again when you close it. A key press always works as usual.
+
+How it listens:
+
+- **A quiet room:** you say “done” → a short pause (**End after a pause of**, 0.8 s) → it is
+  recognised → the next card.
+- **Constant background noise:** it hears 3-second pieces one after another. Each piece is
+  checked; a piece without “done” is followed straight away by the next; the piece with
+  “done” → the next card.
+
 ## Watch out
 
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
@@ -340,6 +375,9 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 - **Settings appear with their switch:** a setting that only acts under another (the Auto
   settings under **Mode**) is hidden while that switch is off,
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
+- **“done” on the back** listens in English whatever the card's **Language**, and tells the
+  speech model to expect “done” only while **Bias recognition toward the expected answer** is
+  on. Its rows (**On the answer**) are separate from the question's.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start
@@ -366,6 +404,7 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed** or **Extra words per answer word**. |
+| Saying “done” does nothing | **Say “done” to move on** is off for this card (Mode → **On the answer**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 
 ## Where

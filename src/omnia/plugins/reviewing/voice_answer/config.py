@@ -41,6 +41,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     score_setup,
     sections,
 )
+from omnia.plugins.reviewing.voice_answer.listening.done import fields as done_fields
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
@@ -63,6 +64,8 @@ _AFTER = sections.AFTER
 
 #: The hands-free settings act only in Auto mode (``requires`` on that choice).
 _IN_AUTO = f"mode={AUTO}"
+#: The question's own listening rows: the Mode row's "On the question" view.
+_ON_THE_QUESTION = done_fields.ON_THE_QUESTION
 #: The tolerance settings act only with the tolerant strategy.
 _TOLERANCE: dict[str, Any] = {
     "section": _MATCHING,
@@ -144,6 +147,8 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         },
         section=_LISTENING,
+        # Which side's listening rows are shown below it: a way of looking, never stored.
+        views=done_fields.VIEWS,
         description=Text(
             "How a recording starts and stops.\n"
             "• Auto waits for the card's own audio to end, listens, and ends your answer after "
@@ -168,6 +173,7 @@ class VoiceAnswerSettings(PersistedModel):
         unit=_SECONDS,
         section=_LISTENING,
         requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
         description=Text(
             "The wait between the end of the card's own audio (or the card appearing, when it "
             "has none) and listening. Raise it if a template starts its audio late.",
@@ -184,6 +190,7 @@ class VoiceAnswerSettings(PersistedModel):
         unit=_SECONDS,
         section=_LISTENING,
         requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
         description=Text(
             "A shorter pause is hesitation and your answer goes on; a pause this long ends "
             "it. Raise it if you are cut off while you think.",
@@ -200,6 +207,7 @@ class VoiceAnswerSettings(PersistedModel):
         unit=_SECONDS,
         section=_LISTENING,
         requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
         description=Text(
             "Say nothing for this long and the answer is empty: “No answer”.",
             "Không nói gì trong khoảng này thì câu trả lời là trống: “Không có câu trả lời”.",
@@ -217,6 +225,7 @@ class VoiceAnswerSettings(PersistedModel):
         unit=_SECONDS,
         section=_LISTENING,
         requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
         description=Text(
             "From the moment you start speaking; then the answer is transcribed, pause or not.",
             "Tính từ lúc bạn bắt đầu nói; hết khoảng này câu trả lời được chép lời, dù bạn "
@@ -236,6 +245,7 @@ class VoiceAnswerSettings(PersistedModel):
         },
         section=_LISTENING,
         requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
         description=Text(
             "How loud you must speak for your answer to start.\n"
             "• Low: a noisy room; only a clear voice counts.\n"
@@ -245,6 +255,13 @@ class VoiceAnswerSettings(PersistedModel):
             "• Cao: giọng nhỏ trong phòng yên tĩnh.",
         ),
     )
+    # On the answer side: saying "done" moves on (``listening.done``), its own rows.
+    done_enabled: bool = done_fields.ENABLED
+    done_mode: str = done_fields.MODE
+    done_listen_after_seconds: float = done_fields.LISTEN_AFTER
+    done_end_silence_seconds: float = done_fields.END_SILENCE
+    done_sensitivity: str = done_fields.SENSITIVITY
+    done_idle_minutes: int = done_fields.IDLE_MINUTES
     # Declared beside the hint they configure (``listening.recognition``).
     bias_recognition: bool = recognition_fields.BIAS
     ignore_speech_case: bool = recognition_fields.TIDY

@@ -24,6 +24,12 @@ watcher), the microphone is opened, and the turn ends after a pause; nothing sai
 empty answer. Auto Flip's question timer is held meanwhile, through the capability it publishes
 (ADR-019).
 
+On the **answer side**, saying "done" moves on (:mod:`.listening.done`, ADR-106) where a card's
+"Say “done” to move on" is on: exactly as Enter, through the reviewer's default answer, so a
+measured spoken grade still replaces Good by the grading order. Never a grade, a result or a
+kept take; hands-free it waits for the back's own audio, and it pauses while the Pronunciation
+check is open.
+
 After a spoken answer, the answer side offers a **Pronunciation check**
 (:mod:`.feedback.pronunciation`): the take replayed, heard word by word with the model's
 confidence, lined up against the expected answer, re-checked by a bigger model, and the "is it
@@ -91,6 +97,8 @@ from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
 from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
     QuestionAudioGate,
 )
+from omnia.plugins.reviewing.voice_answer.listening.done import DoneSetup
+from omnia.plugins.reviewing.voice_answer.listening.done.listener import DoneListener
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     HandsFreeController,
 )
@@ -112,7 +120,7 @@ from omnia.plugins.reviewing.voice_answer.panel import (
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     CSS as PRONUNCIATION_CSS,
 )
-from omnia.plugins.reviewing.voice_answer.panel.view import CSS
+from omnia.plugins.reviewing.voice_answer.panel.view import CSS, IDLE
 from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
     ReviewerKey,
@@ -279,6 +287,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._controller: Optional[HandsFreeController] = None
+        self._done: Optional[DoneListener] = None
         self._check: Optional[PronunciationCheck] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
@@ -394,11 +403,17 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 self.id, StoredCheckOptions.values(o)
             ),
             open_keys=lambda: self._open_keys(ctx),
+            on_panel=self._on_check_panel,
         )
-        self._controller = HandsFreeController(
+        # One microphone, one recorder, one 🎤: the question's take and the answer's "done"
+        # never run at once.
+        recorder = MicRecorder()
+        listener = TurnListener(LiveMicInput(), post=self._bridge.run_on_main)
+        button = self._record_button(ctx, settings)
+        self._controller = controller = HandsFreeController(
             settings,
             bridge=self._bridge,
-            recorder=MicRecorder(),
+            recorder=recorder,
             # Resolved per recording rather than once at enable: Voice Answer's choice and this
             # machine's [stt] are read fresh, so a change applies to the next answer.
             transcriber=lambda: ctx.providers.stt(),
@@ -411,19 +426,38 @@ class VoiceAnswerPlugin(FeaturePlugin):
             on_change=(
                 ctx.ease.announce_status_change if self._grading else lambda: None
             ),
-            button=self._record_button(ctx, settings),
-            listener=TurnListener(LiveMicInput(), post=self._bridge.run_on_main),
+            button=button,
+            listener=listener,
             gate=self._gate,
             voice_input=ctx.voice,
             on_take=self._check.keep,
             scoped=self._scoped,
         )
-        # Any note type or card that listens hands-free (its own mode, or the global one).
+        self._done = DoneListener(
+            settings,
+            bridge=self._bridge,
+            card=controller.card,
+            recorder=recorder,
+            listener=listener,
+            gate=self._gate,
+            transcriber=lambda: ctx.providers.stt(),
+            button=button,
+            busy=lambda: controller.phase != IDLE,
+        )
+        # Any note type or card that listens hands-free (its own mode, or the global one), on
+        # the question and, for "done", on the answer.
         hands_free = any(ModelAnswerResolver(scope).hands_free for scope in every)
-        # The card's own template audio is watched only where a card can listen hands-free.
-        question_js = MediaWatch.script(self.id) if hands_free else ""
+        done_setups = [DoneSetup.of(scope) for scope in every]
+        hands_free_done = any(d.enabled and d.hands_free for d in done_setups)
+        # The card's own template audio is watched only on a side that can listen hands-free.
+        watch = MediaWatch.script(self.id)
         ctx.web.add_asset(
-            self.id, WebAsset(css=CSS + PRONUNCIATION_CSS, question_js=question_js)
+            self.id,
+            WebAsset(
+                css=CSS + PRONUNCIATION_CSS,
+                question_js=watch if hands_free else "",
+                answer_js=watch if hands_free_done else "",
+            ),
         )
         ctx.web.add_dynamic(
             self.id, on_question=self._controller.question_js, on_answer=self._answer_js
@@ -448,8 +482,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ("reviewer_will_end", self._on_review_end),
             ("state_shortcuts_will_change", self._on_shortcuts),
             ("state_did_undo", self._on_undo),
+            # A key press or Auto Flip answered first: a "done" in progress is dropped.
+            ("reviewer_did_answer_card", self._on_answered),
         ]
-        if hands_free:
+        if hands_free or hands_free_done:
             ctx.web.add_handler(self.id, MEDIA_BUSY, self._gate.media_busy)
             ctx.web.add_handler(self.id, MEDIA_IDLE, self._gate.media_idle)
             # Before ``reviewer_did_show_question``: the gate knows the question's sounds by
@@ -459,6 +495,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 ("av_player_will_play", self._gate.clip_started),
                 ("av_player_did_end_playing", self._gate.clip_ended),
             ]
+        if hands_free_done:
+            self._hooks.append(
+                ("reviewer_will_play_answer_sounds", self._gate.answer_sounds)
+            )
         for hook, callback in self._hooks:
             anki_compat.subscribe_hook(hook, callback)
 
@@ -479,6 +519,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         for hook, callback in self._hooks:
             anki_compat.unsubscribe_hook(hook, callback)
         self._hooks = []
+        if self._done is not None:
+            self._done.cancel()
+        self._done = None
         if self._controller is not None:
             self._controller.on_review_end()
         self._controller = None
@@ -492,14 +535,32 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     # --- reviewer hooks ---------------------------------------------------------------
     def _on_question(self, card: Any) -> None:
+        if self._done is not None:
+            self._done.cancel()
         if self._check is not None:
             self._check.on_question(card)
         if self._controller is not None:
             self._controller.on_question(card)
 
-    def _on_answer(self, _card: Any) -> None:
+    def _on_answer(self, card: Any) -> None:
         if self._controller is not None:
             self._controller.on_answer_shown()
+        if self._done is not None:
+            self._done.on_answer(card)
+
+    def _on_answered(self, *_args: Any) -> None:
+        """The card was answered (a key, Auto Flip, or a "done"): its "done" take is over."""
+        if self._done is not None:
+            self._done.cancel()
+
+    def _on_check_panel(self, is_open: bool) -> None:
+        """The Pronunciation check's panel opened or closed: "done" pauses, or listens again."""
+        if self._done is None:
+            return
+        if is_open:
+            self._done.pause()
+        else:
+            self._done.resume()
 
     def _on_undo(self, _changes: Any) -> None:
         """Anki undid a step: the answered card may come back, and its check with it."""
@@ -507,6 +568,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self._check.undone()
 
     def _on_review_end(self) -> None:
+        if self._done is not None:
+            self._done.cancel()
         if self._check is not None:
             self._check.forget()
         if self._controller is not None:
@@ -540,8 +603,19 @@ class VoiceAnswerPlugin(FeaturePlugin):
     # Both bound through the plugin, not the controller or the check: the reviewer keeps its
     # key list until the next state change, so a key bound to either would outlive a disable.
     def _on_shortcut(self) -> None:
+        self._press()
+
+    def _press(self) -> str:
+        """The record shortcut or the 🎤: a "done" take on a back that listens for one, else
+        the question's take. Returns the phase of whichever acted (``idle`` with neither).
+        """
+        if self._done is not None and self._done.claims():
+            self._done.toggle()
+            return self._done.phase
         if self._controller is not None:
             self._controller.toggle()
+            return self._controller.phase
+        return IDLE
 
     def _on_check_shortcut(self) -> None:
         if self._check is not None:
@@ -553,8 +627,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if self._controller is None or not self._from_reviewer(context):
             # Not shown: the button ignores the reply.
             return {"ok": False, "error": "not from the reviewer"}  # i18n: keep
-        self._controller.toggle()
-        return {"ok": True, "phase": self._controller.phase}
+        return {"ok": True, "phase": self._press()}
 
     def _on_no_box(self, _data: dict[str, Any], context: Any) -> dict[str, Any]:
         if self._controller is None or not self._from_reviewer(context):
@@ -566,6 +639,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """Esc in the card: drop the take in progress (nothing when none is)."""
         if self._controller is None or not self._from_reviewer(context):
             return {"ok": False}
+        if self._done is not None:
+            self._done.cancel()
         self._controller.cancel()
         return {"ok": True}
 

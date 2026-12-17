@@ -131,6 +131,8 @@ class PronunciationCheck:
         remember_choice: Stores the model the learner last re-checked with in the panel.
         remember_options: Stores the window's other picks (hint, listen to, sounds model).
         open_keys: Opens AI settings on 🔑 Keys (where a sounds model is downloaded).
+        on_panel: Told whether the panel is open: True each time it is drawn open, False
+            once when it closes (the answer side's "done" listening pauses meanwhile).
     """
 
     def __init__(
@@ -149,8 +151,10 @@ class PronunciationCheck:
         remember_choice: Callable[[RecheckChoice], None] = lambda _choice: None,
         remember_options: Callable[[CheckOptions], None] = lambda _options: None,
         open_keys: Callable[[], None] = lambda: None,
+        on_panel: Callable[[bool], None] = lambda _open: None,
     ) -> None:
         self._settings = settings
+        self._on_panel = on_panel
         self._options = StoredCheckOptions.read(settings)
         self._remember_options = remember_options
         self._open_keys = open_keys
@@ -691,14 +695,17 @@ class PronunciationCheck:
 
     # --- Auto Flip, the take's card -----------------------------------------------------
     def _hold(self, check: _Check) -> None:
-        """The panel is open: Auto Flip does not grade the card while it is read."""
+        """The panel is open: Auto Flip does not grade the card while it is read, and nothing
+        listens for "done"."""
         self._bridge.hold_auto_flip_answer(check.card_id)
+        self._on_panel(True)
 
     def _release(self, check: _Check) -> None:
         """The panel closes: Auto Flip times the answer again."""
         if check.open:
             check.open = False
             self._bridge.release_auto_flip_answer(check.card_id)
+            self._on_panel(False)
 
     def _restore(self, check: _Check) -> None:
         """Take back the check of a card shown again by an Undo (its panel closed)."""

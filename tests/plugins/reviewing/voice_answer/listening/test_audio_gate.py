@@ -1,4 +1,4 @@
-"""When the question's own audio has ended: Anki's clips, its queue, and the template's audio."""
+"""When the side's own audio has ended: Anki's clips, its queue, and the template's audio."""
 
 from __future__ import annotations
 
@@ -75,3 +75,27 @@ class TestTheTemplatesAudio:
         rig.gate.question_sounds(object(), [])
 
         assert rig.gate.quiet
+
+
+class TestTheAnswerSide:
+    def test_an_answer_with_sounds_is_busy_until_they_end(self):
+        rig = _Rig()
+        rig.gate.media_busy(
+            {}, None
+        )  # the question's template audio, gone with its page
+
+        rig.gate.answer_sounds(object(), ["back.mp3"])
+        assert not rig.gate.quiet
+
+        rig.gate.clip_ended(None)
+        assert rig.gate.quiet and rig.heard == ["busy", "quiet"]
+
+    def test_every_listener_is_told(self):
+        rig = _Rig()
+        also: list[str] = []
+        rig.gate.subscribe(lambda: also.append("quiet"), lambda: also.append("busy"))
+
+        rig.gate.media_busy({}, None)
+        rig.gate.media_idle({}, None)
+
+        assert rig.heard == also == ["busy", "quiet"]

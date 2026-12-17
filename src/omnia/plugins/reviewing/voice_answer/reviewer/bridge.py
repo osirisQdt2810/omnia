@@ -41,6 +41,13 @@ class ReviewerBridge:
         """Flip to the answer side, as Show Answer does."""
         anki_compat.reviewer_show_answer()
 
+    def answer_default(self) -> None:
+        """Answer the card on screen as Enter / Space does on its back (Good, by default).
+
+        Through the reviewer's own answer, so the ease pipeline folds it like any key press.
+        """
+        anki_compat.reviewer_answer_card(anki_compat.reviewer_default_ease())
+
     def tooltip(self, text: str, period_ms: Optional[int] = None) -> None:
         """Anki's transient tooltip."""
         anki_compat.show_tooltip(text, period_ms)
