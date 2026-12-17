@@ -384,6 +384,132 @@ class TestWord2meanClipToggles:
         assert (stored, on) == ("1", True)
 
 
+class TestWord2meanSynonymAndAntonymToggles:
+    """1.8.5: ≈ and ≠ are two clip toggles, each read in the autoplay only while it is on."""
+
+    #: A new card: each chip shows its list's closest word, read from its shared audio file.
+    _NEW_CARD = "window.omniaCard = {card_id: 7, reps: 0};"
+    _SYN, _ANT = _slug("tough"), _slug("weak")
+    _PRESSED = (
+        "out.push(['bSyn', 'bAnt'].map(function (id) {"
+        "  var b = document.getElementById(id);"
+        "  return b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true'; }));"
+    )
+
+    @staticmethod
+    def _store(**keys: str) -> str:
+        return f"var store = {json.dumps(keys)};"
+
+    def test_each_has_a_button_and_a_key_of_its_own(self, cards):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        (source,) = [
+            t["back"] for t in sample.note_type["templates"] if t["name"] == "word2mean"
+        ]
+        for button, clip, sign in (("bSyn", "syn", "≈"), ("bAnt", "ant", "≠")):
+            markup = re.search(rf'<button[^>]*id="{button}"[^>]*>([^<]*)<', source)
+            assert markup is not None, button
+            assert f'data-clip="{clip}"' in markup.group(0)
+            assert 'onclick="toggleClip(this);"' in markup.group(0)
+            assert markup.group(1) == sign
+        assert 'id="bWeb"' not in source and "≈≠<" not in source
+
+    @pytest.mark.parametrize(
+        ("syn", "ant"), [(True, True), (True, False), (False, True), (False, False)]
+    )
+    def test_the_chain_reads_only_the_parts_switched_on(
+        self, run_in_page, cards, syn, ant
+    ):
+        store = {"omniaAudio:syn": str(int(syn)), "omniaAudio:ant": str(int(ant))}
+        played, gaps = run_in_page(
+            self._store(omniaViAudio="1", **store),
+            *_flip(cards["word2mean"], self._NEW_CARD),
+            "var gaps = playThrough(); out.push(played); out.push(gaps);",
+        )
+
+        web = [self._SYN] * syn + [self._ANT] * ant
+        assert played == ["word.mp3", "definition.mp3", *web, "meaning-vi.mp3"]
+        assert 1000 in gaps  # the Vietnamese meaning still waits for the last clip
+
+    def test_switching_one_on_plays_its_word_once_and_leaves_the_other(
+        self, run_in_page, cards
+    ):
+        played, stored, pressed = run_in_page(
+            _toggles(),
+            *_flip(cards["word2mean"], self._NEW_CARD),
+            "playThrough(); played = [];"
+            "toggleClip(document.getElementById('bAnt')); playThrough();"
+            "out.push(played); out.push(store);",
+            self._PRESSED,
+        )
+
+        assert played == [self._ANT]
+        assert stored["omniaAudio:ant"] == "1" and "omniaAudio:syn" not in stored
+        assert pressed == [False, True]
+
+    def test_switching_one_off_keeps_the_other_in_the_chain(self, run_in_page, cards):
+        played, pressed = run_in_page(
+            _toggles(web=True),
+            *_flip(cards["word2mean"], self._NEW_CARD),
+            "playThrough(); played = [];"
+            "toggleClip(document.getElementById('bSyn'));"
+            "window.omniaReplay(); playThrough(); out.push(played);",
+            self._PRESSED,
+        )
+
+        assert played == ["word.mp3", "definition.mp3", self._ANT]
+        assert pressed == [False, True]
+
+    @pytest.mark.parametrize(("old", "on"), [("1", True), ("0", False), (None, False)])
+    def test_each_starts_as_the_one_switch_was(self, run_in_page, cards, old, on):
+        store = {} if old is None else {"omniaWebAudio": old}
+        (pressed,) = run_in_page(
+            self._store(**store),
+            *_flip(cards["word2mean"], self._NEW_CARD),
+            self._PRESSED,
+        )
+
+        assert pressed == [on, on]
+
+    def test_its_own_key_wins_over_the_one_switch(self, run_in_page, cards):
+        played, pressed = run_in_page(
+            self._store(omniaWebAudio="1", **{"omniaAudio:ant": "0"}),
+            *_flip(cards["word2mean"], self._NEW_CARD),
+            "playThrough(); out.push(played);",
+            self._PRESSED,
+        )
+
+        assert played == ["word.mp3", "definition.mp3", self._SYN]
+        assert pressed == [True, False]
+
+    def test_without_local_storage_each_keeps_its_state_on_the_window(
+        self, run_in_page, cards
+    ):
+        front, back = cards["word2mean"]
+        played, kept, pressed = run_in_page(
+            PRELUDE,
+            _PAGE,
+            self._NEW_CARD,
+            "localStorage = {getItem: function () { throw new Error('blocked'); },"
+            "                setItem: function () { throw new Error('blocked'); }};"
+            "window.omniaWebOn = true;",
+            PageScript.side(front.render(_FIELDS)),
+            "playThrough(); played = [];",
+            PageScript.side(back.render(_FIELDS)),
+            "playThrough(); played = [];"
+            "toggleClip(document.getElementById('bSyn'));"
+            "window.omniaReplay(); playThrough(); out.push(played);"
+            "out.push(window.omniaAudio);",
+            self._PRESSED,
+        )
+
+        assert played == ["word.mp3", "definition.mp3", self._ANT]
+        assert kept == {"syn": "0"}
+        assert pressed == [False, True]
+
+
 class TestMean2wordBackIsUnchanged:
     @pytest.mark.parametrize(
         ("pattern", "expected"),

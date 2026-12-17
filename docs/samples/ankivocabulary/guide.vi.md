@@ -101,8 +101,8 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
   sẽ viền nút ▶ đầu tiên: chạm vào bất kỳ đâu. Trong editor field audio trông trống; âm thanh vẫn
   nằm trong đó. Sau 5 giây yên lặng, một đoạn im lặng ngắn phát trước để tai nghe Bluetooth kịp thức.
 - **Bật hoặc tắt một âm thanh:** ở mặt sau word2mean, **Definition**, **E.g1**, **E.g2**,
-  **Pattern**, **≈≠** và **VI** là công tắc: tô đầy = tự phát đọc nó, chỉ viền = bỏ qua (kể cả khi
-  Memory Stages chọn ví dụ đó). Bật một công tắc sẽ phát nó một lần.
+  **Pattern**, **≈**, **≠** và **VI** là công tắc: tô đầy = tự phát đọc nó, chỉ viền = bỏ qua (kể
+  cả khi Memory Stages chọn ví dụ đó). Bật một công tắc sẽ phát nó một lần.
 - **Khoảng nghỉ và cách rút chip:** nút ⓘ sau từ ≈ / ≠ cho thấy khả năng của từng từ. Muốn đổi, sửa
   khối Settings ở đầu script của thẻ (**Manage Note Types → Cards**); một lần Update của Sample
   Library sẽ thay mất phần bạn sửa.

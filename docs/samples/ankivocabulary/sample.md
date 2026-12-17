@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.8.4",
+  "version": "1.8.5",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.8.5",
+      "en": [
+        "On word2mean's back, ≈ and ≠ now switch on and off separately: the autoplay reads the synonym only while ≈ is on and the antonym only while ≠ is on. Both start as your ≈≠ switch was."
+      ],
+      "vi": [
+        "Ở mặt sau word2mean, ≈ và ≠ giờ bật và tắt riêng: tự phát chỉ đọc từ đồng nghĩa khi ≈ bật và từ trái nghĩa khi ≠ bật. Cả hai bắt đầu như công tắc ≈≠ trước đây của bạn."
+      ]
+    },
     {
       "version": "1.8.4",
       "en": [
@@ -644,7 +653,7 @@
         GAP_BETWEEN_WEB_MS: 300,  // between the synonym and antonym clips
         VI_DELAY_MS: 1000,        // last clip → Vietnamese meaning, when VI is on
         HINT_DELAY_SECONDS: 2,    // the Vietnamese meaning's hint opens after this many seconds
-        DEFAULT_ON: { def: true, ex1: true, ex2: true },  // Definition / E.g1 / E.g2 toggles until you switch one
+        DEFAULT_ON: { def: true, ex1: true, ex2: true, syn: false, ant: false },  // Definition / E.g1 / E.g2 / ≈ / ≠ until you switch one
         AV_LEAD_IN_MS: 300,       // the short silence that wakes Bluetooth headphones
         AV_IDLE_MS: 5000,         // after this much quiet, that silence plays before the next clip
         AV_REPLAY_GAP_MS: 300     // two replays closer together than this play once
@@ -897,9 +906,13 @@
                         data-aud="eg2" title="Read Example 2 when the autoplay comes to it (on/off)" onclick="toggleClip(this);">E.g2</button>
             {{/Example 2 (audio)}}
             {{#Relation (synonym audio)}}
-                <button class="btn-web" type="button" id="bWeb" aria-pressed="false"
-                        title="Also read the closest synonym and the closest antonym (on/off)" onclick="toggleWebAudio(this);">≈≠</button>
+                <button class="btn-syn" type="button" id="bSyn" data-clip="syn" aria-pressed="false"
+                        title="Read the synonym the ≈ chip shows in the autoplay (on/off)" onclick="toggleClip(this);">≈</button>
             {{/Relation (synonym audio)}}
+            {{#Relation (antonym audio)}}
+                <button class="btn-ant" type="button" id="bAnt" data-clip="ant" aria-pressed="false"
+                        title="Read the antonym the ≠ chip shows in the autoplay (on/off)" onclick="toggleClip(this);">≠</button>
+            {{/Relation (antonym audio)}}
             {{#Meaning (vi, audio)}}
                 <button class="btn-vi" type="button" id="bVi" aria-pressed="false"
                         title="Read the Vietnamese meaning a second after the other clips (on/off)"
@@ -1293,14 +1306,21 @@
     paintPat();
 </script>
 <script>
-    /* Clip toggles (Definition, E.g1, E.g2), remembered for this Anki session like Pattern: filled
-       = on. The autoplay reads a clip only while it is on (CFG.DEFAULT_ON until you switch it);
+    /* Clip toggles (Definition, E.g1, E.g2, ≈, ≠), remembered for this Anki session like Pattern:
+       filled = on. The autoplay reads a clip only while it is on (CFG.DEFAULT_ON until you switch it);
        switching one on plays it once. Omnia's Memory Stages may have the Definition slot play
-       Example 1 or Example 2: the slot then follows the toggle of the clip it plays. */
+       Example 1 or Example 2: the slot then follows the toggle of the clip it plays. ≈ and ≠ read
+       the word their chip shows, after the definition / example and before the Vietnamese meaning. */
     var CLIP_ROLES = { def: "def", ex1: "eg1", ex2: "eg2" };
+    var WEB_CLIPS = { syn: ["bSyn", "wlSynA"], ant: ["bAnt", "wlAntA"] };   // its button, its chip word's audio
+    /* Before 1.8.5, ≈ and ≠ were one ≈≠ switch: until you switch one of them, it starts as ≈≠ was. */
+    function webWasOn(){
+        try { return localStorage.getItem("omniaWebAudio"); } catch(e) { return window.omniaWebOn === undefined ? null : (window.omniaWebOn ? "1" : "0"); }
+    }
     function clipOn(clip){
         var v;
         try { v = localStorage.getItem("omniaAudio:" + clip); } catch(e) { v = (window.omniaAudio || {})[clip]; }
+        if (v == null && WEB_CLIPS[clip]) v = webWasOn();
         return v === "1" || (v !== "0" && !!CFG.DEFAULT_ON[clip]);
     }
     function setClipOn(clip, on){
@@ -1316,10 +1336,22 @@
         }
     }
     function toggleClip(btn){
-        var clip = btn.getAttribute("data-clip");
+        var clip = btn.getAttribute("data-clip"), web = WEB_CLIPS[clip];
         setClipOn(clip, !clipOn(clip));
         paintClips();
-        if (clipOn(clip)) { var p = document.getElementById("dynPlayer"); if (p) p.onended = null; playNoTag(btn); }
+        if (!clipOn(clip)) return;
+        var p = document.getElementById("dynPlayer");
+        if (p) p.onended = null;
+        playNoTag(web ? document.getElementById(web[1]) : btn);
+    }
+    /* The ≈ / ≠ clips the autoplay reads: those whose button is on. */
+    function webFiles(){
+        var out = [];
+        for (var clip in WEB_CLIPS) {
+            var file = avFileOf(document.getElementById(WEB_CLIPS[clip][1]));
+            if (file && clipOn(clip) && document.getElementById(WEB_CLIPS[clip][0])) out.push(file);
+        }
+        return out;
     }
     /* The clip a slot's file is: another clip whose own audio is the same file (a swapped-in
        example), else the slot's own clip. */
@@ -1355,7 +1387,7 @@
             // A beat between the definition / example and the synonym-antonym audio, so they don't run together.
             var tail = function(){ setTimeout(webTail, CFG.GAP_BEFORE_WEB_MS); };
             var webTail = function(){
-                var q = (typeof webOn === "function" && webOn()) ? webFiles() : [];
+                var q = webFiles();
                 (function next(){ var f = q.shift(); if (!f) { omniaViAfter(); return; } playFile(f, function(){ setTimeout(next, CFG.GAP_BETWEEN_WEB_MS); }); })();
             };
             if (first) playFile(first, function(){ setTimeout(function(){ playFile(second, tail); }, CFG.GAP_AFTER_WORD_MS); });
@@ -1419,20 +1451,6 @@
         if (list) list.replaceWith(table);
     });
 })();
-</script>
-
-<script>
-    /* ≈≠ toggle (remembered like VI / Pattern): while on, the autoplay also reads the closest
-       synonym and the closest antonym before the Vietnamese meaning. */
-    function webOn(){ try { return localStorage.getItem("omniaWebAudio") === "1"; } catch(e) { return !!window.omniaWebOn; } }
-    function setWebOn(on){ try { localStorage.setItem("omniaWebAudio", on ? "1" : "0"); } catch(e) {} window.omniaWebOn = on; }
-    function paintWeb(){ var b = document.getElementById("bWeb"); if (!b) return; b.classList.toggle("on", webOn()); b.setAttribute("aria-pressed", webOn() ? "true" : "false"); }
-    function webFiles(){ return ["wlSynA", "wlAntA"].map(function(id){ return avFileOf(document.getElementById(id)); }).filter(function(f){ return !!f; }); }
-    function toggleWebAudio(){
-        setWebOn(!webOn()); paintWeb();
-        if (webOn()) { var q = webFiles(), p = document.getElementById("dynPlayer"); (function next(){ var f = q.shift(); if (!f || !p) return; var b = document.createElement("button"); b.setAttribute("data-file", f); p.onended = next; playNoTag(b); })(); }
-    }
-    paintWeb();
 </script>
 ```
 
@@ -4512,10 +4530,18 @@ border-color: #82c4fd;
 .nightMode .oddsI{ color: #9a9a9a; }
 .nightMode .oddsTip{ background: #1f1f1f; color: #ddd; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
 .nightMode .oddsTip .drawn{ color: #82c4fd; }
-.btn-web{ font-size: 13px; font-weight: 700; padding: 3px 10px; margin-left: 6px; border-radius: 12px; background: transparent;
-  color: #0b5cad; border: 2px solid #0b5cad; cursor: pointer; }
-.btn-web.on{ background: #0b5cad; color: #fff; }
-.nightMode .btn-web{ color: #82c4fd; border-color: #82c4fd; } .nightMode .btn-web.on{ background: #82c4fd; color: #111; }
+/* ≈ / ≠ toggles (word2mean's back): outlined while off, filled while on, pressed like the clip
+   toggles; light blue for the synonym and light red for the antonym, the tones of their chips. */
+.btn-syn, .btn-ant{ border-radius: 7px; padding: 10px 14px; margin-top: 5px; margin-bottom: 5px; font-weight: 700;
+  background: transparent; cursor: pointer; transition: all 0.2s; }
+.btn-syn:active, .btn-ant:active{ transform: scaleX(0.9) translateY(4px); }
+.btn-syn:focus, .btn-ant:focus{ outline-style: none; }
+.btn-syn{ color: #0b5cad; border: 2px solid #64b5f6; }
+.btn-syn.on{ background: #90caf9; color: #0b3d73; }
+.btn-ant{ color: #b3261e; border: 2px solid #ef9a9a; }
+.btn-ant.on{ background: #ef9a9a; color: #7f1d1d; }
+.nightMode .btn-syn{ color: #82c4fd; border-color: #82c4fd; } .nightMode .btn-syn.on{ background: #82c4fd; color: #111; }
+.nightMode .btn-ant{ color: #ff8a80; border-color: #ff8a80; } .nightMode .btn-ant.on{ background: #ff8a80; color: #111; }
 
 /* ===== v6: no Vietnamese under the blanks on the wordweb question ===== */
 [data-side="front"] .wwVi{ display: none; }
