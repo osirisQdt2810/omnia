@@ -34,6 +34,7 @@
     flag: "M5 21V4M5 4h11l-2 4 2 4H5",  // i18n: keep (icon path)
     chevron: "M9 6l6 6-6 6",  // i18n: keep (icon path)
     caret: "M6 9l6 6 6-6",  // i18n: keep (icon path)
+    folder: "M3 7h6l2 2h10v10H3z",  // i18n: keep (icon path)
     path: "M5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 17h6a4 4 0 0 0 0-8h-2a4 4 0 0 1 0-8h6",  // i18n: keep (icon path)
   };
 
@@ -283,8 +284,9 @@
   }
 
   // ---------------------------------------------------------------------------------------
-  // The decks view: a card per group of decks (track, section, deeper), nested; each with its
-  // lane learn -> practice -> mock for the stage decks right in it
+  // The decks view: WHERE to study. A card per group of decks (track, section, deeper),
+  // nested; each with its due, new and locked cards and a lane learn -> practice -> mock of the
+  // stage decks right in it, each with the same three counts
   // ---------------------------------------------------------------------------------------
   // What the learner folded, kept across redraws: topics by key, deck groups by "deck:" + path.
   const shut = {};
@@ -292,12 +294,30 @@
   function renderDecks(tracks) {
     const box = $("sp-decks");
     box.textContent = "";
+    box.appendChild(el("p", "sp-view-lead", t(
+      "Where to study: each deck with the cards due today, the new ones open to you, and the ones Study Path still holds.",
+      "Học ở đâu: mỗi deck kèm số thẻ đến hạn hôm nay, thẻ mới đã mở cho bạn, và thẻ Study Path còn giữ lại.")));
     const list = el("div", "sp-tracks");
     tracks.forEach(function (track) {
       if (!track.path) list.appendChild(el("h3", "sp-other-title", t("Other decks", "Các deck khác")));
       list.appendChild(groupCard(track, 0));
     });
     box.appendChild(list);
+  }
+
+  /** Due, new and locked, as three small counts (the ones at 0 muted). */
+  function counts(item) {
+    const row = el("div", "sp-counts");
+    [["due", t("{count} due", "{count} đến hạn", {count: item.due || 0})],
+     ["new", t("{count} new", "{count} mới", {count: item.new || 0})],
+     ["locked", t("{count} locked", "{count} đang khóa", {count: item.locked || 0})]]
+      .forEach(function (entry) {
+        const pill = el("span", "sp-count", entry[1]);
+        pill.setAttribute("data-count", entry[0]);
+        if (!item[entry[0]]) pill.classList.add("sp-count-zero");
+        row.appendChild(pill);
+      });
+    return row;
   }
 
   function groupCard(group, depth) {
@@ -309,6 +329,7 @@
     if (!top && kids.length) {
       const caret = el("button", "sp-caret");
       caret.type = "button";
+      caret.setAttribute("aria-label", t("Fold", "Thu gọn"));
       caret.appendChild(icon("caret"));
       caret.addEventListener("click", function () {
         const key = "deck:" + group.path;
@@ -317,16 +338,11 @@
       });
       head.appendChild(caret);
     }
-    const label = t("{pct} secure", "{pct} đã vững", {pct: pct(group.progress)});
-    head.appendChild(ring(group.progress, top ? 48 : 34, "learned", label));
-    const words = el("div");
+    const words = el("div", "sp-track-words");
     words.appendChild(el(top ? "h2" : "h3", "sp-track-name", group.name || t("Cards outside a track", "Thẻ ngoài các nhánh")));
-    const sub = kids.length
-      ? t("{pct} of its cards secure · {count} groups", "{pct} số thẻ đã vững · {count} nhóm",
-        {pct: pct(group.progress), count: kids.length})
-      : t("{pct} of its cards secure", "{pct} số thẻ đã vững", {pct: pct(group.progress)});
-    words.appendChild(el("div", "sp-track-sub", sub));
+    if (group.path) words.appendChild(el("div", "sp-track-sub", group.path));
     head.appendChild(words);
+    head.appendChild(counts(group));
     card.appendChild(head);
     if (group.stages.length) {
       const lane = el("div", "sp-lane");
@@ -350,58 +366,49 @@
 
   function stageColumn(stage) {
     const column = el("div", "sp-stage");
-    const pillBox = el("div", "sp-stage-pill");
-    pillBox.setAttribute("data-status", ROLE_STATUS[stage.role] || "learning");
+    column.setAttribute("data-status", ROLE_STATUS[stage.role] || "learning");
     const title = el("div", "sp-stage-title");
     title.appendChild(icon(ROLE_ICON[stage.role] || "book"));
     title.appendChild(el("span", "", stage.label || roleWord(stage.role)));
-    title.appendChild(el("span", "sp-stage-pct", pct(stage.share)));
-    pillBox.appendChild(title);
-    pillBox.appendChild(bar(stage.share));
-    const lessons = stage.role === "learn";
-    const count = lessons
-      ? t("{notes} lessons · {secure} of {total} cards secure", "{notes} bài · {secure}/{total} thẻ đã vững",
-        {notes: stage.notes, secure: stage.secure, total: stage.total})
-      : t("{open} open · {waiting} waiting", "{open} đang mở · {waiting} đang chờ",
-        {open: stage.open, waiting: stage.waiting});
-    pillBox.appendChild(el("div", "sp-stage-count", count));
-    column.appendChild(pillBox);
-    const chips = el("div", "sp-chips");
-    stage.topics.forEach((topic) => chips.appendChild(chip(topic)));
-    column.appendChild(chips);
+    column.appendChild(title);
+    column.appendChild(counts(stage));
+    column.appendChild(el("div", "sp-stage-count", t("{notes} notes · {secure} of {total} cards secure",
+      "{notes} note · {secure}/{total} thẻ đã vững", {notes: stage.notes, secure: stage.secure, total: stage.total})));
     return column;
   }
 
-  function chip(topic) {
-    const node = el("button", "sp-chip");
-    node.type = "button";
-    node.setAttribute("data-status", topic.status);
-    node.setAttribute("data-topic", topic.key);
-    node.title = topic.label + " · " + statusWord(topic.status) + " · " + pct(topic.share);
-    node.appendChild(el("span", "sp-dot"));
-    node.appendChild(el("span", "sp-chip-label", topic.label));
-    const mini = el("span", "sp-mini");
-    const fill = el("span");
-    fill.style.width = pct(topic.share);
-    mini.appendChild(fill);
-    node.appendChild(mini);
-    node.addEventListener("click", () => openTopic(topic.key));
-    return node;
-  }
+  // ---------------------------------------------------------------------------------------
+  // The topics view: WHAT you know. The topic tree (track -> section -> technique), each with
+  // its status, the decks its cards live in and what it opens next; the topic picked has its
+  // dependency flow and the worked "learn this -> unlocks that" beside it
+  // ---------------------------------------------------------------------------------------
+  // The topic in focus, kept across redraws.
+  let focusKey = "";
+  let flowView = null;
 
-  // ---------------------------------------------------------------------------------------
-  // The topics view: a skill tree, groups rolling up their children
-  // ---------------------------------------------------------------------------------------
-  function renderTopics(topics) {
+  function renderTopics(topics, upcoming) {
     const box = $("sp-topics");
     box.textContent = "";
+    box.appendChild(el("p", "sp-view-lead", t(
+      "What you know: each topic's status, what it opens next and why. Pick one to see what its lessons unlock.",
+      "Bạn đã biết gì: trạng thái từng chủ đề, phần nào mở tiếp theo và vì sao. Chọn một chủ đề để xem bài học của nó mở khóa gì.")));
+    const grid = el("div", "sp-topics-grid");
     const tree = el("div", "sp-tree");
     const children = {};
     topics.forEach(function (node) {
       (children[node.parent] = children[node.parent] || []).push(node);
     });
     (children[""] || []).forEach((node) => tree.appendChild(treeNode(node, children)));
-    box.appendChild(tree);
+    grid.appendChild(tree);
+    const focus = el("section", "sp-focus");
+    focus.id = "sp-focus";
+    grid.appendChild(focus);
+    box.appendChild(grid);
+    // The topic in focus stays while it is on the map; else the next unlock's, else the last.
+    const known = topics.some((node) => node.key === focusKey);
+    if (!known) {
+      focusKey = upcoming && upcoming.key ? upcoming.key : (topics.length ? topics[topics.length - 1].key : "");
+    }
   }
 
   function treeNode(node, children) {
@@ -411,6 +418,7 @@
     const row = el("button", "sp-node-row");
     row.type = "button";
     row.setAttribute("data-topic", node.key);
+    row.setAttribute("aria-pressed", String(node.key === focusKey));
     const caret = el("span", "sp-caret" + (kids.length ? "" : " sp-caret-none"));
     caret.appendChild(icon("caret"));
     if (kids.length) {
@@ -426,18 +434,179 @@
     row.appendChild(ring(main, 30, node.status));
     const text = el("span", "sp-node-text");
     text.appendChild(el("div", "sp-node-label", node.label));
-    const counts = [];
-    if (node.learn[1]) counts.push(t("learn {a}/{b}", "học {a}/{b}", {a: node.learn[0], b: node.learn[1]}));
-    if (node.practice[1]) counts.push(t("practice {a}/{b}", "luyện tập {a}/{b}", {a: node.practice[0], b: node.practice[1]}));
-    if (node.mock[1]) counts.push(t("mock {a}/{b}", "Mock {a}/{b}", {a: node.mock[0], b: node.mock[1]}));
-    if (node.waiting) counts.push(t("{count} waiting", "{count} đang chờ", {count: node.waiting}));
-    text.appendChild(el("div", "sp-node-counts", counts.join(" · ")));
+    const lines = [];
+    if (node.learn[1]) lines.push(t("learn {a}/{b}", "học {a}/{b}", {a: node.learn[0], b: node.learn[1]}));
+    if (node.practice[1]) lines.push(t("practice {a}/{b}", "luyện tập {a}/{b}", {a: node.practice[0], b: node.practice[1]}));
+    if (node.mock[1]) lines.push(t("mock {a}/{b}", "Mock {a}/{b}", {a: node.mock[0], b: node.mock[1]}));
+    text.appendChild(el("div", "sp-node-counts", lines.join(" · ")));
+    const next = nextLine(node.next);
+    if (next) text.appendChild(el("div", "sp-node-next", next));
+    if ((node.decks || []).length) {
+      const decks = el("div", "sp-node-decks");
+      decks.appendChild(icon("folder"));
+      decks.appendChild(el("span", "", node.decks.join(" · ")));
+      text.appendChild(decks);
+    }
     row.appendChild(text);
     row.appendChild(statusPill(node.status));
-    row.addEventListener("click", () => openTopic(node.key));
+    row.addEventListener("click", () => selectTopic(node.key));
     item.appendChild(row);
     kids.forEach((kid) => item.appendChild(treeNode(kid, children)));
     return item;
+  }
+
+  /** What a topic opens next, and why it waits, in one line ("" when nothing waits on it). */
+  function nextLine(next) {
+    if (!next) return "";
+    if (next.role === "mock") {
+      return next.needed
+        ? t("Next: its Mock card, after {count} more practice cards are secure", "Tiếp theo: thẻ Mock, sau khi thêm {count} thẻ luyện tập vững", {count: next.needed})
+        : t("Next: its Mock card opens with the daily cap", "Tiếp theo: thẻ Mock mở theo hạn mức mỗi ngày");
+    }
+    return next.needed
+      ? t("Next: {waiting} practice notes, after {count} more lessons are secure", "Tiếp theo: {waiting} note luyện tập, sau khi thêm {count} bài học vững", {waiting: next.waiting, count: next.needed})
+      : t("Next: its practice opens with the daily cap", "Tiếp theo: phần luyện tập mở theo hạn mức mỗi ngày");
+  }
+
+  function selectTopic(key) {
+    focusKey = key;
+    document.querySelectorAll(".sp-node-row").forEach(function (row) {
+      row.setAttribute("aria-pressed", String(row.getAttribute("data-topic") === key));
+    });
+    send("steps", {topic: key}, function (res) {
+      if (!res || res.error) {
+        toast((res && res.error) || t("That topic could not be opened.", "Không mở được chủ đề này."));
+        return;
+      }
+      renderFocus(res);
+    });
+  }
+
+  /** The stages a topic goes through, the one it is at marked. */
+  function stagesStrip(status) {
+    const order = ["new", "learning", "learned", "practiced", "mock_ready"];
+    const at = order.indexOf(status);
+    const strip = el("ol", "sp-stages");
+    order.forEach(function (stage, index) {
+      const item = el("li", "sp-stages-step", statusWord(stage));
+      item.setAttribute("data-status", stage);
+      if (index < at) item.setAttribute("data-done", "true");
+      if (index === at) item.setAttribute("aria-current", "step");
+      strip.appendChild(item);
+    });
+    return strip;
+  }
+
+  /** A flow node's title and line, worded here (the kit draws it). */
+  function describeNode(node) {
+    if (node.kind === "more") {
+      return {title: t("+{count} more notes", "+{count} note nữa", {count: node.count}), sub: ""};
+    }
+    if (node.kind === "learn") {
+      return {title: node.label, sub: t("Learn · {a} of {b} secure", "Học · {a}/{b} vững", {a: node.secure, b: node.total})};
+    }
+    const chain = (node.cards || []).map((c) => c.name + (c.secure ? " ✓" : "")).join(" → ");  // i18n: keep (card names)
+    const kind = node.kind === "track" ? t("Track Mock", "Mock của nhánh")
+      : node.kind === "mock" ? t("Mock", "Mock") : "";
+    return {title: node.label || t("(empty)", "(trống)"), sub: kind ? kind + (chain ? " · " + chain : "") : chain};
+  }
+
+  /** The worked "learn this -> unlocks that" of the topic in focus, step by step. */
+  function explainSteps(ex) {
+    const steps = [];
+    const learn = ex.learn || {};
+    const practice = ex.practice || {};
+    const bar = {share: pct(learn.share), days: learn.days, recall: pct(learn.recall)};
+    if (learn.total && learn.done) {
+      steps.push(t("{topic}'s lessons are secure: {secure} of {total}.", "Bài học của {topic} đã vững: {secure}/{total}.",
+        {topic: ex.label, secure: learn.secure, total: learn.total}));
+    } else if (learn.total) {
+      steps.push(t("Finish {count} more Learn cards of {topic} (≥ {share} secure, each lasting ≥ {days} d and recalled at ≥ {recall}).",
+        "Học thêm {count} thẻ Learn của {topic} (≥ {share} vững, mỗi thẻ bền ≥ {days} ngày và nhớ được ≥ {recall}).",
+        Object.assign({count: learn.needed, topic: ex.label}, bar)));
+    }
+    if (practice.notes) {
+      steps.push(learn.done
+        ? t("Its {notes} Interview notes are open ({waiting} still wait for the daily cap or another topic).",
+          "{notes} note Interview của nó đã mở ({waiting} còn chờ hạn mức mỗi ngày hoặc chủ đề khác).",
+          {notes: practice.notes, waiting: practice.waiting})
+        : t("→ This unlocks its {notes} Interview notes, a few a day. Each starts with its Ask card; Order, Shadow and Run follow as the card before is secure.",
+          "→ Việc này mở khóa {notes} note Interview của nó, vài note mỗi ngày. Mỗi note bắt đầu bằng thẻ Ask; Order, Shadow và Run theo sau khi thẻ trước đã vững.",
+          {notes: practice.notes}));
+      steps.push(practice.done
+        ? t("Its practice is secure.", "Phần luyện tập của nó đã vững.")
+        : t("→ When {target} of their {total} cards are secure (each lasting ≥ {days} d)…",
+          "→ Khi {target}/{total} thẻ của chúng đã vững (mỗi thẻ bền ≥ {days} ngày)…",
+          {target: practice.target, total: practice.total, days: practice.days}));
+    }
+    if (ex.mock) {
+      steps.push(t("→ the {group} Mock opens.", "→ thẻ Mock của {group} mở.", {group: ex.mock.label}));
+    }
+    if (ex.trackMock) {
+      steps.push(t("→ Then the {track} Mock, once every section of the track is practiced.",
+        "→ Rồi đến Mock của {track}, khi mọi phần của nhánh đã luyện xong.", {track: ex.trackMock.label}));
+    }
+    if (!steps.length) {
+      steps.push(t("No cards on this topic yet.", "Chủ đề này chưa có thẻ nào."));
+    }
+    return steps;
+  }
+
+  function renderFocus(topic) {
+    const box = $("sp-focus");
+    if (!box) return;
+    box.textContent = "";
+    const head = el("div", "sp-focus-head");
+    const words = el("div");
+    const path = topic.path || [];
+    if (path.length > 1) words.appendChild(el("div", "sp-crumbs", path.slice(0, -1).join(" › ")));
+    words.appendChild(el("h3", "sp-focus-title", topic.label));
+    head.appendChild(words);
+    head.appendChild(statusPill(topic.status));
+    box.appendChild(head);
+    box.appendChild(stagesStrip(topic.status));
+    const flow = topic.flow || {nodes: []};
+    if ((flow.nodes || []).length) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "omnia-flow sp-flow");
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", t("What opens what", "Phần nào mở phần nào"));
+      box.appendChild(svg);
+      flowView = new OmniaFlowView(svg, {
+        describe: describeNode,
+        onNode: function (node) {
+          if (node.kind === "learn" && node.topic && node.topic !== focusKey) {
+            selectTopic(node.topic);
+          } else {
+            flowView.focus(node.id);
+          }
+        },
+      });
+      flowView.render(flow);
+      box.appendChild(el("div", "sp-legend", t(
+        "Green: secure. Blue: open now. Dashed: still waiting. Click a lesson box to focus its topic.",
+        "Xanh lá: đã vững. Xanh dương: đang mở. Nét đứt: còn chờ. Bấm một ô bài học để tập trung vào chủ đề đó.")));
+    }
+    box.appendChild(el("h4", "sp-h3", t("Learn this → unlocks that", "Học phần này → mở khóa phần kia")));
+    const list = el("ol", "sp-explain");
+    explainSteps(topic.explain || {}).forEach((line) => list.appendChild(el("li", "", line)));
+    box.appendChild(list);
+    if ((topic.decks || []).length) {
+      box.appendChild(el("h4", "sp-h3", t("Where its cards live", "Thẻ của nó nằm ở đâu")));
+      const decks = el("ul", "sp-list sp-focus-decks");
+      topic.decks.forEach(function (deck) {
+        const item = el("li");
+        item.appendChild(icon(ROLE_ICON[deck.role] || "book"));
+        item.appendChild(el("span", "", deck.deck));
+        item.appendChild(el("span", "sp-muted", t("{count} cards", "{count} thẻ", {count: deck.cards})));
+        decks.appendChild(item);
+      });
+      box.appendChild(decks);
+    }
+    const more = el("button", "sp-btn sp-btn-quiet", t("Steps and waiting notes…", "Các bước và note đang chờ…"));
+    more.type = "button";
+    more.addEventListener("click", () => drawerBody((panel) => topicDrawer(panel, topic)));
+    box.appendChild(more);
   }
 
   function statusPill(status) {
@@ -493,16 +662,6 @@
     close.addEventListener("click", closeDrawer);
     head.appendChild(close);
     box.appendChild(head);
-  }
-
-  function openTopic(key) {
-    send("steps", {topic: key}, function (res) {
-      if (!res || res.error) {
-        toast((res && res.error) || t("That topic could not be opened.", "Không mở được chủ đề này."));
-        return;
-      }
-      drawerBody((box) => topicDrawer(box, res));
-    });
   }
 
   function topicDrawer(box, topic) {
@@ -661,6 +820,8 @@
     });
     $("sp-decks").hidden = view !== "decks";
     $("sp-topics").hidden = view !== "topics";
+    // The focus is asked for only while the topics view is on screen.
+    if (view === "topics" && focusKey && $("sp-focus")) selectTopic(focusKey);
   }
 
   document.querySelectorAll(".sp-view").forEach(function (button) {
@@ -697,7 +858,7 @@
     renderStrip(payload);
     renderHero(payload.next, payload.opened);
     renderDecks(payload.tracks || []);
-    renderTopics(payload.topics || []);
+    renderTopics(payload.topics || [], payload.next);
     showView(view);
     pulseChanged(payload.topics || []);
   }

@@ -447,7 +447,7 @@
   }
 
   /**
-   * A deck or a note type, picked from the collection's own names: type to narrow the list, then
+   * A note type, picked from the collection's own names: type to narrow the list, then
    * pick one. With `allowNew`, a name the collection does not have may be kept as typed — the
    * feature creates it the first time it is used. A stored name that is not in the collection is
    * kept, and the line under the control says so, rather than being swapped for the first name
@@ -576,6 +576,32 @@
     root.appendChild(note);
     describe();
     return {node: root, read: function () { return value; }};
+  }
+
+  /**
+   * A deck, or a sub-deck's own name (`leaf`), picked from the collection's: never typed as
+   * free text. Add deck… asks for a new name; a full deck is made at once (`create-deck`), a
+   * leaf name kept for the feature to make where it needs it (gui/shell/kit/web/deck-picker.js).
+   * @param {!Object} field The field payload: `options` (the collection's names), `leaf`.
+   * @return {{node: !Element, read: function(): *}}
+   */
+  function deckPickerControl(field) {
+    let picker = null;
+    picker = omniaDeckPicker({
+      value: field.value,
+      decks: field.options || [],
+      leaf: !!field.leaf,
+      blankLabel: field.blankLabel || "",
+      label: field.label,
+      onChange: function () { notifyPicked(picker.element); },
+      onCreate: field.leaf ? null : function (name, done) {
+        send("create-deck", {name: name}, function (res) {
+          done(res && res.error ? res.error : (res ? "" : t("No answer.", "Không có phản hồi.")),
+               res && res.name);
+        });
+      },
+    });
+    return {node: picker.element, read: function () { return picker.value(); }};
   }
 
   /**

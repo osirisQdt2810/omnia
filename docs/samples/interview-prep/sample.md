@@ -31,6 +31,28 @@
     "learning-quiz",
     "interview-speaking"
   ],
+  "member_roles": {
+    "learning-quiz": {
+      "title": {
+        "en": "Learning",
+        "vi": "Học"
+      },
+      "help": {
+        "en": "Lessons that teach a topic, studied in order and never held back. For example, a few quiz cards that explain how DNS names are looked up.",
+        "vi": "Các bài học dạy một chủ đề, học theo thứ tự và không bao giờ bị giữ lại. Ví dụ: vài thẻ quiz giải thích cách tra cứu tên DNS."
+      }
+    },
+    "interview-speaking": {
+      "title": {
+        "en": "Interview practice",
+        "vi": "Luyện phỏng vấn"
+      },
+      "help": {
+        "en": "Interview questions you answer aloud; each opens once its topic's lessons are secure, and its Mock card once its practice is. For example, “How does a DNS lookup work?”, then a timed mock interview.",
+        "vi": "Các câu hỏi phỏng vấn bạn trả lời thành tiếng; mỗi câu mở khi bài học của chủ đề đã vững, và thẻ Mock mở khi phần luyện tập đã vững. Ví dụ: “Tra cứu DNS hoạt động thế nào?”, rồi một buổi phỏng vấn thử có giờ."
+      }
+    }
+  },
   "hidden": false,
   "guide": "guide.md",
   "guides": {

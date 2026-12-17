@@ -229,6 +229,7 @@
     color: colorControl,
     shortcut: shortcutControl,
     picker: pickerControl,
+    deck_picker: deckPickerControl,
     field_picker: fieldPickerControl,
     fields_picker: fieldsPickerControl,
     note_type_map: noteTypeMapControl,

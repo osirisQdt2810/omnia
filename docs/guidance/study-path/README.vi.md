@@ -27,15 +27,21 @@ tập của chủ đề đã vững. Nó đi kèm mẫu **Interview Prep**, cho 
    (**Số thẻ Mock mở mỗi ngày**). Gắn tag của một phần cho thẻ Mock
    (`topic::networking::naming`) thì nó chờ mọi kỹ thuật của phần đó; gắn tag của một nhánh
    (`topic::networking`) thì nó chờ mọi phần của nhánh.
-5. **Xem bản đồ của bạn.** Bản đồ nằm ở đầu khung **Interview Prep**: chuỗi ngày học và những gì
-   mở hôm nay, **Sắp mở khóa** (còn bao nhiêu thẻ phải vững, và **Học các thẻ này** mở chúng trong
-   Browse), rồi **Deck** (mỗi nhánh một thẻ, các phần của nó nằm bên trong, mỗi phần có Học →
-   Phỏng vấn → Mock riêng) hoặc **Chủ đề** (cây chủ đề, nhánh → phần → kỹ thuật). Bấm một chủ đề để
-   xem các bước theo thứ tự, **Bạn đang ở đây**, và vì sao các note của nó đang chờ.
+5. **Xem bản đồ của bạn.** Bản đồ nằm trong khung **Interview Prep**, dưới phần trạng thái: chuỗi
+   ngày học và những gì mở hôm nay, **Sắp mở khóa** (còn bao nhiêu thẻ phải vững, và **Học các thẻ
+   này** mở chúng trong Browse), rồi hai chế độ xem. **Deck** là nơi học: mỗi nhánh một thẻ, các
+   phần của nó nằm bên trong, mỗi deck giai đoạn (Học → Phỏng vấn → Mock) kèm số thẻ **đến hạn**
+   hôm nay, thẻ **mới** đã mở cho bạn và thẻ **đang khóa** còn bị giữ. **Chủ đề** là những gì bạn
+   đã biết: cây chủ đề (nhánh → phần → kỹ thuật), trạng thái từng chủ đề, các deck chứa thẻ của nó
+   và phần nó mở tiếp theo. Chọn một chủ đề: luồng của nó chạy từ bài học tới các note phỏng vấn
+   mà chúng mở, rồi Mock của phần và của nhánh, xanh lá chỗ đã vững và nét đứt chỗ còn chờ, và
+   **Học phần này → mở khóa phần kia** nói điều đó bằng con số. **Các bước và note đang chờ…** liệt
+   kê các bước theo thứ tự, **Bạn đang ở đây**, và vì sao các note của nó đang chờ.
 6. **Sắp xếp deck, nếu bạn muốn.** Giữ mỗi nhánh một deck, mỗi phần một deck bên trong nhánh, và
    một deck giai đoạn trong mỗi phần (`1 Learn`, `2 Interview`, `3 Mock`), thêm `9 Track Mock`
    trong nhánh cho các thẻ Mock về cả nhánh: ví dụ
-   `Interview::01 Networking::02 Naming::1 Learn`. Các tên này nằm ở **Tag chủ đề và deck**. Bấm
+   `Interview::01 Networking::02 Naming::1 Learn`. Các tên này nằm ở **Tag chủ đề và deck**, mỗi
+   tên chọn từ các deck của bạn; **Thêm deck…** thêm một tên bạn chưa có. Bấm
    **Sắp xếp deck…**: nó liệt kê mọi thay đổi trước, và **Chuyển** đưa từng thẻ vào deck giai đoạn
    của phần mà tag chủ đề của thẻ chỉ tới. Thẻ được chuyển, không bao giờ tạo lại: lịch sử của thẻ
    được giữ.
@@ -65,9 +71,9 @@ Ask của nó tới cùng các thẻ mới của bạn.
 
 | Bạn thấy | Cách xử lý |
 |---|---|
-| Note luyện tập không bao giờ mở | Các bài học của chủ đề chưa vững. Bấm vào chủ đề trên bản đồ: nó cho biết còn cần bao nhiêu thẻ |
+| Note luyện tập không bao giờ mở | Các bài học của chủ đề chưa vững. Chọn chủ đề ở **Chủ đề**: nó cho biết còn cần bao nhiêu thẻ |
 | Một note luyện tập mở ngay | Chủ đề của nó không có bài học (kiểm tra cách viết tag), hoặc bạn đã bắt đầu note đó |
-| Bản đồ ghi lộ trình bắt đầu ở đây | Cài hoặc cập nhật **Interview Prep**, và chọn **Dùng cho note type này** cho các note type của mẫu |
+| Bản đồ ghi lộ trình bắt đầu ở đây | Cài hoặc cập nhật **Interview Prep**, và bật hai note type của nó ở **Study Path** (**Học: Learning Quiz**, **Luyện phỏng vấn: Interview Speaking**) |
 | *Chưa có gì trên lộ trình* | Đặt vai trò cho các note type, và gắn tag `topic::…` cho note |
 | Thẻ bị tạm hoãn mà bạn không biết vì sao | Trong Browse, tìm `has-cd:omsp is:suspended`: đó là các thẻ chờ Study Path. Bỏ tạm hoãn một thẻ sẽ mở nó |
 | **Sắp xếp deck** để lại một số thẻ | Thẻ trong [filtered deck](../glossary/README.vi.md#filtered-deck) chờ tới khi bạn học deck đó; thẻ không có nhánh cần một deck nhánh, hoặc một chủ đề gọi tên nhánh đó; chủ đề khớp với hai deck cùng tên thì bị bỏ qua |

@@ -17,6 +17,7 @@ install_gui_stubs()
 
 from omnia.gui.samples.study_path import page as page_module  # noqa: E402
 from omnia.gui.shell.kit.assets import (  # noqa: E402
+    flow_graph,
     read_asset,
     side_drawer,
     with_i18n,
@@ -142,10 +143,15 @@ def _run(run_in_page, report, *steps: str, payload=None) -> list:
         "payload": json.dumps(payload if payload is not None else report.payload()),
         "drawer": json.dumps(report.steps("llm::rag")),
     }
-    drawer_js = side_drawer()[1]
     script = with_i18n(
         with_sender(
-            drawer_js + "\n" + read_asset(page_module.__file__, "web", "page.js")
+            "\n".join(
+                [
+                    side_drawer()[1],
+                    flow_graph()[1],
+                    read_asset(page_module.__file__, "web", "page.js"),
+                ]
+            )
         )
     )
     return run_in_page(harness, script, *steps)
@@ -176,7 +182,8 @@ class TestTheMap:
             report,
             "fire(document.querySelectorAll('.sp-view')[1], 'click');"
             "out.push(texts('.sp-node-label'));"
-            "out.push(texts('.sp-status'));"
+            "out.push(document.querySelector('.sp-tree').querySelectorAll('.sp-status')"
+            ".map(function (n) { return n.textContent; }));"
             "out.push([$('sp-decks').hidden, $('sp-topics').hidden]);",
         )
 
@@ -238,18 +245,80 @@ class TestNestedDecks:
         assert folded == 0  # a section with nothing under it has no caret
 
 
-class TestTheDrawer:
-    def test_a_topic_opens_its_steps_and_says_where_you_are(self, run_in_page, report):
-        sent, here, why = _run(
+class TestTwoViews:
+    """Decks says where to study; Topics says what you know. Never the same picture."""
+
+    def test_the_decks_view_counts_due_new_and_locked_and_names_no_topic(
+        self, run_in_page, report
+    ):
+        counts, topics, statuses = _run(
             run_in_page,
             report,
-            "fire(document.querySelector('.sp-chip'), 'click');"
+            "out.push($('sp-decks').querySelectorAll('.sp-count')"
+            ".map(function (n) { return n.textContent; }));"
+            "out.push($('sp-decks').querySelectorAll('[data-topic]').length);"
+            "out.push($('sp-decks').querySelectorAll('.sp-status').length);",
+        )
+
+        assert any(c.endswith(" due") for c in counts)
+        assert any(c.endswith(" locked") for c in counts)
+        assert (topics, statuses) == (0, 0)
+
+    def test_the_topics_view_says_what_a_topic_opens_next(self, run_in_page, report):
+        (lines,) = _run(
+            run_in_page,
+            report,
+            "fire(document.querySelectorAll('.sp-view')[1], 'click');"
+            "out.push(texts('.sp-node-next'));",
+        )
+
+        assert "Next: 1 practice notes, after 2 more lessons are secure" in lines
+
+    def test_the_topic_in_focus_draws_its_flow_and_what_unlocks_it(
+        self, run_in_page, report
+    ):
+        asked, kinds, steps, stage = _run(
+            run_in_page,
+            report,
+            "fire(document.querySelectorAll('.sp-view')[1], 'click');"
             "out.push(sent.filter(function (s) { return s[0] === 'steps'; }));"
+            "out.push(document.querySelectorAll('[data-node]').map(function (n) {"
+            " return n.getAttribute('data-kind'); }));"
+            "out.push(document.querySelector('.sp-explain').children.map(function (n) {"
+            " return n.textContent; }));"
+            "out.push(texts('.sp-stages-step[aria-current]'));",
+        )
+
+        assert asked[-1] == ["steps", {"topic": "llm::rag"}]
+        assert kinds == ["learn", "practice"]
+        assert steps[0].startswith("Finish 2 more Learn cards of rag")
+        assert "unlocks its 1 Interview notes" in steps[1]
+        assert stage == ["Learning"]
+
+    def test_no_topic_is_asked_for_while_the_decks_view_is_shown(
+        self, run_in_page, report
+    ):
+        (asked,) = _run(
+            run_in_page,
+            report,
+            "out.push(sent.filter(function (s) { return s[0] === 'steps'; }).length);",
+        )
+
+        assert asked == 0
+
+
+class TestTheDrawer:
+    def test_a_topics_steps_say_where_you_are(self, run_in_page, report):
+        here, why = _run(
+            run_in_page,
+            report,
+            "fire(document.querySelectorAll('.sp-view')[1], 'click');"
+            "const more = $('sp-focus').querySelectorAll('.sp-btn-quiet');"
+            "fire(more[more.length - 1], 'click');"
             "out.push(texts('.sp-here'));"
             "out.push(texts('.sp-why-missing'));",
         )
 
-        assert sent == [["steps", {"topic": "llm::rag"}]]
         assert here == ["You are here"]
         assert why == ["rag: 2 more cards secure"]
 

@@ -368,6 +368,26 @@ class _DeckCollection:
         return "changes"
 
 
+class TestCreateDeck:
+    def test_makes_the_deck_and_answers_its_stored_name(self):
+        from omnia.core.system.anki_compat import create_deck
+
+        col = _DeckCollection({"Default": 1})
+        col.decks.name = lambda deck_id: {901: "Reading::Fixes"}[deck_id]
+
+        assert create_deck("Reading::Fixes", col) == "Reading::Fixes"
+        assert col.calls == [("create", "Reading::Fixes")]
+
+    def test_a_deck_already_there_is_left_as_it_is(self):
+        from omnia.core.system.anki_compat import create_deck
+
+        col = _DeckCollection({"Default": 1})
+        col.decks.name = lambda deck_id: "Default"
+
+        assert create_deck("Default", col) == "Default"
+        assert col.calls == []
+
+
 class TestMoveCardsToDecks:
     def test_moves_into_one_undo_step_creating_a_missing_deck(self):
         from omnia.core.system.anki_compat import move_cards_to_decks

@@ -27,7 +27,7 @@ html, body { background: transparent; }
   box-shadow: var(--control-shadow);
 }
 .sp-btn-quiet:hover:not(:disabled) { background: var(--hover); }
-.sp-btn:focus-visible, .sp-view:focus-visible, .sp-chip:focus-visible, .sp-node-row:focus-visible,
+.sp-btn:focus-visible, .sp-view:focus-visible, .sp-node-row:focus-visible,
 .sp-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .sp-btn-ico svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor;
   stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -144,41 +144,42 @@ html, body { background: transparent; }
 .sp-ring-text { position: absolute; font-size: var(--t-cap); font-weight: 700; color: var(--fg); }
 .sp-ring-lg .sp-ring-text { font-size: 13px; }
 
-/* --- the decks view: a card per group of decks, nested; a lane learn -> practice -> mock -- */
-.sp-tracks { display: flex; flex-direction: column; gap: 12px; }
+/* A view's one line saying what it answers (where to study / what you know). */
+.sp-view-lead { margin: 0; max-width: 72ch; color: var(--fg-muted); font-size: var(--t-help); }
+
+/* --- the decks view: WHERE to study. A card per group of decks, nested; a lane learn ->
+   practice -> mock; due, new and locked counts on each --------------------------------- */
+.sp-tracks { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .sp-track {
   padding: 14px 16px; border-radius: var(--r-hero); border: 1px solid var(--group-line);
   background: var(--surface);
 }
-.sp-track-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.sp-track-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+.sp-track-words { flex: 1; min-width: 0; }
 .sp-track-name { margin: 0; font-size: var(--t-lead); font-weight: 650; }
-.sp-track-sub { color: var(--fg-muted); font-size: var(--t-help); }
+.sp-track-sub { color: var(--fg-muted); font-size: var(--t-help); overflow-wrap: anywhere; }
+.sp-counts { display: flex; flex-wrap: wrap; gap: 4px; }
+.sp-count {
+  padding: 1px 8px; border-radius: 999px; font-size: var(--t-cap); font-weight: 700;
+  color: var(--fg); background: var(--surface-2); border: 1px solid var(--hairline);
+}
+.sp-count[data-count="due"] { color: var(--accent-text); background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .3); }
+.sp-count[data-count="new"] { color: var(--ok); background: rgba(var(--ok-rgb), .12); border-color: rgba(var(--ok-rgb), .3); }
+.sp-count[data-count="locked"] { color: var(--fg-muted); }
+.sp-count.sp-count-zero { color: var(--fg-faint); background: none; border-color: var(--hairline); }
 .sp-lane { display: flex; align-items: stretch; gap: 6px; }
-.sp-stage { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.sp-stage {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  border-radius: var(--r-group); background: var(--surface-2); border: 1px solid var(--hairline);
+  border-top: 3px solid var(--st);
+}
 .sp-chevron { flex: none; align-self: flex-start; margin-top: 18px; color: var(--fg-faint); }
 .sp-chevron svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round; }
-.sp-stage-pill {
-  padding: 10px 12px; border-radius: var(--r-group); background: var(--surface-2);
-  border: 1px solid var(--hairline); border-top: 3px solid var(--st);
-}
 .sp-stage-title { display: flex; align-items: center; gap: 6px; font-weight: 650; }
 .sp-stage-title svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--st);
   stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.sp-stage-pct { margin-left: auto; font-size: var(--t-help); color: var(--fg-muted); font-weight: 600; }
-.sp-stage-count { margin-top: 6px; font-size: var(--t-help); color: var(--fg-muted); }
-.sp-stage-pill .sp-bar { margin-top: 8px; height: 6px; }
-.sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.sp-chip {
-  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 9px 4px 7px;
-  border-radius: 999px; border: 1px solid var(--hairline); background: var(--surface);
-  font: inherit; font-size: var(--t-help); color: var(--fg); cursor: pointer;
-}
-.sp-chip:hover { border-color: var(--st); background: var(--st-soft); }
-.sp-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st); }
-.sp-chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sp-mini { flex: none; width: 34px; height: 4px; border-radius: 999px; background: var(--track); overflow: hidden; }
-.sp-mini > span { display: block; height: 100%; background: var(--st); }
+.sp-stage-count { font-size: var(--t-help); color: var(--fg-muted); }
 /* a group inside a group (a section of a track, deeper still): nested, folding */
 .sp-groups {
   display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding-left: 14px;
@@ -193,9 +194,40 @@ html, body { background: transparent; }
 .sp-group.sp-shut > .sp-track-head { margin-bottom: 0; }
 .sp-other-title { margin: 6px 2px 0; font-size: var(--t-help); font-weight: 650; color: var(--fg-muted); }
 
-/* --- the topics view: a skill tree ------------------------------------------------------ */
+/* --- the topics view: WHAT you know. The skill tree, and the topic in focus beside it (under
+   it on a narrow window): its stages, its flow, what it unlocks and where its cards live -- */
+.sp-topics-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 8px; }
+@media (min-width: 820px) {
+  .sp-topics-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+  .sp-focus { position: sticky; top: 64px; }
+}
 .sp-tree { padding: 6px 4px; border-radius: var(--r-hero); border: 1px solid var(--group-line);
   background: var(--surface); }
+.sp-node-row[aria-pressed="true"] { background: var(--st-soft); box-shadow: inset 3px 0 0 var(--st); }
+.sp-node-next { font-size: var(--t-help); color: var(--accent-text); }
+.sp-node-decks { display: flex; align-items: center; gap: 4px; font-size: var(--t-cap); color: var(--fg-faint);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-node-decks svg, .sp-focus-decks svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sp-focus {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--r-hero);
+  border: 1px solid var(--group-line); background: var(--surface); min-width: 0;
+}
+.sp-focus-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.sp-focus-title { margin: 2px 0 0; font-size: var(--t-lead); font-weight: 650; }
+.sp-stages { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sp-stages-step {
+  padding: 2px 8px; border-radius: 999px; font-size: var(--t-cap); font-weight: 600;
+  color: var(--fg-faint); border: 1px solid var(--hairline);
+}
+.sp-stages-step[data-done="true"] { color: var(--st); border-color: var(--st); }
+.sp-stages-step[aria-current="step"] { color: var(--st); background: var(--st-soft); border-color: var(--st); }
+.sp-flow { border-radius: var(--r-group); background: var(--surface-2); border: 1px solid var(--hairline); }
+.sp-legend { font-size: var(--t-cap); color: var(--fg-muted); }
+.sp-explain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+.sp-focus-decks { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sp-focus-decks li { display: flex; align-items: center; gap: 6px; font-size: var(--t-help); overflow-wrap: anywhere; }
+.sp-focus-decks .sp-muted { margin-left: auto; flex: none; }
 .sp-node { position: relative; }
 .sp-node .sp-node { margin-left: 22px; }
 .sp-node .sp-node::before {

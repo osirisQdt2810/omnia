@@ -40,8 +40,12 @@ class ThreadViewNoteType(PersistedModel):
         False,
         title=Text("Show the button", "Hiện nút"),
         description=Text(
-            "Show the 💬 button on this note type's cards that are in a thread.",
-            "Hiện nút 💬 trên các thẻ thuộc một cuộc hội thoại của note type này.",
+            "Show the 💬 button on this note type's cards that are in a thread.\n"
+            "• Example: on for Interview Speaking, a card tagged thread::mock-01 shows 💬, "
+            "which opens the whole conversation.",
+            "Hiện nút 💬 trên các thẻ thuộc một cuộc hội thoại của note type này.\n"
+            "• Ví dụ: bật cho Interview Speaking thì thẻ có tag thread::mock-01 hiện 💬, mở "
+            "ra cả cuộc hội thoại.",
         ),
     )
     question_field: str = Field(
@@ -49,8 +53,12 @@ class ThreadViewNoteType(PersistedModel):
         title=Text("Question field", "Field câu hỏi"),
         renders_as="note_field",
         description=Text(
-            "The field holding the interviewer's question (default: Prompt).",
-            "Field chứa câu hỏi của người phỏng vấn (mặc định: Prompt).",
+            "The field holding the interviewer's question (default: Prompt).\n"
+            "• Example: Prompt, “Why did you choose a queue here?”, is said as the "
+            "interviewer's turn.",
+            "Field chứa câu hỏi của người phỏng vấn (mặc định: Prompt).\n"
+            "• Ví dụ: Prompt, “Vì sao bạn chọn hàng đợi ở đây?”, được hiện là lượt của người "
+            "phỏng vấn.",
         ),
     )
     answer_field: str = Field(
@@ -58,8 +66,10 @@ class ThreadViewNoteType(PersistedModel):
         title=Text("Answer field", "Field câu trả lời"),
         renders_as="note_field",
         description=Text(
-            "The field holding your part of the answer (default: Answer).",
-            "Field chứa phần câu trả lời của bạn (mặc định: Answer).",
+            "The field holding your part of the answer (default: Answer).\n"
+            "• Example: Answer is shown as your turn, right after the question.",
+            "Field chứa phần câu trả lời của bạn (mặc định: Answer).\n"
+            "• Ví dụ: Answer được hiện là lượt của bạn, ngay sau câu hỏi.",
         ),
     )
     fallback_field: str = Field(
@@ -67,8 +77,10 @@ class ThreadViewNoteType(PersistedModel):
         title=Text("Fallback answer field", "Field câu trả lời dự phòng"),
         renders_as="note_field",
         description=Text(
-            "Read when the answer field is empty or missing (default: Back).",
-            "Được đọc khi field câu trả lời trống hoặc không có (mặc định: Back).",
+            "Read when the answer field is empty or missing (default: Back).\n"
+            "• Example: an older note with only Back still shows its answer in the thread.",
+            "Được đọc khi field câu trả lời trống hoặc không có (mặc định: Back).\n"
+            "• Ví dụ: một note cũ chỉ có Back vẫn hiện câu trả lời trong cuộc hội thoại.",
         ),
     )
 
@@ -127,24 +139,32 @@ class ThreadViewSettings(PersistedModel):
         DEFAULT_QUESTION_FIELD,
         title=Text("Question field", "Field câu hỏi"),
         description=Text(
-            "The field holding the interviewer's question (default: Prompt).",
-            "Field chứa câu hỏi của người phỏng vấn (mặc định: Prompt).",
+            "The field holding the interviewer's question (default: Prompt).\n"
+            "• Example: Prompt, “Why did you choose a queue here?”, is said as the "
+            "interviewer's turn.",
+            "Field chứa câu hỏi của người phỏng vấn (mặc định: Prompt).\n"
+            "• Ví dụ: Prompt, “Vì sao bạn chọn hàng đợi ở đây?”, được hiện là lượt của người "
+            "phỏng vấn.",
         ),
     )
     answer_field: str = Field(
         DEFAULT_ANSWER_FIELD,
         title=Text("Answer field", "Field câu trả lời"),
         description=Text(
-            "The field holding your part of the answer (default: Answer).",
-            "Field chứa phần câu trả lời của bạn (mặc định: Answer).",
+            "The field holding your part of the answer (default: Answer).\n"
+            "• Example: Answer is shown as your turn, right after the question.",
+            "Field chứa phần câu trả lời của bạn (mặc định: Answer).\n"
+            "• Ví dụ: Answer được hiện là lượt của bạn, ngay sau câu hỏi.",
         ),
     )
     fallback_field: str = Field(
         DEFAULT_FALLBACK_FIELD,
         title=Text("Fallback answer field", "Field câu trả lời dự phòng"),
         description=Text(
-            "Read when the answer field is empty or missing (default: Back).",
-            "Được đọc khi field câu trả lời trống hoặc không có (mặc định: Back).",
+            "Read when the answer field is empty or missing (default: Back).\n"
+            "• Example: an older note with only Back still shows its answer in the thread.",
+            "Được đọc khi field câu trả lời trống hoặc không có (mặc định: Back).\n"
+            "• Ví dụ: một note cũ chỉ có Back vẫn hiện câu trả lời trong cuộc hội thoại.",
         ),
     )
     # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a place added by a

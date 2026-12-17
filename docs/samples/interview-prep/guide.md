@@ -8,9 +8,12 @@ its **Mock** card is the mock interview. They are installed and updated here, to
 
 1. **Install it.** In *Tools → Omnia* → **Samples**, select **Interview Prep** and press
    **Install**. Have Learning Quiz or Interview Speaking already? Press **Update**: your notes,
-   cards and review history stay, and both are updated from here from now on.
-2. **Set up the graders** as each member's guide says: open **Learning Quiz** or **Interview
-   Speaking** from the list in this pane, then **Guide**.
+   cards and review history stay, and both are updated from here from now on. The top of the
+   pane then says **Installed** and lists the two note types by what they are for:
+   **Learning: Learning Quiz** and **Interview practice: Interview Speaking**; the ⓘ beside each
+   role explains it with an example.
+2. **Set up the graders** as each member's guide says: click **Learning Quiz** or **Interview
+   Speaking** at the top of this pane, then **Guide**.
 3. **Add your notes.** Lessons go in Learning Quiz, interview questions in Interview Speaking. A
    timed scenario is an Interview Speaking note with **MockCard** filled (the minutes), the
    scenario in **Prompt**, the rubric in **Back** (split by ||) and **FollowUps**.
@@ -22,11 +25,41 @@ its **Mock** card is the mock interview. They are installed and updated here, to
 
 ### Study Path
 
-Study Path is on for both note types once Interview Prep is installed. Its map sits at the top of
-this pane: your streak and what opened today, the **Next unlock**, and every track and topic from
-lessons to practice to the Mock card. Click a topic to see its steps and why its notes wait. Its
-settings are under **Note type features**; the [Study Path guide](../../guidance/study-path/README.md)
+Study Path is on for both note types once Interview Prep is installed. Its map sits under the
+pane's status: your streak and what opened today, the **Next unlock**, then two views. **Decks**
+says where to study: each track and section with the cards **due** today, the **new** ones open
+to you and the **locked** ones still waiting. **Topics** says what you know: each topic's status
+and what it opens next; pick one to see its flow from lessons to the Mock cards, and under
+**Learn this → unlocks that** the same in numbers. Its settings are under **Note type features**:
+one switch per note type (**Learning: Learning Quiz**, **Interview practice: Interview
+Speaking**), then the thresholds, the daily caps and the stage decks, each picked from your decks
+(**Add deck…** adds a new one). The [Study Path guide](../../guidance/study-path/README.md)
 explains each one.
+
+### Your learning journey
+
+![One topic's journey: lessons, then interview practice, then the Mocks](images/journey.svg)
+
+You study a topic's Learning Quiz cards in **Seq** order: one story, a few new cards a day. Once
+90 % of them have lasted 3 days, Study Path opens the Interview Speaking notes tagged with the same
+topic, a few a day, in teaching order. Each note opens one card at a time: **Ask** first, which
+Memory Stages asks as a choice, then from a hint, then in full as it grows; **Order** once Ask is
+secure, then **Shadow**, then **Run**. When the section's practice is secure its Mock card opens,
+and when every section of the track is, the track's Mock.
+
+| When | What you see |
+|---|---|
+| Day 1 | The topic's first lessons, in **Seq** order |
+| Days 3–4 | Its lessons are secure: its Ask cards arrive, asked as a choice of four |
+| Week 2 | Its Ask cards ask from a hint, then for the whole answer |
+| Weeks 3–6 | **Order**, then **Shadow**, then **Run**, each once the card before is secure |
+| Later | The section's Mock card once its practice is secure; the track's Mock last |
+
+**How many cards at once?** New cards arrive in teaching order under the daily caps: your deck's
+new cards a day for the lessons, **Practice notes opened a day** (3) and **Mock cards opened a day**
+(1) for the rest. You never get all of a note's cards on the same day: each waits for the one
+before it. Each card in detail, with pictures: click **Learning Quiz** or **Interview Speaking**
+at the top of this pane, then **Guide**.
 
 ## Watch out
 
@@ -42,9 +75,10 @@ explains each one.
 |---|---|
 | Learning Quiz or Interview Speaking has no **Install** button | They are installed and updated with Interview Prep: open **Interview Prep** |
 | **Update available** although both members are up to date | Interview Prep is not recorded yet: press **Update** once; nothing is made again |
-| Practice or Mock cards never come | Study Path holds them until their topic is ready: the map says how far |
+| Practice or Mock cards never come | Study Path holds them until their topic is ready: pick the topic under **Topics** to see how far |
 
 ## Where
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: install, update, the map and Study Path.
-- Each member's pane, from the list here: its own guide and its note type features.
+- Each member's pane, from the note types at the top of this pane: its own guide and its note
+  type features.

@@ -29,7 +29,10 @@ from omnia.core.components.logs import get_logger
 from omnia.core.language.guides import GuideCatalog, GuideDocument, SettingValues
 from omnia.core.language.i18n import DEFAULT_LANGUAGE, Text, t, tr
 from omnia.core.system import anki_compat
-from omnia.gui.samples.sample_library.feature_settings import FeatureSettings
+from omnia.gui.samples.sample_library.feature_settings import (
+    BundleMember,
+    FeatureSettings,
+)
 from omnia.gui.samples.sample_library.features_pane import FeaturesPane
 from omnia.gui.samples.sample_library.update_notes import UpdateNotes
 from omnia.gui.shell.guides.tabs import GuideTabs
@@ -367,20 +370,40 @@ class SamplePanes:
         }
 
     def _members(self, sample: Sample, names: list[str]) -> list[dict[str, Any]]:
-        """A bundle's members as its pane lists them: each with its status and its pane."""
+        """A bundle's members as its pane lists them: each with its role (what it is for, and
+        the sentence behind its ⓘ; ``""`` when the manifest names none), the note type it is
+        (the one installed, else the sample's own), its status and its pane."""
         if not sample.is_bundle:
             return []
         statuses = self.member_statuses(sample, names)
+        roles = sample.manifest.member_roles
         return [
             {
                 "id": member.id,
                 "pane": SAMPLE_PANE_PREFIX + member.id,
                 "title": member.title,
+                "noteType": self.update_target(member),
+                "role": tr(role.title) if role else "",
+                "roleHelp": tr(role.help) if role else "",
                 "version": member.manifest.version,
                 "status": tr(statuses[member.id].label),
                 "tone": TONES[statuses[member.id]],
             }
             for member in self.library.members(sample)
+            for role in (roles.get(member.id),)
+        ]
+
+    def _bundle_members(self, sample: Sample) -> list[BundleMember]:
+        """A bundle's members as its feature forms name them: note type, role, its ⓘ."""
+        roles = sample.manifest.member_roles
+        return [
+            BundleMember(
+                note_type=self.update_target(member),
+                role=tr(role.title) if role else "",
+                help=tr(role.help) if role else "",
+            )
+            for member in self.library.members(sample)
+            for role in (roles.get(member.id),)
         ]
 
     def _actions(self, sample: Sample, status: SampleStatus) -> list[dict[str, Any]]:
@@ -472,7 +495,8 @@ class SamplePanes:
         """Each feature on ``sample``'s note type as its form, and the line said when none is.
 
         The features it declares, then those added to the note type it is installed as (from
-        the Features pane), in registration order.
+        the Features pane), in registration order. A bundle's form names its members, each
+        with its switch, and no note type list (:meth:`FeatureSettings.members_payload`).
         """
         # Decoration like the list: a section that cannot be read must not stop the pane.
         try:
@@ -487,15 +511,21 @@ class SamplePanes:
                     for feature in declarations.features_on(installed)
                     if feature not in features
                 ]
-            forms = [
-                {
-                    **FeatureSettings(feature, declarations, self._repo).payload(
+            members = self._bundle_members(sample)
+            forms = []
+            for feature in features:
+                settings = FeatureSettings(feature, declarations, self._repo)
+                form = (
+                    settings.members_payload(
+                        members, choices=choices, describe_shortcut=describe_shortcut
+                    )
+                    if sample.is_bundle
+                    else settings.payload(
                         choices=choices, describe_shortcut=describe_shortcut
-                    ),
-                    "guide": bool(feature.guide) and self._guides.has(feature.guide),
-                }
-                for feature in features
-            ]
+                    )
+                )
+                guide = bool(feature.guide) and self._guides.has(feature.guide)
+                forms.append({**form, "guide": guide})
         except Exception:
             logger.exception("sample_library: could not read the sample features")
             return [], t(

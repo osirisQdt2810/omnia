@@ -266,9 +266,9 @@
   }
 
   /**
-   * One box of where a fixed phrase is saved: its deck or its note type, picked or typed.
+   * The box of the note type a fixed phrase is saved as, picked or typed.
    * @param {!Object} clipper
-   * @param {string} field "deck" or "note_type".
+   * @param {string} field "note_type".
    * @param {string} label
    * @param {string} options The id of the list it offers.
    * @return {!HTMLElement}
@@ -295,6 +295,35 @@
   }
 
   /**
+   * Where a fixed phrase is saved: a deck picked from the collection's, never typed; Add deck…
+   * makes a new one (gui/shell/kit/web/deck-picker.js).
+   * @param {!Object} clipper
+   * @return {!HTMLElement}
+   */
+  function deckField(clipper) {
+    const row = el("div", "cl-field");
+    const before = (clipper.save || {}).deck || "";
+    row.appendChild(el("span", "cl-label", t("Deck", "Deck")));
+    const picker = omniaDeckPicker({
+      value: before,
+      decks: payload.decks || [],
+      label: t("Deck", "Deck"),
+      onChange: function (value) {
+        send("set_save", {key: clipper.key, field: "deck", value: value}, function (res) {
+          redrawFrom(res, drawClippers);
+        });
+      },
+      onCreate: function (name, done) {
+        send("create_deck", {name: name}, function (res) {
+          done(res && res.error ? res.error : "", res && res.name);
+        });
+      },
+    });
+    row.appendChild(picker.element);
+    return row;
+  }
+
+  /**
    * Under Fix a phrase: whether Phrase Check runs, and where this clipper saves a fixed phrase.
    * @param {!Object} clipper
    * @return {!HTMLElement}
@@ -308,7 +337,7 @@
     }
     sub.appendChild(el("span", "cl-note", t(
       "A phrase you save from this clipper goes to:", "Câu bạn lưu từ clipper này vào:")));
-    sub.appendChild(saveField(clipper, "deck", t("Deck", "Deck"), "cl-decks"));
+    sub.appendChild(deckField(clipper));
     sub.appendChild(saveField(clipper, "note_type", t("Note type", "Note type"),
       "cl-note-types"));
     return sub;
@@ -446,7 +475,6 @@
 
   function drawClippers() {
     list.textContent = "";
-    fillOptions("cl-decks", payload.decks);
     fillOptions("cl-note-types", payload.note_types);
     (payload.clippers || []).forEach(function (clipper) {
       list.appendChild(panel(clipper));

@@ -15,6 +15,7 @@ import pytest
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.config.schema import schema_from_model
 from omnia.gui.shell.kit.assets import (
+    deck_picker,
     info_marker,
     model_source,
     read_assets,
@@ -155,6 +156,8 @@ def _script() -> str:
     return with_i18n(
         with_sender(
             model_source()[1]
+            + "\n"
+            + deck_picker()[1]
             + "\n"
             + info_marker()[1]
             + "\n"
@@ -832,12 +835,13 @@ class TestTheShortcutControl:
         assert values["reset_shortcut"] == ""
 
 
-_DECKS = CollectionChoices(decks=("Default", "Languages::French", "Words"))
+# The combobox picker is the note type one: a deck is picked with the deck picker (below).
+_DECKS = CollectionChoices(note_types=("Default", "Languages::French", "Words"))
 
 
 def _picker_payload(value: str, *, allow_new: bool) -> dict:
     field = ConfigField(
-        key="deck", label="Deck", kind="deck", default="", allow_new=allow_new
+        key="deck", label="Note type", kind="note_type", default="", allow_new=allow_new
     )
     return panel_payload(
         plugin_id="va",
@@ -941,6 +945,71 @@ class TestThePicker:
         assert (state["typed"], value) == ("Words", None)
 
 
+class TestTheDeckPicker:
+    """A deck field is drawn with the kit's deck picker: picked, or made with Add deck…."""
+
+    _FIELD = ConfigField(key="deck", label="Deck", kind="deck", default="")
+    _STEPS = """
+    function items() { return document.querySelectorAll('.omnia-mm-item'); }
+    function openMenu() { fire(fields.querySelector('.omnia-mm-button'), 'click'); }
+    function savedDeck() {
+      saveNow();
+      const sent = saves();
+      return sent.length
+        ? JSON.parse(sent[sent.length - 1].slice("omnia:".length)).data.values.deck : null;
+    }
+    """
+
+    def _payload(self) -> dict:
+        return panel_payload(
+            plugin_id="va",
+            name="Decks",
+            fields=[self._FIELD],
+            values={"deck": "Words"},
+            choices=CollectionChoices(decks=("Default", "Words")),
+        )
+
+    def test_it_offers_the_decks_and_add_deck_with_no_text_box(self, run_in_page):
+        offered, boxes = run_in_page(
+            _PAGE,
+            _script(),
+            self._STEPS,
+            _open(self._payload()),
+            "openMenu(); out.push(items().map(function (i) {"
+            " return i.querySelector('.omnia-mm-name').textContent; }),"
+            " fields.querySelectorAll('.omnia-pick-input').length);",
+        )
+
+        assert offered == ["Default", "Words", "Add deck…"]
+        assert boxes == 0
+
+    def test_picking_a_deck_is_what_is_saved(self, run_in_page):
+        (value,) = run_in_page(
+            _PAGE,
+            _script(),
+            self._STEPS,
+            _open(self._payload()),
+            "openMenu(); fire(items()[0], 'click'); out.push(savedDeck());",
+        )
+
+        assert value == "Default"
+
+    def test_add_deck_asks_python_to_create_it(self, run_in_page):
+        (asked,) = run_in_page(
+            _PAGE,
+            _script(),
+            self._STEPS,
+            _open(self._payload()),
+            "openMenu(); const all = items(); fire(all[all.length - 1], 'click');"
+            "fields.querySelector('.omnia-dp-input').value = 'Reading';"
+            "fire(fields.querySelector('.omnia-dp-confirm'), 'click');"
+            "out.push(calls.filter(function (c) { return c.indexOf('create-deck') >= 0; })"
+            ".map(function (c) { return JSON.parse(c.slice('omnia:'.length)).data; }));",
+        )
+
+        assert asked == [{"name": "Reading"}]
+
+
 def _dropdown_and_picker() -> dict:
     fields = [
         ConfigField(
@@ -950,7 +1019,9 @@ def _dropdown_and_picker() -> dict:
             default="a",
             choices=("a", "b", "c", "d"),
         ),
-        ConfigField(key="deck", label="Deck", kind="deck", default="", allow_new=True),
+        ConfigField(
+            key="deck", label="Note type", kind="note_type", default="", allow_new=True
+        ),
     ]
     return panel_payload(
         plugin_id="va", name="Both", fields=fields, values={}, choices=_DECKS

@@ -7,9 +7,10 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * field type -> kind (``bool``/``int``/``float``/``text``; ``str`` named like a credential ->
   ``secret``; ``str`` named like a colour -> ``color`` (rendered as a colour picker);
   ``Literal[...]`` / ``Enum`` -> ``choice`` with its values),
-* ``Field(..., renders_as="shortcut" | "deck" | "note_type")`` -> that kind, for a value whose
-  type does not say what it means (a key combination, a deck or a note type is a ``str``;
-  ADR-042), and ``Field(..., allow_new=True)`` -> a deck or note type that may not exist yet,
+* ``Field(..., renders_as="shortcut" | "deck" | "subdeck" | "note_type")`` -> that kind, for a
+  value whose type does not say what it means (a key combination, a deck, a sub-deck's own name
+  or a note type is a ``str``; ADR-042), and ``Field(..., allow_new=True)`` -> a note type that
+  may not exist yet (a deck picker always offers **Add deck…**),
 * ``Field(..., renders_as="model_source", model_kind="stt", provider_key="<str key>",
   offers_default=False)`` -> a model choice (a provider and its model) whose provider is
   stored under ``provider_key``; that provider field is the control's other half, so it is

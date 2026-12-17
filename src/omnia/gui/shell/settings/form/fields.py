@@ -53,9 +53,12 @@ def field_payload(
     A shortcut also carries ``display``: the stored value as ``describe_shortcut`` writes it.
     The value itself is what is saved back, untouched until the learner records a new one.
 
-    A deck or note type picker carries ``options``, the collection's names from ``choices``
-    (none without it), and ``allowNew``. A stored name that is not among them is still the
-    value: the page keeps it and says so, rather than swapping in the first name it can offer.
+    A note type picker carries ``options``, the collection's names from ``choices`` (none
+    without it), and ``allowNew``; a deck picker its ``options`` (the full names, or a sub-deck
+    picker's own names), ``leaf`` (a sub-deck's own name, which may not hold ``::``) and
+    ``blankLabel`` (what no deck means, offered first; ``""``: a deck must be picked). A
+    stored name that is not among them is still the value: the page keeps it and says so,
+    rather than swapping in the first name it can offer.
 
     A field picker offers ``note_fields``, the fields of the note type it is drawn for, through
     :class:`~omnia.gui.shell.settings.form.choices.field.FieldChoices`: ``options`` (one field)
@@ -122,6 +125,10 @@ def field_payload(
     if control == "picker":
         payload["options"] = list(choices.names_for(field.kind)) if choices else []
         payload["allowNew"] = field.allow_new
+    if control == "deck_picker":
+        payload["options"] = list(choices.names_for(field.kind)) if choices else []
+        payload["leaf"] = field.kind == "subdeck"
+        payload["blankLabel"] = tr(field.blank_label)
     if control == "field_picker":
         picker = FieldChoices(note_fields, blank_label=tr(field.blank_label))
         payload["options"] = _field_choices(picker.entries(payload["value"]))

@@ -40,6 +40,9 @@ CONTROLS = (
     "color",
     "shortcut",
     "picker",
+    # A deck (or a sub-deck's own name), picked from the collection's, with "Add deck…"
+    # (``gui/shell/kit/web/deck-picker.js``): never typed as free text.
+    "deck_picker",
     "field_picker",
     "fields_picker",
     "note_type_map",
@@ -80,7 +83,9 @@ def control_for(field: ConfigField) -> str:
         return "secret"
     if kind == "shortcut":
         return "shortcut"
-    if kind in ("deck", "note_type"):
+    if kind in ("deck", "subdeck"):
+        return "deck_picker"
+    if kind == "note_type":
         return "picker"
     # A field is picked from ONE note type's fields, so these are drawn inside a note-type map's
     # entry, which says whose fields they are.

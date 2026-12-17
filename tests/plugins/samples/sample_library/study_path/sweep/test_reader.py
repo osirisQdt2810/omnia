@@ -10,6 +10,7 @@ from omnia.plugins.samples.sample_library.study_path.sweep import PathReader
 from omnia.plugins.samples.sample_library.study_path.sweep.reader import custom_data
 from omnia.plugins.samples.sample_library.study_path.topics import TopicParser
 from tests.plugins.samples.sample_library.study_path.path_fakes import (
+    CUTOFF,
     RAG,
     RULES,
     TODAY,
@@ -47,6 +48,34 @@ class TestCards:
         assert (quiz.role, quiz.topics) == (Role.LEARN, frozenset({RAG}))
         assert (mock.role, mock.mark, mock.suspended) == (Role.MOCK, "l", True)
         assert (mock.position, mock.sort_text) == (7, "Q")
+
+    def test_each_card_knows_its_template(self, col):
+        col.add(2, 2, "Speak", 1)
+
+        (mock,) = _reader(col).read(col).cards
+
+        assert mock.template == "Mock"
+
+    @pytest.mark.parametrize(
+        ("queue", "due", "expected"),
+        [
+            (2, TODAY, True),
+            (2, TODAY + 1, False),
+            (3, TODAY - 2, True),
+            (1, CUTOFF - 60, True),
+            (1, CUTOFF + 60, False),
+            (-1, TODAY, False),
+            (0, 0, False),
+        ],
+    )
+    def test_due_today_reads_the_queue_and_the_due_column(
+        self, col, queue, due, expected
+    ):
+        col.add(1, 1, "Quiz", ctype=2 if queue else 0, queue=queue, due=due)
+
+        (card,) = _reader(col).read(col).cards
+
+        assert card.due_today is expected
 
     def test_the_home_deck_of_a_card_in_a_filtered_deck(self, col):
         col.add(1, 1, "Quiz", did=900, odid=12)

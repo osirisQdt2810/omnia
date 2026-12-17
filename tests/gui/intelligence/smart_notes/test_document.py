@@ -1041,7 +1041,9 @@ class TestBuildSmartNotesHtml:
         # Feature 3: dynamic border anchoring + the text-zone interaction (drag the label to move,
         # drag elsewhere to connect); no fixed connector port.
         html = build_smart_notes_html(dark=False)
-        assert "borderPoint" in html and "nodeCenter" in html
+        # The geometry is the kit's (gui/shell/kit/web/flow-graph.js), shared with Study Path.
+        assert "omniaFlow.borderPoint(nodeBox(node)" in html
+        assert "omniaFlow.edgePath(nodeBox(s), nodeBox(d))" in html
         assert (
             "function isOverText" in html
         )  # the label = move zone, elsewhere = connect + tip

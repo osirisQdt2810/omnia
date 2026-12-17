@@ -53,6 +53,8 @@ class PathCard:
         secure: Secure at its role's bar (a review card found by the bar's search).
         held_elsewhere: Another Omnia component holds it suspended.
         sort_text: Its note's sort field, as stored (the drawer names a note by it).
+        template: Its card template's name (``Ask``, ``Order``…; ``""`` when unknown).
+        due_today: In review or (re)learning and due by the end of today.
     """
 
     card_id: int
@@ -71,6 +73,8 @@ class PathCard:
     secure: bool = False
     held_elsewhere: bool = False
     sort_text: str = ""
+    template: str = ""
+    due_today: bool = False
 
     @property
     def is_new(self) -> bool:

@@ -61,6 +61,38 @@ class TestTheManifest:
             )
 
 
+class TestTheMemberRoles:
+    _ROLE = {"title": {"en": "Learning", "vi": "Học"}, "help": {"en": "Lessons."}}
+
+    def test_each_member_gets_its_title_and_help(self):
+        manifest = SampleManifest.from_dict(
+            _manifest(members=["vocab"], member_roles={"vocab": self._ROLE}),
+            folder_name="prep",
+        )
+
+        role = manifest.member_roles["vocab"]
+        assert (str(role.title), role.title.vi) == ("Learning", "Học")
+        # No Vietnamese: the English in both languages.
+        assert role.help.vi == "Lessons."
+
+    def test_a_role_may_name_only_members(self):
+        with pytest.raises(ManifestError, match="not members"):
+            SampleManifest.from_dict(
+                _manifest(members=["vocab"], member_roles={"speak": self._ROLE}),
+                folder_name="prep",
+            )
+
+    @pytest.mark.parametrize(
+        "role", [{"title": {"en": "x"}}, {"title": "x", "help": "y"}, "learn"]
+    )
+    def test_a_role_without_english_title_and_help_is_refused(self, role):
+        with pytest.raises(ManifestError):
+            SampleManifest.from_dict(
+                _manifest(members=["vocab"], member_roles={"vocab": role}),
+                folder_name="prep",
+            )
+
+
 class TestTheFeatureDeclaration:
     def test_reads_an_entry_per_member(self):
         (decl,) = SampleFeatureDecl.all_from(

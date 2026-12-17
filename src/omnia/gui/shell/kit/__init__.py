@@ -4,6 +4,7 @@ picker, the embedded pages, and the shared scripts and sheets in ``web/``.
 Modules:
 
 - ``assets``: Tiny loader for GUI asset files that ship next to a module.
+- ``deck_creator``: What a deck picker's Add deck… asks Python for: the deck made, or why not.
 - ``note_type_picker``: A search-and-add picker for note types, shared by every settings dialog
   that scopes by them.
 - ``note_type_selection``: Which note types a settings dialog has chosen, and which it can still

@@ -192,6 +192,47 @@ def choice_menu() -> tuple[str, str]:
     )
 
 
+def flow_graph() -> tuple[str, str]:
+    """The dependency flow (``web/flow-graph.*``): sheet and script.
+
+    ``omniaFlow``, the geometry every flow drawing shares (edge paths, arrowheads, framing, zoom
+    about the pointer), which Smart Notes' field graph edits with, and ``OmniaFlowView``, a
+    read-only flow of Python-laid-out boxes and arrows (Study Path's topic flow). A page that
+    only needs the geometry takes the script alone.
+    """
+    return (
+        read_asset(__file__, "web", "flow-graph.css"),
+        read_asset(__file__, "web", "flow-graph.js"),
+    )
+
+
+def popup_layer() -> str:
+    """The layer a menu draws its levels in (``web/popup-layer.js``), for a page whose other
+    kit scripts do not carry it already (:func:`model_source`, :func:`choice_menu` do).
+    """
+    return read_asset(__file__, "web", "popup-layer.js")
+
+
+def deck_picker() -> tuple[str, str]:
+    """The deck picker (``web/deck-picker.*``): a deck setting picked, never typed.
+
+    The collection's decks (or a sub-deck's own names) in a choice menu, and **Add deck…**,
+    which asks for a new name and hands it to the page to create. Sheet and script, each with
+    the choice menu's it is drawn with; the page puts the popup layer before the script
+    (:func:`model_source` carries it, else :func:`popup_layer`).
+    """
+    return (
+        read_asset(__file__, "web", "model-menu.css")
+        + "\n"
+        + read_asset(__file__, "web", "choice-menu.css")
+        + "\n"
+        + read_asset(__file__, "web", "deck-picker.css"),
+        read_asset(__file__, "web", "choice-menu.js")
+        + "\n"
+        + read_asset(__file__, "web", "deck-picker.js"),
+    )
+
+
 def model_list() -> tuple[str, str]:
     """The model list (``web/model-list.*``): sheet and script.
 

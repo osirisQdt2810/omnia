@@ -1,0 +1,21 @@
+/* A read-only flow (web/flow-graph.js, OmniaFlowView): boxes and arrows on Omnia's tokens in
+   both themes. A node's state is its colour — secure (done), studying/open (on now), locked
+   (waiting), new (not started) — and its stroke style, so it reads without colour too. */
+.omnia-flow { display: block; width: 100%; height: auto; max-height: 60vh; touch-action: none; cursor: grab; }
+.omnia-flow-node { cursor: pointer; }
+.omnia-flow-node rect { fill: var(--surface, Canvas); stroke: var(--hairline-strong, GrayText); stroke-width: 1.5; }
+.omnia-flow-node[data-state="secure"] rect { stroke: var(--ok, green); fill: rgba(var(--ok-rgb, 0, 128, 0), .1); }
+.omnia-flow-node[data-state="studying"] rect,
+.omnia-flow-node[data-state="open"] rect { stroke: var(--accent, Highlight); }
+.omnia-flow-node[data-state="locked"] rect { stroke: var(--fg-faint, GrayText); stroke-dasharray: 5 4; }
+.omnia-flow-node[data-kind="more"] rect { stroke-dasharray: 2 3; }
+.omnia-flow-node:focus { outline: none; }
+.omnia-flow-node:focus-visible rect { stroke: var(--focus, Highlight); stroke-width: 2.5; }
+.omnia-flow-title { font: 600 12px var(--font, sans-serif); fill: var(--fg, CanvasText); }
+.omnia-flow-sub { font: 11px var(--font, sans-serif); fill: var(--fg-muted, GrayText); }
+.omnia-flow-edge { fill: none; stroke-width: 1.6; }
+.omnia-flow-edge[data-state="met"] { stroke: var(--ok, green); }
+.omnia-flow-edge[data-state="waiting"] { stroke: var(--fg-faint, GrayText); stroke-dasharray: 5 4; }
+.omnia-flow-arrow-met path { fill: var(--ok, green); }
+.omnia-flow-arrow-waiting path { fill: var(--fg-faint, GrayText); }
+.omnia-flow [data-dim="true"] { opacity: .25; }

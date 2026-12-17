@@ -29,6 +29,7 @@ from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import UiLanguage, t
 from omnia.core.manager import grouped_plugins
 from omnia.gui.samples.sample_library.pane import SamplePanes
+from omnia.gui.shell.kit.deck_creator import DeckCreator
 from omnia.gui.shell.kit.embedded import EmbeddedFrames
 from omnia.gui.shell.kit.web_dialog import WebDialog
 from omnia.gui.shell.settings.categories import (
@@ -100,6 +101,7 @@ HANDLERS = {
     "preview": "_on_preview",
     "close": "_on_close",
     "note-type": "_on_note_type",
+    "create-deck": "_on_create_deck",
 }
 
 
@@ -460,6 +462,10 @@ class SettingsDialog(WebDialog):
         See :class:`SampleOps`.
         """
         return self._samples_ops.on_undo_sample_feature(_data)
+
+    def _on_create_deck(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Make the deck a deck picker's Add deck… names (:class:`DeckCreator`)."""
+        return DeckCreator().create(data)
 
     def _on_guide(self, data: dict[str, Any]) -> dict[str, Any]:
         """A guide, read inside the pane that asked for it as tabs (decision items 14 and 15).

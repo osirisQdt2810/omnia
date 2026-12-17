@@ -27,7 +27,12 @@
     dropForms();
     sample = {id: id, pane: pane, forms: []};
     body.textContent = "";
-    body.appendChild(sampleCard(payload));
+    // Where the sample stands goes first, above a page its feature draws (Study Path's map).
+    const top = pane.querySelector(".omnia-sample-top") || body;
+    if (top !== body) {
+      top.textContent = "";
+    }
+    top.appendChild(sampleCard(payload));
     body.appendChild(el("h2", "omnia-sample-heading",
       t("Note type features", "Tính năng của note type")));
     if (payload.featuresNote) {
@@ -96,25 +101,38 @@
   }
 
   /**
-   * A bundle's members (ADR-107): each with its own state, opening its pane (its guide, its
-   * own features); they are installed and updated with the bundle.
-   * @param {!Array<!Object>} members Python's `members`: id, pane, title, version, status, tone.
+   * A bundle's members (ADR-107), installed and updated with it: each a short role title, its
+   * ⓘ (what the role is for, with an example), then its note type, opening its pane (its
+   * guide, its own features), and its own state.
+   * @param {!Array<!Object>} members Python's `members`: id, pane, title, noteType, role,
+   *     roleHelp, version, status, tone.
    * @return {!Element}
    */
   function memberList(members) {
     const block = el("div", "omnia-sample-members");
     members.forEach(function (member) {
-      const row = el("button", "omnia-sample-member");
-      row.type = "button";
-      row.setAttribute("data-pane", member.pane);
+      const row = el("div", "omnia-sample-member");
+      row.setAttribute("data-member", member.id);
       const dot = el("span", "omnia-tone-dot");
       dot.setAttribute("data-hue", member.tone);
       dot.setAttribute("aria-hidden", "true");
       row.appendChild(dot);
-      row.appendChild(el("span", "omnia-sample-member-name", member.title));
+      if (member.role) {
+        const role = el("span", "omnia-sample-member-role", member.role);
+        if (member.roleHelp) {
+          role.appendChild(omniaInfoMarker(member.role, member.roleHelp));
+        }
+        role.appendChild(document.createTextNode(":"));
+        row.appendChild(role);
+      }
+      // A button of its own: the ⓘ beside it is a button too, and buttons do not nest.
+      const open = el("button", "omnia-sample-member-name", member.noteType || member.title);
+      open.type = "button";
+      open.setAttribute("data-pane", member.pane);
+      open.addEventListener("click", function () { goTo(member.pane, ""); });
+      row.appendChild(open);
       row.appendChild(el("span", "omnia-sample-member-state",
         member.status + " · " + member.version));
-      row.addEventListener("click", function () { goTo(member.pane, ""); });
       block.appendChild(row);
     });
     return block;
@@ -292,9 +310,11 @@
     const open = sample;
     open.forms.forEach(function (apply) { apply.flush(); });
     stopSample();
-    const body = open.pane.querySelector(".omnia-sample");
-    if (body) {
-      body.textContent = "";
-    }
+    [".omnia-sample", ".omnia-sample-top"].forEach(function (selector) {
+      const node = open.pane.querySelector(selector);
+      if (node) {
+        node.textContent = "";
+      }
+    });
     dropForms();
   }

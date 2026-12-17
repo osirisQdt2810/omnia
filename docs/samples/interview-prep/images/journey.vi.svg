@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" font-family="-apple-system, Segoe UI, Roboto, sans-serif" font-size="13">
+<title>Hành trình của một chủ đề: bài học, rồi luyện phỏng vấn, rồi các thẻ Mock</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker></defs>
+<rect x="0" y="0" width="760" height="330" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+<rect x="20" y="24" width="200" height="92" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+<text x="32" y="46" fill="#0f172a" font-weight="650">1. Learning Quiz</text>
+<text x="32" y="64" fill="#475569" font-size="12">bài học của chủ đề X, theo</text>
+<text x="32" y="82" fill="#475569" font-size="12">thứ tự Seq: một câu chuyện</text>
+<path d="M220,70 L262,70" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="264" y="24" width="200" height="92" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+<text x="276" y="46" fill="#0f172a" font-weight="650">2. Study Path</text>
+<text x="276" y="64" fill="#475569" font-size="12">90 % bài học vững 3 ngày:</text>
+<text x="276" y="82" fill="#475569" font-size="12">phần luyện tập mở</text>
+<path d="M464,70 L506,70" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="508" y="24" width="232" height="92" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="520" y="46" fill="#0f172a" font-weight="650">3. Note Interview Speaking</text>
+<text x="520" y="64" fill="#475569" font-size="12">vài note mỗi ngày, theo thứ tự;</text>
+<text x="520" y="82" fill="#475569" font-size="12">các thẻ mở lần lượt từng thẻ</text>
+<text x="20" y="160" fill="#475569" font-size="12">Mỗi thẻ mở khi thẻ trước nó đã vững:</text>
+<rect x="40" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="52" y="194" fill="#0f172a" font-weight="650">Ask</text>
+<text x="52" y="212" fill="#475569" font-size="12">chọn → gợi ý → cả câu</text>
+<path d="M190,200 L216,200" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="216" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="228" y="194" fill="#0f172a" font-weight="650">Order</text>
+<text x="228" y="212" fill="#475569" font-size="12">chạm các phần</text>
+<path d="M366,200 L392,200" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="392" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="404" y="194" fill="#0f172a" font-weight="650">Shadow</text>
+<text x="404" y="212" fill="#475569" font-size="12">nói theo mẫu</text>
+<path d="M542,200 L568,200" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="568" y="172" width="150" height="56" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.5"/>
+<text x="580" y="194" fill="#0f172a" font-weight="650">Run</text>
+<text x="580" y="212" fill="#475569" font-size="12">kể cả câu chuyện</text>
+<path d="M624,116 L624,150" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<path d="M643,228 L643,241 L100,241 L100,252" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="20" y="254" width="168" height="56" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+<text x="32" y="276" fill="#0f172a" font-weight="650">4. Mock của phần</text>
+<text x="32" y="294" fill="#475569" font-size="12">khi phần đã luyện xong</text>
+<path d="M188,282 L214,282" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+<rect x="216" y="254" width="160" height="56" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="1.5"/>
+<text x="228" y="276" fill="#0f172a" font-weight="650">5. Mock của nhánh</text>
+<text x="228" y="294" fill="#475569" font-size="12">mọi phần đã xong</text>
+<text x="400" y="286" fill="#475569" font-size="12">Nét đứt: mở lần lượt từng thẻ.</text>
+</svg>

@@ -3,12 +3,14 @@
 Pure: no ``aqt``/``anki`` import.
 
 The map is drawn from JSON (``PathReport.payload``): the today strip, the next unlock, the decks
-view (``DeckLanes``: a card per group of decks, nested as deep as the decks go, each with a lane
-learn -> practice -> mock), and the topics view (the topic tree at any depth, each node's status
-and counts).
-A topic's drawer (its steps in teaching order, and why its locked notes wait) is asked for when
-it opens (``PathReport.steps``), from what was built here and kept in memory until the next
-sweep, so a topic click costs no collection read.
+view (``DeckLanes``: where to study, a card per group of decks, nested as deep as the decks go,
+each with a lane learn -> practice -> mock and its due, new and locked cards), and the topics
+view (what you know: the topic tree at any depth, each node's status, counts, the decks its
+cards live in and what it opens next).
+A topic's focus (its dependency flow and worked explanation, ``TopicFlow``; its steps in
+teaching order, and why its locked notes wait) is asked for when it is picked
+(``PathReport.steps``), from what was built here and kept in memory until the next sweep, so a
+topic click costs no collection read.
 
 Every number reflects the collection AFTER the sweep's plan: a card the plan locks counts as
 waiting, one it releases as open.
@@ -23,9 +25,11 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.plugins.samples.sample_library.study_path.decks import (
+    SEPARATOR,
     DeckLayout,
     DeckOrganiser,
 )
+from omnia.plugins.samples.sample_library.study_path.report.flow import TopicFlow
 from omnia.plugins.samples.sample_library.study_path.report.lanes import (
     ROLE_ORDER,
     DeckLanes,
@@ -54,6 +58,8 @@ NOTE_TEXT = 80
 MAX_STEPS = 200
 #: At most this many tag spellings the map lists as matching no lesson.
 MAX_UNMATCHED = 6
+#: At most this many deck groups a topic's row names.
+MAX_DECKS = 4
 
 _TAG = re.compile(r"<[^>]+>")
 _SPACE = re.compile(r"\s+")
@@ -133,10 +139,10 @@ class ReportBuilder:
             "fsrs": snapshot.fsrs,
             "today": today.payload(),
             "next": self._next_unlock(notes, tree, gate),
-            "tracks": DeckLanes(self._layout, statuses).build(
+            "tracks": DeckLanes(self._layout).build(
                 notes, self._layout.groups(snapshot.decks.values())
             ),
-            "topics": self._topics(tree, statuses, under),
+            "topics": self._topics(tree, gate, statuses, under),
             "outside": len(DeckOrganiser(self._layout).plan(snapshot).moves),
             "unmatched": self._unmatched(notes, gate),
             "opened": plan.opened,
@@ -147,8 +153,14 @@ class ReportBuilder:
                 "practiceDays": gate.rules.practice.stability_days,
             },
         }
+        flow = TopicFlow(tree, gate, notes)
         drawers = {
-            node.key: self._drawer(node, under.get(node, []), tree, gate, statuses)
+            node.key: {
+                **self._drawer(node, under.get(node, []), tree, gate, statuses),
+                "flow": flow.graph(node, under.get(node, [])),
+                "explain": flow.explain(node, under.get(node, [])),
+                "decks": _stage_decks(under.get(node, [])),
+            }
             for node in tree.nodes()
         }
         return PathReport(data, drawers)
@@ -206,6 +218,7 @@ class ReportBuilder:
     @staticmethod
     def _topics(
         tree: TopicTree,
+        gate: PathGate,
         statuses: Mapping[TopicPath, str],
         under: Mapping[TopicPath, list[NoteRole]],
     ) -> list[dict[str, Any]]:
@@ -213,6 +226,7 @@ class ReportBuilder:
         for node in tree.nodes():
             t = tree.tally(node)
             parent = node.parent
+            mine = under.get(node, [])
             nodes.append(
                 {
                     "key": node.key,
@@ -223,7 +237,9 @@ class ReportBuilder:
                     "learn": [t.learn_secure, t.learn_total],
                     "practice": [t.practice_secure, t.practice_total],
                     "mock": [t.mock_secure, t.mock_total],
-                    "waiting": sum(n.locked for n in under.get(node, [])),
+                    "waiting": sum(n.locked for n in mine),
+                    "decks": sorted({n.group for n in mine if n.group})[:MAX_DECKS],
+                    "next": _opens_next(node, mine, gate),
                 }
             )
         return nodes
@@ -356,6 +372,42 @@ class ReportBuilder:
             "query": self._query(node, notes, Role.PRACTICE, locked=True),
             "mockQuery": self._query(node, notes, Role.MOCK, locked=True),
         }
+
+
+def _opens_next(
+    topic: TopicPath, notes: list[NoteRole], gate: PathGate
+) -> Optional[dict[str, Any]]:
+    """What ``topic`` opens next, and how many more secure cards that takes: its practice
+    while it is not learned, its Mock cards once it is; None when nothing waits on it.
+    """
+    has = {
+        role: any(n.role is role for n in notes) for role in (Role.PRACTICE, Role.MOCK)
+    }
+    if not gate.learned(topic) and has[Role.PRACTICE]:
+        role = Role.PRACTICE
+    elif not gate.practiced(topic) and has[Role.MOCK]:
+        role = Role.MOCK
+    else:
+        return None
+    return {
+        "role": role.value,
+        "needed": gate.deficit(topic, role),
+        "waiting": sum(n.locked for n in notes if n.role is role),
+    }
+
+
+def _stage_decks(notes: list[NoteRole]) -> list[dict[str, Any]]:
+    """The stage decks ``notes`` live in, learn -> practice -> mock: each with its cards."""
+    found: dict[tuple[int, str], int] = {}
+    for note in notes:
+        deck = SEPARATOR.join(part for part in (note.group, note.stage) if part)
+        if deck:
+            key = (ROLE_ORDER.index(note.role), deck)
+            found[key] = found.get(key, 0) + len(note.cards)
+    return [
+        {"deck": deck, "role": ROLE_ORDER[order].value, "cards": count}
+        for (order, deck), count in sorted(found.items())
+    ]
 
 
 def _state(note: NoteRole) -> str:

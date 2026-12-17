@@ -114,3 +114,6 @@
 .cl-switch input:checked + .cl-slider::before { transform: translateX(15px); }
 .cl-switch input:disabled + .cl-slider { opacity: .5; }
 .cl-switch input:focus-visible + .cl-slider { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The kit's deck picker, under its label like the note type box. */
+.cl-field .omnia-dp { align-items: flex-start; }
+.cl-field .omnia-dp-form, .cl-field .omnia-dp-note, .cl-field .omnia-dp-error { justify-content: flex-start; text-align: left; }
