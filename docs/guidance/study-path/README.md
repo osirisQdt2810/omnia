@@ -1,0 +1,80 @@
+# Study Path
+
+## How to use
+
+Study Path opens your interview practice one step at a time: lessons first, practice once a
+topic's lessons are [secure](../memory-stages/terms.md#secure), and the Mock card once its
+practice is. It comes with the **Interview Prep** sample, for its two
+[note types](../glossary/README.md#note-type).
+
+1. **Install Interview Prep.** In *Tools → Omnia* → **Samples**, select **Interview Prep** and
+   press **Install**. Have Learning Quiz or Interview Speaking already? Press **Update**: your
+   notes and their history stay. Study Path is then on for both note types: **Learning Quiz**
+   cards are the lessons (**Learn**), **Interview Speaking** cards are the practice
+   (**Practice**), and its **Mock** card is the mock interview (**Mock**).
+2. **Tag each note with its topic.** Give a lesson and the practice that uses it the same tag
+   under `topic::`, as deep as you like: track, then section, then technique, for example
+   `topic::networking::naming::dns` on both. A tag holds every tag under it:
+   `topic::networking::naming` holds `topic::networking::naming::dns`.
+3. **Study the lessons.** A practice note waits, [suspended](../glossary/README.md#suspended),
+   until 90 % of its topic's lessons are secure (**A topic is learned at**): a lesson is secure
+   once it has lasted 3 days (**A lesson is secure after**) and you still recall it at 85 %
+   (**…and still recalled at**). Up to 3 practice notes open a day (**Practice notes opened a
+   day**), in the order the deck teaches them, and a short note at the bottom says what opened.
+4. **Practise, then take the mock.** A Mock card opens once 90 % of its topic's practice cards
+   are secure (**A topic is practiced at**), after 7 days (**A practice card is secure after**),
+   1 a day (**Mock cards opened a day**). Tag a Mock card with a section
+   (`topic::networking::naming`) and it waits for every technique of that section; tag it with
+   a track (`topic::networking`) and it waits for every section of the track.
+5. **Read your map.** It sits at the top of the **Interview Prep** pane: your streak and what
+   opened today, the **Next unlock** (how many cards are still to secure, and **Study these**
+   opens them in Browse), then **Decks** (a card per track, its sections inside it, each with its
+   own Learn → Interview → Mock) or **Topics** (the topic tree, track → section → technique).
+   Click a topic for its steps in order, **You are here**, and why its notes wait.
+6. **Organise decks, if you like.** Keep a deck per track, a deck per section inside it, and a
+   stage deck in each section (`1 Learn`, `2 Interview`, `3 Mock`), plus `9 Track Mock` in the
+   track for its whole-track Mock cards: for example
+   `Interview::01 Networking::02 Naming::1 Learn`. The names are under **Topic tags and decks**.
+   Press **Organise decks…**: it lists every move first, and **Move** puts each card in the stage
+   deck of the section its topic tag names. Cards are moved, never made again: their history
+   stays.
+
+### Example
+
+You add three Learning Quiz notes tagged `topic::networking::naming::dns`, and an Interview
+Speaking note *Walk me through what happens when you open a website* with the same tag. The
+practice note waits. A few days later the three lessons are secure: the note at the bottom says
+*Practice open: dns (+1)*, and its Ask card arrives with your new cards.
+
+## Watch out
+
+- **A note you already started is never held back**, unless you turn on **Also hold back notes I
+  started**.
+- **A note that opened is never locked again**, even when a lesson slips later.
+- **Your own suspensions are left alone**: Study Path unsuspends only the cards it held.
+- **Memory Stages still runs inside an opened note**: Order, Shadow and Run open after Ask.
+- **Turning Study Path off** for every note type unsuspends every card it held. Closing Anki or
+  saving a setting keeps them held.
+- **A topic tag no lesson carries holds nothing back**: the map lists it, so you can fix the
+  spelling.
+- **Without FSRS** a card's interval stands in for its stability.
+- **Two computers** can each open the day's number before they sync.
+
+## When something looks wrong
+
+| You see | What to do |
+|---|---|
+| Practice notes never open | Their topic's lessons are not secure yet. Click the topic on the map: it says how many cards are still needed |
+| A practice note opened at once | Its topic has no lessons (check the tag spelling), or you had started it |
+| The map says the path starts here | Install or update **Interview Prep**, and tick **Use on this note type** for its note types |
+| *Nothing on the path yet* | Give your note types a role, and tag your notes `topic::…` |
+| Cards are suspended and you do not know why | In Browse, search `has-cd:omsp is:suspended`: those wait for Study Path. Unsuspending one opens it |
+| **Organise decks** left some cards | A card in a [filtered deck](../glossary/README.md#filtered-deck) waits until you study that deck; a card with no track needs a track deck, or a topic that names one; a topic two decks of one name match is skipped |
+| *Your decks changed since the preview* | Press **Organise decks…** again and check the new list |
+
+## Where
+
+- *Tools → Omnia* → **Samples** → **Interview Prep**: the map, and Study Path's settings under
+  **Note type features**.
+- *Tools → Omnia* → **Features** (right of **Samples & study**) → **Study Path**: add it to
+  another note type, with the role of its cards.

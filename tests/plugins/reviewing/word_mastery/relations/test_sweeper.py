@@ -464,3 +464,76 @@ class TestSweepRunner:
 
         assert "sweep failed" in caplog.text
         assert len(ops.pending) == 1
+
+
+class TestCardHolds:
+    """ADR-107: Study Path's holds are read with every card and checked again at write time."""
+
+    @pytest.fixture(autouse=True)
+    def _study_path_holds(self):
+        from omnia.core.components.services import CardHolds, HoldMark
+
+        CardHolds.declare(HoldMark("study_path", "omsp", "l"))
+        yield
+        CardHolds.withdraw("study_path")
+
+    def test_the_reader_says_a_card_is_held_elsewhere(self):
+        col = FakeCollection()
+        card = col.add(1, 1, "Synonym", queue=-1, custom={"omsp": "l"})
+
+        assert CardReader.for_collection(col).sweep_card(card).held_elsewhere
+
+    def test_a_card_held_by_study_path_is_adopted_and_stays_suspended(self):
+        col = FakeCollection()
+        _word(col, 1, stability=3.0)
+        held = col.add(11, 1, "Synonym", queue=-1, custom={"omsp": "l"})
+
+        _sweeper().run(col)
+
+        assert held.queue == -1
+        assert held.custom() == {"omsp": "l", MARK_KEY: "locked"}
+
+    def test_a_release_never_unsuspends_what_study_path_holds(self):
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        held = col.add(
+            11, 1, "Synonym", queue=-1, custom={"omsp": "l", MARK_KEY: "locked"}
+        )
+
+        _sweeper().run(col)
+
+        assert held.queue == -1 and held.custom()[MARK_KEY] == "unlocked"
+        assert "unsuspend" not in col.names()
+
+    def test_a_hold_taken_after_the_read_is_honoured_at_write_time(self, monkeypatch):
+        from omnia.plugins.reviewing.word_mastery.relations import sweeper as module
+
+        col = FakeCollection()
+        _word(col, 1, stability=40.0)
+        locked = col.add(11, 1, "Synonym", queue=-1, custom={MARK_KEY: "locked"})
+        sweeper = _sweeper()
+        real_plan = sweeper._planner.plan
+
+        def plan_then_lock(*args, **kwargs):
+            # Study Path's sweep lands between this sweep's read and its write.
+            plan = real_plan(*args, **kwargs)
+            locked.custom_data = '{"omwl":"locked","omsp":"l"}'
+            return plan
+
+        monkeypatch.setattr(sweeper._planner, "plan", plan_then_lock)
+
+        sweeper.run(col)
+
+        assert locked.queue == -1
+        assert sweeper.plan.unsuspend == []
+        assert module.CardHolds.now().holders(locked.custom()) == {"study_path"}
+
+    def test_switching_off_leaves_study_paths_cards_suspended(self):
+        col = FakeCollection()
+        both = col.add(
+            1, 1, "Synonym", queue=-1, custom={"omsp": "l", MARK_KEY: "locked"}
+        )
+
+        CollectionSweeper.clear_all(col)
+
+        assert both.queue == -1 and both.custom() == {"omsp": "l"}

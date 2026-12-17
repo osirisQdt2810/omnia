@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+{css}
+</style>
+</head>
+<body class="{theme_class}">
+<div class="sp-page" data-hue="{hue}">
+  <header class="sp-strip" id="sp-strip" hidden>
+    <div class="sp-strip-stats" id="sp-stats"></div>
+    <div class="sp-strip-actions">
+      <button type="button" class="sp-btn sp-btn-quiet" id="sp-recheck" title="Count your cards again now" data-vi-title="Đếm lại thẻ của bạn ngay bây giờ"><span class="sp-btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v5h-5"/></svg></span><span data-vi="Đếm lại">Re-check</span></button>
+      <button type="button" class="sp-btn sp-btn-quiet" id="sp-organise"><span class="sp-btn-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg></span><span data-vi="Sắp xếp deck…">Organise decks…</span><span class="sp-badge" id="sp-outside" hidden></span></button>
+    </div>
+  </header>
+
+  <section class="sp-state" id="sp-state">
+    <div class="sp-loading" data-vi="Đang đọc bộ sưu tập của bạn…">Reading your collection…</div>
+  </section>
+
+  <section class="sp-hero" id="sp-hero" hidden></section>
+
+  <nav class="sp-views" id="sp-views" role="tablist" hidden>
+    <button type="button" class="sp-view sp-view-on" role="tab" aria-selected="true" data-view="decks" data-vi="Deck">Decks</button>
+    <button type="button" class="sp-view" role="tab" aria-selected="false" data-view="topics" data-vi="Chủ đề">Topics</button>
+  </nav>
+
+  <section class="sp-panel" id="sp-decks" data-view="decks" hidden></section>
+  <section class="sp-panel" id="sp-topics" data-view="topics" hidden></section>
+
+  <div class="sp-toast" id="sp-toast" role="status" hidden></div>
+</div>
+<script>
+{js}
+</script>
+</body>
+</html>

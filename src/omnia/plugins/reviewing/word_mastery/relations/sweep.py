@@ -22,6 +22,12 @@ one of three states, recorded by a :class:`Mark` in its custom data:
 A card whose note has no card of its prerequisite template (a template conditional on a field
 the note leaves empty) is not gated at all: it is open, and a mark left on it is cleared.
 
+**Held elsewhere** (ADR-107): another Omnia component may hold a card suspended too (Study Path
+keeps a whole note back until its topics are learned), declared through
+:class:`~omnia.core.components.services.CardHolds`. Such a card counts as never seen while it
+has no mark of ours, so it is adopted (marked; the suspend changes nothing), and it is never
+unsuspended here while the other still holds it: a release or a clear only changes our mark.
+
 The daily cap counts NOTES, per note type: a note releasing two cards on one day spends one.
 
 **Hold = Anki's manual bury**, for today only: Anki unburies at the next day rollover and the
@@ -80,6 +86,7 @@ class SweepCard:
         buried: Buried by the scheduler or the user.
         mark: Omnia's mark, if it carries one.
         due_today: Would be shown in today's queue (new, learning, or a review due today).
+        held_elsewhere: Another Omnia component holds it suspended (its declared mark).
     """
 
     card_id: int
@@ -89,6 +96,7 @@ class SweepCard:
     buried: bool = False
     mark: Optional[Mark] = None
     due_today: bool = False
+    held_elsewhere: bool = False
 
     @property
     def available(self) -> bool:
@@ -97,8 +105,21 @@ class SweepCard:
 
     @property
     def never_seen(self) -> bool:
-        """New, unmarked and not put aside by the user — the only card a sweep may lock."""
-        return self.memory.is_new and self.mark is None and self.available
+        """New, unmarked and not put aside by the user — the only card a sweep may lock.
+
+        Suspended by another Omnia component (and by nothing of ours) still counts: that
+        suspension is not the user's, so the card is adopted.
+        """
+        return (
+            self.memory.is_new
+            and self.mark is None
+            and (self.available or self.held_elsewhere)
+        )
+
+    @property
+    def ours_to_unsuspend(self) -> bool:
+        """Suspended by our lock alone: releasing or clearing it unsuspends it."""
+        return self.mark is Mark.LOCKED and self.suspended and not self.held_elsewhere
 
     @property
     def released(self) -> bool:
@@ -228,15 +249,15 @@ class SweepPlan:
             to_front: Also move it to the front of the new-card queue, when it is still new.
         """
         self.release.append(card.card_id)
-        if card.mark is Mark.LOCKED and card.suspended:
+        if card.ours_to_unsuspend:
             self.unsuspend.append(card.card_id)
-        if to_front and card.memory.is_new:
+        if to_front and card.memory.is_new and not card.held_elsewhere:
             self.front.append(card.card_id)
 
     def add_clear(self, card: SweepCard) -> None:
         """Remove ``card``'s mark, unsuspending it if Omnia had locked it."""
         self.clear.append(card.card_id)
-        if card.mark is Mark.LOCKED and card.suspended:
+        if card.ours_to_unsuspend:
             self.unsuspend.append(card.card_id)
 
 

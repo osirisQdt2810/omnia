@@ -52,6 +52,30 @@ show_later_turns = false       # true: what comes after this card (later parts a
 # from an older Omnia turns that default off) and nowhere else.
 note_types = {}                # e.g. { "Interview Speaking" = { enabled = true, question_field = "Prompt" } }
 
+# Study Path, a feature of the Interview Prep sample (Sample Library → Note type features;
+# ADR-107): lessons first, practice once a topic is learned, the Mock card once it is practiced.
+[study_path]
+learn_stability_days = 3.0     # a lesson is secure once its memory lasts this many days...
+learn_retrievability = 0.85    # ...and it is still recalled at this rate
+learned_share = 0.9            # a topic is learned when this share of its lessons is secure
+practice_stability_days = 7.0  # the same bar for a practice card
+practice_retrievability = 0.85
+practiced_share = 0.9          # a topic is practiced when this share of its practice cards is secure
+daily_practice_unlocks = 3     # practice notes opened a day (0 = no limit)
+daily_mock_unlocks = 1         # Mock cards opened a day (0 = no limit)
+release_to_front = false       # true: an opened note goes to the front of the new cards
+lock_started_notes = false     # true: hold back notes you already started too
+show_unlock_toasts = true      # a short note at the bottom says what opened
+topic_prefix = "topic"         # topic tags, as deep as you like: topic::<track>::<section>::<technique>
+tracks_deck = ""               # the deck whose sub-decks are the tracks; blank: any deck holding a stage deck
+learn_deck = "1 Learn"         # each section's stage decks...
+practice_deck = "2 Interview"
+mock_deck = "3 Mock"
+track_mock_deck = "9 Track Mock"  # ...and a track's deck for its whole-track Mock cards
+unlock_counter = {}            # internal: notes opened per role today
+# Per note type: { enabled, role, card_roles }. Interview Prep sets its two note types itself.
+note_types = {}                # e.g. { "Learning Quiz" = { enabled = true, role = "learn" } }
+
 [audio_speed]
 rate = 1.0                     # FRONT (question) side speed; the shortcuts write it back here
 answer_rate = 1.0              # BACK (answer) side speed — a word and a sentence rarely want the same

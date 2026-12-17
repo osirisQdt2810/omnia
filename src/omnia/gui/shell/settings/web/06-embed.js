@@ -213,9 +213,14 @@
     return true;
   }
 
+  // The share of the window a capped frame (`omnia-embed-cap`) may take at most.
+  const FRAME_CAP = 0.85;
+
   /**
    * Keep a frame that sits under a form (`omnia-embed-fit`) as tall as the page in it, so the
-   * pane scrolls as one and the page never scrolls inside it.
+   * pane scrolls as one and the page never scrolls inside it. A capped one (`omnia-embed-cap`,
+   * Study Path's map) grows only up to most of the window; a taller page scrolls inside it,
+   * where its sticky strip and its drawer stay in view.
    * @param {!Element} frame
    */
   function fitFrame(frame) {
@@ -224,12 +229,17 @@
     if (!body) {
       return;
     }
+    const capped = frame.classList.contains("omnia-embed-cap");
     const size = function () {
-      frame.style.height = body.scrollHeight + "px";
+      const most = capped ? Math.round(window.innerHeight * FRAME_CAP) : Infinity;
+      frame.style.height = Math.min(body.scrollHeight, most) + "px";
     };
     size();
     if (typeof ResizeObserver === "function") {
       new ResizeObserver(size).observe(body);
+    }
+    if (capped) {
+      window.addEventListener("resize", size);
     }
   }
 

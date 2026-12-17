@@ -112,9 +112,8 @@ def _installed(*sample_ids: str, catalog: SampleCatalog) -> dict:
 
 
 def _form(payload: dict) -> dict:
-    """The one feature form of a Features pane payload (Conversation View)."""
-    (form,) = payload["features"]
-    return form
+    """Conversation View's form of a Features pane payload."""
+    return next(f for f in payload["features"] if f["id"] == "thread_view")
 
 
 def _rows(form: dict) -> dict:
@@ -136,10 +135,13 @@ def _shared(form: dict) -> dict:
 
 class TestItsTabs:
     def test_one_tab_per_sample_feature_with_its_guide(self, catalog, tmp_path):
-        (tab,) = _panes(catalog, tmp_path).features_pane.tabs()
+        tabs = _panes(catalog, tmp_path).features_pane.tabs()
 
-        assert (tab.id, tab.name) == ("thread_view", "Conversation View")
-        assert tab.has_guide and tab.description
+        assert [(tab.id, tab.name) for tab in tabs] == [
+            ("thread_view", "Conversation View"),
+            ("study_path", "Study Path"),
+        ]
+        assert all(tab.has_guide and tab.description for tab in tabs)
 
 
 class TestWhatItOffers:

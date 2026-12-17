@@ -14,7 +14,7 @@
    * Draw sample pane `id` from what Python sent, and keep its features' forms saved.
    * @param {string} id The pane's id (`sample:<id>`).
    * @param {!Object} payload What Python sent: id, title, version, status, actions, whatsNew,
-   *     news, features, featuresNote.
+   *     news, features, featuresNote, members (a bundle's), partOf (a member's bundle).
    */
   function openSample(id, payload) {
     const pane = paneOf(id);
@@ -56,6 +56,12 @@
     if (payload.status.explanation) {
       card.appendChild(el("p", "omnia-sample-explain", payload.status.explanation));
     }
+    if (payload.partOf) {
+      card.appendChild(bundleLink(payload.partOf));
+    }
+    if (payload.members && payload.members.length) {
+      card.appendChild(memberList(payload.members));
+    }
     if (payload.whatsNew) {
       card.appendChild(whatsNew(payload.whatsNew));
     }
@@ -87,6 +93,46 @@
     card.appendChild(row);
     card.appendChild(tip);
     return card;
+  }
+
+  /**
+   * A bundle's members (ADR-107): each with its own state, opening its pane (its guide, its
+   * own features); they are installed and updated with the bundle.
+   * @param {!Array<!Object>} members Python's `members`: id, pane, title, version, status, tone.
+   * @return {!Element}
+   */
+  function memberList(members) {
+    const block = el("div", "omnia-sample-members");
+    block.appendChild(el("h3", "omnia-sample-members-title",
+      t("Installed and updated together", "Được cài và cập nhật cùng nhau")));
+    members.forEach(function (member) {
+      const row = el("button", "omnia-sample-member");
+      row.type = "button";
+      row.setAttribute("data-pane", member.pane);
+      const dot = el("span", "omnia-tone-dot");
+      dot.setAttribute("data-hue", member.tone);
+      dot.setAttribute("aria-hidden", "true");
+      row.appendChild(dot);
+      row.appendChild(el("span", "omnia-sample-member-name", member.title));
+      row.appendChild(el("span", "omnia-sample-member-state",
+        member.status + " · " + member.version));
+      row.addEventListener("click", function () { goTo(member.pane, ""); });
+      block.appendChild(row);
+    });
+    return block;
+  }
+
+  /**
+   * On a member's pane, the way to its bundle, where it is installed and updated.
+   * @param {!Object} bundle Python's `partOf`: id, title.
+   * @return {!Element}
+   */
+  function bundleLink(bundle) {
+    const link = el("button", "omnia-btn omnia-sample-bundle",
+      t("Open {title}", "Mở {title}", {title: bundle.title}));
+    link.type = "button";
+    link.addEventListener("click", function () { goTo("sample:" + bundle.id, ""); });  // i18n: keep (a pane id)
+    return link;
   }
 
   /**

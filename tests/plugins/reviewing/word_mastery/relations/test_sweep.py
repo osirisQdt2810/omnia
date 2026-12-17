@@ -310,3 +310,44 @@ class TestBudgetsPerNoteType:
 
         assert plan.release == [typed.card_id]
         assert plan.lock == [web.card_id]
+
+
+class TestHeldElsewhere:
+    """ADR-107: a card another Omnia component holds suspended is adopted, never unsuspended."""
+
+    def test_a_fresh_card_held_by_another_owner_counts_as_never_seen(self):
+        held = _card("Synonym", suspended=True, held_elsewhere=True)
+
+        assert held.never_seen
+        assert not _card("Synonym", suspended=True).never_seen  # the user's
+
+    def test_a_weak_words_held_card_is_adopted_by_marking_it(self, planner):
+        held = _card("Synonym", suspended=True, held_elsewhere=True)
+
+        plan = planner.plan([_note(WEAK, held)])
+
+        assert plan.lock == [held.card_id]
+
+    def test_a_release_keeps_a_card_another_owner_holds_suspended(self, planner):
+        held = _card("Synonym", suspended=True, mark=Mark.LOCKED, held_elsewhere=True)
+
+        plan = planner.plan([_note(STRONG, held)])
+
+        assert plan.release == [held.card_id]
+        assert plan.unsuspend == []
+
+    def test_a_release_to_the_front_leaves_a_held_card_where_it_is(self):
+        held = _card("Synonym", suspended=True, mark=Mark.LOCKED, held_elsewhere=True)
+
+        plan = SweepPlanner(UnlockGate(), release_to_front=True).plan(
+            [_note(STRONG, held)]
+        )
+
+        assert plan.front == []
+
+    def test_a_clear_keeps_a_card_another_owner_holds_suspended(self, planner):
+        stray = _card("Old", suspended=True, mark=Mark.LOCKED, held_elsewhere=True)
+
+        plan = planner.plan([], [stray])
+
+        assert plan.clear == [stray.card_id] and plan.unsuspend == []

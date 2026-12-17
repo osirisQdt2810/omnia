@@ -155,36 +155,39 @@ class TestTheList:
         assert panes.sample_of_pane("sample:nope") is None
 
 
+_VOCAB = "AnkiVocabulary"
+
+
 class TestTheButtons:
     def test_not_installed_offers_install_only(self, catalog, tmp_path):
         panes = _panes(catalog, tmp_path)
-        payload = panes.payload(catalog.get("interview-speaking"))
+        payload = panes.payload(catalog.get("ankivocabulary"))
 
         assert payload["status"]["tone"] == "indigo"
         assert _ops(payload) == [("install", True, True)]
 
     def test_name_taken_offers_install_only(self, catalog, tmp_path):
-        sample = catalog.get("interview-speaking")
+        sample = catalog.get("ankivocabulary")
         same = NoteTypeNames(fields=(), templates=())
-        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW,), same))
+        panes = _panes(catalog, tmp_path, reader=_Reader((_VOCAB,), same))
         payload = panes.payload(sample)
 
         assert payload["status"]["label"] == "Another note type uses this name"
         assert _ops(payload) == [("install", True, True)]
 
     def test_already_in_the_collection_offers_mark_and_update(self, catalog, tmp_path):
-        sample = catalog.get("interview-speaking")
+        sample = catalog.get("ankivocabulary")
         same = NoteTypeNames(
             fields=tuple(sample.note_type.fields),
             templates=tuple(t.name for t in sample.note_type.templates),
         )
-        panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW,), same))
+        panes = _panes(catalog, tmp_path, reader=_Reader((_VOCAB,), same))
         payload = panes.payload(sample)
 
         assert payload["status"]["label"] == "In your collection"
         assert payload["status"]["explanation"]
         assert _ops(payload) == [("mark", True, False), ("update", True, False)]
-        assert "“Interview Speaking”" in payload["actions"][1]["tip"]
+        assert "“AnkiVocabulary”" in payload["actions"][1]["tip"]
 
     def test_tools_missing_here_offers_only_the_tools(self, catalog, tmp_path):
         sample = next(s for s in catalog.samples() if s.tools)
@@ -200,7 +203,10 @@ class TestTheButtons:
         assert payload["actions"][0]["label"] == "Install tools"
 
     def test_installed_offers_nothing(self, catalog, tmp_path):
-        sample = next(s for s in catalog.samples() if not s.tools)
+        sample = catalog.get("ankivocabulary")
+        (tmp_path / "tools").mkdir()
+        for slug, text in sample.tools.items():
+            (tmp_path / "tools" / f"{slug}.py").write_text(text, encoding="utf-8")
         panes = _panes(
             catalog,
             tmp_path,
@@ -214,7 +220,7 @@ class TestTheButtons:
         assert payload["version"] == f"version {sample.manifest.version}"
 
     def test_outdated_offers_update_only(self, catalog, tmp_path):
-        sample = catalog.get("learning-quiz")
+        sample = catalog.get("ankivocabulary")
         panes = _panes(
             catalog,
             tmp_path,
@@ -225,6 +231,58 @@ class TestTheButtons:
 
         assert payload["status"]["label"] == "Update available"
         assert _ops(payload) == [("update", True, True)]
+
+
+class TestABundle:
+    """ADR-107: Interview Prep is one pane for Learning Quiz and Interview Speaking."""
+
+    def test_its_pane_lists_its_members_and_installs_them(self, catalog, tmp_path):
+        payload = _panes(catalog, tmp_path).payload(catalog.get("interview-prep"))
+
+        assert [m["id"] for m in payload["members"]] == [
+            "learning-quiz",
+            "interview-speaking",
+        ]
+        assert payload["members"][0]["pane"] == "sample:learning-quiz"
+        assert _ops(payload) == [("install", True, True)]
+        assert payload["partOf"] is None
+        assert [f["id"] for f in payload["features"]] == ["study_path"]
+
+    def test_a_member_has_no_buttons_and_points_to_its_bundle(self, catalog, tmp_path):
+        payload = _panes(catalog, tmp_path).payload(catalog.get("interview-speaking"))
+
+        assert _ops(payload) == []
+        assert payload["partOf"] == {"id": "interview-prep", "title": "Interview Prep"}
+        assert "Interview Prep" in payload["status"]["explanation"]
+        assert payload["members"] == []
+
+    def test_members_installed_alone_are_offered_the_update_that_adopts_them(
+        self, catalog, tmp_path
+    ):
+        quiz, speaking = catalog.get("learning-quiz"), catalog.get("interview-speaking")
+        repo = _installed(quiz)
+        repo.sections["sample_library"]["installed"][speaking.id] = {
+            "version": "1.9.1",
+            "note_type": speaking.note_type.name,
+            "tools": {},
+        }
+        reader = _Reader((quiz.note_type.name, speaking.note_type.name))
+        panes = _panes(catalog, tmp_path, repo=repo, reader=reader)
+
+        payload = panes.payload(catalog.get("interview-prep"))
+
+        assert payload["status"]["label"] == "Update available"
+        assert _ops(payload) == [("update", True, True)]
+        # Before its first Update, every change of the bundle is news.
+        assert payload["whatsNew"]["entries"][0]["version"] == "Version 1.0.0"
+
+    def test_the_list_shows_the_bundle_not_its_members(self, catalog, tmp_path):
+        models = {m.id: m for m in _panes(catalog, tmp_path).models()}
+
+        assert models["interview-speaking"].part_of == "Interview Prep"
+        assert models["learning-quiz"].part_of == "Interview Prep"
+        assert models["interview-prep"].part_of == ""
+        assert models["interview-prep"].framed and not models["ankivocabulary"].framed
 
 
 class TestWhatAnUpdateBrings:

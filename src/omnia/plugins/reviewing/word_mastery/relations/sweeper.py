@@ -15,6 +15,11 @@ and the whole object at 100, which a v3 custom-scheduling script shares): :data:
 gated cards (see :class:`~.sweep.Mark`). :data:`STAGE_KEY`, the stage a card showed before
 ADR-091, is no longer written; switching the feature off still clears it. Both start ``omw``
 (Omnia word mastery) so they cannot be mistaken for, or collide with, another tool's keys.
+
+The lock mark is declared as a card hold (:data:`HOLD`, ADR-107) while the plugin runs, and the
+other components' holds are read with every card: a card another one holds is never unsuspended
+here, checked again on the freshly loaded card right before the write (two sweeps of two
+components may interleave on the collection thread).
 """
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.components.services import CardHolds, HoldMark
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.relations.sweep import (
@@ -50,6 +56,10 @@ MARK_KEY = "omwl"
 STAGE_KEY = "omws"
 #: The one undo step a full sweep's writes are merged into.
 UNDO_LABEL = "Omnia: Memory Stages"
+#: The plugin's id: the owner of its card holds.
+OWNER = "word_mastery"
+#: Memory Stages' card hold: the lock mark, declared while the plugin runs.
+HOLD = HoldMark(OWNER, MARK_KEY, Mark.LOCKED.value)
 
 
 def card_mark(card: Any) -> Optional[Mark]:
@@ -67,6 +77,7 @@ class CardReader:
         lapsed: frozenset[int] = frozenset(),
         use_fsrs: bool = True,
         now_secs: Optional[float] = None,
+        holds: Optional[CardHolds] = None,
     ) -> None:
         """Create a reader.
 
@@ -76,11 +87,13 @@ class CardReader:
             use_fsrs: Trust the cards' memory states. False when FSRS is off, where they are
                 stale: the interval then stands in for stability.
             now_secs: The moment to measure from (epoch seconds); now by default.
+            holds: The card holds declared (the ones declared now by default).
         """
         self._col = col
         self._lapsed = lapsed
         self._use_fsrs = use_fsrs
         self._now = time.time() if now_secs is None else now_secs
+        self._holds = CardHolds.now() if holds is None else holds
 
     @classmethod
     def for_collection(
@@ -114,6 +127,9 @@ class CardReader:
             buried=anki_compat.card_is_buried(card),
             mark=card_mark(card),
             due_today=anki_compat.card_due_today(card, self._col),
+            held_elsewhere=self._holds.held_by_others(
+                anki_compat.card_custom_data(card), OWNER
+            ),
         )
 
 
@@ -288,9 +304,14 @@ class CollectionSweeper:
 
         updated = []
         refused: set[int] = set()
+        held: set[int] = set()
+        holds = CardHolds.now()
         for cid, changes in edits.items():
             card = anki_compat.get_card(cid, col)
             data = anki_compat.card_custom_data(card)
+            if holds.held_by_others(data, OWNER):
+                # Another component locked it since the sweep read it: only our mark changes.
+                held.add(cid)
             for key, value in changes.items():
                 if value is None:
                     data.pop(key, None)
@@ -300,6 +321,7 @@ class CollectionSweeper:
                 updated.append(card)
             else:
                 refused.add(cid)
+        plan.unsuspend[:] = [cid for cid in plan.unsuspend if cid not in held]
         # A card whose mark could not be written must not change state either: suspended
         # without the lock mark it would be indistinguishable from the user's suspension, and
         # unsuspended while still marked locked it would be locked by nothing.

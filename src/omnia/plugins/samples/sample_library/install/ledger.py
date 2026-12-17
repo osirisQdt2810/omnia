@@ -126,13 +126,20 @@ _EXPLANATIONS = {
 }
 
 
+#: The statuses of a sample the library installed (its record names a note type here).
+_LIBRARY_INSTALLED = frozenset(
+    {SampleStatus.INSTALLED, SampleStatus.OUTDATED, SampleStatus.TOOLS_MISSING}
+)
+
+
 @dataclass(frozen=True)
 class InstalledRecord:
     """One sample's install record.
 
     Attributes:
         version: The sample version installed.
-        note_type: The note type it was installed as (a copy's own name for a copy).
+        note_type: The note type it was installed as (a copy's own name for a copy); ``""``
+            for a bundle, whose members keep records of their own.
         tools: ``{slug: fingerprint}`` of the tool text the library wrote.
     """
 
@@ -224,6 +231,40 @@ class InstallLedger:
                 return SampleStatus.IN_COLLECTION
             return SampleStatus.NAME_TAKEN
         return SampleStatus.NOT_INSTALLED
+
+    def bundle_status(
+        self, bundle: Sample, members: Mapping[str, SampleStatus]
+    ) -> SampleStatus:
+        """Where a bundle stands, from its own record and each member's status (ADR-107).
+
+        Recorded (the bundle was installed or updated here): up to date only when every member
+        is installed by the library and current; a newer bundle, an outdated member or a member
+        gone missing is an Update. Not recorded: nothing of it here is Not installed; a member
+        the library installed before the bundle existed is an Update too, which adopts it
+        (updates it in place, keeping its notes) and records the bundle; otherwise the members'
+        own state (a name clash, or note types already in the collection) decides.
+
+        Args:
+            bundle: The bundle.
+            members: Each member's own status, by sample id.
+        """
+        states = set(members.values())
+        record = self.record(bundle.id)
+        if record is not None:
+            if bundle.manifest.is_newer_than(record.version):
+                return SampleStatus.OUTDATED
+            if states - _LIBRARY_INSTALLED or SampleStatus.OUTDATED in states:
+                return SampleStatus.OUTDATED
+            if SampleStatus.TOOLS_MISSING in states:
+                return SampleStatus.TOOLS_MISSING
+            return SampleStatus.INSTALLED
+        if states <= {SampleStatus.NOT_INSTALLED}:
+            return SampleStatus.NOT_INSTALLED
+        if states & _LIBRARY_INSTALLED:
+            return SampleStatus.OUTDATED
+        if SampleStatus.NAME_TAKEN in states:
+            return SampleStatus.NAME_TAKEN
+        return SampleStatus.IN_COLLECTION
 
     def _installed(self) -> dict[str, Any]:
         stored = self._repo.raw_section(SECTION).get("installed")

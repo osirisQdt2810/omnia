@@ -93,3 +93,47 @@ class TestStop:
 
         assert Echo.detached == [ctx, ctx]
         assert "could not stop broken" in caplog.text
+
+
+class _Quiet(Echo):
+    """Counts the times it was told it is on for no note type."""
+
+    id = "quiet"
+    idled: list = []
+
+    def idle(self, ctx):
+        _Quiet.idled.append(ctx)
+
+
+class TestIdle:
+    def test_a_feature_on_nowhere_is_told_so(self, catalog, monkeypatch):
+        _Quiet.idled = []
+        monkeypatch.setattr(
+            host_module, "registered_sample_features", lambda: {"quiet": _Quiet}
+        )
+        host = SampleFeatureHost(lambda: catalog, lambda: ["Basic"])
+        ctx = _ctx()
+
+        assert host.start(ctx) == []
+        assert _Quiet.idled == [ctx]
+
+    def test_a_feature_that_is_on_is_never_idle(self, catalog, monkeypatch):
+        _Quiet.idled = []
+        monkeypatch.setattr(
+            host_module, "registered_sample_features", lambda: {"quiet": _Quiet}
+        )
+        repo = FakeRepo({"quiet": {"note_types": {"Basic": {"enabled": True}}}})
+        host = SampleFeatureHost(lambda: catalog, lambda: ["Basic"])
+
+        assert host.start(_ctx(repo)) == ["quiet"]
+        assert _Quiet.idled == []
+
+    def test_a_stop_never_idles(self, monkeypatch):
+        _Quiet.idled = []
+        monkeypatch.setattr(
+            host_module, "registered_sample_features", lambda: {"quiet": _Quiet}
+        )
+
+        SampleFeatureHost.stop(_ctx())
+
+        assert _Quiet.idled == []

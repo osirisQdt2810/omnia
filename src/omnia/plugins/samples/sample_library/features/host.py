@@ -3,7 +3,9 @@
 The Sample Library hosts every sample feature: when it starts (whenever Anki does — it has no
 switch), each feature works out where it is on and attaches through the library's seams; when
 it stops, every feature detaches. A feature on for no note type is not attached at all, so it
-costs nothing on any card.
+costs nothing on any card; it is told so instead (``idle``), which is when a feature that left
+something in the collection while it ran lets go of it (a stop alone never does: a profile
+closing and a restart after a setting changed both stop every feature).
 
 One feature failing to start is logged and the others still start: the features are
 independent, the way plugins are under the manager.
@@ -62,6 +64,7 @@ class SampleFeatureHost:
             try:
                 scope = declarations.resolver(feature_cls).scope()
                 if scope.is_empty:
+                    feature_cls().idle(ctx)
                     continue
                 feature_cls().attach(ctx, scope)
             except Exception:

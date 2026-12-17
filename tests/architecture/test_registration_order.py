@@ -44,7 +44,7 @@ PINNED_FEATURES = [
     "word_lookup",
     "word_mastery",
 ]
-PINNED_SAMPLE_FEATURES = ["thread_view"]
+PINNED_SAMPLE_FEATURES = ["thread_view", "study_path"]
 PINNED_LLM = ["gemini", "gemini_vertex", "openai", "openrouter", "openai_compatible"]
 PINNED_TTS = [
     "edge_tts",

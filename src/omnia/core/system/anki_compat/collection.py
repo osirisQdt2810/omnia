@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Optional
 
 from omnia.core.system import anki_compat
@@ -290,6 +290,35 @@ def deck_names(col: Optional[Any] = None) -> list[tuple[int, str]]:
     if col is None:
         col = anki_compat.main_window().col
     return [(int(deck.id), deck.name) for deck in col.decks.all_names_and_ids()]
+
+
+def move_cards_to_decks(
+    col: Any, moves: Mapping[str, Sequence[int]], *, undo_label: str
+) -> Any:
+    """Move cards to the decks named (full ``Parent::Child`` names), as ONE undo step.
+
+    A deck that does not exist yet is created. Moving keeps everything a card has (review
+    history, scheduling, custom data): it is Anki's own Change Deck, once per target deck, all
+    merged into one named entry so one Ctrl+Z puts every card back. Nothing to move writes
+    nothing and opens no entry.
+
+    Args:
+        col: The collection (inside a ``CollectionOp``).
+        moves: ``{deck name: card ids}``.
+        undo_label: The undo entry's name.
+
+    Returns:
+        The ``OpChanges`` of the merged step.
+    """
+    targets = {name: [int(cid) for cid in ids] for name, ids in moves.items() if ids}
+    if not targets:
+        from anki.collection import OpChanges
+
+        return OpChanges()
+    entry = col.add_custom_undo_entry(undo_label)
+    for name, ids in targets.items():
+        col.set_deck(ids, int(col.decks.id(name, create=True)))
+    return col.merge_undo_entries(entry)
 
 
 # --- read-only collection facts (the Assistant's collection context, ADR-058) -----------

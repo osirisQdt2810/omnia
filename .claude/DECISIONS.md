@@ -5355,3 +5355,33 @@ Voice Answer listened only on the question side. A learner answering hands-free 
 - Aliases ("next", "okay") or fuzzy matching (rejected: a misheard word must never answer the card).
 - A tries cap (3 takes per back) and a "Wait for you to speak" / "Longest answer" setting (dropped by the maintainer: listening continues until "done"; the timings are internal).
 - Grading the "done" take, or storing it as a result (rejected: it is a key press).
+
+## ADR-107: Bundle samples; Study Path is a sample feature of Interview Prep; the card holds seam (amends ADR-040, ADR-091)
+**Date:** 2026-12-17
+**Status:** Accepted
+
+### Context
+The learner studies Learning Quiz lessons and Interview Speaking practice as one course: practice is only worth doing once the lessons behind it are secure, and a timed mock only once the practice is. That gating spans two note types, so it cannot live in either sample alone, and Memory Stages (ADR-091) already suspends and unsuspends cards inside a note, so two owners of "suspended" would fight.
+
+### Decision
+- **Bundle samples.** A manifest may list `members` (sample ids). A bundle has no note type of its own; Install / Update run each member's step (a chain of collection ops, one backup, one conflicts dialog) and then record the bundle. Its status aggregates its members': no record + a member installed alone = Update available (the first Update adopts those notes in place, never re-creates them). The Samples list shows the bundle with its members; a member's pane says "part of …" and has no buttons; members keep their folders, versions, guides and tests. Single-note-type samples are unchanged. Interview Prep (1.0.0) bundles Learning Quiz and Interview Speaking.
+- **Bundle features.** A bundle's feature declaration names an entry per member (`members: {id: {role, card_roles}}`); it applies to each member's installed note type only once the bundle is recorded, so nothing starts for members installed alone before the bundle's Update.
+- **Study Path is an ADR-040 sample feature** of Interview Prep (`features/study_path/`, engine in `study_path/{topics,rules,sweep,report,decks}`, pure where possible). Roles come from the manifest by member and template: Learning Quiz → learn; Interview Speaking → practice, its Mock template → mock. A practice note opens when every topic it is tagged with is learned (a share of the topic's lessons secure: FSRS stability and retrievability, or the interval without FSRS); a mock when every topic is practiced. A topic that holds others (tags as deep as the learner likes, `topic::<track>::<section>::<technique>`) is through only when the share is met across it AND every child with such cards is through: a section Mock waits for every technique, a track Mock for every section. Daily caps per role; teaching order; notes already started are never held back unless asked.
+- **Locks.** Study Path marks what it suspends (`cards.data` custom data `omsp`) and unsuspends only what it marked. Locks are released only when Study Path is switched off everywhere (the new `SampleFeature.idle` hook, called by the host when a feature's scope is empty); closing the profile or saving a setting keeps them. Its running state lives in a service published under `study_path.map`, since sample features are rebuilt on every library reload.
+- **Card holds seam** (`core/components/services/card_holds.py`): an owner declares the custom-data mark it suspends by (`CardHolds.declare(HoldMark(...))`, withdrawn on disable); Memory Stages never unsuspends a card another owner holds and Study Path never one Memory Stages holds (ADR-091 amended: its sweeper re-checks holds inside its op).
+- **Map.** The host's sample pane gains an embedded-frame slot under its header (capped at 85 % of the window); Interview Prep mounts the Study path map there: today strip, next unlock, Decks view (a card per deck group, nested as deep as the decks go, each with its own learn → practice → mock lane) and Topics view (the tag tree at any depth), drawers with steps and why notes wait, and Organise decks (dry run first, a fingerprint-checked move as one undo step, cards placed by role into the stage deck of the section their topic names; a topic naming a whole track sends its Mock to the track's `9 Track Mock`).
+- **Mock card** (Interview Speaking 1.10.0): a note that fills `MockCard` makes only the Mock card (a countdown, a rubric to tick, one seeded follow-up); template-only, no pycmd.
+
+### Rationale
+A bundle keeps each sample small and independently testable while giving the learner one Install and one place for a course-wide feature. Hosting Study Path as a sample feature keeps the plugin list free of single-sample features (ADR-040). The holds seam lets two features suspend cards without knowing about each other.
+
+### Consequences
+- (+) One Install / Update for a course; adoption keeps notes and history.
+- (+) Any feature that suspends cards can declare its mark and coexist with Memory Stages.
+- (−) Locks are written to `cards.data` and sync; switching Study Path off on one device releases them for all.
+- (−) Two devices may each open the day's cap before they sync.
+
+### Alternatives considered
+- Study Path as a standalone feature plugin with per-note-type role editing (dropped by the maintainer: it belongs to the sample).
+- Merging the two note types into one sample (rejected: they have different templates, graders and histories).
+- Releasing locks on profile close (rejected: every restart would re-lock and re-release).

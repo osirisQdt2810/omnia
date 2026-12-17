@@ -8,7 +8,12 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
 from omnia.gui.shell.kit.embedded import Declined, EmbeddedPage, FrameHost
-from omnia.gui.shell.settings.page import AI_FEATURES_PANE, ASSISTANT, SYNC
+from omnia.gui.shell.settings.page import (
+    AI_FEATURES_PANE,
+    ASSISTANT,
+    SAMPLE_PANE_PREFIX,
+    SYNC,
+)
 
 if TYPE_CHECKING:
     from omnia.gui.shell.settings.dialog import SettingsDialog
@@ -65,8 +70,24 @@ class PanePages:
 
     def framed(self) -> dict[str, Any]:
         """Every feature page drawn in a frame of its pane: instead of its form
-        (:meth:`features`) or under it (:meth:`under_forms`)."""
-        return {**self.features(), **self.under_forms()}
+        (:meth:`features`) or under it (:meth:`under_forms`), and each sample's page under
+        its body (:meth:`samples`)."""
+        return {**self.features(), **self.under_forms(), **self.samples()}
+
+    def samples(self) -> dict[str, Any]:
+        """Each sample whose pane draws a page under its body (a sample feature's: Study
+        Path's map), and how to build it; keyed by the sample's pane id."""
+        return {
+            SAMPLE_PANE_PREFIX + sample.id: self.study_path
+            for sample in self._window._samples.framed_samples()
+        }
+
+    def study_path(self, host: FrameHost) -> EmbeddedPage:
+        """Study Path's map, under its bundle's pane (ADR-107). It finds the running feature
+        by name, so it is drawn whether the feature runs or not, and says which."""
+        from omnia.gui.samples.study_path.page import StudyPathPage
+
+        return StudyPathPage(host)
 
     def under_forms(self) -> dict[str, Any]:
         """Each feature whose pane draws a page of its own UNDER its settings form, and how to

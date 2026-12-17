@@ -7,6 +7,10 @@ ones it declares, and any added to it from the Features pane (:mod:`.features_pa
 saved as it changes, with Undo — and reads its study guide in place, one tab per section
 (decision items 14 and 15).
 
+A bundle (ADR-107) is one pane for its members: its status sums theirs, its buttons install and
+update them all, and it lists them; a member keeps its pane (its guide, its own features), found
+by search, which sends the learner to its bundle to install or update it.
+
 :class:`SamplePanes` decides all of that from the catalog, the install record and the collection;
 the settings window only routes the page's ops to it. The install flows themselves ask questions
 in Qt dialogs (:mod:`~omnia.gui.samples.sample_library.actions`).
@@ -65,6 +69,15 @@ TONES: dict[SampleStatus, str] = {
 
 #: The ops of a sample's buttons (``sample-action``), in the order they are drawn.
 ACTIONS = ("tools", "mark", "install", "update")
+
+#: The sample features whose pane draws a page of its own under the sample's body.
+FRAMED_FEATURES = frozenset({"study_path"})
+
+#: Said on a member's pane: where it is installed and updated.
+PART_OF = Text(
+    "Installed and updated with “{bundle}”: open it to install or update.",
+    "Được cài và cập nhật cùng “{bundle}”: hãy mở nó để cài hoặc cập nhật.",
+)
 
 #: Said where a sample's features would be, when it brings none and none was added to it.
 NONE_DECLARED = Text(
@@ -171,10 +184,24 @@ class SamplePanes:
                 hidden=sample.manifest.hidden,
                 action=self._primary(sample, status),
                 news=self._news(sample, status),
+                part_of=bundle.title if bundle is not None else "",
+                framed=self.framed(sample),
             )
             for sample in self.library.samples(include_hidden=True)
             for status in (self.status(sample, names),)
+            for bundle in (self.library.bundle_of(sample),)
         ]
+
+    def framed(self, sample: Sample) -> bool:
+        """Whether ``sample``'s pane draws a page of its own (a feature it brings has one)."""
+        return any(
+            feature.id in FRAMED_FEATURES
+            for feature, _decl in FeatureDeclarations.offered(sample)
+        )
+
+    def framed_samples(self) -> list[Sample]:
+        """Every sample whose pane draws a page of its own."""
+        return [s for s in self.library.samples(include_hidden=True) if self.framed(s)]
 
     def _primary(self, sample: Sample, status: SampleStatus) -> Optional[SampleAction]:
         """The button ``status`` points at (its pane draws it first), or None."""
@@ -205,6 +232,8 @@ class SamplePanes:
                 update adds a field or card type, or renames or removes a field (the overview's
                 one line does not need it).
         """
+        if sample.is_bundle:
+            return self._bundle_notes(sample, with_structure=with_structure)
         installed = self.library.installed_version(sample)
         if installed is None:
             return None
@@ -225,6 +254,31 @@ class SamplePanes:
             ),
         )
 
+    def _bundle_notes(self, bundle: Sample, *, with_structure: bool) -> UpdateNotes:
+        """A bundle's changes since its installed version (all of them before its first
+        Update, which adopts members installed alone); structure from any member."""
+        installed = self.library.installed_version(bundle) or "0"
+        adds = with_structure and any(
+            notes.adds_structure
+            for member in self.library.members(bundle)
+            if (notes := self.update_notes(member)) is not None
+        )
+        return UpdateNotes(
+            changes=bundle.manifest.changes.newer_than(installed), adds_structure=adds
+        )
+
+    def member_statuses(
+        self, bundle: Sample, names: Optional[list[str]] = None
+    ) -> dict[str, SampleStatus]:
+        """Each member of ``bundle``'s own status, by sample id."""
+        names = self._reader.note_types() if names is None else names
+        return {
+            member.id: self.library.status(
+                member, names, self._reader.same_name(member, names)
+            )
+            for member in self.library.members(bundle)
+        }
+
     def sample(self, sample_id: str) -> Optional[Sample]:
         """The sample ``sample_id`` (one being prepared included: its pane opens), or None."""
         return next(
@@ -241,10 +295,19 @@ class SamplePanes:
     def status(self, sample: Sample, names: Optional[list[str]] = None) -> SampleStatus:
         """Where ``sample`` stands, looking inside a same-name note type to recognise it."""
         names = self._reader.note_types() if names is None else names
+        if sample.is_bundle:
+            return self.library.bundle_status(
+                sample, self.member_statuses(sample, names)
+            )
         return self.library.status(sample, names, self._reader.same_name(sample, names))
 
     def update_target(self, sample: Sample) -> str:
-        """The note type Update rewrites: the one installed, else the sample's own name."""
+        """The note type Update rewrites: the one installed, else the sample's own name (a
+        bundle's: each member's, joined)."""
+        if sample.is_bundle:
+            return ", ".join(
+                self.update_target(member) for member in self.library.members(sample)
+            )
         installed = self.library.installed_as(sample)
         if installed:
             return installed
@@ -273,6 +336,12 @@ class SamplePanes:
         status = self.status(sample, names)
         features, note = self._features(sample, names, choices, describe_shortcut)
         notes = self.update_notes(sample) if status is SampleStatus.OUTDATED else None
+        bundle = self.library.bundle_of(sample)
+        explanation = (
+            tr(PART_OF.format(bundle=bundle.title))
+            if bundle is not None
+            else tr(status.explanation)
+        )
         return {
             "id": sample.id,
             "title": sample.title,
@@ -283,7 +352,7 @@ class SamplePanes:
             ),
             "status": {
                 "label": tr(status.label),
-                "explanation": tr(status.explanation),
+                "explanation": explanation,
                 "tone": TONES[status],
             },
             "actions": self._actions(sample, status),
@@ -291,7 +360,28 @@ class SamplePanes:
             "news": notes.headline if notes else "",
             "features": features,
             "featuresNote": note,
+            "members": self._members(sample, names),
+            "partOf": (
+                {"id": bundle.id, "title": bundle.title} if bundle is not None else None
+            ),
         }
+
+    def _members(self, sample: Sample, names: list[str]) -> list[dict[str, Any]]:
+        """A bundle's members as its pane lists them: each with its status and its pane."""
+        if not sample.is_bundle:
+            return []
+        statuses = self.member_statuses(sample, names)
+        return [
+            {
+                "id": member.id,
+                "pane": SAMPLE_PANE_PREFIX + member.id,
+                "title": member.title,
+                "version": member.manifest.version,
+                "status": tr(statuses[member.id].label),
+                "tone": TONES[statuses[member.id]],
+            }
+            for member in self.library.members(sample)
+        ]
 
     def _actions(self, sample: Sample, status: SampleStatus) -> list[dict[str, Any]]:
         """The buttons ``status`` calls for, in :data:`ACTIONS` order, the one it points at first.
@@ -307,6 +397,8 @@ class SamplePanes:
         already holds the sample. A button not called for is left out — never drawn disabled
         just to explain itself.
         """
+        if self.library.bundle_of(sample) is not None:
+            return []  # installed and updated with its bundle
         synced_here = status is SampleStatus.TOOLS_MISSING
         updatable = status in (SampleStatus.OUTDATED, SampleStatus.IN_COLLECTION)
         update_tip = t(

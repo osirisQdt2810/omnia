@@ -34,6 +34,9 @@ _GRADERS = (
 )
 #: The samples that ship a study guide.
 _GUIDED = ["ankivocabulary", "interview-speaking", "learning-quiz"]
+#: Samples that install others (ADR-107): a guide and a version of their own, no screenshots.
+_BUNDLES = ["interview-prep"]
+_WITH_A_GUIDE = [*_GUIDED, *_BUNDLES]
 #: A sample guide's top-level sections, in order: one tab each (ADR-066). How to use is the
 #: worked study flow, setup included; Where is last.
 _SECTIONS = {
@@ -89,6 +92,23 @@ class TestTheShippedLibrary:
             "wordweb",
         ]
 
+    def test_interview_prep_installs_both_and_brings_study_path(self, catalog):
+        prep = catalog.get("interview-prep")
+
+        assert prep.is_bundle and prep.installable and prep.note_type is None
+        assert [m.id for m in catalog.members(prep)] == [
+            "learning-quiz",
+            "interview-speaking",
+        ]
+        assert catalog.bundle_of(catalog.get("interview-speaking")) is prep
+        (decl,) = [d for d in prep.manifest.features if d.feature_id == "study_path"]
+        assert decl.default_on
+        assert decl.for_member("learning-quiz").note_type == {"role": "learn"}
+        assert decl.for_member("interview-speaking").note_type == {
+            "role": "practice",
+            "card_roles": {"Mock": "mock"},
+        }
+
     def test_interview_speaking_is_listed_and_installable(self, catalog):
         speaking = catalog.get("interview-speaking")
 
@@ -101,6 +121,7 @@ class TestTheShippedLibrary:
             "Order",
             "Shadow",
             "Run",
+            "Mock",
         ]
         for field in ("Answer", "KeyPhrases", "Options", "Section", "Topic", "Cue"):
             assert field in speaking.note_type.fields
@@ -289,7 +310,7 @@ class TestTheShippedLibrary:
         ):
             assert plugin in guide
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
     def test_every_guide_has_a_vietnamese_version_of_the_same_shape(
         self, catalog, sample_id
     ):
@@ -304,7 +325,7 @@ class TestTheShippedLibrary:
         # ...and the same headings in the same order
         assert _heading_levels(vietnamese) == _heading_levels(english)
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
     @pytest.mark.parametrize("language", ["en", "vi"])
     def test_every_guide_has_the_learner_first_sections_in_order(
         self, catalog, sample_id, language
@@ -365,7 +386,7 @@ class TestTheShippedLibrary:
 
         assert shipped <= shown, sorted(shipped - shown)
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
     @pytest.mark.parametrize("language", ["en", "vi"])
     def test_every_guide_starts_by_installing_its_sample(
         self, catalog, sample_id, language
@@ -390,7 +411,7 @@ class TestTheShippedLibrary:
         for grader in _GRADERS:
             assert f"**{grader}" in first, grader
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
     @pytest.mark.parametrize("language", ["en", "vi"])
     def test_every_link_opens_a_guide_page_at_its_heading(
         self, catalog, sample_id, language
@@ -846,11 +867,16 @@ class TestInterviewSpeakingFigure:
         plan = installer.plan(col, InstallMode.UPDATE)
         installer.apply(col, plan)
 
-        assert plan.diff.fields_to_add == ("Figure", "Parts")
+        assert plan.diff.fields_to_add == ("Figure", "Parts", "MockCard")
         assert plan.diff.blank_fields == ()  # an empty Figure leaves no gap to warn of
         assert "one-way (full) sync" in "\n".join(plan.describe())
         model = col.models.by_name(name)
-        assert [f["name"] for f in model["flds"]] == [*_FIELDS_1_1, "Figure", "Parts"]
+        assert [f["name"] for f in model["flds"]] == [
+            *_FIELDS_1_1,
+            "Figure",
+            "Parts",
+            "MockCard",
+        ]
         assert col.log == [
             f"undo_entry:Install sample: {sample.title}",
             f"update_dict:{name}",  # the new fields, saved before the templates
@@ -985,7 +1011,7 @@ class TestEverySmartNotesRuleNamesRealFields:
 class TestEveryVersionSaysWhatChanged:
     """Every version bump comes with learner-facing notes in English and Vietnamese."""
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
     def test_the_current_version_has_its_changes_entry(self, catalog, sample_id):
         manifest = catalog.get(sample_id).manifest
 
@@ -994,13 +1020,13 @@ class TestEveryVersionSaysWhatChanged:
             "(1-4 bullets, en + vi, what the learner will notice)"
         )
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
     def test_no_entry_is_newer_than_the_sample(self, catalog, sample_id):
         manifest = catalog.get(sample_id).manifest
 
         assert manifest.changes.newer_than(manifest.version) == ()
 
-    @pytest.mark.parametrize("sample_id", _GUIDED)
+    @pytest.mark.parametrize("sample_id", _WITH_A_GUIDE)
     def test_each_entry_has_a_few_bullets_in_both_languages(self, sample_id):
         # Read raw: the parsed notes fall back to English, which would hide a missing "vi".
         manifest = SampleDocument.read(SHIPPED / sample_id / DOCUMENT_FILE).manifest
@@ -1058,7 +1084,7 @@ class TestSettingsBlocks:
     _KEY = re.compile(r"^\s*([A-Z_]+):", re.M)
     #: The sides that have something to tune; every other side has no block.
     _TUNED = {
-        "interview-speaking": {"Order front", "Run front"},
+        "interview-speaking": {"Order front", "Run front", "Mock front"},
         "learning-quiz": {"Quiz front"},
     }
 

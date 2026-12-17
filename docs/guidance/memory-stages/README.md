@@ -131,6 +131,8 @@ How your answers are graded:
   [trusted answers](../glossary/README.md#trusted-answers) by default, so an overdue click can become **Hard**.
 - **A template with its own quiz** keeps it: Memory Stages does not ask on it, and Answer
   Grading's **Choice** section grades the quiz.
+- **Study Path** may hold a whole note back first (Interview Prep): its chain runs once the note
+  opens, and a card Study Path holds stays suspended until both let it go.
 
 ## When something looks wrong
 
