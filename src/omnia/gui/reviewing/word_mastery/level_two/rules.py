@@ -113,11 +113,11 @@ class RuleCheck:
         try:
             rule = ExtractionRule(REGEX, pattern=pattern)
             reader = self._reader
-            made = (
-                [reader.splitter(rule).split(s) for s in samples]
-                if kind == "items"
-                else [reader.picker(rule).pick(s) for s in samples]
-            )
+            made: list[Any]
+            if kind == "items":
+                made = [reader.splitter(rule).split(s) for s in samples]
+            else:
+                made = [reader.picker(rule).pick(s) for s in samples]
         except re.error as exc:
             return self._refused(
                 t(

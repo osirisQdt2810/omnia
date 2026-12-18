@@ -75,8 +75,13 @@ class LevelTwoEdit:
 
     def _known(self) -> dict[str, Any]:
         """The posted keys a stored table holds, as posted (numbers converted later)."""
-        keys = ("targets", "move_up_after", "move_down_after")
-        keys += ("choice_miss_to_level_one", "miss_grade")
+        keys = (
+            "targets",
+            "move_up_after",
+            "move_down_after",
+            "choice_miss_to_level_one",
+            "miss_grade",
+        )
         return {key: self._posted[key] for key in keys if key in self._posted}
 
     def _exact(self, edited: LevelTwoSpec) -> dict[str, Any]:

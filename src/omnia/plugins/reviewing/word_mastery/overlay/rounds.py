@@ -123,7 +123,7 @@ class ReviewRound:
             return ease_tuple
         plan = self._plan_for(card)
         round_ = plan.round if plan is not None else None
-        if round_ is None or not round_.target:
+        if plan is None or round_ is None or not round_.target:
             return ease_tuple
         stored = anki_compat.card_custom_data(card)
         state = LadderRecord.read(stored).get(round_.target, TargetState())

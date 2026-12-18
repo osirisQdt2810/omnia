@@ -129,14 +129,19 @@ class ItemReader:
         picker = AutoPicker() if isinstance(built, _Failed) else built
         for text in texts:
             shown = _SPACES.sub(" ", strip_markup(text, keep_line_breaks=False)).strip()
-            picked = self._guarded(answer_rule, lambda t=text: picker.pick(t))
-            answer = AutoPicker().pick(text) if isinstance(picked, _Failed) else picked
-            key = normalize(answer or "")
+            answer = self._answer_of(text, answer_rule, picker)
+            key = normalize(answer)
             if not key or key in seen:
                 continue
             seen.add(key)
-            found.append(Item(shown, answer or "", self._matcher.match(answer, sound)))
+            found.append(Item(shown, answer, self._matcher.match(answer, sound)))
         return tuple(found)
+
+    def _answer_of(self, text: str, rule: ExtractionRule, picker: AnswerPicker) -> str:
+        """``text``'s answer part by ``picker``; the Auto way when it fails (``""``: none)."""
+        picked = self._guarded(rule, lambda: picker.pick(text))
+        answer = AutoPicker().pick(text) if isinstance(picked, _Failed) else picked
+        return answer or ""
 
     def splitter(self, rule: ExtractionRule) -> ItemSplitter:
         """The splitter ``rule`` names (the learner's class for a Python rule).
@@ -147,7 +152,8 @@ class ItemReader:
         if rule.mode == REGEX:
             return RegexSplitter(rule.pattern)
         if rule.mode == PYTHON and self._loader is not None:
-            return PythonSplitter(self._loader.load(rule.code, ItemSplitter)())
+            learner: ItemSplitter = self._loader.load(rule.code, ItemSplitter)()  # type: ignore[abstract]
+            return PythonSplitter(learner)
         return AutoSplitter()
 
     def picker(self, rule: ExtractionRule) -> AnswerPicker:
@@ -159,7 +165,8 @@ class ItemReader:
         if rule.mode == REGEX:
             return RegexPicker(rule.pattern)
         if rule.mode == PYTHON and self._loader is not None:
-            return PythonPicker(self._loader.load(rule.code, AnswerPicker)())
+            chosen: AnswerPicker = self._loader.load(rule.code, AnswerPicker)()  # type: ignore[abstract]
+            return PythonPicker(chosen)
         return AutoPicker()
 
     def _guarded(
