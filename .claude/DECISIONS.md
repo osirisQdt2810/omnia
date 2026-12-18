@@ -5554,3 +5554,34 @@ Voice Answer had one switch, "Bias recognition toward the expected answer", whic
 - **Combining levels** (context plus sound-alikes): rejected; one strategy per listen keeps each result explainable.
 - **A per-note-type Scoring model**: rejected by ADR-090.
 - **Hand-made sound-alike lists**: rejected; the neighbours come from CMUdict and wordfreq through omnia-infer (D48).
+
+## ADR-114: Step-through: a long answer asked and graded part by part on the front, through three small generic seams (question askers, the Enter chain, voice "until" words)
+**Date:** 2026-12-19
+**Status:** Accepted
+
+### Context
+An interview answer of four points was asked as one block: four whole paragraphs to pick from, one cue for all of it, one score for everything said. The learner could not practise it the way it is spoken (point by point), and nothing said which part was weak. The feature had to stay a sample feature (ADR-040/108) and reuse what exists: Memory Stages' form decision, Voice Answer's scoring, the ease pipeline (ADR-112's `adjust`), and the template had to keep working without Omnia.
+
+### Decision
+- **A sample feature, `step_through`** (`plugins/samples/sample/interview_speaking/step_through/`): pure `answer/` (the parts: the Parts field split by `||`, else an Answer over 40 words cut into ~25-word groups of sentences; gap and pick formats stay whole), `scoring/` (a part's score, the card's score weighted by each part's words, the `① 100% · ② 80% → 90% · Good` line), `asking/` (each part's form from Memory Stages' decision; choices drawn from the same part of other notes, else their first sentences; cues; weak parts), `flow/` (one showing's state and the page's reports), and `reviewer/` glue (`StepReviewer`: payload, pycmd handlers, the grader, the Enter handler).
+- **The template draws everything** (Interview Speaking 1.13.0's Ask front and back): Omnia hands it `window.omniaStep` / an `omnia-step` event (forms, choices, cues, labels, scores) and receives `omnia:step_through:part|finish`. Without Omnia, → / N and **Next part ›** walk the parts given in Parts and play their clips; nothing is scored.
+- **Three small generic seams**, each tested on its own:
+  1. `AnswerEvents.askers` (`QuestionAskers`): a feature claims the cards whose question it asks itself; Memory Stages draws no panel and Voice Answer grades nothing on a claimed card.
+  2. The reviewer's Enter key is an owner chain (`wrap_reviewer_enter_key(handler, owner)`): each handler gets the next as `original`; Auto Flip's behaviour is unchanged.
+  3. A voice-input expectation may name `until` words ("next", "done"): the take ends at that word, the page gets the answer without it, and `Resolution.again` makes Voice Answer listen again (hands-free) for the next part.
+- **Public reuse instead of reach-ins**: Memory Stages publishes `FormDecision` (`word_mastery.forms` capability) and Voice Answer's `SpokenPractice.score(...)` scores one part with the note type's Voice Answer formula; Step-through finds both through the services registry. Its grader is a normal ease transformer (priority 110) whose measured ease goes through `ease.adjust`, so Overdue Guard and Grading Status treat it like any measured grade.
+- **Per-part audio**: a new Interview Speaking field **Parts audio** holds one `<audio>` clip per part (HTML5, never autoplayed); Smart Notes' TTS rows gain **Clips: One clip per item (split by ||)** (`audio_split = "items"`), so the Parts audio row speaks each part to its own file.
+- **Remember weak parts** (off by default): the last score per part lives in the card's custom data (`stp`) and the weakest part is asked one form easier next time.
+
+### Consequences
+- (+) A long answer is practised and graded the way it is spoken, with each part's score and clip; short answers are unchanged.
+- (+) The seams are generic: another feature can claim a card's question, intercept Enter, or end a spoken take at a word without touching the others.
+- (+) The cards keep working on AnkiDroid/AnkiMobile (no scores, same walk).
+- (−) The front never holds the Answer: without Omnia, an answer with no Parts is asked whole.
+- (−) A part said without the microphone is not scored; with no part scored the learner's button stands.
+- (−) Existing notes have an empty Parts audio until Smart Notes generates it.
+
+### Alternatives considered
+- **Changing Memory Stages or Voice Answer to know parts**: rejected; the step-through is the sample's concern, and the graders stay whole-card.
+- **Separate notes per part** (`thread-part::n`): kept for conversations, rejected here; one note per question is how the sample is written, and the learner would study four cards for one answer.
+- **One TTS clip with time offsets per part**: rejected; offsets need alignment and break on re-generation, separate clips do not.
