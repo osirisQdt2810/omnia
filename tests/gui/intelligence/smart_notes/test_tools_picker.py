@@ -44,6 +44,7 @@ def _row(field: str, **kw) -> dict:
         "voice": "",
         "language": "",
         "speed": 0.0,
+        "audio_split": "",
         "overwrite": False,
         "depends_on": [],
         "tools": [],
@@ -218,6 +219,29 @@ class TestChainPayloadParsing:
         )
 
         assert rebuilt[0].audio_tag == "html5"
+
+    def test_one_clip_per_item_is_saved_from_the_page_and_kept_when_not_posted(self):
+        stored = SmartNotesFieldConfig(
+            field="Parts audio", type="tts", audio_split="items"
+        )
+
+        older_page = _row("Parts audio", type="tts")
+        del older_page["audio_split"]
+        kept = FieldRowCodec.field_configs_from_payload([older_page], [stored])
+        cleared = FieldRowCodec.field_configs_from_payload(
+            [_row("Parts audio", type="tts", audio_split="")], [stored]
+        )
+        chosen = FieldRowCodec.field_configs_from_payload(
+            [_row("Parts audio", type="tts", audio_split="items")], []
+        )
+        text_row = FieldRowCodec.field_configs_from_payload(
+            [_row("Parts audio", audio_split="items")], []
+        )
+
+        assert kept[0].audio_split == "items"
+        assert cleared[0].audio_split == ""
+        assert chosen[0].audio_split == "items"
+        assert text_row[0].audio_split == ""
 
     def test_a_stored_prompt_mode_survives_a_save(self):
         stored = SmartNotesFieldConfig(field="Image", type="image", prompt_mode="llm")

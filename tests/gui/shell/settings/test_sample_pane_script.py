@@ -373,7 +373,8 @@ class TestItsFeatures:
             sample=_shipped(tmp_path),
         )
 
-        assert listed == ["Interview Speaking"]
+        # Conversation View's form, then Step-through's: each lists the sample's note type.
+        assert listed == ["Interview Speaking", "Interview Speaking"]
 
     def test_a_change_is_saved_with_its_feature(self, run_in_page):
         (saved,) = _run(

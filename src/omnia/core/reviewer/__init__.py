@@ -8,7 +8,8 @@ corners).
 Modules:
 
 - ``answer_events``: answers given on the card on screen (a choice, a template's quiz) as
-  events a grader subscribes to, and the reserved ``omnia:answer:quiz`` op.
+  events a grader subscribes to, the reserved ``omnia:answer:quiz`` op, and who asks a card's
+  question itself.
 - ``card_facts``: ``window.omniaCard``, the neutral facts of the card on screen for templates.
 - ``ease_pipeline``: the one ``_answerCard`` wrap, its graders and rules in the learner's
   order, describers and help penalties.

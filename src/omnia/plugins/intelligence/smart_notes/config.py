@@ -27,6 +27,9 @@ from omnia.plugins.intelligence.smart_notes.generation.records import gen_status
 from omnia.plugins.intelligence.smart_notes.generation.records.provenance import ALWAYS
 
 _GENERATION_TYPES = {"text", "image", "tts"}
+#: A tts row's ``audio_split`` that speaks each item of its text (split by ``||``) as its own
+#: clip, written into the field one after another in the items' order.
+AUDIO_SPLIT_ITEMS = "items"
 # The types whose ``provider`` is an LLM id. A ``tts`` row names a TTS provider instead.
 _LLM_GENERATION_TYPES = {"text", "image"}
 
@@ -192,6 +195,9 @@ class SmartNotesFieldRule(StrictModel):
     # How a tts result is embedded: "" -> ``[sound:x]``, "html5" -> ``<audio src="x">``
     # (``AudioTag.html5``, ADR-102).
     audio_tag: str = ""
+    # "" -> one clip of the whole text; "items" (``AUDIO_SPLIT_ITEMS``) -> one clip per item
+    # of it, split by ``||``, in order.
+    audio_split: str = ""
     # How an image rule's prompt reaches the image model: "llm" -> through the text model
     # first, "direct"/"" -> word for word (``engine.models.ImagePromptMode``).
     prompt_mode: str = ""
@@ -252,6 +258,9 @@ class SmartNotesFieldConfig(PersistedModel):
     # "html5" an ``<audio src="x">`` element the card's template plays itself (ADR-102).
     # Never serialized while "" (ADR-010).
     audio_tag: str = ""
+    # How many clips a tts row writes: "" (unset) one of the whole text, "items" one per item
+    # of it, split by ``||`` (a Parts field's parts), in order. Never serialized while "".
+    audio_split: str = ""
     # How an image row's prompt reaches the image model: "llm" sends it to the text model,
     # whose reply is the image prompt; "direct" (and "", unset) sends it word for word.
     # Never serialized while "" (ADR-010).
@@ -278,8 +287,8 @@ class SmartNotesFieldConfig(PersistedModel):
         through that model's own ``dict()``, so this one override covers the whole tree.
 
         ``speed`` (zero: "use the central rate"), ``list_cleanup`` (None: no clean-up),
-        ``audio_tag`` ("": ``[sound:]``) and ``prompt_mode`` ("": direct) are pruned on the same
-        reasoning, for the same reader.
+        ``audio_tag`` ("": ``[sound:]``), ``audio_split`` ("": one clip) and ``prompt_mode``
+        ("": direct) are pruned on the same reasoning, for the same reader.
 
         Args:
             **kwargs: Passed through to :meth:`pydantic.BaseModel.dict` unchanged.
@@ -294,7 +303,7 @@ class SmartNotesFieldConfig(PersistedModel):
             # save: the key came back absent, which reads as unset, which compiles to the AI
             # default. The field the user had switched off went on generating, and billing.
             data.pop("tools", None)
-        for key in ("speed", "list_cleanup", "audio_tag", "prompt_mode"):  # unset
+        for key in ("speed", "list_cleanup", "audio_tag", "audio_split", "prompt_mode"):
             if not data.get(key):
                 data.pop(key, None)
         return data

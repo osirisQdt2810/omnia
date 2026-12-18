@@ -356,6 +356,7 @@ def compile_field_rule(
         tools=_compile_tools(field_config),
         list_cleanup=field_config.list_cleanup,
         audio_tag=field_config.audio_tag,
+        audio_split=field_config.audio_split,
         prompt_mode=field_config.prompt_mode,
     )
 
@@ -436,6 +437,13 @@ def prompt_parts_for(rule: SmartNotesFieldRule, fields: dict[str, str]) -> Promp
     if rule.prompt:
         return split_prompt(rule.prompt, fields)
     return PromptParts("", fields.get(rule.source_field, ""))
+
+
+def tts_items(text: str) -> list[str]:
+    """The items a "one clip per item" tts row speaks: ``text`` split by ``||``, each trimmed,
+    the blank ones dropped (as a card template splits a Parts field, so clip k is part k).
+    """
+    return [item.strip() for item in text.split("||") if item.strip()]
 
 
 def tts_text(rule: SmartNotesFieldRule, fields: dict[str, str]) -> str:

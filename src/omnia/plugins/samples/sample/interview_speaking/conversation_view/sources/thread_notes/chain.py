@@ -73,8 +73,9 @@ class ThreadNotesSource(ConversationSource):
     def _step(number: int, notes: list[ThreadNote]) -> Step:
         answers: dict[str, Answer] = {}
         for note in notes:
-            if note.answer and note.answer not in answers:
-                answers[note.answer] = Answer(note.answer, note.note_id, note.part or 0)
+            for text in note.paragraphs:
+                if text not in answers:
+                    answers[text] = Answer(text, note.note_id, note.part or 0)
         return Step(
             questions=tuple(dict.fromkeys(n.question for n in notes if n.question)),
             answers=tuple(answers.values()),

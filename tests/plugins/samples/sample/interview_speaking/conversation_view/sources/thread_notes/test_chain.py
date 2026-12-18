@@ -124,3 +124,23 @@ class TestListedFollowUps:
         alone = ThreadSpec().read(1, ["vocab"], {"Prompt": "Q"})
         assert _SOURCE.conversation(alone, [alone]).steps == ()
         assert not _SOURCE.owns(alone) and _SOURCE.thread(alone) is None
+
+
+class TestAnAnswerWithParts:
+    def test_one_notes_parts_are_listed_one_by_one_numbered(self):
+        notes = [
+            _note(
+                1,
+                "thread-step::01",
+                Parts="Without a cache, reads stall. || The catch is staleness.",
+            ),
+            _note(2, "thread-step::02"),
+        ]
+
+        steps = _steps(notes)
+
+        assert [a.text for a in steps[0].answers] == [
+            "① Without a cache, reads stall.",
+            "② The catch is staleness.",
+        ]
+        assert [a.text for a in steps[1].answers] == ["A2"]

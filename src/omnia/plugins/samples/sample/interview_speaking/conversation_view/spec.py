@@ -12,6 +12,7 @@ A step whose notes carry part tags lists only those (a note of it without one is
 variant: a "say the whole answer" card); a step without part tags lists every note of it. A note
 may also list the questions that follow it (its FollowUps field, ``a || b``), the key phrases of
 its answer (KeyPhrases) and, for a mock interview, its time box (MockCard) and rubric (Back).
+A long answer written in one note with its Parts (``a || b``) is shown part by part, ①, ②….
 
 The panel asks for a conversation with a ``load`` message, validated here too:
 :class:`LoadRequest`.
@@ -38,6 +39,7 @@ DEFAULT_FOLLOW_UPS_FIELD = "FollowUps"
 DEFAULT_KEY_PHRASES_FIELD = "KeyPhrases"
 DEFAULT_MOCK_FIELD = "MockCard"
 DEFAULT_RUBRIC_FIELD = "Back"
+DEFAULT_PARTS_FIELD = "Parts"
 #: How a list field separates its items (``a || b``); without it, one item per line.
 ITEM_SEPARATOR = "||"
 
@@ -51,6 +53,19 @@ def items(text: str) -> tuple[str, ...]:
     """A list field's plain text as its items: split at ``||``, else one per line."""
     parts = text.split(ITEM_SEPARATOR) if ITEM_SEPARATOR in text else text.splitlines()
     return tuple(part.strip() for part in parts if part.strip())
+
+
+def _parts(value: str) -> tuple[str, ...]:
+    """A Parts field's parts (only ``||`` splits it: a line break is no new part)."""
+    text = strip_markup(value or "", keep_line_breaks=False)
+    if ITEM_SEPARATOR not in text:
+        return ()
+    return tuple(" ".join(p.split()) for p in text.split(ITEM_SEPARATOR) if p.strip())
+
+
+def _circled(index: int) -> str:
+    """Part ``index`` (from 0) as ①…⑳, then ``(21)``."""
+    return chr(0x2460 + index) if 0 <= index < 20 else f"({index + 1})"
 
 
 def _read(source: Any, name: str, default: str) -> str:
@@ -78,6 +93,7 @@ class ThreadNote:
         key_phrases: The key phrases of its answer.
         mock: It is a mock interview (its mock field is filled).
         rubric: A mock's rubric, one item per point to tick (empty for any other note).
+        parts: Its answer's parts, when its Parts field holds two or more.
     """
 
     note_id: int
@@ -90,6 +106,14 @@ class ThreadNote:
     key_phrases: tuple[str, ...] = ()
     mock: bool = False
     rubric: tuple[str, ...] = ()
+    parts: tuple[str, ...] = ()
+
+    @property
+    def paragraphs(self) -> tuple[str, ...]:
+        """Its answer as the panel lists it: part by part (① …) when it has parts, else whole."""
+        if len(self.parts) >= 2:
+            return tuple(f"{_circled(k)} {text}" for k, text in enumerate(self.parts))
+        return (self.answer,) if self.answer else ()
 
     @property
     def thread(self) -> Optional[str]:
@@ -121,6 +145,7 @@ class ThreadSpec:
     key_phrases_field: str = DEFAULT_KEY_PHRASES_FIELD
     mock_field: str = DEFAULT_MOCK_FIELD
     rubric_field: str = DEFAULT_RUBRIC_FIELD
+    parts_field: str = DEFAULT_PARTS_FIELD
 
     @classmethod
     def from_settings(cls, settings: Any) -> ThreadSpec:
@@ -152,6 +177,7 @@ class ThreadSpec:
             ),
             mock_field=_read(entry, "mock_field", DEFAULT_MOCK_FIELD),
             rubric_field=_read(entry, "rubric_field", DEFAULT_RUBRIC_FIELD),
+            parts_field=_read(entry, "parts_field", DEFAULT_PARTS_FIELD),
         )
 
     def thread_of(self, tags: Iterable[str]) -> Optional[str]:
@@ -180,6 +206,7 @@ class ThreadSpec:
             rubric=(
                 items(strip_markup(fields.get(self.rubric_field, ""))) if mock else ()
             ),
+            parts=_parts(fields.get(self.parts_field, "")),
         )
 
     def lists_follow_ups(self, fields: Mapping[str, str]) -> bool:

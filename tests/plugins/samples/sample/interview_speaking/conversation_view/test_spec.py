@@ -185,3 +185,16 @@ class TestTheListsANoteCarries:
             "MockCard",
             "R",
         )
+
+
+class TestTheParts:
+    def test_parts_split_only_by_bars_and_a_single_one_is_the_whole_answer(self):
+        spec = ThreadSpec()
+        parted = spec.read(
+            1, (), {"Answer": "A b.", "Parts": "<b>One</b> || two<br>lines"}
+        )
+        single = spec.read(2, (), {"Answer": "Whole.", "Parts": "only one"})
+
+        assert parted.parts == ("One", "two lines")
+        assert parted.paragraphs == ("① One", "② two lines")
+        assert single.paragraphs == ("Whole.",)

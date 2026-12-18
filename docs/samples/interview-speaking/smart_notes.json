@@ -51,6 +51,33 @@
    ],
    "type": "tts",
    "voice": ""
+  },
+  {
+   "audio_split": "items",
+   "audio_tag": "html5",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Parts",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Parts audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Parts}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": ""
   }
  ],
  "node_positions": {},

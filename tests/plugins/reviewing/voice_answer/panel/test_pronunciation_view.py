@@ -318,6 +318,14 @@ class TestThePanel:
             CSS,
         )
 
+    def test_listen_to_never_breaks_inside_and_wraps_as_one(self):
+        # At the default 420 px panel width the bar wraps "Listen to [Words | Sounds]" below
+        # the loop's buttons, as one block, rather than splitting the label over two lines.
+        assert re.search(
+            r"\.omnia-pron-listen \{[^}]*flex: none[^}]*white-space: nowrap", CSS
+        )
+        assert re.search(r"\.omnia-pron-listen-label \{[^}]*white-space: nowrap", CSS)
+
     def test_recheck_with_folds_and_stays_as_the_learner_left_it(self, run_in_page):
         (drawn,) = run_in_page(
             _PAGE,

@@ -27,6 +27,12 @@ lists) declares them as it is shown; when the learner's typed answer is compared
 side (Anki's ``reviewer_will_compare_answer``), it is compared with the declared answer closest to
 it instead of the box's whole field. Whoever measures the comparison (Answer Grading) and whoever
 types into the box (Voice Answer) read the same answers, and neither knows who declared them.
+
+And for **who asks a card's question** (:class:`QuestionAskers`, the seam's ``askers``). A card
+template that runs its own quiz says so in its source (:func:`reports_quiz`); a feature that asks
+a card's question itself, part by part (Interview Speaking's step-through), claims the card with
+a predicate instead. Another asker (Memory Stages' panel, its typing box, Voice Answer's grade)
+then leaves that card to it, as it leaves a template's quiz, without knowing who claimed it.
 """
 
 from __future__ import annotations
@@ -192,6 +198,38 @@ def _loose(text: str) -> str:
     return " ".join(letters.split())
 
 
+class QuestionAskers:
+    """Who asks a card's question itself, so no other asker draws or grades one over it.
+
+    A claim is a predicate, ``(card) -> bool``, read whenever another asker looks: it needs no
+    ordering against the hooks that draw a card, and it is never stale. One that raises is
+    logged and read as no claim: another feature's bug must cost its own claim, never the card.
+    """
+
+    def __init__(self) -> None:
+        self._claims: dict[str, Callable[[Any], bool]] = {}
+
+    def claim(self, owner: str, asks: Callable[[Any], bool]) -> None:
+        """``owner`` asks the question of every card ``asks`` says yes to (replaces its own)."""
+        self._claims[owner] = asks
+
+    def release(self, owner: str) -> None:
+        """``owner`` asks no card any more (safe if it never claimed)."""
+        self._claims.pop(owner, None)
+
+    def asker_of(self, card: Any) -> Optional[str]:
+        """The owner that asks ``card``'s question itself, or None (the first claim to say so)."""
+        if card is None:
+            return None
+        for owner, asks in list(self._claims.items()):
+            try:
+                if asks(card):
+                    return owner
+            except Exception:
+                logger.exception("answer events: %s's claim failed", owner)
+        return None
+
+
 class AnswerEvents:
     """The answers given on the card on screen, and who is told of them.
 
@@ -200,6 +238,7 @@ class AnswerEvents:
 
     Attributes:
         accepted: The answers the card on screen accepts in its box (:class:`AcceptedAnswers`).
+        askers: Who asks a card's question itself (:class:`QuestionAskers`).
     """
 
     def __init__(self, web: WebInjector) -> None:
@@ -207,6 +246,7 @@ class AnswerEvents:
         self._subscribers: dict[str, AnswerSubscriber] = {}
         self._latest: dict[int, AnswerEvent] = {}
         self.accepted = AcceptedAnswers()
+        self.askers = QuestionAskers()
 
     def install(self) -> None:
         """Route a template's reports; forget the answers as the reviewer moves on."""

@@ -12,7 +12,7 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.declarations` — what the installed samples declare, joined with what is stored;
 * :mod:`.host` — :class:`SampleFeatureHost`, which attaches and detaches them all;
 * :mod:`.interview_speaking` — the Interview Speaking sample's: Conversation View, the first
-  sample feature, and the merge of its notes made before 1.6.0;
+  sample feature, Step-through, and the merge of its notes made before 1.6.0;
 * :mod:`.interview_prep` — the Interview Prep bundle's: Study Path (ADR-107).
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage
@@ -55,6 +55,9 @@ from omnia.plugins.samples.sample.interview_speaking.conversation_view import ( 
 from omnia.plugins.samples.sample.interview_prep.study_path import (  # isort: skip
     StudyPathFeature,
 )
+from omnia.plugins.samples.sample.interview_speaking.step_through import (  # isort: skip
+    StepThroughFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -64,6 +67,7 @@ __all__ = [
     "FeatureScopeResolver",
     "SampleFeature",
     "SampleFeatureHost",
+    "StepThroughFeature",
     "StudyPathFeature",
     "register_sample_feature",
     "registered_sample_features",

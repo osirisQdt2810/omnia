@@ -9,7 +9,7 @@ from omnia.core.intelligence.speech.listening.turn import (
     SPEECH_STARTED,
     TURN_ENDED,
 )
-from omnia.core.reviewer.voice_input import CHOICE, ORDER, Expectation
+from omnia.core.reviewer.voice_input import CHOICE, ORDER, TEXT, Expectation
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.controller import VoiceController
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
@@ -220,3 +220,59 @@ class TestANumberCard:
 
         assert _states(bridge)[-1] == ERROR
         assert bridge.tooltips[-1].startswith("Didn't catch a value")
+
+
+class TestAnAnswerSaidOverSeveralTakes:
+    """A page whose text answer closes on a word ("next") keeps each take until it is said."""
+
+    UNTIL = Expectation(TEXT, until=("next", "done"))
+
+    def test_a_take_without_the_word_is_kept_and_says_to_go_on(self):
+        controller, bridge, voice = _manual(stt_text="we cache the hot keys")
+        voice.expect(7, self.UNTIL)
+
+        controller.toggle()
+        controller.toggle()
+
+        assert voice.published == [(7, "we cache the hot keys", "en")]
+        assert bridge.answers_shown == 0
+        assert _states(bridge)[-1] == IDLE
+        assert bridge.tooltips == []  # a partial take is no failure
+
+    def test_hands_free_listens_again_for_as_many_takes_as_it_needs(self):
+        controller, _bridge, voice, listener = _hands_free(stt_text="and then the db")
+        voice.expect(7, self.UNTIL)
+
+        for _ in range(MAX_RETRIES + 3):
+            _turn(listener)
+
+        assert controller.phase == LISTENING
+        assert listener.starts == MAX_RETRIES + 4
+
+    def test_the_take_that_closes_a_part_is_followed_by_the_next_part(self):
+        controller, _bridge, voice, listener = _hands_free(stt_text="that is it, next")
+        voice.expect(7, self.UNTIL)
+
+        _turn(listener)
+
+        assert voice.published[-1] == (7, "that is it, next", "en")
+        assert controller.phase == LISTENING and listener.starts == 2
+
+    def test_silence_is_listened_to_only_a_few_times(self):
+        controller, _bridge, voice, listener = _hands_free()
+        voice.expect(7, self.UNTIL)
+
+        for _ in range(MAX_RETRIES + 2):
+            listener.emit(NO_SPEECH, 6000)
+
+        assert controller.phase == IDLE
+        assert listener.starts == MAX_RETRIES + 1
+
+
+class TestTheLatencyRidesAlong:
+    def test_a_hands_free_take_hands_its_latency_to_the_page(self):
+        _controller, _bridge, voice, listener = _hands_free(stt_text="number two")
+
+        _turn(listener)
+
+        assert voice.latencies and voice.latencies[-1] is not None

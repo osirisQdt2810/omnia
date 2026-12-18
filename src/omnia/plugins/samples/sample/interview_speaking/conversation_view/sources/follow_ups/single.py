@@ -38,9 +38,7 @@ class FollowUpsSource(ConversationSource):
     ) -> Conversation:
         first = Step(
             questions=(current.question,) if current.question else (),
-            answers=(
-                (Answer(current.answer, current.note_id),) if current.answer else ()
-            ),
+            answers=tuple(Answer(text, current.note_id) for text in current.paragraphs),
             note_ids=(current.note_id,),
             key_phrases=current.key_phrases,
             mock=current.mock,

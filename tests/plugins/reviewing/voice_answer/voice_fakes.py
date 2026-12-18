@@ -398,13 +398,15 @@ class FakeVoiceInput:
 
     def __init__(self) -> None:
         self.published: list[tuple[int, str, str]] = []
+        self.latencies: list[Any] = []
         self._expected: dict[int, Any] = {}
 
     def expect(self, card_id: int, expectation) -> None:
         self._expected[card_id] = expectation
 
-    def publish(self, card_id: int, text: str, *, language: str = ""):
+    def publish(self, card_id: int, text: str, *, language: str = "", latency_s=None):
         self.published.append((card_id, text, language))
+        self.latencies.append(latency_s)
         expectation = self._expected.get(card_id)
         return expectation.resolve(text, language) if expectation else None
 

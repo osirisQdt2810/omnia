@@ -379,6 +379,18 @@ class HandsFreeController(VoiceController):
         if self._hands_free and self._rearm.again():
             self._listen()
 
+    def _again(self, heard: bool) -> None:
+        """The page takes another answer (the rest of a part, or the next part): listen again
+        at once, however many takes a long answer needs. A take that heard speech starts the
+        count again; silence counts, so a silent learner is not listened to forever."""
+        if not self._hands_free:
+            return
+        if heard:
+            self._rearm.reset()
+            self._listen()
+        elif self._rearm.again():
+            self._listen()
+
     def _stop(self) -> None:
         self._stop_listening()
         super()._stop()

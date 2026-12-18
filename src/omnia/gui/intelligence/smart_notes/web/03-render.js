@@ -29,6 +29,15 @@
   ];
 
   /**
+   * What the Clips picker offers a sound row. "" posts one clip of the whole text.
+   * @const {!Array<{value: string, label: string}>}
+   */
+  const SPLIT_CHOICES = [
+    {value: "", label: t("One clip", "Một đoạn")},
+    {value: "items", label: t("One clip per item (split by ||)", "Mỗi mục một đoạn (tách bởi ||)")}
+  ];
+
+  /**
    * Build the table row element for one field config.
    * @param {!Object} row The field config (field, enabled, type, prompt, …).
    * @return {!HTMLTableRowElement}
@@ -43,6 +52,8 @@
     // How fast this field's voice speaks, as a multiplier. "" (and 0) mean inherit the central
     // [tts] speed, matching how voice/language use "" — one way to say "not set".
     tr.dataset.speed = speedChoiceValue(row.speed);
+    // One clip of the whole text ("") or one per `||` item ("items"), for a sound row.
+    tr.dataset.audioSplit = row.audio_split || "";
     // Explicit dependency edges ({field, kind}[]) edited in the Dependencies view; stored as
     // JSON on the row so collectRows reads them as the single source of truth alongside the
     // other editable state.
@@ -390,7 +401,38 @@
     const typeSel = tr.querySelector(".sn-type");
     if (typeSel && isTts(typeSel.value)) {
       cellEl.appendChild(makeSpeedSelect(tr));
+      cellEl.appendChild(makeSplitSelect(tr));
     }
+  }
+
+  /**
+   * The Clips picker for one sound row: one clip of the whole text, or one per `||` item (a
+   * Parts field's parts, each its own clip, in order). A value this build does not list is
+   * shown as saved rather than replaced, as the Speed picker does.
+   * @param {!HTMLTableRowElement} tr The row.
+   * @return {!HTMLSelectElement}
+   */
+  function makeSplitSelect(tr) {
+    const sel = document.createElement("select");
+    sel.className = "sn-split";
+    sel.title = t(
+      "One clip per item speaks each part of the text, split by ||, as its own clip, in order.",
+      "Mỗi mục một đoạn: đọc từng phần của văn bản, tách bởi ||, thành một đoạn riêng, theo thứ tự."
+    );
+    const saved = tr.dataset.audioSplit || "";
+    let matched = false;
+    SPLIT_CHOICES.forEach(function (c) {
+      const hit = c.value === saved;
+      matched = matched || hit;
+      sel.appendChild(opt(c.value, c.label, hit));
+    });
+    if (!matched && saved) {
+      sel.appendChild(opt(saved, t("{value} (saved)", "{value} (đã lưu)", {value: saved}), true));
+    }
+    sel.addEventListener("change", function () {
+      tr.dataset.audioSplit = sel.value;
+    });
+    return sel;
   }
 
   /**
@@ -889,6 +931,7 @@
         // 0 is "inherit the central rate", and is also what a text/image row posts — pace is
         // meaningless without a voice.
         speed: sound ? Number(tr.dataset.speed || 0) || 0 : 0,
+        audio_split: sound ? tr.dataset.audioSplit || "" : "",
         overwrite: tr.querySelector(".sn-overwrite").checked,
         depends_on: readDependsOn(tr),
         // Always posted, even when empty: field_configs_from_payload treats a MISSING key as

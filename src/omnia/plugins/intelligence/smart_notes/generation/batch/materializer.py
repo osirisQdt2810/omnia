@@ -32,19 +32,36 @@ def materialize(nid: int, rule: Any, result: GenerationResult) -> str:
     """Turn a :class:`GenerationResult` into the string written into a note field.
 
     Text is the rendered HTML; image/tts write the bytes to media and return the embed tag
-    (a tts row with ``audio_tag="html5"`` gets an ``<audio>`` element, ADR-102).
+    (a tts row with ``audio_tag="html5"`` gets an ``<audio>`` element, ADR-102). A tts row that
+    speaks one clip per item writes each clip (``-1``, ``-2``… after the field's name) and
+    returns their tags one after another, in the items' order.
     Shared by the batch runner, the editor button, and review-time generation so all three
     embed media identically.
     """
     if result.kind == "text":
         return result.text or ""
+    if result.kind == "tts" and result.clips:
+        return "".join(
+            _audio_tag(
+                rule,
+                anki_compat.add_media_file(
+                    f"omnia-{nid}-{rule.target_field}-{index}.{result.ext}", clip
+                ),
+            )
+            for index, clip in enumerate(result.clips, 1)
+        )
     filename = f"omnia-{nid}-{rule.target_field}.{result.ext}"
     stored = anki_compat.add_media_file(filename, result.data or b"")
     if result.kind == "image":
         return f'<img src="{stored}">'
+    return _audio_tag(rule, stored)  # tts
+
+
+def _audio_tag(rule: Any, stored: str) -> str:
+    """How ``rule``'s field refers to the clip ``stored``: ``<audio>`` or ``[sound:]``."""
     if getattr(rule, "audio_tag", "") == AudioTag.HTML5:
         return AudioTag.html5(stored)
-    return f"[sound:{stored}]"  # tts
+    return f"[sound:{stored}]"
 
 
 def note_materializer(nid: int) -> Callable[[Any, GenerationResult], str]:

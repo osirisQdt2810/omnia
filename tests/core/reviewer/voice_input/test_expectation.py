@@ -136,4 +136,73 @@ class TestWhatThePageGets:
             "index": 1,
             "sequence": [],
             "value": None,
+            "partial": False,
+            "again": False,
+            "answer": "B",
         }
+
+
+class TestAnAnswerSaidOverSeveralTakes:
+    """A text with ``until`` words: only a take ending with one of them closes the answer."""
+
+    UNTIL = Expectation(TEXT, until=("next", "done"))
+
+    def test_the_closing_words_are_declared_as_single_lower_case_words(self):
+        expectation = Expectation.from_payload(
+            {"kind": "text", "until": ["Next", "done", "next"]}
+        )
+
+        assert expectation.until == ("next", "done")
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"kind": "choice", "options": ["a", "b"], "until": ["next"]},
+            {"kind": "text", "until": "next"},
+            {"kind": "text", "until": ["next part"]},
+            {"kind": "text", "until": [7]},
+            {"kind": "text", "until": ["w"] * 9},
+        ],
+    )
+    def test_until_on_anything_but_single_words_of_a_text_is_refused(self, payload):
+        with pytest.raises(ValueError):
+            Expectation.from_payload(payload)
+
+    def test_a_take_ending_with_a_closing_word_closes_the_answer_without_it(self):
+        resolution = self.UNTIL.resolve("We cache the hot keys, next.", "en")
+
+        assert (resolution.understood, resolution.partial) == (True, False)
+        assert resolution.text == "We cache the hot keys"
+
+    def test_done_closes_it_too(self):
+        assert self.UNTIL.resolve("that is all. Done", "en").text == "that is all."
+
+    def test_the_closing_word_alone_closes_an_answer_said_before(self):
+        resolution = self.UNTIL.resolve("Next", "en")
+
+        assert (resolution.understood, resolution.text) == (True, "")
+        assert not resolution.dont_know
+
+    def test_a_take_without_one_is_partial(self):
+        resolution = self.UNTIL.resolve("so the next step is the cache", "en")
+
+        assert (resolution.understood, resolution.partial) == (False, True)
+        assert resolution.text == "so the next step is the cache"
+
+    def test_nothing_said_is_a_pause_not_a_skip(self):
+        resolution = self.UNTIL.resolve("", "en")
+
+        assert (resolution.partial, resolution.dont_know) == (True, False)
+
+    def test_i_dont_know_closes_it_as_the_pages_own(self):
+        resolution = self.UNTIL.resolve("I don't know", "en")
+
+        assert (resolution.understood, resolution.dont_know) == (True, True)
+
+    def test_every_take_says_the_page_takes_another(self):
+        for said in ("", "so far", "that is it, next", "I don't know"):
+            assert self.UNTIL.resolve(said, "en").again
+        assert not Expectation(TEXT).resolve("whole", "en").again
+
+    def test_without_until_a_text_take_is_the_whole_answer(self):
+        assert Expectation(TEXT).resolve("so the next", "en").understood

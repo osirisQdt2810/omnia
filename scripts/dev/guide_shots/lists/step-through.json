@@ -1,0 +1,367 @@
+{
+  "guide": "step-through",
+  "samples": [
+    "interview-speaking"
+  ],
+  "media": [
+    "omnia-demo-tone.wav"
+  ],
+  "notes": [
+    {
+      "key": "stepped",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "SD-Q1",
+        "Format": "speak",
+        "Section": "System design",
+        "Topic": "Caching",
+        "Prompt": "Why put a cache in front of the product catalogue?",
+        "Answer": "Without a cache, every read goes to the database, so p99 latency climbs past 300 ms at peak. The catch is staleness: a cached price can be a few minutes old. That's why, at checkout, we read the price from the database itself.",
+        "Parts": "Without a cache, every read goes to the database, so p99 latency climbs past 300 ms at peak. || The catch is staleness: a cached price can be a few minutes old. || That's why, at checkout, we read the price from the database itself.",
+        "KeyPhrases": "p99 || staleness || checkout",
+        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+      },
+      "templates": [
+        "Ask"
+      ]
+    },
+    {
+      "key": "known",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "SD-Q1K",
+        "Format": "speak",
+        "Section": "System design",
+        "Topic": "Caching",
+        "Prompt": "Why put a cache in front of the product catalogue?",
+        "Answer": "Without a cache, every read goes to the database, so p99 latency climbs past 300 ms at peak. The catch is staleness: a cached price can be a few minutes old. That's why, at checkout, we read the price from the database itself.",
+        "Parts": "Without a cache, every read goes to the database, so p99 latency climbs past 300 ms at peak. || The catch is staleness: a cached price can be a few minutes old. || That's why, at checkout, we read the price from the database itself.",
+        "KeyPhrases": "p99 || staleness || checkout",
+        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+      },
+      "templates": [
+        "Ask"
+      ],
+      "memory": {
+        "stability": 3,
+        "recall": 0.9
+      }
+    },
+    {
+      "key": "o1",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "SD-Q2",
+        "Format": "speak",
+        "Section": "System design",
+        "Topic": "Caching",
+        "Prompt": "Why put a queue between the API and the workers?",
+        "Answer": "Without a queue, a spike of uploads overloads the workers. The catch is ordering: retries can arrive out of order. That's why each job carries its own version number.",
+        "Parts": "Without a queue, a spike of uploads overloads the workers. || The catch is ordering: retries can arrive out of order. || That's why each job carries its own version number.",
+        "KeyPhrases": "spike || ordering",
+        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+      },
+      "templates": [
+        "Ask"
+      ]
+    },
+    {
+      "key": "o2",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "SD-Q3",
+        "Format": "speak",
+        "Section": "System design",
+        "Topic": "Caching",
+        "Prompt": "How would you shard the users table?",
+        "Answer": "Shard by user id, so one user's rows live together. The catch is a hot user whose rows crowd one shard. That's why we split that user's rows by a second key.",
+        "Parts": "Shard by user id, so one user's rows live together. || The catch is a hot user whose rows crowd one shard. || That's why we split that user's rows by a second key.",
+        "KeyPhrases": "user id || hot user",
+        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+      },
+      "templates": [
+        "Ask"
+      ]
+    },
+    {
+      "key": "o3",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "SD-Q4",
+        "Format": "speak",
+        "Section": "System design",
+        "Topic": "Caching",
+        "Prompt": "Why use read replicas?",
+        "Answer": "Replicas take the read traffic off the primary database. The catch is replication lag of a second or two. That's why a user reads their own writes from the primary.",
+        "Parts": "Replicas take the read traffic off the primary database. || The catch is replication lag of a second or two. || That's why a user reads their own writes from the primary.",
+        "KeyPhrases": "replication lag",
+        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+      },
+      "templates": [
+        "Ask"
+      ]
+    },
+    {
+      "key": "o4",
+      "note_type": "Interview Speaking",
+      "fields": {
+        "ID": "SD-Q5",
+        "Format": "speak",
+        "Section": "System design",
+        "Topic": "Caching",
+        "Prompt": "When would you add a CDN?",
+        "Answer": "A CDN serves images from a server close to each user. The catch is purging an image everywhere after a change. That's why each image name carries a content hash.",
+        "Parts": "A CDN serves images from a server close to each user. || The catch is purging an image everywhere after a change. || That's why each image name carries a content hash.",
+        "KeyPhrases": "content hash",
+        "Parts audio": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio><audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+      },
+      "templates": [
+        "Ask"
+      ]
+    }
+  ],
+  "enable": [
+    "word_mastery",
+    "answer_grading"
+  ],
+  "config": {
+    "word_mastery": {
+      "note_types": {
+        "Interview Speaking": {
+          "enabled": true,
+          "templates": {
+            "Ask": {
+              "answer_field": "Answer",
+              "choices_field": "Options",
+              "cue_style": "first_last",
+              "group_field": "Section",
+              "distinct_field": "Topic"
+            },
+            "Order": {
+              "unlocks_after": "Ask"
+            },
+            "Shadow": {
+              "unlocks_after": "Order"
+            },
+            "Run": {
+              "unlocks_after": "Shadow"
+            }
+          }
+        }
+      }
+    },
+    "sample_library": {
+      "installed": {
+        "interview-speaking": {
+          "version": "1.13.0",
+          "note_type": "Interview Speaking",
+          "tools": {}
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-ask-part",
+      "surface": "reviewer",
+      "cards": [
+        "stepped",
+        "o1",
+        "o2",
+        "o3",
+        "o4"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".iv",
+        "pad": 16
+      }
+    },
+    {
+      "id": "02-revealed",
+      "surface": "reviewer",
+      "cards": [
+        "known"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-input')"
+        },
+        {
+          "do": "js",
+          "code": "var box = document.querySelector('.ivs-part.is-now .ivs-input'); box.value = 'Without a cache every read goes to the database and p99 climbs past 300 ms.'; box.dispatchEvent(new Event('input')); window.ivStep.enter();"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-score:not(.pending)')"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".iv",
+        "pad": 16
+      }
+    },
+    {
+      "id": "03-done",
+      "surface": "reviewer",
+      "cards": [
+        "stepped",
+        "o1",
+        "o2",
+        "o3",
+        "o4"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"Without a cache\") >= 0; })[0].click()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf('The catch is staleness') < 0; })[0].click()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"That's why, at checkout\") >= 0; })[0].click()"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-final.scored')"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.ivs-final').scrollIntoView({block: 'end'})"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".iv",
+        "pad": 16
+      }
+    },
+    {
+      "id": "04-back",
+      "surface": "reviewer",
+      "cards": [
+        "stepped",
+        "o1",
+        "o2",
+        "o3",
+        "o4"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"Without a cache\") >= 0; })[0].click()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf('The catch is staleness') < 0; })[0].click()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"
+        },
+        {
+          "do": "js",
+          "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"That's why, at checkout\") >= 0; })[0].click()"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.ivs-final.scored')"
+        },
+        {
+          "do": "show_answer"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#ivs-label:not(.hidden)')"
+        },
+        {
+          "do": "js",
+          "code": "var d = document.getElementById('ivs-said'); if (d) d.open = true;"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".iv",
+        "pad": 16
+      }
+    },
+    {
+      "id": "05-features",
+      "surface": "settings",
+      "pane": "samples:features",
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map-list *')"
+        },
+        {
+          "do": "js",
+          "code": "var tabs = Array.from(document.querySelectorAll('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) [role=tab]')); var t = tabs.filter(function (x) { return x.textContent.indexOf('Step-through') >= 0; })[0]; if (t) t.click();"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        }
+      ]
+    }
+  ]
+}
