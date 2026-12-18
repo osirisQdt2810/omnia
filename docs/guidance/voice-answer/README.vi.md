@@ -258,7 +258,16 @@ lại bên trong Chấm điểm; nút ⓘ của nó cho thấy công thức kèm
 
 #### 7. Mức điểm
 
-**Các dải điểm** đổi điểm thành một mức. Ở thẻ có nhiều bộ chấm cùng đo, Grading Status › **Thứ tự
+Trước hết, câu hỏi có thể điều chỉnh điểm. Ở thẻ [Memory Stages](../memory-stages/README.vi.md),
+gợi ý của một cue bị [trừ điểm trợ giúp](../glossary/README.vi.md#trừ-điểm-trợ-giúp) (và câu nói ở
+một choice bị trừ **Nói đáp án ở choice: phạt**), còn một lượt Level 2 được
+[thưởng Level 2](../glossary/README.vi.md#thưởng-level-2) (mặc định 50%): điểm s thành
+R + (1 − R) × (1 − P) × s, với P là phạt và R là thưởng. Phần ngập ngừng và tự sửa của bạn vẫn nằm
+trong điểm ở trên; chỉ các khoản này đến từ câu hỏi. Nói được 79% ở Level 2 với gợi ý điền chỗ
+trống (5%): 0.50 + 0.50 × 0.95 × 0.79 = 87.5%, Good; không có thưởng thì 75%, Hard. Kể cả câu
+đoán hoặc không nói gì cũng được thưởng: 50%, Hard.
+
+Rồi **các dải điểm** đổi điểm thành một mức. Ở thẻ có nhiều bộ chấm cùng đo, Grading Status › **Thứ tự
 chấm** quyết định: các bộ chấm chạy từ trên xuống, và mỗi bộ đứng thấp hơn đã đo được sẽ thay điểm
 đã có (có thể đặt theo từng loại thẻ). Voice Answer tự đo, dù có ô gõ hay không; ô gõ chỉ cho
 Answer Grading đo thêm chính tả.

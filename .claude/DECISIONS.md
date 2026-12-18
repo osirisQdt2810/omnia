@@ -5493,3 +5493,32 @@ Conversation View showed one thread's turns, hid everything after the card by de
 - **Conversation View importing Voice Answer and Study Path**: rejected; plugins never import each other (ADR-019).
 - **Grading or scheduling the practice run**: rejected; the cards already carry their own reviews.
 - **Interview sub-decks named from topic tags**: rejected; matching the lessons' existing sub-deck keeps the learner's own numbering and names.
+
+## ADR-112: Penalties and rewards declared per showing, applied per grader by the ease pipeline (supersedes ADR-094's help penalty; amends ADR-110's Level-2 miss rule)
+**Date:** 2026-12-18
+**Status:** Accepted
+
+### Context
+ADR-094 let a feature declare one number, a help penalty, for the card on screen; each grader read it and wrote `score × (1 − penalty)` itself (Answer Grading's typed score, Voice Answer's spoken score), and the Choice section ignored it. There was no reward, and no way to limit an adjustment to some kinds of answer. To grade a Level-2 miss no lower than Hard, ADR-110 added an ease-pipeline rule in Memory Stages (priority 150) that overrode the button: Memory Stages acted like a grader, and the pipeline could not show how a score had been adjusted.
+
+### Decision
+- **Adjustments** (`core/reviewer/ease_pipeline/adjustments/`): an `Adjustment` (value 0..1, the `GradeSource`s it applies to, a label, the declaring owner) is either a `HelpPenalty` (`penalty/`) or a `DifficultyReward` (`reward/`); each adds itself to the total it belongs to (`combine_into`). `AdjustmentDeclarations` keeps them per showing (it replaces `AnswerPenalties`).
+- **The formula, per grader** (`AdjustmentCombiner`): over the adjustments declared for the showing that apply to the grader's source, `P = 1 − Π(1 − pᵢ)`, `R = 1 − Π(1 − rⱼ)`, and the grader's own score `s` becomes `s'' = R + (1 − R)(1 − P)·s` (penalty first, then the reward fills part of what is left). No adjustment leaves `s` unchanged; the lowest score is `R`; only a perfect answer with no penalty reaches 1; the higher the score, the less it gains. The grader then grades `s''` by its OWN bands: no band moves, no button is forced.
+- **API** (`EasePipeline`): `declare(owner, card, adjustment)`, `withdraw(owner)`, `adjust(card, source, score) -> AdjustedScore`. `declare_penalty` / `withdraw_penalty` / `penalty` and `EaseDecision.penalty` are removed (no shims). A grader's `MeasuredEase` carries its `AdjustedScore`, and every `EaseStep` of the trace records it.
+- **Graders**: Answer Grading adjusts a typed score (TYPED) and a choice or quiz score (CHOICE), Voice Answer a spoken score (SPOKEN), then each calls its own `ease_for`. Their own measurement penalties (Voice Answer's speed, hesitation, self-correction; Answer Grading's slow choice) stay inside them. A spoken guess or empty answer scores 0, Again unless a reward lifts it.
+- **Memory Stages declares, never grades**: a cue's hint → `HelpPenalty(style value, {TYPED, SPOKEN})`; an answer said at a choice → `HelpPenalty(choice_spoken_penalty, {SPOKEN})`; a Level-2 round → `DifficultyReward(level_two_reward, {TYPED, CHOICE, SPOKEN})`, the new flat setting **Level 2 reward** (default 50 %). The per-template `miss_grade` ("A miss here grades as") and the `miss_rule` transformer are removed; a stored `miss_grade` is ignored. Memory Stages registers no transformer at all (`test_grading_independence`).
+- **Grading Status** shows each grader's adjustments grouped by kind before its final score: `penalty (cue hint −10%, looked it up −20%) · reward (Memory Stages Level 2 +50%) → Voice Answer: 71% · Hard`; a grader with none reads `Voice Answer: 86% · Good` (no intermediate score). The separate "Help deduction" line is gone.
+- **Package layout**: `fold.py` becomes `fold/{folder, measured, decision}` and `status.py` becomes `status/{description, slot}` with no behaviour change (`trace` would shadow a stdlib module; `grader_status`, `help_penalty`, `difficulty_reward` would repeat their package's word, R8).
+
+### Consequences
+- (+) One place applies every penalty and reward, the same way for every grader; adding one is a subclass and a `declare` call, with no grader change.
+- (+) With no reward declared, every grade is what it was: a lone help penalty is exactly the old `× (1 − p)`.
+- (+) A Level-2 miss is Hard through the score (with the default bands), so Overdue Guard and the grading order act on it as on any measured grade.
+- (−) A spoken answer at a choice that only Answer Grading measured (typed into the hidden box, Voice Answer not grading) no longer pays the spoken-answer penalty: it now applies to SPOKEN only (the default is 0 %).
+- (−) A learner who chose "Again" for a Level-2 miss now gets the reward's grade; setting **Level 2 reward** to 0 % grades Level 2 like Level 1.
+- (−) Guide screenshots of the Grading Status panel still show the old "Help deduction" line until they are reshot.
+
+### Alternatives considered
+- **Graders keep applying the help themselves**: rejected; the multiplication was written twice and the pipeline could not explain it.
+- **Raising the bands or forcing a button at Level 2**: rejected; everything comes down to the score, and each grader keeps its own bands.
+- **A reward that adds a flat amount**: rejected; it can push a near-perfect answer past 100 % (to Easy) and gives a wrong answer and a right one the same lift.

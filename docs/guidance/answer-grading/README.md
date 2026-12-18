@@ -66,10 +66,23 @@ You study a vocabulary card that asks you to type the word:
   should count.
 - A click on an option, or a tap in a template's quiz, is graded by the **Choice** section.
 - A card with no box and no options is graded by Voice Answer alone, from the key phrases you said.
-- A hint (a Memory Stages cue) costs its **Help deduction** before a typed answer is graded:
-  typed perfectly with fill blanks (5%), the score is 0.95. At a Memory Stages choice, an answer
-  said into the box costs Memory Stages' **Spoken answer at a choice: penalty** (0% by default). A
-  click never pays a Help deduction.
+
+### Penalties and rewards
+
+Before a score meets the bands, Memory Stages may adjust it for the question it asked:
+
+- A hint (a Memory Stages cue) costs its [help deduction](../glossary/README.md#help-deduction)
+  on a typed answer: typed perfectly with fill blanks (5%), the score is 0.95. A click never pays
+  one.
+- A [Level 2](../memory-stages/terms.md#level-2) round earns its
+  [Level 2 reward](../glossary/README.md#level-2-reward) (50% by default) on a typed answer and on
+  a click: the score s becomes 0.50 + 0.50 × s. A wrong click (0) is 0.50, Hard; a slow right one
+  (0.75) is 0.875, Good; a perfect answer stays 1.00.
+- With both, the penalty comes first: typed at 0.92 with a 5% hint at Level 2, 0.50 + 0.50 × 0.95
+  × 0.92 = 0.937, Good.
+
+Grading Status lists each one before the grade: *penalty (cue hint −5%) · reward (Memory Stages
+Level 2 +50%) → Answer Grading: 93.7% · Good*.
 
 ## Watch out
 

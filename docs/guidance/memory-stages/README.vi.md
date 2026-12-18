@@ -25,7 +25,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    điểm cue** gấp gọn bên dưới. Trong **Mở khóa**: **Vững** từ S ≥ 21 ngày · R ≥ 85%, **Số note mở
    mỗi ngày**, **Thứ tự thẻ** (bước 4), cùng **Tạm giữ dưới** và **Thẻ vừa mở lên trước** (mọi note type). **Nói đáp án
    ở choice: phạt** (mọi note type, mặc định 0%) là phần bị trừ khi bạn nói đáp án ở choice thay
-   vì bấm.
+   vì bấm. **Thưởng Level 2** (mọi note type, mặc định 50%) là phần được cộng cho câu trả lời ở
+   một lượt Level 2 (bước 16).
 
    ![Các ngưỡng, mỗi loại một dòng, và nhóm Mở khóa](images/02-thresholds.vi.png)
 3. **Thiết lập Card 2.** Dưới các ngưỡng, mỗi card template có một thẻ chọn; bấm **Card 2**. Phần
@@ -76,7 +77,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
     ![Browser: Card 2 của năm note đang tạm hoãn](images/10-locked-browser.png)
 11. **Xem thẻ được chấm thế nào.** Ở mặt đáp án, bảng chi tiết của Grading Status ghi bộ chấm và
-    phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *Trừ điểm trợ giúp: 5%*.
+    phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *phạt (gợi ý cue −5%) → Answer
+    Grading: 95% · Good*.
 
     ![Grading Status ở một cue: chấm bởi Answer Grading, trừ điểm trợ giúp 5%](images/11-grading-status.vi.png)
 12. **Xem trước lộ trình.** Trong thẻ chọn Card 2, bấm **Xem trước**. Một trang phủ lên phần cài
@@ -111,8 +113,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     biết phát gì khi không có (**Đọc bằng TTS** hoặc **Không có âm thanh**). **Xem trước** hiện các
     mục của một note như Level 2 đọc (🔊 phát một mục, ↻ hiện note khác); khi thu gọn, dòng đó ghi
     *Synonyms · 2 mục · không có âm thanh*. **Nấc thang** cho biết từ đồng nghĩa leo thế nào: **Lên
-    nấc sau** 1 câu đúng liên tiếp, **Xuống nấc sau** 1 lần sai, và **Sai ở đây được chấm là**
-    **Hard**; sai ở choice của Level 2 luôn đưa đáp án đó về Level 1.
+    nấc sau** 1 câu đúng liên tiếp và **Xuống nấc sau** 1 lần sai; sai ở choice của Level 2 luôn
+    đưa đáp án đó về Level 1.
 
     ![Tab Level 2 của Card 2: điều kiện vào, dạng hỏi riêng của nó, đáp án Synonym đang mở](images/15-level-two.vi.png)
 16. **Thẻ đã vững: một từ đồng nghĩa, trước hết là choice.** Thẻ đã qua điều kiện vào hiện câu hỏi
@@ -159,7 +161,7 @@ xác hơn một chút.
 | 14 | Thẻ đạt S ≥ 30 ngày và R ≥ 90% | Level 2: một đáp án của note, kèm nhãn của nó. |
 | 15 | Note để trống *Antonyms*, có *Synonyms* | Chỉ hỏi từ đồng nghĩa; mọi đáp án đều trống thì Level 1. |
 | 16 | Đúng ở choice của Level 2 (Lên nấc sau 1) | Lần sau là cue, rồi gõ. |
-| 17 | Sai ở cue của Level 2 (Xuống nấc sau 1) | Về choice; mặc định chấm **Hard**. |
+| 17 | Sai ở cue của Level 2 (Xuống nấc sau 1) | Về choice; **Hard** với **Thưởng Level 2** mặc định. |
 | 18 | Sai ở choice của Level 2 | Đáp án đó về Level 1; đúng ở đó thì lên lại choice. |
 | 19 | Synonyms ở cue, Antonyms ở choice | Mỗi đáp án leo nấc thang riêng. |
 | 20 | Bấm Again, sau đó thẻ vững lại | Level 1 khi đang học lại; mỗi đáp án quay về đúng nấc cũ. Ở dạng gõ, mục nào cũng đúng. |
@@ -170,9 +172,25 @@ Câu trả lời được chấm thế nào:
 |---|---|
 | Bấm một lựa chọn (choice) | Theo phần **Chọn** của Answer Grading: đúng **Good** (Hard khi chậm), sai **Again**. Không bao giờ Easy. |
 | Gõ (cue hoặc gõ) | Theo phần **Gõ** của Answer Grading; ở cue, điểm bị trừ phần phạt trước, nên cue chỉ được **Easy** khi **Easy từ** dưới 100% và bạn gõ gần như hoàn hảo. |
-| Nói ([Voice Answer](../voice-answer/README.vi.md)) | Được gõ vào ô và chấm như câu gõ; ở choice, trừ **Nói đáp án ở choice: phạt**. Voice Answer cũng kiểm tra nó theo cụm từ khóa của thẻ: bộ chấm đứng thấp hơn trong Grading Status › **Thứ tự chấm** quyết định. |
+| Nói ([Voice Answer](../voice-answer/README.vi.md)) | Được gõ vào ô và chấm như câu gõ. Voice Answer cũng kiểm tra nó theo cụm từ khóa của thẻ (ở choice, trừ **Nói đáp án ở choice: phạt**): bộ chấm đứng thấp hơn trong Grading Status › **Thứ tự chấm** quyết định. |
 | Bấm nút, hoặc Answer Grading đang tắt | Nút bạn bấm, như thường lệ. |
-| Sai ở Level 2 | Chấm theo **Sai ở đây được chấm là** (mặc định **Hard**): quên một từ đồng nghĩa không nói lên nhiều về từ đó. |
+| Mọi câu trả lời ở Level 2 | Được nâng bởi **Thưởng Level 2** trước (xem dưới): quên một từ đồng nghĩa không nói lên nhiều về từ đó, nên sai ở đây là Hard, không phải Again. |
+
+Ở Level 2, điểm s của mỗi bộ chấm thành **R + (1 − R) × (1 − P) × s**: P là phạt của cue (0 ở
+choice hoặc khi gõ), R là **Thưởng Level 2** (mặc định 50%). Thưởng lấp một phần chỗ điểm còn
+thiếu, nên điểm thấp nhất là R và câu đúng hoàn toàn vẫn là 100%:
+
+| Điểm đo được | Ở Level 2 (50%) | Được cộng |
+|---|---|---|
+| 100% | 100% | 0 |
+| 95% | 97.5% | +2.5 |
+| 75% | 87.5% | +12.5 |
+| 40% | 70% | +30 |
+| 0% (bấm sai) | 50%: Hard | +50 |
+
+Một từ đồng nghĩa gõ được 92% với cue điền chỗ trống (5%): 0.50 + 0.50 × 0.95 × 0.92 = 93.7%,
+Good. Grading Status ghi *phạt (gợi ý cue −5%) · thưởng (Memory Stages Level 2 +50%) → Answer
+Grading: 93.7% · Good*. Đặt thưởng 0% để chấm Level 2 như Level 1.
 
 ## Lưu ý
 

@@ -63,7 +63,7 @@ kiện vào**, **Dạng hỏi**, **Các đáp án**, **Nấc thang** và **Xem t
 | **Field âm thanh** | field chứa audio của các mục: mặt sau chỉ phát audio của mục được hỏi, khớp theo nguyên từ trong tên tệp | không |
 | **Khi không có audio** | **Đọc bằng TTS** hoặc **Không có âm thanh** cho mục không có audio | Đọc bằng TTS |
 | **Lên nấc sau** / **Xuống nấc sau** | bao nhiêu câu đúng (Good, Easy) hoặc sai (Again, Hard) liên tiếp đưa một đáp án lên hoặc xuống nấc thang: Level 1 → choice → cue → gõ; sai ở choice luôn đưa nó về Level 1 | 1 / 1 |
-| **Sai ở đây được chấm là** | một lần sai ở Level 2 được chấm là gì: **Hard** hoặc **Again** | Hard |
+| **Thưởng Level 2** (mọi note type, cạnh **Nói đáp án ở choice: phạt**) | câu trả lời ở Level 2 được cộng bao nhiêu trước khi chấm: điểm s thành R + (1 − R) × s (sau phạt của cue), nên sai là Hard chứ không phải Again, và câu đúng hoàn toàn vẫn là 100%; 0% chấm Level 2 như Level 1 | 50% |
 
 ### Phần kiểm tra chặn những gì
 
