@@ -273,11 +273,11 @@ class TestABundle:
 
         assert payload["status"]["label"] == "Update available"
         assert _ops(payload) == [("update", True, True)]
-        # Before its first Update, every change of the bundle is news.
+        # Before its first Update, every change of the bundle is news (the newest three).
         assert [e["version"] for e in payload["whatsNew"]["entries"]] == [
+            "Version 1.3.0",
             "Version 1.2.0",
             "Version 1.1.0",
-            "Version 1.0.0",
         ]
 
     def test_the_list_shows_the_bundle_not_its_members(self, catalog, tmp_path):
@@ -481,10 +481,15 @@ class TestItsFeatures:
         self, catalog, tmp_path
     ):
         panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW, "Basic")))
-        (feature,) = panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)[
-            "features"
-        ]
+        feature, step = panes.payload(
+            catalog.get("interview-speaking"), choices=_CHOICES
+        )["features"]
 
+        assert (step["id"], step["name"], step["guide"]) == (
+            "step_through",
+            "Step-through",
+            True,
+        )
         assert (feature["id"], feature["name"], feature["guide"]) == (
             "thread_view",
             "Conversation View",
@@ -497,9 +502,9 @@ class TestItsFeatures:
 
     def test_a_note_type_added_to_the_list_starts_on(self, catalog, tmp_path):
         panes = _panes(catalog, tmp_path, reader=_Reader((_INTERVIEW, "Basic")))
-        (feature,) = panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)[
-            "features"
-        ]
+        feature, _step = panes.payload(
+            catalog.get("interview-speaking"), choices=_CHOICES
+        )["features"]
         basic = next(
             n for n in feature["fields"][0]["noteTypes"] if n["name"] == "Basic"
         )

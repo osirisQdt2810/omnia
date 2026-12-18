@@ -11,8 +11,23 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.12.0",
+  "version": "1.13.0",
   "changes": [
+    {
+      "version": "1.13.0",
+      "en": [
+        "A long answer (its Parts, or over 40 words) is asked one part at a time on the Ask card: answer a part, press → or N (with Omnia, Enter or say “next”) to reveal it with its score, then the next; a choice now offers four short parts, not four whole answers.",
+        "The back shows the answer as one text, part by part, with ▶ for each part, what you said and the key phrases you missed; the card is graded from its parts (① 100% · ② 80% → 90% · Good).",
+        "A new Parts audio field holds one clip per part: Smart Notes makes it from Parts, the Ask card plays each part as it is revealed, and Shadow can play the parts one by one.",
+        "Order tiles no longer start with First, Then or Finally, so the words do not give the order away. Update adds a field, so Anki asks for a full sync: choose Upload on the computer you updated."
+      ],
+      "vi": [
+        "Câu trả lời dài (có Parts, hoặc dài hơn 40 từ) được hỏi từng phần một ở thẻ Ask: trả lời một phần, nhấn → hoặc N (với Omnia, nhấn Enter hoặc nói “next”) để xem phần đó kèm điểm, rồi tới phần sau; choice giờ đưa bốn phần ngắn, không còn bốn câu trả lời dài.",
+        "Mặt sau hiện câu trả lời thành một đoạn liền, theo từng phần, có ▶ cho mỗi phần, những gì bạn đã nói và các cụm từ khóa bạn bỏ sót; thẻ được chấm theo các phần (① 100% · ② 80% → 90% · Good).",
+        "Field mới Parts audio giữ mỗi phần một đoạn âm thanh: Smart Notes tạo nó từ Parts, thẻ Ask phát từng phần khi phần đó hiện ra, và Shadow phát được từng phần một.",
+        "Các ô của thẻ Order không còn mở đầu bằng First, Then hay Finally, nên chữ không làm lộ thứ tự. Update thêm một field nên Anki sẽ đòi đồng bộ toàn bộ: hãy chọn Upload trên máy bạn đã cập nhật."
+      ]
+    },
     {
       "version": "1.12.0",
       "en": [
@@ -254,6 +269,14 @@
         "answer_field": "Answer",
         "fallback_field": "Back"
       }
+    },
+    "step_through": {
+      "default_on": true,
+      "note_type": {
+        "parts_field": "Parts",
+        "answer_field": "Answer",
+        "key_phrases_field": "KeyPhrases"
+      }
     }
   }
 }
@@ -293,7 +316,8 @@
     "RunCard",
     "Figure",
     "Parts",
-    "MockCard"
+    "MockCard",
+    "Parts audio"
   ],
   "sort_field": "ID"
 }
@@ -325,9 +349,12 @@
   <div class="row"><button class="btn" id="iv-cue-btn" type="button">cue</button><span id="iv-cue" class="cue">{{Cue}}</span></div>
   {{/Cue}}
 
+  <div class="ivs hidden" id="iv-step" data-omnia-step="1"></div>
+
   <div class="foot"><span id="iv-how">Say it out loud, then flip.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-tags" class="hidden">{{Tags}}</div>
+{{#Parts}}<div id="iv-raw-parts" class="hidden">{{Parts}}</div>{{/Parts}}{{#Parts audio}}<div id="iv-parts-audio" class="hidden">{{Parts audio}}</div>{{/Parts audio}}
 {{/AskCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#Answer}}
 <div class="iv">
   <div class="iv-top">
@@ -347,9 +374,12 @@
   <div class="row"><button class="btn" id="iv-cue-btn" type="button">cue</button><span id="iv-cue" class="cue">{{Cue}}</span></div>
   {{/Cue}}
 
+  <div class="ivs hidden" id="iv-step" data-omnia-step="1"></div>
+
   <div class="foot"><span id="iv-how">Say it out loud, then flip.</span><span class="src">{{ID}}</span></div>
 </div>
 <div id="iv-tags" class="hidden">{{Tags}}</div>
+{{#Parts}}<div id="iv-raw-parts" class="hidden">{{Parts}}</div>{{/Parts}}{{#Parts audio}}<div id="iv-parts-audio" class="hidden">{{Parts audio}}</div>{{/Parts audio}}
 {{/Answer}}{{/Prompt}}{{/MockCard}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
@@ -367,6 +397,361 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
   var l=document.createElement('span');l.className=n<t?'more':'end';l.textContent=n<t?'part '+n+' of '+t+' · more follows ▸':'part '+n+' of '+t+' · last part ■';s.appendChild(l);s.classList.remove('hidden');})();
 </script>
+<script>
+/* Step-through: a long answer asked one part at a time, on this front. It applies to a note
+   whose Parts holds two parts or more (with Omnia, also an Answer over 40 words, in groups of
+   sentences), unless its Format asks a gap or a pick.
+   Without Omnia: say a part aloud, then → / N / Next part › reveals it (and plays its clip from
+   Parts audio) and asks the next; the dots show where you are, Show all reveals every part, and
+   Enter turns the card over as always.
+   With Omnia (it hands this page window.omniaStep and an "omnia-step" event): each part is asked
+   as Memory Stages asks the card (pick it, a cue, a box), Voice Answer hears it ("next" or "done"
+   ends it), each part is scored as it is revealed, Enter asks the next part, and after the last
+   one the card's score shows; then Enter turns the card over. */
+(function () {
+  var box = document.getElementById("iv-step");
+  if (!box) return;
+  var WHOLE = ["cloze", "number", "typed", "pick", "mc", "rqpick", "pron"];
+  var live = typeof pycmd === "function";
+  function raw(id) { var n = document.getElementById(id); return n ? n.textContent : ""; }
+  function plain(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+  var fmtNode = document.getElementById("iv-fmt");
+  var fmt = String(fmtNode && fmtNode.getAttribute("data-fmt") || "").trim().toLowerCase();
+  if (WHOLE.indexOf(fmt) >= 0) return;
+  /* The front never holds the answer itself: its parts come from Parts, or from Omnia (which
+     also cuts an Answer over 40 words into groups of sentences). */
+  var texts = raw("iv-raw-parts").split("||").map(plain).filter(Boolean);
+
+  var clipBox = document.getElementById("iv-parts-audio");
+  var clips = clipBox ? clipBox.querySelectorAll("audio") : [];
+  var reduced = false;
+  try { reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+  /* English without Omnia; Omnia hands its own words (in its language). */
+  var W = {
+    part_of: "Part {n} of {total}", next: "Next part ›", show_all: "Show all",
+    flip: "Show the whole answer", say: "Say part {n} aloud, then press → or N.",
+    how: "Answer each part, then press → or N for the next.",
+    say_voice: "", type: "", type_here: "", pick: "", cue: "Cue", heard: "",
+    scoring: "", done: "Every part is revealed. Flip the card to see the whole answer."
+  };
+  function word(key, n) {
+    return String(W[key] || "").replace("{n}", n).replace("{total}", S.parts.length);
+  }
+  var S = {
+    parts: texts.map(function (t) { return {text: t, form: "say"}; }),
+    k: 0, done: [], heard: [], took: [], typed: [], data: null, finished: false,
+    started: Date.now(), lastEnter: 0
+  };
+
+  function el(parent, tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function badge(k) { return k < 20 ? String.fromCharCode(0x2460 + k) : "(" + (k + 1) + ")"; }
+
+  /* ---- drawing -------------------------------------------------------------------------- */
+  var head, dots, countNode, list, actions, nextBtn, allBtn, finalNode, rows = [];
+  function build() {
+    S.built = true;
+    box.textContent = "";
+    rows = [];
+    head = el(box, "div", "ivs-head");
+    dots = el(head, "div", "ivs-dots");
+    S.parts.forEach(function () { el(dots, "span", "ivs-dot"); });
+    countNode = el(head, "span", "ivs-count");
+    allBtn = el(head, "button", "btn ivs-all", W.show_all);
+    allBtn.type = "button";
+    allBtn.addEventListener("click", function () { showAll(); });
+    list = el(box, "ol", "ivs-list");
+    S.parts.forEach(function (p, k) {
+      var row = el(list, "li", "ivs-part is-todo");
+      row.setAttribute("data-k", String(k));
+      el(row, "span", "ivs-badge", String(k + 1));
+      var body = el(row, "div", "ivs-body");
+      var ask = el(body, "div", "ivs-ask");
+      var model = el(body, "div", "ivs-model");
+      rows.push({row: row, body: body, ask: ask, model: model});
+    });
+    actions = el(box, "div", "ivs-actions");
+    nextBtn = el(actions, "button", "btn primary ivs-next", W.next);
+    nextBtn.type = "button";
+    nextBtn.addEventListener("click", function () { next(); });
+    el(actions, "span", "muted ivs-keys", "→ / N");
+    finalNode = el(box, "div", "ivs-final hidden");
+    box.classList.remove("hidden");
+    var how = document.getElementById("iv-how");
+    if (how) how.textContent = W.how;
+    paint();
+  }
+
+  function paint() {
+    var n = S.parts.length;
+    for (var k = 0; k < n; k++) {
+      var r = rows[k], state = S.done[k] ? "is-done" : k === S.k && !S.finished ? "is-now" : "is-todo";
+      r.row.className = "ivs-part " + state;
+      dots.children[k].className = "ivs-dot" + (S.done[k] ? " done" : k === S.k && !S.finished ? " now" : "");
+    }
+    countNode.textContent = S.finished ? "" : word("part_of", S.k + 1);
+    allBtn.classList.toggle("hidden", S.finished);
+    nextBtn.textContent = S.finished ? W.flip : W.next;
+    nextBtn.classList.toggle("hidden", S.finished && !live);
+    if (!S.finished) askPart(S.k);
+    else if (S.data) expect(-1, {kind: "text", until: S.data.until || []});
+  }
+
+  /* What part k asks: said (and heard), picked, cued, or typed. */
+  function askPart(k) {
+    var r = rows[k], p = S.parts[k], o = S.data;
+    if (r.asked) return;
+    r.asked = true;
+    r.ask.textContent = "";
+    S.started = Date.now();
+    if (!o) { el(r.ask, "div", "ivs-hint", word("say", k + 1)); return; }
+    if (p.form === "choice" && p.options) {
+      el(r.ask, "div", "ivs-hint", word("pick", k + 1));
+      var opts = el(r.ask, "div", "ivs-opts");
+      p.options.forEach(function (text, i) {
+        var b = el(opts, "button", "ivs-opt");
+        b.type = "button";
+        el(b, "span", "ivs-letter", String.fromCharCode(65 + i));
+        el(b, "span", "ivs-opt-text", text);
+        b.addEventListener("click", function () { pick(k, i); });
+      });
+      expect(k, {kind: "choice", options: p.options});
+      return;
+    }
+    if (p.form === "cue" && p.cue) {
+      var cue = el(r.ask, "div", "ivs-cue");
+      el(cue, "span", "ivs-cue-label", W.cue);
+      el(cue, "span", "ivs-cue-text", p.cue);
+    }
+    if (p.form === "cue" || p.form === "type") {
+      el(r.ask, "div", "ivs-hint", word("type", k + 1));
+      var input = el(r.ask, "textarea", "ivs-input");
+      input.setAttribute("rows", "3");
+      input.setAttribute("placeholder", W.type_here || "");
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) { if (e.preventDefault) e.preventDefault(); enter(); }
+        if (e.stopPropagation) e.stopPropagation();
+      });
+      input.addEventListener("input", function () { S.typed[k] = true; });
+      r.input = input;
+      if (input.focus) { try { input.focus(); } catch (e) {} }
+    } else {
+      el(r.ask, "div", "ivs-hint", word(o.voice ? "say_voice" : "say", k + 1));
+    }
+    r.heard = el(r.ask, "div", "ivs-heard hidden");
+    expect(k, {kind: "text", until: o.until || []});
+  }
+
+  /* Omnia's Voice Answer: what this part expects to be answered with (one at a time). */
+  function expect(k, data) {
+    var o = S.data;
+    if (!o || !o.voice || !live) return;
+    data.card_id = o.card_id;
+    try { pycmd("omnia:" + JSON.stringify({plugin: "voice_input", op: "expect", data: data})); } catch (e) {}
+  }
+
+  /* ---- answering ----------------------------------------------------------------------- */
+  function pick(k, i) {
+    if (k !== S.k || S.done[k]) return;
+    var r = rows[k], p = S.parts[k];
+    r.ask.querySelectorAll(".ivs-opt").forEach(function (b, at) {
+      b.disabled = true;
+      if (at === i) b.classList.add("picked");
+    });
+    settle(k, {kind: "choice", option: i}, p.options[i]);
+  }
+  function heard(k, text, latency) {
+    var r = rows[k];
+    S.heard[k] = plain((S.heard[k] || "") + " " + text);
+    if (S.took[k] === undefined && latency !== undefined) S.took[k] = latency;
+    if (r.input && !S.typed[k]) r.input.value = S.heard[k];
+    if (r.heard && S.heard[k]) {
+      r.heard.textContent = (W.heard ? W.heard + " " : "") + "“" + S.heard[k] + "”";
+      r.heard.classList.remove("hidden");
+    }
+  }
+  /* What part k was given, as Omnia scores it. */
+  function given(k) {
+    var p = S.parts[k], r = rows[k], said = plain(S.heard[k]);
+    if (p.form === "choice") return {kind: "skipped"};
+    var typed = r.input ? plain(r.input.value) : "";
+    if (typed && (S.typed[k] || !said)) return {kind: "typed", text: typed};
+    if (said) return {kind: "said", text: said, latency_s: S.took[k]};
+    if (r.input) return {kind: "skipped"};
+    return {kind: "self"};  /* said without the microphone: the learner's own, not scored */
+  }
+  function next() {
+    if (S.finished) { flip(); return; }
+    var g = given(S.k);
+    settle(S.k, g, g.text);
+  }
+  function enter() {
+    if (!S.built) return;
+    var now = Date.now();
+    if (now - S.lastEnter < 350) return;  /* Enter can arrive twice: the page's, and Omnia's */
+    S.lastEnter = now;
+    next();
+  }
+  function flip() {
+    if (live) { try { pycmd("ans"); } catch (e) {} }
+  }
+
+  /* Reveal part k with its clip, report it, and ask the next one. */
+  function settle(k, report, label) {
+    if (S.done[k] || S.finished) return;
+    S.done[k] = true;
+    var r = rows[k], p = S.parts[k];
+    r.ask.textContent = "";
+    r.model.textContent = "";
+    var line = el(r.model, "div", "ivs-line");
+    r.mark = el(line, "span", "ivs-mark");
+    el(line, "span", "ivs-text", p.text);
+    if (clips[k]) {
+      var play = el(line, "button", "ivs-play", "▶");
+      play.type = "button";
+      play.setAttribute("aria-label", "play part " + (k + 1));
+      play.addEventListener("click", function () { playClip(k); });
+    }
+    if (label) el(r.model, "div", "ivs-said", "“" + label + "”");
+    if (S.data && S.data.graded) r.score = el(line, "span", "ivs-score pending", W.scoring || "…");
+    r.row.classList.add("is-in");
+    playClip(k);
+    S.k = k + 1;
+    S.finished = S.k >= S.parts.length;
+    paint();
+    if (S.finished) finishedLine();
+    if (S.data) send(k, report);
+  }
+  function showAll() {
+    if (S.finished) return;
+    var from = S.k;
+    for (var k = from; k < S.parts.length; k++) {
+      S.done[k] = true;
+      rows[k].ask.textContent = "";
+      el(rows[k].model, "div", "ivs-line").appendChild(document.createTextNode(S.parts[k].text));
+    }
+    S.finished = true;
+    paint();
+    finishedLine();
+    if (S.data && live) {
+      try { pycmd("omnia:" + JSON.stringify({plugin: "step_through", op: "finish", data: {}}), apply); } catch (e) {}
+    }
+  }
+  function finishedLine() {
+    finalNode.textContent = W.done;
+    finalNode.classList.remove("hidden");
+  }
+
+  var playing = null;
+  function playClip(k) {
+    var clip = clips[k];
+    if (!clip || !clip.play) return;
+    try {
+      if (playing && playing !== clip && playing.pause) playing.pause();
+      playing = clip;
+      clip.currentTime = 0;
+      var started = clip.play();
+      if (started && started.catch) started.catch(function () {});
+    } catch (e) {}
+  }
+
+  /* ---- Omnia: scores ------------------------------------------------------------------- */
+  function send(k, report) {
+    if (!live) return;
+    report.card_id = S.data.card_id;
+    report.k = k;
+    try { pycmd("omnia:" + JSON.stringify({plugin: "step_through", op: "part", data: report}), apply); } catch (e) {}
+  }
+  function apply(reply) {
+    if (!reply || !reply.ok || !box.isConnected) return;
+    var part = reply.part;
+    if (part && rows[part.k]) {
+      var r = rows[part.k];
+      if (r.mark) { r.mark.textContent = part.symbol || ""; r.mark.className = "ivs-mark " + (part.mark || ""); }
+      if (r.score) { r.score.className = "ivs-score " + (part.mark || ""); countUp(r.score, part.score, part.percent); }
+    }
+    if (reply.final) {
+      finalNode.textContent = reply.final.words;
+      finalNode.className = "ivs-final scored";
+    }
+  }
+  function countUp(node, score, percent) {
+    if (score === null || score === undefined || reduced || !window.requestAnimationFrame) {
+      node.textContent = percent;
+      return;
+    }
+    var t0 = Date.now(), end = Math.round(score * 100);
+    (function tick() {
+      var share = Math.min(1, (Date.now() - t0) / 150);
+      node.textContent = Math.round(end * share) + "%";
+      if (share < 1) window.requestAnimationFrame(tick); else node.textContent = percent;
+    })();
+  }
+
+  /* ---- Omnia hands this page its parts ------------------------------------------------- */
+  function take(o) {
+    if (!o || o.side !== "question" || !box.isConnected) return;
+    var card = window.omniaCard && window.omniaCard.card_id;
+    if (card !== undefined && card !== null && String(o.card_id) !== String(card)) return;
+    if (S.k > 0 || S.done.length) return;  /* already walking: keep what is on screen */
+    var parts = (o.parts || []).filter(function (p) { return p && p.text; });
+    if (parts.length < 2) return;
+    S.data = o;
+    Object.keys(o.labels || {}).forEach(function (key) { if (o.labels[key]) W[key] = o.labels[key]; });
+    S.parts = parts;
+    build();
+  }
+
+  window.ivStep = {
+    enter: enter,
+    next: next,
+    key: function (e) {
+      if (!S.built || !box.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target && e.target.tagName;
+      if (t === "INPUT" || t === "TEXTAREA") return;
+      if (e.key === "ArrowRight" || e.key === "n" || e.key === "N") {
+        if (e.preventDefault) e.preventDefault();
+        next();
+      }
+    },
+    omnia: take,
+    voice: function (d) {
+      if (!S.built || !box.isConnected || !S.data) return;
+      if (d.card_id !== undefined && String(d.card_id) !== String(S.data.card_id)) return;
+      if (S.finished) { if (d.understood) flip(); return; }  /* "next" once more: the back */
+      var k = S.k, p = S.parts[k];
+      if (p.form === "choice") {
+        if (d.understood && d.index !== null && d.index !== undefined) pick(k, d.index);
+        else if (d.dont_know) settle(k, {kind: "skipped"});
+        return;
+      }
+      if (d.partial) { if (d.answer) heard(k, d.answer, d.latency_s); return; }
+      if (!d.understood) return;
+      if (d.dont_know && !plain(S.heard[k])) { settle(k, {kind: "skipped"}); return; }
+      if (d.answer && !d.dont_know) heard(k, d.answer, d.latency_s);
+      var g = given(k);
+      settle(k, g, g.text);
+    }
+  };
+  if (!window.ivStepListening) {
+    window.ivStepListening = true;
+    document.addEventListener("keydown", function (e) { if (window.ivStep) window.ivStep.key(e); });
+    document.addEventListener("omnia-step", function (ev) { if (window.ivStep) window.ivStep.omnia(ev.detail || {}); });
+  }
+  window.ivVoice = function (d) { if (window.ivStep) window.ivStep.voice(d); };
+  if (!window.ivVoiceListening) {
+    window.ivVoiceListening = true;
+    document.addEventListener("omnia-voice", function (ev) { if (window.ivVoice) window.ivVoice(ev.detail || {}); });
+  }
+  if (texts.length >= 2) build();
+  if (window.omniaStep && window.omniaCard) take(window.omniaStep);
+})();
+</script>
 
 ```
 
@@ -383,22 +768,26 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="sec"><b>Q</b> · <span id="iv-prompt">{{Prompt}}</span></div>
   {{#ViCue}}<div class="sec" style="color:var(--iv-vi)">{{ViCue}}</div>{{/ViCue}}
 
-  {{#Answer}}<div class="label">Say</div><div class="focus answer" id="iv-answer">{{Answer}}</div>{{/Answer}}
+  {{#Answer}}<div class="label" id="iv-say-label">Say</div><div class="focus answer" id="iv-answer">{{Answer}}</div>{{/Answer}}
+  <div class="ivs-back hidden" id="iv-step-back" data-omnia-step="1"><div class="ivs-label hidden" id="ivs-label"></div><div class="focus answer ivs-flow" id="ivs-flow"></div></div>
   {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
   {{#Back}}<div id="iv-notes-box"><div class="label" id="iv-notes-label">Why / notes</div><div class="why" id="iv-notes">{{Back}}</div></div>{{/Back}}
   {{#Answer audio}}<div class="audio-row">{{Answer audio}}<span>model answer · shadow it once</span></div>{{/Answer audio}}
+  <details class="ivs-said-box hidden" id="ivs-said"><summary>What you said</summary><ol class="ivs-said-list"></ol></details>
 
-  {{#KeyPhrases}}<div class="label">Key phrases</div><div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
+  {{#KeyPhrases}}<div class="label" id="iv-keys-label">Key phrases</div><div class="keys" id="iv-keys"></div>{{/KeyPhrases}}
 
   {{#FollowUps}}
   <div class="row"><button class="btn" id="iv-fu-btn" type="button">follow-ups</button></div>
   <ul class="fu" id="iv-fu"></ul>
   {{/FollowUps}}
+  {{#Source}}<details class="ivs-source hidden" id="ivs-source"><summary>Source</summary><div class="ivs-source-text">{{Source}}</div></details>{{/Source}}
 
   <div class="foot"><span>{{Topic}}</span><span class="src">{{Source}} · {{ID}}</span></div>
 </div>
 <div id="iv-tags" class="hidden">{{Tags}}</div>
 <div id="iv-raw-answer" class="hidden">{{Answer}}</div><div id="iv-raw-keys" class="hidden">{{KeyPhrases}}</div><div id="iv-raw-fu" class="hidden">{{FollowUps}}</div>
+{{#Parts}}<div id="iv-raw-parts" class="hidden">{{Parts}}</div>{{/Parts}}{{#Parts audio}}<div id="iv-parts-audio" class="hidden">{{Parts audio}}</div>{{/Parts audio}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
@@ -422,6 +811,171 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 (function(){var s=document.getElementById('iv-seq');if(!s)return;var m=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(s.getAttribute('data-beat')||'');if(!m)return;var n=+m[1],t=+m[2];if(t<2||n<1||n>t)return;
   for(var i=1;i<=t;i++){var d=document.createElement('span');d.className='dot'+(i<n?' done':i===n?' now':'');s.appendChild(d);}
   var l=document.createElement('span');l.className=n<t?'more':'end';l.textContent=n<t?'part '+n+' of '+t+' · more follows ▸':'part '+n+' of '+t+' · last part ■';s.appendChild(l);s.classList.remove('hidden');})();
+</script>
+<script>
+/* Step-through, the back of a long answer: the model answer as one flowing text with its
+   connectors, part by part (①, and ▶ for each part's clip from Parts audio), its key phrases
+   softly marked; then what they check, the follow-ups and the source. With Omnia (it hands this
+   page window.omniaStep and an "omnia-step" event) each part gets its mark (✓ ◐ ✗) and its key
+   phrases said or missed, the card's score shows on top, and "What you said" lists each part. */
+(function () {
+  var box = document.getElementById("iv-step-back");
+  if (!box) return;
+  var WHOLE = ["cloze", "number", "typed", "pick", "mc", "rqpick", "pron"];
+  function raw(id) { var n = document.getElementById(id); return n ? n.textContent : ""; }
+  function plain(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+  function words(s) { return s.split(/\s+/).filter(Boolean).length; }
+  function count(group) { return group.reduce(function (n, s) { return n + words(s); }, 0); }
+  function sentences(text) {
+    var out = [], stop = /[.!?]+["'”’)\]]*(?=\s|$)/g, m, at = 0;
+    while ((m = stop.exec(text))) { out.push(text.slice(at, m.index + m[0].length).trim()); at = m.index + m[0].length; }
+    out.push(text.slice(at).trim());
+    return out.filter(Boolean);
+  }
+  function chunks(answer) {
+    if (words(answer) <= 40) return [];
+    var groups = [[]];
+    sentences(answer).forEach(function (s) {
+      if (count(groups[groups.length - 1]) >= 25) groups.push([]);
+      groups[groups.length - 1].push(s);
+    });
+    if (groups.length > 1 && count(groups[groups.length - 1]) < 10) {
+      var last = groups.pop();
+      groups[groups.length - 1] = groups[groups.length - 1].concat(last);
+    }
+    return groups.filter(function (g) { return g.length; }).map(function (g) { return g.join(" "); });
+  }
+  var fmtNode = document.getElementById("iv-fmt");
+  var fmt = String(fmtNode && fmtNode.getAttribute("data-fmt") || "").trim().toLowerCase();
+  if (WHOLE.indexOf(fmt) >= 0) return;
+  var texts = raw("iv-raw-parts").split("||").map(plain).filter(Boolean);
+  if (texts.length < 2) texts = chunks(plain(raw("iv-raw-answer")));
+  if (texts.length < 2) return;
+  var keys = raw("iv-raw-keys").split("||").map(plain).filter(Boolean);
+  var clipBox = document.getElementById("iv-parts-audio");
+  var clips = clipBox ? clipBox.querySelectorAll("audio") : [];
+
+  function el(parent, tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function hide(id) { var n = document.getElementById(id); if (n) n.classList.add("hidden"); }
+  function badge(k) { return k < 20 ? String.fromCharCode(0x2460 + k) : "(" + (k + 1) + ")"; }
+  /* ``text`` with each phrase marked where it first appears in it (case aside). */
+  function marked(parent, text, phrases) {
+    var rest = text;
+    while (rest) {
+      var lower = rest.toLowerCase(), at = -1, hit = null;
+      phrases.forEach(function (p) {
+        var i = p.phrase ? lower.indexOf(p.phrase.toLowerCase()) : -1;
+        if (i >= 0 && (at < 0 || i < at)) { at = i; hit = p; }
+      });
+      if (!hit) { parent.appendChild(document.createTextNode(rest)); return; }
+      if (at > 0) parent.appendChild(document.createTextNode(rest.slice(0, at)));
+      var m = el(parent, "mark", "ivs-key" + (hit.cls ? " " + hit.cls : ""), rest.slice(at, at + hit.phrase.length));
+      if (hit.title) m.setAttribute("title", hit.title);
+      rest = rest.slice(at + hit.phrase.length);
+    }
+  }
+  var playing = null;
+  function playClip(k) {
+    var clip = clips[k];
+    if (!clip || !clip.play) return;
+    try {
+      if (playing && playing !== clip && playing.pause) playing.pause();
+      playing = clip;
+      clip.currentTime = 0;
+      var started = clip.play();
+      if (started && started.catch) started.catch(function () {});
+    } catch (e) {}
+  }
+
+  var flow = document.getElementById("ivs-flow"), label = document.getElementById("ivs-label");
+  function draw(parts) {
+    flow.textContent = "";
+    parts.forEach(function (p, k) {
+      var seg = el(flow, "span", "ivs-seg" + (p.mark ? " " + p.mark : ""));
+      seg.setAttribute("data-k", String(k));
+      el(seg, "span", "ivs-num", badge(k));
+      if (p.symbol) el(seg, "span", "ivs-mark " + p.mark, p.symbol);
+      var phrases = p.phrases ? p.phrases.map(function (x) {
+        return {phrase: x.phrase, cls: x.said ? "said" : "missed", title: x.said ? W.said_phrase : W.missed_phrase};
+      }) : keys.map(function (x) { return {phrase: x, cls: ""}; });
+      marked(el(seg, "span", "ivs-seg-text"), p.text, phrases);
+      if (clips[k]) {
+        var play = el(seg, "button", "ivs-play", "▶");
+        play.type = "button";
+        play.setAttribute("aria-label", "play part " + (k + 1));
+        play.addEventListener("click", function () { playClip(k); });
+      }
+      flow.appendChild(document.createTextNode(" "));
+    });
+  }
+  var W = {said_phrase: "said", missed_phrase: "missed", you_said: "What you said",
+           skipped: "(skipped)", not_scored: "(not scored)", checking: "They're checking…"};
+
+  hide("iv-say-label");
+  hide("iv-answer");
+  box.classList.remove("hidden");
+  draw(texts.map(function (t) { return {text: t}; }));
+  var keyLabel = document.getElementById("iv-keys-label");
+  if (keyLabel) keyLabel.textContent = W.checking;
+  var source = document.getElementById("ivs-source");
+  if (source) source.classList.remove("hidden");
+  /* Follow-ups: how many, and each opens the conversation (Omnia's 💬) when it is on the card. */
+  var fuBtn = document.getElementById("iv-fu-btn"), fu = document.getElementById("iv-fu");
+  if (fuBtn && fu) {
+    var n = fu.children.length;
+    fuBtn.setAttribute("data-count", String(n));
+    fu.children.forEach ? fu.children.forEach(link) : Array.prototype.forEach.call(fu.children, link);
+  }
+  function link(li) {
+    li.classList.add("ivs-fu");
+    li.addEventListener("click", function () {
+      var open = document.querySelector(".omnia-tv__button");
+      if (open && open.click) open.click();
+    });
+  }
+
+  /* Omnia: how each part scored, what was said, and the card's score. */
+  function take(o) {
+    if (!o || o.side !== "answer" || !box.isConnected) return;
+    var card = window.omniaCard && window.omniaCard.card_id;
+    if (card !== undefined && card !== null && String(o.card_id) !== String(card)) return;
+    var parts = (o.parts || []).filter(function (p) { return p && p.text; });
+    if (parts.length < 2) return;
+    Object.keys(o.labels || {}).forEach(function (key) { if (o.labels[key]) W[key] = o.labels[key]; });
+    draw(parts);
+    if (keyLabel) keyLabel.textContent = W.checking;
+    if (o.final && o.final.words) {
+      label.textContent = o.final.words;
+      label.classList.remove("hidden");
+    }
+    var said = document.getElementById("ivs-said");
+    if (said && o.graded) {
+      said.querySelector("summary").textContent = W.you_said;
+      var list = said.querySelector("ol");
+      list.textContent = "";
+      parts.forEach(function (p, k) {
+        var li = el(list, "li", "ivs-said-item " + (p.mark || ""));
+        el(li, "span", "ivs-num", badge(k));
+        var what = p.heard ? "“" + p.heard + "”" : p.score === null ? W.not_scored : W.skipped;
+        el(li, "span", p.heard ? "ivs-said-text" : "ivs-said-text muted", what);
+        if (p.percent && p.score !== null) el(li, "span", "ivs-score " + (p.mark || ""), p.percent);
+      });
+      said.classList.remove("hidden");
+    }
+  }
+  window.ivStepBack = {omnia: take};
+  if (!window.ivStepBackListening) {
+    window.ivStepBackListening = true;
+    document.addEventListener("omnia-step", function (ev) { if (window.ivStepBack) window.ivStepBack.omnia(ev.detail || {}); });
+  }
+  if (window.omniaStep && window.omniaStep.side === "answer") take(window.omniaStep);
+})();
 </script>
 
 ```
@@ -463,6 +1017,11 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
   var beats=IV.split(document.getElementById('iv-raw-opts').textContent);          // stored in correct order
+  // A beat that opens with a word saying where it goes ("First,", "Finally,") would give the order
+  // away: its tile shows it without that word. A connector that says why ("Without it,") stays.
+  var SEQ=/^(?:first(?:ly)?|second(?:ly)?|third(?:ly)?|next|then|also|in addition|moreover|finally|lastly)\s*,\s*/i;
+  function bare(t){var s=t.replace(SEQ,'');return !s||s===t?t:s.charAt(0).toUpperCase()+s.slice(1);}
+  var shown=beats.map(bare);
   var order=beats.map(function(_,i){return i;});IV.shuffle(order);
   var box=document.getElementById('iv-opts'),msg=document.getElementById('iv-msg'),seq=[],done=false,gaveUp=false,t0=Date.now();
   // Omnia grades the card from the taps (its answer events; Answer Grading's Choice section):
@@ -473,7 +1032,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   // "I don't know", every beat its right place.
   function render(){box.innerHTML='';order.forEach(function(idx,pos){var b=document.createElement('button');b.type='button';b.className='opt';var p=seq.indexOf(idx);
     var mark=gaveUp?idx+1:p>=0?p+1:String.fromCharCode(65+pos);
-    b.innerHTML='<span class="n">'+mark+'</span><span></span>';b.lastChild.textContent=beats[idx];
+    b.innerHTML='<span class="n">'+mark+'</span><span></span>';b.lastChild.textContent=shown[idx];
     if(!gaveUp&&p>=0)b.classList.add(p===idx?'ok':'bad');
     b.onclick=function(){tap(idx);};
     box.appendChild(b);});}
@@ -481,7 +1040,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   document.getElementById('iv-reset').onclick=function(){if(done)return;seq=[];msg.textContent='';render();};render();
   // Said aloud (Omnia's Voice Answer): the letters in order ("B, A, C") tap the beats, as taps
   // would; "I don't know" shows the right order. One listener per page, aimed at this card.
-  if(typeof pycmd==='function'){var mv=window.omniaCard,card=mv&&mv.card_id,decl={kind:'order',options:order.map(function(i){return beats[i];})};if(card)decl.card_id=card;
+  if(typeof pycmd==='function'){var mv=window.omniaCard,card=mv&&mv.card_id,decl={kind:'order',options:order.map(function(i){return shown[i];})};if(card)decl.card_id=card;
     try{pycmd('omnia:'+JSON.stringify({plugin:'voice_input',op:'expect',data:decl}));}catch(e){}
     window.ivVoice=function(d){if(done||!box.isConnected||!d.understood)return;
       if(card&&d.card_id!==undefined&&String(d.card_id)!==String(card))return;  // another card's answer
@@ -524,10 +1083,12 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="label">Listen, then repeat with the same rhythm</div>
   <div class="focus answer"><span id="iv-mask" class="shadow-mask">{{#ShadowCard}}{{Back}}{{/ShadowCard}}{{^ShadowCard}}{{Answer}}{{/ShadowCard}}</span></div>
   <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>plays automatically · tap to replay</span></div>
+  <div class="ivs-shadow hidden" id="iv-shadow-parts"></div>
 
   <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
   <div class="foot"><span>Flip when you have said it twice.</span><span class="src">{{ID}}</span></div>
 </div>
+{{#Parts audio}}<div id="iv-parts-audio" class="hidden">{{Parts audio}}</div>{{/Parts audio}}
 {{/ShadowCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#Answer audio}}
 <div class="iv">
   <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
@@ -536,16 +1097,36 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="label">Listen, then repeat with the same rhythm</div>
   <div class="focus answer"><span id="iv-mask" class="shadow-mask">{{#ShadowCard}}{{Back}}{{/ShadowCard}}{{^ShadowCard}}{{Answer}}{{/ShadowCard}}</span></div>
   <div class="audio-row">{{#Answer audio}}{{Answer audio}}{{/Answer audio}}<span>plays automatically · tap to replay</span></div>
+  <div class="ivs-shadow hidden" id="iv-shadow-parts"></div>
 
   <div class="row"><button class="btn" id="iv-text-btn" type="button">text</button><span class="muted">keep the text hidden until you can repeat it from sound alone</span></div>
   <div class="foot"><span>Flip when you have said it twice.</span><span class="src">{{ID}}</span></div>
 </div>
+{{#Parts audio}}<div id="iv-parts-audio" class="hidden">{{Parts audio}}</div>{{/Parts audio}}
 {{/Answer audio}}{{/Prompt}}{{/MockCard}}{{/RunCard}}{{/ShadowCard}}{{/OrderCard}}{{/AskCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){var m=document.getElementById('iv-mask'),b=document.getElementById('iv-text-btn');var on=IV.get('shadowText',false);
 function paint(){m.classList.toggle('reveal',on);b.classList.toggle('on',on);b.textContent=on?'text: shown':'text: hidden';}
 b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
+/* Part by part: with Parts audio (one clip per part), a ▶ for each part, to shadow one at a time
+   (Answer audio still plays the whole answer first). → or N plays the next part. */
+(function(){
+  var row=document.getElementById('iv-shadow-parts'),box=document.getElementById('iv-parts-audio');if(!row||!box)return;
+  var clips=box.querySelectorAll('audio');if(clips.length<2)return;
+  var at=-1,playing=null,chips=[];
+  function play(k){var clip=clips[k];if(!clip||!clip.play)return;at=k;
+    chips.forEach(function(c,i){c.classList.toggle('on',i===k);});
+    try{if(playing&&playing!==clip&&playing.pause)playing.pause();playing=clip;clip.currentTime=0;var p=clip.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  var label=document.createElement('span');label.className='ivs-shadow-label';label.textContent='part by part';row.appendChild(label);
+  for(var k=0;k<clips.length;k++){(function(k){var c=document.createElement('button');c.type='button';c.className='ivs-chip';
+    c.textContent=(k<20?String.fromCharCode(0x2460+k):'('+(k+1)+')')+' ▶';c.setAttribute('aria-label','play part '+(k+1));
+    c.addEventListener('click',function(){play(k);});row.appendChild(c);chips.push(c);})(k);}
+  row.classList.remove('hidden');
+  window.ivShadowNext=function(e){if(!row.isConnected||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key==='ArrowRight'||e.key==='n'||e.key==='N'){if(e.preventDefault)e.preventDefault();play((at+1)%clips.length);}};
+  if(!window.ivShadowListening){window.ivShadowListening=true;document.addEventListener('keydown',function(e){if(window.ivShadowNext)window.ivShadowNext(e);});}
+})();
 </script>
 
 ```
@@ -770,12 +1351,18 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   --iv-ok: #1f9d55; --iv-ok-bg: #e8f7ee; --iv-bad: #d64545; --iv-bad-bg: #fdecec; --iv-warn: #c98a00; --iv-warn-bg: #fff6e0;
   --iv-vi: #7a4bd6; --iv-vi-bg: #f4efff; --iv-shadow: 0 10px 30px rgba(20, 30, 60, .10), 0 1px 3px rgba(20, 30, 60, .06);
   --iv-radius: 18px; --iv-font: -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* text on the meaning colours' tints (AA), the glass surface, the focus ring, the motion */
+  --iv-ok-ink: #17703f; --iv-warn-ink: #8a5300; --iv-bad-ink: #b3261e;
+  --iv-glass: rgba(255, 255, 255, .76); --iv-glass-line: rgba(255, 255, 255, .7); --iv-ring: rgba(47, 111, 237, .16);
+  --iv-dur: 140ms; --iv-ease: cubic-bezier(.2, .7, .3, 1);
 }
 .card.night_mode, .card.nightMode, .night_mode .card, .nightMode .card {
   --iv-bg: #121419; --iv-card: #1b1e26; --iv-ink: #eceff5; --iv-ink-2: #aab0bf; --iv-ink-3: #7c8291;
   --iv-line: #2a2f3b; --iv-accent: #6f9bff; --iv-accent-ink: #0f1420; --iv-focus-bg: #202534; --iv-chip: #262b37;
   --iv-ok: #4ccb84; --iv-ok-bg: #163322; --iv-bad: #ff7b7b; --iv-bad-bg: #3a1d1d; --iv-warn: #f2b84b; --iv-warn-bg: #3a2e12;
   --iv-vi: #b79bff; --iv-vi-bg: #2a2440; --iv-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .4);
+  --iv-ok-ink: #5ad893; --iv-warn-ink: #f5c060; --iv-bad-ink: #ff9a9a;
+  --iv-glass: rgba(27, 30, 38, .74); --iv-glass-line: rgba(255, 255, 255, .07); --iv-ring: rgba(111, 155, 255, .22);
 }
 .card { font-family: var(--iv-font); font-size: 18px; line-height: 1.45; color: var(--iv-ink); background: var(--iv-bg); margin: 0; padding: 14px 10px; text-align: left; }
 .iv { max-width: 680px; margin: 0 auto; background: var(--iv-card); border-radius: var(--iv-radius); box-shadow: var(--iv-shadow); padding: 20px 20px 16px; }
@@ -881,6 +1468,102 @@ code#typeans { font-size: 18px; display: block; padding: 10px 12px; border-radiu
 .mock-item.on { border-color: var(--iv-ok); background: var(--iv-ok-bg); }
 .mock-item.on::before { border-color: var(--iv-ok); background: var(--iv-ok); box-shadow: inset 0 0 0 2px var(--iv-ok-bg); }
 @media (prefers-reduced-motion: reduce) { .mock-ring-value { transition: none; } }
+
+/* ---- a richer surface: the card as frosted glass where the webview can blur (a solid card
+   elsewhere: AnkiDroid's older webviews, AnkiWeb) ---- */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .iv { background: var(--iv-glass); -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15); border: 1px solid var(--iv-glass-line); }
+}
+/* options and Order tiles answer the hand: a lift on hover, a press, a settle when marked */
+.opt { transition: transform var(--iv-dur) var(--iv-ease), border-color var(--iv-dur), background-color var(--iv-dur); }
+.opt:not([disabled]):hover { transform: translateY(-1px); border-color: var(--iv-accent); }
+.opt:not([disabled]):active { transform: scale(.985); }
+.opt.ok, .opt.bad { animation: ivs-settle var(--iv-dur) var(--iv-ease); }
+
+/* ---- step-through: a long answer, one part at a time (front), then as one text (back) ---- */
+.ivs { margin: 8px 0 4px; }
+.ivs-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; }
+.ivs-dots { display: flex; gap: 6px; }
+.ivs-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--iv-chip); box-shadow: inset 0 0 0 1px var(--iv-line); transition: transform var(--iv-dur) var(--iv-ease); }
+.ivs-dot.done { background: var(--iv-accent); box-shadow: none; animation: ivs-fill var(--iv-dur) var(--iv-ease); }
+.ivs-dot.now { background: var(--iv-card); box-shadow: 0 0 0 2px var(--iv-accent); transform: scale(1.15); }
+.ivs-count { font-size: 13px; font-weight: 600; color: var(--iv-ink-2); font-variant-numeric: tabular-nums; }
+.ivs-head .ivs-all { margin-left: auto; font-size: 13px; padding: 4px 10px; }
+.ivs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ivs-part { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--iv-card); border: 1px solid var(--iv-line); box-shadow: 0 1px 2px rgba(20, 30, 60, .05); }
+.ivs-badge { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: var(--iv-chip); color: var(--iv-ink-2); }
+.ivs-body { flex: 1; min-width: 0; }
+.ivs-part.is-todo { padding: 7px 14px; opacity: .6; box-shadow: none; }
+.ivs-part.is-todo .ivs-body::after { content: "· · ·"; color: var(--iv-ink-3); letter-spacing: .25em; }
+.ivs-part.is-todo .ivs-ask, .ivs-part.is-todo .ivs-model, .ivs-part.is-now .ivs-model, .ivs-part.is-done .ivs-ask { display: none; }
+.ivs-part.is-now { border-color: var(--iv-accent); box-shadow: 0 0 0 3px var(--iv-ring); }
+.ivs-part.is-now .ivs-badge { background: var(--iv-accent); color: var(--iv-accent-ink); }
+.ivs-hint { font-size: 15px; color: var(--iv-ink-2); }
+.ivs-heard { margin-top: 6px; font-size: 15px; color: var(--iv-ink-2); font-style: italic; }
+.ivs-cue { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; font-size: 16px; }
+.ivs-cue-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--iv-ink-3); }
+.ivs-input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--iv-line); background: var(--iv-focus-bg); color: var(--iv-ink); resize: vertical; }
+.ivs-input:focus { outline: none; border-color: var(--iv-accent); box-shadow: 0 0 0 3px var(--iv-ring); }
+.ivs-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.ivs-opt { display: flex; gap: 10px; align-items: flex-start; width: 100%; margin: 0; text-align: left; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--iv-line); background: var(--iv-card); color: var(--iv-ink); box-shadow: none; cursor: pointer; transition: transform var(--iv-dur) var(--iv-ease), border-color var(--iv-dur), box-shadow var(--iv-dur); }
+.ivs-opt:not([disabled]):hover { border-color: var(--iv-accent); transform: translateY(-1px); box-shadow: 0 3px 10px rgba(20, 30, 60, .08); }
+.ivs-opt:not([disabled]):active { transform: scale(.985); }
+.ivs-opt.picked { border-color: var(--iv-accent); }
+.ivs-letter { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--iv-chip); color: var(--iv-ink-2); }
+.ivs-line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 17px; line-height: 1.5; }
+.ivs-text { flex: 1 1 240px; }
+.ivs-mark { font-weight: 800; }
+.ivs-mark.ok { color: var(--iv-ok-ink); } .ivs-mark.half { color: var(--iv-warn-ink); } .ivs-mark.miss { color: var(--iv-bad-ink); }
+.ivs-mark.ok, .ivs-mark.half, .ivs-mark.miss { display: inline-block; animation: ivs-pop var(--iv-dur) var(--iv-ease) both; }
+/* ◐ is missing from many fonts: the half mark is drawn (its character stays for screen readers) */
+.ivs-mark.half { font-size: 0; width: 13px; height: 13px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 50%; background: linear-gradient(90deg, currentColor 50%, transparent 50%); vertical-align: -1px; }
+.ivs-score { flex: none; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 2px 9px; border-radius: 999px; background: var(--iv-chip); color: var(--iv-ink-2); }
+.ivs-score.ok { background: var(--iv-ok-bg); color: var(--iv-ok-ink); } .ivs-score.half { background: var(--iv-warn-bg); color: var(--iv-warn-ink); } .ivs-score.miss { background: var(--iv-bad-bg); color: var(--iv-bad-ink); }
+.ivs-score.pending { opacity: .7; }
+.ivs-play { flex: none; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: var(--iv-accent); color: var(--iv-accent-ink); font-size: 11px; line-height: 26px; cursor: pointer; }
+.ivs-said { margin-top: 4px; font-size: 14px; color: var(--iv-ink-3); font-style: italic; }
+.ivs-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.ivs-keys { font-size: 12px; }
+.ivs-final { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--iv-focus-bg); border: 1px dashed var(--iv-line); font-size: 15px; color: var(--iv-ink-2); }
+.ivs-final.scored { border-style: solid; border-color: var(--iv-accent); font-weight: 650; color: var(--iv-ink); font-variant-numeric: tabular-nums; animation: ivs-in var(--iv-dur) var(--iv-ease) both; }
+.ivs-part.is-in .ivs-model { animation: ivs-in var(--iv-dur) var(--iv-ease) both; }
+/* the back: the score, the answer flowing part by part, what you said, the source */
+.ivs-label { margin: 4px 0 8px; padding: 8px 12px; border-radius: 10px; background: var(--iv-focus-bg); border: 1px solid var(--iv-line); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ivs-flow { font-size: 18px; line-height: 1.7; font-weight: 450; }
+.ivs-seg .ivs-num { display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; margin-right: 4px; border-radius: 50%; background: var(--iv-chip); color: var(--iv-ink-2); font-size: 12px; font-weight: 700; vertical-align: 2px; }
+.ivs-seg .ivs-mark { margin-right: 3px; }
+.ivs-seg .ivs-play { width: 20px; height: 20px; line-height: 20px; font-size: 9px; vertical-align: 2px; margin-left: 4px; }
+.ivs-key { background: var(--iv-chip); color: inherit; border-radius: 4px; padding: 0 2px; }
+.ivs-key.said { background: var(--iv-ok-bg); box-shadow: inset 0 -2px 0 var(--iv-ok); }
+.ivs-key.missed { background: var(--iv-bad-bg); box-shadow: inset 0 -2px 0 var(--iv-bad); }
+.ivs-said-box, .ivs-source { margin: 8px 0; padding: 4px 12px; border-radius: 10px; border: 1px solid var(--iv-line); background: var(--iv-focus-bg); }
+.ivs-said-box summary, .ivs-source summary { cursor: pointer; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--iv-ink-3); padding: 6px 0; }
+.ivs-said-list { list-style: none; margin: 2px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ivs-said-item { display: flex; gap: 8px; align-items: baseline; font-size: 15px; }
+.ivs-said-item .ivs-num { flex: none; color: var(--iv-ink-3); }
+.ivs-said-text { flex: 1; }
+.ivs-source-text { font-size: 14px; color: var(--iv-ink-2); padding: 0 0 8px; }
+.ivs-fu { cursor: pointer; }
+.ivs-fu:hover { color: var(--iv-accent); text-decoration: underline; }
+#iv-fu-btn[data-count]::after { content: " (" attr(data-count) ")"; }
+/* Shadow, part by part */
+.ivs-shadow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.ivs-shadow-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--iv-ink-3); margin-right: 2px; }
+.ivs-chip { font: inherit; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--iv-line); background: var(--iv-chip); color: var(--iv-ink-2); cursor: pointer; transition: transform var(--iv-dur) var(--iv-ease); }
+.ivs-chip.on { border-color: var(--iv-accent); color: var(--iv-accent); }
+.ivs-chip:active { transform: scale(.96); }
+@keyframes ivs-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ivs-pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes ivs-fill { from { transform: scale(.5); } to { transform: scale(1); } }
+@keyframes ivs-settle { from { transform: scale(.97); } to { transform: none; } }
+@media (max-width: 480px) {
+  .ivs-part { padding: 10px 12px; gap: 10px; } .ivs-part.is-todo { padding: 6px 12px; }
+  .ivs-line { font-size: 16px; } .ivs-flow { font-size: 17px; line-height: 1.6; } .ivs-head { flex-wrap: wrap; }
+}
+.mobile .ivs-part { padding: 10px 12px; gap: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .ivs-model, .ivs-mark, .ivs-dot, .ivs-final, .ivs-opt, .ivs-chip, .opt { animation: none !important; transition: none !important; }
+}
 
 
 ```

@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.2.0",
+  "version": "1.3.0",
   "changes": [
+    {
+      "version": "1.3.0",
+      "en": [
+        "Interview Speaking 1.13.0: a long answer is asked one part at a time, each part revealed with its score, and the card graded from its parts.",
+        "Its back shows the answer part by part with ▶ for each part, what you said and the key phrases you missed; a new Parts audio field plays each part."
+      ],
+      "vi": [
+        "Interview Speaking 1.13.0: câu trả lời dài được hỏi từng phần một, mỗi phần hiện ra kèm điểm, và thẻ được chấm theo các phần.",
+        "Mặt sau của nó hiện câu trả lời theo từng phần, có ▶ cho mỗi phần, những gì bạn đã nói và các cụm từ khóa bạn bỏ sót; field mới Parts audio phát từng phần."
+      ]
+    },
     {
       "version": "1.2.0",
       "en": [

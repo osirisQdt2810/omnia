@@ -1,10 +1,12 @@
-"""Interview Speaking 1.11.0: Smart Notes reads the question and the answer aloud.
+"""Interview Speaking 1.11.0 and 1.13.0: Smart Notes reads the question and the answer aloud.
 
-The sample ships two tts rows: **Prompt audio** from **Prompt** (the interviewer's question)
-and **Answer audio** from **Answer** (what the Shadow card masks and plays). They speak in
-English on the learner's own speech provider (no provider or voice pinned), and write Anki's
-``[sound:]`` tag: the cards show Anki's own play button, they carry no player of their own.
-The Shadow card is still made only once **Answer audio** is filled.
+The sample ships three tts rows: **Prompt audio** from **Prompt** (the interviewer's question),
+**Answer audio** from **Answer** (what the Shadow card masks and plays) and, from 1.13.0,
+**Parts audio** from **Parts**, one clip per part. They speak in English on the learner's own
+speech provider (no provider or voice pinned). The first two write Anki's ``[sound:]`` tag: the
+cards show Anki's own play button. Parts audio writes ``<audio>`` elements, one per part, which
+the Ask card plays itself as each part is revealed (Anki would play every ``[sound:]`` of a side
+at once). The Shadow card is still made only once **Answer audio** is filled.
 """
 
 from __future__ import annotations
@@ -38,7 +40,11 @@ def rows(entry) -> dict[str, dict]:
 class TestTheRows:
     @pytest.mark.parametrize(
         ("field", "source"),
-        [("Prompt audio", "Prompt"), ("Answer audio", "Answer")],
+        [
+            ("Prompt audio", "Prompt"),
+            ("Answer audio", "Answer"),
+            ("Parts audio", "Parts"),
+        ],
     )
     def test_each_audio_field_speaks_its_source(self, rows, field, source):
         row = rows[field]
@@ -52,13 +58,18 @@ class TestTheRows:
         for row in rows.values():
             assert row["provider"] == "" and row["voice"] == "", row["field"]
 
-    def test_they_write_anki_sound_tags_the_cards_play(self, rows):
-        # The templates style Anki's .replay-button and have no <audio> player of their own.
-        for row in rows.values():
-            assert row.get("audio_tag", "") == "", row["field"]
+    def test_the_whole_clips_write_anki_sound_tags_the_cards_play(self, rows):
+        # The templates style Anki's .replay-button for these two.
+        for name in ("Prompt audio", "Answer audio"):
+            assert rows[name].get("audio_tag", "") == "", name
+
+    def test_parts_audio_is_one_html5_clip_per_part(self, rows):
+        row = rows["Parts audio"]
+
+        assert (row["audio_split"], row["audio_tag"]) == ("items", "html5")
 
     def test_only_the_audio_fields_have_rows(self, entry, rows):
-        assert set(rows) == {"Prompt audio", "Answer audio"}
+        assert set(rows) == {"Prompt audio", "Answer audio", "Parts audio"}
         assert entry["base_field"] == "Prompt"
         assert entry["note_type"] == "Interview Speaking"
 
@@ -72,6 +83,7 @@ class TestTheRows:
         assert {f.field for f in config.generatable_fields()} == {
             "Prompt audio",
             "Answer audio",
+            "Parts audio",
         }
 
 

@@ -160,12 +160,21 @@ class TestTheShippedLibrary:
 
     def test_interview_speaking_declares_conversation_view_on_its_fields(self, catalog):
         # ADR-040: the manifest declares the feature; it is on for the installed note type.
-        (decl,) = catalog.get("interview-speaking").manifest.features
+        decl, _step = catalog.get("interview-speaking").manifest.features
         assert (decl.feature_id, decl.default_on) == ("thread_view", True)
         assert dict(decl.note_type) == {
             "question_field": "Prompt",
             "answer_field": "Answer",
             "fallback_field": "Back",
+        }
+
+    def test_interview_speaking_declares_step_through_on_its_fields(self, catalog):
+        _thread, decl = catalog.get("interview-speaking").manifest.features
+        assert (decl.feature_id, decl.default_on) == ("step_through", True)
+        assert dict(decl.note_type) == {
+            "parts_field": "Parts",
+            "answer_field": "Answer",
+            "key_phrases_field": "KeyPhrases",
         }
 
     def test_every_declared_feature_exists_and_names_real_fields(self, catalog):
@@ -878,7 +887,7 @@ class TestInterviewSpeakingFigure:
         plan = installer.plan(col, InstallMode.UPDATE)
         installer.apply(col, plan)
 
-        assert plan.diff.fields_to_add == ("Figure", "Parts", "MockCard")
+        assert plan.diff.fields_to_add == ("Figure", "Parts", "MockCard", "Parts audio")
         assert plan.diff.blank_fields == ()  # an empty Figure leaves no gap to warn of
         assert "one-way (full) sync" in "\n".join(plan.describe())
         model = col.models.by_name(name)
@@ -887,6 +896,7 @@ class TestInterviewSpeakingFigure:
             "Figure",
             "Parts",
             "MockCard",
+            "Parts audio",
         ]
         assert col.log == [
             f"undo_entry:Install sample: {sample.title}",
