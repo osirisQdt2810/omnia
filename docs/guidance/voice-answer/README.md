@@ -13,7 +13,7 @@ You study a [speaking card](terms.md#speaking-card):
 2. **Switch Voice Answer on.** **Speech model** stays on **[Omnia’s default](../glossary/README.md#omnias-default)** unless you
    give it its own under **Model**.
 
-   ![Voice Answer's page: Record shortcut, Speech model and Mode](images/02-pane.png)
+   ![Voice Answer's page, Listening & recognition: Record shortcut, Language, Microphone, Noise handling and Mode](images/02-pane.png)
 3. **Set up your cards.** Voice Answer runs on every card with the settings on its page (click a
    group's title to open it):
    - **The fields it reads** are a note type's own, so they are chosen only for a note type or

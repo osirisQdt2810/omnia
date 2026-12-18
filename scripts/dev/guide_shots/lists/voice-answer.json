@@ -87,7 +87,21 @@
       "id": "07-mode-auto",
       "surface": "settings",
       "pane": "voice_answer",
-      "config": {"voice_answer": {"mode": "auto"}}
+      "config": {"voice_answer": {"mode": "auto"}},
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane:not([hidden]) [data-key=\"mode\"]').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "js",
+          "code": {
+            "en": "document.querySelectorAll('.omnia-slide-value').forEach(function(e){e.type='text'})",
+            "vi": "0"
+          }
+        },
+        {"do": "wait", "ms": 400}
+      ]
     },
     {
       "id": "08-listening",

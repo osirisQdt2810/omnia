@@ -1,11 +1,42 @@
 {
   "guide": "grading-status",
+  "note_types": [
+    {
+      "name": "Basic+Example",
+      "fields": ["Front", "Back", "Example", "Synonyms"],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "<div class=prompt>{{Front}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Back}}<br>{{Example}}"
+        },
+        {
+          "name": "Card 2",
+          "front": "<div class=prompt>{{Back}}</div>",
+          "back": "{{FrontSide}}<hr id=answer>{{Front}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    }
+  ],
   "notes": [
     {
       "key": "typed",
       "note_type": "Basic (type in the answer)",
       "fields": {"Front": "to make someone extremely interested", "Back": "fascinate"},
       "overdue": [10, 8]
+    },
+    {
+      "key": "level_two",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "resilient",
+        "Back": "able to recover quickly after something difficult",
+        "Example": "She was resilient after the loss.",
+        "Synonyms": "tough"
+      },
+      "templates": ["Card 2"],
+      "memory": {"stability": 40, "recall": 0.95}
     }
   ],
   "enable": ["auto_flip", "answer_grading", "overdue_guard"],
@@ -62,6 +93,43 @@
         {"do": "wait", "ms": 400}
       ],
       "config": {"grading_status": {"position": "top_right"}},
+      "crop": "card"
+    },
+    {
+      "id": "05-adjusted",
+      "surface": "reviewer",
+      "cards": ["level_two"],
+      "enable": ["word_mastery"],
+      "config": {
+        "grading_status": {"position": "top_right"},
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "fill_blanks",
+                  "level_two": {
+                    "forms": {"choice": false, "cue": true, "type": false},
+                    "targets": [
+                      {"id": "a", "label": "Synonym", "field": "Synonyms", "no_clip": "none"}
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {"do": "wait_for", "js": "!!document.querySelector('.omw-ov__cue')"},
+        {"do": "type", "text": "tough"},
+        {"do": "enter"},
+        {"do": "wait", "ms": 800},
+        {"do": "click", "selector": "#omnia-grading-status"},
+        {"do": "wait", "ms": 400}
+      ],
       "crop": "card"
     }
   ]

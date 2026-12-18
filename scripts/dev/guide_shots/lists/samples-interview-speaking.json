@@ -121,7 +121,7 @@
       }
     }
   ],
-  "enable": ["word_mastery", "overdue_guard"],
+  "enable": ["word_mastery", "answer_grading", "overdue_guard"],
   "config": {
     "word_mastery": {
       "note_types": {

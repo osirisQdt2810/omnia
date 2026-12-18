@@ -80,7 +80,7 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *phạt (gợi ý cue −5%) → Answer
     Grading: 95% · Good*.
 
-    ![Grading Status ở một cue: chấm bởi Answer Grading, trừ điểm trợ giúp 5%](images/11-grading-status.vi.png)
+    ![Grading Status ở một cue: chấm bởi Answer Grading, phạt (gợi ý cue −5%) → 95% · Good](images/11-grading-status.vi.png)
 12. **Xem trước lộ trình.** Trong thẻ chọn Card 2, bấm **Xem trước**. Một trang phủ lên phần cài
     đặt và hiện một thẻ ngẫu nhiên của bạn đúng như khi ôn, bắt đầu như thẻ mới. Đáp án của nó ở
     trên cùng; thanh bên dưới ghi lượt ôn, ngày, S và R (*thẻ mới* ở lượt ôn đầu, khi chưa có cả

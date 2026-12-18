@@ -46,7 +46,8 @@ def quiet_room(seconds: float = _SECONDS) -> bytes:
 class CannedRecorder:
     """``MicRecorder``'s surface: starts at once, and stops with two seconds of silence."""
 
-    def __init__(self) -> None:
+    def __init__(self, device: Callable[[], str] = lambda: "") -> None:
+        del device  # no microphone is opened, so none is picked
         self._recording = False
 
     @property
@@ -85,7 +86,8 @@ class CannedLiveInput:
     stream, never speech.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, device: Callable[[], str] = lambda: "") -> None:
+        del device  # no microphone is opened, so none is picked
         self._active = False
 
     @property

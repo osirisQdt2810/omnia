@@ -47,6 +47,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    - Click again, press `Esc` or click the card to close it.
 
    ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
+   ![The panel on a Level 2 cue: a penalty and a reward, then the score](images/05-adjusted.png)
 5. **Change the grading order.** Under the tab's settings, **Grading order** lists the graders,
    then what runs after grading. Graders run top to bottom: a grader lower in the list that
    measured the answer replaces the grade above it. Drag a row, or use its ↑ and ↓. **Reset to
