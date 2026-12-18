@@ -9,7 +9,7 @@ import pytest
 
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.intelligence.providers.presets import AIChoice
-from omnia.core.intelligence.speech.listening.turn_detector import (
+from omnia.core.intelligence.speech.listening.turn import (
     SPEECH_STARTED,
     TURN_ENDED,
 )
@@ -841,7 +841,7 @@ class TestHandsFreeWiring:
         assert not env.ctx.web._router._handlers
 
     def test_the_bar_button_shows_every_state_of_a_turn(self, env):
-        from omnia.core.intelligence.speech.listening.turn_detector import (
+        from omnia.core.intelligence.speech.listening.turn import (
             SPEECH_STARTED,
             TURN_ENDED,
         )
@@ -875,7 +875,7 @@ class TestHandsFreeWiring:
         ]
 
     def test_no_answer_is_shown_on_the_bar_button(self, env):
-        from omnia.core.intelligence.speech.listening.turn_detector import NO_SPEECH
+        from omnia.core.intelligence.speech.listening.turn import NO_SPEECH
         from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.enable(mode="auto")
@@ -993,7 +993,7 @@ class TestGradingPerNoteType:
 
 class TestGradingAnEmptyAnswer:
     def _say_nothing(self, env):
-        from omnia.core.intelligence.speech.listening.turn_detector import NO_SPEECH
+        from omnia.core.intelligence.speech.listening.turn import NO_SPEECH
         from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)

@@ -4,47 +4,63 @@ A seam two surfaces share without knowing of each other: Voice Answer answers a 
 and the Assistant's composer takes a question by voice. Neither imports the other, and the
 Assistant's microphone works whether or not Voice Answer is switched on.
 
-* :mod:`.frame_levels` — :class:`FrameLevels`, raw PCM chunks as one dBFS level per 20 ms frame.
-* :mod:`.turn_detector` — :class:`TurnDetector`, those levels as one turn: speech started, turn
-  ended (after a long enough silence, or at the maximum), or nothing said in time.
-* :mod:`.endpointing` — :class:`Endpointing`, the timings and the sensitivity a listen uses, and
-  why those are the defaults.
-* :mod:`.turn_listener` — :class:`TurnListener`, the live microphone endpointed off the main
-  thread, its events posted back to the main thread.
-* :mod:`.spoken_turn` — :class:`SpokenTurn`, record → end on a pause → transcribe, for a
-  surface that takes dictation (the Assistant).
+A listen is a pipeline of stages, each a sibling package here (capture is
+:mod:`omnia.core.intelligence.speech.audio`):
 
-The first three are pure (they read bytes and levels, so every rule tests on synthetic audio);
-the last two touch Qt and Anki only through what they are handed, or lazily.
+1. :mod:`.features` — each 20 ms frame's level, and its spectrum when asked;
+2. :mod:`.noise` — the room's noise floor, measured then followed;
+3. :mod:`.activity` — is this frame a voice? One contract, one subpackage per implementation:
+   Standard (the energy detector, the default), Robust, Neural;
+4. :mod:`.turn` — the turn detector: speech started, turn ended, or nothing said;
+5. :mod:`.pipelines` — how a surface takes a turn: hands-free, or dictation;
+6. :mod:`.runtime` — the live glue: the microphone measured off the main thread.
+
+:mod:`.endpointing` holds what a listen is set to (its timings, sensitivity and noise handling)
+and why those are the defaults. Every stage but the runtime is pure, so every rule tests on
+synthetic audio.
 
 Modules:
 
 - ``endpointing``: When a spoken turn starts and ends: the endpointing parameters (pure).
-- ``frame_levels``: Raw microphone audio as one loudness reading per short frame (pure, stdlib
-  only).
-- ``spoken_turn``: One spoken turn → its text: record it, end it on a pause, transcribe it (no
-  ``aqt`` import).
-- ``turn_detector``: One spoken turn, found in a stream of frame levels: when it starts and when
-  it ends (pure).
-- ``turn_listener``: Hands-free listening, live: the microphone's levels endpointed off the main
-  thread.
 """
 
 from __future__ import annotations
 
+from omnia.core.intelligence.speech.listening.activity import (
+    ACTIVITIES,
+    VoiceActivity,
+)
 from omnia.core.intelligence.speech.listening.endpointing import (
+    NEURAL,
+    NOISE_MODES,
+    ROBUST,
     SENSITIVITIES,
+    STANDARD,
     Endpointing,
+    NoiseHandling,
     Sensitivity,
     sensitivity,
 )
-from omnia.core.intelligence.speech.listening.frame_levels import (
+from omnia.core.intelligence.speech.listening.features import (
     FRAME_MS,
     SILENCE_DB,
+    FrameFeatures,
     FrameLevels,
 )
-from omnia.core.intelligence.speech.listening.spoken_turn import SpokenTurn, TurnUpdate
-from omnia.core.intelligence.speech.listening.turn_detector import (
+from omnia.core.intelligence.speech.listening.noise import NoiseFloorTracker
+from omnia.core.intelligence.speech.listening.pipelines import (
+    DictationPipeline,
+    HandsFreePipeline,
+    ListenPipeline,
+    Rearm,
+    TurnHooks,
+    TurnUpdate,
+)
+from omnia.core.intelligence.speech.listening.runtime import (
+    InputLost,
+    TurnListener,
+)
+from omnia.core.intelligence.speech.listening.turn import (
     MAX_DURATION,
     NO_SPEECH,
     SILENCE,
@@ -53,28 +69,37 @@ from omnia.core.intelligence.speech.listening.turn_detector import (
     TurnDetector,
     TurnEvent,
 )
-from omnia.core.intelligence.speech.listening.turn_listener import (
-    InputLost,
-    TurnListener,
-)
 
 __all__ = [
+    "ACTIVITIES",
     "FRAME_MS",
     "MAX_DURATION",
+    "NEURAL",
+    "NOISE_MODES",
     "NO_SPEECH",
+    "ROBUST",
     "SENSITIVITIES",
     "SILENCE",
     "SILENCE_DB",
     "SPEECH_STARTED",
+    "STANDARD",
     "TURN_ENDED",
+    "DictationPipeline",
     "Endpointing",
+    "FrameFeatures",
     "FrameLevels",
+    "HandsFreePipeline",
     "InputLost",
+    "ListenPipeline",
+    "NoiseFloorTracker",
+    "NoiseHandling",
+    "Rearm",
     "Sensitivity",
-    "SpokenTurn",
     "TurnDetector",
     "TurnEvent",
+    "TurnHooks",
     "TurnListener",
     "TurnUpdate",
+    "VoiceActivity",
     "sensitivity",
 ]

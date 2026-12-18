@@ -116,6 +116,9 @@ class _Repo:
     def raw_section(self, name: str) -> dict:
         return dict(self.sections.get(name, {}))
 
+    def machine_keys(self, name: str) -> frozenset:
+        return frozenset({"microphone"}) if name == "voice_answer" else frozenset()
+
 
 @pytest.fixture
 def col(monkeypatch):
@@ -266,6 +269,15 @@ class TestWhatCannotRideInsideAPackage:
         )
 
         assert offer.config == {"smart_notes": values}
+
+    def test_this_computers_own_keys_never_leave(self, col):
+        values = {"mode": "auto", "microphone": "USB mic"}
+
+        _path, offer = export_module.build_package(
+            PackageRequest(config=("voice_answer",)), _Repo({"voice_answer": values})
+        )
+
+        assert offer.config == {"voice_answer": {"mode": "auto"}}
 
     @pytest.mark.parametrize("section", ["llm", "tts", "sync", "plugins"])
     def test_credentials_and_identity_never_leave_however_they_are_asked_for(

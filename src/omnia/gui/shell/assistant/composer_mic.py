@@ -5,7 +5,7 @@ ends by itself after a pause (hands-free, ADR-045's endpointing) or at a second 
 live input cannot open, the second press is what ends it. The transcript is put in the box, not
 sent: the learner reads it, fixes a misheard word and presses Enter.
 
-The turn is the speech input seam's (:class:`~omnia.core.intelligence.speech.listening.SpokenTurn`), so it works
+The turn is the speech input seam's (:class:`~omnia.core.intelligence.speech.listening.DictationPipeline`), so it works
 whether or not Voice Answer is switched on. The speech provider is the Assistant's own choice
 for speech (its Model section), else Omnia's default speech provider. The language is left to the provider
 to detect: a learner asks in English or Vietnamese, often both in one sentence.
@@ -19,8 +19,8 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.speech.listening import SpokenTurn, TurnUpdate
-from omnia.core.intelligence.speech.listening.spoken_turn import (
+from omnia.core.intelligence.speech.listening import DictationPipeline, TurnUpdate
+from omnia.core.intelligence.speech.listening.pipelines.dictation import (
     LISTENING,
     RECORDING,
     TRANSCRIBING,
@@ -44,7 +44,7 @@ class ComposerMic:
         transcriber: Callable[[], Any],
         push: Callable[[str, dict[str, Any]], None],
         *,
-        turn: Optional[SpokenTurn] = None,
+        turn: Optional[DictationPipeline] = None,
     ) -> None:
         self._transcriber = transcriber
         self._push = push
@@ -53,7 +53,7 @@ class ComposerMic:
     def press(self) -> dict[str, Any]:
         """The microphone was pressed: listen, or end the turn early."""
         try:
-            turn = self._spoken_turn()
+            turn = self._dictation()
         # Boundary: no recorder on this platform is a message, not a crash.
         except Exception as exc:
             logger.warning("assistant: no microphone: %s", exc)
@@ -66,9 +66,9 @@ class ComposerMic:
         if self._turn is not None:
             self._turn.cancel()
 
-    def _spoken_turn(self) -> SpokenTurn:
+    def _dictation(self) -> DictationPipeline:
         if self._turn is None:
-            self._turn = SpokenTurn.in_anki(self._transcriber)
+            self._turn = DictationPipeline.in_anki(self._transcriber)
         return self._turn
 
     def _on_update(self, update: TurnUpdate) -> None:

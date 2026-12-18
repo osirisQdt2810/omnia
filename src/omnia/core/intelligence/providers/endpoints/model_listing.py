@@ -63,6 +63,7 @@ _KIND_WORDS = {
     "tts": Text("voice", "giọng đọc"),
     "embeddings": Text("sentence-embedding", "nhúng câu"),
     "phonemes": Text("sounds", "nghe âm"),
+    "vad": Text("voice-activity", "nhận biết giọng nói"),
 }
 #: The kind of model the server lists a picker's kind under: a sounds model is a speech one.
 _SERVER_KIND = {"phonemes": "stt"}
@@ -78,6 +79,7 @@ _GUESSES = {
         r"dall-?e|sdxl|stable[-_]?diffusion|\bflux\b|imagen|\bsd[-_]?(xl|3|1\.5)|txt2img"
     ),
     "embeddings": re.compile(r"embed|minilm|\bbge\b|\be5[-_]|\bgte[-_]"),
+    "vad": re.compile(r"\bvad\b|silero|voice[-_]?activity"),
 }
 
 _NO_ADDRESS = Text(

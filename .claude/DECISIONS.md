@@ -5412,3 +5412,32 @@ Each sample's features can be found, read and removed with the sample; a new sam
 ### Alternatives considered
 - Keeping `sample_library/features/` (rejected: the mixing the maintainer asked to remove).
 - Flattening `study_path`'s engine to stay within five levels (rejected: it hides the design to satisfy a rule).
+
+---
+
+## ADR-109: The listening pipeline is stages plus one subpackage per implementation; noise handling Standard | Robust | Neural; microphone and noise per machine (amends ADR-055, ADR-099)
+**Date:** 2026-12-18
+**Status:** Accepted
+
+### Context
+`core/intelligence/speech/listening/` was five flat modules: the energy detector decided voice and owned the noise floor inside `TurnDetector`, and three surfaces (the Assistant's `SpokenTurn`, Voice Answer's hands-free controller and its "done" listener) each repeated the same listen-and-watch code (open the `TurnListener`, route its events by take, the no-audio / start-timeout / maximum clocks). A fan or a hiss that starts during an answer, as loud as a soft voice, kept the listen open until the maximum: the floor was frozen during speech and loudness was the only cue. A Bluetooth headset switched to its call profile whenever the default microphone opened, and the learner could not pick another.
+
+### Decision
+- **Stages are siblings, implementations are subpackages.** `listening/` = `endpointing.py` (what a listen is set to, now with `NoiseHandling`) + `features/` (frames, levels, spectrum: voice-band ratio and spectral flatness by a small Hann-windowed DFT, about 0.3 ms per 20 ms frame) + `noise/` (`NoiseFloorTracker`; Standard freezes during speech, Robust keeps learning from non-voice frames) + `activity/` (`VoiceActivity` contract, registry, and `standard/` `EnergyGate`, `robust/` `VoiceScore` + `Strictness`, `neural/` `ModelGate` + `VadClient` + `VadWindows`) + `turn/` (`TurnDetector` state machine and events, taking a `VoiceActivity` and a `NoiseFloorTracker`) + `pipelines/` (`ListenPipeline` contract; `hands_free/` `HandsFreePipeline` + `Rearm`, `dictation/` `DictationPipeline` + `Transcription`, was `SpokenTurn`) + `runtime/` (`TurnListener`). A main class sits in a module named for what it does (`hands_free/listen.py`, `dictation/take.py`): `pipeline.py` would repeat its path (R8).
+- **Defaults unchanged.** Standard is today's energy detector with the frozen floor, reading levels only, through the same `FrameLevels` arithmetic; the old detector tests pass unchanged in meaning.
+- **Robust** passes a frame as voice only when the energy gate passes, the spectrum averaged over 100 ms is not flat and lies in the voice band, and the level has moved within the strictness's steadiness window (Low 2 s / 3 dB, Medium 1.2 s / 4 dB, High 0.8 s / 5 dB). Speech then hiss ends after the end-of-speech silence; speech then hum after the steadiness window plus that silence.
+- **Neural** asks a voice-activity model on the learner's endpoint, through the `model_source` picker (new kind `vad`, endpoints only). omnia-infer serves none yet, so `ModelGate.unavailable()` says so, the setting greys it with that line (`choice_unavailable`), and a listen asking for it listens as Standard; serving one later means giving `VadClient` a transport.
+- **One hands-free listen for all surfaces.** `HandsFreePipeline` owns the take filter and the two clocks and routes to `TurnHooks` (speech, end, nothing, lost); Voice Answer's two controllers and `DictationPipeline` use it, and `Rearm` replaces the retry counter and `IdleWatch`.
+- **Per-machine keys.** `Field(..., per_machine=True)` on a feature's settings model routes those keys to the same section of `machine.toml` (`ConfigRepository.update_section` / `machine_keys`), merged over the synced section on read; sync never sends or applies them. Voice Answer's Microphone (a dropdown read at draw time, `choices_from`), Noise handling, Voice strictness, voice-activity model and Speech threshold are per machine.
+- **The chosen microphone** opens in both capture paths: the live `QAudioSource`, and the recording, which goes through Qt on that device (`MicRecorder._DeviceRecording`, WAV in memory) because neither of Anki's recorders can pick one.
+- **R5 amended:** an implementation package (its parent holds a `contract` module) may sit one level below its contract's package (`listening.activity.robust`).
+
+### Consequences
+- (+) Constant noise no longer keeps a listen open when the learner picks Robust; nothing changes for anyone who does not.
+- (+) The listen-and-watch logic exists once; a new voice activity is one subpackage and a registration.
+- (−) Robust's thresholds are tuned on synthetic voice, hiss and hum; a monotonous voice may need Low. A hum that starts before speech can still start a turn (steadiness needs a window of history).
+- (−) A chosen microphone records through Qt, not Anki's native macOS helper.
+
+### Alternatives considered
+- **A neural VAD only**: rejected; it needs a model omnia-infer does not serve, and a pure Robust mode works offline at no cost.
+- **Keeping per-machine settings in a separate section and page**: rejected; the learner finds them beside the listening rows they change, and the repository split keeps every writer (form, undo, sync) right.

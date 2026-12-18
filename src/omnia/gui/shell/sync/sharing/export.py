@@ -213,7 +213,9 @@ def _config_sections(request: PackageRequest, repo: Any) -> dict[str, Any]:
             logger.warning("sync: refused to send the %r section", name)
             continue
         try:
-            values = repo.raw_section(name)
+            # This computer's own keys (its microphone) never leave it.
+            local = repo.machine_keys(name)
+            values = {k: v for k, v in repo.raw_section(name).items() if k not in local}
         except Exception:
             logger.exception("sync: could not read the %r settings", name)
             continue

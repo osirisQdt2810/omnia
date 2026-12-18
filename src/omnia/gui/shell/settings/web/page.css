@@ -931,6 +931,11 @@ body[data-kind="embedded"] .omnia-content {
   color: var(--fg); background: var(--raised); cursor: default;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
 }
+/* An option this computer cannot use now: greyed, its reason on the line below. */
+.omnia-seg-btn:disabled { opacity: .45; cursor: not-allowed; }
+.omnia-seg-btn:disabled:hover { color: var(--fg-muted); }
+.omnia-seg-wrap { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.omnia-seg-note { font-size: var(--t-help); color: var(--fg-muted); text-align: right; max-width: 340px; }
 
 /* -- choice cards (a choice of two or three, each with a sentence) ------------------- */
 .omnia-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }

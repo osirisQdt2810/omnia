@@ -298,6 +298,25 @@ Answer Grading đo thêm chính tả.
 
    ![Nút 🎤 ghi "Đang nghe…" với viền đỏ nét đứt](images/08-listening.vi.png)
 
+### Chọn micro và cách xử lý tiếng ồn
+
+Cả hai nằm trong **Nghe & nhận dạng**, ngay trên **Chế độ**, và chỉ thuộc về máy tính này: mỗi
+máy bạn dùng để ôn giữ lựa chọn riêng.
+
+- **Micro**: *Mặc định của hệ thống* (micro mà cài đặt âm thanh của hệ thống chọn), hoặc một trong
+  các micro đang được cắm. Voice Answer ghi âm và lắng nghe bằng micro này, ở cả hai chế độ. Ví
+  dụ: dùng tai nghe Bluetooth trên Mac, hãy chọn micro có sẵn của Mac để tai nghe giữ chất lượng
+  âm thanh đầy đủ.
+- **Xử lý tiếng ồn**: **Tiêu chuẩn | Chống ồn | Mô hình AI**, mặc định là *Tiêu chuẩn*.
+  - *Tiêu chuẩn* chỉ dựa vào độ to; **Độ nhạy** quyết định to tới mức nào.
+  - *Chống ồn* kiểm tra thêm âm thanh có giống giọng nói và có thay đổi liên tục không, nên quạt,
+    máy lạnh hay một tiếng rè đều đều không giữ cho việc nghe mãi mở. **Độ khắt khe với giọng
+    nói** (*Thấp*, *Vừa*, *Cao*) quyết định âm thanh phải giống giọng nói tới mức nào: *Thấp*
+    cho giọng nhỏ trong phòng yên tĩnh, *Cao* khi ngồi cạnh quạt kêu to.
+  - *Mô hình AI* để một model nhận biết giọng nói trên [endpoint](../glossary/README.vi.md#endpoint)
+    của bạn quyết định, với **Model nhận biết giọng nói** và **Ngưỡng giọng nói**. Mục này bị làm
+    mờ cho tới khi [omnia-infer](../glossary/README.vi.md#omnia-infer) có model như vậy.
+
 ### Nói “done” để qua thẻ
 
 Ở mặt sau của thẻ, nói **“done”** là thẻ được qua, y như khi bạn nhấn Enter: thẻ được chấm
@@ -331,6 +350,14 @@ Nó nghe thế nào:
 
 ## Lưu ý
 
+- **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
+  lượng điện thoại trong suốt lúc Voice Answer nghe hoặc ghi âm. Hãy chọn micro có sẵn của máy ở
+  **Micro** để tai nghe chỉ dùng để nghe.
+- **Một tiếng ồn đều đều có thể giữ cho việc nghe mãi mở:** với *Tiêu chuẩn*, quạt hay tiếng rè to
+  ngang giọng bạn nghe như bạn vẫn đang nói, nên câu trả lời chỉ kết thúc ở **Câu trả lời dài
+  nhất**. Hãy đặt **Xử lý tiếng ồn** thành *Chống ồn*.
+- **Micro chọn trên máy khác** không được mang sang: **Micro** và **Xử lý tiếng ồn** được đặt
+  trên từng máy, và micro chưa được cắm sẽ được thay bằng micro mặc định của hệ thống.
 - **Auto Flip:** ở chế độ *Thủ công*, đồng hồ của nó vẫn chạy khi bạn ghi âm. Tạm dừng bằng
   `Ctrl+J`, hoặc dùng *Tự động (rảnh tay)*, chế độ này giữ Auto Flip lại tới khi bạn trả lời xong.
 - **Thẻ gõ** được đo hai lần: bởi Answer Grading (ô gõ) và bởi Voice Answer (cụm từ khóa). Chỉ bộ
@@ -389,6 +416,8 @@ Nó nghe thế nào:
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím ghi âm** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Chế độ** sang *Tự động (rảnh tay)*. |
 | *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Đặt **Độ nhạy** thành *Cao*, hoặc tăng **Chờ bạn bắt đầu nói**. |
+| Câu trả lời không kết thúc khi quạt hoặc tiếng rè vẫn kêu | Với *Tiêu chuẩn*, tiếng ồn nghe như giọng nói. Đặt **Xử lý tiếng ồn** thành *Chống ồn*, và tăng **Độ khắt khe với giọng nói** nếu nó vẫn chờ. |
+| Tai nghe nghe như đang gọi điện khi nó lắng nghe | Micro của tai nghe đã mở ở chế độ gọi. Chọn micro có sẵn của máy ở **Micro**. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
 | *"Voice Answer chưa được thiết lập cho thẻ này"* | **Trả lời bằng giọng nói** đang tắt cho thẻ này hoặc note type của nó. Mở **Note type / thẻ**, chọn thẻ, **Tùy chỉnh**, rồi bật nó. |
 | Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc thẻ không có cụm từ khóa và đáp án dài hơn 15 từ. Mở **Note type / thẻ**, thêm note type của nó và chọn **Field cụm từ khóa**. |

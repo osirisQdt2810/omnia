@@ -7,8 +7,8 @@ headless.
 
 Modules:
 
-- ``live_input``: The default microphone as a live stream of raw PCM chunks, through Qt's audio
-  input.
+- ``devices``: This computer's microphones, by name, through Qt's media devices.
+- ``live_input``: A microphone as a live stream of raw PCM chunks, through Qt's audio input.
 - ``pcm_format``: The shape of raw PCM audio as a capture device delivers it (pure, stdlib
   only).
 - ``recorder``: The microphone, through Anki's OWN recorder — no new native dependency.

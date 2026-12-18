@@ -35,6 +35,11 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   number drawn on this field's row, after the joiner, instead of on a row of its own,
 * ``Field(..., views=Views({...}))`` -> a view switch on this field's row (nothing stored), and
   ``Field(..., view="<lead key>=<view>")`` -> a field drawn only in that view,
+* ``Field(..., choices_from=<callable>)`` on a ``str`` -> a choice whose options are read each
+  time the form is drawn (``{value: label}``, e.g. this computer's microphones); a callable that
+  fails offers the stored value alone,
+* ``Field(..., choice_unavailable=<callable>)`` -> ``{value: why}`` of the options that cannot be
+  picked here now, read when the form is drawn and shown greyed with that line,
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
   (``required=True`` on an entry field: a blank leaves the entry incomplete),
@@ -113,6 +118,12 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         kind, choices = rendered, ()
     bands = field_info.extra.get("bands")
     labels = field_info.extra.get("choice_labels")
+    offered = _read(field_info.extra.get("choices_from"))
+    if offered is not None:
+        kind = "choice"
+        choices = tuple(str(value) for value in offered)
+        labels = {**offered, **(labels if isinstance(labels, Mapping) else {})}
+    unavailable = _read(field_info.extra.get("choice_unavailable"))
     step = field_info.extra.get("step")
     section = field_info.extra.get("section")
     group = section if isinstance(section, Group) else None
@@ -196,6 +207,27 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
             views if isinstance(views := field_info.extra.get("views"), Views) else None
         ),
         view=view if isinstance(view := field_info.extra.get("view"), str) else "",
+        # Presentation only: a failing reader costs the greying, never the choice.
+        choice_unavailable=dict(unavailable) if unavailable else None,
+        listed=offered is not None,
+    )
+
+
+def _read(reader: object) -> Mapping[str, str] | None:
+    """What a ``choices_from`` / ``choice_unavailable`` callable gives now (None: none given).
+
+    Called each time the form is drawn, so it says what is true now (a microphone plugged in
+    since). One that raises reads as empty: the form still opens.
+    """
+    if not callable(reader):
+        return None
+    try:
+        found = reader()
+    # Boundary: whatever a reader of the machine raises (no audio backend) costs its options.
+    except Exception:
+        return {}
+    return (
+        {str(k): str(v) for k, v in found.items()} if isinstance(found, Mapping) else {}
     )
 
 

@@ -8,7 +8,10 @@
   one level deeper: a provider sub-package under a ``providers.<kind>.vendors`` package (a
   provider spanning more than one file, ``…tts.vendors.edge``), and a package of one sample's
   own code (``omnia.plugins.samples.sample.<name>…``, ADR-108), where the sample's folder is the
-  one level a plugin does not have (``…sample.interview_prep.study_path.decks``).
+  one level a plugin does not have (``…sample.interview_prep.study_path.decks``). A third is an
+  implementation of an interface: a package whose parent holds a ``contract`` module is one
+  implementation of it (``…listening.activity.robust``, ADR-109), and may sit one level below
+  the contract's package however deep that is, but no deeper.
 """
 
 from __future__ import annotations
@@ -66,13 +69,25 @@ def _allowed_depth(name: str) -> int:
     return MAX_DEPTH + (_is_provider_package(name) or name.startswith(SAMPLE_ROOT))
 
 
+def _is_implementation(tree: SourceTree, name: str) -> bool:
+    """One implementation of an interface: its parent package holds a ``contract`` module."""
+    parent = name.rpartition(".")[0]
+    return f"{parent}.contract" in tree.modules
+
+
 def deep_offenders(tree: SourceTree) -> set[str]:
-    """R5: packages deeper than they may sit below ``omnia`` (:func:`_allowed_depth`)."""
-    return {
-        package.name
-        for package in tree.packages("omnia")
-        if package.name.count(".") > _allowed_depth(package.name)
-    }
+    """R5: packages deeper than they may sit below ``omnia`` (:func:`_allowed_depth`); an
+    implementation of a contract may sit one level below its contract's package."""
+    found = set()
+    for package in tree.packages("omnia"):
+        depth = package.name.count(".")
+        if depth <= _allowed_depth(package.name):
+            continue
+        parent = package.name.rpartition(".")[0]
+        within = parent.count(".") <= _allowed_depth(parent)
+        if not (within and _is_implementation(tree, package.name)):
+            found.add(package.name)
+    return found
 
 
 def root_size_offenders(tree: SourceTree) -> set[str]:
@@ -116,6 +131,25 @@ class TestTheRulesBite:
         offenders = deep_offenders(fresh)
         assert "omnia.core.intelligence.providers.tts.vendors.fake" not in offenders
         assert "omnia.core.intelligence.providers.tts.vendors.fake.inner" in offenders
+
+    def test_an_implementation_may_sit_one_level_below_its_contract_and_no_more(self):
+        fresh = SourceTree(REPO_ROOT)
+        names = (
+            "omnia.core.fake.a.b.c",
+            "omnia.core.fake.a.b.c.contract",
+            "omnia.core.fake.a.b.c.impl",
+            "omnia.core.fake.a.b.c.impl.inner",
+            "omnia.core.fake.a.b.d",
+            "omnia.core.fake.a.b.d.loose",
+        )
+        for name in names:
+            fresh.modules[name] = ModuleFile(
+                name, REPO_ROOT / "fake" / "__init__.py", source='"""Fake."""\n'
+            )
+        offenders = deep_offenders(fresh)
+        assert "omnia.core.fake.a.b.c.impl" not in offenders
+        assert "omnia.core.fake.a.b.c.impl.inner" in offenders
+        assert "omnia.core.fake.a.b.d.loose" in offenders
 
     def test_a_sample_package_may_sit_one_level_deeper_and_no_more(self):
         fresh = SourceTree(REPO_ROOT)

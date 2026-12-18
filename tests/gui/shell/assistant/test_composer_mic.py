@@ -51,12 +51,12 @@ class TestTheMic:
         assert turn.cancelled == 1
 
     def test_no_recorder_is_a_message(self, monkeypatch):
-        from omnia.core.intelligence.speech.listening import SpokenTurn
+        from omnia.core.intelligence.speech.listening import DictationPipeline
 
         def broken(*_a, **_k):
             raise OSError("no audio here")
 
-        monkeypatch.setattr(SpokenTurn, "in_anki", broken)
+        monkeypatch.setattr(DictationPipeline, "in_anki", broken)
 
         assert ComposerMic(lambda: None, lambda m, p: None).press() == {
             "error": "no audio here"

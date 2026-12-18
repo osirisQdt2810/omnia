@@ -7,7 +7,7 @@ card's own audio starts and ends. Timers are the bridge's, fired by hand.
 from __future__ import annotations
 
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
-from omnia.core.intelligence.speech.listening.turn_detector import (
+from omnia.core.intelligence.speech.listening.turn import (
     MAX_DURATION,
     NO_SPEECH,
     SILENCE,
@@ -333,7 +333,7 @@ class TestATurn:
         late = rig.listener._on_event
 
         rig.show_question()  # the next card
-        from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
+        from omnia.core.intelligence.speech.listening.turn import TurnEvent
 
         late(TurnEvent(TURN_ENDED, 3000, SILENCE))
 
@@ -596,19 +596,22 @@ class TestALiveStreamItCannotTrust:
     @staticmethod
     def _real_listener(rig):
         """A real :class:`TurnListener` over the fake microphone, its worker run inline."""
-        from omnia.core.intelligence.speech.listening.turn_listener import TurnListener
+        from omnia.core.intelligence.speech.listening.runtime.turn_listener import (
+            TurnListener,
+        )
         from tests.plugins.reviewing.voice_answer.voice_fakes import FakeLiveInput
 
         mic = FakeLiveInput()
         listener = TurnListener(mic, post=lambda cb: cb(), spawn=lambda work: None)
         rig.listener = listener
         rig.controller._listener = listener
+        rig.controller._turns._listener = listener
         return mic, listener
 
     @staticmethod
     def _run_worker(listener) -> None:
         """Run the open session's worker inline over what the microphone queued."""
-        from omnia.core.intelligence.speech.listening import turn_listener
+        from omnia.core.intelligence.speech.listening.runtime import turn_listener
 
         session = listener._session
         session.queue.put(turn_listener._STOP)
@@ -672,7 +675,8 @@ class TestALiveStreamItCannotTrust:
         rig = _Rig()
         mic, _listener = self._real_listener(rig)
         rig.listen()
-        rig.controller._on_turn(rig.controller._take, _started())
+        turns = rig.controller._turns
+        turns._heard(turns.take, _started())
 
         mic.stop_with("IOError")
 
@@ -684,7 +688,7 @@ class TestALiveStreamItCannotTrust:
         on_event = rig.listener._on_event
         rig.listener.fail(RuntimeError("lost"))
 
-        from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
+        from omnia.core.intelligence.speech.listening.turn import TurnEvent
 
         on_event(TurnEvent(TURN_ENDED, 900, SILENCE))
 
@@ -734,7 +738,7 @@ class TestALiveStreamItCannotTrust:
 
 
 def _started():
-    from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
+    from omnia.core.intelligence.speech.listening.turn import TurnEvent
 
     return TurnEvent(SPEECH_STARTED, 500)
 

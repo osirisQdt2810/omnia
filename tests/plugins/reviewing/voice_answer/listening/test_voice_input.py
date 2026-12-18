@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from omnia.core.intelligence.speech.listening.turn_detector import (
+from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,

@@ -299,6 +299,25 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
    ![The 🎤 button reads "Listening…" with a dashed red outline](images/08-listening.png)
 
+### Pick the microphone and the noise handling
+
+Both are under **Listening & recognition**, just above **Mode**, and both belong to this computer
+only: each computer you review on keeps its own.
+
+- **Microphone**: *System default* (the one your system's sound settings pick), or one of the
+  microphones connected now. Voice Answer records and listens with it, in both modes. Example:
+  with a Bluetooth headset on a Mac, pick the Mac's built-in microphone, so the headset keeps
+  playing in full quality.
+- **Noise handling**: **Standard | Robust | Neural**, *Standard* by default.
+  - *Standard* listens for loudness alone; **Sensitivity** sets how loud.
+  - *Robust* also checks that the sound is voice-like and keeps changing, so a fan, an air
+    conditioner or a constant hiss cannot keep a listen open. **Voice strictness** (*Low*,
+    *Medium*, *High*) sets how voice-like a sound must be: *Low* for a soft voice in a quiet
+    room, *High* next to a loud fan.
+  - *Neural* lets a voice-activity model on your [endpoint](../glossary/README.md#endpoint)
+    decide, with its **Voice-activity model** and **Speech threshold**. It is greyed until
+    [omnia-infer](../glossary/README.md#omnia-infer) offers such a model.
+
 ### Say “done” to move on
 
 On the back of a card, say **“done”** and the card moves on, exactly as if you pressed Enter:
@@ -336,6 +355,15 @@ How it listens:
 
 ## Watch out
 
+- **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
+  telephone quality for as long as Voice Answer listens or records. Pick the computer's
+  built-in microphone in **Microphone** to keep the headset for listening only.
+- **A constant noise can keep a listen open:** with *Standard*, a fan or hiss as loud as your
+  voice sounds like you are still speaking, so the answer only ends at **Longest answer**. Set
+  **Noise handling** to *Robust*.
+- **A microphone picked on another computer** is not carried over: **Microphone** and **Noise
+  handling** are set on each computer, and one that is not connected now is replaced by the
+  system default.
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
 - **Typing cards** are measured twice: by Answer Grading (the box) and by Voice Answer (the key
@@ -395,6 +423,8 @@ How it listens:
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Record shortcut**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **Mode** to *Auto (hands-free)*. |
 | *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
+| The answer does not end while a fan or hiss goes on | The noise sounds like speech to *Standard*. Set **Noise handling** to *Robust*, and raise **Voice strictness** if it still waits. |
+| Your headset sounds like a phone call while it listens | Its microphone opened in call mode. Pick the computer's built-in microphone in **Microphone**. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
 | *"Voice Answer is not set up for this card"* | **Answer by voice** is off for this card or its note type. Open **Note types / cards**, pick the card, **Customise**, and turn it on. |
 | A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |

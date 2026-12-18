@@ -406,9 +406,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
             on_panel=self._on_check_panel,
         )
         # One microphone, one recorder, one 🎤: the question's take and the answer's "done"
-        # never run at once.
-        recorder = MicRecorder()
-        listener = TurnListener(LiveMicInput(), post=self._bridge.run_on_main)
+        # never run at once. Both open this computer's chosen microphone ("Microphone").
+        microphone = settings.microphone
+        recorder = MicRecorder(device=lambda: microphone)
+        listener = TurnListener(
+            LiveMicInput(device=lambda: microphone), post=self._bridge.run_on_main
+        )
         button = self._record_button(ctx, settings)
         self._controller = controller = HandsFreeController(
             settings,

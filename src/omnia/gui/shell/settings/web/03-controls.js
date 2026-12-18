@@ -169,10 +169,18 @@
     group.setAttribute("role", "group");
     let current = String(field.value);
     const buttons = [];
+    const unavailable = field.choiceUnavailable || [];
+    const notes = [];
     (field.choices || []).forEach(function (choice, index) {
       const btn = el("button", "omnia-seg-btn", labelFor(field, index));
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(choice === current));
+      // An option this computer cannot use now: greyed, with why (the stored one stays shown).
+      if (unavailable[index] && choice !== current) {
+        btn.disabled = true;
+        btn.title = unavailable[index];
+        notes.push(labelFor(field, index) + ": " + unavailable[index]);
+      }
       btn.addEventListener("click", function () {
         current = choice;
         buttons.forEach(function (other) {
@@ -182,7 +190,13 @@
       buttons.push(btn);
       group.appendChild(btn);
     });
-    return {node: group, read: function () { return current; }};
+    if (!notes.length) {
+      return {node: group, read: function () { return current; }};
+    }
+    const wrap = el("div", "omnia-seg-wrap");
+    wrap.appendChild(group);
+    notes.forEach(function (line) { wrap.appendChild(el("div", "omnia-seg-note", line)); });
+    return {node: wrap, read: function () { return current; }};
   }
 
   /**

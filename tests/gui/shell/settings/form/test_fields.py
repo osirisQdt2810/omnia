@@ -104,3 +104,55 @@ class TestAViewSwitch:
     def test_one_view_is_no_switch(self):
         with pytest.raises(ValueError):
             Views({"only": "Only"})
+
+
+class TestChoicesReadFromTheMachine:
+    """A choice whose options are read when the form is drawn (this computer's microphones)."""
+
+    @staticmethod
+    def _form(found):
+        class _Model(BaseModel):
+            mic: str = Field(
+                "",
+                choices_from=found,
+                choice_labels={"": Text("System default", "Mặc định")},
+            )
+            mode: str = Field(
+                "a",
+                choices=("a", "b", "c"),
+                choice_unavailable=lambda: {"c": "Not served yet."},
+            )
+
+        return {f.key: f for f in schema_from_model(_Model)}
+
+    def test_the_options_are_read_now_and_always_a_dropdown(self):
+        fields = self._form(lambda: {"": "", "USB": "USB"})
+
+        rows = {row["key"]: row for row in field_payloads(list(fields.values()), {})}
+
+        assert rows["mic"]["control"] == "dropdown"
+        assert rows["mic"]["choices"] == ["", "USB"]
+        assert rows["mic"]["choiceLabels"] == ["System default", "USB"]
+
+    def test_a_stored_one_not_connected_is_still_shown(self):
+        fields = self._form(lambda: {"": ""})
+
+        row, _mode = field_payloads(list(fields.values()), {"mic": "Old USB"})
+
+        assert "Old USB" in row["choices"]
+
+    def test_a_reader_that_fails_offers_the_stored_value_alone(self):
+        def broken():
+            raise RuntimeError("no audio backend")
+
+        fields = self._form(broken)
+
+        assert fields["mic"].kind == "choice" and fields["mic"].choices == ()
+
+    def test_an_option_unavailable_here_says_why(self):
+        fields = self._form(lambda: {"": ""})
+
+        _mic, row = field_payloads(list(fields.values()), {})
+
+        assert row["control"] == "segmented"
+        assert row["choiceUnavailable"] == ["", "", "Not served yet."]

@@ -22,13 +22,15 @@ after a pause, :data:`~.setup.TAKE_MS` at most) and transcribed on its own:
 
 It **stops** only when "done" is heard, the card is answered (a key, Auto Flip), the card or
 side changes, Voice Answer or its switch is turned off, or no speech at all was heard for
-"Stop after no speech for" (:class:`~.idle.IdleWatch`): then it says "Listening paused" and a
+"Stop after no speech for" (the core :class:`~omnia.core.intelligence.speech.listening.Rearm`): then it says "Listening paused" and a
 press starts it again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing
 the panel resumes it (:meth:`resume`). A failure (no microphone, a failed transcription) stops
 it with a message, never a loop.
 
-The question's controller owns the microphone while its own take runs (``busy``): a "done" is
-listened for only once it is idle. No ``aqt`` import: the reviewer is reached through the
+Each take is one core hands-free listen (:class:`~omnia.core.intelligence.speech.listening.
+HandsFreePipeline`, with no early input check, and a stream that measured nothing is a silence
+like any other). The question's controller owns the microphone while its own take runs
+(``busy``): a "done" is listened for only once it is idle. No ``aqt`` import: the reviewer is reached through the
 bridge.
 """
 
@@ -39,17 +41,16 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.speech.listening.turn_detector import (
-    NO_SPEECH,
-    SPEECH_STARTED,
-    TURN_ENDED,
-    TurnEvent,
+from omnia.core.intelligence.speech.listening.pipelines import (
+    HandsFreePipeline,
+    Rearm,
+    TurnHooks,
 )
+from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback, short
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
-from omnia.plugins.reviewing.voice_answer.listening.done.idle import IdleWatch
 from omnia.plugins.reviewing.voice_answer.listening.done.setup import DoneSetup
 from omnia.plugins.reviewing.voice_answer.listening.done.word import (
     DONE_LANGUAGE,
@@ -67,8 +68,6 @@ from omnia.plugins.reviewing.voice_answer.reviewer.bridge import ReviewerBridge
 
 logger = get_logger("voice_answer")
 
-#: How far past its timings (by the clock) a take may go undecided before the clock decides.
-LISTEN_GRACE_MS = 2000
 #: The recorder writes its file ~0.5 s after stop; past this a take that never came back is
 #: dropped.
 STOP_WATCHDOG_MS = 10_000
@@ -109,11 +108,18 @@ class DoneListener:
         self._card = card
         self._recorder = recorder
         self._listener = listener
+        self._turns = HandsFreePipeline(listener, bridge.single_shot)
+        self._hooks = TurnHooks(
+            on_speech=self._speech_started,
+            on_end=self._turn_over,
+            on_nothing=self._heard_nothing,
+            on_lost=self._lost,
+        )
         self._gate = gate
         self._transcriber = transcriber
         self._feedback = TakeFeedback(settings, button, bridge)
         self._busy = busy
-        self._idle = IdleWatch(clock)
+        self._idle = Rearm(clock=clock)
         self._phase = IDLE
         self._take = 0
         self._card_id: Optional[int] = None
@@ -239,15 +245,14 @@ class DoneListener:
             self._failed(exc)
             return
         self._take += 1
-        take = self._take
         self._card_id = int(card.id)
         self._setup = self._setup_of(card)
-        timing = self._setup.endpointing
         try:
-            self._listener.start(
-                timing,
-                lambda event: self._on_turn(take, event),
-                lambda exc: self._on_listen_failed(take, exc),
+            self._turns.listen(
+                self._setup.endpointing,
+                self._hooks,
+                check_input=False,
+                deaf_is_lost=False,
             )
         # Boundary: Qt's audio input failing to open is the learner's to know, not a crash.
         except Exception as exc:
@@ -265,45 +270,29 @@ class DoneListener:
                 shortcut=shortcut_label(self._settings.shortcut),
             ),
         )
-        self._bridge.single_shot(
-            timing.start_timeout_ms + LISTEN_GRACE_MS, lambda: self._watchdog(take)
-        )
-        self._bridge.single_shot(
-            timing.start_timeout_ms + timing.max_speech_ms + LISTEN_GRACE_MS,
-            lambda: self._auto_stop(take),
-        )
 
-    def _on_turn(self, take: int, event: TurnEvent) -> None:
-        """What the listener heard (main thread): speech began, the take ended, or nothing."""
-        if take != self._take:
-            return
-        if event.kind == SPEECH_STARTED and self._phase == LISTENING:
+    # --- what the take heard (the pipeline's hooks, main thread) ------------------------
+    def _speech_started(self, _event: TurnEvent) -> None:
+        if self._phase == LISTENING:
             self._phase = RECORDING
             self._idle.heard()
-        elif event.kind == TURN_ENDED and self._phase in (LISTENING, RECORDING):
+
+    def _turn_over(self) -> None:
+        """A pause after speech, the take's maximum, or the stream lost while recording."""
+        if self._phase in (LISTENING, RECORDING):
             self._stop()
-        elif event.kind == NO_SPEECH and self._phase == LISTENING:
+
+    def _heard_nothing(self) -> None:
+        """Nothing said within the listen's window (by the audio or by the clock)."""
+        if self._phase == LISTENING:
             self._silent()
 
-    def _on_listen_failed(self, take: int, exc: Exception) -> None:
-        """The live stream failed: check what was said, or stop with a message."""
-        if take != self._take:
-            return
-        logger.warning("voice_answer: listening for done stopped: %s", exc)
-        if self._phase == RECORDING:
-            self._stop()
-        elif self._phase == LISTENING:
+    def _lost(self, reason: object) -> None:
+        """The live stream failed before any speech: stop with a message."""
+        if self._phase == LISTENING:
+            logger.warning("voice_answer: listening for done stopped: %s", reason)
             self._discard()
-            self._failed(exc)
-
-    def _watchdog(self, take: int) -> None:
-        """Past the listen's window by the clock and nothing said: as no speech."""
-        if take == self._take and self._phase == LISTENING:
-            self._silent()
-
-    def _auto_stop(self, take: int) -> None:
-        if take == self._take and self._phase in (LISTENING, RECORDING):
-            self._stop()
+            self._failed(reason)
 
     def _silent(self) -> None:
         """Nothing was said in the window: listen again, quietly, unless idle too long."""
@@ -312,7 +301,7 @@ class DoneListener:
 
     def _again(self) -> None:
         """Listen once more, or pause once no speech was heard for the idle limit."""
-        if self._idle.expired(self._setup.idle_ms):
+        if not self._idle.again(self._setup.idle_ms):
             self._idle_stop()
         else:
             self._listen()
@@ -436,7 +425,7 @@ class DoneListener:
     def _stop_listening(self) -> None:
         if self._listener.listening:
             logger.info("voice_answer: done listen ended: %s", self._listener.summary())
-        self._listener.stop()
+        self._turns.cancel()
 
     def _abandon(self) -> None:
         """End the take, if any: drop it and ignore its late results."""

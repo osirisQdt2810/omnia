@@ -212,9 +212,12 @@ def _run(op, on_success, on_failure) -> None:
 class FakeRecorder:
     """``stop`` answers at once with ``audio``/``error`` unless ``hold`` keeps the callback."""
 
-    def __init__(self, audio: bytes = b"RIFF-audio", error: str = "") -> None:
+    def __init__(
+        self, audio: bytes = b"RIFF-audio", error: str = "", device: Any = None
+    ) -> None:
         self.audio = audio
         self.error = error
+        self.device = device
         self.recording = False
         self.fail_start: Optional[Exception] = None
         self.hold = False
@@ -298,7 +301,7 @@ class FakeListener:
         self.listening = False
 
     def emit(self, kind: str, at_ms: int = 0, reason: str = "") -> None:
-        from omnia.core.intelligence.speech.listening.turn_detector import TurnEvent
+        from omnia.core.intelligence.speech.listening.turn import TurnEvent
 
         self.heard_ms = max(self.heard_ms, at_ms)
         self._on_event(TurnEvent(kind, at_ms, reason))

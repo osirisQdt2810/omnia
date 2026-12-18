@@ -115,3 +115,86 @@ class TestMicRecorder:
         out: list = []
         MicRecorder().stop(lambda data, error: out.append((data, error)))
         assert out == [(b"", "Not recording.")]
+
+
+class _LiveInput:
+    """The live input a chosen microphone is recorded through."""
+
+    def __init__(self, pcm, chunks, stopped_with: str = "") -> None:
+        self.pcm, self.chunks, self.stopped_with = pcm, chunks, stopped_with
+        self.closed = False
+
+    def start(self, on_chunk, on_stopped):
+        for chunk in self.chunks:
+            on_chunk(chunk)
+        if self.stopped_with:
+            on_stopped(self.stopped_with)
+        return self.pcm
+
+    def stop(self) -> None:
+        self.closed = True
+
+
+class TestAChosenMicrophone:
+    @pytest.fixture
+    def chosen(self, sound, monkeypatch):
+        from omnia.core.intelligence.speech.audio import live_input
+        from omnia.core.intelligence.speech.audio.devices import Microphones
+        from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
+
+        live = _LiveInput(PcmFormat(16000, 1), [b"\x01\x00" * 800])
+        monkeypatch.setattr(
+            Microphones, "find", staticmethod(lambda name: name == "USB" or None)
+        )
+        monkeypatch.setattr(live_input, "LiveMicInput", lambda _device: live)
+        return live
+
+    def test_it_is_recorded_through_qt_not_ankis_recorder(self, chosen):
+        import io
+        import wave
+
+        recorder = MicRecorder(device=lambda: "USB")
+        recorder.start()
+        got: list = []
+        recorder.stop(lambda data, error: got.append((data, error)))
+
+        ((data, error),) = got
+        assert error == "" and chosen.closed and _FakeAnkiRecorder.instances == []
+        with wave.open(io.BytesIO(data)) as clip:
+            assert (clip.getframerate(), clip.getnchannels(), clip.getnframes()) == (
+                16000,
+                1,
+                800,
+            )
+
+    def test_one_not_connected_records_with_ankis_own(self, chosen):
+        recorder = MicRecorder(device=lambda: "Unplugged")
+        recorder.start()
+
+        assert len(_FakeAnkiRecorder.instances) == 1
+
+    def test_a_microphone_that_stopped_is_an_error(self, chosen):
+        chosen.stopped_with = "IOError"
+        recorder = MicRecorder(device=lambda: "USB")
+        recorder.start()
+        got: list = []
+        recorder.stop(lambda data, error: got.append((data, error)))
+
+        assert got == [(b"", "The microphone stopped (IOError).")]
+
+
+class TestTheWav:
+    def test_float_audio_is_written_as_sixteen_bit(self):
+        import io
+        import wave
+        from array import array
+
+        from omnia.core.intelligence.speech.audio.pcm_format import FLOAT32, PcmFormat
+        from omnia.core.intelligence.speech.audio.recorder import _DeviceRecording
+
+        data = array("f", [0.5, -0.5] * 10).tobytes()
+
+        clip = _DeviceRecording.wav(data, PcmFormat(48000, 2, FLOAT32))
+
+        with wave.open(io.BytesIO(clip)) as handle:
+            assert handle.getsampwidth() == 2 and handle.getnframes() == 10

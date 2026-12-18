@@ -1,15 +1,16 @@
 """Hands-free listening, live: the microphone's levels endpointed off the main thread.
 
 The microphone stream (:class:`~omnia.core.intelligence.speech.audio.live_input.LiveMicInput`) delivers chunks on
-the Qt main thread; :class:`TurnListener` only queues them there. A thread of its own cuts them
-into frames and runs the detector (:mod:`.turn_detector`), and every event it finds is
+the Qt main thread; :class:`TurnListener` only queues them there. A thread of its own reads them
+as frames (:mod:`..features`: the level, and what the listen's voice activity reads besides)
+and runs the detector (:mod:`..turn`), and every event it finds is
 posted back to the main thread, where its owner (Voice Answer's hands-free controller, the
 Assistant's microphone) acts on it. The main thread never measures
 a sample.
 
 A stream that cannot tell a turn is reported as :class:`InputLost` through the error callback,
 never as a quiet room (ADR-099): the microphone stopped on its own, or the first
-:data:`~.endpointing.DEAD_INPUT_MS` of audio are exact digital silence (all-zero samples, what a
+:data:`~..endpointing.DEAD_INPUT_MS` of audio are exact digital silence (all-zero samples, what a
 CoreAudio input that cannot serve the format delivers). The owner then falls back to a take the
 learner stops by hand. :meth:`TurnListener.summary` holds the levels and format of the last
 listen for one diagnostic log line (never audio).
@@ -32,14 +33,8 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     DEAD_INPUT_MS,
     Endpointing,
 )
-from omnia.core.intelligence.speech.listening.frame_levels import (
-    SILENCE_DB,
-    FrameLevels,
-)
-from omnia.core.intelligence.speech.listening.turn_detector import (
-    TurnDetector,
-    TurnEvent,
-)
+from omnia.core.intelligence.speech.listening.features import SILENCE_DB, FrameReader
+from omnia.core.intelligence.speech.listening.turn import TurnDetector, TurnEvent
 
 logger = get_logger("speech_input")
 
@@ -70,7 +65,7 @@ class _Session:
     ) -> None:
         self.queue: queue.SimpleQueue[Any] = queue.SimpleQueue()
         self.detector = TurnDetector(endpointing)
-        self.levels: Optional[FrameLevels] = None
+        self.frames: Optional[FrameReader] = None
         self.on_event = on_event
         self.on_error = on_error
         # Health and diagnostics, written by the worker, read for one log line.
@@ -139,7 +134,12 @@ class TurnListener:
         self.stop()
         session = _Session(endpointing, on_event, on_error)
         pcm = self._mic.start(session.queue.put, partial(self._mic_stopped, session))
-        session.levels = FrameLevels(pcm)
+        activity = session.detector.activity
+        session.frames = FrameReader(
+            pcm,
+            spectrum=activity.needs_spectrum,
+            samples=activity.needs_samples,
+        )
         session.format = str(pcm)
         self._session = self._last = session
         self._spawn(partial(self._work, session))
@@ -177,17 +177,17 @@ class TurnListener:
         try:
             while True:
                 chunk = session.queue.get()
-                if chunk is _STOP or session.levels is None:
+                if chunk is _STOP or session.frames is None:
                     return
                 session.chunks += 1
-                levels = session.levels.feed(chunk)
-                frame_ms = session.levels.frame_ms
-                for level in levels:
-                    if not session.check(level, frame_ms):
+                frames = session.frames.feed(chunk)
+                frame_ms = session.frames.frame_ms
+                for frame in frames:
+                    if not session.check(frame.level_db, frame_ms):
                         lost = InputLost("the microphone sends only digital silence")
                         self._post(partial(session.on_error, lost))
                         return
-                    event = session.detector.feed(level)
+                    event = session.detector.feed_frame(frame)
                     if event is not None:
                         self._post(partial(session.on_event, event))
                     if session.detector.done:

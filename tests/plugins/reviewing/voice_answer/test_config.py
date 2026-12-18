@@ -91,6 +91,11 @@ class TestTheForm:
             "show_button",
             "answer_by_voice",
             "language",
+            "microphone",
+            "noise_handling",
+            "voice_strictness",
+            "vad_model",
+            "speech_threshold",
             "mode",
             "listen_after_seconds",
             "end_silence_seconds",
@@ -197,6 +202,9 @@ class TestTheForm:
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
+            "voice_strictness": ("noise_handling", "robust"),
+            "vad_model": ("noise_handling", "neural"),
+            "speech_threshold": ("noise_handling", "neural"),
             "done_mode": ("done_enabled", ""),
             "done_listen_after_seconds": ("done_mode", "auto"),
             "done_end_silence_seconds": ("done_enabled", ""),
@@ -305,7 +313,15 @@ class TestTheCardSettings:
 
 
 #: Read once at enable, for every card: never a note type's or a card's own.
-_GLOBAL_ONLY = {"shortcut", "show_button", "check_shortcut"}
+#: This computer's microphone and room are per machine, never per note type.
+_PER_MACHINE = {
+    "microphone",
+    "noise_handling",
+    "voice_strictness",
+    "vad_model",
+    "speech_threshold",
+}
+_GLOBAL_ONLY = {"shortcut", "show_button", "check_shortcut"} | _PER_MACHINE
 
 
 class TestEverythingPerCardIsScopable:
