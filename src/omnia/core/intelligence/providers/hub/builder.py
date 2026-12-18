@@ -38,6 +38,10 @@ from omnia.core.system.native_runtimes.wakers import RuntimeWaker, endpoint_wake
 if TYPE_CHECKING:
     from omnia.core.components.config.models import LLMSettings, TTSSettings
     from omnia.core.intelligence.providers.base import Embedder
+    from omnia.core.intelligence.providers.infer.hearing import (
+        InferScorer,
+        InferSoundAlikes,
+    )
     from omnia.core.system.network.transport import HttpClient
 
 _logger = get_logger("providers")
@@ -438,6 +442,38 @@ class ProviderHub:
         """
         config = self._configs.embeddings_config(self.preset_choice("embeddings"))
         return str(config.get("model", "") or "")
+
+    def transcript_scorer(
+        self, provider: str, model: str, mode: str = ""
+    ) -> InferScorer:
+        """Candidate transcripts scored against a clip by ``model`` on endpoint ``provider``
+        (omnia-infer 1.3's ``POST /v1/audio/score``; a model of kind ``score``), run in
+        ``mode`` when it names one. Built per call; raises nothing here: a choice that names
+        no model, or an endpoint that cannot score, is reported by the first ``score``.
+        """
+        from omnia.core.intelligence.providers.infer.hearing import InferScorer
+
+        config = self._configs.endpoint_stt_config(provider) if provider else {}
+        config.update(model=model, mode=mode)
+        return InferScorer(config, http=self._http)
+
+    def sound_alikes(self) -> InferSoundAlikes:
+        """The words that sound like a word, asked of the learner's endpoints (omnia-infer
+        1.3's ``GET /v1/audio/neighbours``, no model): this hub's speech endpoint first when it
+        is one of them, then every endpoint run by a local runtime, then the rest."""
+        from omnia.core.intelligence.providers.infer.hearing import InferSoundAlikes
+
+        endpoints = self.endpoints()
+        default = self._configs.stt_settings()
+        speech = self._request("stt", "", "").provider or str(
+            getattr(default, "provider", "") or ""
+        )
+        configs = [self._configs.endpoint_stt_config(name) for name in endpoints]
+        order = sorted(
+            range(len(endpoints)),
+            key=lambda i: (endpoints[i] != speech, not configs[i].get("runtime")),
+        )
+        return InferSoundAlikes([configs[i] for i in order], http=self._http)
 
     def endpoints(self) -> list[str]:
         """The provider ids of the user's own endpoints (``custom:<label>``), in their order.

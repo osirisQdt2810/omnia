@@ -920,8 +920,8 @@ body[data-kind="embedded"] .omnia-content {
 /* -- segmented control (a choice of two or three) ------------------------------------- */
 /* A raised neutral thumb, not an accent fill: the selection is state, not an alarm. */
 .omnia-seg {
-  display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
-  border: 1px solid var(--hairline); background: var(--seg-bg);
+  display: inline-flex; flex-wrap: wrap; justify-content: flex-end; padding: 2px; gap: 2px;
+  border-radius: 8px; border: 1px solid var(--hairline); background: var(--seg-bg);
 }
 .omnia-seg-btn {
   height: 26px; padding: 0 12px; font: inherit; font-weight: 500; white-space: nowrap;

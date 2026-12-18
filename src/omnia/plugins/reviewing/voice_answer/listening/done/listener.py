@@ -341,7 +341,7 @@ class DoneListener:
             return
         self._transcribing = True
         self._bridge.run_in_background(
-            lambda: hint.transcribe(provider, data, language=DONE_LANGUAGE),
+            lambda: hint.transcribe(provider, data, language=DONE_LANGUAGE).transcript,
             lambda heard: self._on_heard(take, heard),
             lambda exc: self._on_transcribe_failed(take, exc),
         )

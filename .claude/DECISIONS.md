@@ -5525,3 +5525,32 @@ ADR-094 let a feature declare one number, a help penalty, for the card on screen
 - **Graders keep applying the help themselves**: rejected; the multiplication was written twice and the pipeline could not explain it.
 - **Raising the bands or forcing a button at Level 2**: rejected; everything comes down to the score, and each grader keeps its own bands.
 - **A reward that adds a flat amount**: rejected; it can push a near-perfect answer past 100 % (to Easy) and gives a wrong answer and a right one the same lift.
+
+## ADR-113: Voice Answer's Hint strength: five levels, one per listen; the Acoustic check scores on omnia-infer; the Scoring model is one synced choice (supersedes `bias_recognition`; amends ADR-090's model-choice note)
+**Date:** 2026-12-18
+**Status:** Accepted
+
+### Context
+Voice Answer had one switch, "Bias recognition toward the expected answer", which sent Whisper the frame `{Language} vocabulary practice. Expected answer: {answer}.`. A word said alone has no context, so the unhinted model guesses a commoner word (a TTS "pounce" came back "Pounds." from whisper-base), while the full hint leans toward the answer even when it was said wrong. Between nothing and everything there was no level, and the frame read oddly for sentences and for note types that are not vocabulary.
+
+### Decision
+- **Hint strength replaces the switch**: `[Off | Acoustic check | Light | Sound-alikes | Full]`, by increasing hint, one per listen, never combined (`listening/recognition/strength.py`). Every prompt is plain preceding text, no frame and no labels: Light is the card's Context fields with the answer, its key phrases and their word forms masked as "…"; Sound-alikes is a one-word answer shuffled (seeded by the word) among N neighbours from omnia-infer's `GET /v1/audio/neighbours`; Full is the expected answer as written. Off and the Acoustic check send none. A level a card cannot use (no context, an answer of several words, not English, no omnia-infer) runs as Off and says why in the result.
+- **One interface, one subpackage per level** (ADR-109/110): `RecognitionHint` in `hint.py` (template method `transcribe` → `Hearing`, the <15 % retry-without-prompt guard kept for every prompted level), a `HintRegistry` keyed by the stored id (an unknown id reads as Full), and `off/ acoustic/ light/ sound_alikes/ full/`. `HintAids` carries what a level may ask beyond the speech model (sound-alikes, the scorer), built once per enable over the provider hub. The Pronunciation check keeps sending the expected answer while its own hint is ticked (`check_prompt`), whatever the level.
+- **Acoustic check**: transcribe untold, then omnia-infer 1.3's `POST /v1/audio/score` (teacher-forced mean log-probability per token, D48) scores the transcript as heard, each accepted answer written in the transcript's own style (first capital, end mark), and, for a long answer with key phrases, each missed key phrase put in place of the stretch most like it. The best whole answer at least `acoustic_ratio` (default 50 %) as likely as what was heard is graded instead, else every such key phrase (non-overlapping). The result, the 🎤's line and the Pronunciation check say "accepted by acoustic check"; `window.omniaVoice.acoustic` carries what was heard and the ratio.
+- **Scoring model** is a `model_source` of the new kind `score` (endpoints only; listed only where omnia-infer's catalog row says `score`). It is one synced choice for every note type: ADR-090 bans a model per note type, so it is global like the voice-activity model; the level, the acceptance, the Context fields and the Neighbours count are per note type and card.
+- **Availability**: `HintAvailability` greys a level the chosen models cannot use, with the reason, when the form is drawn (`VoiceAnswerPlugin.config_schema`): Light, Sound-alikes and Full need a speech model that reads a prompt (Parakeet, Moonshine, a sounds model and Distil-Whisper medium.en/large-v3 do not); the Acoustic check and Sound-alikes need an endpoint of the learner's own.
+- **Migration**: `bias_recognition` on → Full, off → Off, read by a pre-validator before parsing; the former key stays an off-form `per_note_type` field so a note type or card stored with it reads its own level, and the full-copy completion (ADR-098) stores that level once.
+- **Form**: `Field(..., segmented=True)` draws a choice of more than three as one segmented control (an ordered scale); a long segmented control wraps.
+
+### Consequences
+- (+) The learner chooses how much the model is told; the Acoustic check accepts a near miss without biasing what is written.
+- (+) A new level is one subpackage and a registration.
+- (−) The Acoustic check and Sound-alikes need omnia-infer 1.3 on one of the learner's endpoints; Sound-alikes is English only.
+- (−) The Scoring model row is drawn only while the global level is Acoustic check: a note type using it must have the model chosen while the global form shows the row.
+- (−) Scores depend on the transcript's style, so candidates are written as the transcript is; a model's style change can shift a verdict near the threshold.
+
+### Alternatives considered
+- **Keeping the frame for every prompt**: rejected; Whisper reads a prompt as the text spoken just before, and the frame suits neither sentences nor non-vocabulary decks.
+- **Combining levels** (context plus sound-alikes): rejected; one strategy per listen keeps each result explainable.
+- **A per-note-type Scoring model**: rejected by ADR-090.
+- **Hand-made sound-alike lists**: rejected; the neighbours come from CMUdict and wordfreq through omnia-infer (D48).

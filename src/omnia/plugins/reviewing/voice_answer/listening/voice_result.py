@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.language.i18n import tr
+from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import Acceptance
 from omnia.plugins.reviewing.voice_answer.matching.coverage import CoverageReport
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.matching.score import SpokenAnswer
@@ -27,8 +28,8 @@ class VoiceResult:
         answer: What the transcript is compared with (for a typed one: the box's answer and
             the card's key phrases).
         report: The check's verdict so far (Tier 1, then extended), or None.
-        notes: Lines for the panel about a tier that could not run (resolved in
-            :meth:`payload`).
+        notes: Lines for the panel about a tier that could not run, or what the take's hint
+            said of it ("accepted by acoustic check"; resolved in :meth:`payload`).
         pending: Tiers still running (``"meaning"``, ``"feedback"``).
         heard: The whole transcript, when :attr:`transcript` is only the part that matched
             (shown as a small "heard: …" note); ``""`` otherwise.
@@ -36,6 +37,7 @@ class VoiceResult:
             this note type", key phrases, "Grade spoken answers").
         latency_s: Seconds from listening to the first sound of the answer (hands-free), or
             None when not measured (Manual mode).
+        acceptance: What the acoustic check accepted over what was heard, when it did.
     """
 
     card_id: int
@@ -50,6 +52,7 @@ class VoiceResult:
     heard: str = ""
     grades: bool = True
     latency_s: Optional[float] = None
+    acceptance: Optional[Acceptance] = None
 
     @classmethod
     def taken(
@@ -94,4 +97,7 @@ class VoiceResult:
             "notes": [tr(note) for note in self.notes],
             "pending": sorted(self.pending),
             "heard": self.heard,
+            "acoustic": (
+                self.acceptance.payload() if self.acceptance is not None else None
+            ),
         }

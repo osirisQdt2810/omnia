@@ -2,7 +2,17 @@
 plain text, for ``response_format=text``).
 
 Holds ``TranscriptionForm``, ``TranscriptionWord``, ``TranscriptionSegment``,
-``TranscriptionPhoneme``, ``ReferencePhonemes``, ``Transcription``, ``VerboseTranscription``.
+``TranscriptionPhoneme``, ``ReferencePhonemes``, ``Transcription``, ``VerboseTranscription``;
+and two Omnia extensions that serve a transcription (1.3): ``TranscriptScore`` and
+``TranscriptScores`` (``POST /v1/audio/score``), ``SoundAlikes`` (``GET /v1/audio/neighbours``).
+
+``POST /v1/audio/score`` (capability ``score``, a Whisper model) takes the same form's ``file``,
+``model`` and ``language`` with one ``candidates`` field per candidate transcript, and answers
+each candidate's mean natural-log probability per token given the clip (teacher-forced,
+length-normalised): ``exp(a.logprob - b.logprob)`` is how likely ``a`` is next to ``b``.
+``GET /v1/audio/neighbours?word=&limit=&language=`` names the English words that sound like a
+word (from CMUdict and wordfreq, CC BY-SA 4.0), most alike and most common first, for a
+``prompt``.
 
 A phoneme model (capability ``phonemes``, 1.2, D46) answers its heard IPA as ``text`` (one space
 between phonemes), names its alphabet in ``phoneme_inventory`` and, for a ``reference_text``,
@@ -47,7 +57,8 @@ class TranscriptionSegment:
     start: float
     end: float
     text: str
-    #: None from a backend that reports no probability (1.2).
+    #: None from a backend that reports no probability (1.2); 0.0 when the reply omits the key
+    #: (a server before 1.2).
     avg_logprob: Optional[float] = 0.0
     no_speech_prob: float = 0.0
     confidence: Optional[float] = None
@@ -100,3 +111,34 @@ class VerboseTranscription:
     reference_phonemes: tuple[ReferencePhonemes, ...] = ()
     reference_inventory: str = ""
     phonemes: tuple[TranscriptionPhoneme, ...] = ()
+
+
+@dataclasses.dataclass(frozen=True)
+class TranscriptScore:
+    """One candidate transcript's score (1.3): its tokens' mean natural-log probability given
+    the clip, over ``tokens`` tokens (the model's own; Whisper reads a leading space)."""
+
+    text: str
+    logprob: float
+    tokens: int = 0
+
+
+@dataclasses.dataclass(frozen=True)
+class TranscriptScores:
+    """``POST /v1/audio/score``'s reply (1.3): every candidate's score, in the order sent."""
+
+    scores: tuple[TranscriptScore, ...] = ()
+    model: str = ""
+    #: The language the candidates were scored in: the request's, or the one detected.
+    language: str = ""
+    duration: Optional[float] = None
+
+
+@dataclasses.dataclass(frozen=True)
+class SoundAlikes:
+    """``GET /v1/audio/neighbours``' reply (1.3): words that sound like ``word``, lowercase,
+    most alike and most common first; none for a word the table does not hold."""
+
+    word: str
+    neighbours: tuple[str, ...] = ()
+    language: str = "en"

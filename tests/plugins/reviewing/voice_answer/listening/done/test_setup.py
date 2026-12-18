@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.done import DoneSetup
 from omnia.plugins.reviewing.voice_answer.listening.done.setup import REARM_MS, TAKE_MS
@@ -55,15 +57,20 @@ class TestTheSettings:
 
 
 class TestTheHint:
-    def test_done_is_named_while_bias_recognition_is_on(self):
-        hint = DoneSetup.of(VoiceAnswerSettings(bias_recognition=True)).hint
+    @pytest.mark.parametrize("strength", ["light", "sound_alikes", "full"])
+    def test_done_is_named_while_hint_strength_prompts(self, strength):
+        setup = DoneSetup.of(VoiceAnswerSettings(hint_strength=strength))
 
-        assert hint.biased and "Expected answer: done." in hint.prompt
+        assert setup.biased and setup.hint.prompt().text == "done."
 
-    def test_nothing_is_sent_while_it_is_off(self):
-        hint = DoneSetup.of(VoiceAnswerSettings(bias_recognition=False)).hint
+    @pytest.mark.parametrize("strength", ["off", "acoustic"])
+    def test_nothing_is_sent_while_it_does_not(self, strength):
+        setup = DoneSetup.of(VoiceAnswerSettings(hint_strength=strength))
 
-        assert hint.biased is False
+        assert setup.biased is False and setup.hint.prompt().text == ""
+
+    def test_the_former_switch_still_reads(self):
+        assert DoneSetup.of(VoiceAnswerSettings(bias_recognition=False)).biased is False
 
 
 class TestScopes:
@@ -71,7 +78,7 @@ class TestScopes:
         settings = scoped(
             scoped_section(
                 note_type={"done_enabled": True, "done_mode": "manual"},
-                cards={CARD_1: {"done_mode": "auto", "bias_recognition": False}},
+                cards={CARD_1: {"done_mode": "auto", "hint_strength": "off"}},
             )
         )
 

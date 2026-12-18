@@ -917,3 +917,42 @@ class TestASentenceEmbeddingChoice:
         assert url == "http://gpu.example/v1/embeddings"
         assert payload["model"] == "bge-m3"
         assert headers["X-Omnia-Mode"] == "gpu"
+
+
+class TestHearingAids:
+    """What a listener may ask an endpoint beyond a transcript (omnia-infer 1.3): the Scoring
+    model's scores, and sound-alikes from the learner's endpoints, the speech one first.
+    """
+
+    def test_the_scorer_asks_the_chosen_endpoint_and_model_in_its_mode(
+        self, config_repo
+    ):
+        home = _named_endpoint(config_repo, "home")
+
+        scorer = ProviderHub(config=config_repo).transcript_scorer(
+            home, "whisper-base", "cpu"
+        )
+
+        assert scorer.model == "whisper-base"
+        assert (scorer._config["base_url"], scorer._config["mode"]) == (
+            "http://home.example/v1",
+            "cpu",
+        )
+
+    def test_sound_alikes_ask_the_speech_endpoint_first(self, config_repo):
+        import omnia.plugins  # noqa: F401  (registers voice_answer)
+
+        _named_endpoint(config_repo, "box")
+        speech = _named_endpoint(config_repo, "home")
+        config_repo.set_ai_choice(
+            "voice_answer", "stt", AIChoice(speech, "whisper-base")
+        )
+
+        lookup = (
+            ProviderHub(config=config_repo).for_plugin("voice_answer").sound_alikes()
+        )
+
+        assert [c["base_url"] for c in lookup._configs] == [
+            "http://home.example/v1",
+            "http://box.example/v1",
+        ]

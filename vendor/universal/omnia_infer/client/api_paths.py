@@ -16,6 +16,8 @@ class ApiPaths:
     AUDIO_TRANSCRIPTIONS = "/v1/audio/transcriptions"
     AUDIO_SPEECH = "/v1/audio/speech"
     AUDIO_VOICES = "/v1/audio/voices"
+    AUDIO_SCORE = "/v1/audio/score"
+    AUDIO_NEIGHBOURS = "/v1/audio/neighbours"
     IMAGES_GENERATIONS = "/v1/images/generations"
     MODELS = "/v1/models"
 

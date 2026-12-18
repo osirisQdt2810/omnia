@@ -7,7 +7,10 @@ from typing import Any, Optional
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.intelligence.providers.stt import Transcript
-from omnia.core.intelligence.providers.stt.provider import DetailedTranscript
+from omnia.core.intelligence.providers.stt.provider import (
+    DetailedTranscript,
+    STTProvider,
+)
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
 
@@ -272,6 +275,25 @@ class FakeSTT:
         if self.error is not None:
             raise self.error
         return Transcript(self.text, 0.9, language or self.detected)
+
+
+class PromptedStt(STTProvider):
+    """Hears ``plain`` without a prompt and ``prompted`` with one; records each prompt."""
+
+    name = "fake"
+
+    def __init__(self, plain: Transcript, prompted: Transcript, prompt: str = ""):
+        self.plain, self.prompted, self.prompt = plain, prompted, prompt
+        self.heard: list[str] = []
+
+    def with_prompt(self, prompt: str) -> STTProvider:
+        twin = PromptedStt(self.plain, self.prompted, prompt)
+        twin.heard = self.heard
+        return twin
+
+    def transcribe(self, audio, *, mime="audio/wav", language=""):
+        self.heard.append(self.prompt)
+        return self.prompted if self.prompt else self.plain
 
 
 class FakeListener:

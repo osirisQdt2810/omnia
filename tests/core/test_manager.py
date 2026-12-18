@@ -457,6 +457,40 @@ class TestASettingNoLongerPerMachine:
             mgr.teardown()
 
 
+class TestARenamedSettingInAStoredScope:
+    """A note type stored with a setting that was replaced reads its own new value (ADR-098's
+    completion runs over the model's pre-validator, and TOML stores what it writes)."""
+
+    def test_a_note_type_with_bias_off_is_stored_at_hint_strength_off(
+        self, make_manager
+    ):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+
+        @registry.register("voice_answer")
+        class Voice(FeaturePlugin):
+            config_model = VoiceAnswerSettings
+
+            def on_enable(self, ctx):
+                pass
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        stored = {"42": {"name": "Longman", "values": {"bias_recognition": False}}}
+        repo.update_section(
+            "voice_answer", {"bias_recognition": True, OVERRIDES_KEY: stored}
+        )
+        mgr, repo = make_manager()
+        try:
+            mgr.setup()
+            values = repo.raw_section("voice_answer")[OVERRIDES_KEY]["42"]["values"]
+            assert values["hint_strength"] == "off"
+        finally:
+            mgr.teardown()
+
+
 class TestAComponentThatIsNotAChoice:
     """A section facility or setting runs whenever Anki does, and never appears in the grid.
 

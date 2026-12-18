@@ -722,6 +722,24 @@ class TestSoundsModels:
         found = _lister(_Http(listing)).fetch("custom:gpu", "phonemes")
         assert found.models == () and str(found.error)
 
+    def test_the_score_kind_lists_only_models_that_score(self):
+        answers = self._answers()
+        scorer = _prepared(
+            "whisper-base", "stt", 150, cpu=samples.mode(**_INSTALLED, weights_mib=150)
+        )
+        scorer["capabilities"] = ["prompt", "word_timestamps", "score"]
+        answers["/admin/models"]["models"].append(scorer)
+
+        found = _lister(_Http(answers)).fetch("custom:gpu", "score")
+
+        assert [value for value, _ in found.models] == ["whisper-base"]
+        stt = _lister(_Http(answers)).fetch("custom:gpu", "stt", refresh=True)
+        assert "whisper-base" in [value for value, _ in stt.models]
+
+    def test_a_server_with_no_scoring_model_says_so(self):
+        found = _lister(_Http(self._answers())).fetch("custom:gpu", "score")
+        assert found.models == () and "scoring" in str(found.error)
+
     @pytest.mark.parametrize(
         "model_id", ["moonshine-base", "distil-whisper-small.en", "canary-180m"]
     )

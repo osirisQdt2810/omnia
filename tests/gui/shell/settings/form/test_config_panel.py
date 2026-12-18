@@ -62,6 +62,12 @@ class TestWhichControl:
         choices = tuple(str(i) for i in range(SEGMENTED_MAX + 1))
         assert control_for(_field(kind="choice", choices=choices)) == "dropdown"
 
+    def test_an_ordered_scale_asks_to_stay_segmented(self):
+        # Voice Answer's Hint strength: five levels read left to right, by increasing hint.
+        choices = tuple(str(i) for i in range(SEGMENTED_MAX + 2))
+        field = _field(kind="choice", choices=choices, segmented=True)
+        assert control_for(field) == "segmented"
+
     def test_a_number_with_both_ends_is_a_slider(self):
         # The bounds are the useful part of such a setting, and a spin box hides them.
         assert control_for(_field(kind="float", minimum=0.0, maximum=1.0)) == "slider"

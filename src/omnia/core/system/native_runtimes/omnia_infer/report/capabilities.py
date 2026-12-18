@@ -109,7 +109,7 @@ class CatalogModel:
     preparable: bool = False
     runtime_mib: int = 0
     #: What a request to it can use (``prompt``, ``word_timestamps``, ``phonemes``; omnia-infer
-    #: 1.2); empty from an older server.
+    #: 1.2; ``score``, 1.3); empty from an older server.
     capabilities: tuple[str, ...] = ()
     #: The runtime serving it in this mode, when the listing said (an admin key's, asked with
     #: ``diagnostics``); named only in a Download's ⓘ.
@@ -119,6 +119,12 @@ class CatalogModel:
     def hears_phonemes(self) -> bool:
         """Whether it hears sounds rather than words (a sounds model, ADR-101)."""
         return "phonemes" in self.capabilities
+
+    @property
+    def scores(self) -> bool:
+        """Whether it scores candidate transcripts of a clip (a Whisper model, omnia-infer
+        1.3's ``score``): Voice Answer's Acoustic check asks it."""
+        return "score" in self.capabilities
 
     @property
     def size_mib(self) -> int:

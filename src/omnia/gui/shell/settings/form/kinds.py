@@ -69,8 +69,9 @@ def control_for(field: ConfigField) -> str:
     if kind == "bool":
         return "switch"
     if kind == "choice":
-        # Options read from the machine (its microphones) vary in number: always a list.
-        if field.listed or len(field.choices) > SEGMENTED_MAX:
+        # Options read from the machine (its microphones) vary in number: always a list. An
+        # ordered scale asks to be read left to right, however many steps it has.
+        if field.listed or (len(field.choices) > SEGMENTED_MAX and not field.segmented):
             return "dropdown"
         return "segmented"
     if kind in ("int", "float"):

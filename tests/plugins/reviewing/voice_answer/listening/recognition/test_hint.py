@@ -1,145 +1,119 @@
-"""The prompt that biases recognition toward a card's expected answer, and its fixed retry."""
+"""The hint interface: one take heard with a level's prompt, its fixed retry, the check's prompt
+and the log line (through Full and Off, the two plainest levels)."""
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
-from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.core.intelligence.providers.stt.provider import Transcript
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    AnswerHint,
+    Hearing,
+    HintCard,
+    NoHint,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     MAX_PROMPT_CHARS,
-    RecognitionHint,
+    answer_prompt,
+    fit,
 )
+from tests.plugins.reviewing.voice_answer.voice_fakes import PromptedStt
 
-SURF = "English vocabulary practice. Expected answer: surf."
-SENTENCE_ANSWER = "Training pays off in the long run."
-
-
-def _hint(expected="surf", language="en", **settings) -> RecognitionHint:
-    return RecognitionHint.for_card(VoiceAnswerSettings(**settings), expected, language)
+SURF = "surf."
 
 
-class TestTheExactPromptSent:
-    def test_a_word_is_named_alone_in_the_fixed_frame(self):
-        assert _hint().prompt == SURF
+def _full(expected="surf", language="en") -> AnswerHint:
+    return AnswerHint(HintCard(expected=expected, language=language))
 
-    def test_no_language_set_drops_it_from_the_frame(self):
-        assert _hint(language="").prompt == (
-            "Vocabulary practice. Expected answer: surf."
+
+class TestTheAnswerAsAPrompt:
+    def test_a_word_is_sent_as_itself_with_no_frame(self):
+        assert _full().prompt().text == SURF
+
+    def test_a_sentence_is_sent_whole_as_written(self):
+        assert _full("Training pays off in the long run.").prompt().text == (
+            "Training pays off in the long run."
         )
 
-    def test_a_sentence_answer_is_sent_whole_too(self):
-        assert _hint(SENTENCE_ANSWER).prompt == (
-            "English vocabulary practice. Expected answer: Training pays off in the "
-            "long run."
-        )
+    def test_several_accepted_answers_are_sent_together(self):
+        assert _full("leap\nspring!").prompt().text == "leap, spring."
 
-    def test_line_breaks_in_the_answer_read_as_one_line(self):
-        assert _hint("knitting\n  needle").prompt == (
-            "English vocabulary practice. Expected answer: knitting needle."
-        )
+    def test_line_breaks_inside_an_answer_read_as_one_line(self):
+        assert answer_prompt(["knitting\n  needle"]) == "knitting needle."
 
     def test_a_long_answer_is_cut_at_a_word_within_whispers_prompt(self):
         answer = " ".join(f"point{n}" for n in range(200))
 
-        prompt = _hint(answer).prompt
+        prompt = _full(answer).prompt().text
 
         assert len(prompt) <= MAX_PROMPT_CHARS
-        said = prompt.split("Expected answer: ", 1)[1].rstrip(".")
-        assert answer.startswith(said + " ")
+        assert answer.startswith(prompt.rstrip(".") + " ")
 
-    def test_the_cap_is_450_characters(self):
+    def test_the_cap_is_450_characters_and_a_word_never_splits(self):
         assert MAX_PROMPT_CHARS == 450
+        assert fit("alpha beta gamma", 12) == "alpha beta"
+        assert fit("alpha", 0) == ""
+
+    def test_no_answer_is_no_prompt(self):
+        assert _full("  ").prompt().text == ""
 
 
-class TestTheLog:
-    def test_the_summary_names_a_word(self):
-        assert _hint().summary == "expected 'surf'"
+class TestTheLogAndTheCheck:
+    def test_the_summary_names_the_level_and_a_word(self):
+        assert _full().summary == "full, expected 'surf'"
 
     def test_the_summary_never_logs_a_sentence(self):
-        assert _hint("My private answer goes here today.").summary == (
-            "a sentence answer of 6 words"
+        assert _full("My private answer goes here today.").summary == (
+            "full, a sentence answer of 6 words"
         )
 
+    def test_the_check_is_sent_the_answer_whatever_the_level(self):
+        hint = NoHint(HintCard(expected="surf"))
 
-class TestNothingToName:
-    def test_no_expected_answer_is_no_prompt(self):
-        hint = _hint("  ")
-
-        assert (hint.prompt, hint.summary) == ("", "none")
-
-    def test_bias_off_keeps_the_prompt_for_the_check_but_grading_sends_none(self):
-        hint = _hint(bias_recognition=False)
-
-        assert (hint.prompt, hint.summary) == (SURF, "none")
-
-
-class _Stt(STTProvider):
-    """Hears ``plain`` without a prompt and ``prompted`` with one."""
-
-    name = "fake"
-
-    def __init__(self, plain: Transcript, prompted: Transcript, prompt: str = ""):
-        self.plain, self.prompted, self.prompt = plain, prompted, prompt
-        self.heard: list[str] = []
-
-    def with_prompt(self, prompt: str) -> STTProvider:
-        twin = _Stt(self.plain, self.prompted, prompt)
-        twin.heard = self.heard
-        return twin
-
-    def transcribe(self, audio, *, mime="audio/wav", language=""):
-        self.heard.append(self.prompt)
-        return self.prompted if self.prompt else self.plain
+        assert (hint.prompt().text, hint.check_prompt) == ("", SURF)
 
 
 class TestTranscribe:
     def test_a_sure_prompted_transcript_is_kept_without_a_retry(self):
-        stt = _Stt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.75))
+        stt = PromptedStt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.75))
 
-        assert _hint().transcribe(stt, b"a") == Transcript("Surf.", 0.75)
+        assert _full().transcribe(stt, b"a") == Hearing(Transcript("Surf.", 0.75), SURF)
         assert stt.heard == [SURF]
 
     def test_an_empty_prompted_transcript_is_heard_again_plainly(self, caplog):
-        stt = _Stt(Transcript("Staroff", 0.507), Transcript("", 0.032))
+        stt = PromptedStt(Transcript("Staroff", 0.507), Transcript("", 0.032))
 
         with caplog.at_level("INFO"):
-            heard = _hint().transcribe(stt, b"a", language="en")
+            heard = _full().transcribe(stt, b"a", language="en")
 
-        assert heard == Transcript("Staroff", 0.507)
+        assert heard.transcript == Transcript("Staroff", 0.507)
         assert stt.heard == [SURF, ""]
         assert "kept the plain one" in caplog.text
         assert "Staroff" not in caplog.text
 
     def test_a_prompted_transcript_below_15_percent_loses_to_a_surer_plain_one(self):
-        stt = _Stt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.14))
+        stt = PromptedStt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.14))
 
-        assert _hint().transcribe(stt, b"a") == Transcript("Stove.", 0.43)
+        assert _full().transcribe(stt, b"a").transcript == Transcript("Stove.", 0.43)
         assert stt.heard == [SURF, ""]
 
     def test_a_prompted_transcript_at_15_percent_is_kept(self):
-        stt = _Stt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.15))
+        stt = PromptedStt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.15))
 
-        assert _hint().transcribe(stt, b"a") == Transcript("Surf.", 0.15)
+        assert _full().transcribe(stt, b"a").transcript == Transcript("Surf.", 0.15)
         assert stt.heard == [SURF]
 
     def test_a_weak_prompted_transcript_beats_an_empty_plain_one(self, caplog):
-        stt = _Stt(Transcript("  ", 0.9), Transcript("Surf.", 0.1))
+        stt = PromptedStt(Transcript("  ", 0.9), Transcript("Surf.", 0.1))
 
         with caplog.at_level("INFO"):
-            heard = _hint().transcribe(stt, b"a")
+            heard = _full().transcribe(stt, b"a")
 
-        assert heard == Transcript("Surf.", 0.1)
+        assert heard.transcript == Transcript("Surf.", 0.1)
         assert "kept the prompted one" in caplog.text
 
-    def test_without_a_prompt_it_is_heard_once_plainly(self):
-        stt = _Stt(Transcript("", 0.0), Transcript("never", 1.0))
+    def test_off_hears_once_plainly(self):
+        stt = PromptedStt(Transcript("Stove.", 0.43), Transcript("never", 1.0))
 
-        assert RecognitionHint().transcribe(stt, b"a") == Transcript("", 0.0)
-        assert stt.heard == [""]
+        heard = NoHint(HintCard(expected="surf")).transcribe(stt, b"a")
 
-    def test_bias_off_grading_hears_plainly(self):
-        stt = _Stt(Transcript("Stove.", 0.43), Transcript("Surf.", 0.75))
-
-        assert _hint(bias_recognition=False).transcribe(stt, b"a") == Transcript(
-            "Stove.", 0.43
-        )
+        assert heard == Hearing(Transcript("Stove.", 0.43))
         assert stt.heard == [""]

@@ -312,6 +312,11 @@ class TestTheShippedPanel:
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+            # Hint strength is Full: the other levels' rows wait under it.
+            "scoring_model",
+            "acoustic_ratio",
+            "context_fields",
+            "neighbours",
             "semantic_threshold",
             "self_correction_penalty",
             "good_from",
@@ -584,10 +589,38 @@ class TestTheShippedPanel:
         for drawn in (question, answer):
             children = [drawn[keys.index(key)]["child"] for key in tab_rows]
             assert children == [True] * len(tab_rows)
-            # The Mode row is the parent; biasing recognition is the spoken answer's hint,
-            # whichever side is shown, so it is no tab's row.
+            # The Mode row is the parent; Hint strength is the spoken answer's hint,
+            # whichever side is shown, so it is no tab's row; its own rows are its children.
             assert drawn[keys.index("mode")]["child"] is False
-            assert drawn[keys.index("bias_recognition")]["child"] is False
+            assert drawn[keys.index("hint_strength")]["child"] is False
+            assert drawn[keys.index("scoring_model")]["child"] is True
+
+    def test_hint_strength_is_five_segments_a_greyed_one_saying_why(
+        self, run_in_page, voice_payload
+    ):
+        row = next(f for f in voice_payload["fields"] if f["key"] == "hint_strength")
+        row["choiceUnavailable"] = ["", "No scoring model available", "", "", ""]
+        probe = (
+            "const seg = [].concat(fields.querySelectorAll('.omnia-seg'))"
+            ".map(function (g) { return g.querySelectorAll('.omnia-seg-btn'); })"
+            ".filter(function (b) { return b.length === 5; })[0];\n"
+            "out.push({labels: seg.map(function (b) { return b.textContent; }),"
+            " disabled: seg.map(function (b) { return !!b.disabled; }),"
+            " notes: fields.querySelectorAll('.omnia-seg-note')"
+            ".map(function (n) { return n.textContent; })});"
+        )
+
+        (drawn,) = run_in_page(_PAGE, _script(), _open(voice_payload), probe)
+
+        assert drawn["labels"] == [
+            "Off",
+            "Acoustic check",
+            "Light",
+            "Sound-alikes",
+            "Full",
+        ]
+        assert drawn["disabled"] == [False, True, False, False, False]
+        assert "Acoustic check: No scoring model available" in drawn["notes"]
 
     def test_the_child_style_is_drawn_from_the_child_mark(self):
         sheet = read_asset(settings_html.__file__, "web", "page.css")
@@ -2080,9 +2113,10 @@ class TestTheInfoMarkersGuideLink:
             "out.push(calls.filter(function (m) { return m.indexOf('\"guide-link\"') >= 0; })"
             ".map(function (m) { return JSON.parse(m.slice('omnia:'.length)).data; }));",
         )
+        # The pane's first ⓘ with a guide is Hint strength's.
         assert asked == [
             {
                 "path": "voice-answer/README.md",
-                "href": "README.md#4a-answer-match-b",
+                "href": "README.md#hint-strength",
             }
         ]

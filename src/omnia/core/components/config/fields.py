@@ -49,9 +49,10 @@ FIELD_KINDS = (
 
 #: The kinds of model a ``model_source`` field chooses (:attr:`ConfigField.model_kind`): the AI
 #: preset kinds (``core/intelligence/providers/presets.AI_KINDS``), each offering its own providers,
-#: ``phonemes``, a sounds model (ADR-101), and ``vad``, a voice-activity model (ADR-109): never
-#: preset kinds, offered on endpoints only.
-MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts", "phonemes", "vad")
+#: ``phonemes``, a sounds model (ADR-101), ``vad``, a voice-activity model (ADR-109), and
+#: ``score``, a model that scores candidate transcripts (a Whisper model on omnia-infer 1.3):
+#: never preset kinds, offered on endpoints only.
+MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts", "phonemes", "vad", "score")
 
 #: How a number reads on screen, when not as itself (``ConfigField.format``): ``"percent"``, a
 #: 0..1 fraction shown as 70%; ``"multiplier"``, a ratio shown as 0.8×.
@@ -311,6 +312,9 @@ class ConfigField:
             on this computer now; drawn greyed with that line. ``None``: every one can.
         listed: For a choice: its options were read from this computer when the form was drawn
             (its microphones), so it is always a dropdown, however few there are.
+        segmented: For a choice of more than three: drawn as one segmented control anyway (an
+            ordered scale read left to right, Voice Answer's Hint strength), each option
+            greyed with its reason when it cannot be picked. ``False``: a dropdown past three.
     """
 
     key: str
@@ -354,6 +358,7 @@ class ConfigField:
     view: str = ""
     choice_unavailable: Optional[Mapping[str, str]] = None
     listed: bool = False
+    segmented: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

@@ -4,8 +4,8 @@
 read on that card (card > note type > global, :class:`NoteTypeSettings`): the model answer and
 key phrases it is compared with, the text its typing box expects, whether Voice Answer runs on
 it and in which language, whether it listens hands-free, what it does once an answer is written
-down (and when nothing is heard), whether Voice Answer grades it, and the prompt the speech
-model is sent before it hears an answer. The controller and its hands-free extension ask it;
+down (and when nothing is heard), whether Voice Answer grades it, and how the speech model is
+hinted before it hears an answer (its Hint strength, :meth:`CardReader.hint`). The controller and its hands-free extension ask it;
 the plugin asks it through the controller (:attr:`~.controller.VoiceController.card`).
 
 When the question on screen declared the answers its box accepts (core's
@@ -25,9 +25,14 @@ from omnia.core.reviewer.answer_events import AcceptedAnswers
 from omnia.plugins.reviewing.voice_answer.cards.after_transcribing import (
     AfterTranscribing,
 )
-from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    HINTS,
+    ContextFields,
+    HintAids,
+    HintCard,
     RecognitionHint,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition.off import NoHint
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     ModelAnswerResolver,
 )
@@ -50,6 +55,7 @@ class CardReader:
         scoped: The settings each note type and card reads; by default ``settings`` on every
             card.
         accepted: The answers the card on screen accepts, when its question declared them.
+        aids: What a hint may ask beyond the speech model (sound-alikes, the Scoring model).
     """
 
     def __init__(
@@ -58,10 +64,12 @@ class CardReader:
         bridge: ReviewerBridge,
         scoped: Optional[NoteTypeSettings[VoiceAnswerSettings]] = None,
         accepted: Optional[AcceptedAnswers] = None,
+        aids: Optional[HintAids] = None,
     ) -> None:
         self._bridge = bridge
         self._scoped = scoped or NoteTypeSettings(type(settings), {}, base=settings)
         self._accepted = accepted
+        self._aids = aids or HintAids()
 
     def settings(self, card: Any) -> VoiceAnswerSettings:
         """The settings ``card`` reads: its card's, else its note type's, else the global."""
@@ -136,18 +144,30 @@ class CardReader:
         )
 
     def hint(self, card: Any) -> RecognitionHint:
-        """What the speech model is told before it hears an answer to ``card``: its expected
-        answer (empty when the note cannot be read)."""
+        """How the speech model is hinted before it hears an answer to ``card``: its Hint
+        strength, over its expected answer, key phrases and context (no hint when the note
+        cannot be read)."""
         if card is None:
-            return RecognitionHint()
+            return NoHint(HintCard())
         try:
-            return RecognitionHint.for_card(
-                self.settings(card), self.expected(card), self.language(card)
+            settings = self.settings(card)
+            view = self._bridge.card_view(card)
+            return HINTS.build(
+                settings.hint_strength,
+                HintCard(
+                    expected=self.expected(card),
+                    language=self.language(card),
+                    key_phrases=self.model_answer(card).key_phrases,
+                    context=ContextFields(settings.context_fields).text(view.fields),
+                    neighbours=int(settings.neighbours),
+                    accept_ratio=float(settings.acoustic_ratio),
+                ),
+                self._aids,
             )
         # Boundary: a note that cannot be read is transcribed without a hint.
         except Exception:
             logger.exception("voice_answer: could not read the note for the hint")
-            return RecognitionHint()
+            return NoHint(HintCard())
 
     def _resolver(self, card: Any) -> ModelAnswerResolver:
         """The resolver of the settings ``card`` reads, built once per scope."""

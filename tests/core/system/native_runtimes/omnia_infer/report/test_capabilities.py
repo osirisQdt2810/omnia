@@ -446,3 +446,17 @@ class TestDownloadAndSounds:
         (entry,) = _caps(models=[self._model(env="failed")]).offered("cpu", "stt")
 
         assert entry.preparable and str(entry.mark()) == "Download · 1.4 GB"
+
+
+def test_a_model_that_scores_transcripts_says_so():
+    from omnia.core.system.native_runtimes.omnia_infer.report.capabilities import (
+        CatalogModel,
+    )
+
+    whisper = CatalogModel(
+        "whisper-base", kind="stt", capabilities=("prompt", "word_timestamps", "score")
+    )
+    parakeet = CatalogModel(
+        "parakeet-tdt-0.6b-v2", kind="stt", capabilities=("word_timestamps",)
+    )
+    assert (whisper.scores, parakeet.scores) == (True, False)

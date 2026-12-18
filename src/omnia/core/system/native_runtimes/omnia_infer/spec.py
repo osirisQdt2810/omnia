@@ -109,9 +109,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.2.0** adds Parakeet, Distil-Whisper, Moonshine and a sounds recogniser on a Mac; the
 #: client gains ``capabilities`` on model rows and the transcription's phoneme fields
 #: (``reference_text`` in, ``phonemes``/``reference_phonemes``/``phoneme_inventory`` out).
-VERSION = "1.2.0"
+#: **1.3.0** scores candidate transcripts against a clip (``POST /v1/audio/score``, the
+#: ``score`` capability) and lists a word's sound-alikes (``GET /v1/audio/neighbours``); the
+#: client gains ``score`` and ``neighbours`` (Voice Answer's Hint strength, ADR-113).
+VERSION = "1.3.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "9e29843c2ac8f311d73a1ea97251d94d21bf936e78128b00bc98f5f7fc59e1fd"
+_SHA256 = "970341697457582980c70531b4bbfe26898e583b1f8ae56441fead0c28d07cd3"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

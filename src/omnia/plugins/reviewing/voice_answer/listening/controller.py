@@ -4,8 +4,9 @@ One toggle drives it, from the shortcut or the 🎤 button:
 
 1. **idle → recording**: Anki's own recorder opens the microphone.
 2. **recording → transcribing**: the recording is handed to the configured speech provider off
-   the main thread, told the card's expected answer unless "Bias recognition toward the expected
-   answer" is off (:class:`~.recognition.hint.RecognitionHint`). The first use of a local model
+   the main thread, hinted as the card's "Hint strength" says (:class:`~.recognition.hint.
+   RecognitionHint`: no prompt, its context, its sound-alikes or its answer; or, for the Acoustic
+   check, no prompt and the take scored against the answer after). The first use of a local model
    downloads it, under a progress dialog that says so; later ones show only "Transcribing…".
 3. **delivered**, one of two ways:
 
@@ -38,16 +39,21 @@ from typing import Any, Optional
 
 from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import message_of, shortcut_label, t
+from omnia.core.language.i18n import message_of, shortcut_label, t, tr
 from omnia.core.reviewer.answer_events import AcceptedAnswers
 from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback
 from omnia.plugins.reviewing.voice_answer.feedback.tiers import CheckTiers
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
-from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    Acceptance,
+    Hearing,
+    HintAids,
+    HintCard,
     RecognitionHint,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition.off import NoHint
 from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
     SpokenTyping,
     TranscriptCleaner,
@@ -95,16 +101,19 @@ class VoiceController:
         button: Where the 🎤 button is drawn; by default a card corner, through the bridge.
         voice_input: The voice input seam (``ctx.voice``): a card whose question declared what
             answers it is answered by its own page. None: every card is answered here.
-        on_take: Called with ``(card_id, audio, language, prompt)`` for every recording whose
-            transcription heard something (``prompt``: the card's recognition prompt,
-            :attr:`RecognitionHint.prompt`, which the check sends while its "Hint the expected
-            answer" is ticked), before it is delivered: the Pronunciation check keeps it for
-            diagnosis. A take that failed or heard nothing is not
-            handed on, in Manual and Auto mode alike.
+        on_take: Called with ``(card_id, audio, language, prompt, note)`` for every recording
+            whose transcription heard something (``prompt``: the expected answer, which the
+            check sends while its "Hint the expected answer" is ticked,
+            :attr:`RecognitionHint.check_prompt`; ``note``: what the hint said of the take,
+            "accepted by acoustic check"), before it is delivered: the Pronunciation check keeps
+            it for diagnosis. A take that failed or heard nothing is not handed on, in Manual
+            and Auto mode alike.
         scoped: The settings each note type and card reads (``NoteTypeSettings``); by
             default ``settings`` on every card.
         accepted: The answers the card on screen accepts in its box, when its question
             declared several (a Memory Stages Level-2 round): the core seam.
+        hint_aids: What a hint may ask beyond the speech model: sound-alikes, the Scoring
+            model.
     """
 
     def __init__(
@@ -118,12 +127,13 @@ class VoiceController:
         on_change: Callable[[], None] = lambda: None,
         button: Optional[RecordButton] = None,
         voice_input: Optional[VoiceInput] = None,
-        on_take: Callable[[int, bytes, str, str], None] = lambda *_take: None,
+        on_take: Callable[..., None] = lambda *_take: None,
         scoped: Optional[NoteTypeSettings[VoiceAnswerSettings]] = None,
         accepted: Optional[AcceptedAnswers] = None,
+        hint_aids: Optional[HintAids] = None,
     ) -> None:
         self._settings = settings
-        self._card = CardReader(settings, bridge, scoped, accepted)
+        self._card = CardReader(settings, bridge, scoped, accepted, hint_aids)
         self._bridge = bridge
         self._recorder = recorder
         self._transcriber = transcriber
@@ -146,9 +156,12 @@ class VoiceController:
         self._results: dict[int, VoiceResult] = {}
         # What was heard on a card its own page answered (a choice, an order), for its back.
         self._page_heard: dict[int, str] = {}
-        # The recording being transcribed and its card's prompt, handed to ``on_take``.
+        # The recording being transcribed, its card's check prompt and what its hint said of
+        # it, handed to ``on_take``; what a check after hearing accepted, for the result.
         self._recording = b""
         self._prompt = ""
+        self._note: Any = None
+        self._acceptance: Optional[Acceptance] = None
         # When the take's answer began, in seconds from listening (hands-free only).
         self._latency_s: Optional[float] = None
         self._voice_input = voice_input
@@ -346,27 +359,28 @@ class VoiceController:
                 "Đang tải {what} — chỉ lần đầu, sau đó mọi thứ chạy không cần mạng…",
                 what=pending,
             )
-        logger.info("voice_answer: recognition prompt: %s", hint.summary)
+        logger.info("voice_answer: recognition hint: %s", hint.summary)
         self._busy = True
         language = self._language
         self._bridge.run_in_background(
             lambda: hint.transcribe(provider, data, language=language),
-            lambda heard: self._on_heard(take, heard, hint.prompt),
+            lambda hearing: self._on_heard(take, hearing, hint.check_prompt),
             lambda exc: self._on_transcribe_failed(take, exc),
             label=label,
         )
 
-    def _on_heard(self, take: int, transcript: Any, prompt: str) -> None:
-        """The transcript, and the prompt the check may hear its take with."""
+    def _on_heard(self, take: int, hearing: Hearing, prompt: str) -> None:
+        """The take as its hint heard it, and the prompt the check may hear it with."""
         if take == self._take:
             self._prompt = prompt
-        self._on_transcribed(take, transcript)
+            self._note, self._acceptance = hearing.note, hearing.acceptance
+        self._on_transcribed(take, hearing.transcript)
 
     def _take_hint(self) -> RecognitionHint:
         """The hint for the card the take was recorded on (none once another is shown)."""
         card = self._bridge.current_card()
         if card is None or int(card.id) != self._card_id:
-            return RecognitionHint()
+            return NoHint(HintCard())
         return self._card.hint(card)
 
     def _on_transcribe_failed(self, take: int, exc: Exception) -> None:
@@ -401,7 +415,9 @@ class VoiceController:
         if text:
             # Only a take that heard something is worth checking; an empty one is an answer
             # (hands-free) but nothing to diagnose.
-            self._on_take(int(card.id), self._recording, self._language, self._prompt)
+            self._on_take(
+                int(card.id), self._recording, self._language, self._prompt, self._note
+            )
         self._recording, self._prompt = b"", ""
         self._deliver(
             card,
@@ -460,11 +476,12 @@ class VoiceController:
             answer=answer,
             grades=self._card.grades(card, answer),
             latency_s=self._latency_s,
+            **self._hinted(),
         )
         self._results[result.card_id] = result
         self._on_change()
         if text:
-            self._push(IDLE, "", t("Heard: {text}", "Đã nghe: {text}", text=text))
+            self._push(IDLE, "", self._heard_title(text, result.notes))
             self._tiers.start(
                 card, result, self._take, self._card_id, checker, feedback=False
             )
@@ -514,6 +531,7 @@ class VoiceController:
             language=language,
             grades=self._card.grades(card, answer),
             latency_s=self._latency_s,
+            **self._hinted(),
         )
         self._results[result.card_id] = result
         self._on_change()
@@ -527,6 +545,22 @@ class VoiceController:
             self._bridge.eval(self._view.render_js(result.payload()))
         elif self._card.after(card).shows_answer:
             self._bridge.show_answer()
+
+    def _hinted(self) -> dict[str, Any]:
+        """What the take's hint said of it, for its result (and then forgotten): the panel's
+        line, and what a check after hearing accepted."""
+        notes = [self._note] if self._note else []
+        hinted = {"notes": notes, "acceptance": self._acceptance}
+        self._note, self._acceptance = None, None
+        return hinted
+
+    @staticmethod
+    def _heard_title(text: str, notes: list[Any]) -> str:
+        """The 🎤's line once a take is typed into the box (no panel shows it): what was heard,
+        and what its hint said of it ("accepted by acoustic check", or why it ran as Off).
+        """
+        heard = t("Heard: {text}", "Đã nghe: {text}", text=text)
+        return "\n".join([heard, *(tr(note) for note in notes)])
 
     def _live_result(self, take: int, card_id: Optional[int]) -> Optional[VoiceResult]:
         if take != self._take or card_id is None:
@@ -553,6 +587,7 @@ class VoiceController:
         self._card_id = None
         self._recording = b""
         self._prompt = ""
+        self._note, self._acceptance = None, None
 
     def _fail(self, message: str) -> None:
         # The take is not kept for the Pronunciation check: there is nothing to diagnose.

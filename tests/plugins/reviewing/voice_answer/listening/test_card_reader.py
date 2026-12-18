@@ -151,3 +151,61 @@ class TestDeclaredAnswers:
         assert reader.expected(card) == "tough\nhardy"
         assert reader.typed_answer(card, "hardie") == "hardy"
         assert reader.box_answer(card, "tuff").text == "tough"
+
+
+class TestTheHint:
+    """Each card is hinted by its own Hint strength, over its answer, key phrases and context."""
+
+    _NOTE = {
+        "Word": "pounce",
+        "Definition": "To jump forward suddenly to attack someone, after waiting.",
+        "Example": "The cat <b>pounced</b> on the mouse.",
+        "Back": "pounce",
+    }
+
+    def test_light_reads_the_card_s_context_by_name_with_the_answer_masked(self):
+        card = FakeCard(fields=self._NOTE)
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(card),
+            scoped(scoped_section({"hint_strength": "light", "answer_fields": "Back"})),
+        )
+
+        hint = reader.hint(card)
+
+        assert hint.strength == "light"
+        assert hint.prompt().text == (
+            "To jump forward suddenly to attack someone, after waiting. The cat … on the "
+            "mouse."
+        )
+
+    def test_a_card_reads_its_own_level_count_and_ratio(self):
+        card = FakeCard(fields=self._NOTE)
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(card),
+            scoped(
+                scoped_section(
+                    {
+                        "hint_strength": "sound_alikes",
+                        "neighbours": 5,
+                        "acoustic_ratio": 0.7,
+                    }
+                )
+            ),
+        )
+
+        hint = reader.hint(card)
+
+        assert (hint.strength, hint.card.neighbours, hint.card.accept_ratio) == (
+            "sound_alikes",
+            5,
+            0.7,
+        )
+        assert (
+            reader.hint(FakeCard(fields=self._NOTE, note_type_id=2002)).strength
+            == "full"
+        )
+
+    def test_no_card_is_no_hint(self):
+        assert _reader({}).hint(None).prompt().text == ""
