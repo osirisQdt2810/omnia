@@ -139,7 +139,8 @@ last that measured your answer decides, and Overdue Guard comes last (Grading St
 
 ## Where
 
-- *Tools → Omnia* → **Samples** → **Interview Speaking**: install, update, Conversation View.
+- *Tools → Omnia* → **Samples** → **Interview Prep**: install and update (with Learning Quiz).
+- **Interview Speaking**'s own pane (search for it in Samples): Conversation View.
 - *Tools → Omnia* → **Memory Stages**: this note type's fields, thresholds and **Opens after**.
 - *Tools → Omnia* → **Auto Flip**: **Mode**; **Voice Answer**: **Grade spoken answers**.
 - *Tools → Create Filtered Deck*: the ▶ Mock interview deck.

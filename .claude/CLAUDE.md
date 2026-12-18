@@ -78,7 +78,7 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   └── general/            # word_lookup (a section facility)
 └── gui/                    # mirrors plugins/ by section: gui/<section>/<feature>/ (+ web/ assets beside their Python)
     ├── shell/              # the settings window (settings/), shared widgets (kit/), guides/, assistant/, sync/
-    ├── intelligence/settings/  # the AI settings (Keys, models, Native runtimes → Models)
+    ├── intelligence/settings/  # the AI settings (Keys, models, Local models → Models)
     └── reviewing/ grading/ editing/ intelligence/ progress/ samples/ general/
 
 # Non-source data lives at the repo ROOT (not under src/omnia, which is source-only). The

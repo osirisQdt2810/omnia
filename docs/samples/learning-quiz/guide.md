@@ -138,7 +138,8 @@ grades from your answer.
 
 ## Where
 
-- *Tools → Omnia* → **Samples** → **Learning Quiz**: install or update the note type.
+- *Tools → Omnia* → **Samples** → **Interview Prep**: install or update the note type (with
+  Interview Speaking).
 - *Tools → Omnia* → **Answer Grading** → **Choice**: **Choice bands**, **Slower than**, **Slow
   deduction**.
 - *Tools → Omnia* → **Overdue Guard** → **Trusted answers**: **Choices and quizzes**.

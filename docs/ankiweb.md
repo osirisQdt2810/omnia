@@ -106,7 +106,7 @@ Open it from **Tools → Omnia**.
   your card templates and, if you allow it, your notes, with each source cited.
 - **Voice Answer on any card.** Answer any card by voice, hands-free with
   Auto mode, and see a word-by-word **Pronunciation check** of what the speech model heard.
-- **Local models with omnia-infer.** Install Omnia's local model server from Native runtimes,
+- **Local models with omnia-infer.** Install Omnia's local model server from Local models,
   then add it in Keys with the address and key it shows, like any other endpoint. Each model runs
   in a CPU or GPU mode, and each feature picks its own model in its own pane.
 - **Samples** show a short note of what changed before you update one.

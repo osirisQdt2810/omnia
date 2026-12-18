@@ -52,10 +52,6 @@ class CategoryStyle:
 # Insertion order IS the section order on the landing page (see ``category_order``); a group
 # nobody lists here still renders, after these, with ``DEFAULT_CATEGORY_STYLE``.
 #
-# ``docs/guide.md`` §2.1 lists these categories for the user. Nothing checks that it agrees —
-# pinning prose against a table costs more than the drift does — so editing here means editing
-# there, and this line is the only reminder there is.
-#
 # There is no "Clippers" category: the clippers are a page of the AI category's Features
 # (``page.entries.CLIPPERS``), as nothing on them is switched on or off.
 CATEGORY_STYLES: dict[str, CategoryStyle] = {

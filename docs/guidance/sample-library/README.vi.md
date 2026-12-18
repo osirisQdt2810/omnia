@@ -5,24 +5,30 @@
 Sample Library cài một [note type](../glossary/README.vi.md#note-type) làm sẵn, kèm hướng dẫn học.
 Một mẫu mang theo [field](../glossary/README.vi.md#field), [card template](../glossary/README.vi.md#card-template), giao diện và quy tắc Smart Notes, dùng được ngay.
 
-Bạn muốn luyện trả lời phỏng vấn xin việc với mẫu Interview Speaking.
+Bạn muốn chuẩn bị phỏng vấn xin việc với mẫu Interview Prep. Mẫu này gồm hai note type, Learning
+Quiz và Interview Speaking, được cài và cập nhật cùng nhau.
 
 1. **Mở Mẫu.** Tools → Omnia → **Mẫu**, trong mục **Mẫu & cách học** trên thanh bên. Mỗi mẫu hiện
    trạng thái của nó, và nút mà trạng thái đó cần.
    ![Khung Mẫu: mỗi mẫu với trạng thái và nút của nó](images/01-samples.vi.png)
-2. **Mở Interview Speaking và bấm Cài.** Đọc phần tóm tắt những gì sẽ thay đổi, rồi xác nhận.
-   ![Phần tóm tắt trước khi cài: những gì sẽ được tạo, rồi hỏi có tiếp tục không](images/02-summary.vi.png)
+2. **Mở Interview Prep và bấm Cài.** Đọc phần tóm tắt những gì sẽ thay đổi với từng note type của
+   nó, rồi xác nhận.
+   ![Phần tóm tắt trước khi cài Interview Prep: có gì mới, các note type sẽ được tạo, rồi hỏi có tiếp tục không](images/02-summary.vi.png)
    - Đã có một note type cùng tên? Chọn **Cập nhật template & CSS (giữ field; thêm field còn
      thiếu)**, hoặc **Cài thành bản sao**, bản sao có thêm *(Omnia sample)* sau tên.
      ![Bộ sưu tập đã có note type AnkiVocabulary: cập nhật nó, cài bản sao, hoặc hủy](images/02-clash.vi.png)
    - Công cụ mới mà mẫu mang theo dùng được ngay khi Smart Notes được bật. Không cần khởi động lại.
-   ![Khung của Interview Speaking: trạng thái Đã cài, các nút và tính năng của note type](images/02-pane.vi.png)
+   - Khung liệt kê các note type mà mẫu cài, mỗi cái kèm vai trò của nó (**Học: Learning Quiz**,
+     **Luyện phỏng vấn: Interview Speaking**) và trạng thái riêng. Bấm vào tên sẽ mở khung riêng
+     của note type đó, có hướng dẫn của nó.
+   ![Khung của Interview Prep: trạng thái, hai note type nó cài, nút Cài và bản đồ Study Path](images/02-pane.vi.png)
 3. **Bấm Hướng dẫn.** Hướng dẫn học mở ngay trong khung, mỗi phần một tab.
    **← Cài đặt** đưa khung về như cũ.
-   ![Hướng dẫn học của Interview Speaking, đọc trong khung của nó](images/03-guide.vi.png)
-4. **Xem tính năng của note type.** Trong **Tính năng của note type**, Interview Speaking mang theo
-   **Conversation View**. Nó đang bật cho note type của mẫu. **Chi tiết** mở hướng dẫn của nó.
-   ![Tính năng của note type trong khung của mẫu: Conversation View đang bật cho Interview Speaking](images/04-note-type-features.vi.png)
+   ![Hướng dẫn học của Interview Prep, đọc trong khung của nó](images/03-guide.vi.png)
+4. **Xem tính năng của note type.** Trong **Tính năng của note type**, Interview Prep mang theo
+   **Study Path**, kèm các cài đặt của nó. **Chi tiết** mở hướng dẫn của nó. Khung riêng của
+   Interview Speaking có **Conversation View**.
+   ![Tính năng của note type trong khung của Interview Prep: Study Path và khi nào thẻ được tính là vững](images/04-note-type-features.vi.png)
 
 Trạng thái của mẫu yêu cầu bạn làm gì:
 
@@ -66,8 +72,9 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 - **Mẫu đang được chuẩn bị** không được liệt kê. Tìm kiếm theo tên sẽ thấy nó, có ghi *đang được
   chuẩn bị*.
 - **Một mẫu có thể gồm nhiều note type** (Interview Prep gồm Learning Quiz và Interview
-  Speaking): khung của nó cài và cập nhật chúng cùng lúc, và liệt kê chúng. Khung riêng của từng
-  note type vẫn giữ hướng dẫn của nó.
+  Speaking): khung của nó cài và cập nhật chúng cùng lúc, và liệt kê chúng. Chúng không có trong danh
+  sách Mẫu và không có nút Cài riêng: tìm kiếm sẽ thấy chúng, và khung riêng của từng note type
+  vẫn giữ hướng dẫn và tính năng note type của nó.
 
 ## Khi có gì đó không đúng
 
@@ -76,6 +83,7 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 | Không có **Mẫu** trong **Mẫu & cách học** | Bản Omnia của bạn thiếu các mẫu. Cài lại Omnia |
 | **Thêm note type…** trong **Tính năng** không có gì | Cài một mẫu trước, hoặc thêm tính năng từ khung của một mẫu, nơi có mọi [note type](../glossary/README.vi.md#note-type) |
 | Mẫu bạn vừa mở biến mất khỏi thanh bên | Chỉ mẫu mở gần nhất được giữ lại. Mở **Mẫu** lại |
+| Learning Quiz hay Interview Speaking không có nút **Cài** | Chúng được cài và cập nhật cùng Interview Prep: mở **Interview Prep** rồi bấm **Cài** hoặc **Cập nhật** ở đó |
 | Bản tự làm của bạn báo **Một note type khác đang dùng tên này** | Thiếu một [field](../glossary/README.vi.md#field) hay loại thẻ, hoặc tên khác. Bấm **Cài** rồi chọn cập nhật hoặc bản sao |
 | Field của mẫu vẫn trống | Bật Smart Notes với một [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp). Nếu khung báo **Máy tính này thiếu công cụ của mẫu**, bấm **Cài công cụ** |
 | Lỡ bấm **Cập nhật** | Edit → Undo ngay. Bản công cụ cũ được giữ trong các file .bak |

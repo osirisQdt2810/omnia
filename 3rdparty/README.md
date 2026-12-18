@@ -1,19 +1,20 @@
-# Omnia companion clippers (`3rdparty/`)
+# Omnia's companion projects (`3rdparty/`)
 
-This directory hosts the **companion capture tools** for Omnia. Each is an independent project
+This directory hosts the **companion capture tools** for Omnia, and **omnia-infer**, the local
+model server Omnia installs and talks to (its client is vendored from the pinned release). Each is an independent project
 tracked here as a **git submodule** — so its own history, issues, and releases live in its own
 repository, and Omnia only pins the exact commit it was verified against.
 
 | Submodule | What it is | How you capture | Repo |
 | --------- | ---------- | --------------- | ---- |
 | [`omnia-web-clipper`](omnia-web-clipper) | Chrome/Chromium MV3 extension | Double-click a word (floating **"+"**) or right-click a phrase on any web page | <https://github.com/osirisQdt2810/omnia-web-clipper> |
+| [`omnia-infer`](omnia-infer) | Self-hosted models behind one OpenAI-compatible address | Not a clipper: Omnia's local model server (**AI settings → Local models**) | <https://github.com/osirisQdt2810/omnia-infer> |
 | [`omnia-desktop-clipper`](omnia-desktop-clipper) | Standalone PyQt6 tray app (macOS/Windows/Linux) | Global hotkey on the selection in **any** app, or screen-region **OCR** for non-selectable text | <https://github.com/osirisQdt2810/omnia-desktop-clipper> |
 
 Both send the captured **word/phrase + surrounding context** into your running Anki through the
 [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on, tagged so that Omnia's
-**Smart Notes** feature auto-generates the rest of the card. Each is enabled as an integration
-in **Tools → Omnia** → the **Smart Notes** plugin's **Configure** → **Integrations** tab. Neither
-is part of the Python add-on itself
+**Smart Notes** feature auto-generates the rest of the card. Each is installed and set up on
+**Tools → Omnia → AI → Features → Clippers**. Neither is part of the Python add-on itself
 — they talk to Anki over the local network — which is why they live here as submodules rather than
 inside `src/omnia/`.
 
