@@ -70,6 +70,7 @@ class PluginManager:
         self._voice.install()
         self._answers.install()
         self._adopt_renamed_sections()
+        self._release_machine_keys()
         self._complete_note_type_overrides()
         for plugin_id, cls in get_registered().items():
             self._components[plugin_id] = cls()
@@ -93,6 +94,21 @@ class PluginManager:
             except Exception:  # plugin-isolation boundary — see module docstring
                 logger.exception(
                     "Could not move %s's settings from %s", plugin_id, ", ".join(former)
+                )
+
+    def _release_machine_keys(self) -> None:
+        """Move a setting that stopped being per machine out of ``machine.toml``, once.
+
+        Before the note types' settings are completed, so a note type stored before the move
+        takes the value this computer had. A failure is logged and the component starts on
+        what it finds: the machine's copy is left, for the next start to try again.
+        """
+        for plugin_id in get_registered():
+            try:
+                self._config.release_machine_keys(plugin_id)
+            except Exception:  # plugin-isolation boundary — see module docstring
+                logger.exception(
+                    "Could not move %s's settings out of machine.toml", plugin_id
                 )
 
     def _complete_note_type_overrides(self) -> None:

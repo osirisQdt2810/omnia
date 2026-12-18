@@ -312,14 +312,17 @@ Answer Grading đo thêm chính tả.
 
 ### Chọn micro và cách xử lý tiếng ồn
 
-Cả hai nằm trong **Nghe & nhận dạng**, ngay trên **Chế độ**, và chỉ thuộc về máy tính này: mỗi
-máy bạn dùng để ôn giữ lựa chọn riêng.
+Cả hai nằm trong **Nghe & nhận dạng**, ngay trên **Chế độ**.
 
 - **Micro**: *Mặc định của hệ thống* (micro mà cài đặt âm thanh của hệ thống chọn), hoặc một trong
   các micro đang được cắm. Voice Answer ghi âm và lắng nghe bằng micro này, ở cả hai chế độ. Ví
   dụ: dùng tai nghe Bluetooth trên Mac, hãy chọn micro có sẵn của Mac để tai nghe giữ chất lượng
-  âm thanh đầy đủ.
-- **Xử lý tiếng ồn**: **Tiêu chuẩn | Chống ồn | Mô hình AI**, mặc định là *Tiêu chuẩn*.
+  âm thanh đầy đủ. Micro chỉ thuộc về máy tính này: mỗi máy bạn dùng để ôn giữ lựa chọn riêng, và
+  mọi note type đều dùng nó. Trang của một note type cũng hiện mục này, kèm dòng *Máy tính này,
+  mọi note type*; đổi ở đó là đổi cho máy tính này.
+- **Xử lý tiếng ồn**: **Tiêu chuẩn | Chống ồn | Mô hình AI**, mặc định là *Tiêu chuẩn*. Mục này
+  được đồng bộ như các cài đặt khác, và một note type hay một thẻ có thể có lựa chọn riêng (ví
+  dụ *Chống ồn* cho deck bạn ôn trên xe buýt).
   - *Tiêu chuẩn* chỉ dựa vào độ to; **Độ nhạy** quyết định to tới mức nào.
   - *Chống ồn* kiểm tra thêm âm thanh có giống giọng nói và có thay đổi liên tục không, nên quạt,
     máy lạnh hay một tiếng rè đều đều không giữ cho việc nghe mãi mở. **Độ khắt khe với giọng
@@ -368,8 +371,8 @@ Nó nghe thế nào:
 - **Một tiếng ồn đều đều có thể giữ cho việc nghe mãi mở:** với *Tiêu chuẩn*, quạt hay tiếng rè to
   ngang giọng bạn nghe như bạn vẫn đang nói, nên câu trả lời chỉ kết thúc ở **Câu trả lời dài
   nhất**. Hãy đặt **Xử lý tiếng ồn** thành *Chống ồn*.
-- **Micro chọn trên máy khác** không được mang sang: **Micro** và **Xử lý tiếng ồn** được đặt
-  trên từng máy, và micro chưa được cắm sẽ được thay bằng micro mặc định của hệ thống.
+- **Micro chọn trên máy khác** không được mang sang: **Micro** được đặt trên từng máy, và micro
+  chưa được cắm sẽ được thay bằng micro mặc định của hệ thống.
 - **Auto Flip:** ở chế độ *Thủ công*, đồng hồ của nó vẫn chạy khi bạn ghi âm. Tạm dừng bằng
   `Ctrl+J`, hoặc dùng *Tự động (rảnh tay)*, chế độ này giữ Auto Flip lại tới khi bạn trả lời xong.
 - **Thẻ gõ** được đo hai lần: bởi Answer Grading (ô gõ) và bởi Voice Answer (cụm từ khóa). Chỉ bộ

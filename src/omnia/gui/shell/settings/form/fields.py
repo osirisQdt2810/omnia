@@ -97,6 +97,9 @@ def field_payload(
         payload["sectionInfo"] = tr(field.section_info)
     if field.required:
         payload["required"] = True
+    if field.per_machine:
+        # This computer's own: a note type's page lets it be set too, for this computer.
+        payload["perMachine"] = True
     if field.guide and payload["info"]:
         path, _, anchor = field.guide.partition("#")
         payload["guideLink"] = {

@@ -416,6 +416,47 @@ class TestNoteTypeSettingsCompletion:
             mgr.teardown()
 
 
+class TestASettingNoLongerPerMachine:
+    """A key that dropped ``per_machine`` leaves ``machine.toml`` before anything starts."""
+
+    def test_a_stored_note_type_takes_the_value_this_computer_had(
+        self, make_manager, config_dir
+    ):
+        import tomli_w
+
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+        from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+
+        @registry.register("voice_answer")
+        class Voice(FeaturePlugin):
+            config_model = VoiceAnswerSettings
+
+            def on_enable(self, ctx):
+                pass
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        stored = {"42": {"name": "B", "values": {"mode": "auto"}}}
+        repo.update_section("voice_answer", {OVERRIDES_KEY: stored})
+        (config_dir / "machine.toml").write_text(
+            tomli_w.dumps(
+                {"voice_answer": {"microphone": "USB mic", "noise_handling": "robust"}}
+            ),
+            encoding="utf-8",
+        )
+        mgr, repo = make_manager()
+        try:
+            mgr.setup()
+            section = repo.raw_section("voice_answer")
+            assert section["noise_handling"] == "robust"
+            assert section[OVERRIDES_KEY]["42"]["values"]["noise_handling"] == "robust"
+            assert repo.feature_settings("voice_answer").microphone == "USB mic"
+        finally:
+            mgr.teardown()
+
+
 class TestAComponentThatIsNotAChoice:
     """A section facility or setting runs whenever Anki does, and never appears in the grid.
 

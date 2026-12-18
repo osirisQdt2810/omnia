@@ -14,7 +14,9 @@
    * Edit and Back to default. EDIT, from a row's Edit, "Add a note type…" or the banner's Edit:
    * the overridable rows take input, each with "Reset to default"; every other row stays
    * read-only, "Same for every note type", as does the page of the feature's own under the form
-   * (`omnia-embed-fit`). Neither mode ever writes the feature's own settings.
+   * (`omnia-embed-fit`). Neither mode ever writes the feature's own settings, with one exception:
+   * a row that belongs to this computer (`perMachine`, the microphone) takes input in both
+   * modes, says "This computer, every note type", and saves this computer's value as it changes.
    *
    * Nothing here saves as it changes: Save for this note type / card (or Ctrl+S / ⌘S) keeps a
    * full copy of the values on screen, with Undo in the toast (enabled at once for one not saved
@@ -273,6 +275,53 @@
     return t("Same for every note type", "Giống nhau cho mọi note type");
   }
 
+  /** @return {string} What a row of this computer's (`perMachine`) says in note-type mode. */
+  function thisComputer() {
+    return t("This computer, every note type", "Máy tính này, mọi note type");
+  }
+
+  /**
+   * The values on screen a note type keeps: every setting but this computer's (`perMachine`),
+   * which its page saves for the computer instead.
+   * @param {!Object} open The note type open in a pane.
+   * @return {!Object<string, *>}
+   */
+  function scopeValues(open) {
+    const values = formValues(open.form);
+    open.machine.forEach(function (key) { delete values[key]; });
+    return values;
+  }
+
+  /**
+   * Save this computer's settings (`perMachine`) changed on a note type's page, at once: they
+   * are the computer's, so there is nothing for the note type's Save to keep.
+   */
+  function saveMachineRows() {
+    const open = noteType;
+    if (!open || !open.machine.length) {
+      return;
+    }
+    const values = formValues(open.form);
+    const changed = {};
+    open.machine.forEach(function (key) {
+      if (!sameValue(values[key], open.machineValues[key])) {
+        changed[key] = values[key];
+      }
+    });
+    if (!Object.keys(changed).length) {
+      return;
+    }
+    Object.assign(open.machineValues, changed);
+    send("save-config", {id: open.id, values: changed}, function (res) {
+      if (res && res.error) {
+        refuse(open.pane, res.error);
+        return;
+      }
+      open.machineWritten = true;
+      toast(t("Saved for this computer", "Đã lưu cho máy tính này"));
+    });
+  }
+
   /**
    * Make a row read-only, whatever its control: the control's root (`omnia-ctl`, which every
    * control of the kit has) is inert, so it takes no click, drag, key or focus, and it looks as
@@ -334,15 +383,25 @@
       noteType.preview.stop();  // drawn again, with the form
     }
     const fields = payload.fields || [];
+    // Drawn again on the same pane: this computer's settings it already saved still count.
+    const written = !!noteType && noteType.pane === pane && noteType.machineWritten;
     // A form of its own, not one of the page's (nested): nothing saves it as it changes.
     const form = buildForm(container, fields, true);
+    const machine = fields.filter(function (field) { return field.perMachine; })
+      .map(function (field) { return field.key; });
+    const shown = formValues(form);
     noteType = {
       id: id, pane: pane, container: container, banner: banner, form: form, payload: payload,
       noteTypeId: payload.noteType.id, card: payload.noteType.card || "",
       name: payload.noteType.label || payload.noteType.name,
       preview: attachPreview(id, container, form), editing: editing,
-      loaded: loaded === null ? JSON.stringify(formValues(form)) : loaded,
+      machine: machine, machineWritten: written,
+      machineValues: machine.reduce(function (kept, key) {
+        kept[key] = shown[key];
+        return kept;
+      }, {}),
     };
+    noteType.loaded = loaded === null ? JSON.stringify(scopeValues(noteType)) : loaded;
     // The preview just drawn above this form is the note type's: it stays on screen while the
     // feature's own steps aside (note-types.css).
     const hero = container.previousElementSibling;
@@ -353,6 +412,11 @@
       const row = rowOf(container, field.key);
       const label = row ? row.querySelector(".omnia-field-label") : null;
       if (!label) {
+        return;
+      }
+      if (field.perMachine) {
+        // This computer's: it takes input in either mode and saves as it changes.
+        label.appendChild(el("span", "omnia-nt-same omnia-nt-machine", thisComputer()));
         return;
       }
       if (!editing || !field.overridable) {
@@ -419,7 +483,7 @@
 
   /** @return {boolean} Whether the note type's form holds a change not saved yet. */
   function noteTypeDirty() {
-    return !!noteType && JSON.stringify(formValues(noteType.form)) !== noteType.loaded;
+    return !!noteType && JSON.stringify(scopeValues(noteType)) !== noteType.loaded;
   }
 
   /** Mark each row that differs from the default, and offer Save and Discard on a change. */
@@ -444,6 +508,7 @@
         row.removeAttribute("data-overridden");
       }
     });
+    saveMachineRows();
     const dirty = noteTypeDirty();
     // One not saved yet can be saved as it is: that pins the defaults it shows.
     noteType.banner.querySelector(".omnia-nt-save").disabled = !savable(dirty);
@@ -468,7 +533,7 @@
     if (!open) {
       return;
     }
-    const working = formValues(open.form);
+    const working = scopeValues(open);
     (open.payload.owned[key] || [key]).forEach(function (each) { delete working[each]; });
     send("note-type", {id: open.id, action: "render", noteType: open.noteTypeId,
                        card: open.card, values: working}, function (payload) {
@@ -485,7 +550,7 @@
       return;
     }
     send("note-type", {id: open.id, action: "save", noteType: open.noteTypeId,
-                       card: open.card, values: formValues(open.form)}, function (res) {
+                       card: open.card, values: scopeValues(open)}, function (res) {
       if (!res) {
         return;
       }
@@ -603,6 +668,14 @@
     open.container.hidden = true;
     open.banner.hidden = true;
     refuse(open.pane, "");
+    if (open.machineWritten) {
+      // The feature's own form still shows what this computer had: drawn again as stored.
+      send("open-pane", {id: open.id}, function (payload) {
+        if (payload && payload.fields && config && config.id === open.id) {
+          openForm(open.id, payload);
+        }
+      });
+    }
   }
 
   /**

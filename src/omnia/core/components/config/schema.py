@@ -31,6 +31,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   ``dim_when_off=True``, greyed with the reason instead,
 * ``Field(..., per_note_type=True)`` -> a value a note type may have its own of (ADR-090),
   (``scoped_only=True``: only a note type or card has one; no feature-wide value),
+* ``Field(..., per_machine=True)`` -> this computer's own value (``machine.toml``), the same on
+  every note type and settable from a note type's page,
 * ``Field(..., inline_with="<number key>", inline_joiner=Text(...))`` on a number -> that other
   number drawn on this field's row, after the joiner, instead of on a row of its own,
 * ``Field(..., views=Views({...}))`` -> a view switch on this field's row (nothing stored), and
@@ -187,6 +189,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # Metadata, like the extras above: only a literal True offers the field per note type.
         per_note_type=field_info.extra.get("per_note_type") is True,
         scoped_only=field_info.extra.get("scoped_only") is True,
+        per_machine=field_info.extra.get("per_machine") is True,
         # What marks a map's entry incomplete: only a literal True turns it on.
         required=field_info.extra.get("required") is True,
         dim_when_off=field_info.extra.get("dim_when_off") is True,

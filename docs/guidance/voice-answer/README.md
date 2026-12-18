@@ -313,14 +313,17 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 ### Pick the microphone and the noise handling
 
-Both are under **Listening & recognition**, just above **Mode**, and both belong to this computer
-only: each computer you review on keeps its own.
+Both are under **Listening & recognition**, just above **Mode**.
 
 - **Microphone**: *System default* (the one your system's sound settings pick), or one of the
   microphones connected now. Voice Answer records and listens with it, in both modes. Example:
   with a Bluetooth headset on a Mac, pick the Mac's built-in microphone, so the headset keeps
-  playing in full quality.
-- **Noise handling**: **Standard | Robust | Neural**, *Standard* by default.
+  playing in full quality. It belongs to this computer only: each computer you review on keeps
+  its own, and every note type uses it. A note type's page shows it too, marked *This computer,
+  every note type*; changing it there changes it for this computer.
+- **Noise handling**: **Standard | Robust | Neural**, *Standard* by default. It travels with
+  your settings like the others, and a note type or a card may have its own (Robust on a deck
+  you review on the bus, say).
   - *Standard* listens for loudness alone; **Sensitivity** sets how loud.
   - *Robust* also checks that the sound is voice-like and keeps changing, so a fan, an air
     conditioner or a constant hiss cannot keep a listen open. **Voice strictness** (*Low*,
@@ -373,9 +376,8 @@ How it listens:
 - **A constant noise can keep a listen open:** with *Standard*, a fan or hiss as loud as your
   voice sounds like you are still speaking, so the answer only ends at **Longest answer**. Set
   **Noise handling** to *Robust*.
-- **A microphone picked on another computer** is not carried over: **Microphone** and **Noise
-  handling** are set on each computer, and one that is not connected now is replaced by the
-  system default.
+- **A microphone picked on another computer** is not carried over: **Microphone** is set on each
+  computer, and one that is not connected now is replaced by the system default.
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
 - **Typing cards** are measured twice: by Answer Grading (the box) and by Voice Answer (the key

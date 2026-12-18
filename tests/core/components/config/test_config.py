@@ -12,6 +12,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python 3.10 only
 from pathlib import Path
 
 import pytest
+import tomli_w
 from pydantic import ValidationError
 
 import omnia.plugins  # noqa: F401 — registers plugins so feature_settings resolves config_model
@@ -186,17 +187,74 @@ class TestPerMachineKeys:
         assert (settings.microphone, settings.mode) == ("USB mic", "auto")
 
     def test_the_voice_answer_machine_keys(self, config_repo):
-        assert config_repo.machine_keys("voice_answer") == {
-            "microphone",
-            "noise_handling",
-            "voice_strictness",
-            "vad_model",
-            "vad_provider",
-            "vad_mode",
-            "speech_threshold",
-        }
+        # The microphone only: noise handling is a synced setting, per note type.
+        assert config_repo.machine_keys("voice_answer") == {"microphone"}
         assert config_repo.machine_keys("auto_flip") == frozenset()
         assert config_repo.machine_keys("llm") == frozenset()
+
+
+class TestReleasingMachineKeys:
+    """A key that stopped being per machine moves from ``machine.toml`` into its section."""
+
+    def _machine(self, config_dir, values: dict) -> None:
+        (config_dir / "machine.toml").write_text(
+            tomli_w.dumps({"voice_answer": values}), encoding="utf-8"
+        )
+
+    def test_the_machine_value_becomes_the_features_once(self, config_dir):
+        self._machine(
+            config_dir,
+            {
+                "microphone": "USB mic",
+                "noise_handling": "robust",
+                "voice_strictness": "high",
+            },
+        )
+        repo = ConfigRepository(ConfigLoader(config_dir))
+
+        repo.release_machine_keys("voice_answer")
+
+        machine = tomllib.loads((config_dir / "machine.toml").read_text())
+        features = tomllib.loads((config_dir / "features.toml").read_text())
+        assert machine["voice_answer"] == {"microphone": "USB mic"}
+        assert features["voice_answer"]["noise_handling"] == "robust"
+        assert features["voice_answer"]["voice_strictness"] == "high"
+        settings = repo.feature_settings("voice_answer")
+        assert (settings.microphone, settings.noise_handling) == ("USB mic", "robust")
+
+    def test_a_value_the_section_holds_is_kept(self, config_dir):
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.update_section("voice_answer", {"noise_handling": "neural"})
+        self._machine(config_dir, {"noise_handling": "robust"})
+        repo = ConfigRepository(ConfigLoader(config_dir))
+
+        repo.release_machine_keys("voice_answer")
+
+        machine = tomllib.loads((config_dir / "machine.toml").read_text())
+        assert "voice_answer" not in machine
+        assert repo.feature_settings("voice_answer").noise_handling == "neural"
+
+    def test_robust_saves_and_reads_back_once_released(self, config_dir):
+        self._machine(config_dir, {"noise_handling": "standard"})
+        repo = ConfigRepository(ConfigLoader(config_dir))
+        repo.release_machine_keys("voice_answer")
+
+        repo.update_section("voice_answer", {"noise_handling": "robust"})
+
+        settings = ConfigRepository(ConfigLoader(config_dir)).feature_settings(
+            "voice_answer"
+        )
+        assert settings.noise_handling == "robust"
+
+    def test_nothing_to_move_writes_nothing(self, config_dir):
+        self._machine(config_dir, {"microphone": "USB mic"})
+        before = (config_dir / "machine.toml").read_text()
+        repo = ConfigRepository(ConfigLoader(config_dir))
+
+        repo.release_machine_keys("voice_answer")
+        repo.release_machine_keys("not_a_plugin")
+
+        assert (config_dir / "machine.toml").read_text() == before
 
 
 class TestRawSection:

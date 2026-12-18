@@ -284,6 +284,9 @@ class ConfigField:
             never read (``core/components/config/note_types.NoteTypeSettings`` reads the field's
             default instead), and the feature's own page shows a line pointing to the Note types
             / cards editor in place of its control.
+        per_machine: Whether the value belongs to this computer (``machine.toml``, never
+            synced): the same on every note type, and set from a note type's page as well,
+            which writes this computer's value.
         required: For a field of a map entry: a blank value leaves the entry incomplete, which
             the page marks (the value is still saved; the feature says what it skips).
         guide: The guide heading the field's ⓘ links to ("See how →"), as
@@ -341,6 +344,7 @@ class ConfigField:
     offers_default: bool = False
     per_note_type: bool = False
     scoped_only: bool = False
+    per_machine: bool = False
     required: bool = False
     dim_when_off: bool = False
     guide: str = ""

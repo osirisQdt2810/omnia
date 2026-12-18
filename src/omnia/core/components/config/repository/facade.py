@@ -283,8 +283,8 @@ class ConfigRepository:
     def machine_keys(self, section: str) -> frozenset[str]:
         """The keys of a feature's ``section`` that belong to this computer only.
 
-        Declared ``Field(..., per_machine=True)`` on the plugin's settings model (a microphone,
-        how this computer's room is listened to): written to ``machine.toml``, so they never
+        Declared ``Field(..., per_machine=True)`` on the plugin's settings model (a microphone):
+        written to ``machine.toml``, so they never
         ride the synced collection, and never sent to or taken from another machine.
         """
         plugin_cls = get_registered().get(section)
@@ -296,6 +296,44 @@ class ConfigRepository:
             for name, field in model_cls.__fields__.items()
             if field.field_info.extra.get("per_machine") is True
         )
+
+    def release_machine_keys(self, section: str) -> None:
+        """Move what ``machine.toml`` still keeps of ``section`` that no longer belongs to this
+        computer (a field that dropped ``per_machine``) into the section's own file, once.
+
+        ``machine.toml`` is merged over the section on read, so a copy left there would shadow
+        every later change. A key the section already holds keeps its value; either way the
+        machine's copy is dropped. Nothing is written when there is nothing to move, nor for a
+        section no registered settings model describes; a section whose own file was not
+        written (no collection yet) keeps the machine's copy for the next start. Raises what
+        the storage raises: the caller logs it and starts the component on what it finds.
+        """
+        plugin_cls = get_registered().get(section)
+        fname = self._file_for(section)
+        if getattr(plugin_cls, "config_model", None) is None or fname == _MACHINE_FILE:
+            return
+        machine = self._loader.read_file(_MACHINE_FILE)
+        local = machine.get(section)
+        if not isinstance(local, dict):
+            return
+        keep = self.machine_keys(section)
+        released = {key: value for key, value in local.items() if key not in keep}
+        if not released:
+            return
+        data = self._loader.read_file(fname)
+        own = data.setdefault(section, {})
+        missing = {key: value for key, value in released.items() if key not in own}
+        if missing:
+            own.update(missing)
+            if not self._loader.write_file(fname, data):
+                return
+        kept = {key: value for key, value in local.items() if key in keep}
+        if kept:
+            machine[section] = kept
+        else:
+            del machine[section]
+        self._loader.write_file(_MACHINE_FILE, machine)
+        self._reload()
 
     def adopt_section(self, new: str, former: tuple[str, ...]) -> None:
         """Move what is stored under a renamed component's ``former`` ids to ``new``.
