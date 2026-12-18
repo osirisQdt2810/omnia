@@ -282,6 +282,7 @@ class TestSaving:
             "hold_below",
             "release_to_front",
             "choice_spoken_penalty",
+            "level_two_reward",
         }
 
     def test_an_opens_after_change_redraws_the_tab_and_asks_for_the_check(

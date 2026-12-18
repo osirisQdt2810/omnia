@@ -66,10 +66,23 @@ Bạn học một thẻ từ vựng bắt gõ từ:
   được tính.
 - Một cú bấm vào lựa chọn, hoặc một cú chạm trong bài kiểm tra của template, do phần **Chọn** chấm.
 - Thẻ không có ô gõ và không có lựa chọn chỉ do Voice Answer chấm, theo các cụm từ khóa bạn nói.
-- Một gợi ý (cue của Memory Stages) bị **Trừ điểm trợ giúp** trước khi câu gõ được chấm: gõ đúng
-  hoàn toàn với điền chỗ trống (5%), điểm số là 0.95. Ở choice của Memory Stages, câu nói vào ô bị
-  trừ **Nói đáp án ở choice: phạt** của Memory Stages (mặc định 0%). Một cú bấm không bao giờ bị
-  trừ điểm trợ giúp.
+
+### Phạt và thưởng
+
+Trước khi điểm đi qua các dải, Memory Stages có thể điều chỉnh nó theo câu hỏi nó đã hỏi:
+
+- Một gợi ý (cue của Memory Stages) bị [trừ điểm trợ giúp](../glossary/README.vi.md#trừ-điểm-trợ-giúp)
+  trên câu gõ: gõ đúng hoàn toàn với điền chỗ trống (5%), điểm số là 0.95. Một cú bấm không bao
+  giờ bị trừ.
+- Một lượt [Level 2](../memory-stages/terms.vi.md#level-2) được
+  [thưởng Level 2](../glossary/README.vi.md#thưởng-level-2) (mặc định 50%) trên câu gõ và cú bấm:
+  điểm s thành 0.50 + 0.50 × s. Bấm sai (0) được 0.50, Hard; bấm đúng nhưng chậm (0.75) được
+  0.875, Good; câu đúng hoàn toàn vẫn là 1.00.
+- Có cả hai thì phạt trước: gõ được 0.92 với gợi ý 5% ở Level 2, 0.50 + 0.50 × 0.95 × 0.92 =
+  0.937, Good.
+
+Grading Status ghi từng khoản trước mức chấm: *phạt (gợi ý cue −5%) · thưởng (Memory Stages
+Level 2 +50%) → Answer Grading: 93.7% · Good*.
 
 ## Lưu ý
 

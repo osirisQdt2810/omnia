@@ -2,8 +2,7 @@
 
 Pure (no Qt). The page edits Level 2 in the learner's units (the entry in days and %) and posts
 it whole: ``{entry_stability_days, entry_retrievability, move_up_after, move_down_after,
-miss_grade, forms, targets: [{id, label, field, items, answer_part,
-sound_field, no_clip}]}``. Level 2 has its own form ticks; a template stored before it had them
+forms, targets: [{id, label, field, items, answer_part, sound_field, no_clip}]}``. Level 2 has its own form ticks; a template stored before it had them
 shows Level 1's, and they stay unstored while they still equal Level 1's (so a template the
 learner never touched writes nothing); once the two differ, Level 2's are stored. A Python rule is posted by the name its check stored it under, never
 as code (:class:`~.rules.RuleCheck`). Nothing is written while the posted setup reads the same as
@@ -111,7 +110,6 @@ class LevelTwoEdit:
             "targets",
             "move_up_after",
             "move_down_after",
-            "miss_grade",
         )
         return {key: self._posted[key] for key in keys if key in self._posted}
 

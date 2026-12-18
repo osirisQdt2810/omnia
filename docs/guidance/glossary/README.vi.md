@@ -394,14 +394,36 @@ khi bạn tick **Lựa chọn và bài kiểm tra**.
 
 **Là gì**
 
-Phần câu trả lời có trợ giúp bị trừ trước khi chấm: một cue của Memory Stages trừ theo
-[kiểu gợi ý](../memory-stages/terms.vi.md#kiểu-gợi-ý) của nó, và câu nói ở một choice của Memory
-Stages bị trừ **Nói đáp án ở choice: phạt** (mặc định 0%). Điểm gõ của Answer Grading bị trừ khoản
-này; một cú bấm thì không bao giờ.
+Một khoản phạt: phần câu trả lời có trợ giúp bị trừ trước khi chấm. Một cue của Memory Stages
+trừ theo [kiểu gợi ý](../memory-stages/terms.vi.md#kiểu-gợi-ý) của nó trên câu gõ hoặc câu nói, và
+câu nói ở một choice của Memory Stages bị trừ **Nói đáp án ở choice: phạt** (mặc định 0%), chỉ
+trên câu nói. Một cú bấm không bao giờ bị trừ. Hai khoản phạt cùng lúc trừ ít hơn tổng của chúng:
+hai khoản 10% trừ 19%.
 
 **Ví dụ**
 
-Gõ đúng hoàn toàn với điền chỗ trống (5%): 0.95, Grading Status ghi *Trừ điểm trợ giúp: 5%*.
+Gõ đúng hoàn toàn với điền chỗ trống (5%): 0.95, Grading Status ghi *phạt (gợi ý cue −5%) →
+Answer Grading: 95% · Good*.
+
+### Thưởng Level 2
+
+**Là gì**
+
+Một khoản thưởng: điểm cộng cho câu trả lời ở một lượt [Level 2](../memory-stages/terms.vi.md#level-2)
+của Memory Stages, vì nó hỏi một đáp án khác của note, một câu hỏi khó hơn. Câu gõ, câu chọn và
+câu nói đều được thưởng (**Thưởng Level 2**, mặc định 50%). Với khoản phạt P và khoản thưởng R,
+điểm s của mỗi bộ chấm thành **R + (1 − R) × (1 − P) × s**, rồi đi qua các dải của chính bộ chấm
+đó:
+
+- phạt được trừ trước, rồi thưởng lấp một phần chỗ điểm còn thiếu;
+- điểm thấp nhất là R: với 50%, câu sai được 0.50, Hard với các dải mặc định;
+- chỉ câu đúng hoàn toàn và không bị phạt mới đạt 100%, và điểm càng cao thì được cộng càng ít.
+
+**Ví dụ**
+
+Với 50%: 1.00 vẫn là 1.00, 0.95 thành 0.975, 0.75 thành 0.875, 0.40 thành 0.70 và 0 thành 0.50.
+Nói một từ đồng nghĩa được 0.79 với cue điền chỗ trống (5%): 0.50 + 0.50 × 0.95 × 0.79 = 0.875,
+Good; không có thưởng thì 0.75, Hard.
 
 ### Giới hạn Hard
 

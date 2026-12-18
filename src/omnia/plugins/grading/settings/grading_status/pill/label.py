@@ -48,7 +48,6 @@ _GRADED_BY = Text("Graded by {name} ({source})", "Chấm bởi {name} ({source})
 _GRADED_BY_PRESS = Text("Graded by your press", "Chấm theo nút bạn nhấn")
 #: A grader's row whose measurement a grader lower in the order replaced (ADR-104).
 _REPLACED = Text("replaced by {name}", "bị {name} thay thế")
-_HELP_DEDUCTION = Text("Help deduction: {percent}%", "Trừ điểm trợ giúp: {percent}%")
 _BANDS = Text("Bands: {bands}", "Các dải: {bands}")
 
 
@@ -124,7 +123,6 @@ class GradingReport:
             "note": "" if self.statuses else tr(_NO_GRADERS),
             "last": self.last_line(),
             "graded": self.graded_line(),
-            "penalty": self.penalty_line(),
             "orderWarning": (
                 {"after": self.order_warning_after, "text": tr(self.order_warning)}
                 if self.order_warning
@@ -184,10 +182,12 @@ class GradingReport:
     def score_lines(self) -> list[str]:
         """Answer side: each grader's score and each rule's change on the way to the grade.
 
-        ``"Voice Answer: 100% − self-correction 25% = 75% → Hard"``, ``"Overdue Guard: Good →
+        ``"Voice Answer: 100% − self-correction 25% = 75% · Hard"``, ``"Overdue Guard: Good →
         Hard"``, in fold order, from the preview's own record (the graders say nothing else).
-        A measurement a later grader replaced says so: ``"Answer Grading: 100% → Easy
-        (replaced by Voice Answer)"``.
+        A score the showing adjusted lists the adjustments first, then the grader's final
+        score: ``"penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) → Voice
+        Answer: 91% · Good"`` (ADR-112). A measurement a later grader replaced says so:
+        ``"Answer Grading: 100% · Easy (replaced by Voice Answer)"``.
         """
         if self.side != ANSWER or self.preview is None:
             return []
@@ -200,24 +200,10 @@ class GradingReport:
             if later is not None:
                 replaced = _REPLACED.format(name=self._name(later.plugin_id))
                 words = f"{words} ({tr(replaced)})"
-            lines.append(f"{self._name(step.plugin_id)}: {words}")
+            line = f"{self._name(step.plugin_id)}: {words}"
+            adjustments = step.adjustment_words()
+            lines.append(f"{adjustments} → {line}" if adjustments else line)
         return lines
-
-    def penalty_line(self) -> str:
-        """Answer side: the help deduction the grade paid, when there was one.
-
-        Only a typed or spoken answer pays it (a click and a quiz never do), so a penalty
-        declared for a card graded any other way is not shown.
-        """
-        if self.side != ANSWER or self.preview is None or self.preview.penalty <= 0:
-            return ""
-        graded = self.preview.graded
-        if graded is None or graded.source not in (
-            GradeSource.TYPED,
-            GradeSource.SPOKEN,
-        ):
-            return ""
-        return tr(_HELP_DEDUCTION.format(percent=f"{self.preview.penalty * 100:g}"))
 
     def presser(self) -> Optional[GraderStatus]:
         """The active grader that presses a button for the learner (Auto Flip), if any."""

@@ -1,7 +1,7 @@
 """Memory Stages settings (the plugin's own Pydantic v1 config).
 
 The flat settings apply everywhere (hold-back, releases to the front, the help a spoken answer at
-a choice gets).
+a choice gets, the reward a Level-2 round earns).
 Everything else is per note type, in the ``note_types`` MAP: its shared thresholds and one table
 per card template (:mod:`.stages.template_spec`, ADR-091), edited by the plugin's own page and
 read through :class:`NoteTypeMap`.
@@ -69,9 +69,22 @@ class WordMasterySettings(PersistedModel):
         format="percent",
         title="Spoken answer at a choice: penalty",
         description=(
-            "The help deduction of an answer SAID at a choice (typed into its hidden box) "
-            "rather than clicked: its typed score × (1 − this). 0: none, so a perfect answer "
-            "can reach Easy. A click is never charged it."
+            "The help deduction of an answer SAID at a choice rather than clicked: Voice "
+            "Answer's score × (1 − this). 0: none, so a perfect answer can reach Easy. A "
+            "click is never charged it."
+        ),
+    )
+    level_two_reward: float = Field(
+        0.50,
+        ge=0.0,
+        le=1.0,
+        format="percent",
+        title="Level 2 reward",
+        description=(
+            "What an answer at a Level-2 round earns, as it is a harder question: the "
+            "measured score s becomes R + (1 − R) × s (after any penalty). The lowest score "
+            "is R, so with 50% a miss is Hard with the default bands; a perfect answer stays "
+            "100%. 0: no reward."
         ),
     )
     help_language: str = Field(

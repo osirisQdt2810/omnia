@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-18 — Ease pipeline: penalties and rewards per grader; Memory Stages Level 2 reward (ADR-112)
+
+**What:** Features declare `Adjustment`s (a `HelpPenalty` or a `DifficultyReward`, limited to some `GradeSource`s) for the showing on screen; each grader passes its own score through `EasePipeline.adjust(card, source, score)` (`s'' = R + (1 − R)(1 − P)·s`) and grades the result by its own bands. Memory Stages declares the cue penalty (typed, spoken), the spoken-at-choice penalty (spoken only) and the new **Level 2 reward** (50 %, every source); its "A miss here grades as" setting and `miss_rule` are gone. Grading Status lists each grader's adjustments before its final score. `fold.py` and `status.py` became packages.
+**Why:** TODO 9j: one general penalty + reward mechanism for every grader instead of a help number each grader multiplied in, and a Level-2 miss rule that overrode the button.
+**Files:** `src/omnia/core/reviewer/ease_pipeline/{seam.py,adjustments/,fold/,status/}`, `src/omnia/plugins/grading/answer_grading/{__init__.py,scoring/choice.py,staging/grades.py}`, `src/omnia/plugins/reviewing/voice_answer/{__init__.py,matching/grading.py,matching/score/}`, `src/omnia/plugins/reviewing/word_mastery/{__init__.py,config.py,overlay/rounds.py,stages/levels/level_two/}`, `src/omnia/plugins/grading/settings/grading_status/pill/label.py`, `src/omnia/gui/reviewing/word_mastery/{fields.py,form.py,help/,level_two/edit.py,web/04-level-two.js}`, `docs/guidance/{answer-grading,voice-answer,grading-status,memory-stages,glossary}`.
+**How to verify:** `pytest tests -m "not live_endpoint" -q`; `pytest tests/core/reviewer/ease_pipeline -q` (formula properties, source filtering, the worked examples).
+**Notes / rollback:** A stored `miss_grade` is ignored; no migration. Guide screenshots showing the old "Help deduction" line need a reshoot. Revert the PR to undo.
+
 ## 2026-12-18 — Conversation View v2, Organise per topic, Memory Stages template sections (ADR-111)
 
 **What:** Conversation View reads a conversation through `ConversationSource` (thread notes by tag, or one note's FollowUps), shows the full transcript with each step's status dot, R, Study Path lock and reason, and topic chips (opening the Interview Prep pane on the topic), and practises the whole conversation aloud through Voice Answer's published `SpokenPractice` (missed key phrases and slow starts summed up; nothing graded). Mock cards show the scenario, a rubric to tick and the pushbacks. Study Path's Organise decks puts practice in `2 Interview::<topic sub-deck>` (multi-topic: `99 Cross-topic`). Memory Stages' template panel is Answer (per-level form ticks) / Swaps (Swap when, linked to Type by default) / Advanced; the Level-2 choice-miss switch is gone; an id-like answer field is warned about.

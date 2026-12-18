@@ -63,7 +63,7 @@ five groups: **Entry**, **Forms**, **Answers**, **Ladder** and **Preview**.
 | **Sound field** | a field with the items' clips: the back plays only the asked item's clip, matched by whole words in the file name | none |
 | **With no clip** | **Speak with TTS** or **No sound** for an item without a clip | Speak with TTS |
 | **Move up after** / **Move down after** | how many right answers (Good, Easy) or misses (Again, Hard) in a row move an answer up or down its ladder: Level 1 → choice → cue → type; a miss at the choice always sends it back to Level 1 | 1 / 1 |
-| **A miss here grades as** | what a Level-2 miss is graded: **Hard** or **Again** | Hard |
+| **Level 2 reward** (all note types, beside **Spoken answer at a choice: penalty**) | what an answer at Level 2 earns before it is graded: a score s becomes R + (1 − R) × s (after a cue's penalty), so a miss is Hard rather than Again and a perfect answer stays 100%; 0% grades Level 2 like Level 1 | 50% |
 
 ### What the check blocks
 

@@ -1,7 +1,8 @@
 """The spoken score: its four factors, composed (pure).
 
-``score = correctness × speed × (1 − hesitation) × (1 − self-correction)``, and the help
-declared for the card, ``× (1 − help)``. The grade bands then map it to an ease. A guess (a
+``score = correctness × speed × (1 − hesitation) × (1 − self-correction)``. The ease pipeline
+then applies the adjustments declared for the showing (ADR-112), and the grade bands map the
+result to an ease. A guess (a
 competing answer said, too many tries or words) scores 0, whatever its factors.
 
 Pure: no ``aqt``/``anki`` import.
@@ -62,7 +63,6 @@ class ScoreModel:
         self,
         report: CoverageReport,
         answer: Optional[SpokenAnswer] = None,
-        helped: float = 0.0,
     ) -> SpokenScore:
         """The score of ``report`` (and of ``answer``, when known), its parts kept."""
         attempt = report.attempt
@@ -84,5 +84,4 @@ class ScoreModel:
             hesitation=hesitation,
             hesitations=hesitations,
             self_correction=self._self_correction.penalty(attempt, phrases),
-            helped=max(0.0, min(1.0, helped)),
         )

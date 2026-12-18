@@ -49,7 +49,9 @@ class SpokenAnswer:
 class SpokenScore:
     """A spoken answer's score and how it was made.
 
-    ``score = correctness × speed × (1 − hesitation) × (1 − self_correction) × (1 − helped)``.
+    ``score = correctness × speed × (1 − hesitation) × (1 − self_correction)``: the score the
+    grader measured. The adjustments declared for the showing (a hint's penalty, a Level-2
+    reward) are the ease pipeline's, applied after (ADR-112).
 
     Attributes:
         correctness: The mean of the key phrases' scores, 0..1.
@@ -57,7 +59,6 @@ class SpokenScore:
         hesitation: What the hesitations beyond the allowance cost, 0..1.
         hesitations: How many were heard.
         self_correction: What the self-corrected phrase's share cost, 0..1.
-        helped: The help declared for the card, 0..1.
         guess: The answer was a guess (a competing answer, too many tries): it scores 0.
     """
 
@@ -66,7 +67,6 @@ class SpokenScore:
     hesitation: float = 0.0
     hesitations: int = 0
     self_correction: float = 0.0
-    helped: float = 0.0
     guess: bool = False
 
     @property
@@ -74,36 +74,28 @@ class SpokenScore:
         """The product of every factor, 0..1."""
         if self.guess:
             return 0.0
-        kept = (
-            self.speed
-            * (1.0 - self.hesitation)
-            * (1.0 - self.self_correction)
-            * (1.0 - self.helped)
-        )
+        kept = self.speed * (1.0 - self.hesitation) * (1.0 - self.self_correction)
         return max(0.0, min(1.0, self.correctness * kept))
 
-    def deductions(self, self_correction: Any, help_label: Any) -> list[Any]:
+    def deductions(self, self_correction: Any) -> list[Any]:
         """``(label, 0..1)`` for every factor that cost something, in the formula's order
         (the fold record's deductions: speed as ``1 − speed``).
 
         Args:
             self_correction: The self-correction's label.
-            help_label: The declared help's label.
         """
         listed = [
             (SPEED, 1.0 - self.speed),
             (HESITATION, self.hesitation),
             (self_correction, self.self_correction),
-            (help_label, self.helped),
         ]
         return [(label, paid) for label, paid in listed if paid > 0]
 
-    def breakdown(self, self_correction: Any, help_label: Any) -> str:
+    def breakdown(self, self_correction: Any) -> str:
         """``"correct 100% × speed 0.92 × hesitation 1.00 × self-correction 1.00 = 92%"``;
         ``""`` for a guess.
 
-        Every factor is listed, even a ``1.00`` one, so the whole formula is visible; help is
-        shown only when it was declared (most cards never declare any).
+        Every factor is listed, even a ``1.00`` one, so the whole formula is visible.
         """
         if self.guess:
             return ""
@@ -113,8 +105,6 @@ class SpokenScore:
             f"{tr(HESITATION)} {1.0 - self.hesitation:.2f}",
             f"{tr(self_correction)} {1.0 - self.self_correction:.2f}",
         ]
-        if self.helped > 0:
-            parts.append(f"{tr(help_label)} {1.0 - self.helped:.2f}")
         return f"{' × '.join(parts)} = {_percent(self.score)}"
 
 

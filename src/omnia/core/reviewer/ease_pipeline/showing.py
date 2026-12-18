@@ -1,4 +1,4 @@
-"""One showing of a card: :class:`Showing`, what a help penalty is declared for.
+"""One showing of a card: :class:`Showing`, what an adjustment is declared for.
 
 A card's id alone is not enough: Again shows the same card again, and a hint given on its first
 showing must not cost the next one. Its review count is, since Anki counts every answer: the

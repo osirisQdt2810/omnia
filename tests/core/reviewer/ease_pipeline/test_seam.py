@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import types
 
+import pytest
+
 from omnia.core.reviewer.ease_pipeline import (
+    DifficultyReward,
     EaseDecision,
     EasePipeline,
     EaseStep,
     GraderStatus,
     GradeSource,
+    HelpPenalty,
     MeasuredEase,
 )
 
@@ -278,49 +282,66 @@ class TestLastDecision:
         assert gui_hooks.reviewer_will_end.count() == 0  # uninstall unhooks
 
 
-class TestPenalties:
-    """A feature that helped declares a penalty for the showing; a grader reads one number."""
+class TestAdjustments:
+    """A feature declares penalties and rewards for the showing; each grader adjusts its own."""
+
+    HINT = HelpPenalty(0.2, {GradeSource.TYPED, GradeSource.SPOKEN}, "hint")
+    REWARD = DifficultyReward(
+        0.5, {GradeSource.TYPED, GradeSource.CHOICE, GradeSource.SPOKEN}, "Level 2"
+    )
+
+    def test_nothing_declared_leaves_the_score(self):
+        p = EasePipeline()
+
+        adjusted = p.adjust(types.SimpleNamespace(id=1, reps=0), GradeSource.TYPED, 0.8)
+
+        assert adjusted.final == 0.8 and adjusted.steps == ()
 
     def test_declared_for_the_card_on_screen_and_read_back(self):
         p = EasePipeline()
         card = types.SimpleNamespace(id=1, reps=4)
 
-        p.declare_penalty("stages", card, 0.2)
+        p.declare("stages", card, self.HINT)
 
-        assert p.penalty(card) == 0.2
-        assert p.penalty(types.SimpleNamespace(id=1, reps=5)) == 0.0  # the next showing
+        assert p.adjust(card, GradeSource.TYPED, 1.0).final == 0.8
+        next_showing = types.SimpleNamespace(id=1, reps=5)
+        assert p.adjust(next_showing, GradeSource.TYPED, 1.0).final == 1.0
+
+    def test_each_source_takes_only_its_own(self):
+        p = EasePipeline()
+        card = types.SimpleNamespace(id=1, reps=0)
+        p.declare("stages", card, self.HINT)
+        p.declare("stages", card, self.REWARD)
+
+        assert p.adjust(card, GradeSource.CHOICE, 0.0).final == 0.5
+        assert p.adjust(card, GradeSource.SPOKEN, 0.0).final == 0.5
+        assert p.adjust(card, GradeSource.SPOKEN, 1.0).final == pytest.approx(0.9)
+        assert p.adjust(card, GradeSource.BUTTON, 0.3).final == 0.3
 
     def test_two_declarers_combine_and_a_withdrawal_drops_one(self):
         p = EasePipeline()
         card = types.SimpleNamespace(id=1, reps=0)
-        p.declare_penalty("a", card, 0.1)
-        p.declare_penalty("b", card, 0.1)
+        p.declare("a", card, HelpPenalty(0.1, {GradeSource.TYPED}, "a"))
+        p.declare("b", card, HelpPenalty(0.1, {GradeSource.TYPED}, "b"))
 
-        assert abs(p.penalty(card) - 0.19) < 1e-9
-        p.withdraw_penalty("a")
-        assert abs(p.penalty(card) - 0.1) < 1e-9
-
-    def test_the_decision_records_the_penalty(self):
-        p = EasePipeline()
-        card = types.SimpleNamespace(id=1, reps=0)
-        p.declare_penalty("stages", card, 0.25)
-
-        assert p.decide(card, 3, apply=False, ease_max=4).penalty == 0.25
+        assert p.adjust(card, GradeSource.TYPED, 1.0).penalty == pytest.approx(0.19)
+        p.withdraw("a")
+        assert p.adjust(card, GradeSource.TYPED, 1.0).penalty == pytest.approx(0.1)
 
     def test_a_question_shown_keeps_only_its_own_showing(self, gui_hooks):
         p = EasePipeline()
         old = types.SimpleNamespace(id=1, reps=0)
         new = types.SimpleNamespace(id=2, reps=0)
-        p.declare_penalty("stages", old, 0.2)
-        p.declare_penalty("other", new, 0.3)
+        p.declare("stages", old, self.HINT)
+        p.declare("other", new, HelpPenalty(0.3, {GradeSource.TYPED}, "other"))
         p.install()
         try:
             gui_hooks.reviewer_did_show_question.fire(new)
 
-            assert p.penalty(old) == 0.0
-            assert p.penalty(new) == 0.3
+            assert p.adjust(old, GradeSource.TYPED, 1.0).final == 1.0
+            assert p.adjust(new, GradeSource.TYPED, 1.0).final == 0.7
             gui_hooks.reviewer_will_end.fire()
-            assert p.penalty(new) == 0.0
+            assert p.adjust(new, GradeSource.TYPED, 1.0).final == 1.0
         finally:
             p.uninstall()
 

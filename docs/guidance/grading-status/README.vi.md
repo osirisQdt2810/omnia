@@ -37,11 +37,14 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    gõ là một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó. Sau một cú bấm vào lựa chọn, nó ghi
    *Hard: 31 ngày → 12 ngày* (*một lựa chọn hoặc bài kiểm tra không thuộc loại câu trả lời đáng tin*). Một
    tính năng bị làm mờ là không tác động lên thẻ này: rê chuột lên nó để xem. Ở mặt đáp án, bảng
-   kết thúc bằng *Chấm bởi Answer Grading (câu trả lời gõ)*, hoặc *Chấm theo nút bạn nhấn*, và
-   *Trừ điểm trợ giúp: 5%* khi một gợi ý làm giảm điểm số. Bên dưới là điểm của từng bộ chấm và phần
-   bị trừ, cùng thay đổi của từng quy tắc: *Voice Answer: 100% − tự sửa 25% = 75% → Hard*, *Overdue
-   Guard: Good → Hard*. Rê chuột lên một bộ chấm để xem các dải điểm của nó (*Again < 50% ≤ Hard <
-   80% ≤ Good < 95% ≤ Easy*).
+   kết thúc bằng *Chấm bởi Answer Grading (câu trả lời gõ)*, hoặc *Chấm theo nút bạn nhấn*. Bên dưới
+   là điểm của từng bộ chấm và phần bị trừ, cùng thay đổi của từng quy tắc: *Voice Answer: 100% − tự
+   sửa 25% = 75% · Hard*, *Overdue Guard: Good → Hard*. Khi câu hỏi làm đổi điểm (một
+   [trừ điểm trợ giúp](../glossary/README.vi.md#trừ-điểm-trợ-giúp) của gợi ý, một
+   [thưởng Level 2](../glossary/README.vi.md#thưởng-level-2)), chúng được ghi trước, gom theo loại,
+   rồi tới điểm cuối của bộ chấm: *phạt (gợi ý cue −5%) · thưởng (Memory Stages Level 2 +50%) →
+   Voice Answer: 90.6% · Good*. Rê chuột lên một bộ chấm để xem các dải điểm của nó (*Again < 50% ≤
+   Hard < 80% ≤ Good < 95% ≤ Easy*).
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.
 
    ![Bảng chi tiết: Auto Flip sẽ chấm Good, Answer Grading đã đo Good với 89%, và trạng thái của Overdue Guard](images/04-panel.vi.png)
@@ -61,8 +64,11 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 - **Tính năng nào thắng.** Nhiều tính năng có thể đổi điểm của cùng một thẻ. Chúng chạy theo
   [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) (trang thứ tự ở trên): các bộ chấm chạy từ trên xuống, và **mỗi
   bộ chấm đo được câu trả lời của bạn sẽ thay điểm đã có, nên bộ đứng thấp nhất đã đo quyết
-  định**; rồi Overdue Guard xét lại nó. Memory Stages không chấm gì: nó đặt câu hỏi, và một
-  gợi ý nó đưa ra làm giảm điểm gõ theo [trừ điểm trợ giúp](../glossary/README.vi.md#trừ-điểm-trợ-giúp).
+  định**; rồi Overdue Guard xét lại nó. Memory Stages không chấm gì: nó đặt câu hỏi, một gợi ý
+  nó đưa ra làm giảm điểm gõ hoặc điểm nói theo
+  [trừ điểm trợ giúp](../glossary/README.vi.md#trừ-điểm-trợ-giúp), và một lượt Level 2 nâng mọi
+  điểm theo [thưởng Level 2](../glossary/README.vi.md#thưởng-level-2). Rồi mỗi bộ chấm chấm điểm đã
+  điều chỉnh theo các dải của chính nó.
 
   | Thứ tự | Tính năng | Áp dụng cho | Loại điểm |
   |---|---|---|---|

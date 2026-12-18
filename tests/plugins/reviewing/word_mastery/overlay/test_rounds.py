@@ -1,4 +1,4 @@
-"""What a Level-2 round does at review: accepted answers, the item's sound, the ladder, a miss."""
+"""What a Level-2 round does at review: accepted answers, the item's sound, the ladder."""
 
 from __future__ import annotations
 
@@ -63,8 +63,6 @@ def _plan(level: int = 2, clip: str = "", target: str = "a") -> ShowPlan:
 def _rounds(plan: Optional[ShowPlan], speech=None, drawn=None):
     answers = AnswerEvents(WebInjector())
     rounds = ReviewRound(
-        "word_mastery",
-        "Memory Stages",
         lambda card: plan,
         lambda card: drawn,
         answers,
@@ -148,15 +146,3 @@ class TestTheLadder:
     def test_a_round_with_no_target_writes_nothing(self, monkeypatch):
         assert self._answer(monkeypatch, _plan(target=""), 3) == []
         assert self._answer(monkeypatch, None, 3) == []
-
-
-class TestTheMissRule:
-    def test_a_level_two_miss_becomes_hard(self):
-        rounds, _a = _rounds(_plan())
-        assert rounds.miss_rule(_CARD, 1) == 2 and rounds.miss_rule(_CARD, 3) is None
-        status = rounds.describe(_CARD)
-        assert status.plugin_id == "word_mastery" and "Hard" in status.state
-
-    def test_level_one_is_left_alone(self):
-        rounds, _a = _rounds(_plan(level=1))
-        assert rounds.miss_rule(_CARD, 1) is None and rounds.describe(_CARD) is None

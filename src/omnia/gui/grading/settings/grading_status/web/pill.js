@@ -83,16 +83,14 @@
       panel.appendChild(el("div", "omnia-gs__warn", payload.orderWarning.text));
     }
   });
-  // Answer side: what measured the answer, each score and rule on the way, and the help.
+  // Answer side: what measured the answer, and each score (with its adjustments) and rule on
+  // the way.
   if (payload.graded) {
     panel.appendChild(el("div", "omnia-gs__graded", payload.graded));
   }
   (payload.scores || []).forEach(function (line) {
     panel.appendChild(el("div", "omnia-gs__graded", line));
   });
-  if (payload.penalty) {
-    panel.appendChild(el("div", "omnia-gs__graded", payload.penalty));
-  }
   if (payload.note) {
     panel.appendChild(el("div", "omnia-gs__note", payload.note));
   }

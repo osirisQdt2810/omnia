@@ -211,7 +211,7 @@ class TestTheBreakdown:
             SpokenScore,
         )
 
-        assert SpokenScore(guess=True).breakdown("", "") == ""
+        assert SpokenScore(guess=True).breakdown("") == ""
 
     def test_every_factor_is_listed_even_at_1_00(self):
         from omnia.plugins.reviewing.voice_answer.matching.score.spoken import (
@@ -222,6 +222,6 @@ class TestTheBreakdown:
         # self-correction still show their 1.00, so the formula is visible.
         score = SpokenScore(correctness=0.0, speed=0.75)
 
-        assert score.breakdown("self-correction", "help") == (
+        assert score.breakdown("self-correction") == (
             "correct 0% × speed 0.75 × hesitation 1.00 × self-correction 1.00 = 0%"
         )

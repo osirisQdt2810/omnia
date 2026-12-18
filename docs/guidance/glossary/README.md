@@ -397,14 +397,35 @@ until you tick **Choices and quizzes**.
 
 **What it is**
 
-What an answer given with help loses before it is graded: a Memory Stages cue costs its
-[cue style's](../memory-stages/terms.md#cue-style) share, and an answer said at a Memory Stages
-choice costs **Spoken answer at a choice: penalty** (0% by default). Answer Grading's typed score
-pays it; a click never does.
+A penalty: what an answer given with help loses before it is graded. A Memory Stages cue costs
+its [cue style's](../memory-stages/terms.md#cue-style) share on a typed or spoken answer, and an
+answer said at a Memory Stages choice costs **Spoken answer at a choice: penalty** (0% by
+default) on a spoken answer only. A click never pays one. Two penalties together cost less than
+their sum: two of 10% cost 19%.
 
 **Example**
 
-Typed perfectly with fill blanks (5%): 0.95, shown in Grading Status as *Help deduction: 5%*.
+Typed perfectly with fill blanks (5%): 0.95, shown in Grading Status as *penalty (cue hint −5%)
+→ Answer Grading: 95% · Good*.
+
+### Level 2 reward
+
+**What it is**
+
+A reward: what an answer at a Memory Stages [Level 2](../memory-stages/terms.md#level-2) round
+earns, as it asks one of the note's other answers, a harder question. Typed, chosen and spoken
+answers all earn it (**Level 2 reward**, 50% by default). With a penalty P and a reward R, each
+grader's score s becomes **R + (1 − R) × (1 − P) × s**, then meets that grader's own bands:
+
+- the penalty is paid first, then the reward fills part of what the score lacks;
+- the lowest score is R: with 50%, a wrong answer is 0.50, Hard with the default bands;
+- only a perfect answer with no penalty reaches 100%, and the higher the score, the less it gains.
+
+**Example**
+
+With 50%: 1.00 stays 1.00, 0.95 becomes 0.975, 0.75 becomes 0.875, 0.40 becomes 0.70 and 0
+becomes 0.50. A synonym said at 0.79 with a fill-blanks cue (5%): 0.50 + 0.50 × 0.95 × 0.79 =
+0.875, Good; without the reward, 0.75, Hard.
 
 ### Hard cap
 

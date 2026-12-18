@@ -151,14 +151,44 @@ _SETTINGS = {
         label="Nói đáp án ở choice: phạt",
         what=_md("""
             Trừ điểm trợ giúp cho câu trả lời bạn NÓI ở một [choice](terms.md#choice) thay vì
-            bấm: Voice Answer gõ nó vào ô ẩn của thẻ, và Answer Grading chấm nó như câu gõ.
+            bấm, khi Voice Answer chấm nó.
             """),
         effect=_md("""
-            Điểm × (1 − mức này). 0 (mặc định): không trừ, nên nói đúng hoàn toàn vẫn có thể
-            đạt Easy. Một lần bấm không bao giờ bị trừ mức này.
+            Điểm của Voice Answer × (1 − mức này). 0 (mặc định): không trừ, nên nói đúng hoàn
+            toàn vẫn có thể đạt Easy. Một lần bấm không bao giờ bị trừ mức này.
             """),
         example=_md("""
-            Với 20 %: nói đúng hoàn toàn (100 %) còn 80 %: Good với các mốc mặc định.
+            Với 20 %: nói được 95 % còn 76 %: Hard với các dải mặc định của Voice Answer (Good
+            từ 80 %). Cũng câu đó mà bấm: 100 %, Good.
+            """),
+    ),
+    "level_two_reward": SettingHelp(
+        label="Thưởng Level 2",
+        what=_md("""
+            Điểm thưởng cho câu trả lời ở một lượt [Level 2](terms.md#level-2): hỏi một đáp án
+            khác của note khó hơn hỏi đáp án của chính nó, nên điểm của mỗi bộ chấm được nâng
+            lên trước khi thành mức chấm. Câu gõ, câu chọn và câu nói đều được thưởng.
+            """),
+        effect=_md("""
+            Điểm s (sau khi trừ phạt gợi ý, nếu có) thành **R + (1 − R) × s**, với R là mức
+            thưởng này. Thưởng lấp một phần chỗ điểm còn thiếu: điểm càng thấp càng được cộng
+            nhiều, và câu đúng hoàn toàn vẫn là 100 %. Điểm thấp nhất là R, nên với 50 %, trả
+            lời sai được Hard với các dải mặc định chứ không phải Again. 0: không thưởng. Mỗi
+            bộ chấm vẫn chấm theo các dải của riêng nó; không nút nào bị ép.
+            """),
+        example=_md("""
+            Với 50 %:
+
+            | Điểm đo được | Điểm được chấm | Được cộng |
+            |---|---|---|
+            | 100 % | 100 % | 0 |
+            | 95 % | 97,5 % | +2,5 |
+            | 75 % | 87,5 % | +12,5 |
+            | 40 % | 70 % | +30 |
+            | 0 % | 50 % | +50 |
+
+            Nói một từ đồng nghĩa được 79 % với gợi ý fill-blanks (5 %): 0,50 + 0,50 × 0,95 ×
+            0,79 = 87,5 %, Good. Không có thưởng thì chỉ 75 %, Hard.
             """),
     ),
     "answer_field": SettingHelp(
@@ -564,21 +594,6 @@ _SETTINGS = {
             Với 2: một từ đồng nghĩa gõ sai hai lần liền thì lại được hỏi dạng cue.
             """),
     ),
-    "miss_grade": SettingHelp(
-        label="Sai ở đây được chấm là",
-        what=_md("""
-            Một lần sai ở [Level 2](terms.md#level-2) được chấm là **Hard** (mặc định) hay
-            **Again**. Memory Stages không chấm gì khác; quy tắc này cân nhắc kết quả Answer
-            Grading đo được, hoặc nút bạn bấm.
-            """),
-        effect=_md("""
-            Hard giữ trí nhớ của thẻ về đáp án của chính nó: quên một từ đồng nghĩa không nói
-            lên nhiều về từ đó. Again làm thẻ quên như sai ở Level 1.
-            """),
-        example=_md("""
-            Gõ sai một từ đồng nghĩa: chấm Hard, nên từ đó không phải học lại từ đầu.
-            """),
-    ),
     "level_two_preview": SettingHelp(
         label="Xem trước",
         what=_md("""
@@ -728,9 +743,6 @@ TEXT = HelpText(
         "move_down_after": "Xuống nấc sau",
         "right_in_a_row": "câu đúng liên tiếp",
         "misses": "lần sai",
-        "miss_grade": "Sai ở đây được chấm là",
-        "grade_again": "Again",
-        "grade_hard": "Hard",
         "group_preview": "Xem trước",
         "level_two_preview_label": "Xem trước",
         "preview_another": "Note khác",

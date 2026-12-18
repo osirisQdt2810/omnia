@@ -36,10 +36,14 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    a typed answer is one of its [trusted answers](../glossary/README.md#trusted-answers). After a click on a choice it reads
    *Hard: 31 days → 12 days* (*a choice or quiz is not a trusted answer*). A dimmed feature is not
    acting on this card: hover it to read so. On the answer side the panel ends with *Graded by
-   Answer Grading (a typed answer)*, or *Graded by your press*, and *Help deduction: 5%* when a
-   hint lowered the score. Under it, each grader's score and what it paid, and each rule's change:
-   *Voice Answer: 100% − self-correction 25% = 75% → Hard*, *Overdue Guard: Good → Hard*. Hover a
-   grader to read its score bands (*Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy*).
+   Answer Grading (a typed answer)*, or *Graded by your press*. Under it, each grader's score and
+   what it paid, and each rule's change: *Voice Answer: 100% − self-correction 25% = 75% · Hard*,
+   *Overdue Guard: Good → Hard*. When the question changed the score (a hint's
+   [help deduction](../glossary/README.md#help-deduction), a
+   [Level 2 reward](../glossary/README.md#level-2-reward)), they come first, grouped by kind, then
+   the grader's final score: *penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) →
+   Voice Answer: 90.6% · Good*. Hover a grader to read its score bands (*Again < 50% ≤ Hard < 80% ≤
+   Good < 95% ≤ Easy*).
    - Click again, press `Esc` or click the card to close it.
 
    ![The panel: Auto Flip will grade Good, Answer Grading measured Good at 89%, and Overdue Guard's state](images/04-panel.png)
@@ -60,7 +64,10 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   [grading order](../glossary/README.md#grading-order) (the order page above): graders run top to bottom, and **each
   grader that measured your answer replaces the grade so far, so the lowest one that measured
   decides**; Overdue Guard then weighs it. Memory Stages grades nothing: it asks the question,
-  and a hint it gave lowers a typed score by its [help deduction](../glossary/README.md#help-deduction).
+  a hint it gave lowers a typed or spoken score by its
+  [help deduction](../glossary/README.md#help-deduction), and a Level 2 round lifts every score by
+  its [Level 2 reward](../glossary/README.md#level-2-reward). Each grader then grades the adjusted
+  score by its own bands.
 
   | Priority | Feature | Applies to | Kind of grade |
   |---|---|---|---|

@@ -4,6 +4,12 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.reviewer.ease_pipeline import (
+    AdjustmentCombiner,
+    DifficultyReward,
+    GradeSource,
+    HelpPenalty,
+)
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     CoverageReport,
@@ -186,7 +192,7 @@ class TestRepairs:
 
         assert int(graded) == 3
 
-    def test_it_combines_with_the_declared_help(self):
+    def test_the_declared_help_is_adjusted_after_it(self):
         from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
         from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
         from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
@@ -196,11 +202,27 @@ class TestRepairs:
         report = checker.first(
             "headstand handstand", ModelAnswer("handstand", ("handstand",)), "en"
         )
-        graded = CoverageGrader.from_settings(chosen).measure(report, helped=0.2)
+        hint = HelpPenalty(0.2, {GradeSource.SPOKEN}, "hint")
+        graded = CoverageGrader.from_settings(chosen).measure(
+            report, adjust=lambda score: AdjustmentCombiner().adjust(score, [hint])
+        )
 
-        # 1 − 0.75 × 0.8 = 40% paid: 60%, Hard; both deductions shown.
+        # 0.75 after the self-correction, then × 0.8: 60%, Hard. The grader's own deduction
+        # stays its own; the help is the adjustment.
         assert (int(graded), round(graded.score, 4)) == (2, 0.6)
-        assert [round(p, 2) for _label, p in graded.deductions] == [0.25, 0.2]
+        assert [round(p, 2) for _label, p in graded.deductions] == [0.25]
+        assert graded.adjusted.raw == 0.75 and graded.adjusted.penalty == 0.2
+
+    def test_a_reward_lifts_a_guess_or_an_empty_answer(self):
+        reward = DifficultyReward(0.5, {GradeSource.SPOKEN}, "Level 2")
+        graded = CoverageGrader().measure(
+            None,
+            empty=True,
+            adjust=lambda score: AdjustmentCombiner().adjust(score, [reward]),
+        )
+
+        assert (int(graded), graded.score) == (2, 0.5)
+        assert int(CoverageGrader().measure(None, empty=True)) == 1
 
     def test_its_status_names_the_bands(self):
         assert CoverageGrader().bands() == (

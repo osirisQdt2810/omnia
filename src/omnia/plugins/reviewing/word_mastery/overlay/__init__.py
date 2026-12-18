@@ -9,5 +9,5 @@ Modules:
 - ``pools``: Where a choice's wrong options come from (other notes' answers or items).
 - ``preview``: The settings page's preview: a card in Anki's previewer, asked by a forced plan.
 - ``rounds``: What a showing's round does beyond its panel: accepted answers, the item's
-  sound, the ladder, a Level-2 miss's grade.
+  sound, the ladder.
 """

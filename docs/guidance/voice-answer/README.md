@@ -260,7 +260,16 @@ inside Grading; its ⓘ shows the formula with an example.
 
 #### 7. The grade
 
-The **Grade bands** turn the score into a grade. On a card more than one grader measures, Grading
+First, the question may adjust the score. On a [Memory Stages](../memory-stages/README.md) card,
+a cue's hint costs its [help deduction](../glossary/README.md#help-deduction) (and an answer said
+at a choice its **Spoken answer at a choice: penalty**), and a Level 2 round earns its
+[Level 2 reward](../glossary/README.md#level-2-reward) (50% by default): the score s becomes
+R + (1 − R) × (1 − P) × s, P the penalty and R the reward. Your own hesitation and
+self-correction stay in the score above; only these come from the question. Said at 79% at Level
+2 with a fill-blanks hint (5%): 0.50 + 0.50 × 0.95 × 0.79 = 87.5%, Good; without the reward,
+75%, Hard. Even a guess or nothing said earns the reward: 50%, Hard.
+
+The **Grade bands** then turn the score into a grade. On a card more than one grader measures, Grading
 Status › **Grading order** decides: graders act top to bottom, and each one lower down that
 measured replaces the grade so far (it can be set per card type). Voice Answer measures on its
 own, typing box or not; a box only lets Answer Grading measure the spelling too.

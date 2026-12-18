@@ -16,7 +16,13 @@ from omnia.core.intelligence.speech.listening.turn import (
 from omnia.core.registry import COMPONENT_REGISTRY
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
-from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import (
+    DifficultyReward,
+    EasePipeline,
+    GradeSource,
+    HelpPenalty,
+    MeasuredEase,
+)
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
@@ -643,16 +649,37 @@ class TestGrading:
         )
 
     def test_the_declared_help_is_paid_too(self, env):
-        # ADR-094: a spoken score pays the help declared for the card, as a typed one does.
+        # ADR-112: a spoken score takes the adjustments declared for a spoken answer.
         plugin = env.enable(grade_from_coverage=True)
-        env.ctx.ease.declare_penalty("hint", env.bridge.card, 0.5)
+        hint = HelpPenalty(0.5, {GradeSource.SPOKEN}, "hint")
+        env.ctx.ease.declare("hint", env.bridge.card, hint)
         self._speak(env)  # 1 of 2 key phrases
 
         measured = plugin._transform(env.bridge.card, 3, apply=False)
-        assert (measured.score, measured.raw) == (0.25, 0.5)
+        assert (measured.score, measured.adjusted.raw) == (0.25, 0.5)
         assert measured.source is GradeSource.SPOKEN
         (status,) = env.ctx.ease.describe_all(env.bridge.card)
         assert status.state == "measured: Again"
+
+    def test_a_declared_reward_lifts_it(self, env):
+        plugin = env.enable(grade_from_coverage=True)
+        reward = DifficultyReward(0.5, {GradeSource.SPOKEN}, "Level 2")
+        env.ctx.ease.declare("stages", env.bridge.card, reward)
+        self._speak(env)  # 1 of 2 key phrases
+
+        measured = plugin._transform(env.bridge.card, 3, apply=False)
+        assert (measured.score, int(measured)) == (0.75, 2)
+        (status,) = env.ctx.ease.describe_all(env.bridge.card)
+        assert status.state == "measured: Hard"
+        assert "reward (Level 2 +50%) → 75% · Hard" in status.reason
+
+    def test_a_typed_only_penalty_is_not_paid(self, env):
+        plugin = env.enable(grade_from_coverage=True)
+        typed = HelpPenalty(0.5, {GradeSource.TYPED}, "hint")
+        env.ctx.ease.declare("hint", env.bridge.card, typed)
+        self._speak(env)
+
+        assert plugin._transform(env.bridge.card, 3, apply=False).score == 0.5
 
     def test_the_measurement_carries_the_key_phrase_coverage(self, env):
         plugin = env.enable(grade_from_coverage=True)

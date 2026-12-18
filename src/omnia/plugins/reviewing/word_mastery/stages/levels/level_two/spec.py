@@ -7,7 +7,6 @@ Pure: no ``aqt``/``anki`` imports. Stored under the template's ``level_two`` key
     entry_retrievability = 0.90       # ... and this chance of recall
     move_up_after = 1                 # right answers in a row that move a target up a form
     move_down_after = 1               # misses in a row that move it down one
-    miss_grade = "hard"               # or "again": what a miss at Level 2 is graded
     forms = {choice = true, cue = true, type = true}   # the forms Level 2 may ask in;
                                       # absent: the template's own ticks (Level 1's)
     [[templates.mean2word.level_two.targets]]   # at most five
@@ -21,7 +20,9 @@ Pure: no ``aqt``/``anki`` imports. Stored under the template's ``level_two`` key
 
 Absent, Level 2 is off. Anything unreadable reads as its default (ADR-010, ADR-024); a target
 without a field is skipped. A miss at Level 2's choice always sends its target back to Level 1;
-the ``choice_miss_to_level_one`` an earlier build stored is kept and ignored.
+the ``choice_miss_to_level_one`` an earlier build stored is kept and ignored, and so is its
+``miss_grade``: a Level-2 answer is graded by the graders, lifted by the Level 2 reward
+(ADR-112).
 """
 
 from __future__ import annotations
@@ -41,9 +42,6 @@ LEVEL_TWO_KEY = "level_two"
 #: How many targets a card template may hold: the card's custom data has room for this many
 #: ladders (Anki caps it at 100 bytes for every add-on together).
 MAX_TARGETS = 5
-MISS_HARD = "hard"
-MISS_AGAIN = "again"
-MISS_GRADES = (MISS_HARD, MISS_AGAIN)
 #: The most right answers (or misses) in a row a move may wait for: one digit in the ladder.
 MAX_STREAK = 9
 _IDS = string.ascii_lowercase
@@ -113,7 +111,6 @@ class LevelTwoSpec:
     targets: tuple[AnswerTarget, ...] = ()
     move_up_after: int = 1
     move_down_after: int = 1
-    miss_grade: str = MISS_HARD
     #: Its own form ticks; None: the template's (Level 1's), as before Level 2 had its own.
     forms: Optional[FormTicks] = None
 
@@ -123,7 +120,6 @@ class LevelTwoSpec:
         if not isinstance(stored, Mapping):
             return cls()
         d = cls()
-        grade = stored.get("miss_grade")
         return cls(
             entry_stability_days=_number(
                 stored.get("entry_stability_days"),
@@ -139,7 +135,6 @@ class LevelTwoSpec:
             move_down_after=int(
                 _number(stored.get("move_down_after"), 1, 1, MAX_STREAK)
             ),
-            miss_grade=grade if grade in MISS_GRADES else MISS_HARD,
             forms=(
                 FormTicks.of(stored[FORMS_KEY])
                 if isinstance(stored.get(FORMS_KEY), Mapping)
@@ -182,7 +177,6 @@ class LevelTwoSpec:
             "targets": [target.stored() for target in self.targets],
             "move_up_after": self.move_up_after,
             "move_down_after": self.move_down_after,
-            "miss_grade": self.miss_grade,
         }
         if self.forms is not None:
             table[FORMS_KEY] = self.forms.stored()

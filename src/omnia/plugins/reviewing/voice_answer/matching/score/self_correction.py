@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Optional
 
 from omnia.core.language.i18n import Text
-from omnia.core.reviewer.ease_pipeline import AnswerPenalties
+from omnia.core.reviewer.ease_pipeline import AdjustmentTotals
 from omnia.plugins.reviewing.voice_answer.matching.strategies import (
     SELF_CORRECTED,
     MatchResult,
@@ -43,7 +43,11 @@ class SelfCorrectionFactor:
     def for_repairs(self, repairs: int) -> float:
         """What one self-corrected phrase with ``repairs`` wrong tries pays (0..1)."""
         tries = max(repairs, 1) if self._per_try else 1
-        return AnswerPenalties.combined([self._penalty] * tries)
+        # Each try as an independent deduction, the way every penalty combines.
+        totals = AdjustmentTotals()
+        for _ in range(tries):
+            totals.add_penalty(SELF_CORRECTION, self._penalty)
+        return totals.penalty
 
     def penalty(self, attempt: Optional[MatchResult], phrases: int) -> float:
         """What the answer pays for ``attempt`` on a card with ``phrases`` key phrases."""

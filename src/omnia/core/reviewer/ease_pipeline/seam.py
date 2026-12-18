@@ -1,7 +1,7 @@
 """The Anki glue of the ease pipeline: :class:`EasePipeline`, which owns the one wrap.
 
-It keeps the registered graders, rules and describers, the learner's order over them, the help
-penalties declared for the card on screen and the status listeners; folds a card's requested
+It keeps the registered graders, rules and describers, the learner's order over them, the
+adjustments declared for the card on screen and the status listeners; folds a card's requested
 ease through :func:`~.fold.trace_ease`; and patches ``Reviewer._answerCard`` exactly once
 (ADR-003).
 """
@@ -13,14 +13,19 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.reviewer.ease_pipeline.adjustments import (
+    AdjustedScore,
+    Adjustment,
+    AdjustmentCombiner,
+    AdjustmentDeclarations,
+)
 from omnia.core.reviewer.ease_pipeline.fold import (
     EASE_MAX,
     EaseDecision,
     EaseTransformer,
-    _Entry,
     trace_ease,
 )
-from omnia.core.reviewer.ease_pipeline.penalties import AnswerPenalties
+from omnia.core.reviewer.ease_pipeline.fold.folder import _Entry
 from omnia.core.reviewer.ease_pipeline.showing import Showing
 from omnia.core.reviewer.ease_pipeline.sources import GradeSource
 from omnia.core.reviewer.ease_pipeline.status import (
@@ -68,7 +73,8 @@ class EasePipeline:
         self._order: dict[str, int] = {}
         self._order_by_note_type: dict[str, dict[str, int]] = {}
         self._order_by_template: dict[str, dict[str, dict[str, int]]] = {}
-        self._penalties = AnswerPenalties()
+        self._declarations = AdjustmentDeclarations()
+        self._combiner = AdjustmentCombiner()
         self._listeners: dict[str, Callable[[], None]] = {}
         self._last_decision: Optional[EaseDecision] = None
         self._installed = False
@@ -186,21 +192,28 @@ class EasePipeline:
             key=lambda reg: (overrides.get(reg.plugin_id, reg.priority), reg.plugin_id),
         )
 
-    # --- help penalties (declared by a feature that helped, read by a grader) ---------
-    def declare_penalty(self, plugin_id: str, card: Any, penalty: float) -> None:
-        """``plugin_id`` helped the answer to ``card``'s showing; worth ``penalty`` (0..1).
+    # --- adjustments (declared by a feature, applied to each grader's own score) ------
+    def declare(self, owner: str, card: Any, adjustment: Adjustment) -> None:
+        """``owner`` adjusts the answer to ``card``'s showing by ``adjustment``.
 
-        Replaces its earlier declaration; 0 withdraws it. See :mod:`.penalties`.
+        Adds to ``owner``'s other adjustments for the same showing; see :mod:`.adjustments`.
         """
-        self._penalties.declare(plugin_id, Showing.of(card), penalty)
+        self._declarations.declare(owner, Showing.of(card), adjustment)
 
-    def withdraw_penalty(self, plugin_id: str) -> None:
-        """Forget ``plugin_id``'s penalty (safe if it declared none)."""
-        self._penalties.withdraw(plugin_id)
+    def withdraw(self, owner: str) -> None:
+        """Forget every adjustment ``owner`` declared (safe if it declared none)."""
+        self._declarations.withdraw(owner)
 
-    def penalty(self, card: Any) -> float:
-        """The help penalty declared for ``card``'s showing, every declarer's combined."""
-        return self._penalties.for_showing(Showing.of(card))
+    def adjust(self, card: Any, source: GradeSource, score: float) -> AdjustedScore:
+        """``score``, measured off ``source`` for ``card``, with the showing's adjustments.
+
+        Only the adjustments declared for ``card``'s showing that apply to ``source`` count:
+        ``s'' = R + (1 − R)(1 − P)·s``. With none, the score comes back unchanged. A grader
+        grades the result's ``final`` by its own bands and carries the result in its
+        :class:`~.fold.MeasuredEase`, so the trace shows every step.
+        """
+        declared = self._declarations.for_showing(Showing.of(card), source)
+        return self._combiner.adjust(score, declared)
 
     # --- description (what each feature will do to the card on screen) --------------
     def add_describer(
@@ -308,7 +321,7 @@ class EasePipeline:
 
         Pass ``apply=False`` for a non-destructive PREVIEW (graders peek instead of consume —
         display_interval's label). ``ease_max`` defaults to ``card``'s real answer-button
-        count (3 while (re)learning). The decision records the help penalty declared for it.
+        count (3 while (re)learning).
         """
         if ease_max is None:
             ease_max = anki_compat.answer_button_count(card)
@@ -320,8 +333,7 @@ class EasePipeline:
             for reg in self._ordered(overrides)
             if (fn := reg.fn) is not None
         ]
-        decision = trace_ease(card, requested, entries, apply=apply, ease_max=ease_max)
-        return dataclasses.replace(decision, penalty=self.penalty(card))
+        return trace_ease(card, requested, entries, apply=apply, ease_max=ease_max)
 
     # --- Anki glue ------------------------------------------------------------------
     def install(self) -> None:
@@ -378,10 +390,10 @@ class EasePipeline:
         self._orig = None
 
     def _on_question(self, card: Any) -> None:
-        """A question is shown: only its own showing's penalties are kept."""
-        self._penalties.keep_only(Showing.of(card))
+        """A question is shown: only its own showing's adjustments are kept."""
+        self._declarations.keep_only(Showing.of(card))
 
     def _on_review_end(self, *_args: Any) -> None:
-        """Leaving the reviewer: no "last card" to report, no help on any card."""
+        """Leaving the reviewer: no "last card" to report, no adjustment on any card."""
         self._last_decision = None
-        self._penalties.clear()
+        self._declarations.clear()

@@ -9,14 +9,18 @@ import types
 import pytest
 
 from omnia.core.reviewer.ease_pipeline import (
+    AdjustedScore,
+    AdjustmentCombiner,
+    DifficultyReward,
     EaseDecision,
     EaseStep,
     GradeSource,
+    HelpPenalty,
     MeasuredEase,
     fold_ease,
     trace_ease,
 )
-from omnia.core.reviewer.ease_pipeline.fold import _Entry
+from omnia.core.reviewer.ease_pipeline.fold.folder import _Entry
 
 TYPED = GradeSource.TYPED
 SPOKEN = GradeSource.SPOKEN
@@ -249,7 +253,6 @@ class TestTheDecision:
         )
 
         assert decision == EaseDecision(7, 3, 2, (EaseStep("guard", 3, 2, False),))
-        assert decision.penalty == 0.0
 
     def test_a_card_without_an_id(self):
         assert trace_ease(object(), 3, []).card_id is None
@@ -311,10 +314,61 @@ class TestANamedRawScore:
             object(), 1, [_grader(105, "voice_answer", lambda c, e: measured)]
         )
 
-        assert decision.steps[0].words() == "correct 100% − speed 12.5% = 87.5% → Good"
+        assert decision.steps[0].words() == "correct 100% − speed 12.5% = 87.5% · Good"
 
     def test_a_copy_and_a_pickle_keep_it(self):
         measured = MeasuredEase(3, 0.9, SPOKEN, raw_label="correct")
 
         for twin in (copy.copy(measured), pickle.loads(pickle.dumps(measured))):
             assert twin.raw_label == "correct"
+
+
+class TestAnAdjustedScore:
+    """A score the showing adjusted: its adjustments, then only its final score (ADR-112)."""
+
+    def _adjusted(self, score: float) -> AdjustedScore:
+        return AdjustmentCombiner().adjust(
+            score,
+            [
+                HelpPenalty(0.05, {SPOKEN}, "hint"),
+                DifficultyReward(0.5, {SPOKEN}, "Level 2"),
+            ],
+        )
+
+    def test_the_step_says_the_whole_chain(self):
+        adjusted = self._adjusted(0.8)
+        measured = MeasuredEase(3, adjusted.final, SPOKEN, adjusted=adjusted)
+        decision = trace_ease(
+            object(), 1, [_grader(105, "voice", lambda c, e: measured)]
+        )
+
+        (step,) = decision.steps
+        assert step.adjusted is adjusted
+        assert step.adjustment_words() == ("penalty (hint −5%) · reward (Level 2 +50%)")
+        assert step.words() == "88% · Good"
+
+    def test_no_score_in_between_is_shown(self):
+        adjusted = self._adjusted(0.8)
+        measured = MeasuredEase(
+            3, adjusted.final, SPOKEN, 1.0, (("speed", 0.2),), "correct", adjusted
+        )
+        decision = trace_ease(
+            object(), 1, [_grader(105, "voice", lambda c, e: measured)]
+        )
+
+        assert decision.steps[0].words() == "88% · Good"
+
+    def test_nothing_adjusted_reads_as_before(self):
+        measured = MeasuredEase(3, 0.8, SPOKEN, adjusted=AdjustedScore.unchanged(0.8))
+        decision = trace_ease(
+            object(), 1, [_grader(105, "voice", lambda c, e: measured)]
+        )
+
+        assert decision.steps[0].words() == "80% · Good"
+        assert decision.steps[0].adjustment_words() == ""
+
+    def test_a_copy_and_a_pickle_keep_it(self):
+        measured = MeasuredEase(3, 0.88, SPOKEN, adjusted=self._adjusted(0.8))
+
+        for twin in (copy.copy(measured), pickle.loads(pickle.dumps(measured))):
+            assert twin.adjusted == measured.adjusted

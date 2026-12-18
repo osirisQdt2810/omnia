@@ -85,7 +85,12 @@ from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.bottom_bar import BarButton
-from omnia.core.reviewer.ease_pipeline import GraderStatus, GradeSource
+from omnia.core.reviewer.ease_pipeline import (
+    AdjustedScore,
+    EasePipeline,
+    GraderStatus,
+    GradeSource,
+)
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
@@ -303,7 +308,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._scoped = NoteTypeSettings(VoiceAnswerSettings, {})
         # Whether any note type or card grades from what was said (the transformer is on).
         self._grading = False
-        self._helped: Callable[[Any], float] = lambda _card: 0.0
+        # The ease pipeline while enabled: it adjusts a spoken score for the showing.
+        self._ease: Optional[EasePipeline] = None
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
@@ -387,7 +393,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._scoped = NoteTypeSettings.of(ctx, VoiceAnswerSettings)
         every = self._scoped.every()
         self._grading = any(scope.grade_from_coverage for scope in every)
-        self._helped = ctx.ease.penalty
+        self._ease = ctx.ease
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
@@ -546,6 +552,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.web.remove(self.id)
         ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)
+        self._ease = None
         for hook, callback in self._hooks:
             anki_compat.unsubscribe_hook(hook, callback)
         self._hooks = []
@@ -738,7 +745,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """The key-phrase grade, measured (the real answer consumes it; a preview peeks).
 
         On any card it heard an answer on, a typing box included: Answer Grading measures the
-        box as well, and the grading order decides which counts (ADR-095). It pays any help.
+        box as well, and the grading order decides which counts (ADR-095). Its score takes the
+        adjustments declared for a spoken answer (ADR-112).
         """
         if (controller := self._controller) is None or not self._grading:
             return None
@@ -748,14 +756,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # Without either, no grade.
         if result is None or not result.grades:
             return None
-        helped = self._helped(card)  # the help declared for the card (ADR-094)
         # The spoken score reads the report, everything heard and how soon, by the card's
         # own bands and knobs.
         return self._marks(card).measure(
             result.report,
             empty=result.empty,
-            helped=helped,
             spoken=result.spoken(),
+            adjust=self._adjust(card),
         )
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
@@ -779,9 +786,16 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self.name,
             result.report,
             empty=result.empty,
-            helped=self._helped(card),
             spoken=result.spoken(),
+            adjust=self._adjust(card),
         )
+
+    def _adjust(self, card: Any) -> Callable[[float], AdjustedScore]:
+        """The ease pipeline's ``adjust`` for ``card``'s spoken answer."""
+        ease = self._ease
+        if ease is None:
+            return AdjustedScore.unchanged
+        return lambda score: ease.adjust(card, GradeSource.SPOKEN, score)
 
     def _marks(self, card: Any) -> CoverageGrader:
         """The grader of the settings ``card`` reads (its bands and score knobs), built once

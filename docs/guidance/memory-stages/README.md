@@ -28,7 +28,8 @@ once Card 1 is known well.
    **Cue score penalties** sit folded under them. Under **Unlocking**: **Secure** from S ≥ 21 days ·
    R ≥ 85%, **Notes unlocked per day**, **Card order** (step 4), and **Hold back below** and **Unlocked cards go first**
    (all note types). **Spoken answer at a choice: penalty** (all note types, 0% by default) is
-   what an answer said at a choice, instead of clicked, loses.
+   what an answer said at a choice, instead of clicked, loses. **Level 2 reward** (all note types,
+   50% by default) is what an answer at a Level 2 round earns (step 16).
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
 3. **Set Card 2.** Under the thresholds, each card template has a tab; click **Card 2**. Its panel
@@ -79,7 +80,8 @@ once Card 1 is known well.
 
     ![The Browser: Card 2 of five notes suspended](images/10-locked-browser.png)
 11. **See how it was graded.** On the answer side, Grading Status' panel names the grader and the
-    cue's cost: *Graded by Answer Grading (a typed answer)* and *Help deduction: 5%*.
+    cue's cost: *Graded by Answer Grading (a typed answer)* and *penalty (cue hint −5%) → Answer
+    Grading: 95% · Good*.
 
     ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
 12. **Preview its journey.** In Card 2's tab, press **Preview**. A page covers the settings and
@@ -115,8 +117,8 @@ once Card 1 is known well.
     says what plays without one (**Speak with TTS** or **No sound**). **Preview** shows a note's
     items as Level 2 reads them (🔊 plays one, ↻ shows another note); folded, the row reads
     *Synonyms · 2 items · no sound*. **Ladder** holds how the synonyms climb: **Move up after** 1
-    right in a row, **Move down after** 1 miss, and **A miss here grades as** **Hard**; a miss at
-    the Level-2 choice always sends that answer back to Level 1.
+    right in a row and **Move down after** 1 miss; a miss at the Level-2 choice always sends that
+    answer back to Level 1.
 
     ![Card 2's Level 2 tab: the entry, its own forms, the Synonym answer opened](images/15-level-two.png)
 16. **A strong card: a synonym, as a choice first.** A card past the entry shows its question with
@@ -163,7 +165,7 @@ less precisely.
 | 14 | The card reaches S ≥ 30 days and R ≥ 90% | Level 2: one of its note's answers, with its label. |
 | 15 | The note leaves *Antonyms* empty, *Synonyms* filled | Only the synonyms are asked; with every answer empty, Level 1. |
 | 16 | Right at a Level-2 choice (Move up after 1) | Next time a cue, then typing. |
-| 17 | A miss at a Level-2 cue (Move down after 1) | Back to a choice; graded **Hard** by default. |
+| 17 | A miss at a Level-2 cue (Move down after 1) | Back to a choice; **Hard** with the default **Level 2 reward**. |
 | 18 | A miss at the Level-2 choice | Back to Level 1 for that answer; right there, up to the choice again. |
 | 19 | Synonyms at a cue, Antonyms at a choice | Each answer climbs its own ladder. |
 | 20 | Again on the card, later strong again | Level 1 while it relearns; each answer comes back where it was. At typing, any item is right. |
@@ -174,9 +176,25 @@ How your answers are graded:
 |---|---|
 | Clicking an option (choice) | By Answer Grading's **Choice** section: right **Good** (Hard when slow), wrong **Again**. Never Easy. |
 | Typing (cue or type) | By Answer Grading's **Typing** section; at a cue, the score first loses the cue's penalty, so a cue is **Easy** only when **Easy from** is below 100% and you were close to perfect. |
-| Saying it ([Voice Answer](../voice-answer/README.md)) | Typed into the box and graded as typing; at a choice, less **Spoken answer at a choice: penalty**. Voice Answer also checks it by the card's key phrases: the grader lower in Grading Status › **Grading order** decides. |
+| Saying it ([Voice Answer](../voice-answer/README.md)) | Typed into the box and graded as typing. Voice Answer also checks it by the card's key phrases (at a choice, less **Spoken answer at a choice: penalty**): the grader lower in Grading Status › **Grading order** decides. |
 | Pressing a button, or Answer Grading off | Your button, as usual. |
-| A miss at Level 2 | Graded as **A miss here grades as** says (**Hard** by default): missing a synonym says little about the word. |
+| Any answer at Level 2 | Lifted by the **Level 2 reward** first (see below): missing a synonym says little about the word, so a miss there is Hard, not Again. |
+
+At Level 2 every grader's score s becomes **R + (1 − R) × (1 − P) × s**: P is the cue's penalty
+(0 at a choice or when typed), R the **Level 2 reward** (50% by default). The reward fills part of
+what the score lacks, so the lowest score is R and a perfect answer stays 100%:
+
+| Measured | At Level 2 (50%) | Added |
+|---|---|---|
+| 100% | 100% | 0 |
+| 95% | 97.5% | +2.5 |
+| 75% | 87.5% | +12.5 |
+| 40% | 70% | +30 |
+| 0% (a wrong click) | 50%: Hard | +50 |
+
+A synonym typed at 92% with a fill-blanks cue (5%): 0.50 + 0.50 × 0.95 × 0.92 = 93.7%, Good.
+Grading Status shows it as *penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) →
+Answer Grading: 93.7% · Good*. Set the reward to 0% to grade Level 2 like Level 1.
 
 ## Watch out
 

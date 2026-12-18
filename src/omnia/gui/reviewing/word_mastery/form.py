@@ -75,7 +75,6 @@ from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
     MAX_STREAK,
     MAX_TARGETS,
-    MISS_GRADES,
 )
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
@@ -168,7 +167,6 @@ class MemoryStagesForm:
             "units": dict(text.units),
             "levelTwo": {
                 "skeletons": dict(SKELETONS),
-                "missGrades": list(MISS_GRADES),
                 "noClip": list(NO_CLIP_CHOICES),
                 "maxTargets": MAX_TARGETS,
                 "maxStreak": MAX_STREAK,

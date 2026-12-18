@@ -12,9 +12,10 @@ plan's :class:`~..stages.levels.Round`:
   while the question is on screen, played when the answer shows if the card was drawn before it
   was ready;
 * **the ladder** — the round's target moves on its ladder by the answer's final grade, written
-  into the card's custom data with the answer itself (so Undo takes it back too);
-* **a miss at Level 2** — graded as the template says (Hard by default), a rule of the ease
-  pipeline over whatever the graders measured (Memory Stages grades nothing itself, ADR-094).
+  into the card's custom data with the answer itself (so Undo takes it back too).
+
+What a Level-2 answer is graded is the graders' business: the plugin declares the round's reward
+on the ease pipeline (ADR-112), and Memory Stages grades nothing itself (ADR-094).
 """
 
 from __future__ import annotations
@@ -23,9 +24,7 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import t
 from omnia.core.reviewer.answer_events import AnswerEvents
-from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GraderStatus
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.extraction.sound.speech import ItemSpeech
 from omnia.plugins.reviewing.word_mastery.overlay.builder import OverlayQuestion
@@ -33,7 +32,6 @@ from omnia.plugins.reviewing.word_mastery.stages.levels import Round
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
     LADDER_KEY,
     LadderRecord,
-    MissGrade,
     TargetState,
     is_right,
 )
@@ -46,8 +44,6 @@ class ReviewRound:
     """One enable's review-time effects of the showing on screen (see the module docstring).
 
     Args:
-        plugin_id: The plugin's id (its grading status names it).
-        name: The plugin's display name.
         plan_for: The plan of a card's showing (the plugin's, shared by every part of it).
         drawn_on: The panel's question drawn on a card, if any.
         answers: The core answer seam (its ``accepted`` answers).
@@ -56,15 +52,11 @@ class ReviewRound:
 
     def __init__(
         self,
-        plugin_id: str,
-        name: str,
         plan_for: Callable[[Any], Optional[ShowPlan]],
         drawn_on: Callable[[Any], Optional[OverlayQuestion]],
         answers: AnswerEvents,
         speech: ItemSpeech,
     ) -> None:
-        self._id = plugin_id
-        self._name = name
         self._plan_for = plan_for
         self._drawn_on = drawn_on
         self._answers = answers
@@ -136,39 +128,6 @@ class ReviewRound:
                 "word_mastery: no room in the card's custom data for its ladder"
             )
         return ease_tuple
-
-    def miss_rule(self, card: Any, ease: int, *, apply: bool = True) -> Optional[int]:
-        """The ease pipeline's rule: a Level-2 miss becomes the template's miss grade."""
-        miss = self._miss_grade(card)
-        return miss.apply(int(ease)) if miss is not None else None
-
-    def describe(self, card: Any) -> Optional[GraderStatus]:
-        """What the rule does to the card on screen, for Grading Status."""
-        miss = self._miss_grade(card)
-        round_ = self._round(card, level=2)
-        if miss is None or round_ is None:
-            return None
-        grade = EASE_NAMES[miss.ease]
-        return GraderStatus(
-            self._id,
-            self._name,
-            t("Level 2", "Level 2"),
-            t("a miss → {grade}", "trả lời sai → {grade}", grade=grade),
-            t(
-                "Level 2 asks “{label}”: a miss is graded {grade}.",
-                "Level 2 hỏi “{label}”: trả lời sai được chấm {grade}.",
-                label=round_.badge,
-                grade=grade,
-            ),
-        )
-
-    def _miss_grade(self, card: Any) -> Optional[MissGrade]:
-        """The miss grade of the Level-2 round on ``card``; None for any other showing."""
-        plan = self._plan_for(card) if card is not None else None
-        round_ = plan.round if plan is not None else None
-        if plan is None or round_ is None or round_.level != 2:
-            return None
-        return MissGrade(plan.spec.level_two.miss_grade)
 
     def _round(self, card: Any, *, level: int) -> Optional[Round]:
         if card is None:

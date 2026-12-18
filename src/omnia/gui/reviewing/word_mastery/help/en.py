@@ -159,15 +159,44 @@ _SETTINGS = {
         label="Spoken answer at a choice: penalty",
         what=_md("""
             The Help deduction of an answer you SAY at a [choice](terms.md#choice) instead of
-            clicking it: Voice Answer types it into the card's hidden box, and Answer Grading
-            grades it as typed.
+            clicking it, as Voice Answer grades it.
             """),
         effect=_md("""
-            Its score × (1 − this). 0 (the default): none, so a perfect spoken answer can reach
-            Easy. A click is never charged it.
+            Voice Answer's score × (1 − this). 0 (the default): none, so a perfect spoken
+            answer can reach Easy. A click is never charged it.
             """),
         example=_md("""
-            With 20 %: said perfectly (100 %), it scores 80 %: Good with the default marks.
+            With 20 %: said at 95 %, it scores 76 %: Hard with Voice Answer's default bands
+            (Good from 80 %). The same answer clicked: 100 %, Good.
+            """),
+    ),
+    "level_two_reward": SettingHelp(
+        label="Level 2 reward",
+        what=_md("""
+            What an answer at a [Level 2](terms.md#level-2) round earns: asking one of the
+            note's other answers is harder than asking its own, so each grader's score is
+            lifted before it becomes a grade. Typed, chosen and spoken answers all earn it.
+            """),
+        effect=_md("""
+            A score s (after any hint penalty) becomes **R + (1 − R) × s**, R being this
+            reward. The reward fills part of what the score lacks: the lower the score, the
+            more it adds, and a perfect answer stays 100 %. The lowest score is R, so with
+            50 % a miss lands on Hard with the default bands instead of Again. 0: no reward.
+            Each grader still grades by its own bands; no button is forced.
+            """),
+        example=_md("""
+            With 50 %:
+
+            | Measured | Graded at | Added |
+            |---|---|---|
+            | 100 % | 100 % | 0 |
+            | 95 % | 97.5 % | +2.5 |
+            | 75 % | 87.5 % | +12.5 |
+            | 40 % | 70 % | +30 |
+            | 0 % | 50 % | +50 |
+
+            A synonym said at 79 % with a fill-blanks hint (5 %): 0.50 + 0.50 × 0.95 × 0.79 =
+            87.5 %, Good. Without the reward it would be 75 %, Hard.
             """),
     ),
     "answer_field": SettingHelp(
@@ -581,21 +610,6 @@ _SETTINGS = {
             With 2: a synonym typed wrong twice in a row is asked as a cue again.
             """),
     ),
-    "miss_grade": SettingHelp(
-        label="A miss here grades as",
-        what=_md("""
-            What a miss at [Level 2](terms.md#level-2) is graded: **Hard** (the default) or
-            **Again**. Memory Stages grades nothing else; this rule weighs what Answer Grading
-            measured, or your press.
-            """),
-        effect=_md("""
-            Hard keeps the card's memory of its own answer: missing a synonym says little about
-            the word. Again lapses the card like a miss at Level 1.
-            """),
-        example=_md("""
-            A wrong synonym typed: graded Hard, so the word is not relearned from scratch.
-            """),
-    ),
     "level_two_preview": SettingHelp(
         label="Preview",
         what=_md("""
@@ -744,9 +758,6 @@ TEXT = HelpText(
         "move_down_after": "Move down after",
         "right_in_a_row": "right in a row",
         "misses": "miss(es)",
-        "miss_grade": "A miss here grades as",
-        "grade_again": "Again",
-        "grade_hard": "Hard",
         "group_preview": "Preview",
         "level_two_preview_label": "Preview",
         "preview_another": "Another note",

@@ -23,9 +23,11 @@ Works for any note type, set up per card template (ADR-091):
 3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice,
    the hint of a cue with the card's box on its line, a Level-2 round's label. Memory Stages
    GRADES NOTHING (ADR-094): a click is published as a core answer event (``ctx.answers``) with
-   the time it took, a hint drawn is declared as a help penalty on the pipeline, and a Level-2
-   round declares the answers its box accepts; whoever grades answers reads them. Its one rule
-   of the ease pipeline weighs a Level-2 miss (Hard by default, ADR-110).
+   the time it took, and a Level-2 round declares the answers its box accepts; whoever grades
+   answers reads them. What the question gives or asks is declared on the ease pipeline as
+   adjustments (ADR-112): a hint drawn as a help penalty on typed and spoken answers, an answer
+   said at a choice as one on spoken answers, and a Level-2 round as a reward on every answer
+   (so a Level-2 miss grades no lower than its reward allows).
 
 4. **The unlock chain** (:mod:`.relations`): a template that ``unlocks_after`` another stays
    locked (suspended + marked) in each note until that note's card of the other template is
@@ -56,7 +58,12 @@ from omnia.core.language.i18n import Text, t
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import CHOICE
-from omnia.core.reviewer.ease_pipeline import GradeSource
+from omnia.core.reviewer.ease_pipeline import (
+    Adjustment,
+    DifficultyReward,
+    GradeSource,
+    HelpPenalty,
+)
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
 from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
@@ -85,9 +92,10 @@ logger = get_logger()
 
 _EASE_AGAIN = 1
 _EASE_GOOD = 3
-#: Where the Level-2 miss rule runs: after every grader (Answer Grading 100, Voice Answer 105),
-#: before Overdue Guard (200), so it weighs what was measured and the guard has the last word.
-_MISS_RULE_PRIORITY = 150
+#: What Grading Status calls each adjustment Memory Stages declares (ADR-112).
+HINT = Text("cue hint", "gợi ý cue")
+SPOKEN_AT_CHOICE = Text("spoken at a choice", "nói ở choice")
+LEVEL_TWO = Text("Memory Stages Level 2", "Memory Stages Level 2")
 #: The learner's own Python rules on this computer, under ``user_files``.
 CODE_FOLDER = "memory_stages"
 
@@ -194,8 +202,6 @@ class WordMasteryPlugin(FeaturePlugin):
         overlay = AnswerOverlay(self._setups, self._plan_for, reader=self._reader)
         self._overlay = OverlayOps(overlay, self._on_pick) if overlay.active else None
         self._rounds = ReviewRound(
-            self.id,
-            self.name,
             self._plan_for,
             overlay.drawn_on,
             ctx.answers,
@@ -220,23 +226,10 @@ class WordMasteryPlugin(FeaturePlugin):
         anki_compat.subscribe_hook("day_did_change", self._on_new_day)
         if self._overlay is not None:
             self._overlay.install(ctx, self.id)
-        if any(
-            spec.level_two.active
-            for setup in self._setups.values()
-            for spec in setup.templates.values()
-        ):
-            ctx.ease.add_transformer(
-                self.id,
-                self._rounds.miss_rule,
-                _MISS_RULE_PRIORITY,
-                rule=True,
-                describer=self._rounds.describe,
-            )
         self._sweeps.arm_first_sweep()
 
     def on_disable(self, ctx: PluginContext) -> None:
-        ctx.ease.withdraw_penalty(self.id)
-        ctx.ease.remove_transformer(self.id)
+        ctx.ease.withdraw(self.id)
         ctx.web.remove(self.id)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
         if self._rounds is not None:
@@ -301,7 +294,7 @@ class WordMasteryPlugin(FeaturePlugin):
         """The plan of ``card``'s showing; None for a card Memory Stages leaves alone.
 
         Decided once per showing (card id and review count) and kept: the renderer, the panel
-        and the help penalty all read the same plan, though R moves while the learner thinks.
+        and the adjustments all read the same plan, though R moves while the learner thinks.
         """
         if card is None:
             return None
@@ -333,7 +326,7 @@ class WordMasteryPlugin(FeaturePlugin):
     def _on_question(self, card: Any) -> None:
         # A new card is on screen: a grade staged for the previous one must not grade this one.
         self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
-        self._declare_penalty(card)
+        self._declare_adjustments(card)
         if self._rounds is not None and card is not None:
             self._rounds.on_question(card)
 
@@ -373,7 +366,7 @@ class WordMasteryPlugin(FeaturePlugin):
                 join_step=anki_compat.undo_last_step(),
             )
 
-    # --- answers and help: published, never graded (ADR-094) -------------------------
+    # --- answers and adjustments: published, never graded (ADR-094, ADR-112) ---------
     def _on_pick(self, card: Any, pick: ChoicePick) -> dict[str, Any]:
         """An option was clicked on ``card``: publish it as a core answer event."""
         if self._ctx is not None:
@@ -382,28 +375,41 @@ class WordMasteryPlugin(FeaturePlugin):
             )
         return {"ok": True, "correct": pick.correct}
 
-    def _declare_penalty(self, card: Any) -> None:
-        """Declare the help the question on screen gives its answer (core help penalty).
+    def _declare_adjustments(self, card: Any) -> None:
+        """Declare what the question on screen gives or asks of its answer (ADR-112).
 
         Read from the question the panel DREW (a choice short of options was drawn as a cue):
-        at a choice, the spoken-answer penalty (a click is never charged it: Answer Grading's
-        Choice section ignores the penalty); at a cue with a hint, its style's penalty;
-        otherwise none.
+        at a choice, the spoken-answer penalty on a spoken answer only (a click is never
+        charged it); at a cue with a hint, its style's penalty on a typed or spoken answer; at
+        a Level-2 round, the Level 2 reward on every answer.
         """
         ctx = self._ctx
         if ctx is None or card is None:
             return
+        ctx.ease.withdraw(self.id)
+        declared = self._adjustments(card)
+        for adjustment in declared:
+            ctx.ease.declare(self.id, card, adjustment)
+        if declared:
+            # The question may already have been described without them (the web injector
+            # draws before this hook runs).
+            ctx.ease.announce_status_change()
+
+    def _adjustments(self, card: Any) -> list[Adjustment]:
+        """The penalties and the reward the question on ``card`` calls for."""
         question = self._overlay.overlay.drawn_on(card) if self._overlay else None
         setup = self._setups.get(anki_compat.card_note_type_name(card))
-        penalty = 0.0
+        found: list[Adjustment] = []
+        spoken, typed = GradeSource.SPOKEN, GradeSource.TYPED
         if question is not None and question.kind is AnswerForm.CHOICE:
             penalty = self._settings.choice_spoken_penalty
+            found.append(HelpPenalty(penalty, frozenset({spoken}), SPOKEN_AT_CHOICE))
         elif question is not None and question.hint is not None and setup is not None:
             penalty = setup.penalties.for_style(question.hint)
-        if penalty <= 0:
-            ctx.ease.withdraw_penalty(self.id)
-            return
-        ctx.ease.declare_penalty(self.id, card, penalty)
-        # The question may already have been described without it (the web injector draws
-        # before this hook runs).
-        ctx.ease.announce_status_change()
+            found.append(HelpPenalty(penalty, frozenset({spoken, typed}), HINT))
+        plan = self._plan_for(card)
+        if plan is not None and plan.round is not None and plan.round.level == 2:
+            reward = self._settings.level_two_reward
+            every = frozenset({spoken, typed, GradeSource.CHOICE})
+            found.append(DifficultyReward(reward, every, LEVEL_TWO))
+        return [adjustment for adjustment in found if adjustment.value > 0]
