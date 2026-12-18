@@ -65,11 +65,11 @@ class PracticeRun:
 
     def on_listen(self, _data: dict[str, Any], _context: Any) -> dict[str, Any]:
         """Listen for one answer; ``{"voice": False}`` when Voice Answer is off."""
-        voice = services.lookup(VOICE)
-        if not callable(getattr(voice, "listen", None)):
+        listen = getattr(services.lookup(VOICE), "listen", None)
+        if not callable(listen):
             return {"voice": False}
         self._hold_auto_flip()
-        voice.listen(self._push)  # type: ignore[union-attr]
+        listen(self._push)
         return {"voice": True}
 
     @staticmethod

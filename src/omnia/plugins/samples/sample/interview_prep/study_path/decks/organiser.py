@@ -243,7 +243,7 @@ class DeckOrganiser:
             card.role is Role.PRACTICE
             and place.role is Role.MOCK
             and bool(place.group)
-            and target.startswith(place.group + SEPARATOR)
+            and target.startswith(f"{place.group}{SEPARATOR}")
         )
 
     @staticmethod
