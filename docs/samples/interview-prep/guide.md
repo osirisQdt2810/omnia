@@ -47,6 +47,15 @@ why. **▶ Practise the whole conversation** asks it step by step, aloud, and sa
 key phrases you missed. On a Mock card, 💬 shows its scenario, its rubric to tick and its
 pushbacks. The [Conversation View guide](../../guidance/thread-view/README.md) shows each.
 
+### Long answers, part by part
+
+An Interview Speaking answer with **Parts** (or one over 40 words) is asked one part at a time on
+its Ask card: answer a part, press → (with Omnia, Enter, or say “next”) to see it with its score,
+then the next. The card is graded from its parts, each weighted by its words, and its back shows
+the answer part by part with what you said and the key phrases you missed. **Parts audio** plays
+each part as it is revealed. The [Step-through guide](../../guidance/step-through/README.md)
+shows each.
+
 ### Your learning journey
 
 ![One topic's journey: lessons, then interview practice, then the Mocks](images/journey.svg)

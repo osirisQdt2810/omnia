@@ -8,9 +8,9 @@ chứa một câu hỏi và tạo tối đa năm [thẻ](../../guidance/glossary
 
 | Thẻ | Hỏi gì | Bạn làm gì | Được tạo khi note có |
 |---|---|---|---|
-| **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, rồi trả lời theo gợi ý, rồi cả câu, gõ hoặc nói | **Answer**; **Options** tạo các lựa chọn |
+| **Ask** | một câu hỏi của người phỏng vấn | chọn câu trả lời, rồi trả lời theo gợi ý, rồi cả câu, gõ hoặc nói; câu trả lời dài thì từng phần một | **Answer**; **Options** tạo các lựa chọn; **Parts** chia câu trả lời dài |
 | **Order** | các phần của câu trả lời, đã bị xáo | chạm theo thứ tự bạn sẽ nói | **Parts** (các phần theo đúng thứ tự, ngăn bằng \|\|) |
-| **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu | **Answer audio**: Smart Notes đọc to **Answer** (và **Prompt** vào Prompt audio) |
+| **Shadow** | câu trả lời, được phát to | nhắc lại với cùng nhịp điệu, cả câu hoặc từng phần | **Answer audio**: Smart Notes đọc to **Answer** (và **Prompt** vào Prompt audio, **Parts** vào Parts audio, mỗi phần một đoạn) |
 | **Run** | câu hỏi, mỗi phần một cue | kể cả câu trả lời trong 60 đến 120 giây | **RunCues**; **KeyPhrases** (các con số phải nói), **FollowUps** |
 | **Mock** | một tình huống, có đồng hồ | nói hết trong thời gian cho phép, rồi đánh dấu rubric | **MockCard** (số phút); **Back** (rubric, ngăn bằng \|\|), **FollowUps**. Note như vậy chỉ tạo thẻ này |
 
@@ -24,6 +24,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
      hỏi.
    - **Voice Answer:** cho note type (**Note type / thẻ**): **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** 💬 trên note thuộc `thread::` hiện cả cuộc hội thoại và cho luyện nói cả cuộc.
+   - **Step-through:** câu trả lời dài được hỏi từng phần một ([hướng dẫn của nó](../../guidance/step-through/README.vi.md)).
 
    Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Hiện nhãn** của **Grading Status**, và bật
    **Overdue Guard**, **Answer Grading** (nó chấm lựa chọn và các cú chạm ở thẻ Order) cùng **Chấm
@@ -50,23 +51,39 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    hoặc **Xem đáp án**.
 
    ![Một thẻ Ask đã chắc: chỉ còn ô hỏi](images/04-ask-say.vi.png)
-5. **Order: chạm các phần.** Khi Ask đã vững, các phần của câu trả lời, đã bị xáo và đánh chữ. Nói
+5. **Ask, câu trả lời dài: từng phần một.** Khi **Parts** có từ hai phần trở lên (hoặc **Answer**
+   dài hơn 40 từ), thẻ Ask hỏi lần lượt từng phần, theo dạng ở trên: bốn phần ngắn để chọn, cue kèm
+   một ô, hoặc chỉ một ô. Trả lời phần đó, rồi nhấn → hoặc N (với Omnia, Enter, hoặc nói “next”):
+   câu trả lời mẫu của phần hiện ra kèm điểm và đoạn âm thanh của nó trong **Parts audio**, và
+   phần sau được hỏi ngay bên dưới. Sau phần cuối, điểm của thẻ hiện ra (`① 100% · ② 80% → 90% ·
+   Good`); chỉ lúc này Enter mới lật thẻ.
+
+   ![Câu trả lời dài: phần 1 đã mở kèm điểm, phần 2 đang được hỏi](images/11-step-part.vi.png)
+
+   Mặt sau của nó hiện câu trả lời thành một đoạn liền, mỗi phần có dấu của nó (✓ ◐ ✗) và ▶, các
+   cụm từ khóa bạn đã nói và bỏ sót, và **Bạn đã nói gì**, theo từng phần.
+
+   ![Mặt sau của câu trả lời dài: dấu của từng phần, cụm từ khóa, Bạn đã nói gì](images/12-step-back.vi.png)
+6. **Order: chạm các phần.** Khi Ask đã vững, các phần của câu trả lời, đã bị xáo và đánh chữ. Nói
    to thứ tự trong lúc chạm: xanh là đúng chỗ, đỏ là sai; **reset** làm lại từ đầu. Chạm hết thì thẻ
    tự lật và hiện thứ tự đúng. Answer Grading chấm theo các cú chạm: đúng chỗ từ 80 % là Good, từ
-   50 % là Hard, ít hơn là Again.
+   50 % là Hard, ít hơn là Again. Phần nào mở đầu bằng First, Then hay Finally thì hiện không có từ
+   đó, để chữ không làm lộ vị trí của nó; mặt sau vẫn giữ nguyên.
 
    ![Một thẻ Order: đã chạm hai phần, một phần đúng chỗ](images/05-order.vi.png)
-6. **Shadow: nhắc lại câu mẫu.** Khi Order đã vững, câu trả lời được phát, chữ bị làm mờ. Nói hai
+7. **Shadow: nhắc lại câu mẫu.** Khi Order đã vững, câu trả lời được phát, chữ bị làm mờ. Nói hai
    lần cùng nhịp điệu (**text** hiện chữ), bấm **Xem đáp án**, nói thêm một lần rồi tự chấm: Again
-   nếu không nhắc lại được, Good khi đúng trọng âm, Easy khi chỉ nghe là nói được.
+   nếu không nhắc lại được, Good khi đúng trọng âm, Easy khi chỉ nghe là nói được. Khi có **Parts
+   audio**, **part by part** phát từng phần một (① ▶, ② ▶…, hoặc → / N).
 
    ![Một thẻ Shadow: chữ bị làm mờ, nút phát và text: hidden](images/06-shadow.vi.png)
-7. **Run, mặt trước: kể cả câu chuyện.** Khi Shadow đã vững, kể câu trả lời theo các cue trong lúc
-   đồng hồ chạy, 60 đến 120 giây; khi đã quen, ẩn cue bằng **cues**. Rồi bấm **Xem đáp án**.
+8. **Run: kể cả câu chuyện.** Khi Shadow đã vững, kể câu trả lời theo các cue trong lúc đồng hồ
+   chạy, 60 đến 120 giây; khi đã quen, ẩn cue bằng **cues**. Rồi bấm **Xem đáp án**.
 
    ![Một thẻ Run: bốn cue cho các phần và đồng hồ](images/08-run.vi.png)
-8. **Run, mặt sau: kiểm tra từng phần.** Các phần, các con số bạn phải nói, và một câu hỏi tiếp:
-   trả lời to. Again nếu thiếu một phần, Hard khi quá 2 phút, Good khi kịp giờ, Easy khi trôi chảy.
+
+   Mặt sau của nó liệt kê các phần, các con số bạn phải nói, và một câu hỏi tiếp: trả lời to.
+   Again nếu thiếu một phần, Hard khi quá 2 phút, Good khi kịp giờ, Easy khi trôi chảy.
 
    ![Mặt sau thẻ Run: các phần, con số phải nói và một câu hỏi tiếp](images/09-run-back.vi.png)
 9. **Xem thẻ nào đang chờ.** Mỗi thẻ mở khi thẻ đứng trước nó trong note đã
@@ -78,7 +95,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
 
 | Thẻ | Khi nào đến | Ai chấm |
 |---|---|---|
-| **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: Memory Stages hỏi bốn câu trả lời khi còn yếu, gợi ý kèm ô khi nhớ dần, cả câu khi đã chắc | Answer Grading, theo lựa chọn của bạn hoặc những gì có trong ô; Voice Answer, theo những gì bạn nói |
+| **Ask** | thẻ mới trong ▶ Mock interview, rồi vào các ngày đến hạn: Memory Stages hỏi bốn câu trả lời khi còn yếu, gợi ý kèm ô khi nhớ dần, cả câu khi đã chắc; câu trả lời dài thì từng phần | Answer Grading, theo lựa chọn của bạn hoặc những gì có trong ô; Voice Answer, theo những gì bạn nói; câu trả lời dài: Step-through, theo các phần |
 | **Order** | khi thẻ Ask của nó đã vững, rồi vào các ngày đến hạn, luôn là chạm | Answer Grading, theo các cú chạm |
 | **Shadow** | khi thẻ Order của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
 | **Run** | khi thẻ Shadow của nó đã vững, rồi vào các ngày đến hạn | bạn, hoặc Voice Answer |
@@ -118,7 +135,10 @@ chấm sau cùng đo được câu trả lời quyết định, và Overdue Guar
   **RunCard** và vẫn tạo đúng một thẻ đó như trước: không có gì tự gộp chúng. Note không điền
   field nào trong số đó thì tạo thẻ theo nội dung của nó. Cập nhật lên 1.6.0 thêm field Parts, nên
   Anki sẽ đòi đồng bộ toàn bộ: đồng bộ các thiết bị khác trước, rồi chọn **Upload** ở máy này.
-- **Câu trả lời dài được chấm từng phần:** Again ở phần 3 không ảnh hưởng các phần khác.
+- **Câu trả lời dài trong một note** được hỏi và chấm theo từng phần (Step-through), mỗi phần tính
+  theo số từ của nó; khi bật **Nhớ các phần còn yếu**, lần sau phần yếu nhất được hỏi ở dạng dễ hơn
+  một bậc. **Câu trả lời chia ra nhiều note** (`thread-part::1`, `thread-part::2`…) được chấm theo
+  từng note: Again ở phần 3 không ảnh hưởng các phần khác.
 - **Thời gian** (lúc thẻ Order lật, mốc vàng và đỏ của đồng hồ Run): sửa khối Settings ở đầu script
   của thẻ (**Manage Note Types → Cards**); một lần Update của Sample Library sẽ thay mất phần bạn sửa.
   Mặt sau thẻ Run rút một câu hỏi tiếp theo mỗi lần ôn: nút ⓘ cạnh nó cho thấy khả năng của từng câu.
@@ -134,14 +154,16 @@ chấm sau cùng đo được câu trả lời quyết định, và Overdue Guar
 | Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và điểm của nó đến từ lựa chọn hoặc các cú chạm, loại mà Overdue Guard mặc định không tin: tick **Lựa chọn và bài kiểm tra** trong **Câu trả lời đáng tin** của nó (mặc định tắt)<!-- setting: overdue_guard.trust_choice -->, hoặc giữ Hard. |
 | Thẻ Order, Shadow hoặc Run không bao giờ đến | Chúng chờ thẻ đứng trước trong cùng note: học thẻ Ask tới khi nó vững. **Mở sau** của Memory Stages đặt thứ tự này. |
 | Một note cũ chỉ tạo một thẻ | Nó điền một field đánh dấu (**AskCard**, **OrderCard**…): note như vậy giữ đúng một thẻ của nó. |
-| Anki hỏi tải lên hay tải xuống toàn bộ | Bản cập nhật đã thêm field Parts. Chọn **Upload** trên máy bạn đã cập nhật. |
+| Anki hỏi tải lên hay tải xuống toàn bộ | Bản cập nhật đã thêm một field (Parts, Parts audio). Chọn **Upload** trên máy bạn đã cập nhật. |
+| Câu trả lời dài vẫn bị hỏi cả câu | **Parts** của nó có ít hơn hai phần, hoặc Step-through đang tắt cho note type này (khung Interview Speaking, **Note type features**). |
+| Một phần không phát âm thanh | **Parts audio** đang trống: chạy Smart Notes cho note đó (dòng Parts audio của nó tạo mỗi phần một đoạn). |
 | Một thẻ có nhãn **verify** | Dữ kiện của nó chưa được xác nhận. Kiểm tra và sửa note. |
 | Thẻ Mock mãi không tới | Study Path của Interview Prep giữ nó cho tới khi chủ đề của nó đã luyện xong: bản đồ ở đầu khung Interview Prep cho biết còn bao xa |
 
 ## Ở đâu
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: cài và cập nhật (cùng Learning Quiz).
-- Khung riêng của **Interview Speaking** (tìm nó trong Samples): Conversation View.
+- Khung riêng của **Interview Speaking** (tìm nó trong Samples): Conversation View, Step-through.
 - *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này.
 - *Tools → Omnia* → **Auto Flip**: **Chế độ**; **Voice Answer**: **Chấm câu trả lời nói**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.

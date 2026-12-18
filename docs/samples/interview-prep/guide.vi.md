@@ -46,6 +46,15 @@ lượt kèm mức bạn nắm nó và các chủ đề của nó; lượt mà S
 các cụm từ khóa bạn bỏ sót. Ở thẻ Mock, 💬 hiện tình huống, rubric để đánh dấu và các câu vặn lại.
 [Hướng dẫn Conversation View](../../guidance/thread-view/README.vi.md) chỉ từng phần.
 
+### Câu trả lời dài, từng phần một
+
+Câu trả lời Interview Speaking có **Parts** (hoặc dài hơn 40 từ) được hỏi từng phần một ở thẻ Ask
+của nó: trả lời một phần, nhấn → (với Omnia, Enter, hoặc nói “next”) để xem phần đó kèm điểm, rồi
+tới phần sau. Thẻ được chấm theo các phần, mỗi phần tính theo số từ của nó, và mặt sau hiện câu
+trả lời theo từng phần kèm những gì bạn đã nói và các cụm từ khóa bạn bỏ sót. **Parts audio** phát
+từng phần khi phần đó hiện ra. [Hướng dẫn Step-through](../../guidance/step-through/README.vi.md)
+chỉ rõ từng bước.
+
 ### Hành trình học của bạn
 
 ![Hành trình của một chủ đề: bài học, rồi luyện phỏng vấn, rồi các thẻ Mock](images/journey.vi.svg)
