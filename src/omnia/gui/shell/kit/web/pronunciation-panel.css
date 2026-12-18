@@ -60,10 +60,13 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3);
 }
 .omnia-pron-panel .omnia-pron-loop { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* "Listen to" and its control move as one, and never break inside: at the panel's default
+   420 px they wrap below the loop's buttons rather than splitting "Listen / to". */
 .omnia-pron-panel .omnia-pron-listen {
-  display: inline-flex; align-items: center; gap: var(--s2); margin-left: auto;
+  display: inline-flex; flex: none; align-items: center; gap: var(--s2); margin-left: auto;
+  white-space: nowrap;
 }
-.omnia-pron-panel .omnia-pron-listen-label { font-weight: 500; color: var(--fg-muted); }
+.omnia-pron-panel .omnia-pron-listen-label { font-weight: 500; color: var(--fg-muted); white-space: nowrap; }
 /* The settings rows' segmented control: a raised neutral thumb, not an accent fill. */
 .omnia-pron-panel .omnia-pron-seg {
   display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
