@@ -172,7 +172,6 @@
     },
     {"id": "04-ask-say", "surface": "reviewer", "cards": ["strong"]},
     {"id": "11-step-part", "surface": "reviewer", "cards": ["stepped", "step-o1", "step-o2", "step-o3", "step-o4"], "steps": [{"do": "wait_for", "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"}, {"do": "js", "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"Without a cache\") >= 0; })[0].click()"}, {"do": "wait_for", "js": "document.querySelector('.ivs-score:not(.pending)')"}, {"do": "wait", "ms": 400}], "crop": {"selector": ".iv", "pad": 16}},
-    {"id": "12-step-back", "surface": "reviewer", "cards": ["stepped", "step-o1", "step-o2", "step-o3", "step-o4"], "steps": [{"do": "wait_for", "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"}, {"do": "js", "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"Without a cache\") >= 0; })[0].click()"}, {"do": "wait", "ms": 400}, {"do": "wait_for", "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"}, {"do": "js", "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf('The catch is staleness') < 0; })[0].click()"}, {"do": "wait", "ms": 400}, {"do": "wait_for", "js": "document.querySelector('.ivs-part.is-now .ivs-opt')"}, {"do": "js", "code": "Array.from(document.querySelectorAll('.ivs-part.is-now .ivs-opt')).filter(function (b) { return b.textContent.indexOf(\"That's why, at checkout\") >= 0; })[0].click()"}, {"do": "wait_for", "js": "document.querySelector('.ivs-final.scored')"}, {"do": "show_answer"}, {"do": "wait_for", "js": "document.querySelector('#ivs-label:not(.hidden)')"}, {"do": "js", "code": "var d = document.getElementById('ivs-said'); if (d) d.open = true;"}, {"do": "wait", "ms": 400}], "crop": {"selector": ".iv", "pad": 16}},
     {
       "id": "05-order",
       "surface": "reviewer",
@@ -186,15 +185,6 @@
     },
     {"id": "06-shadow", "surface": "reviewer", "cards": ["shadow"]},
     {"id": "08-run", "surface": "reviewer", "cards": ["run"]},
-    {
-      "id": "09-run-back",
-      "surface": "reviewer",
-      "cards": ["run"],
-      "steps": [
-        {"do": "show_answer"},
-        {"do": "wait", "ms": 800}
-      ]
-    },
     {
       "id": "10-chain",
       "surface": "browser",

@@ -51,10 +51,9 @@ pushbacks. The [Conversation View guide](../../guidance/thread-view/README.md) s
 
 An Interview Speaking answer with **Parts** (or one over 40 words) is asked one part at a time on
 its Ask card: answer a part, press → (with Omnia, Enter, or say “next”) to see it with its score,
-then the next. The card is graded from its parts, each weighted by its words, and its back shows
+then the next. The card is graded from its parts, each weighted by its words, and its back gives
 the answer part by part with what you said and the key phrases you missed. **Parts audio** plays
-each part as it is revealed. The [Step-through guide](../../guidance/step-through/README.md)
-shows each.
+each part as it opens. [Its guide](../../guidance/step-through/README.md) has the details.
 
 ### Your learning journey
 

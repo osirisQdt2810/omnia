@@ -52,8 +52,8 @@ Câu trả lời Interview Speaking có **Parts** (hoặc dài hơn 40 từ) đ�
 của nó: trả lời một phần, nhấn → (với Omnia, Enter, hoặc nói “next”) để xem phần đó kèm điểm, rồi
 tới phần sau. Thẻ được chấm theo các phần, mỗi phần tính theo số từ của nó, và mặt sau hiện câu
 trả lời theo từng phần kèm những gì bạn đã nói và các cụm từ khóa bạn bỏ sót. **Parts audio** phát
-từng phần khi phần đó hiện ra. [Hướng dẫn Step-through](../../guidance/step-through/README.vi.md)
-chỉ rõ từng bước.
+từng phần khi phần đó hiện ra. [Hướng dẫn của nó](../../guidance/step-through/README.vi.md) có
+đủ chi tiết.
 
 ### Hành trình học của bạn
 
