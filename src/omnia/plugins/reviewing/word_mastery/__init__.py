@@ -272,7 +272,13 @@ class WordMasteryPlugin(FeaturePlugin):
         """Note types and their card templates need a map editor the flat form cannot draw."""
         from omnia.gui.reviewing.word_mastery.dialog import WordMasteryDialog
 
-        return WordMasteryDialog(repo, parent, answers_graded=self._answers_graded())
+        ctx = self._ctx
+        return WordMasteryDialog(
+            repo,
+            parent,
+            answers_graded=self._answers_graded(),
+            providers=(lambda: ctx.providers) if ctx is not None else None,
+        )
 
     def _answers_graded(self) -> bool:
         """Something grades typed and chosen answers now (switched off: nothing to warn of).

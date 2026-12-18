@@ -189,6 +189,7 @@ class PanePages:
             on_saved=lambda: self.reapply("word_mastery"),
             before_write=self.remember("word_mastery"),
             answers_graded=answers_graded,
+            providers=lambda: manager.provider_view("word_mastery"),
         )
 
     def note_maintenance(self, host: FrameHost) -> EmbeddedPage:

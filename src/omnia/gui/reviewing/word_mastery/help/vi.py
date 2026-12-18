@@ -107,7 +107,7 @@ _SETTINGS = {
             """),
     ),
     "cue_penalties": SettingHelp(
-        label="Phạt cue",
+        label="Phạt điểm cue",
         what=_md("""
             Câu trả lời kèm gợi ý bị trừ bao nhiêu, theo từng [kiểu gợi ý](terms.md#cue-style)
             (trừ điểm trợ giúp, xem [phạt cue](terms.md#cue-penalty)).
@@ -298,16 +298,295 @@ _SETTINGS = {
             """),
     ),
     "unlocks_after": SettingHelp(
-        label="Mở sau",
+        label="Thứ tự thẻ",
         what=_md("""
-            Thẻ này bị khóa trong mỗi note tới khi thẻ của template được chọn trong note đó
-            [vững](terms.md#secure) ([chuỗi mở khóa](terms.md#unlock-chain)).
+            Trong mục **Mở khóa** của note type, mỗi card template cho biết nó mở sau thẻ nào:
+            nó bị khóa trong mỗi note tới khi thẻ của template được chọn trong note đó
+            [vững](terms.md#secure) ([chuỗi mở khóa](terms.md#unlock-chain)). *Luôn mở*: nó
+            không chờ thẻ nào.
             """),
         effect=_md("""
-            Note không có thẻ đó thì thẻ này luôn mở. Vòng lặp bị từ chối.
+            Note không có thẻ đó thì thẻ này luôn mở. Vòng lặp bị từ chối. Tab của mỗi card
+            template cho thấy vị trí của nó: ● luôn mở, 🔒 đang chờ, 🔓 đã mở ở một số note.
             """),
         example=_md("""
-            wordweb sau mean2word: mạng từ mở khi bạn gõ được từ.
+            wordweb mở sau mean2word: mạng từ mở khi bạn gõ được từ.
+            """),
+    ),
+    "forms_choice": SettingHelp(
+        label="Choice — chọn trong các lựa chọn",
+        what=_md("""
+            Card template này có được hỏi dạng [choice](terms.md#choice) không: đáp án nằm
+            giữa bốn lựa chọn. Đây là một trong các [dạng được chọn](terms.md#form-ticks); tùy
+            chọn bên cạnh, **Lựa chọn lấy từ**, cho biết lựa chọn sai ở Level 1 lấy từ đâu.
+            """),
+        effect=_md("""
+            Khi bỏ chọn, lượt cần choice sẽ được hỏi bằng dạng khó hơn kế tiếp đang được chọn
+            (cue, nếu không thì gõ), và chỉ khi không còn dạng khó hơn mới dùng dạng dễ hơn. Các
+            dấu chọn áp dụng ở cả hai [mức trả lời](terms.md#level-2).
+            """),
+        example=_md("""
+            Bỏ chọn Choice: thẻ mới, lẽ ra có bốn lựa chọn, sẽ hiện cue.
+            """),
+    ),
+    "forms_cue": SettingHelp(
+        label="Cue — trả lời từ gợi ý",
+        what=_md("""
+            Card template này có được hỏi dạng [cue](terms.md#cue) không: đáp án bị che bớt
+            chữ, theo [kiểu gợi ý](terms.md#cue-style) bên cạnh (**Gợi ý**).
+            """),
+        effect=_md("""
+            Khi bỏ chọn, lượt cần cue sẽ phải gõ, hoặc nếu dạng gõ cũng bị bỏ chọn thì là
+            choice. Choice không tìm đủ ba lựa chọn sai sẽ chuyển sang cue khi cue được chọn.
+            """),
+        example=_md("""
+            Bỏ chọn Cue: thẻ đang ở giữa chặng (S = 3 ngày) phải gõ, không có gợi ý.
+            """),
+    ),
+    "forms_type": SettingHelp(
+        label="Gõ — trả lời không trợ giúp",
+        what=_md("""
+            Card template này có được hỏi bằng [dạng gõ](terms.md#type-form) không: gõ (hoặc
+            nói) đáp án, không có gợi ý. Đây là dạng khó nhất.
+            """),
+        effect=_md("""
+            Khi bỏ chọn, thẻ đã vững được hỏi bằng dạng dễ hơn gần nhất đang được chọn: cue,
+            nếu không thì choice. Không chọn dạng nào cả thì Memory Stages không hỏi gì trên
+            thẻ: thẻ hiện đúng như template.
+            """),
+        example=_md("""
+            Chỉ chọn Choice: kể cả thẻ đã nhớ nhiều tháng vẫn là bốn lựa chọn.
+            """),
+    ),
+    "answer_levels": SettingHelp(
+        label="Mức trả lời",
+        what=_md("""
+            Một thẻ được hỏi ở một trong hai mức. [Level 1](terms.md#level-1) hỏi field câu
+            trả lời của chính nó. Khi thẻ đã vững, [Level 2](terms.md#level-2) hỏi một đáp án
+            khác của note (từ đồng nghĩa, trái nghĩa, cụm từ đi kèm), mỗi đáp án được thiết
+            lập trong tab **Level 2**.
+            """),
+        effect=_md("""
+            Hai tab cùng chỉnh một card template: đáp án, dạng hỏi và đổi field của Level 1;
+            điều kiện vào, các đáp án và nấc thang của Level 2. Template không có đáp án Level
+            2 thì luôn ở Level 1.
+            """),
+        example=_md("""
+            mean2word hỏi từ; sau khi đã nhớ được một tháng, nó có thể hỏi “một từ đồng nghĩa
+            với resilient”.
+            """),
+    ),
+    "entry_stability_days": SettingHelp(
+        label="Level 2 từ",
+        what=_md(f"""
+            [Stability]({_SR}) một thẻ cần có trước khi [Level 2](terms.md#level-2) hỏi nó,
+            cùng với khả năng nhớ bên cạnh. Thẻ mới, đang học, học lại, hoặc vừa quên hôm nay
+            thì không bao giờ.
+            """),
+        effect=_md("""
+            Dưới mức này thẻ được hỏi ở Level 1. Một lần quên (Again) đưa nó về đó ngay; nấc
+            thang của các đáp án được giữ lại cho lúc nó quay lại.
+            """),
+        example=_md("""
+            Với 30 ngày: một từ bạn gõ đúng suốt một tháng rưỡi (S = 40 ngày) bắt đầu hỏi từ
+            đồng nghĩa.
+            """),
+    ),
+    "entry_retrievability": SettingHelp(
+        label="Level 2 từ khả năng nhớ",
+        what=_md(f"""
+            Khả năng nhớ lúc này ([retrievability]({_SR})) một thẻ cần có cho
+            [Level 2](terms.md#level-2), cùng với [Level 2 từ](setting:entry_stability_days).
+            """),
+        effect=_md("""
+            Sau một thời gian nghỉ R giảm: dưới mức này, thẻ lại được hỏi ở Level 1 tới khi
+            một lượt ôn tốt nâng nó lên.
+            """),
+        example=_md("""
+            Với 90 %: thẻ có S = 40 ngày ôn đúng hạn đọc khoảng 90 %; trễ hai tháng thì còn 80
+            % và về lại Level 1.
+            """),
+    ),
+    "level_two_targets": SettingHelp(
+        label="Các đáp án Level 2",
+        what=_md("""
+            Các field có nhãn mà Level 2 có thể hỏi, tối đa năm ([đáp án Level 2](terms.md#target)).
+            **+ Thêm** hỏi một nhãn (hiện trên thẻ), rồi bạn chọn field và cách đọc các
+            [mục](terms.md#item) của nó. Mỗi dòng thu gọn lại thành tên field, số mục trong note
+            đang xem trước, và có âm thanh hay không.
+            """),
+        effect=_md("""
+            Mỗi lượt Level 2 chọn một trong các đáp án mà note này có, mỗi đáp án cùng khả
+            năng. Đáp án note để trống thì bỏ qua; trống hết thì thẻ ở lại Level 1. Mục trùng
+            với đáp án của chính thẻ không bao giờ được hỏi.
+            """),
+        example=_md("""
+            Synonym (Synonyms) và Antonym (Antonyms): note có cả hai thì hỏi một trong hai, mỗi
+            bên một nửa số lần; note không có từ trái nghĩa thì luôn hỏi từ đồng nghĩa.
+            """),
+    ),
+    "target_label": SettingHelp(
+        label="Nhãn",
+        what=_md("""
+            Tên của một đáp án Level 2 trên thẻ: một nhãn nhỏ trên câu hỏi cho biết đang hỏi gì
+            ([đáp án Level 2](terms.md#target)).
+            """),
+        effect=_md("""
+            Hiện ở mặt trước và mặt sau. Không thay đổi cách chấm điểm thẻ.
+            """),
+        example=_md("""
+            “Synonym”: thẻ hiện định nghĩa kèm nhãn **Synonym**.
+            """),
+    ),
+    "target_field": SettingHelp(
+        label="Field",
+        what=_md("""
+            Field chứa các [mục](terms.md#item) của đáp án Level 2 này: một hoặc nhiều mục
+            trong một field (*tough, hardy, strong*).
+            """),
+        effect=_md("""
+            Choice hỏi một mục giữa các mục của note khác cùng field (không bao giờ là mục khác
+            của note này); cue gợi ý một mục; dạng gõ chấp nhận bất kỳ mục nào.
+            """),
+        example=_md("""
+            Synonyms chứa “tough; hardy”: khi gõ, từ nào cũng đúng.
+            """),
+    ),
+    "target_items": SettingHelp(
+        label="Các mục",
+        what=_md("""
+            Cách tách field thành các [mục](terms.md#item). **Tự động**: các mục của một danh
+            sách, nếu không thì tách field ở dấu đầu tiên nó có trong `;` `|` `·`, xuống dòng,
+            dấu phẩy (không bao giờ tách trong ngoặc). **Tự viết**: một biểu thức chính quy
+            (mỗi kết quả khớp, hoặc nhóm đầu tiên của nó) hoặc lớp Python của bạn, một
+            `ItemSplitter` với `def split(self, field: str) -> list[str]`.
+            """),
+        effect=_md("""
+            Quy tắc tự viết được kiểm tra trên tối đa 20 note của bạn trước khi dùng (**Kiểm
+            tra**): code phải biên dịch được, định nghĩa đúng một lớp như vậy với đúng chữ ký
+            đó, và chạy trên các note đó dưới 2 giây. Quy tắc Python chỉ nằm trên máy tính
+            này; máy tính khác đọc field theo cách tự động, quy tắc bị lỗi trên một thẻ cũng
+            vậy.
+            """),
+        example=_md("""
+            “tough (adj), hardy; strong” → *tough (adj), hardy* và *strong* (dấu phẩy nằm trong
+            mục đầu, dấu `;` mới tách).
+            """),
+    ),
+    "target_answer_part": SettingHelp(
+        label="Phần đáp án",
+        what=_md("""
+            Phần nào của mỗi mục là đáp án ([phần đáp án](terms.md#answer-part)); phần còn lại
+            hiện ở mặt sau như chi tiết của mục. **Tự động**: mục bỏ định dạng và dấu đầu dòng,
+            bỏ từ loại ở đầu (*(v)*, *adj.*), cắt ở ` (` hoặc `:` đầu tiên. **Tự viết**: một
+            biểu thức chính quy (kết quả khớp đầu tiên) hoặc một `AnswerPicker` với
+            `def pick(self, item: str) -> str | None`.
+            """),
+        effect=_md("""
+            Mục có phần đáp án rỗng thì bỏ qua. Được kiểm tra như Các mục trước khi dùng.
+            """),
+        example=_md("""
+            “bounce back (informal): to recover quickly” → *bounce back*.
+            """),
+    ),
+    "target_sound_field": SettingHelp(
+        label="Field âm thanh",
+        what=_md("""
+            Field chứa audio của các mục (`[sound:…]`, `<audio>` hoặc tên tệp). Mặt sau chỉ phát
+            audio của [mục](terms.md#item) được hỏi: tệp có tên chứa các từ của mục, nguyên từ.
+            """),
+        effect=_md("""
+            So sánh không phân biệt hoa thường; dấu cách khớp với `-` hoặc `_`, và *note* không
+            bao giờ khớp với *noted*. Nếu nhiều tệp khớp, tệp có ít từ thừa nhất thắng. Chỗ nào
+            mặt sau hiện field này, nó chỉ phát đúng một audio đó.
+            """),
+        example=_md("""
+            Synonyms (audio) có bounce_back.mp3 và rally.mp3: hỏi *bounce back* thì mặt sau chỉ
+            phát bounce_back.mp3.
+            """),
+    ),
+    "target_no_clip": SettingHelp(
+        label="Khi không có audio",
+        what=_md("""
+            Mặt sau phát gì cho một [mục](terms.md#item) không khớp audio nào trong Field âm
+            thanh: đọc mục bằng giọng TTS của bạn, hoặc không gì cả.
+            """),
+        effect=_md("""
+            Mục được đọc chỉ tạo một lần, không chặn giao diện, và lưu trong thư mục media; lần
+            đầu nó có thể phát khi mặt sau hiện, trễ một chút.
+            """),
+        example=_md("""
+            *rally* không có audio: với **Đọc bằng TTS** mặt sau đọc “rally”.
+            """),
+    ),
+    "move_up_after": SettingHelp(
+        label="Lên nấc sau",
+        what=_md("""
+            Bao nhiêu câu đúng liên tiếp đưa một đáp án Level 2 lên một nấc trên
+            [nấc thang](terms.md#ladder): Level 1 → choice → cue → gõ. Đúng là Good hoặc Easy.
+            """),
+        effect=_md("""
+            Mỗi đáp án của thẻ leo riêng. Bộ đếm bắt đầu lại sau mỗi lần đổi nấc.
+            """),
+        example=_md("""
+            Với 1: một từ đồng nghĩa chọn đúng một lần thì lần sau được hỏi dạng cue.
+            """),
+    ),
+    "move_down_after": SettingHelp(
+        label="Xuống nấc sau",
+        what=_md("""
+            Bao nhiêu lần sai liên tiếp đưa một đáp án Level 2 xuống một nấc trên
+            [nấc thang](terms.md#ladder): gõ → cue → choice. Sai là Again hoặc Hard.
+            """),
+        effect=_md("""
+            Sai ở choice sẽ đưa nó về Level 1 khi [cài đặt bên dưới](setting:choice_miss_to_level_one)
+            được bật.
+            """),
+        example=_md("""
+            Với 2: một từ đồng nghĩa gõ sai hai lần liền thì lại được hỏi dạng cue.
+            """),
+    ),
+    "choice_miss_to_level_one": SettingHelp(
+        label="Sai ở choice của Level 2 thì về Level 1",
+        what=_md("""
+            Một lần sai ở nấc thấp nhất của [nấc thang](terms.md#ladder) Level 2, choice, có
+            đưa đáp án đó về Level 1 không.
+            """),
+        effect=_md("""
+            Những lượt chọn trúng nó sau đó sẽ hỏi đáp án của chính thẻ; trả lời đúng thì nó
+            lên lại choice. Tắt: nó ở lại choice.
+            """),
+        example=_md("""
+            Bật: chọn sai một từ đồng nghĩa; lần sau thẻ hỏi chính từ đó.
+            """),
+    ),
+    "miss_grade": SettingHelp(
+        label="Sai ở đây được chấm là",
+        what=_md("""
+            Một lần sai ở [Level 2](terms.md#level-2) được chấm là **Hard** (mặc định) hay
+            **Again**. Memory Stages không chấm gì khác; quy tắc này cân nhắc kết quả Answer
+            Grading đo được, hoặc nút bạn bấm.
+            """),
+        effect=_md("""
+            Hard giữ trí nhớ của thẻ về đáp án của chính nó: quên một từ đồng nghĩa không nói
+            lên nhiều về từ đó. Again làm thẻ quên như sai ở Level 1.
+            """),
+        example=_md("""
+            Gõ sai một từ đồng nghĩa: chấm Hard, nên từ đó không phải học lại từ đầu.
+            """),
+    ),
+    "level_two_preview": SettingHelp(
+        label="Xem trước",
+        what=_md("""
+            Một note của note type, như Level 2 đọc nó: các [mục](terms.md#item) của
+            từng đáp án, phần đáp án và âm thanh của chúng.
+            """),
+        effect=_md("""
+            🔊 phát audio của mục, hoặc đọc nó khi không có audio và đáp án cho phép. ↻ hiện
+            note khác. Nó theo chỉnh sửa của bạn trước cả khi lưu.
+            """),
+        example=_md("""
+            Synonym — Synonyms: *tough* 🔊, *hardy* 🔊.
             """),
     ),
 }
@@ -376,6 +655,81 @@ TEXT = HelpText(
         "status_open_count": "{open}/{total} note đã mở",
         "templates_title": "Các card template",
         "group_asking": "Cách hỏi",
+        "group_forms_asked": "Khi nào hỏi dạng nào",
+        "cue_penalties_title": "Phạt điểm cue",
+        "card_order": "Thứ tự thẻ",
+        "card_order_hint": "Mỗi card template mở sau thẻ nào.",
+        "always_open_choice": "luôn mở",
+        "opens_after": "mở sau {template}",
+        "level_one": "Level 1",
+        "level_two": "Level 2",
+        "answer_levels": "Mức trả lời",
+        "group_answer": "Đáp án",
+        "answer_field_label": "Field câu trả lời",
+        "group_options_by": "Nhóm lựa chọn theo",
+        "keep_options_apart_by": "Tách lựa chọn theo",
+        "group_forms": "Dạng hỏi",
+        "forms_hint": "Chọn các dạng thẻ này có thể được hỏi (cả hai mức).",
+        "form_choice": "Choice — chọn trong các lựa chọn",
+        "form_cue": "Cue — trả lời từ gợi ý",
+        "form_type": "Gõ — trả lời không trợ giúp",
+        "choices_from": "Lựa chọn lấy từ",
+        "hint_style": "Gợi ý",
+        "swap_share_label": "Tỉ lệ đổi",
+        "front_ask_from": "Mặt trước: hỏi từ",
+        "back_play_audio": "Mặt sau: phát audio",
+        "group_entry": "Điều kiện vào",
+        "entry_label": "Level 2 từ",
+        "entry_from_s": "Level 2 từ stability",
+        "entry_and_r": "Level 2 từ khả năng nhớ",
+        "group_answers": "Các đáp án",
+        "level_two_targets_label": "Các đáp án Level 2",
+        "add_target": "+ Thêm",
+        "target_label_placeholder": "Nhãn (ví dụ Synonym)",
+        "add_ok": "Thêm",
+        "add_cancel": "Hủy",
+        "targets_full": "Tối đa năm đáp án.",
+        "items_count": "{count} mục",
+        "sound_yes": "có âm thanh ✓",
+        "sound_no": "không có âm thanh",
+        "no_targets": "Chưa có đáp án Level 2: thẻ ở lại Level 1.",
+        "remove_target": "Gỡ đáp án này",
+        "target_label": "Nhãn",
+        "target_field": "Field",
+        "target_items": "Các mục",
+        "target_answer_part": "Phần đáp án",
+        "target_sound_field": "Field âm thanh",
+        "target_no_clip": "Khi không có audio",
+        "no_clip_tts": "Đọc bằng TTS",
+        "no_clip_none": "Không có âm thanh",
+        "rule_auto": "Tự động",
+        "rule_custom": "Tự viết",
+        "rule_how": "Quy tắc tự viết",
+        "rule_regex": "Regex",
+        "rule_python": "Python",
+        "regex_items_placeholder": "Mỗi kết quả khớp là một mục, ví dụ [^;,]+",
+        "regex_answer_placeholder": "Kết quả khớp đầu tiên là đáp án, ví dụ ^([^(:]+)",
+        "code_missing": (
+            "Code này không có trên máy tính này: ở đây field được đọc theo cách tự động."
+        ),
+        "check_code": "Kiểm tra",
+        "code_checked": "Đã kiểm tra và lưu trên máy tính này.",
+        "group_ladder": "Nấc thang",
+        "move_up_after": "Lên nấc sau",
+        "move_down_after": "Xuống nấc sau",
+        "right_in_a_row": "câu đúng liên tiếp",
+        "misses": "lần sai",
+        "choice_miss_to_level_one": "Sai ở choice của Level 2 thì về Level 1",
+        "miss_grade": "Sai ở đây được chấm là",
+        "grade_again": "Again",
+        "grade_hard": "Hard",
+        "group_preview": "Xem trước",
+        "level_two_preview_label": "Xem trước",
+        "preview_another": "Note khác",
+        "preview_no_note": "Chưa có note nào có các đáp án này.",
+        "preview_none": "Note này không có mục nào.",
+        "spoken_tip": "Đọc bằng giọng TTS của bạn",
+        "play_item": "Phát",
         "preview": "Xem trước",
         "preview_tip": "Xem một thẻ ngẫu nhiên của template này được hỏi qua từng lượt ôn",
         "share": "số lượt ôn",

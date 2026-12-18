@@ -9,7 +9,8 @@ feature. Only loaded inside Anki.
 
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, Optional
 
 from omnia.core.language.i18n import t
 from omnia.gui.reviewing.word_mastery.page import MemoryStagesPage
@@ -26,7 +27,12 @@ class WordMasteryDialog(WebDialog):
     """Memory Stages' settings: note types, card template roles, overlay and thresholds."""
 
     def __init__(
-        self, repo: Any, parent: Any = None, *, answers_graded: bool = True
+        self,
+        repo: Any,
+        parent: Any = None,
+        *,
+        answers_graded: bool = True,
+        providers: Optional[Callable[[], Any]] = None,
     ) -> None:
         self._wrote = False
         self._page = MemoryStagesPage(
@@ -39,6 +45,7 @@ class WordMasteryDialog(WebDialog):
             ),
             on_saved=self._saved,
             answers_graded=lambda: answers_graded,
+            providers=providers,
         )
         super().__init__(
             parent,

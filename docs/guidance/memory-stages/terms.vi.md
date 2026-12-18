@@ -106,6 +106,88 @@ chọn ngẫu nhiên một cặp. Card template nào cũng có thể có.
 Definition (audio) → Example 1 (audio) và → Example 2 (audio): một từ bạn gõ được phát một trong
 các ví dụ của nó khoảng 7/10 lần, còn lại phát định nghĩa.
 
+### Dạng được chọn
+
+**Là gì**
+
+Các dạng một card template có thể được hỏi, đánh dấu ở **Dạng hỏi**: choice, cue, gõ. Khi một
+lượt ôn cần dạng không được chọn, dạng khó hơn kế tiếp đang được chọn sẽ được dùng, nếu không có
+thì dạng dễ hơn gần nhất; không chọn dạng nào thì Memory Stages không hỏi gì trên thẻ.
+
+**Ví dụ**
+
+Bỏ chọn Choice: thẻ mới hiện cue thay vì bốn lựa chọn.
+
+## Mức trả lời
+
+### Level 1
+
+**Là gì**
+
+Mức mọi thẻ bắt đầu: hỏi field câu trả lời của chính card template, theo dạng mà trí nhớ của thẻ
+cần (choice, cue hoặc gõ).
+
+**Ví dụ**
+
+*mean2word* hiện định nghĩa và hỏi *resilient*.
+
+### Level 2
+
+**Là gì**
+
+Mức mà thẻ đã vững đạt tới (mặc định stability 30 ngày và khả năng nhớ 90 %): nó hỏi một đáp án
+khác của note, một [đáp án Level 2](#đáp-án-level-2), mỗi đáp án có [nấc thang](#nấc-thang) riêng.
+Một lần quên đưa thẻ về Level 1.
+
+**Ví dụ**
+
+*mean2word* hiện định nghĩa kèm nhãn **Synonym** và hỏi *tough* hoặc *hardy*.
+
+### Đáp án Level 2
+
+**Là gì**
+
+Một đáp án có nhãn mà Level 2 có thể hỏi: một nhãn hiện trên thẻ, một field chứa các
+[mục](#mục), cách đọc chúng, và một Field âm thanh cho audio của chúng. Mỗi card template có tối
+đa năm.
+
+**Ví dụ**
+
+Synonym (field *Synonyms*), Antonym (field *Antonyms*).
+
+### Mục
+
+**Là gì**
+
+Một đáp án mà field của đáp án Level 2 liệt kê: *tough, hardy; strong* có ba mục. Dạng gõ chấp
+nhận bất kỳ mục nào; choice hoặc cue hỏi một mục, cố định cho lượt ôn đó.
+
+**Ví dụ**
+
+Được hỏi từ đồng nghĩa của *resilient* bằng cách gõ, *hardy* đúng và *tough* cũng đúng.
+
+### Phần đáp án
+
+**Là gì**
+
+Phần của một mục là đáp án; phần còn lại là chi tiết, hiện ở mặt sau cùng với nó.
+
+**Ví dụ**
+
+“bounce back (informal): to recover quickly” → *bounce back*.
+
+### Nấc thang
+
+**Là gì**
+
+Vị trí của một đáp án Level 2 của thẻ: choice, cue hoặc gõ (hoặc về Level 1 sau khi sai ở
+choice). Đúng liên tiếp thì lên nấc, sai liên tiếp thì xuống nấc; nó được lưu trong dữ liệu của
+chính thẻ, nên mỗi đáp án của mỗi thẻ leo riêng và một lần quên không làm mất nó.
+
+**Ví dụ**
+
+Từ đồng nghĩa chọn đúng một lần thì lên cue, trong khi từ trái nghĩa của cùng thẻ vẫn là choice.
+
 ## Chuỗi mở khóa
 
 ### Vững

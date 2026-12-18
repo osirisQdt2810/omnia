@@ -194,9 +194,14 @@ NOT_IN_SECTIONS = frozenset({"help_language"})
 #: The cue penalties' help page (one page for the four styles).
 PENALTIES_KEY = "cue_penalties"
 
-#: Per-template settings (keys of a template's table), each with a help page.
+#: Per-template settings, each with a help page: Level 1's (keys of a template's table, and its
+#: form ticks), the unlock chain's card order, and Level 2's (keys of its ``level_two`` table and
+#: of each of its targets).
 TEMPLATE_SETTINGS = (
     "answer_field",
+    "forms_choice",
+    "forms_cue",
+    "forms_type",
     "choices_field",
     "cue_style",
     "group_field",
@@ -205,4 +210,19 @@ TEMPLATE_SETTINGS = (
     "back_audio_swaps",
     "swap_share",
     "unlocks_after",
+    "answer_levels",
+    "entry_stability_days",
+    "entry_retrievability",
+    "level_two_targets",
+    "target_label",
+    "target_field",
+    "target_items",
+    "target_answer_part",
+    "target_sound_field",
+    "target_no_clip",
+    "move_up_after",
+    "move_down_after",
+    "choice_miss_to_level_one",
+    "miss_grade",
+    "level_two_preview",
 )

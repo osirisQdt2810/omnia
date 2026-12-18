@@ -144,6 +144,13 @@ class NoteTypeInspector:
         loaded = self._loaded(name)
         return list(loaded[1]) if loaded is not None else []
 
+    def sample_rows(self, name: str) -> list[tuple[int, dict[str, str]]]:
+        """The same sample with each note's id: ``(note id, fields)``."""
+        loaded = self._loaded(name)
+        return (
+            list(zip(loaded[2], loaded[1], strict=True)) if loaded is not None else []
+        )
+
     @staticmethod
     def open_cards(name: str) -> dict[str, tuple[int, int]]:
         """Per card template of ``name``: how many of its cards are open now, of how many.

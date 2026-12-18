@@ -138,10 +138,21 @@ function tab(name) {
   })[0];
 }
 function shownPanels() { return rows().filter(function (r) { return !r.hidden; }); }
-function selectIn(row, key) {
-  return row.querySelectorAll(".ms-row").filter(function (r) {
-    return r.children[0].getAttribute("data-href") === "setting:" + key;
-  })[0].querySelectorAll("select");
+// The pickers of the line(s) a setting's name (or its inline words) heads, in `scope`.
+function selectsIn(scope, key) {
+  return scope.querySelectorAll(".ms-row").filter(function (r) {
+    return r.querySelectorAll(".ms-link").some(function (l) {
+      return l.getAttribute("data-href") === "setting:" + key;
+    });
+  }).map(function (r) { return r.querySelectorAll("select"); });
+}
+function selectIn(row, key) { return selectsIn(row, key)[0]; }
+// Each card template's Card order picker, in the note type's Unlocking group.
+function orderPicker(index) { return selectsIn(q(".ms-editor"), "unlocks_after")[index][0]; }
+function groupNamed(scope, title) {
+  return scope.querySelectorAll(".ms-group").filter(function (g) {
+    return g.querySelector(".ms-group-name").textContent === title;
+  })[0];
 }
 function button(words) {
   return page.querySelectorAll("button").filter(function (b) { return b.textContent === words; })[0];
@@ -161,11 +172,7 @@ def _run(run_in_page, payloads: dict, *steps: str, before: str = "") -> list:
     )
     script = with_i18n(
         with_sender(
-            note_type_list()[1]
-            + "\n"
-            + auto_save()
-            + "\n"
-            + read_asset(page_module.__file__, "web", "page.js")
+            note_type_list()[1] + "\n" + auto_save() + "\n" + page_module.page_script()
         )
     )
     return run_in_page(harness, script, *steps)
@@ -213,20 +220,22 @@ class TestWhatItDraws:
             "out.push(keys(rows()[0])); out.push(keys(rows()[2]));",
         )
 
-        for swaps in ("front_swaps", "back_audio_swaps", "swap_share"):
+        for swaps in ("front_swaps", "back_audio_swaps", "swap_share", "cue_style"):
             assert f"setting:{swaps}" in typing and f"setting:{swaps}" in recall
-        assert "setting:cue_style" in typing and "setting:cue_style" not in recall
+        assert "setting:choices_field" in typing
+        assert "setting:choices_field" not in recall
 
     def test_each_threshold_kind_is_one_line(self, run_in_page, payloads):
         lines, unlocking = _run(
             run_in_page,
             payloads,
-            "const shared = q('.ms-section').querySelectorAll('.ms-row')"
-            ".filter(function (r) { return !r.parentNode.classList.contains('ms-penalties'); });"
+            "const asked = groupNamed(q('.ms-editor'), 'When each form is asked');"
+            "const shared = asked.querySelector('.ms-group-body').children"
+            ".filter(function (r) { return r.classList.contains('ms-row'); });"
             "out.push(shared.map(function (r) {"
             " return r.querySelectorAll('.ms-number').length; }));"
-            "out.push(q('.ms-group').querySelectorAll('.ms-link').map(function (l) {"
-            " return l.getAttribute('data-href'); }));",
+            "out.push(groupNamed(q('.ms-editor'), 'Unlocking').querySelectorAll('.ms-link')"
+            ".map(function (l) { return l.getAttribute('data-href'); }));",
         )
 
         assert lines == [1, 2]  # Choice; Type with S and R side by side
@@ -234,6 +243,8 @@ class TestWhatItDraws:
             "setting:unlock_stability_days",
             "setting:unlock_retrievability",
             "setting:daily_unlock_cap",
+            *["setting:unlocks_after"]
+            * 3,  # the Card order: one line per card template
             "setting:hold_below",
             "setting:release_to_front",
         ]
@@ -254,7 +265,7 @@ class TestSaving:
         (data,) = _run(
             run_in_page,
             payloads,
-            "const style = selectIn(rows()[0], 'cue_style')[0];"
+            "const style = selectIn(rows()[0], 'forms_cue')[0];"
             "style.value = 'scramble'; fire(style, 'change');"
             "out.push(saves().map(function (e) { return e.data; }));",
         )
@@ -277,7 +288,7 @@ class TestSaving:
         icon, title, checks = _run(
             run_in_page,
             payloads,
-            "const after = selectIn(rows()[2], 'unlocks_after')[0];"
+            "const after = orderPicker(2);"
             "after.value = 'Synonyms'; fire(after, 'change'); tick();"
             "out.push(icons()[2]); out.push(tab('Recall').title);"
             "out.push(last('checks').data.state.templates.Recall);",
@@ -308,7 +319,7 @@ class TestSaving:
         (said,) = _run(
             run_in_page,
             payloads,
-            "const style = selectIn(rows()[0], 'cue_style')[0];"
+            "const style = selectIn(rows()[0], 'forms_cue')[0];"
             "style.value = 'scramble'; fire(style, 'change'); out.push(told);",
         )
 
@@ -351,8 +362,8 @@ class TestTheSwapLists:
         (disabled,) = _run(
             run_in_page,
             payloads,
-            "out.push(rows()[1].querySelectorAll('.ms-add').map(function (b) {"
-            " return !!b.disabled; }));",
+            "out.push(rows()[1].querySelectorAll('.ms-pairs').map(function (p) {"
+            " return !!p.querySelector('.ms-add').disabled; }));",
         )
 
         assert disabled == [True, True]
@@ -516,7 +527,7 @@ class TestTheCardTemplatesTabs:
         icon, count = _run(
             run_in_page,
             payloads,
-            "const after = selectIn(rows()[2], 'unlocks_after')[0];"
+            "const after = orderPicker(2);"
             "after.value = 'Typing'; fire(after, 'change');"
             "out.push(icons()[2]); out.push(qa('.ms-tab-count')[2].textContent);",
         )
@@ -533,7 +544,7 @@ class TestTheCardTemplatesTabs:
             "replies.checks = [{text: 'Synonyms: no such field.', blocks: true, pair: null,"
             " template: 'Synonyms'}, {text: 'Recall: only a warning.', blocks: false,"
             " pair: null, template: 'Recall'}];"
-            "const style = selectIn(rows()[0], 'cue_style')[0];"
+            "const style = selectIn(rows()[0], 'forms_cue')[0];"
             "style.value = 'scramble'; fire(style, 'change'); tick(); out.push(marked());",
         )
 
@@ -611,48 +622,208 @@ class TestTheCardTemplatesTabs:
         assert attached and attached[-1] is True
 
 
-# A template's groups, each with the settings (their keys) under its title.
+# A template's Level 1 groups, each with the settings (their keys) under its title.
 _GROUPS = (
-    "function groups(row) { return row.querySelectorAll('.ms-tgroup').map(function (g) {"
-    " return [g.querySelector('.ms-tgroup-title').textContent,"
+    "function groups(row) { return row.querySelector('.ms-level-one')"
+    " .querySelectorAll('.ms-group').map(function (g) {"
+    " return [g.querySelector('.ms-group-name').textContent,"
     "  g.querySelectorAll('.ms-link').map(function (l) {"
     "   return l.getAttribute('data-href').slice('setting:'.length); })]; }); }"
 )
 
 
 class TestATemplatesGroups:
-    def test_its_settings_are_in_titled_groups_the_advanced_one_collapsed(
+    def test_its_settings_are_in_titled_groups_the_advanced_one_folded(
         self, run_in_page, payloads
     ):
-        drawn, collapsed = _run(
+        drawn, folded = _run(
             run_in_page,
             payloads,
             _GROUPS + "out.push(groups(rows()[0]));"
-            "out.push(!rows()[0].querySelector('.ms-advanced').open);",
+            "const advanced = groupNamed(rows()[0], 'Advanced');"
+            "out.push([advanced.classList.contains('ms-folded'),"
+            " advanced.querySelector('.ms-group-body').hidden]);",
         )
 
         assert drawn == [
-            ["Asking", ["answer_field", "choices_field", "cue_style"]],
+            ["Answer", ["answer_field"]],
+            [
+                "Forms",
+                [
+                    "forms_choice",
+                    "choices_field",
+                    "forms_cue",
+                    "cue_style",
+                    "forms_type",
+                ],
+            ],
             [
                 "Swaps at the Type level",
                 ["swap_share", "front_swaps", "back_audio_swaps"],
             ],
-            ["Unlocking", ["unlocks_after"]],
             ["Advanced", ["group_field", "distinct_field"]],
         ]
-        assert collapsed is True
+        assert folded == [True, True]
 
-    def test_a_self_asking_template_asks_for_its_answer_field_only(
+    def test_a_self_asking_template_has_no_choices_and_no_advanced_group(
         self, run_in_page, payloads
     ):
         (drawn,) = _run(run_in_page, payloads, _GROUPS + "out.push(groups(rows()[1]));")
 
         assert [title for title, _keys in drawn] == [
-            "Asking",
+            "Answer",
+            "Forms",
             "Swaps at the Type level",
-            "Unlocking",
         ]
-        assert drawn[0][1] == ["answer_field"]
+        assert drawn[1][1] == ["forms_choice", "forms_cue", "cue_style", "forms_type"]
+
+    def test_a_groups_title_folds_and_unfolds_it(self, run_in_page, payloads):
+        (states,) = _run(
+            run_in_page,
+            payloads,
+            "const forms = groupNamed(rows()[0], 'Forms');"
+            "const head = forms.querySelector('.ms-group-title');"
+            "const body = forms.querySelector('.ms-group-body');"
+            "const seen = [[head.getAttribute('aria-expanded'), body.hidden]];"
+            "fire(head, 'click'); seen.push([head.getAttribute('aria-expanded'), body.hidden]);"
+            "fire(head, 'click'); seen.push([head.getAttribute('aria-expanded'), body.hidden]);"
+            "out.push(seen);",
+        )
+
+        assert states == [["true", False], ["false", True], ["true", False]]
+
+
+class TestTheFormTicks:
+    def test_an_unticked_form_is_saved_with_the_block(self, run_in_page, payloads):
+        (forms,) = _run(
+            run_in_page,
+            payloads,
+            "const choice = groupNamed(rows()[0], 'Forms').querySelectorAll('.ms-check')[0];"
+            "choice.checked = false; fire(choice, 'change');"
+            "out.push(saves().pop().data.edit.noteTypes.Vocab.templates.Typing.forms);",
+        )
+
+        assert forms == {"choice": False, "cue": True, "type": True}
+
+
+# A template's Level 2: its tab pressed, and the panel's parts.
+_LEVEL_TWO = (
+    "function levelTwo(row) {"
+    " const seg = row.querySelector('.ms-levels-row').querySelectorAll('.ms-seg-btn');"
+    " fire(seg[1], 'click'); return row.querySelector('.ms-level-two'); }"
+)
+
+
+class TestTheAnswerLevels:
+    def test_level_one_shows_first_and_level_two_on_its_tab(
+        self, run_in_page, payloads
+    ):
+        before, after, asked = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "const row = rows()[0];"
+            "function shown() { return [!row.querySelector('.ms-level-one').hidden,"
+            " !row.querySelector('.ms-level-two').hidden]; }"
+            "out.push(shown()); levelTwo(row); out.push(shown());"
+            "out.push(last('level_preview').data.template);",
+        )
+
+        assert before == [True, False]
+        assert after == [False, True]
+        assert asked == "Typing"
+
+    def test_level_twos_settings_are_in_their_groups(self, run_in_page, payloads):
+        (drawn,) = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "const panel = levelTwo(rows()[0]);"
+            "out.push(panel.querySelectorAll('.ms-group').map(function (g) {"
+            " return g.querySelector('.ms-group-name').textContent; }));",
+        )
+
+        assert drawn == ["Entry", "Answers", "Ladder", "Preview"]
+
+    def test_an_answer_is_added_with_the_label_asked_for(self, run_in_page, payloads):
+        targets, body = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "const panel = levelTwo(rows()[0]);"
+            "fire(panel.querySelector('.ms-target-adding').querySelector('.ms-add'), 'click');"
+            "const box = panel.querySelector('.ms-target-label-new');"
+            "box.value = 'Synonym'; fire(box, 'keydown', {key: 'Enter'});"
+            "out.push(saves().pop().data.edit.noteTypes.Vocab.templates.Typing"
+            ".level_two.targets);"
+            "out.push(panel.querySelector('.ms-target-body').querySelectorAll('.ms-link')"
+            ".map(function (l) { return l.getAttribute('data-href'); }));",
+        )
+
+        assert targets == [
+            {
+                "id": "a",
+                "label": "Synonym",
+                "field": "",
+                "items": {"mode": "auto"},
+                "answer_part": {"mode": "auto"},
+                "sound_field": "",
+                "no_clip": "tts",
+            }
+        ]
+        assert body == [
+            "setting:target_label",
+            "setting:target_field",
+            "setting:target_items",
+            "setting:target_answer_part",
+            "setting:target_sound_field",
+            "setting:target_no_clip",
+        ]
+
+    def test_a_python_rule_opens_on_its_skeleton_and_is_checked(
+        self, run_in_page, payloads
+    ):
+        code, asked = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "const panel = levelTwo(rows()[0]);"
+            "fire(panel.querySelector('.ms-target-adding').querySelector('.ms-add'), 'click');"
+            "const box = panel.querySelector('.ms-target-label-new');"
+            "box.value = 'Synonym'; fire(box, 'keydown', {key: 'Enter'});"
+            "function seg(words) { return panel.querySelectorAll('.ms-seg-btn')"
+            " .filter(function (b) { return b.textContent === words; })[0]; }"
+            "fire(seg('Custom'), 'click'); fire(seg('Python'), 'click');"
+            "const editor = panel.querySelector('.ms-rule-code');"
+            "out.push(editor.value.indexOf('class MyItems(ItemSplitter)') >= 0);"
+            "fire(panel.querySelector('.ms-rule-check'), 'click');"
+            "const d = last('rule_check').data;"
+            "out.push([d.kind, d.rule.mode, d.rule.source === editor.value]);",
+        )
+
+        assert code is True
+        assert asked == ["items", "python", True]
+
+    def test_the_preview_shows_each_item_and_folds_a_row_to_its_summary(
+        self, run_in_page, payloads
+    ):
+        answers, summary = _run(
+            run_in_page,
+            payloads,
+            "replies.level_preview = {note: 7, targets: [{id: 'a', label: 'Synonym',"
+            " field: 'Back', count: 2, sound: true, items: ["
+            " {text: 'tough (adj)', answer: 'tough', clip: 'tough.mp3', sound: 'clip'},"
+            " {text: 'hardy', answer: 'hardy', clip: '', sound: 'none'}]}]};"
+            + _LEVEL_TWO
+            + "const panel = levelTwo(rows()[0]);"
+            "fire(panel.querySelector('.ms-target-adding').querySelector('.ms-add'), 'click');"
+            "const box = panel.querySelector('.ms-target-label-new');"
+            "box.value = 'Synonym'; fire(box, 'keydown', {key: 'Enter'});"
+            "fire(panel.querySelector('.ms-preview-next'), 'click');"
+            "out.push(panel.querySelectorAll('.ms-preview-answer').map(function (a) {"
+            " return a.textContent; }));"
+            "fire(panel.querySelector('.ms-target-toggle'), 'click');"
+            "out.push(panel.querySelector('.ms-target-summary').textContent);",
+        )
+
+        assert answers == ["tough", "hardy"]
+        assert summary == "(none) · 2 items · sound ✓"
 
 
 class TestThePreviewButton:

@@ -11,6 +11,10 @@ answers the page's ops:
 * ``journey`` — a card template's journey preview over the window: a random card of it, review
   after simulated review, on the edit
   (:class:`~omnia.gui.reviewing.word_mastery.journey.JourneyPreview`);
+* ``rule_check`` — a Level-2 target's custom rule (Regex, Python) checked on real notes, a
+  Python one stored on this computer once it passes (:class:`~.level_two.RuleCheck`);
+* ``level_preview`` — Level 2's live preview: a note's items per target, on the edit
+  (:class:`~.level_two.ItemPreview`); ``play`` plays one item's sound;
 * ``help`` — a setting's explanation, read in the page;
 * ``guide-link`` — a term's link, or the Terms button: its terms page or the shared glossary,
   read in the guide viewer at the term, with the way back (over this pane in the settings window, in a guide
@@ -39,6 +43,7 @@ from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
 from omnia.gui.reviewing.word_mastery.help import HELP_PAGE
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
 from omnia.gui.reviewing.word_mastery.journey import JourneyPreview
+from omnia.gui.reviewing.word_mastery.level_two import ItemPreview, RuleCheck
 from omnia.gui.shell.kit.assets import (
     auto_save,
     note_type_list,
@@ -50,6 +55,24 @@ from omnia.gui.shell.kit.assets import (
 )
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.shell.settings.categories import feature_style
+from omnia.plugins.reviewing.word_mastery.extraction import ExtractionRule, ItemReader
+from omnia.plugins.reviewing.word_mastery.extraction.sound.speech import ItemSpeech
+from omnia.plugins.reviewing.word_mastery.extraction.user_code import (
+    CodeLoader,
+    CodeStore,
+)
+
+#: The learner's own Python rules, under the add-on's ``user_files`` (as the plugin reads them).
+CODE_FOLDER = "memory_stages"
+#: The page's script, in the order it is joined (one IIFE: the first piece opens it, the last
+#: closes it).
+SCRIPTS = (
+    "01-frame.js",
+    "02-note-type.js",
+    "03-template.js",
+    "04-level-two.js",
+    "05-saving.js",
+)
 
 logger = get_logger("word_mastery")
 
@@ -65,6 +88,9 @@ class MemoryStagesPage(EmbeddedPage):
             (the settings window remembers what they replace, for its Undo).
         answers_graded: Whether something grades typed and chosen answers now (the setup
             check warns when nothing does).
+        providers: The provider hub, for an item the preview speaks (None: nothing is spoken).
+        code_folder: Where the learner's Python rules are kept (the add-on's ``user_files``
+            by default).
     """
 
     def __init__(
@@ -75,9 +101,17 @@ class MemoryStagesPage(EmbeddedPage):
         on_saved: Optional[Callable[[], None]] = None,
         before_write: Optional[Callable[[Mapping[str, Any]], None]] = None,
         answers_graded: Callable[[], bool] = lambda: True,
+        providers: Optional[Callable[[], Any]] = None,
+        code_folder: Optional[Any] = None,
     ) -> None:
         self._repo = repo
         self._answers_graded = answers_graded
+        store = CodeStore(code_folder or _code_folder())
+        self._rules = RuleCheck(store)
+        self._preview = ItemPreview(
+            ItemReader(CodeLoader(store)),
+            ItemSpeech(providers) if providers is not None else None,
+        )
         self._host = host
         self._on_saved = on_saved or (lambda: None)
         self._before_write = before_write
@@ -88,7 +122,7 @@ class MemoryStagesPage(EmbeddedPage):
 
     def _read(self) -> MemoryStagesForm:
         self._inspector = NoteTypeInspector(self._answers_graded)
-        return MemoryStagesForm(self._repo, self._inspector)
+        return MemoryStagesForm(self._repo, self._inspector, rules=self._rules)
 
     def html(self) -> str:
         """The page, as stored now, in Omnia's language and Anki's theme."""
@@ -122,6 +156,9 @@ class MemoryStagesPage(EmbeddedPage):
             "note_type": self._on_note_type,
             "checks": self._on_checks,
             "journey": self._on_journey,
+            "rule_check": self._on_rule_check,
+            "level_preview": self._on_level_preview,
+            "play": self._on_play,
             "help": self._on_help,
             "guide-link": self._on_guide_link,
             "save": self._on_save,
@@ -179,6 +216,47 @@ class MemoryStagesPage(EmbeddedPage):
             return {"error": self._no_card(template)}
         self._journey = journey
         return {}
+
+    def _on_rule_check(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Check a Level-2 target's custom rule on the first notes filling its field."""
+        name = str(data.get("name", ""))
+        field = str(data.get("field", ""))
+        posted = data.get("rule")
+        items = data.get("items")
+        fields = [
+            note[field]
+            for note in self._inspector.sample_notes(name)
+            if str(note.get(field, "") or "").strip()
+        ]
+        return self._rules.check(
+            str(data.get("kind", "")),
+            posted if isinstance(posted, dict) else {},
+            fields,
+            ExtractionRule.of(items),
+        )
+
+    def _on_level_preview(self, data: dict[str, Any]) -> dict[str, Any]:
+        """A note's Level-2 items per target, on the page's edit of the template."""
+        name, template = str(data.get("name", "")), str(data.get("template", ""))
+        state = data.get("state")
+        setup = self._form.preview_setup(
+            name, state if isinstance(state, dict) else None
+        )
+        spec = setup.spec(template) if setup is not None else None
+        if spec is None:
+            return {"note": 0, "targets": []}
+        avoid = data.get("avoid")
+        return self._preview.note(
+            spec.level_two,
+            self._inspector.sample_rows(name),
+            avoid if isinstance(avoid, int) else 0,
+        )
+
+    def _on_play(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Play a previewed item's sound: its clip, or its spoken copy."""
+        return self._preview.play(
+            str(data.get("clip", "") or ""), str(data.get("text", "") or "")
+        )
 
     @staticmethod
     def _no_card(template: str) -> str:
@@ -260,11 +338,17 @@ def build_memory_stages_html(payload: Mapping[str, Any], *, dark: bool) -> str:
         hue=feature_style("word_mastery", "Reviewing").hue,
         css=with_tokens(list_css + "\n" + read_asset(__file__, "web", "page.css")),
         payload=script_safe(json.dumps(payload)),
-        js=with_i18n(
-            with_sender(
-                "\n".join(
-                    [list_js, auto_save(), read_asset(__file__, "web", "page.js")]
-                )
-            )
-        ),
+        js=with_i18n(with_sender("\n".join([list_js, auto_save(), page_script()]))),
     )
+
+
+def page_script() -> str:
+    """The page's own script: its pieces (:data:`SCRIPTS`), joined in order."""
+    return "\n".join(read_asset(__file__, "web", name) for name in SCRIPTS)
+
+
+def _code_folder() -> Any:
+    """``user_files/memory_stages`` of the installed add-on (read when the page is built)."""
+    from omnia import addon_user_files_dir
+
+    return addon_user_files_dir() / CODE_FOLDER
