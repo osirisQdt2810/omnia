@@ -16,8 +16,10 @@ endpoint** lists the models that endpoint has for the picker's kind (``text``, `
    then guessed from the id (``whisper`` is speech recognition, ``sdxl`` an image model, …).
 
 A sounds model (capability ``phonemes``, omnia-infer 1.2, ADR-101) is a speech model that hears
-sounds: the kind ``phonemes`` lists only those, and ``stt`` never does. Only omnia-infer's catalog
-says which they are; an OpenAI listing has none.
+sounds: the kind ``phonemes`` lists only those, and ``stt`` never does. A scoring model (capability
+``score``, omnia-infer 1.3: a Whisper model scoring candidate transcripts) is a speech model the
+kind ``score`` lists, and only those. Only omnia-infer's catalog says which they are; an OpenAI
+listing has none.
 
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
 for an omnia-infer, where to install one: its card for a key that may, its admin otherwise). Answers are kept per endpoint
@@ -64,9 +66,11 @@ _KIND_WORDS = {
     "embeddings": Text("sentence-embedding", "nhúng câu"),
     "phonemes": Text("sounds", "nghe âm"),
     "vad": Text("voice-activity", "nhận biết giọng nói"),
+    "score": Text("scoring (Whisper)", "chấm điểm (Whisper)"),
 }
-#: The kind of model the server lists a picker's kind under: a sounds model is a speech one.
-_SERVER_KIND = {"phonemes": "stt"}
+#: The kind of model the server lists a picker's kind under: a sounds model and a scoring model
+#: are speech ones.
+_SERVER_KIND = {"phonemes": "stt", "score": "stt"}
 
 #: A model id that names its kind, for a server whose listing says no kind at all.
 _GUESSES = {
@@ -357,10 +361,9 @@ class EndpointModelLister:
         )
 
         rows: list[tuple[tuple[bool, bool], str, ModelFacts]] = []
-        sounds = kind == "phonemes"
         for mode in MODES:
             for model in caps.offered(mode, _SERVER_KIND.get(kind, kind)):
-                if not model.installed or model.hears_phonemes != sounds:
+                if not model.installed or not _fits(kind, model):
                     continue
                 size = size_text(model.size_mib)
                 notes: list[Text] = [Text(size, size)]  # i18n: keep (a size)
@@ -446,6 +449,15 @@ class EndpointModelLister:
             for model_id in ids
             if not any(other.search(model_id.lower()) for other in _GUESSES.values())
         ]
+
+
+def _fits(kind: str, model: Any) -> bool:
+    """Whether a catalog ``model`` of the server's kind is one a ``kind`` picker lists: only a
+    sounds model for ``phonemes``, only a scoring model for ``score``, never a sounds model
+    for anything else."""
+    if kind == "score":
+        return bool(model.scores)
+    return bool(model.hears_phonemes) == (kind == "phonemes")
 
 
 def _label(model_id: str, facts: ModelFacts) -> str:

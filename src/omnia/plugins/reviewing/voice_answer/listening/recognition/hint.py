@@ -1,20 +1,22 @@
-"""The prompt that biases speech recognition toward a card's expected answer (pure).
+"""What the speech model is told before it hears an answer: the interface of every Hint strength
+(pure).
 
-A word said on its own has no context, so Whisper guesses a more common word: "surf" comes back
-as "Stove". Whisper reads a prompt (``initial_prompt``) as the text that came before the audio,
-and leans toward the words in it. :class:`RecognitionHint` builds that prompt from the card:
-always the expected answer alone, whole, for a word and a sentence alike, in a fixed frame
-(:data:`PROMPT_TEMPLATE`)::
+A word said on its own has no context, so Whisper guesses a more common word: "pounce" comes
+back as "Pounds.". Whisper reads a prompt (``initial_prompt``) as the text spoken just before the
+audio, and leans toward the words in it. Each level of "Hint strength" (:mod:`.strength`) is one
+:class:`RecognitionHint`: it builds its prompt as plain preceding text, no frame and no labels,
+so it suits a word and a sentence on any note type, or sends none and checks after hearing.
 
-    English vocabulary practice. Expected answer: surf.
+:meth:`RecognitionHint.transcribe` hears one take and says what happened (:class:`Hearing`):
+the transcript, the prompt sent, and a line for the panel when the level could not run as
+itself on this card (it then runs as Off: no context to give, an answer of several words for
+Sound-alikes) or when a check changed what was heard. A prompted result that is empty or less
+sure than :data:`CONFIDENCE_FLOOR` is heard again without the prompt and the better one kept: a
+prompt can lead Whisper astray, down to an empty transcript. Every prompt stays within
+:data:`MAX_PROMPT_CHARS`, inside the window Whisper reads, cut at a word.
 
-The prompt stays within :data:`MAX_PROMPT_CHARS`, inside the window Whisper reads (a longer
-answer is cut at a word). Grading's transcription sends it while "Bias recognition toward the
-expected answer" (``bias_recognition``) is on; a prompt can lead Whisper astray, down to an
-empty transcript, so a prompted result that is empty or less sure than
-:data:`CONFIDENCE_FLOOR` is heard again without the prompt and the better one is kept
-(:meth:`RecognitionHint.transcribe`). The Pronunciation check sends the same prompt while its
-own "Hint the expected answer" is ticked, whatever grading does.
+The Pronunciation check is sent the expected answer as its prompt while its own "Hint the
+expected answer" is ticked, whatever the level (:attr:`RecognitionHint.check_prompt`).
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -22,104 +24,161 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 import re
+from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
-from omnia.plugins.reviewing.voice_answer.cards import LANGUAGE_LABELS
-
-if TYPE_CHECKING:
-    # Only the annotation: the settings model imports the Recognition fields.
-    from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.core.language.i18n import Text
+from omnia.plugins.reviewing.voice_answer.listening.recognition.aids import HintAids
 
 logger = get_logger("voice_answer")
 
-#: The prompt's words: ``{language}`` is the answer's language name (or nothing), ``{answer}``
-#: the expected answer.
-PROMPT_TEMPLATE = "{language} vocabulary practice. Expected answer: {answer}."
 #: A prompted transcript less sure than this (or empty) is heard again without the prompt: a
 #: prompt can lead Whisper to write nothing ("surf" came back empty, at 0.03).
 CONFIDENCE_FLOOR = 0.15
 #: The longest prompt. Whisper reads the last 224 tokens of a prompt and drops the start of a
 #: longer one; at two characters a token (a language with diacritics takes more tokens than
-#: English's four characters), 450 characters stays inside it, frame included.
+#: English's four characters), 450 characters stays inside it.
 MAX_PROMPT_CHARS = 450
 #: The most words an answer may have to be logged as itself (a longer one is a sentence).
 MAX_WORD_ANSWER_WORDS = 3
 
 _SPACES = re.compile(r"\s+")
+_END = ".!?;:,…"
 
 
 @dataclass(frozen=True)
-class RecognitionHint:
-    """What the speech model is told before it hears an answer.
+class HintCard:
+    """What a hint reads of the card a take answers.
 
     Attributes:
-        expected: The expected answer, as one line of plain text (``""``: none).
+        expected: The expected answer as written (several accepted answers one per line).
         language: The answer's language code (``""``: not set).
-        biased: Whether grading's transcription sends the prompt ("Bias recognition toward
-            the expected answer").
+        key_phrases: The card's key phrases, in the note's order.
+        context: Light's context: the card's Context fields as plain text (``""``: none).
+        neighbours: Sound-alikes: how many words the answer is put among.
+        accept_ratio: Acoustic check: how likely the answer must be next to what was heard.
     """
 
     expected: str = ""
     language: str = ""
-    biased: bool = True
-
-    @classmethod
-    def for_card(
-        cls, settings: VoiceAnswerSettings, expected: str, language: str = ""
-    ) -> RecognitionHint:
-        """The hint for a card whose answer is ``expected``, in ``language``.
-
-        Args:
-            settings: Voice Answer's settings (``bias_recognition``).
-            expected: The answer the card expects (the typing box's, or the model answer).
-            language: The answer's language code.
-        """
-        return cls(_one_line(expected), language, bool(settings.bias_recognition))
+    key_phrases: tuple[str, ...] = ()
+    context: str = ""
+    neighbours: int = 3
+    accept_ratio: float = 0.5
 
     @property
-    def prompt(self) -> str:
-        """The prompt naming the expected answer, or ``""`` when there is none to name."""
-        answer = self.expected.rstrip(".!?;:,")
-        if not answer:
-            return ""
-        frame = len(self._render(""))
-        if frame + len(answer) > MAX_PROMPT_CHARS:
-            answer = _fit(answer, MAX_PROMPT_CHARS - frame)
-            if not answer:
-                return ""
-        return self._render(answer)
+    def answers(self) -> tuple[str, ...]:
+        """Each accepted answer on one line, without its end punctuation."""
+        return tuple(
+            line
+            for line in (
+                one_line(part).rstrip(_END) for part in self.expected.split("\n")
+            )
+            if line
+        )
 
-    @property
-    def summary(self) -> str:
-        """What grading's prompt names, for the log: a short answer itself, never a sentence."""
-        if not (self.biased and self.prompt):
-            return "none"
-        words = len(self.expected.split())
-        if words > MAX_WORD_ANSWER_WORDS:
-            return f"a sentence answer of {words} words"
-        return f"expected {self.expected!r}"
+
+@dataclass(frozen=True)
+class Acceptance:
+    """What a check after hearing changed: the answer accepted over what was heard.
+
+    Attributes:
+        heard: The transcript as the speech model wrote it.
+        ratio: How likely the accepted text is next to what was heard (1.0: as likely).
+        phrases: The key phrases accepted inside a longer answer; empty when the whole answer
+            was.
+    """
+
+    heard: str
+    ratio: float
+    phrases: tuple[str, ...] = ()
+
+    def payload(self) -> dict[str, object]:
+        """``window.omniaVoice.acoustic``: what was heard, how likely, which phrases."""
+        return {
+            "heard": self.heard,
+            "ratio": round(self.ratio, 3),
+            "phrases": list(self.phrases),
+        }
+
+
+@dataclass(frozen=True)
+class Hearing:
+    """One take as a hint heard it.
+
+    Attributes:
+        transcript: What is graded (a check may have accepted the answer over what was heard).
+        prompt: The prompt the speech model was sent (``""``: none).
+        note: A line for the panel: why the level ran as Off on this card, or what a check
+            accepted. None: nothing to say.
+        acceptance: What a check after hearing accepted, when it did.
+    """
+
+    transcript: Transcript
+    prompt: str = ""
+    note: Optional[Text] = None
+    acceptance: Optional[Acceptance] = None
+
+
+@dataclass(frozen=True)
+class HintPrompt:
+    """The prompt a level sends on one card, or why it sends none.
+
+    Attributes:
+        text: The prompt (``""``: none).
+        note: Why the level runs as Off here (``None``: it runs as itself).
+    """
+
+    text: str = ""
+    note: Optional[Text] = None
+
+
+class RecognitionHint(ABC):
+    """One level of Hint strength, for one card (see the module docstring).
+
+    Args:
+        card: What the hint reads of the card.
+        aids: What it may ask beyond the speech model.
+    """
+
+    #: The level it implements (:data:`~.strength.STRENGTHS`).
+    strength: ClassVar[str] = ""
+    #: Its name in a line of the panel.
+    label: ClassVar[Text] = Text("", "")  # i18n: keep (a subclass names itself)
+
+    def __init__(self, card: HintCard, aids: Optional[HintAids] = None) -> None:
+        self.card = card
+        self.aids = aids or HintAids()
+
+    @abstractmethod
+    def prompt(self) -> HintPrompt:
+        """The prompt this level sends on the card, or why it sends none. May block (it may
+        ask for sound-alikes): called off the Qt thread, from :meth:`transcribe`."""
 
     def transcribe(
         self, stt: STTProvider, audio: bytes, *, language: str = ""
-    ) -> Transcript:
-        """``audio`` heard for grading: with the prompt while :attr:`biased`.
+    ) -> Hearing:
+        """``audio`` heard for grading, with this level's prompt. Blocking: off the Qt thread.
 
-        Blocking: off the Qt thread. A prompted transcript that is empty, or less sure than
-        :data:`CONFIDENCE_FLOOR`, is heard once more without the prompt, and the transcript
-        that scores higher (words first, then confidence; a tie keeps the prompted one) is
-        kept. Without a prompt, or unbiased, ``audio`` is heard once, plainly.
+        A prompted transcript that is empty, or less sure than :data:`CONFIDENCE_FLOOR`, is
+        heard once more without the prompt, and the one that scores higher (words first, then
+        confidence; a tie keeps the prompted one) is kept.
         """
-        prompt = self.prompt if self.biased else ""
-        if not prompt:
-            return stt.transcribe(audio, mime="audio/wav", language=language)
-        prompted = stt.with_prompt(prompt).transcribe(
+        built = self.prompt()
+        if built.note is not None:
+            logger.info("voice_answer: %s runs as Off on this card", self.strength)
+        if not built.text:
+            plain = stt.transcribe(audio, mime="audio/wav", language=language)
+            return Hearing(plain, "", built.note)
+        prompted = stt.with_prompt(built.text).transcribe(
             audio, mime="audio/wav", language=language
         )
         if _score(prompted) >= (True, CONFIDENCE_FLOOR):
-            return prompted
+            return Hearing(prompted, built.text)
         plain = stt.transcribe(audio, mime="audio/wav", language=language)
         kept_plain = _score(plain) > _score(prompted)
         logger.info(
@@ -128,15 +187,47 @@ class RecognitionHint:
             "plain" if kept_plain else "prompted",
             _strength(plain),
         )
-        return plain if kept_plain else prompted
+        return Hearing(plain if kept_plain else prompted, built.text)
 
-    def _render(self, answer: str) -> str:
-        """:data:`PROMPT_TEMPLATE` with the language and ``answer`` filled in."""
-        name = str(LANGUAGE_LABELS.get(self.language, "")) if self.language else ""
-        text = _one_line(
-            PROMPT_TEMPLATE.replace("{language}", name).replace("{answer}", answer)
-        )
-        return text[:1].upper() + text[1:]
+    @property
+    def check_prompt(self) -> str:
+        """What the Pronunciation check sends while its hint is ticked: the expected answer
+        as written, whatever this level sends."""
+        return answer_prompt(self.card.answers)
+
+    @property
+    def summary(self) -> str:
+        """The level and what it names, for the log: a short answer itself, never a
+        sentence."""
+        answers = self.card.answers
+        if not answers:
+            return f"{self.strength}, no answer"
+        words = len(" ".join(answers).split())
+        if words > MAX_WORD_ANSWER_WORDS:
+            return f"{self.strength}, a sentence answer of {words} words"
+        return f"{self.strength}, expected {', '.join(answers)!r}"
+
+
+def answer_prompt(answers: Sequence[str]) -> str:
+    """The accepted answers as plain preceding text, ``"pounce."`` or ``"leap, spring."``, cut
+    at a word inside :data:`MAX_PROMPT_CHARS` (``""``: none)."""
+    text = fit(", ".join(answer for answer in answers if answer), MAX_PROMPT_CHARS - 1)
+    return f"{text}." if text else ""
+
+
+def one_line(text: str) -> str:
+    """``text`` with every run of white space (line breaks too) made one space."""
+    return _SPACES.sub(" ", text or "").strip()
+
+
+def fit(text: str, room: int) -> str:
+    """``text``, cut at a word to at most ``room`` characters (``""``: no word fits)."""
+    text = one_line(text)
+    if len(text) <= room:
+        return text
+    if room <= 0:
+        return ""
+    return text[:room].rsplit(" ", 1)[0].rstrip(" ,;:")
 
 
 def _score(transcript: Transcript) -> tuple[bool, float]:
@@ -149,17 +240,3 @@ def _strength(transcript: Transcript) -> str:
     """A transcript's strength for the log, never its words."""
     words = "words" if transcript.text.strip() else "empty"
     return f"{words}, confidence {transcript.confidence}"
-
-
-def _one_line(text: str) -> str:
-    """``text`` with every run of white space (line breaks too) made one space."""
-    return _SPACES.sub(" ", text or "").strip()
-
-
-def _fit(text: str, room: int) -> str:
-    """``text``, cut at a word to at most ``room`` characters (``""``: no word fits)."""
-    if len(text) <= room:
-        return text
-    if room <= 0:
-        return ""
-    return text[:room].rsplit(" ", 1)[0].rstrip(" ,;:")

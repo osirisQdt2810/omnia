@@ -155,3 +155,21 @@ class TestTheChecksOwnPicks:
         )
 
         assert drawn == {"hint": False, "modes": 0}
+
+
+def test_what_gradings_hint_said_is_a_note_line(run_in_page):
+    import omnia.gui.shell.kit.assets as assets
+
+    payload = {
+        "labels": _LABELS,
+        "legend": [],
+        "hint_note": "Accepted by acoustic check: heard “Pounds.”",
+    }
+    (notes,) = run_in_page(
+        read_asset(assets.__file__, "web", "speech-words.js"),
+        read_asset(assets.__file__, "web", "pronunciation-panel.js"),
+        f"const panel = omniaPronunciationPanel({json.dumps(payload)}, {{}});"
+        "out.push(Array.from(panel.querySelectorAll('.omnia-pron-note'))"
+        ".map(n => n.textContent));",
+    )
+    assert "Accepted by acoustic check: heard “Pounds.”" in notes

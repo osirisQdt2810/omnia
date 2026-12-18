@@ -1,0 +1,87 @@
+"""``InferScorer``: ``POST /v1/audio/score``, HTTP mocked through ``Transport``."""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
+from omnia.core.intelligence.providers.infer.hearing import InferScorer
+
+_CONFIG = {
+    "base_url": "http://127.0.0.1:8771/v1",
+    "api_key": "tok",
+    "model": "whisper-base",
+    "mode": "cpu",
+}
+_REPLY = {
+    "model": "whisper-base",
+    "language": "en",
+    "duration": 0.55,
+    "scores": [
+        {"text": "Pounds.", "logprob": -0.9004, "tokens": 3},
+        {"text": "Pounce.", "logprob": -1.3648, "tokens": 3},
+    ],
+}
+
+
+def _scorer(transport, config=None) -> InferScorer:
+    return InferScorer(config or _CONFIG, InferClientFactory(transport=transport))
+
+
+def test_each_candidate_s_score_comes_back_in_order(fake_transport):
+    transport = fake_transport([(200, _REPLY)])
+
+    scores = _scorer(transport).score(b"RIFF", ["Pounds.", "Pounce."], language="en")
+
+    assert scores == [-0.9004, -1.3648]
+    method, url, body = transport.calls[0]
+    assert (method, url) == ("POST", "http://127.0.0.1:8771/v1/audio/score")
+    assert body.count(b'name="candidates"') == 2 and b'name="model"' in body
+    assert transport.headers[0]["X-Omnia-Mode"] == "cpu"
+
+
+def test_no_model_chosen_asks_nothing(fake_transport):
+    transport = fake_transport([])
+    with pytest.raises(ProviderError, match="No Scoring model"):
+        _scorer(transport, {**_CONFIG, "model": ""}).score(b"RIFF", ["a"])
+    assert transport.calls == []
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "says"),
+    [
+        (404, {"detail": "Not Found"}, "1.3 or newer"),
+        (
+            400,
+            {
+                "error": {
+                    "message": "cannot score",
+                    "type": "bad_request",
+                    "code": "bad_request",
+                }
+            },
+            "cannot score transcripts",
+        ),
+        (
+            404,
+            {
+                "error": {
+                    "message": "x",
+                    "type": "model_not_installed",
+                    "code": "model_not_installed",
+                }
+            },
+            "has not installed whisper-base",
+        ),
+    ],
+)
+def test_a_refusal_says_what_to_do(fake_transport, status, body, says):
+    with pytest.raises(ProviderError, match=says):
+        _scorer(fake_transport([(status, body)])).score(b"RIFF", ["a"])
+
+
+def test_fewer_scores_than_candidates_is_an_error(fake_transport):
+    reply = {**_REPLY, "scores": _REPLY["scores"][:1]}
+    with pytest.raises(ProviderError, match="fewer scores"):
+        _scorer(fake_transport([(200, reply)])).score(b"RIFF", ["a", "b"])

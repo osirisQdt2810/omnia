@@ -15,6 +15,7 @@ from omnia.plugins.reviewing.voice_answer.listening.controller import (
     STOP_WATCHDOG_MS,
     VoiceController,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
 from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.panel.view import (
     ERROR,
@@ -513,7 +514,7 @@ class TestAttempts:
         assert "omnia-voice-btn" in js and '"phase": "idle"' in js
 
 
-_SURF = "English vocabulary practice. Expected answer: surf."
+_SURF = "surf."
 
 
 class TestTheTakeIsHandedOn:
@@ -535,17 +536,17 @@ class TestTheTakeIsHandedOn:
     def test_the_recording_goes_with_its_card_language_and_prompt(self):
         controller, taken = self._controller()
         _speak(controller)
-        assert taken == [(42, b"RIFF-said", "en", _SURF)]
+        assert taken == [(42, b"RIFF-said", "en", _SURF, None)]
 
-    def test_the_take_carries_its_prompt_even_when_grading_is_not_biased(self):
+    def test_the_take_carries_its_prompt_even_when_grading_is_not_hinted(self):
         # The check's own "Hint the expected answer" decides whether it is sent there.
         stt = FakeSTT()
         controller, taken = self._controller(
-            stt=stt, settings=VoiceAnswerSettings(bias_recognition=False)
+            stt=stt, settings=VoiceAnswerSettings(hint_strength="off")
         )
         _speak(controller)
         assert stt.prompts == []
-        assert taken == [(42, b"RIFF-said", "en", _SURF)]
+        assert taken == [(42, b"RIFF-said", "en", _SURF, None)]
 
     def test_nothing_recorded_hands_nothing_on(self):
         controller, taken = self._controller(FakeRecorder(b"", "too short"))
@@ -590,14 +591,11 @@ class TestRecognitionHint:
 
         _speak(controller)
 
-        assert stt.prompts == [
-            "English vocabulary practice. Expected answer: Training pays off in the "
-            "long run."
-        ]
+        assert stt.prompts == ["Training pays off in the long run."]
 
     def test_the_setting_off_sends_no_prompt(self):
         controller, _b, _r, stt, _ = _build(
-            settings=VoiceAnswerSettings(bias_recognition=False)
+            settings=VoiceAnswerSettings(hint_strength="off")
         )
 
         _speak(controller)
@@ -622,7 +620,7 @@ class TestRecognitionHint:
             _speak(controller)
 
         logged = " ".join(record.getMessage() for record in caplog.records)
-        assert "recognition prompt: expected 'surf'" in logged
+        assert "recognition hint: full, expected 'surf'" in logged
         assert "private" not in logged
 
 
@@ -663,14 +661,14 @@ class TestAPromptThatLosesTheWord:
         assert len(stt.calls) == 2
         assert controller.result_for(FakeCard(42)).transcript == "Staroff"
         # The check still gets the card's prompt: its own hint decides whether to send it.
-        assert taken == [(42, b"RIFF-said", "en", _SURF)]
+        assert taken == [(42, b"RIFF-said", "en", _SURF, None)]
 
 
 class TestTheFixedRetry:
     """The retry is always on: an empty or unsure prompted take is heard again plainly."""
 
     @pytest.mark.parametrize(
-        "settings, calls", [({}, 2), ({"bias_recognition": False}, 1)]
+        "settings, calls", [({}, 2), ({"hint_strength": "off"}, 1)]
     )
     def test_the_retry_of_an_empty_prompted_take(self, settings, calls):
         stt = _PromptLosingSTT()
@@ -745,3 +743,54 @@ class TestTheNoteTypesGradingSwitch:
         result = self._result(grade_from_coverage=False)
 
         assert result.grades is False and result.report is not None
+
+
+class TestTheAcousticCheck:
+    """Heard untold, then scored: the answer graded over what was heard, said where it shows."""
+
+    def _controller(self, side="answer", box=False, scores=(-0.9004, -1.3648)):
+        taken: list[tuple] = []
+        settings = VoiceAnswerSettings(hint_strength="acoustic")
+        bridge = FakeBridge(FakeCard(42, {"Back": "pounce"}), side=side, box=box)
+        bridge.expected_typed = "pounce"
+        stt = FakeSTT("Pounds.")
+        controller = VoiceController(
+            settings,
+            bridge=bridge,
+            recorder=FakeRecorder(b"RIFF-said"),
+            transcriber=lambda: stt,
+            checker=AnswerChecker(settings, embedder=_Vectors, llm=_LLM),
+            on_take=lambda *take: taken.append(take),
+            hint_aids=HintAids(scorer=lambda audio, candidates, language: list(scores)),
+        )
+        return controller, bridge, stt, taken
+
+    def test_the_answer_is_graded_and_the_panel_and_the_check_say_why(self):
+        controller, _bridge, stt, taken = self._controller()
+
+        _speak(controller)
+
+        result = controller.result_for(FakeCard(42))
+        assert stt.prompts == []
+        assert result.transcript == "Pounce" and result.acceptance.heard == "Pounds."
+        assert "accepted by acoustic check" in str(result.notes[0]).lower()
+        assert result.payload()["acoustic"]["heard"] == "Pounds."
+        assert "accepted by acoustic check" in str(taken[0][4]).lower()
+
+    def test_below_the_ratio_what_was_heard_is_graded(self):
+        controller, *_ = self._controller(scores=(-0.5, -3.0))
+
+        _speak(controller)
+
+        result = controller.result_for(FakeCard(42))
+        assert result.transcript == "Pounds" and result.acceptance is None
+        assert result.notes == []
+
+    def test_a_typed_take_says_it_in_the_button_s_line(self):
+        controller, bridge, *_ = self._controller(side="question", box=True)
+
+        _speak(controller)
+
+        assert any(
+            "accepted by acoustic check" in str(js).lower() for js in bridge.evals
+        )

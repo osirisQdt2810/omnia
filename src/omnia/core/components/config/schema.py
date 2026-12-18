@@ -42,6 +42,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   fails offers the stored value alone,
 * ``Field(..., choice_unavailable=<callable>)`` -> ``{value: why}`` of the options that cannot be
   picked here now, read when the form is drawn and shown greyed with that line,
+* ``Field(..., segmented=True)`` on a choice of more than three -> one segmented control all the
+  same (an ordered scale), not a dropdown,
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
   (``required=True`` on an entry field: a blank leaves the entry incomplete),
@@ -213,6 +215,8 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         # Presentation only: a failing reader costs the greying, never the choice.
         choice_unavailable=dict(unavailable) if unavailable else None,
         listed=offered is not None,
+        # Presentation only: only a literal True draws a long choice as one segmented control.
+        segmented=field_info.extra.get("segmented") is True,
     )
 
 

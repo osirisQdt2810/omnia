@@ -175,9 +175,9 @@ class TestAuto:
         # Heard in English, whatever the card's language.
         assert rig.stt.calls[0][1]["language"] == "en"
 
-    def test_the_hint_follows_bias_recognition(self):
+    def test_the_hint_follows_hint_strength(self):
         biased = _Rig()
-        plain = _Rig(VoiceAnswerSettings(done_enabled=True, bias_recognition=False))
+        plain = _Rig(VoiceAnswerSettings(done_enabled=True, hint_strength="off"))
         for rig in (biased, plain):
             rig.show_answer()
             rig.settle()

@@ -13,7 +13,12 @@ from omnia_infer.client.schemas.openai.embeddings import EmbeddingList, Embeddin
 from omnia_infer.client.schemas.openai.images import ImageList, ImageRequest
 from omnia_infer.client.schemas.openai.models import ModelList, ModelObject
 from omnia_infer.client.schemas.openai.speech import SpeechRequest, VoiceList
-from omnia_infer.client.schemas.openai.transcription import Transcription, VerboseTranscription
+from omnia_infer.client.schemas.openai.transcription import (
+    SoundAlikes,
+    Transcription,
+    TranscriptScores,
+    VerboseTranscription,
+)
 from omnia_infer.client.schemas.values import MODE_HEADER, Health
 from omnia_infer.client.transport import JsonExchange, Transport, UrllibTransport
 
@@ -63,6 +68,26 @@ class InferClient:
             return Codec.decode(VerboseTranscription, data)
         return Codec.decode(Transcription, data)
 
+    def score(self, model: str, audio: bytes, candidates: "list[str] | tuple[str, ...]",
+              filename: str = "audio.wav", language: str = "") -> TranscriptScores:
+        """``POST /v1/audio/score`` (1.3): how likely each of ``candidates`` is as the
+        transcript of ``audio``, by a model with the ``score`` capability."""
+        boundary = "omnia-infer-client-boundary"
+        head = self._multipart_head(boundary, {"model": model, "language": language,
+                                               "candidates": tuple(candidates)}, filename)
+        tail = f"\r\n--{boundary}--\r\n".encode("utf-8")
+        response = self._http.raw_post(ApiPaths.AUDIO_SCORE, head + audio + tail,
+                                       f"multipart/form-data; boundary={boundary}")
+        return Codec.decode(TranscriptScores, self._http.read_json(response))
+
+    def neighbours(self, word: str, limit: int = 3, language: str = "en") -> SoundAlikes:
+        """``GET /v1/audio/neighbours`` (1.3): at most ``limit`` words that sound like
+        ``word``."""
+        from urllib.parse import urlencode
+
+        query = urlencode({"word": word, "limit": limit, "language": language})
+        return Codec.decode(SoundAlikes, self._http.get(f"{ApiPaths.AUDIO_NEIGHBOURS}?{query}"))
+
     def speak(self, request: SpeechRequest) -> bytes:
         import json
 
@@ -94,10 +119,12 @@ class InferClient:
     def _multipart_head(boundary: str, fields: dict, filename: str) -> bytes:
         parts = []
         for key, value in fields.items():
-            if value in (None, ""):
-                continue
-            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n'
-                         f"{value}")
+            # A list or tuple is one part per item (a repeated field: ``candidates``).
+            for item in value if isinstance(value, (list, tuple)) else (value,):
+                if item in (None, ""):
+                    continue
+                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; '
+                             f'name="{key}"\r\n\r\n{item}')
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
                      f'filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n')
         return ("\r\n".join(parts)).encode("utf-8")

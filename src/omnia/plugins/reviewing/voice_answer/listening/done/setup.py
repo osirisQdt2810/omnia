@@ -3,8 +3,8 @@
 :class:`DoneSetup` turns the ``done_*`` settings (card > note type > global) into what the
 listener acts on: whether it listens at all ("Say “done” to move on", on a card answered by
 voice), by itself or from a press, how long after the back's audio, each take's timings, when
-it gives up for lack of speech, and the prompt the speech model is sent (the word "done", only
-while the scope's "Bias recognition toward the expected answer" is on).
+it gives up for lack of speech, and the prompt the speech model is sent (the word "done", while
+the scope's Hint strength sends a prompt at all: Light, Sound-alikes or Full).
 
 Two timings are not settings: a take lasts :data:`TAKE_MS` at most (a "done" is one word), and a
 listen that hears nothing for :data:`REARM_MS` simply starts again (the listener keeps listening
@@ -23,7 +23,12 @@ from omnia.plugins.reviewing.voice_answer.listening.done.word import (
     DONE,
     DONE_LANGUAGE,
 )
-from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    PROMPTED,
+    AnswerHint,
+    HintCard,
+    HintStrength,
+    NoHint,
     RecognitionHint,
 )
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO
@@ -47,7 +52,7 @@ class DoneSetup:
         settle_ms: How long after that audio it starts listening.
         endpointing: Each take's timings and sensitivity.
         idle_ms: No speech for this long: listening pauses until a press.
-        biased: The speech model is told to expect "done".
+        biased: The speech model is told to expect "done" (the scope's Hint strength prompts).
     """
 
     enabled: bool = False
@@ -72,13 +77,14 @@ class DoneSetup:
                 sensitivity=str(settings.done_sensitivity),
             ),
             idle_ms=_ms(float(settings.done_idle_minutes) * 60),
-            biased=bool(settings.bias_recognition),
+            biased=HintStrength.of(settings.hint_strength) in PROMPTED,
         )
 
     @property
     def hint(self) -> RecognitionHint:
         """What the speech model is told: "done" while :attr:`biased`, else nothing."""
-        return RecognitionHint(DONE, DONE_LANGUAGE, self.biased)
+        card = HintCard(expected=DONE, language=DONE_LANGUAGE)
+        return AnswerHint(card) if self.biased else NoHint(card)
 
 
 def _ms(seconds: float) -> int:

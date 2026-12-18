@@ -141,9 +141,9 @@ of** (1.2 s) ends the answer. A pressed recording is not timed.
 
 #### 2. Speech to text
 
-The speech model writes down what you said. **Bias recognition toward the expected answer** tells
-it which answer the card expects, so *surf* is not heard as *stove*; **Ignore capitalisation and
-end punctuation from speech** drops the capitals and the final full stop it adds.
+The speech model writes down what you said. **Hint strength** decides how much it is told first,
+so *pounce* is not heard as *pounds* ([Hint strength](#hint-strength)); **Ignore capitalisation
+and end punctuation from speech** drops the capitals and the final full stop it adds.
 
 #### 3. Clean
 
@@ -333,6 +333,53 @@ Both are under **Listening & recognition**, just above **Mode**.
     decide, with its **Voice-activity model** and **Speech threshold**. It is greyed until
     [omnia-infer](../glossary/README.md#omnia-infer) offers such a model.
 
+### Hint strength
+
+A word said on its own has no context, so the speech model guesses a commoner word: a clean
+*pounce* comes back as *Pounds.* **Hint strength**, under **Listening & recognition**, decides
+how much the model is told before it hears you. The more it is told, the more it leans toward
+the answer, even when you said it wrong. One level per answer, from the least hint to the most:
+
+| Level | What the model is told | Example, for *pounce* |
+|---|---|---|
+| **Off** | Nothing. | heard as *Pounds.*, graded so |
+| **Acoustic check** | Nothing; then a **Scoring model** weighs your audio against what was heard and against the answer. | heard as *Pounds.*; your audio fits *Pounce.* 63% as well, so with **Accept when the answer is at least** 50% *Pounce* is graded, marked *accepted by acoustic check* |
+| **Light** | The card's context, with the answer and its word forms hidden. | *To jump forward suddenly to attack someone, after waiting. The cat … on the mouse.* |
+| **Sound-alikes** | The answer among words that sound like it. | *bounce, pounds, pounce, pounced.* |
+| **Full** (the default) | The answer itself. | *pounce.* |
+
+Each level shows its own rows just under it:
+
+- **Acoustic check**
+  1. **Scoring model**: pick an [endpoint](../glossary/README.md#endpoint) and one of its models
+     that can score. Only [omnia-infer](../glossary/README.md#omnia-infer)'s Whisper models can
+     (version 1.3 or newer), so the list shows only those. It may differ from the speech model:
+     a cloud model can write your answer while Whisper on this computer scores it. It is one
+     choice for every note type.
+  2. **Accept when the answer is at least**: how likely the answer must be, next to what was
+     heard (50% by default). Lower it to accept more near misses; raise it to accept only what
+     your audio clearly supports.
+  3. Answer. When the answer is accepted, the result and the **Pronunciation check** say
+     *Accepted by acoustic check: heard “Pounds.”, but your audio fits “Pounce.” 63% as well.*
+     For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
+     can count without the whole sentence.
+- **Light**: **Context fields**, on a note type's or a card's page (**Note types / cards**):
+  the fields whose text hints, in order. Left blank, the fields named like *Definition*, then
+  *Meaning*, then *Example*. Pick fields in the language you answer in: on an English vocabulary
+  deck the English definition, not a Vietnamese meaning. On an interview deck, *Prompt* hints
+  with the interviewer's question.
+- **Sound-alikes**: **Neighbours** (3): how many sound-alikes the answer is put among. They come
+  from omnia-infer (1.3 or newer), English words only, for an answer of one word.
+- **Full**: if the hinted result comes back empty or under 15% sure, your answer is heard again
+  without the hint and the better one is kept.
+
+A level the card cannot use is heard as **Off**, and the result says why: Light on a card with no
+context, Sound-alikes on an answer of several words. A level your models cannot use is greyed
+with the reason: Light, Sound-alikes and Full need a speech model that reads a hint (every
+Whisper model and Distil-Whisper small.en; not Parakeet, Moonshine or the larger Distil-Whisper
+models), and the Acoustic check needs omnia-infer on one of your endpoints. Like every Voice
+Answer setting, a note type or a card can have its own level (**Note types / cards**).
+
 ### Say “done” to move on
 
 On the back of a card, say **“done”** and the card moves on, exactly as if you pressed Enter:
@@ -397,13 +444,9 @@ How it listens:
   still works. The 🗣 is in the bar only while the 🎤 is.
 - **Recognising a word said on its own:** use the computer's built-in microphone rather than a
   Bluetooth headset's. A headset microphone sends low-quality sound that blurs sounds like *s*
-  and *f*, so "surf" can come out as another word. **Bias recognition toward the expected
-  answer** (on by default, under **Listening & recognition**) tells the speech model which answer the card
-  expects, so it is not heard as a more common word; the model still writes what you said, and
-  that is what is graded. It sends only the expected answer, whole, for a word or a sentence,
-  for example: *English vocabulary practice. Expected answer: surf.* If the hinted result comes
-  back empty or under 15% sure, your answer is heard again without the hint and the better one
-  is kept. The Pronunciation check has its own **Hint the expected answer**, in its window.
+  and *f*, so "surf" can come out as another word. Then pick a [Hint strength](#hint-strength):
+  the more the model is told, the more it leans toward the answer even when you said it wrong.
+  The Pronunciation check has its own **Hint the expected answer**, in its window.
 - **Capitals and end marks from speech:** with **Ignore capitalisation and end punctuation from
   speech** on (the default, under **Listening & recognition**), what you say goes into a typing box with the
   card's own capitals and without the full stop, ! or ? the speech model adds, so "Knitting
@@ -418,8 +461,8 @@ How it listens:
   settings under **Mode**) is hidden while that switch is off,
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
 - **“done” on the back** listens in English whatever the card's **Language**, and tells the
-  speech model to expect “done” only while **Bias recognition toward the expected answer** is
-  on. Its rows (**On the answer**) are separate from the question's.
+  speech model to expect “done” only while **Hint strength** is **Light**, **Sound-alikes** or
+  **Full**. Its rows (**On the answer**) are separate from the question's.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start
@@ -444,7 +487,11 @@ How it listens:
 | A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
-| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and keep **Bias recognition toward the expected answer** on. |
+| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Hint strength** (Acoustic check, Sound-alikes or Full). |
+| A level of **Hint strength** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
+| The **Scoring model** list is empty | Install a Whisper model on omnia-infer's card in **🔑 Keys** (omnia-infer 1.3 or newer). |
+| *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields**, or another level for its note type. |
+| A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Hint strength** to *Off*. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed** or **Extra words per answer word**. |

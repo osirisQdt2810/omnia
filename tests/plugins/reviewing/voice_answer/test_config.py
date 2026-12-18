@@ -108,7 +108,11 @@ class TestTheForm:
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
-            "bias_recognition",
+            "hint_strength",
+            "scoring_model",
+            "acoustic_ratio",
+            "context_fields",
+            "neighbours",
             "ignore_speech_case",
         ]
         assert of("Word match") == ["word_match", "stem"]
@@ -210,6 +214,10 @@ class TestTheForm:
             "done_end_silence_seconds": ("done_enabled", ""),
             "done_sensitivity": ("done_enabled", ""),
             "done_idle_minutes": ("done_enabled", ""),
+            "scoring_model": ("hint_strength", "acoustic"),
+            "acoustic_ratio": ("hint_strength", "acoustic"),
+            "context_fields": ("hint_strength", "light"),
+            "neighbours": ("hint_strength", "sound_alikes"),
             "semantic_threshold": ("semantic_check", ""),
             "max_attempts": ("match_strategy", "tolerant"),
             "match_coverage": ("match_strategy", "tolerant"),
@@ -315,7 +323,14 @@ class TestTheCardSettings:
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
 #: This computer's microphone is per machine, never per note type.
 _PER_MACHINE = {"microphone"}
-_GLOBAL_ONLY = {"shortcut", "show_button", "check_shortcut", "vad_model"} | _PER_MACHINE
+#: A model is one choice for every note type (ADR-090): the voice-activity and Scoring models.
+_GLOBAL_ONLY = {
+    "shortcut",
+    "show_button",
+    "check_shortcut",
+    "vad_model",
+    "scoring_model",
+} | _PER_MACHINE
 
 
 class TestEverythingPerCardIsScopable:
@@ -549,9 +564,28 @@ class TestHandsFreeAndOlderBuilds:
             "local_model",
         } <= set(VoiceAnswerSettings.__fields__)
 
-    def test_recognition_is_biased_by_default_and_an_older_section_reads_so_too(self):
-        assert VoiceAnswerSettings().bias_recognition is True
-        assert VoiceAnswerSettings.parse_obj({"shortcut": "F9"}).bias_recognition
+    def test_recognition_is_hinted_in_full_by_default_and_an_older_section_reads_so_too(
+        self,
+    ):
+        assert VoiceAnswerSettings().hint_strength == "full"
+        assert VoiceAnswerSettings.parse_obj({"shortcut": "F9"}).hint_strength == "full"
+
+    def test_the_former_bias_switch_reads_as_its_level(self):
+        on = VoiceAnswerSettings.parse_obj({"bias_recognition": True})
+        off = VoiceAnswerSettings.parse_obj({"bias_recognition": False})
+        assert (on.hint_strength, off.hint_strength) == ("full", "off")
+
+    def test_a_note_type_stored_with_the_switch_reads_its_own_level(self):
+        # The section's Full does not reach a note type that switched bias off.
+        section = {
+            "bias_recognition": True,
+            OVERRIDES_KEY: {
+                "42": {"name": "Longman", "values": {"bias_recognition": False}}
+            },
+        }
+        settings = NoteTypeSettings(VoiceAnswerSettings, section)
+        assert settings.for_note_type(42).hint_strength == "off"
+        assert settings.for_note_type(7).hint_strength == "full"
 
     def test_a_section_without_them_reads_as_manual(self):
         assert VoiceAnswerSettings.parse_obj({"shortcut": "F9"}).mode == "manual"
@@ -773,10 +807,12 @@ class TestFieldsDeclaredInOtherModules:
             if isinstance(getattr(settings, name), FieldInfo)
         ]
         assert (
-            settings.bias_recognition,
+            settings.hint_strength,
+            settings.acoustic_ratio,
+            settings.neighbours,
             settings.word_match,
             settings.self_correction_penalty,
-        ) == (True, 0.8, 0.25)
+        ) == ("full", 0.5, 3, 0.8, 0.25)
 
     def test_their_constraints_hold(self):
         with pytest.raises(ValueError):
@@ -825,3 +861,61 @@ class TestTheCheckWindowsOwnPicks:
             "recognition_in_grading",
             "recognition_in_check",
         }
+
+
+class TestHintStrength:
+    """Hint strength replaces the bias switch: five levels by increasing hint, one segmented
+    row, the levels the chosen models cannot use greyed with why."""
+
+    def test_it_is_one_segmented_row_of_five_levels(self):
+        row = _rows()["hint_strength"]
+        assert row["control"] == "segmented"
+        assert row["choices"] == ["off", "acoustic", "light", "sound_alikes", "full"]
+
+    def test_a_stored_note_type_is_completed_at_its_own_level(self):
+        from omnia.core.components.config.note_types.completion import (
+            OverrideCompletion,
+        )
+
+        section = {
+            "bias_recognition": True,
+            OVERRIDES_KEY: {
+                "42": {
+                    "name": "Longman",
+                    "values": {"bias_recognition": False, "stem": True},
+                }
+            },
+        }
+        completed = OverrideCompletion(VoiceAnswerSettings, "voice_answer").complete(
+            section
+        )
+
+        assert completed["42"]["values"]["hint_strength"] == "off"
+
+    def test_levels_the_models_cannot_use_are_greyed_with_why(self):
+        from types import SimpleNamespace
+
+        from omnia.core.intelligence.providers.presets import AIChoice
+
+        repo = SimpleNamespace(
+            llm_settings=lambda: SimpleNamespace(
+                custom_providers=lambda: [], endpoint_models=lambda p, k: []
+            ),
+            stt_settings=lambda: SimpleNamespace(provider="", endpoint_model=""),
+            ai_preset=lambda pid: SimpleNamespace(
+                choice=lambda kind: AIChoice("custom:home", "moonshine-base")
+            ),
+        )
+        field = next(
+            f
+            for f in VoiceAnswerPlugin().config_schema(repo)
+            if f.key == "hint_strength"
+        )
+
+        assert set(field.choice_unavailable) == {
+            "acoustic",
+            "light",
+            "sound_alikes",
+            "full",
+        }
+        assert "moonshine-base" in field.choice_unavailable["full"]

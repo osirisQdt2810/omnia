@@ -67,6 +67,7 @@ module.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any, Optional, cast
 
 from omnia.core.components import services
@@ -115,6 +116,10 @@ from omnia.plugins.reviewing.voice_answer.listening.done.listener import DoneLis
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     HandsFreeController,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    HintAids,
+    HintAvailability,
+)
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     ModelAnswerResolver,
@@ -147,12 +152,14 @@ logger = get_logger("voice_answer")
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
+#: the switch Hint strength replaced (read as its level),
 #: and the Pronunciation check's own picks: its
 #: width (set by dragging it), its last re-check model, its hint, what it listens to and its
 #: sounds model (each made in its window; a check-only setting lives there, never here).
 _OFF_FORM_FIELDS = (
     "speech_provider",
     "local_model",
+    "bias_recognition",
     "check_panel_width",
     "check_provider",
     "check_model",
@@ -171,6 +178,7 @@ _DESCRIBED = (
     "stem",
     "language",
     "mode",
+    "hint_strength",
     "grade_from_coverage",
 )
 #: Its place in the bottom bar: first after Edit, before Grading Status' ⚖ (20) (ADR-038).
@@ -335,11 +343,26 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return {"stt": AIChoice(resolved, model)}
 
     def config_schema(self, repo: Any = None) -> list[ConfigField]:
-        """The declared fields, without the older ones the form no longer offers."""
-        return [
+        """The declared fields, without the older ones the form no longer offers; Hint
+        strength's levels the chosen models cannot use greyed with why (read from ``repo``).
+        """
+        fields = [
             field
             for field in super().config_schema(repo)
             if field.key not in _OFF_FORM_FIELDS
+        ]
+        if repo is None:
+            return fields
+        reasons = HintAvailability.read(repo, self.id).reasons()
+        return [
+            (
+                replace(
+                    field, choice_unavailable={k: tr(v) for k, v in reasons.items()}
+                )
+                if field.key == "hint_strength" and reasons
+                else field
+            )
+            for field in fields
         ]
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
@@ -452,6 +475,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             on_take=self._check.keep,
             scoped=self._scoped,
             accepted=ctx.answers.accepted,
+            hint_aids=HintAids.of(lambda: ctx.providers, settings),
         )
         self._done = DoneListener(
             settings,

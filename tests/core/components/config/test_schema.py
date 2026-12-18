@@ -548,3 +548,16 @@ class TestPerNoteType:
         fields = {f.key: f for f in schema_from_model(_FlaggedPerNoteType)}
         assert fields["shortcut"].per_note_type is False
         assert fields["odd"].per_note_type is False
+
+
+class _Scale(BaseModel):
+    level: str = Field(
+        "c", choices=("a", "b", "c", "d", "e"), segmented=True, title="Level"
+    )
+    other: str = Field("a", choices=("a", "b", "c", "d"))
+
+
+def test_a_long_choice_asks_to_be_segmented_only_when_it_says_so():
+    fields = {field.key: field for field in schema_from_model(_Scale)}
+    assert fields["level"].segmented is True
+    assert fields["other"].segmented is False

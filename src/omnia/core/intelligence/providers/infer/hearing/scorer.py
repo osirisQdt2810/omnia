@@ -1,0 +1,112 @@
+"""``InferScorer``: how well one clip fits candidate transcripts, by an endpoint's model.
+
+omnia-infer 1.3's ``POST /v1/audio/score`` teacher-forces each candidate through a Whisper
+decoder on the clip and answers its mean log-probability per token (length-normalised), so
+``exp(a - b)`` says how likely candidate ``a`` is next to candidate ``b`` as what was said. Only
+a model whose catalog row lists ``score`` can (every Whisper and Distil-Whisper model); the
+Scoring model picker lists only those (model kind ``score``).
+
+Pure, apart from the HTTP client it builds: no ``aqt``/``anki``. Blocking.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any, Optional
+
+from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
+from omnia.core.intelligence.providers.stt.provider import audio_filename
+from omnia.core.language.i18n import Text
+from omnia.core.system.network.transport import HttpClient
+
+#: No Scoring model is chosen.
+NO_MODEL = Text(
+    "No Scoring model is chosen: pick one in Voice Answer → Hint strength → Acoustic check.",
+    "Chưa chọn Model chấm điểm: hãy chọn trong Voice Answer → Mức gợi ý → Kiểm tra âm học.",
+)
+#: The server has no ``/v1/audio/score`` (older than 1.3).
+TOO_OLD = Text(
+    "This omnia-infer cannot score transcripts: update it to 1.3 or newer.",
+    "omnia-infer này chưa chấm được bản chép lời: hãy cập nhật lên 1.3 trở lên.",
+)
+#: The model is not one that scores (the server refused it).
+CANNOT_SCORE = Text(
+    "{model} cannot score transcripts: pick a Whisper model as the Scoring model.",
+    "{model} không chấm được bản chép lời: hãy chọn một model Whisper làm Model chấm điểm.",
+)
+#: The answer held another number of scores than candidates sent.
+_INCOMPLETE = Text(
+    "The endpoint answered with fewer scores than candidates sent.",
+    "Endpoint trả về ít điểm hơn số bản chép lời đã gửi.",
+)
+
+
+class InferScorer:
+    """Scores candidate transcripts of a clip with one endpoint's model.
+
+    Args:
+        config: The endpoint's flattened config (``base_url``, ``api_key``, ``runtime``) with
+            the Scoring ``model`` and its ``mode``.
+        factory: Builds the endpoint's clients (DIP; tests inject a fake one).
+        http: An HTTP client for the default factory (ignored when ``factory`` is given).
+    """
+
+    def __init__(
+        self,
+        config: Mapping[str, Any],
+        factory: Optional[InferClientFactory] = None,
+        http: Optional[HttpClient] = None,
+    ) -> None:
+        self._config = dict(config)
+        self._factory = factory or InferClientFactory(http)
+
+    @property
+    def model(self) -> str:
+        """The Scoring model's id (``""``: none chosen)."""
+        return str(self._config.get("model", "") or "")
+
+    def score(
+        self,
+        audio: bytes,
+        candidates: Sequence[str],
+        *,
+        language: str = "",
+        mime: str = "audio/wav",
+    ) -> list[float]:
+        """Each candidate's mean log-probability per token as the transcript of ``audio``,
+        in the order sent (higher: likelier).
+
+        Raises:
+            ProviderError: No model is chosen, the server is older than 1.3, the model cannot
+                score or is not installed, or the endpoint failed.
+        """
+        from omnia.core.intelligence.providers.infer.client import ErrorCode, InferError
+
+        model = self.model
+        if not model:
+            raise ProviderError(NO_MODEL)
+        client = self._factory.client(self._config)
+        try:
+            reply = client.score(
+                model, audio, list(candidates), audio_filename(mime), language=language
+            )
+        except InferError as exc:
+            from omnia.core.system.native_runtimes.omnia_infer.report import (
+                not_installed_text,
+                refusal_text,
+            )
+
+            if exc.code in (ErrorCode.MODEL_NOT_INSTALLED, ErrorCode.UNKNOWN_MODEL):
+                raise ProviderError(not_installed_text(model)) from exc
+            if exc.status == 404:
+                raise ProviderError(TOO_OLD, status_code=404) from exc
+            if exc.status == 400:
+                raise ProviderError(
+                    CANNOT_SCORE.format(model=model), status_code=400
+                ) from exc
+            raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc
+        scores = [float(row.logprob) for row in reply.scores]
+        if len(scores) != len(candidates):
+            raise ProviderError(_INCOMPLETE)
+        return scores

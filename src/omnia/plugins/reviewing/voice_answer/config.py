@@ -46,6 +46,9 @@ from omnia.plugins.reviewing.voice_answer.listening.done import fields as done_f
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
+    HintStrength,
+)
 from omnia.plugins.reviewing.voice_answer.matching import grading, strategies
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
@@ -272,8 +275,22 @@ class VoiceAnswerSettings(PersistedModel):
     done_end_silence_seconds: float = done_fields.END_SILENCE
     done_sensitivity: str = done_fields.SENSITIVITY
     done_idle_minutes: int = done_fields.IDLE_MINUTES
-    # Declared beside the hint they configure (``listening.recognition``).
-    bias_recognition: bool = recognition_fields.BIAS
+    # Declared beside the hints they configure (``listening.recognition``): Hint strength,
+    # then its levels' own rows (Acoustic check's model and acceptance, Light's fields,
+    # Sound-alikes' count). It replaced ``bias_recognition`` (read once, ``_read_former_bias``).
+    hint_strength: str = recognition_fields.HINT_STRENGTH
+    scoring_model: str = recognition_fields.SCORING_MODEL
+    scoring_provider: str = recognition_fields.SCORING_PROVIDER
+    scoring_mode: str = recognition_fields.SCORING_MODE
+    acoustic_ratio: float = recognition_fields.ACCEPT_RATIO
+    context_fields: str = recognition_fields.CONTEXT_FIELDS
+    neighbours: int = recognition_fields.NEIGHBOURS
+    # Off the form (``_OFF_FORM_FIELDS``): the switch Hint strength replaced, kept only so a
+    # note type or card stored with it reads its own level (on: Full, off: Off). A plain bool
+    # with its old default: a stored scope is a full copy (ADR-098), and TOML stores no None.
+    bias_recognition: bool = Field(
+        True, per_note_type=True, description=LEGACY_FIELD_NOTE
+    )
     ignore_speech_case: bool = recognition_fields.TIDY
 
     # --- Word match: one cut-off and stemming, for both matchings below.
@@ -542,6 +559,14 @@ class VoiceAnswerSettings(PersistedModel):
     )
 
     # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
+    @root_validator(pre=True)  # type: ignore[misc]
+    @classmethod
+    def _read_former_bias(cls, values: dict[str, Any]) -> dict[str, Any]:
+        """Hint strength from ``bias_recognition`` where none is stored yet: on is Full, off
+        is Off. Read before parsing, so each note type or card stored with the switch reads its
+        own level (and the full-copy completion stores it, ADR-098)."""
+        return dict(HintStrength.migrated(dict(values)))
+
     @root_validator(skip_on_failure=True)  # type: ignore[misc]
     @classmethod
     def _order_the_cutoffs(cls, values: dict[str, Any]) -> dict[str, Any]:

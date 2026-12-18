@@ -26,7 +26,9 @@ class ModelObject:
     max_output_tokens: int = 0
     #: What a request to it can use (1.2): ``prompt`` (a transcription's ``prompt`` biases what
     #: it hears), ``word_timestamps``, ``phonemes`` (it hears sounds and takes a
-    #: ``reference_text``). Empty for a hand-configured model, and from a server older than 1.2.
+    #: ``reference_text``), ``score`` (1.3: ``POST /v1/audio/score`` scores candidate
+    #: transcripts against a clip). Empty for a hand-configured model, and from a server older
+    #: than 1.2.
     capabilities: tuple[str, ...] = ()
     object: str = "model"
     owned_by: str = "omnia-infer"

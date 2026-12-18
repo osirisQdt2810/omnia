@@ -103,6 +103,10 @@ function omniaPronunciationPanel(payload, act) {
     line.appendChild(omniaSpeechLegend(payload.legend, labels));
     add(panel, "div", "omnia-pron-note", payload.heard.meta);
   }
+  // What the graded take's hint said of it ("accepted by acoustic check"), when it said one.
+  if (payload.hint_note) {
+    add(panel, "div", "omnia-pron-note", payload.hint_note);
+  }
 
   var aligned = !!(payload.expected && payload.expected.rows);
   if (aligned) {

@@ -108,6 +108,8 @@ class _Check(CheckState):
     reveal: bool = False
     # What the re-check picker shows (``{provider, model}``), not who heard ``stronger``.
     selected: dict[str, str] = field(default_factory=dict)
+    # What the graded take's hint said of it ("accepted by acoustic check"); None: nothing.
+    note: Any = None
     voice: Optional[CheckVoice] = None
     # The take as each model heard it, kept for as long as the take is.
     listener: Optional[TakeListener] = None
@@ -176,10 +178,18 @@ class PronunciationCheck:
         self._undone = False
 
     # --- the take ---------------------------------------------------------------------
-    def keep(self, card_id: int, audio: bytes, language: str, prompt: str = "") -> None:
+    def keep(
+        self,
+        card_id: int,
+        audio: bytes,
+        language: str,
+        prompt: str = "",
+        note: Any = None,
+    ) -> None:
         """Keep a new take of ``card_id``: a recording whose transcription heard something,
-        with its card's recognition ``prompt`` (``""``: none), sent by the check while its
-        hint is ticked.
+        with its card's expected answer as a ``prompt`` (``""``: none), sent by the check while
+        its hint is ticked, and what grading's hint said of it (``note``: "accepted by acoustic
+        check"), shown in the panel.
 
         Only when the card has an answer to check it against: the check lines the take up
         with what was meant, and a card with none (a back that is only a picture, a note type
@@ -202,6 +212,7 @@ class PronunciationCheck:
             card_id=card_id,
             language=language,
             prompt=prompt,
+            note=note,
             voice=CheckVoice(self._providers),
             listener=TakeListener(self._run_async),
         )
@@ -685,6 +696,7 @@ class PronunciationCheck:
         payload = self._report.payload(
             check, recheck=self._picker.payload(check.selected)
         )
+        payload["hint_note"] = tr(check.note) if check.note else ""
         payload["reveal"] = check.reveal
         payload["drawer"] = self._view.drawer(self._width)
         payload["options"] = self._options.payload(

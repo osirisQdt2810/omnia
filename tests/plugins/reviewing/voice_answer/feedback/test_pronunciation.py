@@ -547,6 +547,28 @@ class TestThePrompt:
         ]
 
 
+class TestWhatGradingsHintSaid:
+    def test_the_panel_says_the_answer_was_accepted_by_the_acoustic_check(self, env):
+        from omnia.core.language.i18n import Text
+
+        env.check.keep(
+            7,
+            b"RIFF-take",
+            "en",
+            "surf.",
+            Text("Accepted by acoustic check: heard “Stove.”", "Được chấp nhận"),
+        )
+        env.check.open()
+
+        assert (
+            env.payload()["hint_note"] == "Accepted by acoustic check: heard “Stove.”"
+        )
+
+    def test_nothing_said_is_no_line(self, env):
+        env.check.open()
+        assert env.payload()["hint_note"] == ""
+
+
 class TestTheWindowsOwnPicks:
     """Hint, Listen to and the sounds model live in the check's window, never the form."""
 

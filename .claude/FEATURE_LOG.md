@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-18 — Voice Answer: Hint strength (Off | Acoustic check | Light | Sound-alikes | Full) (ADR-113)
+
+**What:** "Bias recognition toward the expected answer" becomes **Hint strength**, five levels by increasing hint, one per listen, each a `RecognitionHint` subpackage under `listening/recognition/`. Light sends the card's Context fields with the answer masked; Sound-alikes the one-word answer among omnia-infer's neighbours; Full the answer as written; the Acoustic check sends no prompt and then scores what was heard against the answer with a Scoring model (omnia-infer 1.3 `POST /v1/audio/score`), accepting the answer at **Accept when the answer is at least** (50 %), marked "accepted by acoustic check" in the result, the 🎤's line and the Pronunciation check. New core pieces: model kind `score` (picker lists only models that score), `ProviderHub.transcript_scorer()` / `sound_alikes()`, `providers/infer/hearing/` (`InferScorer`, `InferSoundAlikes`), `Field(segmented=True)`. omnia-infer pinned at v1.3.0.
+**Why:** TODO 20: a word said alone is heard as a commoner word ("pounce" → "Pounds."), and the only remedy, the full hint, leans toward the answer even when it was said wrong.
+**Files:** `src/omnia/plugins/reviewing/voice_answer/{config.py,__init__.py,listening/{card_reader.py,controller.py,voice_result.py,recognition/,done/},feedback/pronunciation.py}`, `src/omnia/core/intelligence/providers/{infer/hearing/,hub/builder.py,endpoints/model_listing.py,hub/views/model_list_request.py}`, `src/omnia/core/components/config/{fields.py,schema.py}`, `src/omnia/gui/shell/{settings/form/kinds.py,settings/form/choices/model.py,settings/web/page.css,kit/web/pronunciation-panel.js}`, `src/omnia/core/system/native_runtimes/omnia_infer/{spec.py,report/capabilities.py}`, `vendor/universal/omnia_infer/`, `docs/guidance/voice-answer/README{,.vi}.md`.
+**How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/core/intelligence/providers -q`; in Anki, Voice Answer → Hint strength → Acoustic check → pick a Whisper Scoring model, answer a one-word card, read the result line.
+**Notes / rollback:** `bias_recognition` is read once (on → Full, off → Off) and stays an off-form key. The Scoring model is global (ADR-090). Guide screenshots of the new rows are not taken yet. Revert the PR to undo.
+
 ## 2026-12-18 — Voice Answer: compound words, noise handling per note type, segmented-tab children (PR #441)
 - Matching pairs a span of 1–3 heard words with a span of 1–3 answer words, scored on the joined text (spaces, hyphens and apostrophes ignored) with the usual phonetic scorer: "lobsterpot" ⇄ "lobster pot", "pom-pom" ⇄ "pom pom"; a span never beats an exact one-to-one alignment; typed grading ignores space/hyphen differences.
 - Noise handling moved from per machine to per note type (ADR-109 follow-up); the Microphone stays per machine.

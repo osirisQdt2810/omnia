@@ -2,8 +2,12 @@
 
 Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
-them in the settings' own order while their words live beside the hint they configure
-(:mod:`.hint`). The prompt itself, its retry and its cap are fixed there, not settings.
+them in the settings' own order while their words live beside the hints they configure
+(:mod:`.hint` and its levels). Hint strength's own rows sit under it, each shown only with its
+level: Acoustic check's Scoring model and acceptance, Light's Context fields, Sound-alikes'
+Neighbours. The Scoring model is one synced choice for every note type (ADR-090: a model is
+never per note type); the rest may differ per note type and card. The prompts themselves, the
+retry and the cap are fixed in the levels, not settings.
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -14,6 +18,14 @@ from pydantic import Field
 
 from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
+from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
+    ACOUSTIC,
+    FULL,
+    LABELS,
+    LIGHT,
+    SOUND_ALIKES,
+    STRENGTHS,
+)
 
 TIDY = Field(
     True,
@@ -32,26 +44,151 @@ TIDY = Field(
         "hai lỗi gõ so với “knitting needle”. Đáp án tự kết thúc bằng dấu đó thì vẫn giữ.",
     ),
 )
-BIAS = Field(
-    True,
+_ACOUSTIC = f"hint_strength={ACOUSTIC}"
+_LIGHT = f"hint_strength={LIGHT}"
+_SOUND_ALIKES = f"hint_strength={SOUND_ALIKES}"
+
+HINT_STRENGTH = Field(
+    FULL,
     per_note_type=True,
+    title=Text("Hint strength", "Mức gợi ý"),
+    choices=STRENGTHS,
+    choice_labels=LABELS,
+    segmented=True,
+    section=LISTENING,
+    guide="voice-answer/README.md#hint-strength",
+    description=Text(
+        "How much the speech model is told before it hears your answer, from none to the "
+        "answer itself; one level per listen. A word said alone has no context, so the model "
+        "guesses a commoner word (“pounce” heard as “pounds”); the more it is told, the more it "
+        "leans toward the answer, even when you said it wrong.\n"
+        "• Off: nothing; it writes what it hears.\n"
+        "• Acoustic check: nothing either; then a Scoring model weighs your audio against what "
+        "was heard and against the answer, and accepts the answer when it is at least as likely "
+        "as you set (“accepted by acoustic check”). Needs a Whisper model on omnia-infer (1.3 "
+        "or newer) as the Scoring model; it may differ from the speech model.\n"
+        "• Light: the card's context (its Context fields: a definition, an example, a question) "
+        "with the answer and its word forms hidden as “…”.\n"
+        "• Sound-alikes: a one-word answer among words that sound like it (“bounce, pounds, "
+        "pounce, pounced.”), from omnia-infer. Not for a phrase or a sentence.\n"
+        "• Full: the expected answer itself. A result that comes back empty or under 15% sure "
+        "is heard again without it, and the better one kept.\n"
+        "• Light, Sound-alikes and Full need a speech model that reads a prompt: every Whisper "
+        "model and Distil-Whisper small.en; Parakeet, Moonshine and the larger Distil-Whisper "
+        "models read none. A level a card cannot use (no context, an answer of several words) is "
+        "heard as Off, and the result says why.",
+        "Model nhận dạng giọng nói được cho biết bao nhiêu trước khi nghe câu trả lời của bạn, "
+        "từ không gì cả tới chính đáp án; mỗi lần nghe một mức. Một từ nói riêng lẻ không có "
+        "ngữ cảnh, nên model đoán thành một từ phổ biến hơn (“pounce” nghe thành “pounds”); "
+        "model được cho biết càng nhiều thì càng nghiêng về đáp án, kể cả khi bạn nói sai.\n"
+        "• Tắt: không gì cả; model chép đúng những gì nó nghe.\n"
+        "• Kiểm tra âm học: cũng không gì cả; sau đó một Model chấm điểm so âm thanh của bạn "
+        "với những gì nghe được và với đáp án, và chấp nhận đáp án khi nó có khả năng ít nhất "
+        "bằng mức bạn đặt (“được chấp nhận nhờ kiểm tra âm học”). Cần một model Whisper trên "
+        "omnia-infer (1.3 trở lên) làm Model chấm điểm; nó có thể khác model giọng nói.\n"
+        "• Nhẹ: ngữ cảnh của thẻ (các Field ngữ cảnh: định nghĩa, ví dụ, câu hỏi) với đáp án "
+        "và các dạng của nó được che thành “…”.\n"
+        "• Từ nghe giống: một đáp án một từ đặt giữa các từ nghe giống nó (“bounce, pounds, "
+        "pounce, pounced.”), lấy từ omnia-infer. Không dùng cho cụm từ hay câu.\n"
+        "• Đầy đủ: chính đáp án. Kết quả trống hoặc chắc chắn dưới 15% được nghe lại không có "
+        "gợi ý, và kết quả tốt hơn được giữ.\n"
+        "• Nhẹ, Từ nghe giống và Đầy đủ cần model giọng nói đọc được lời gợi ý: mọi model "
+        "Whisper và Distil-Whisper small.en; Parakeet, Moonshine và các model Distil-Whisper "
+        "lớn hơn thì không. Mức mà một thẻ không dùng được (không có ngữ cảnh, đáp án nhiều từ) "
+        "được nghe như Tắt, và kết quả nói lý do.",
+    ),
+)
+ACCEPT_RATIO = Field(
+    0.5,
+    per_note_type=True,
+    ge=0.1,
+    le=1.0,
+    step=0.05,
     title=Text(
-        "Bias recognition toward the expected answer",
-        "Nghiêng phần nhận dạng về phía đáp án",
+        "Accept when the answer is at least", "Chấp nhận khi đáp án có khả năng ít nhất"
+    ),
+    format="percent",
+    unit=Text("as likely", "so với nghe được"),
+    section=LISTENING,
+    requires=_ACOUSTIC,
+    description=Text(
+        "How likely the answer must be, next to what was heard, for the acoustic check to accept "
+        "it. Example: at 50%, “pounce” heard as “Pounds.” is accepted when your audio fits "
+        "“Pounce.” at least half as well as “Pounds.”. Lower it to accept more near misses; "
+        "raise it to accept only answers the audio clearly supports.",
+        "Đáp án phải có khả năng tới mức nào, so với những gì nghe được, để kiểm tra âm học "
+        "chấp nhận nó. Ví dụ: ở 50%, “pounce” nghe thành “Pounds.” được chấp nhận khi âm thanh "
+        "của bạn khớp với “Pounce.” ít nhất bằng một nửa mức khớp với “Pounds.”. Giảm xuống để "
+        "chấp nhận nhiều trường hợp gần đúng hơn; tăng lên để chỉ chấp nhận đáp án mà âm thanh "
+        "ủng hộ rõ.",
+    ),
+)
+SCORING_MODEL = Field(
+    "",
+    title=Text("Scoring model", "Model chấm điểm"),
+    renders_as="model_source",
+    model_kind="score",
+    provider_key="scoring_provider",
+    mode_key="scoring_mode",
+    section=LISTENING,
+    requires=_ACOUSTIC,
+    description=Text(
+        "The model the acoustic check weighs your audio with: one of your endpoints and one of "
+        "its models that can score, which only omnia-infer's Whisper models can (1.3 or newer). "
+        "It may differ from the speech model, for example a cloud model transcribes and Whisper "
+        "on this computer scores. One choice for every note type (a model is never per note "
+        "type).",
+        "Model mà kiểm tra âm học dùng để so âm thanh của bạn: một endpoint của bạn và một "
+        "model chấm điểm được của nó, chỉ các model Whisper của omnia-infer làm được (1.3 trở "
+        "lên). Nó có thể khác model giọng nói, ví dụ một model trên mây chép lời còn Whisper "
+        "trên máy này chấm điểm. Một lựa chọn cho mọi note type (model không bao giờ riêng theo "
+        "note type).",
+    ),
+)
+#: The other halves of the model choice above (its endpoint, and where it runs it).
+SCORING_PROVIDER = Field("")
+SCORING_MODE = Field("")
+CONTEXT_FIELDS = Field(
+    "",
+    per_note_type=True,
+    scoped_only=True,
+    title=Text("Context fields", "Field ngữ cảnh"),
+    renders_as="note_fields",
+    blank_label=Text(
+        "Definition, Meaning, Example (by name)",
+        "Definition, Meaning, Example (theo tên)",
     ),
     section=LISTENING,
+    requires=_LIGHT,
     description=Text(
-        "Tells the speech model the answer the card expects, in a short prompt, so a word "
-        "said alone is not heard as a more common one (“surf” as “stove”). The model still "
-        "writes what it hears, and that transcript is the one graded.\n"
-        "• A prompted result that is empty or under 15% sure is heard again without the "
-        "prompt, and the better one is kept.\n"
-        "• Off: grading sends no prompt.",
-        "Cho model nhận dạng giọng nói biết thẻ đang chờ câu trả lời nào, bằng một lời gợi ý "
-        "ngắn, để một từ nói riêng lẻ không bị nghe thành từ phổ biến hơn (“surf” thành "
-        "“stove”). Model vẫn chép đúng những gì nó nghe, và bản chép lời đó được chấm.\n"
-        "• Kết quả có gợi ý mà trống hoặc chắc chắn dưới 15% được nghe lại không có gợi ý, "
-        "và kết quả tốt hơn được giữ.\n"
-        "• Tắt: phần chấm điểm không gửi gợi ý.",
+        "The fields of this note type whose text, joined in order, is the Light hint, with the "
+        "answer and its key phrases hidden as “…”. Chosen per note type or card under Note "
+        "types / cards.\n"
+        "• Pick fields in the language you answer in: on an English vocabulary deck the English "
+        "Definition, not a Vietnamese meaning.\n"
+        "• By name: the fields named like Definition, then Meaning, then Example.\n"
+        "• Example: Prompt on an interview deck hints with the interviewer's question.",
+        "Các field của note type này mà nội dung, nối theo thứ tự, là lời gợi ý Nhẹ, với đáp án "
+        "và các cụm từ khóa được che thành “…”. Chọn cho từng note type hoặc thẻ ở Note type / "
+        "thẻ.\n"
+        "• Hãy chọn field bằng ngôn ngữ bạn trả lời: ở deck từ vựng tiếng Anh là Definition "
+        "tiếng Anh, không phải nghĩa tiếng Việt.\n"
+        "• Theo tên: các field có tên như Definition, rồi Meaning, rồi Example.\n"
+        "• Ví dụ: Prompt ở deck phỏng vấn gợi ý bằng câu hỏi của người phỏng vấn.",
+    ),
+)
+NEIGHBOURS = Field(
+    3,
+    per_note_type=True,
+    ge=1,
+    le=8,
+    title=Text("Neighbours", "Số từ lân cận"),
+    section=LISTENING,
+    requires=_SOUND_ALIKES,
+    description=Text(
+        "How many words that sound like the answer it is put among. Example: 3 gives “bounce, "
+        "pounds, pounce, pounced.”.",
+        "Đáp án được đặt giữa bao nhiêu từ nghe giống nó. Ví dụ: 3 cho “bounce, pounds, pounce, "
+        "pounced.”.",
     ),
 )
