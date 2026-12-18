@@ -134,6 +134,7 @@ select:disabled { opacity: .5; }
 /* A group of settings that folds: "Title ›", its rows indented under it; a group inside a group
    is indented once more. */
 .ms-group { margin-top: 8px; }
+.ms-group-head { display: inline-flex; align-items: center; gap: 6px; }
 .ms-group-title {
   display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; font: inherit;
   font-size: var(--t-body); font-weight: 650; color: var(--fg); background: none; border: 0;
@@ -141,11 +142,21 @@ select:disabled { opacity: .5; }
 }
 .ms-group-title:hover { color: var(--accent-text); }
 .ms-group-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ms-group-chevron { display: inline-block; color: var(--fg-muted); transition: transform .12s; transform: rotate(90deg); }
-.ms-group.ms-folded > .ms-group-title .ms-group-chevron { transform: none; }
+.ms-group-chevron { display: inline-block; color: var(--fg-muted); transition: transform .12s; transform: rotate(90deg); cursor: pointer; }
+.ms-group.ms-folded > .ms-group-head .ms-group-chevron { transform: none; }
 .ms-group-body { padding-left: 18px; }
 .ms-group-body[hidden] { display: none; }
 .ms-group-body .ms-group-title { font-size: var(--t-help); }
+/* A card template's three sections (Answer, Swaps, Advanced): peers, one heading size, larger
+   than the groups and rows inside them. */
+.ms-section-group { margin-top: 14px; }
+.ms-section-group > .ms-group-head .ms-group-title,
+.ms-group-body .ms-section-group > .ms-group-head .ms-group-title {
+  font-size: calc(var(--t-body) * 1.15); font-weight: 700;
+}
+.ms-section-group > .ms-group-body { padding-left: 18px; }
+.ms-section-hint { margin: 2px 0 6px; font-size: var(--t-help); color: var(--fg-muted); }
+.ms-linked { font-size: var(--t-help); color: var(--fg-muted); }
 .ms-group-body > .ms-row:first-child { border-top: 0; }
 .ms-group .ms-line-hint { margin: 0 0 6px; }
 .ms-label-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }

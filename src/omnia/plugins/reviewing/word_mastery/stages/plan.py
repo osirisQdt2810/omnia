@@ -9,10 +9,13 @@ by themselves:
    makes the showing's :class:`~.levels.Round`: what it asks, and the form it calls for;
 2. **the forms** — that form if the card template ticks it, then the harder ticked forms, then
    the easier ones (:class:`~.forms.FormTicks`); no form ticked asks nothing;
-3. **the swaps** — at Level 1's type level (by memory, whatever the ticks), with the template's
+3. **the swaps** — once the memory reaches the template's swap thresholds (by default Level 1's
+   type level: the note type's Type thresholds, whatever the ticks), with the template's
    ``swap_share``, the front asks from one of its ``front_swaps`` and, drawn apart, the back
    plays one of its ``back_audio_swaps`` (ADR-093), each pair picked at random among those whose
    target this note fills. A Level-2 round swaps nothing.
+
+Level 1 and Level 2 each have their own ticks (:meth:`~.template_spec.TemplateSpec.ticks`).
 """
 
 from __future__ import annotations
@@ -144,13 +147,14 @@ class ShowPlanner:
         )
         seed = request.seed
         front = back = None
-        level_one_type = self._policy.form_for(memory) is AnswerForm.TYPE
-        if level_one_type and (round_ is None or round_.level == 1):
+        if self._swaps_now(spec, memory) and (round_ is None or round_.level == 1):
             front = _pick(spec.front_swaps, spec.swap_share, fields, f"{seed}\x1ffront")
             back = _pick(
                 spec.back_audio_swaps, spec.swap_share, fields, f"{seed}\x1fback"
             )
-        forms = spec.forms.order(round_.wanted) if round_ is not None else ()
+        forms = (
+            spec.ticks(round_.level).order(round_.wanted) if round_ is not None else ()
+        )
         first = forms[0] if forms else None
         hint = None
         if first is AnswerForm.CUE and round_ is not None:
@@ -166,6 +170,17 @@ class ShowPlanner:
             hint,
             forms,
             round_ if forms else None,
+        )
+
+    def _swaps_now(self, spec: TemplateSpec, memory: CardMemory) -> bool:
+        """The memory reaches the template's swap thresholds (by default, the type level)."""
+        if spec.swap_by_type:
+            return self._policy.form_for(memory) is AnswerForm.TYPE
+        if memory.is_new or memory.unsettled:
+            return False
+        return (
+            memory.recall.stability_days >= spec.swap_stability_days
+            and memory.recall.retrievability >= spec.swap_retrievability
         )
 
 

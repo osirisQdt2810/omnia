@@ -297,3 +297,35 @@ class TestTheFindingsPair:
         assert self._pair("choices_unreadable", template="Card 2", field="Back") is None
         assert self._pair("kind_mismatch", template="Card 9", field="Example") is None
         assert self._pair("not_audio", template="Card 2", field="Example") is None
+
+
+class TestAnAnswerFieldOfIds:
+    IDS = [{**note, "Picture": f"06-28{i}3"} for i, note in enumerate(_NOTES)]
+
+    def test_ids_in_the_answer_field_are_said(self):
+        spec = TemplateSpec("Card 1", answer_field="Picture")
+
+        (found,) = [
+            w for w in _run(spec, notes=self.IDS) if w.code == "answer_looks_like_id"
+        ]
+
+        assert dict(found.params) == {
+            "template": "Card 1",
+            "field": "Picture",
+            "example": "06-2803",
+        }
+        assert not found.blocks
+
+    def test_words_or_repeated_values_are_answers(self):
+        words = TemplateSpec("Card 1", answer_field="Front")
+        assert not [w for w in _run(words) if w.code == "answer_looks_like_id"]
+        same = [{**note, "Picture": "B2"} for note in _NOTES]
+        repeated = TemplateSpec("Card 1", answer_field="Picture")
+        assert not [
+            w for w in _run(repeated, notes=same) if w.code == "answer_looks_like_id"
+        ]
+
+    def test_too_few_notes_say_nothing(self):
+        spec = TemplateSpec("Card 1", answer_field="Picture")
+        found = _run(spec, notes=self.IDS[:2])
+        assert not [w for w in found if w.code == "answer_looks_like_id"]

@@ -7,8 +7,9 @@ Pure: no ``aqt``/``anki`` imports. Stored under the template's ``level_two`` key
     entry_retrievability = 0.90       # ... and this chance of recall
     move_up_after = 1                 # right answers in a row that move a target up a form
     move_down_after = 1               # misses in a row that move it down one
-    choice_miss_to_level_one = true   # a miss at Level 2's choice sends the target back
     miss_grade = "hard"               # or "again": what a miss at Level 2 is graded
+    forms = {choice = true, cue = true, type = true}   # the forms Level 2 may ask in;
+                                      # absent: the template's own ticks (Level 1's)
     [[templates.mean2word.level_two.targets]]   # at most five
     id = "a"                          # its ladder's key in the card's custom data
     label = "Synonym"                 # shown on the card
@@ -19,7 +20,8 @@ Pure: no ``aqt``/``anki`` imports. Stored under the template's ``level_two`` key
     no_clip = "tts"                   # or "none"
 
 Absent, Level 2 is off. Anything unreadable reads as its default (ADR-010, ADR-024); a target
-without a field is skipped.
+without a field is skipped. A miss at Level 2's choice always sends its target back to Level 1;
+the ``choice_miss_to_level_one`` an earlier build stored is kept and ignored.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from typing import Any, Optional
 
 from omnia.plugins.reviewing.word_mastery.extraction import ExtractionRule
 from omnia.plugins.reviewing.word_mastery.extraction.sound import SoundFallback
+from omnia.plugins.reviewing.word_mastery.stages.forms.ticks import FORMS_KEY, FormTicks
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two.ladder import Ladder
 
 LEVEL_TWO_KEY = "level_two"
@@ -110,8 +113,9 @@ class LevelTwoSpec:
     targets: tuple[AnswerTarget, ...] = ()
     move_up_after: int = 1
     move_down_after: int = 1
-    choice_miss_to_level_one: bool = True
     miss_grade: str = MISS_HARD
+    #: Its own form ticks; None: the template's (Level 1's), as before Level 2 had its own.
+    forms: Optional[FormTicks] = None
 
     @classmethod
     def of(cls, stored: Any) -> LevelTwoSpec:
@@ -119,7 +123,6 @@ class LevelTwoSpec:
         if not isinstance(stored, Mapping):
             return cls()
         d = cls()
-        back = stored.get("choice_miss_to_level_one")
         grade = stored.get("miss_grade")
         return cls(
             entry_stability_days=_number(
@@ -136,8 +139,12 @@ class LevelTwoSpec:
             move_down_after=int(
                 _number(stored.get("move_down_after"), 1, 1, MAX_STREAK)
             ),
-            choice_miss_to_level_one=back if isinstance(back, bool) else True,
             miss_grade=grade if grade in MISS_GRADES else MISS_HARD,
+            forms=(
+                FormTicks.of(stored[FORMS_KEY])
+                if isinstance(stored.get(FORMS_KEY), Mapping)
+                else None
+            ),
         )
 
     @staticmethod
@@ -168,19 +175,19 @@ class LevelTwoSpec:
         return bool(self.targets)
 
     def stored(self) -> dict[str, Any]:
-        """The spec as a stored ``level_two`` table."""
-        return {
+        """The spec as a stored ``level_two`` table (its ticks only when it has its own)."""
+        table: dict[str, Any] = {
             "entry_stability_days": self.entry_stability_days,
             "entry_retrievability": self.entry_retrievability,
             "targets": [target.stored() for target in self.targets],
             "move_up_after": self.move_up_after,
             "move_down_after": self.move_down_after,
-            "choice_miss_to_level_one": self.choice_miss_to_level_one,
             "miss_grade": self.miss_grade,
         }
+        if self.forms is not None:
+            table[FORMS_KEY] = self.forms.stored()
+        return table
 
     def ladder(self) -> Ladder:
         """How a target moves on this template's ladder."""
-        return Ladder(
-            self.move_up_after, self.move_down_after, self.choice_miss_to_level_one
-        )
+        return Ladder(self.move_up_after, self.move_down_after)

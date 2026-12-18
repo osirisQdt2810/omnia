@@ -138,32 +138,47 @@
   const folded = {};
 
   /**
-   * A group of settings that folds: its `Title ›` a button, its rows indented under it.
+   * A group of settings that folds: its `Title ›` a button, its rows indented under it. With a
+   * setting key in `opts.help`, the title carries that setting's ⓘ (`Title ⓘ ›`): the group IS
+   * that setting, so no row inside repeats its name.
    * @param {string} key Remembers the group's fold across redraws.
    * @param {string} title
-   * @param {{folded: (boolean|undefined), cls: (string|undefined)}=} opts
+   * @param {{folded: (boolean|undefined), cls: (string|undefined), help: (string|undefined)}=} opts
    * @return {{node: !Element, body: !Element}}
    */
   function group(key, title, opts) {
     const options = opts || {};
     const node = el("section", "ms-group" + (options.cls ? " " + options.cls : ""));
-    const head = el("button", "ms-group-title");
-    head.type = "button";
-    head.appendChild(el("span", "ms-group-name", title));
-    head.appendChild(el("span", "ms-group-chevron", "›"));  // i18n: keep (a symbol)
+    const head = el("div", "ms-group-head");
+    const toggle = el("button", "ms-group-title");
+    toggle.type = "button";
+    toggle.appendChild(el("span", "ms-group-name", title));
+    head.appendChild(toggle);
+    if (options.help) {
+      const info = el("button", "ms-link ms-group-help", "ⓘ");  // i18n: keep (a symbol)
+      info.type = "button";
+      info.setAttribute("data-href", "setting:" + options.help);
+      info.setAttribute("aria-label", title);
+      head.appendChild(info);
+    }
+    const chevron = el("span", "ms-group-chevron", "›");  // i18n: keep (a symbol)
+    chevron.setAttribute("aria-hidden", "true");
+    head.appendChild(chevron);
     const body = el("div", "ms-group-body");
     node.appendChild(head);
     node.appendChild(body);
     if (!(key in folded)) { folded[key] = !!options.folded; }
     function draw() {
-      head.setAttribute("aria-expanded", String(!folded[key]));
+      toggle.setAttribute("aria-expanded", String(!folded[key]));
       node.classList.toggle("ms-folded", folded[key]);
       body.hidden = folded[key];
     }
-    head.addEventListener("click", function () {
+    function flip() {
       folded[key] = !folded[key];
       draw();
-    });
+    }
+    toggle.addEventListener("click", flip);
+    chevron.addEventListener("click", flip);
     draw();
     return {node: node, body: body};
   }

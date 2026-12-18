@@ -252,8 +252,9 @@ _SETTINGS = {
     "front_swaps": SettingHelp(
         label="Front: ask from",
         what=_md("""
-            Pairs of fields: at the [type level](terms.md#type-form), the front sometimes asks
-            from the second field of one pair instead of the first ([swap](terms.md#swap)),
+            Pairs of fields: once the card reaches [Swap when](setting:swap_when), the front
+            sometimes asks from the second field of one pair instead of the first
+            ([swap](terms.md#swap)),
             with the answer hidden in it. You always answer the answer field: a swap only
             changes the clue the front shows. Only fields the front shows can be picked first,
             and only a field holding the same kind of content (text, audio, image) second.
@@ -275,8 +276,8 @@ _SETTINGS = {
     "back_audio_swaps": SettingHelp(
         label="Back: play audio",
         what=_md("""
-            Pairs of audio fields: at the [type level](terms.md#type-form), the back sometimes
-            plays the second field of one pair instead of the first
+            Pairs of audio fields: once the card reaches [Swap when](setting:swap_when), the
+            back sometimes plays the second field of one pair instead of the first
             ([back audio](terms.md#back-audio)). Only audio the back plays can be picked
             first, and only another audio field second.
             """),
@@ -294,18 +295,37 @@ _SETTINGS = {
     "swap_share": SettingHelp(
         label="Swap share",
         what=_md("""
-            The share of reviews at the [type level](terms.md#type-form) that swap: they use a
-            pair's second field, the rest keep the first. Below the type level the first field
-            is always used. The front and the back each decide on their own
-            ([swap](terms.md#swap)).
+            The share of reviews that swap once the card reaches
+            [Swap when](setting:swap_when): they use a pair's second field, the rest keep the
+            first. Before that the first field is always used. The front and the back each
+            decide on their own ([swap](terms.md#swap)).
             """),
         effect=_md("""
             0 % never swaps; 100 % always does, when a pair's second field is filled. The
             pick is fixed per review, so the question and the answer agree.
             """),
         example=_md("""
-            70 %: 70 % of the reviews at the type level ask from Example 1 and 30 % keep the
+            70 %: 70 % of the reviews past Swap when ask from Example 1 and 30 % keep the
             definition.
+            """),
+    ),
+    "swap_when": SettingHelp(
+        label="Swap when",
+        what=_md(f"""
+            The memory a card needs before its swaps start: its [stability]({_SR}) and its
+            chance of recall now. Until you set it here it follows the note type's **Type** line
+            (the [type level](terms.md#type-form)) and changes with it; **Same as Type** links
+            it again.
+            """),
+        effect=_md("""
+            Below it the front and the back always show their first field. A new, learning or
+            relearning card never swaps, and a [Level 2](terms.md#level-2) round never swaps,
+            whatever its memory: it asks another answer, so its front stays as written.
+            """),
+        example=_md("""
+            Type from S ≥ 7 days and R ≥ 85 %: a word typed well for a week starts showing
+            example sentences. Set 2 days here and the examples come in after two days, while
+            the card is still a cue.
             """),
     ),
     "unlocks_after": SettingHelp(
@@ -379,8 +399,10 @@ _SETTINGS = {
             **Level 2** tab.
             """),
         effect=_md("""
-            The two tabs edit one card template: Level 1's answer, forms and swaps; Level 2's
-            entry, answers and ladder. A template with no Level 2 answers stays at Level 1.
+            The tabs sit under **Answer** once the card has an answer field. Each level has
+            its own form ticks: Level 1's with a choice's options and a cue's hint; Level 2's
+            beside its entry, answers and ladder. A template with no Level 2 answers stays at
+            Level 1. The swaps are a section of their own and never happen at Level 2.
             """),
         example=_md("""
             mean2word asks for the word; once it has lasted a month it may ask “a synonym of
@@ -552,25 +574,11 @@ _SETTINGS = {
             typed → cue → choice. A miss is Again or Hard.
             """),
         effect=_md("""
-            A miss at the choice sends it back to Level 1 when
-            [the setting below](setting:choice_miss_to_level_one) is on.
+            A miss at the choice always sends it back to Level 1: showings that pick it then
+            ask the card's own answer, and a right one moves it back up to the choice.
             """),
         example=_md("""
             With 2: a synonym typed wrong twice in a row is asked as a cue again.
-            """),
-    ),
-    "choice_miss_to_level_one": SettingHelp(
-        label="A miss at Level 2 Choice goes back to Level 1",
-        what=_md("""
-            Whether a miss at the bottom of a Level-2 answer's [ladder](terms.md#ladder), the
-            choice, sends that answer back to Level 1.
-            """),
-        effect=_md("""
-            Showings that pick it then ask the card's own answer; a right one moves it back up
-            to the choice. Off: it stays at the choice.
-            """),
-        example=_md("""
-            On: a synonym picked wrong; next time the card asks for the word itself.
             """),
     ),
     "miss_grade": SettingHelp(
@@ -681,7 +689,12 @@ TEXT = HelpText(
         "group_options_by": "Group options by",
         "keep_options_apart_by": "Keep options apart by",
         "group_forms": "Forms",
-        "forms_hint": "Tick the forms this card may be asked in (both levels).",
+        "forms_hint": "Tick the forms Level 1 may ask this card in.",
+        "forms_hint_two": "Tick the forms Level 2 may ask this card in.",
+        "answer_none_hint": (
+            "No answer field: Memory Stages asks nothing on this card; only its swaps below "
+            "change it."
+        ),
         "form_choice": "Choice — pick from options",
         "form_cue": "Cue — answer from a hint",
         "form_type": "Type — answer with no help",
@@ -731,7 +744,6 @@ TEXT = HelpText(
         "move_down_after": "Move down after",
         "right_in_a_row": "right in a row",
         "misses": "miss(es)",
-        "choice_miss_to_level_one": "A miss at Level 2 Choice goes back to Level 1",
         "miss_grade": "A miss here grades as",
         "grade_again": "Again",
         "grade_hard": "Hard",
@@ -756,8 +768,11 @@ TEXT = HelpText(
         "and_r": "R ≥",
         "group_unlocking": "Unlocking",
         "all_note_types": "all note types",
-        "swaps_title": "Swaps at the Type level",
-        "swaps_note": "when the card reaches Type",
+        "swaps_title": "Swaps",
+        "swap_when_label": "Swap when",
+        "swaps_linked": "= the note type's Type line",
+        "same_as_type": "Same as Type",
+        "same_as_type_tip": "Follow the note type's Type thresholds again",
         "add_pair": "+ Add",
         "remove_pair": "Remove this pair",
         "no_pairs": "none",
@@ -844,6 +859,11 @@ TEXT = HelpText(
         "warn_regex_invalid": (
             "{template}: a Regex rule of the Level 2 answer “{field}” is not a valid regular "
             "expression."
+        ),
+        "warn_answer_looks_like_id": (
+            "{template}: its answer field “{field}” holds ids such as “{example}”, not "
+            "answers; they would be offered as choices. Pick the field that holds the answer, "
+            "or (none)."
         ),
         "warn_level_two_no_items": (
             "{template}: the Level 2 answer “{field}” lists no item in any note checked, so "

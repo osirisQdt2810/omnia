@@ -1,7 +1,8 @@
 """One opened note type, as the Memory Stages page reports it (:class:`NoteTypeEdit`).
 
 Per card template the page posts its table's keys (the text settings, the swap lists, the swap
-share and mask), its form ticks (``forms``) and its Level 2 (``level_two``, read by
+share and mask, when it swaps: ``swap_by_type`` or its own S and R), its Level 1 form ticks
+(``forms``) and its Level 2 (``level_two``, with its own ticks, read by
 :class:`~.level_two.LevelTwoEdit`).
 """
 
@@ -36,6 +37,12 @@ TEXT_KEYS = (
 )
 #: A template's swap lists: each stores its complete pairs as ``[{from, to}]``.
 SWAP_KEYS = ("front_swaps", "back_audio_swaps")
+_MAX_DAYS = 36_500.0
+#: When a template swaps, if not at the type level: each number in the learner's unit.
+SWAP_THRESHOLDS = (
+    ("swap_stability_days", Unit.DAYS, _MAX_DAYS),
+    ("swap_retrievability", Unit.PERCENT, 1.0),
+)
 
 
 def _number(value: Any) -> float | None:
@@ -146,6 +153,16 @@ class NoteTypeEdit:
         mask = values.get("swap_mask")
         if isinstance(mask, bool) and mask != spec.swap_mask:
             out["swap_mask"] = mask
+        by_type = values.get("swap_by_type")
+        if isinstance(by_type, bool) and by_type != spec.swap_by_type:
+            out["swap_by_type"] = by_type
+        for key, unit, top in SWAP_THRESHOLDS:
+            number = _number(values.get(key))
+            if number is None:
+                continue
+            shown = ShownValue.of(unit, getattr(spec, key), getattr(spec, key))
+            if number != shown.shown:
+                out[key] = shown.to_store(max(0.0, min(unit.shown(top), number)))
         for key in SWAP_KEYS:
             posted = values.get(key)
             if not isinstance(posted, Sequence) or isinstance(posted, str):
@@ -154,12 +171,16 @@ class NoteTypeEdit:
             if pairs != getattr(spec, key):
                 out[key] = [pair.stored() for pair in pairs]
         forms = values.get(FORMS_KEY)
-        if isinstance(forms, Mapping) and FormTicks.of(forms) != spec.forms:
-            out[FORMS_KEY] = FormTicks.of(forms).stored()
+        level_one = FormTicks.of(forms) if isinstance(forms, Mapping) else spec.forms
+        if level_one != spec.forms:
+            out[FORMS_KEY] = level_one.stored()
         level_two = values.get(LEVEL_TWO_KEY)
         if isinstance(level_two, Mapping):
             table = LevelTwoEdit(
-                level_two, spec.level_two, self._stored_level_two(spec.name)
+                level_two,
+                spec.level_two,
+                self._stored_level_two(spec.name),
+                level_one=level_one,
             ).changed()
             if table is not None:
                 out[LEVEL_TWO_KEY] = table
@@ -191,7 +212,8 @@ def _table_of(spec: TemplateSpec) -> dict[str, Any]:
     """A spec as a stored table: only its keys that differ from the defaults."""
     default = TemplateSpec(spec.name)
     out: dict[str, Any] = {}
-    for key in (*TEXT_KEYS, "swap_share", "swap_mask"):
+    swap_keys = ("swap_by_type", "swap_stability_days", "swap_retrievability")
+    for key in (*TEXT_KEYS, "swap_share", "swap_mask", *swap_keys):
         if getattr(spec, key) != getattr(default, key):
             out[key] = getattr(spec, key)
     for key in SWAP_KEYS:

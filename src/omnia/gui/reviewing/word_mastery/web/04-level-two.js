@@ -1,7 +1,7 @@
 
   /*
    * Memory Stages' settings page, part 4 of 5 (a middle piece of the IIFE): one card template's
-   * Level 2. Its entry (S and R), its labelled answers (each a row that folds to "Synonyms ·
+   * Level 2. Its entry (S and R), its own form ticks (drawn by part 3), its labelled answers (each a row that folds to "Synonyms ·
    * 3 items · sound ✓": its label, field, how its items and each item's answer part are read
    * (Auto, or Custom: a regular expression or the learner's own Python class, checked on real
    * notes before it is used: `rule_check`), its Sound field and what plays without a clip), its
@@ -12,9 +12,10 @@
    * @param {!Object} env The note type's block (part 2).
    * @param {!Object} template What Python sent of the template.
    * @param {!Object} values The template's values in the block's state.
+   * @param {!Element} forms Where part 3 draws Level 2's own form ticks (after the entry).
    * @return {{node: !Element, shown: function()}}
    */
-  function levelTwoPanel(env, template, values) {
+  function levelTwoPanel(env, template, values, forms) {
     const L = P.levelTwo;
     const two = values.level_two;
     const key = env.data.name + "\u001f" + template.name + "\u001f2";
@@ -43,6 +44,7 @@
       rLink, recall.node, el("span", "ms-suffix", "%"),  // i18n: keep (a unit)
     ]));
     node.appendChild(entry.node);
+    node.appendChild(forms);
 
     // --- the answers ------------------------------------------------------------------------
     const answers = group(key + "\u001fanswers", ui.group_answers);
@@ -316,13 +318,6 @@
     }
     count("move_up_after", ui.move_up_after, "move_up_after", ui.right_in_a_row);
     count("move_down_after", ui.move_down_after, "move_down_after", ui.misses);
-    ladder.body.appendChild(line(helpLink(ui.choice_miss_to_level_one,
-      "choice_miss_to_level_one"), [
-      tick(two.choice_miss_to_level_one, ui.choice_miss_to_level_one, function (on) {
-        two.choice_miss_to_level_one = on;
-        changed(true);
-      }),
-    ]));
     ladder.body.appendChild(line(helpLink(ui.miss_grade, "miss_grade"), [
       segmented(L.missGrades.map(function (g) {
         return {value: g, label: g === "again" ? ui.grade_again : ui.grade_hard};

@@ -18,6 +18,10 @@ the back always still shows the answer. The page also renders each pair on a few
 Level 2 (ADR-110): a target's field must be a field of the note type (``field_missing``, which
 blocks), a Regex rule must compile (``regex_invalid``, which blocks), and a target that lists no
 item in any note checked is said (``level_two_no_items``).
+
+An answer field whose values look like ids (``06-2883``, ``CL01``: each one different, short
+codes of digits and separators) is said (``answer_looks_like_id``): its "answers" would be offered
+as choices, a field picked by mistake.
 """
 
 from __future__ import annotations
@@ -47,6 +51,12 @@ from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
 
 #: A share problem is reported once it affects more than this share of the notes checked.
 PROBLEM_SHARE = 0.20
+#: An answer field is read as ids from this many filled notes on, when this share of them
+#: hold a code (:meth:`SetupChecks.identifier_answer`).
+ID_MIN_NOTES = 3
+ID_SHARE = 0.8
+#: A code: no space, at least one digit, and at least half of it digits or separators.
+_CODE_CHARS = frozenset("0123456789-_.:/#")
 
 #: The findings that make a setup unusable as written: a change that brings one about is not
 #: saved.
@@ -223,6 +233,7 @@ class SetupChecks:
                 *self.choices(spec),
                 *self.template_reports(spec),
                 *self.answer_grader(spec),
+                *self.identifier_answer(spec),
                 *self.level_two(spec),
             ]
         found += self.cloze()
@@ -367,6 +378,23 @@ class SetupChecks:
             return []
         return [SetupWarning.of("answers_not_graded", template=spec.name)]
 
+    def identifier_answer(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """The answer field holds ids, not answers: every value different, nearly all codes."""
+        name = spec.answer_field
+        if not spec.asks or name not in self.model.fields:
+            return []
+        values = [v for v in (self._plain(n, name) for n in self.notes) if v]
+        if len(values) < ID_MIN_NOTES or len(set(values)) != len(values):
+            return []
+        codes = [value for value in values if _is_code(value)]
+        if len(codes) / len(values) < ID_SHARE:
+            return []
+        return [
+            SetupWarning.of(
+                "answer_looks_like_id", template=spec.name, field=name, example=codes[0]
+            )
+        ]
+
     def level_two(self, spec: TemplateSpec) -> list[SetupWarning]:
         """A target's Regex rule that does not compile, or a target no note checked fills."""
         found = []
@@ -453,6 +481,13 @@ class SetupChecks:
                 percent=percent,
             )
         ]
+
+
+def _is_code(value: str) -> bool:
+    """``value`` reads as an id: no space, a digit, and half of it digits or separators."""
+    if any(ch.isspace() for ch in value) or not any(ch.isdigit() for ch in value):
+        return False
+    return sum(ch in _CODE_CHARS for ch in value) * 2 >= len(value)
 
 
 def _compiles(pattern: str) -> bool:

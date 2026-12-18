@@ -59,8 +59,8 @@ _LEVEL_TWO = frozenset(
         "targets",
         "move_up_after",
         "move_down_after",
-        "choice_miss_to_level_one",
         "miss_grade",
+        "forms",
     }
 )
 _TARGET = frozenset(
@@ -70,13 +70,17 @@ _TARGET_FIELDS = ("field", "sound_field")
 _SAMPLE_RULES = frozenset({"auto", "regex"})
 
 
-#: Every key of a template's table: the text ones, the swap lists, the swaps' share and mask,
-#: the forms and Level 2.
+#: When the swaps start, if not at the type level (``swap_by_type`` false): S in days, R 0..1.
+TEMPLATE_SWAP_THRESHOLDS = {"swap_stability_days": 36_500.0, "swap_retrievability": 1.0}
+#: Every key of a template's table: the text ones, the swap lists, the swaps' share, mask and
+#: thresholds, the forms and Level 2.
 TEMPLATE_KEYS = (
     *TEMPLATE_TEXT_KEYS,
     *TEMPLATE_SWAP_KEYS,
     "swap_share",
     "swap_mask",
+    "swap_by_type",
+    *TEMPLATE_SWAP_THRESHOLDS,
     TEMPLATE_FORMS_KEY,
     TEMPLATE_LEVEL_TWO_KEY,
 )
@@ -271,12 +275,25 @@ def _template_keys(name: str, table: Any) -> dict[str, Any]:
                 f"word_mastery template {name!r}: swap_share must be 0..1"
             )
         keys["swap_share"] = float(share)
-    if "swap_mask" in table:
-        if not isinstance(table["swap_mask"], bool):
-            raise ManifestError(
-                f"word_mastery template {name!r}: swap_mask must be true or false"
-            )
-        keys["swap_mask"] = table["swap_mask"]
+    for flag in ("swap_mask", "swap_by_type"):
+        if flag in table:
+            if not isinstance(table[flag], bool):
+                raise ManifestError(
+                    f"word_mastery template {name!r}: {flag} must be true or false"
+                )
+            keys[flag] = table[flag]
+    for key, top in TEMPLATE_SWAP_THRESHOLDS.items():
+        if key in table:
+            value = table[key]
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not 0 <= value <= top
+            ):
+                raise ManifestError(
+                    f"word_mastery template {name!r}: {key} must be 0..{top:g}"
+                )
+            keys[key] = float(value)
     for key in TEMPLATE_SWAP_KEYS:
         if key in table:
             keys[key] = _swap_pairs(name, key, table[key])
@@ -335,10 +352,10 @@ def _level_two(name: str, value: Any) -> dict[str, Any]:
                 f"word_mastery template {name!r}: each Level 2 target names its field, "
                 "and reads it the auto or the regex way"
             )
-    return {
-        **value,
-        "targets": [dict(target) for target in targets],
-    }
+    out = {**value, "targets": [dict(target) for target in targets]}
+    if "forms" in value:
+        out["forms"] = _forms(name, value["forms"])
+    return out
 
 
 def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, str]]:

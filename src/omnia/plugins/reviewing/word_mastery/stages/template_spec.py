@@ -18,10 +18,15 @@ per card template (ADR-091)::
     back_audio_swaps = [{from = "Definition (audio)", to = "Example 1 (audio)"}]  # ... and
                                       # the back plays other audio
     swap_share = 0.70                 # ... this share of the reviews, each side on its own
+    swap_by_type = true               # swaps at the note type's type level (its Type
+                                      # thresholds); false: from these two instead
+    swap_stability_days = 7.0
+    swap_retrievability = 0.85
     swap_mask = true                  # the answer hidden in a front pair's text
     unlocks_after = "word2mean"       # locked until that card of the note is secure
-    forms = {choice = true, cue = true, type = false}   # the forms it may be asked in
-    [templates.mean2word.level_two]   # its Level 2 (see ``levels/level_two/spec.py``)
+    forms = {choice = true, cue = true, type = false}   # the forms Level 1 may ask in
+    [templates.mean2word.level_two]   # its Level 2 (see ``levels/level_two/spec.py``),
+                                      # with its own ``forms`` (absent: Level 1's)
 
 Everything is optional; anything unreadable reads as its default and stays stored as written
 (ADR-010, ADR-024). ``answer_mode`` and ``cue_phrases_field``, written by an older Omnia (a
@@ -66,6 +71,20 @@ def _share(value: Any, default: float) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return default
     return max(0.0, min(1.0, float(value)))
+
+
+def _days(value: Any, default: float) -> float:
+    """A stored stability in days, clamped; the default when it is not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return default
+    return max(0.0, min(_MAX_DAYS, float(value)))
+
+
+#: The longest a stored stability may be, in days.
+_MAX_DAYS = 36_500.0
+#: When a template that does not swap by the type level swaps, until the learner sets it.
+DEFAULT_SWAP_STABILITY_DAYS = 7.0
+DEFAULT_SWAP_RETRIEVABILITY = 0.85
 
 
 @dataclass(frozen=True)
@@ -124,6 +143,10 @@ class TemplateSpec:
     unlocks_after: str = ""
     forms: FormTicks = field(default_factory=FormTicks)
     level_two: LevelTwoSpec = field(default_factory=LevelTwoSpec)
+    #: It swaps at the note type's type level (its Type thresholds); False: by the two below.
+    swap_by_type: bool = True
+    swap_stability_days: float = DEFAULT_SWAP_STABILITY_DAYS
+    swap_retrievability: float = DEFAULT_SWAP_RETRIEVABILITY
 
     @classmethod
     def of(cls, name: str, entry: Any) -> TemplateSpec:
@@ -131,6 +154,7 @@ class TemplateSpec:
         if not isinstance(entry, Mapping):
             return cls(name)
         mask = entry.get("swap_mask")
+        by_type = entry.get("swap_by_type")
         return cls(
             name=name,
             answer_field=_text(entry.get("answer_field")),
@@ -153,6 +177,13 @@ class TemplateSpec:
             unlocks_after=_text(entry.get("unlocks_after")),
             forms=FormTicks.of(entry.get(FORMS_KEY)),
             level_two=LevelTwoSpec.of(entry.get(LEVEL_TWO_KEY)),
+            swap_by_type=by_type if isinstance(by_type, bool) else True,
+            swap_stability_days=_days(
+                entry.get("swap_stability_days"), DEFAULT_SWAP_STABILITY_DAYS
+            ),
+            swap_retrievability=_share(
+                entry.get("swap_retrievability"), DEFAULT_SWAP_RETRIEVABILITY
+            ),
         )
 
     @property
@@ -164,6 +195,12 @@ class TemplateSpec:
     def plans(self) -> bool:
         """A showing of the card may change anything: it asks, swaps, or has a Level 2."""
         return self.asks or self.swaps or self.level_two.active
+
+    def ticks(self, level: int) -> FormTicks:
+        """The forms a round at ``level`` may ask in: Level 2's own ticks, else Level 1's."""
+        if level == 2 and self.level_two.forms is not None:
+            return self.level_two.forms
+        return self.forms
 
     @property
     def swaps(self) -> bool:

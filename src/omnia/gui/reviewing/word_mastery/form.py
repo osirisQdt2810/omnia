@@ -3,10 +3,12 @@
 The page (:mod:`.page`) shows the note types Memory Stages manages, each as one block: its shared
 thresholds (when a card is asked as a choice or typed, the cue score penalties; then, under
 Unlocking, when it is secure, its daily unlock cap and its card order, beside the unlock settings
-every note type shares) and one tab per card template, in two levels: Level 1 (its answer field,
-the forms it allows with their options, its front and back swap lists, its options' grouping) and
-Level 2 (its entry, its labelled answers and how each is read, its ladder). Below them, the
-settings that apply everywhere else. This module decides all of it:
+every note type shares) and one tab per card template, in three peer sections: Answer (its answer
+field and, once one is set, its two levels: Level 1's form ticks with their options, Level 2's
+entry, own ticks, labelled answers and how each is read, its ladder), Swaps (when the card swaps,
+linked to the Type line until set, its share, its front and back swap lists) and Advanced (its
+options' grouping). Below them, the settings that apply everywhere else. This module decides all
+of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
@@ -256,9 +258,12 @@ class MemoryStagesForm:
             "back_audio_swaps": [pair.stored() for pair in spec.back_audio_swaps],
             "swap_share": Unit.PERCENT.shown(spec.swap_share),
             "swap_mask": spec.swap_mask,
+            "swap_by_type": spec.swap_by_type,
+            "swap_stability_days": Unit.DAYS.shown(spec.swap_stability_days),
+            "swap_retrievability": Unit.PERCENT.shown(spec.swap_retrievability),
             "unlocks_after": spec.unlocks_after,
             "forms": spec.forms.stored(),
-            "level_two": LevelTwoEdit.shown(spec.level_two),
+            "level_two": LevelTwoEdit.shown(spec.level_two, spec.forms),
         }
 
     def _sources(self, spec: TemplateSpec) -> dict[str, dict[str, Any]]:

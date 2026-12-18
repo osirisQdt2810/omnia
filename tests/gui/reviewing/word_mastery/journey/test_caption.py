@@ -56,13 +56,13 @@ class TestTheLine:
         assert "Review 1 · day 2 · a new card · Form: type" in line
         assert "Front: Back → Example 1" in line
 
-    def test_a_self_asking_card_has_no_form(self):
+    def test_with_no_answer_field_the_form_is_none(self):
         spec = TemplateSpec("Recall")
         step = _step(None, Reason.TYPE, spec, back_swap=SwapPair("A1", "A2"))
 
         line = _CAPTION.line(step)
 
-        assert "Form: none, the card asks itself" in line and "Back: A1 → A2" in line
+        assert "Form: none ·" in line and "Back: A1 → A2" in line
 
     def test_a_secure_card_says_so(self):
         line = _CAPTION.line(replace(_step(AnswerForm.TYPE), secure=True))

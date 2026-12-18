@@ -157,10 +157,11 @@ class StepCaption:
         )
 
     def _form(self, step: JourneyStep) -> str:
-        """How the review asks: choice, cue (its hint's style) or type; nothing when self-asking."""
+        """How the review asks: choice, cue (its hint's style) or type; ``none`` with no answer
+        field (or no form ticked)."""
         form = step.plan.form
         if form is None:
-            return t("none, the card asks itself", "không có, thẻ tự hỏi")
+            return t("none", "không có")
         if form is AnswerForm.CUE and step.plan.hint is not None:
             style = self._styles.get(step.plan.hint.value, step.plan.hint.value)
             return t("cue ({style})", "cue ({style})", style=style)
