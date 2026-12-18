@@ -254,7 +254,8 @@ That is the shape to avoid. When you write or move code:
   first or last word; no name shadows a stdlib module; a module under ~40 lines imported by only
   one sibling is merged into it. At most 6 subpackages per package (the pinned roots excepted) and
   at most 5 package levels below `omnia`, a provider sub-package under `providers/<kind>/vendors/`
-  and one sample's own code under `plugins/samples/sample/<name>/` one more (ADR-108;
+  and one sample's own code under `plugins/samples/sample/<name>/` one more (ADR-108), and an
+  implementation folder one level below the folder holding its `contract.py` (ADR-109;
   `test_names.py`, `test_package_shape.py`).
 - **Shared code sits above per-item code, never beside it** (ADR-108): a folder `A/` holds one
   subpackage per item `A/B/`, `A/C/` and only the `A/x.py` modules every item shares. The
