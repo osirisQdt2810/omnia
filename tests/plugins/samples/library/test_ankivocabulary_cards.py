@@ -1161,6 +1161,24 @@ class TestTheFamilyAndPhraseTables:
         assert "background-color: hsl(var(--pairHue), 85%, 95%)" in rule
         assert "color: black" in rule
 
+    def test_a_relation_rows_ipa_reads_well_but_stays_under_its_word(self):
+        """1.8.6: the IPA under a synonym/antonym/family/phrasal-verb word, one shared rule."""
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        css = sample.note_type["css"]
+        rule = css[css.index(".synTable .ipaSmall{") :]
+        rule = rule[: rule.index("}")]
+        size = float(rule.split("font-size:")[1].split("%")[0])
+        assert (
+            90 <= size < 100
+        )  # larger than the old 85 %, still under the word's 100 %
+        assert "font-weight: 500" in rule  # heavier than regular, under the word's bold
+        assert ".synTable td.w{ font-weight: 700;" in css
+        # night mode lifts the IPA's opacity (from .75) for a dim screen
+        assert ".nightMode .synTable .ipaSmall{ opacity: .9; }" in css
+
 
 #: An app that refuses to play until the learner taps (``play()`` rejects at once).
 _BLOCKING = r"""

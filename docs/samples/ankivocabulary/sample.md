@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.8.5",
+  "version": "1.8.6",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.8.6",
+      "en": [
+        "The sound (IPA) under each synonym, antonym, word family and phrasal verb word is a little larger and a shade heavier, and brighter in night mode, so it reads well on a dim screen; it stays smaller and lighter than the word itself."
+      ],
+      "vi": [
+        "Phiên âm (IPA) dưới mỗi từ đồng nghĩa, trái nghĩa, word family và phrasal verb lớn hơn và đậm hơn một chút, sáng hơn ở chế độ tối, nên dễ đọc khi màn hình để tối; vẫn nhỏ và nhạt hơn chính từ đó."
+      ]
+    },
     {
       "version": "1.8.5",
       "en": [
@@ -4338,8 +4347,11 @@ border-color: #82c4fd;
 .synTable td.v{ white-space: nowrap; color: #1a7f37; }
 .nightMode .synTable td.v{ color: #7ee2a8; }
 
-/* IPA under the word in the explained tables; the narrow right column wraps its cells */
-.synTable .ipaSmall{ display: block; font-weight: 400; font-size: 85%; opacity: .75; white-space: nowrap; }
+/* IPA under the word in the explained tables; the narrow right column wraps its cells. A shade
+   heavier than regular but under the word's bold: Arial has no 500 face, so a hairline stroke adds
+   the weight. Night mode lifts it (≥ 9:1 on the dark boxes, still a little dimmer than the word). */
+.synTable .ipaSmall{ display: block; font-weight: 500; -webkit-text-stroke: .2px currentColor; font-size: 93%; opacity: .75; white-space: nowrap; }
+.nightMode .synTable .ipaSmall{ opacity: .9; }
 .antSide .synTable td.w, .antSide .synTable td.v{ white-space: normal; }
 .antSide .synTable td{ padding: 3px 5px; }
 .antSide .synTable td.v{ color: #b3261e; }
