@@ -69,6 +69,7 @@ class TestRegistration:
             "sample_library",
             "thread_view",
             "study_path",
+            "step_through",
         )
 
 

@@ -140,6 +140,7 @@ class TestItsTabs:
         assert [(tab.id, tab.name) for tab in tabs] == [
             ("thread_view", "Conversation View"),
             ("study_path", "Study Path"),
+            ("step_through", "Step-through"),
         ]
         assert all(tab.has_guide and tab.description for tab in tabs)
 
@@ -302,7 +303,7 @@ class TestTodaysSettingsAfterTheUpdate:
         panes = _panes(catalog, tmp_path, repo)
 
         central = _form(panes.features_pane.payload(choices=_CHOICES))
-        (own,) = panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)[
+        own, _step = panes.payload(catalog.get("interview-speaking"), choices=_CHOICES)[
             "features"
         ]
 

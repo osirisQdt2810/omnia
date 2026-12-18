@@ -232,7 +232,11 @@ class TestTheSamplesCategorysPanes:
         answer = dialog._on_open_pane({"id": "samples:features"})
 
         forms = answer["sampleFeatures"]["features"]
-        assert [form["id"] for form in forms] == ["thread_view", "study_path"]
+        assert [form["id"] for form in forms] == [
+            "thread_view",
+            "study_path",
+            "step_through",
+        ]
         # The collection's Interview Speaking was not installed by the library.
         assert answer["sampleFeatures"]["note"]
         assert dialog.titles == ["Omnia — Note type features"]
