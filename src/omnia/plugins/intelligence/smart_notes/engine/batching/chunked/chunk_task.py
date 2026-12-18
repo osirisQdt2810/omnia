@@ -12,9 +12,13 @@ from typing import TYPE_CHECKING, Any, Optional, Union
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.contract import PromptParts
+from omnia.core.intelligence.providers.llm.provider import PromptParts
 from omnia.core.language.i18n import Text, text_of
 from omnia.plugins.intelligence.smart_notes.config import DEFAULT_TOOL_NAME
+from omnia.plugins.intelligence.smart_notes.engine.batching.batcher import (
+    FieldWork,
+    WaveTask,
+)
 from omnia.plugins.intelligence.smart_notes.engine.batching.chunked.budget import (
     FieldBudget,
 )
@@ -26,10 +30,6 @@ from omnia.plugins.intelligence.smart_notes.engine.batching.chunked.protocol imp
     collapsed_indexes,
     match_items,
     parse_batch_items,
-)
-from omnia.plugins.intelligence.smart_notes.engine.batching.contract import (
-    FieldWork,
-    WaveTask,
 )
 from omnia.plugins.intelligence.smart_notes.engine.generators import GenerationResult
 from omnia.plugins.intelligence.smart_notes.engine.interpolation import (

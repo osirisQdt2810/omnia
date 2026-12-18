@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.stt.contract import (
+from omnia.core.intelligence.providers.stt.provider import (
     AUDIO_EXTENSIONS,
     DetailedTranscript,
 )
@@ -40,7 +40,7 @@ from omnia.gui.intelligence.settings.controllers.speech.speech_check import Spee
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers import ProviderHub
-    from omnia.core.intelligence.providers.stt.contract import STTProvider
+    from omnia.core.intelligence.providers.stt.provider import STTProvider
     from omnia.gui.intelligence.settings.context import AiSettingsContext
 
 logger = get_logger("ai_settings")

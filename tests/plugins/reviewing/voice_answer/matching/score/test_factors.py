@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.intelligence.providers.stt.contract import TimedWord
+from omnia.core.intelligence.providers.stt.provider import TimedWord
 from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     CoverageReport,
     PhraseResult,
@@ -18,7 +18,7 @@ from omnia.plugins.reviewing.voice_answer.matching.score.self_correction import 
     SelfCorrectionFactor,
 )
 from omnia.plugins.reviewing.voice_answer.matching.score.speed import SpeedFactor
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     FLUENT,
     SELF_CORRECTED,
     MatchResult,

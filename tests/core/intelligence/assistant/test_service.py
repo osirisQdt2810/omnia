@@ -20,7 +20,7 @@ from omnia.core.intelligence.assistant import (
 )
 from omnia.core.intelligence.assistant.answering.prompting import Turn
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.contract import StreamChunk
+from omnia.core.intelligence.providers.llm.provider import StreamChunk
 from tests.core.intelligence.assistant.corpus import write_guides
 
 

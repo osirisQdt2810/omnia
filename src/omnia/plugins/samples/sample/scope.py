@@ -29,7 +29,7 @@ from omnia.core.components.logs import get_logger
 if TYPE_CHECKING:
     from omnia.core.components.config.base import PersistedModel
     from omnia.plugins.samples.library.catalog import SampleFeatureDecl
-    from omnia.plugins.samples.sample.contract import SampleFeature
+    from omnia.plugins.samples.sample.feature import SampleFeature
 
 logger = get_logger("sample_library")
 

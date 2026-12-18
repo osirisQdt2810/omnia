@@ -11,7 +11,7 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.plugins.samples.sample.contract import SampleFeature
+from omnia.plugins.samples.sample.feature import SampleFeature
 
 
 class EchoSettings(PersistedModel):

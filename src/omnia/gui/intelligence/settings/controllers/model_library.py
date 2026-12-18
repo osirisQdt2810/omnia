@@ -35,7 +35,7 @@ from omnia.gui.intelligence.settings.context import AiSettingsContext
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer import InferAdmin
-    from omnia.core.intelligence.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer.client import (
         LibraryListing,
         MachineReport,
     )

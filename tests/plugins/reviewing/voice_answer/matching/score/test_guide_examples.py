@@ -35,16 +35,16 @@ from omnia.plugins.reviewing.voice_answer.matching.score.self_correction import 
     SelfCorrectionFactor,
 )
 from omnia.plugins.reviewing.voice_answer.matching.score.speed import SpeedFactor
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.phrase.phrase_alignment import (
+    DELETION,
+    INSERTION,
+)
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     AMBIGUOUS,
     FAIL,
     FLUENT,
     SELF_CORRECTED,
     MatchResult,
-)
-from omnia.plugins.reviewing.voice_answer.matching.strategies.phrase.phrase_alignment import (
-    DELETION,
-    INSERTION,
 )
 from omnia.plugins.reviewing.voice_answer.matching.tokens import (
     DisfluencyCleaner,

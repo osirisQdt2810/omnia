@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from omnia.core.intelligence.providers.stt.contract import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.stt.provider import DetailedTranscript, TimedWord
 from omnia.core.intelligence.speech.pronunciation.alignment import (
     EXTRA,
     MISSING,

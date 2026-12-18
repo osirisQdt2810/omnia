@@ -32,7 +32,7 @@ from omnia.plugins.intelligence.smart_notes.toolbox.user.naming import user_tool
 from omnia.plugins.intelligence.smart_notes.toolbox.user.tester import SAMPLE_FIELD
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.llm.contract import LLMProvider
+    from omnia.core.intelligence.providers.llm.provider import LLMProvider
 
 # A ```python fenced block, if the model wrapped its answer in one.
 _FENCE_RE = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.DOTALL)

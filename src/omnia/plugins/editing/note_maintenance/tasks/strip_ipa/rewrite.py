@@ -14,13 +14,13 @@ import re
 from pydantic import Field
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
+from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
+from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
     NoteView,
     OptionKind,
     TaskConfigBase,
 )
-from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
 
 # One "word (ipa)" segment of a comma-separated list.
 _SEGMENT_RE = re.compile(r"^\s*(?P<word>[^()]+?)\s*\((?P<ipa>[^()]*)\)\s*$")

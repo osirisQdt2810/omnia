@@ -1,4 +1,4 @@
-"""``contract``: the vendored client's package is named in ONE module, so its move to
+"""``client``: the vendored client's package is named in ONE module, so its move to
 ``omnia_infer.client`` (omnia-infer 0.7) is one edit."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ _CONTRACT = (
     / "intelligence"
     / "providers"
     / "infer"
-    / "contract.py"
+    / "client.py"
 )
 
 
@@ -48,7 +48,7 @@ def test_only_the_contract_imports_the_client_package():
 
 
 def test_the_contract_carries_every_name_omnia_uses():
-    from omnia.core.intelligence.providers.infer import contract
+    from omnia.core.intelligence.providers.infer import client
 
-    assert set(contract.__all__) >= {"AdminClient", "InferClient", "InferError", "Job"}
-    assert all(hasattr(contract, name) for name in contract.__all__)
+    assert set(client.__all__) >= {"AdminClient", "InferClient", "InferError", "Job"}
+    assert all(hasattr(client, name) for name in client.__all__)

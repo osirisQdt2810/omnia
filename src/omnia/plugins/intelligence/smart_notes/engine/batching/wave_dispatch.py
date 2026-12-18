@@ -9,7 +9,7 @@ from omnia.core.components.logs import get_logger
 
 if TYPE_CHECKING:
     from omnia.core.system.concurrency.dispatch import Dispatch
-    from omnia.plugins.intelligence.smart_notes.engine.batching.contract import WaveTask
+    from omnia.plugins.intelligence.smart_notes.engine.batching.batcher import WaveTask
     from omnia.plugins.intelligence.smart_notes.engine.tools.pipeline import (
         PipelineResult,
     )

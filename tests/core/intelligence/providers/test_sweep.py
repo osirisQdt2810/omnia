@@ -123,7 +123,7 @@ class TestTTSSweep:
     @pytest.mark.parametrize("name", sorted(_TTS_BUILD_CONFIGS))
     def test_tts_provider_builds(self, name):
         # Construction must not raise or do I/O for any provider (covers syntax/wiring).
-        from omnia.core.intelligence.providers.tts.contract import TTSProvider
+        from omnia.core.intelligence.providers.tts.provider import TTSProvider
 
         provider = create_tts_provider(_TTS_BUILD_CONFIGS[name])
         assert isinstance(provider, TTSProvider)

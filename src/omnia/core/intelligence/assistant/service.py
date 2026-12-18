@@ -40,7 +40,7 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.assistant.answering.agentic import AgentTurn
-from omnia.core.intelligence.assistant.answering.contract import (
+from omnia.core.intelligence.assistant.answering.answerer import (
     SUGGESTIONS,
     TurnRequest,
 )

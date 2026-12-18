@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from omnia.core.registry import COMPONENT_REGISTRY, RESERVED_IDS
-from omnia.plugins.samples.sample.contract import SampleFeature
+from omnia.plugins.samples.sample.feature import SampleFeature
 
 #: feature id -> feature class, in registration order (the library lists them this way).
 SAMPLE_FEATURE_REGISTRY: dict[str, type[SampleFeature]] = {}

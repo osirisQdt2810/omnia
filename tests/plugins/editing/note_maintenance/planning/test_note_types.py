@@ -20,7 +20,7 @@ from omnia.plugins.editing.note_maintenance.planning.runner import (
     SkipReason,
 )
 from omnia.plugins.editing.note_maintenance.tasks import registry as task_registry
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
+from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
     NoteView,
     TaskConfigBase,

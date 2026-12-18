@@ -30,7 +30,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     NO_AUDIO_MS,
     Endpointing,
 )
-from omnia.core.intelligence.speech.listening.pipelines.contract import ListenPipeline
+from omnia.core.intelligence.speech.listening.pipelines.pipeline import ListenPipeline
 from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
     SPEECH_STARTED,

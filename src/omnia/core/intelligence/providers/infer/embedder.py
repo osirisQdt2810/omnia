@@ -52,7 +52,7 @@ class InferEmbedder:
         self._factory = factory or InferClientFactory(http)
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        from omnia.core.intelligence.providers.infer.contract import (
+        from omnia.core.intelligence.providers.infer.client import (
             EmbeddingRequest,
             ErrorCode,
             InferError,

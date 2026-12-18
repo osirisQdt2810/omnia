@@ -13,7 +13,7 @@ from collections.abc import Iterator, Mapping
 from typing import Optional
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     MatchStrategy,
 )
 from omnia.plugins.reviewing.voice_answer.matching.tokens import TokenScorer

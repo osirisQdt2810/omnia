@@ -7,7 +7,7 @@ model), and reads one speech probability (0..1) per window back.
 **Not served yet.** omnia-infer has no voice-activity endpoint or model today, so
 :meth:`VadClient.unavailable` says why and the setting greys Neural with that line; a listen
 that asks for it anyway listens as Standard (:mod:`..registry`). The client stays behind the
-:class:`~..contract.VoiceActivity` contract (it is handed to :class:`~.model_gate.ModelGate`),
+:class:`~..activity.VoiceActivity` contract (it is handed to :class:`~.model_gate.ModelGate`),
 so serving a model later means giving it a transport and making :meth:`VadClient.unavailable`
 look the model up, with no change to the turn detector or its callers.
 

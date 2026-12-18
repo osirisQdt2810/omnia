@@ -4,7 +4,7 @@
 
 1. the energy gate of Standard (:class:`~..standard.EnergyGate`, the learner's Sensitivity),
    over a floor that keeps learning the room during the answer
-   (:attr:`~..contract.VoiceActivity.learns_floor_during_speech`);
+   (:attr:`~..activity.VoiceActivity.learns_floor_during_speech`);
 2. its spectrum is voice-like, averaged over the last :data:`SHAPE_FRAMES` frames: not too flat,
    enough of it in the voice band (:class:`~.strictness.Strictness`);
 3. its level is not steady: it has moved more than the strictness's ``steady_db`` over the last
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections import deque
 
-from omnia.core.intelligence.speech.listening.activity.contract import VoiceActivity
+from omnia.core.intelligence.speech.listening.activity.activity import VoiceActivity
 from omnia.core.intelligence.speech.listening.activity.registry import (
     register_activity,
 )

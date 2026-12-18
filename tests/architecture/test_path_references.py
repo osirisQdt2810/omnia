@@ -255,10 +255,10 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         # the SAME word also names three real, unrelated ``spec.py`` modules elsewhere in the
         # tree (``omnia_infer``, Sample Library's thread-view, Word Mastery's overlay), so this
         # is a local-parameter reading, not a reference to any of those.
-        ("src/omnia/core/system/native_runtimes/contract.py", "spec.label"),
-        ("src/omnia/core/system/native_runtimes/contract.py", "spec.name"),
-        ("src/omnia/core/system/native_runtimes/contract.py", "spec.section"),
-        ("src/omnia/core/system/native_runtimes/contract.py", "spec.size_hint"),
+        ("src/omnia/core/system/native_runtimes/runtime.py", "spec.label"),
+        ("src/omnia/core/system/native_runtimes/runtime.py", "spec.name"),
+        ("src/omnia/core/system/native_runtimes/runtime.py", "spec.section"),
+        ("src/omnia/core/system/native_runtimes/runtime.py", "spec.size_hint"),
         ("src/omnia/core/system/native_runtimes/venvs/manager.py", "spec.mode"),
         ("src/omnia/core/system/native_runtimes/venvs/manager.py", "spec.name"),
         ("src/omnia/core/system/native_runtimes/venvs/manager.py", "spec.port"),
@@ -323,7 +323,7 @@ _ALLOWED: frozenset[tuple[str, str]] = frozenset(
         ("src/omnia/core/intelligence/providers/registry.py", "api.openai.com"),
         # A wire-protocol string/literal filename example, not a Python path: a refused upload
         # content type, an Edge-TTS message header, an OpenAI SSE object type.
-        ("src/omnia/core/intelligence/providers/stt/contract.py", "audio.bin"),
+        ("src/omnia/core/intelligence/providers/stt/provider.py", "audio.bin"),
         (
             "src/omnia/core/intelligence/providers/tts/edge/__init__.py",
             "speech.config",

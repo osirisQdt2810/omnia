@@ -6,11 +6,11 @@ from collections.abc import Sequence
 from typing import Optional
 
 from omnia.core.intelligence.assistant.knowledge.passage import Passage
-from omnia.core.intelligence.assistant.knowledge.retrieval.contract import (
+from omnia.core.intelligence.assistant.knowledge.retrieval.lexical.bm25 import Bm25Index
+from omnia.core.intelligence.assistant.knowledge.retrieval.retriever import (
     Hit,
     Retriever,
 )
-from omnia.core.intelligence.assistant.knowledge.retrieval.lexical.bm25 import Bm25Index
 from omnia.core.intelligence.assistant.knowledge.retrieval.tokenizer import Tokenizer
 
 

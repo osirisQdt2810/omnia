@@ -20,7 +20,7 @@ class FakeTransport:
         self.headers: list[dict[str, str]] = []
 
     def request(self, method, url, *, headers, body, timeout):
-        from omnia.core.intelligence.providers.infer.contract import TransportResponse
+        from omnia.core.intelligence.providers.infer.client import TransportResponse
 
         self.calls.append((method, url, body))
         self.headers.append(dict(headers))

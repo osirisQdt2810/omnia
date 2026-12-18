@@ -14,10 +14,10 @@ transcript, global on the target) of the target's words over the transcript's:
 From the best alignment come the **coverage** (target words matched ÷ target words) and the
 **extra-token ratio** (transcript words not matched ÷ target words). The phrase is said when
 coverage >= ``min_coverage``; then extras above ``extra_token_cap`` make it
-:data:`~..contract.AMBIGUOUS`, a repair (a word skipped inside the alignment, a word of the
+:data:`~..strategy.AMBIGUOUS`, a repair (a word skipped inside the alignment, a word of the
 target said before it — "the cat… the cat sat" — or a repair cue) makes it
-:data:`~..contract.SELF_CORRECTED`, and otherwise it is :data:`~..contract.FLUENT`. Restarts
-count as tries: more than ``max_attempts`` is :data:`~..contract.AMBIGUOUS` too.
+:data:`~..strategy.SELF_CORRECTED`, and otherwise it is :data:`~..strategy.FLUENT`. Restarts
+count as tries: more than ``max_attempts`` is :data:`~..strategy.AMBIGUOUS` too.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     AMBIGUOUS,
     FAIL,
     FLUENT,

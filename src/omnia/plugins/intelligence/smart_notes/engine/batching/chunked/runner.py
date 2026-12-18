@@ -5,6 +5,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
+from omnia.plugins.intelligence.smart_notes.engine.batching.batcher import (
+    FieldWork,
+    WaveTask,
+)
 from omnia.plugins.intelligence.smart_notes.engine.batching.chunked.budget import (
     FieldBudget,
 )
@@ -13,10 +17,6 @@ from omnia.plugins.intelligence.smart_notes.engine.batching.chunked.chunk_task i
 )
 from omnia.plugins.intelligence.smart_notes.engine.batching.chunked.protocol import (
     chunk_key,
-)
-from omnia.plugins.intelligence.smart_notes.engine.batching.contract import (
-    FieldWork,
-    WaveTask,
 )
 from omnia.plugins.intelligence.smart_notes.engine.batching.solo import SoloTask
 

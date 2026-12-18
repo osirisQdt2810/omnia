@@ -1,6 +1,6 @@
 """Google Translate"s keyless voice, one per language (gTTS-style).
 
-One implementation of :class:`~omnia.core.intelligence.providers.tts.contract.TTSProvider`:
+One implementation of :class:`~omnia.core.intelligence.providers.tts.provider.TTSProvider`:
 ``api`` holds it; importing the package registers it.
 """
 

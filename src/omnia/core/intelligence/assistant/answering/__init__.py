@@ -8,7 +8,7 @@ conversation's earlier turns as chat messages — then audited against every sou
 
 Modules:
 
-- ``contract``: :class:`TurnRequest` and :class:`AnswerTurn`, what a way of answering needs
+- ``answerer``: :class:`TurnRequest` and :class:`AnswerTurn`, what a way of answering needs
   and the ending every way shares.
 - ``one_call``: :class:`WorkflowTurn`, the one-call answer over passages retrieved first (a
   subpackage: each way of answering is one).

@@ -21,7 +21,7 @@ from omnia.core.intelligence.providers.llm.chat import (
     ToolCall,
     ToolSpec,
 )
-from omnia.core.intelligence.providers.llm.contract import StreamChunk
+from omnia.core.intelligence.providers.llm.provider import StreamChunk
 
 #: A source block as the prompt and the tools write it.
 _SOURCE = re.compile(r'<source id="(S\d+)"[^>]*>\n(.*?)\n</source>', re.S)

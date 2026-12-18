@@ -8,15 +8,17 @@
   one level deeper: a package of one sample's own code (``omnia.plugins.samples.sample.<name>…``,
   ADR-108), where the sample's folder is the one level a plugin does not have
   (``…sample.interview_prep.study_path.decks``). The other is an implementation of an
-  interface: a package whose parent holds a ``contract`` module is one implementation of it
-  (``…listening.activity.robust``, ADR-109), and may sit one level below the contract's package
-  however deep that is, but no deeper.
+  interface: a package whose parent holds an interface module (one defining an abstract class,
+  read by what it is: :mod:`tests.architecture.interfaces`, ADR-110) is one implementation of it
+  (``…listening.activity.robust``, ADR-109), and may sit one level below the interface's
+  package however deep that is, but no deeper.
 """
 
 from __future__ import annotations
 
 import pytest
 
+from tests.architecture.interfaces import Interfaces
 from tests.architecture.source_tree import ModuleFile, SourceTree
 from tests.conftest import REPO_ROOT
 
@@ -61,14 +63,13 @@ def _allowed_depth(name: str) -> int:
 
 
 def _is_implementation(tree: SourceTree, name: str) -> bool:
-    """One implementation of an interface: its parent package holds a ``contract`` module."""
-    parent = name.rpartition(".")[0]
-    return f"{parent}.contract" in tree.modules
+    """One implementation of an interface: its parent package holds an interface module."""
+    return Interfaces(tree).package_holds_one(name.rpartition(".")[0])
 
 
 def deep_offenders(tree: SourceTree) -> set[str]:
     """R5: packages deeper than they may sit below ``omnia`` (:func:`_allowed_depth`); an
-    implementation of a contract may sit one level below its contract's package."""
+    implementation of an interface may sit one level below its interface's package."""
     found = set()
     for package in tree.packages("omnia"):
         depth = package.name.count(".")
@@ -110,11 +111,10 @@ class TestTheRulesBite:
         assert "omnia.core.fake" in wide_offenders(fresh)
         assert "omnia.core.fake.p0.a.b.c" in deep_offenders(fresh)
 
-    def test_an_implementation_may_sit_one_level_below_its_contract_and_no_more(self):
+    def test_an_implementation_may_sit_one_level_below_its_interface_and_no_more(self):
         fresh = SourceTree(REPO_ROOT)
         names = (
             "omnia.core.fake.a.b.c",
-            "omnia.core.fake.a.b.c.contract",
             "omnia.core.fake.a.b.c.impl",
             "omnia.core.fake.a.b.c.impl.inner",
             "omnia.core.fake.a.b.d",
@@ -124,6 +124,12 @@ class TestTheRulesBite:
             fresh.modules[name] = ModuleFile(
                 name, REPO_ROOT / "fake" / "__init__.py", source='"""Fake."""\n'
             )
+        # Named for nothing in particular: the interface is found by its abstract class.
+        fresh.modules["omnia.core.fake.a.b.c.shape"] = ModuleFile(
+            "omnia.core.fake.a.b.c.shape",
+            REPO_ROOT / "fake" / "shape.py",
+            source="from abc import ABC\nclass Shape(ABC): ...\n",
+        )
         offenders = deep_offenders(fresh)
         assert "omnia.core.fake.a.b.c.impl" not in offenders
         assert "omnia.core.fake.a.b.c.impl.inner" in offenders

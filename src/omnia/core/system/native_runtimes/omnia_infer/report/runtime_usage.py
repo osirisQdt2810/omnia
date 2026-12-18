@@ -32,7 +32,7 @@ from omnia.core.language.i18n import Text, join
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import size_text
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.infer.contract import LibraryListing
+    from omnia.core.intelligence.providers.infer.client import LibraryListing
 
 #: The modes a model may be installed in, CPU first.
 MODES = ("cpu", "gpu")

@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
 
-from omnia.core.intelligence.providers.llm.contract import PromptParts
+from omnia.core.intelligence.providers.llm.provider import PromptParts
 from omnia.core.language.notes.text import strip_markup
 from omnia.plugins.intelligence.smart_notes.engine.interpolation import (
     extract_field_refs,

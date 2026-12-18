@@ -12,7 +12,7 @@ import dataclasses
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.speech.pronunciation.check.report import Heard, HeardSounds
-from omnia.core.intelligence.speech.pronunciation.modes.contract import (
+from omnia.core.intelligence.speech.pronunciation.modes.mode import (
     CheckModels,
     PronunciationMode,
 )

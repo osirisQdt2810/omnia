@@ -9,10 +9,10 @@ from omnia.core.intelligence.providers.endpoints.waking.stt import (
     RuntimeWakingSTTProvider,
 )
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.contract import STTProvider, Transcript
 from omnia.core.intelligence.providers.stt.openai_compatible.api import (
     OpenAICompatibleSTT,
 )
+from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from tests.conftest import FakeHttpClient
 
 PHONEMES = {

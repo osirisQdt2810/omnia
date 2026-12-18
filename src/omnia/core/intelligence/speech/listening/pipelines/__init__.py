@@ -1,6 +1,6 @@
 """Listening pipelines: how a surface takes a spoken turn over the shared stages.
 
-One interface, :class:`ListenPipeline` (:mod:`.contract`: a phase, a cancel, numbered takes),
+One interface, :class:`ListenPipeline` (:mod:`.pipeline`: a phase, a cancel, numbered takes),
 and one subpackage per implementation:
 
 * :mod:`.hands_free` — :class:`HandsFreePipeline`, one listen that ends by itself, guarded by
@@ -14,7 +14,6 @@ No ``aqt`` import: what touches Anki is handed in, or imported lazily.
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.listening.pipelines.contract import ListenPipeline
 from omnia.core.intelligence.speech.listening.pipelines.dictation import (
     DictationPipeline,
     Transcription,
@@ -26,6 +25,7 @@ from omnia.core.intelligence.speech.listening.pipelines.hands_free import (
     Rearm,
     TurnHooks,
 )
+from omnia.core.intelligence.speech.listening.pipelines.pipeline import ListenPipeline
 
 __all__ = [
     "LISTEN_GRACE_MS",

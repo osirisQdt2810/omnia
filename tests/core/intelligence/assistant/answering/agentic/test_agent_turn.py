@@ -32,7 +32,7 @@ from omnia.core.intelligence.assistant.knowledge.retrieval import Tokenizer
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm import ContextWindow
 from omnia.core.intelligence.providers.llm.chat import ChatTurn, ToolCall
-from omnia.core.intelligence.providers.llm.contract import StreamChunk
+from omnia.core.intelligence.providers.llm.provider import StreamChunk
 from tests.core.intelligence.assistant.collection.stub_view import (
     RESILIENT,
     StubRepo,

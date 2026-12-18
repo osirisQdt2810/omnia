@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from omnia.core.components.config.models import OmniaConfig
-from omnia.core.components.config.storage.contract import BaseConfigLoader
+from omnia.core.components.config.storage.store import BaseConfigLoader
 from omnia.core.components.config.storage.toml_io import (
     deep_merge,
     read_toml,

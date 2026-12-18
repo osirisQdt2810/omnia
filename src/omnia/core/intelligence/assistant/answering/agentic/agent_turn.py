@@ -59,7 +59,7 @@ from omnia.core.intelligence.assistant.agent import (
     TextDelta,
     ToolStarted,
 )
-from omnia.core.intelligence.assistant.answering.contract import AnswerTurn, TurnRequest
+from omnia.core.intelligence.assistant.answering.answerer import AnswerTurn, TurnRequest
 from omnia.core.intelligence.assistant.answering.draft_stream import DraftStream
 from omnia.core.intelligence.assistant.answering.one_call import WorkflowTurn
 from omnia.core.intelligence.assistant.answering.prompting import ContextBudget

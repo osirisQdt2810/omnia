@@ -10,12 +10,6 @@ from typing import Any, ClassVar, Optional
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.intelligence.providers.llm.contract import (
-    ChatStreamItem,
-    LLMProvider,
-    PromptParts,
-    StreamChunk,
-)
 from omnia.core.intelligence.providers.llm.openai_compatible.listed_model import (
     ListedModel,
 )
@@ -27,6 +21,12 @@ from omnia.core.intelligence.providers.llm.openai_compatible.stream_decoder impo
 )
 from omnia.core.intelligence.providers.llm.openai_compatible.tool_wire import (
     OpenAIToolWire,
+)
+from omnia.core.intelligence.providers.llm.provider import (
+    ChatStreamItem,
+    LLMProvider,
+    PromptParts,
+    StreamChunk,
 )
 from omnia.core.intelligence.providers.llm.registry import register_llm
 from omnia.core.intelligence.providers.openai_family import (

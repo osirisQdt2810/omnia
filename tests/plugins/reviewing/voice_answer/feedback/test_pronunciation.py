@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.contract import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.stt.provider import DetailedTranscript, TimedWord
 from omnia.core.intelligence.speech.pronunciation import TakeFile
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (

@@ -26,7 +26,7 @@ from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
 )
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.infer.contract import Job
+    from omnia.core.intelligence.providers.infer.client import Job
 
 #: No error: the empty pair.
 _EMPTY = Text("", "")  # i18n: keep (empty)

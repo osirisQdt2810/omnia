@@ -7,7 +7,7 @@ words heard, with the take's recognition prompt.
 from __future__ import annotations
 
 from omnia.core.intelligence.speech.pronunciation.check.report import Heard
-from omnia.core.intelligence.speech.pronunciation.modes.contract import (
+from omnia.core.intelligence.speech.pronunciation.modes.mode import (
     CheckModels,
     PronunciationMode,
 )

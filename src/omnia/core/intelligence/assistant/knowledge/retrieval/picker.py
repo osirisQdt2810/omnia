@@ -32,10 +32,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import ClassVar, Optional
 
-from omnia.core.intelligence.assistant.knowledge.retrieval.contract import Hit
 from omnia.core.intelligence.assistant.knowledge.retrieval.lexical import (
     LexicalRetriever,
 )
+from omnia.core.intelligence.assistant.knowledge.retrieval.retriever import Hit
 
 
 @dataclass(frozen=True)

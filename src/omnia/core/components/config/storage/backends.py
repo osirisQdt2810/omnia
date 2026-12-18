@@ -9,8 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from omnia.core.components.config.storage.collection import CollectionConfigLoader
-from omnia.core.components.config.storage.contract import BaseConfigLoader
 from omnia.core.components.config.storage.files import TomlConfigLoader
+from omnia.core.components.config.storage.store import BaseConfigLoader
 
 
 def build_config_loader(

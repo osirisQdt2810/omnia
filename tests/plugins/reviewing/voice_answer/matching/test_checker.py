@@ -226,7 +226,7 @@ class TestSemanticSimilarity:
         assert (phrase.covered, phrase.how, phrase.meant) == (True, "words", True)
 
     def test_the_matching_verdict_survives_the_meaning_check(self):
-        from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+        from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
             FLUENT,
             MatchResult,
         )

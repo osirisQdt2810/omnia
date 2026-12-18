@@ -22,13 +22,13 @@ from pydantic import Field
 
 from omnia.core.language.i18n import Text
 from omnia.core.language.notes.text import as_field_html
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
+from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
+from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
     NoteView,
     OptionKind,
     TaskConfigBase,
 )
-from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
 
 # A field holding EXACTLY one sound reference (nothing else) — anything richer is left alone.
 _SOUND_TAG_RE = re.compile(r"^\s*\[sound:([^\]]+)\]\s*$", re.IGNORECASE)

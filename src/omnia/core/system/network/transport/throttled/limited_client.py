@@ -6,9 +6,9 @@ from collections.abc import Iterator
 from typing import Any, Optional
 
 from omnia.core.system.network.limiter import PROVIDER_LIMITER, ProviderLimiter
-from omnia.core.system.network.transport.contract import HttpClient
 from omnia.core.system.network.transport.multipart import MultipartFile
 from omnia.core.system.network.transport.stdlib import UrllibHttpClient
+from omnia.core.system.network.transport.transport import HttpClient
 
 
 class ThrottledHttpClient(HttpClient):

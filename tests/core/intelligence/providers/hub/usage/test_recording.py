@@ -15,7 +15,7 @@ from omnia.core.intelligence.providers.hub.usage import (
 )
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.intelligence.providers.llm.contract import (
+from omnia.core.intelligence.providers.llm.provider import (
     LLMProvider,
     PromptParts,
     StreamChunk,

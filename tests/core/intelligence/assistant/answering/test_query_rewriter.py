@@ -10,7 +10,7 @@ from omnia.core.intelligence.assistant.answering.prompting import ReplyParser, T
 from omnia.core.intelligence.assistant.answering.query_rewriter import QueryRewriter
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.chat import ChatTurn
-from omnia.core.intelligence.providers.llm.contract import StreamChunk
+from omnia.core.intelligence.providers.llm.provider import StreamChunk
 
 _HISTORY = (
     Turn(

@@ -8,7 +8,7 @@ from omnia.plugins.editing.note_maintenance.planning.runner import (
     MaintenanceRunner,
     NoteChange,
 )
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
+from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
     NoteView,
     TaskConfigBase,

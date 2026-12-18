@@ -177,7 +177,7 @@ class MatchStrategy(ABC):
     To add one: subclass it in a module of :mod:`..strategies`, give it a unique ``id`` and
     EN/VI ``label`` and ``help``, decorate it with ``@register_strategy``, and import the module
     in the package's ``__init__``. The settings offer it at once, and the contract tests
-    (``tests/.../strategies/test_contract.py``) run it.
+    (``tests/.../strategies/test_strategy.py``) run it.
 
     Args:
         scorer: How alike two words are, shared by every strategy that compares words

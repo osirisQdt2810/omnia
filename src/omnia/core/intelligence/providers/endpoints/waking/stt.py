@@ -17,12 +17,12 @@ read off the registry class, never off a built provider. Pure: no ``aqt``/``anki
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.stt.contract import (
+from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
+from omnia.core.intelligence.providers.stt.provider import (
     DetailedTranscript,
     STTProvider,
     Transcript,
 )
-from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
 from omnia.core.system.native_runtimes.wakers import RuntimeWaker
 
 

@@ -19,7 +19,7 @@ from omnia.gui.intelligence.settings.controllers.defaults import DefaultsControl
 
 if TYPE_CHECKING:
     from omnia.core.intelligence.providers.infer import InferAdmin
-    from omnia.core.intelligence.providers.infer.contract import ServerSettings
+    from omnia.core.intelligence.providers.infer.client import ServerSettings
     from omnia.core.system.network.transport import HttpClient
 
 logger = get_logger("ai_settings")

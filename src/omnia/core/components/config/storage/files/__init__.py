@@ -1,7 +1,7 @@
 """The file backend: every config domain in a live TOML file (pure).
 
 :class:`TomlConfigLoader` (``loader``; alias ``ConfigLoader``) implements
-:class:`~omnia.core.components.config.storage.contract.BaseConfigLoader`.
+:class:`~omnia.core.components.config.storage.store.BaseConfigLoader`.
 
 Pure: no ``aqt``/``anki`` imports.
 """

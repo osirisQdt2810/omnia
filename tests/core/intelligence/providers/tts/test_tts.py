@@ -29,10 +29,10 @@ from omnia.core.intelligence.providers import (
     create_tts_provider,
 )
 from omnia.core.intelligence.providers.token_source import StaticTokenSource
-from omnia.core.intelligence.providers.tts.contract import TTSProvider, TTSVoice
 from omnia.core.intelligence.providers.tts.edge import EdgeTTS
 from omnia.core.intelligence.providers.tts.google_cloud.api import GoogleCloudTTS
 from omnia.core.intelligence.providers.tts.google_translate.api import split_text
+from omnia.core.intelligence.providers.tts.provider import TTSProvider, TTSVoice
 from tests.conftest import (
     FakeHttpClient,
     FakeTTSProvider,

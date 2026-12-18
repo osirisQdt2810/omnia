@@ -21,7 +21,7 @@ from omnia.core.language.i18n import Text
 from omnia.core.system.native_runtimes.wakers import endpoint_waker
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer.client import (
         AdminClient,
         InferClient,
         Transport,
@@ -88,7 +88,7 @@ class InferClientFactory:
         request as the ``X-Omnia-Mode`` header (the client sends it); none lets the server
         choose where the model runs.
         """
-        from omnia.core.intelligence.providers.infer.contract import InferClient
+        from omnia.core.intelligence.providers.infer.client import InferClient
         from omnia.core.intelligence.providers.presets import MODEL_MODES
 
         self.wake(config)
@@ -103,7 +103,7 @@ class InferClientFactory:
 
     def admin(self, config: Mapping[str, Any]) -> AdminClient:
         """This endpoint's ``/admin`` client, woken first."""
-        from omnia.core.intelligence.providers.infer.contract import AdminClient
+        from omnia.core.intelligence.providers.infer.client import AdminClient
 
         self.wake(config)
         base_url, api_key = self._address(config)

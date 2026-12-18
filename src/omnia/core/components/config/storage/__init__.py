@@ -4,7 +4,7 @@ One contract, :class:`BaseConfigLoader`, and one subpackage per backend: live ``
 (:class:`TomlConfigLoader`, :mod:`.files`) or the Anki collection (:class:`CollectionConfigLoader`,
 :mod:`.collection`).
 
-* :mod:`.contract` — :class:`BaseConfigLoader`, the filename-keyed contract the repository uses;
+* :mod:`.store` — :class:`BaseConfigLoader`, the filename-keyed contract the repository uses;
 * :mod:`.toml_io` — the TOML read/write/merge helpers both backends share;
 * :mod:`.backends` — :func:`build_config_loader`, a backend by its name;
 * :mod:`.secrets_store` — credential files under ``.secrets/``, referenced from ``providers.toml``;
@@ -14,7 +14,7 @@ One contract, :class:`BaseConfigLoader`, and one subpackage per backend: live ``
 Modules:
 
 - ``backends``: A config backend by the name ``OMNIA_CONFIG_STORAGE`` uses.
-- ``contract``: The storage contract every config backend implements.
+- ``store``: The storage contract every config backend implements.
 - ``dispatch``: Which backend each concern uses, and the copy when that changes.
 - ``secrets_store``: Credential files under ``.secrets/``.
 - ``toml_io``: TOML read, atomic write and merge, shared by both backends.
@@ -27,9 +27,9 @@ from __future__ import annotations
 
 from omnia.core.components.config.storage.backends import build_config_loader
 from omnia.core.components.config.storage.collection import CollectionConfigLoader
-from omnia.core.components.config.storage.contract import BaseConfigLoader
 from omnia.core.components.config.storage.files import ConfigLoader, TomlConfigLoader
 from omnia.core.components.config.storage.secrets_store import SecretsStore
+from omnia.core.components.config.storage.store import BaseConfigLoader
 from omnia.core.components.config.storage.toml_io import (
     deep_merge,
     read_toml,

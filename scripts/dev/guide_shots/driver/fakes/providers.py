@@ -29,18 +29,18 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar, Optional
 
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.intelligence.providers.llm.contract import (
+from omnia.core.intelligence.providers.llm.provider import (
     LLMProvider,
     PromptParts,
     StreamChunk,
 )
-from omnia.core.intelligence.providers.stt.contract import (
+from omnia.core.intelligence.providers.stt.provider import (
     DetailedTranscript,
     STTProvider,
     TimedWord,
     Transcript,
 )
-from omnia.core.intelligence.providers.tts.contract import TTSProvider
+from omnia.core.intelligence.providers.tts.provider import TTSProvider
 from scripts.dev.guide_shots.image import PngEncoder
 
 #: The registry name the canned providers answer to.

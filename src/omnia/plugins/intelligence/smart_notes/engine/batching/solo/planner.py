@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Union
 
-from omnia.plugins.intelligence.smart_notes.engine.batching.contract import (
+from omnia.plugins.intelligence.smart_notes.engine.batching.batcher import (
     FieldWork,
     WaveTask,
 )

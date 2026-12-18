@@ -1,7 +1,7 @@
 """A client bounded by the provider limiter, and the process-wide default.
 
 :class:`ThrottledHttpClient` (``limited_client``) wraps another
-:class:`~omnia.core.system.network.transport.contract.HttpClient`; ``DEFAULT_HTTP_CLIENT`` is the
+:class:`~omnia.core.system.network.transport.transport.HttpClient`; ``DEFAULT_HTTP_CLIENT`` is the
 one every provider gets unless a test injects its own.
 
 Pure: no ``aqt``/``anki`` imports.

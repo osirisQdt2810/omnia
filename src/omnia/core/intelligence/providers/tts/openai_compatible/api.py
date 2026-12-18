@@ -11,7 +11,7 @@ from omnia.core.intelligence.providers.openai_family import (
     require_base_url,
 )
 from omnia.core.intelligence.providers.tts import speed as tts_speed
-from omnia.core.intelligence.providers.tts.contract import TTSProvider, TTSVoice
+from omnia.core.intelligence.providers.tts.provider import TTSProvider, TTSVoice
 from omnia.core.intelligence.providers.tts.registry import register_tts
 from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.core.language.i18n import Text

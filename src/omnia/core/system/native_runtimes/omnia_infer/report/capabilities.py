@@ -48,7 +48,7 @@ from omnia.core.system.native_runtimes.omnia_infer.report.reasons import (
 )
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer.client import (
         LibraryListing,
         LibraryModel,
         MachineReport,

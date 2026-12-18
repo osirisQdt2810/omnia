@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from omnia.core.intelligence.providers.infer.contract import (
+from omnia.core.intelligence.providers.infer.client import (
     Codec,
     Job,
     LibraryListing,

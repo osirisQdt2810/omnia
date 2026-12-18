@@ -5,7 +5,7 @@ subpackage.
 
 Modules:
 
-- ``contract``: :class:`PronunciationMode` (the ABC), :class:`CheckModels`.
+- ``mode``: :class:`PronunciationMode` (the ABC), :class:`CheckModels`.
 - ``registry``: :class:`PronunciationModeRegistry`, ``MODES``, ``register_mode``,
   ``DEFAULT_MODE``.
 - ``words``: :class:`WordsMode`: the words heard.
@@ -14,7 +14,7 @@ Modules:
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.pronunciation.modes.contract import (
+from omnia.core.intelligence.speech.pronunciation.modes.mode import (
     CheckModels,
     PronunciationMode,
 )

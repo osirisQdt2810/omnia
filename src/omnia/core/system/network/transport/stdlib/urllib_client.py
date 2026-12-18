@@ -11,12 +11,12 @@ from typing import Any, Optional, TypeVar
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
-from omnia.core.system.network.transport.contract import DEFAULT_TIMEOUT, HttpClient
 from omnia.core.system.network.transport.multipart import (
     MultipartFile,
     encode_multipart,
 )
 from omnia.core.system.network.transport.retry import RetryPolicy, parse_retry_after
+from omnia.core.system.network.transport.transport import DEFAULT_TIMEOUT, HttpClient
 
 _T = TypeVar("_T")
 

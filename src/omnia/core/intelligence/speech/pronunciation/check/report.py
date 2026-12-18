@@ -12,8 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.intelligence.providers.stt.contract import DetailedTranscript
 from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
+from omnia.core.intelligence.providers.stt.provider import DetailedTranscript
 from omnia.core.intelligence.speech.pronunciation.alignment import Alignment
 from omnia.core.intelligence.speech.pronunciation.payload import SpeechPayload
 from omnia.core.intelligence.speech.pronunciation.phonemes import SoundCheck

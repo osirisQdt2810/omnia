@@ -24,7 +24,7 @@ from typing import Any, Optional
 
 from omnia.core.intelligence.assistant.answering.prompting.source_ledger import data
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
-from omnia.core.intelligence.providers.llm.contract import PromptParts, StreamChunk
+from omnia.core.intelligence.providers.llm.provider import PromptParts, StreamChunk
 
 #: Who says an earlier message, in the ``<history>`` block of a provider without chat.
 _SPEAKERS = {"user": "Learner", "assistant": "Assistant"}

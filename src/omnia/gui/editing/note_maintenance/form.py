@@ -45,11 +45,11 @@ from omnia.plugins.editing.note_maintenance.planning.settings_merge import (
     TaskOptions,
     TaskSectionMerge,
 )
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
+from omnia.plugins.editing.note_maintenance.tasks.registry import build_tasks
+from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
     OptionKind,
 )
-from omnia.plugins.editing.note_maintenance.tasks.registry import build_tasks
 
 logger = get_logger("note_maintenance")
 

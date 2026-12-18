@@ -3,7 +3,7 @@
 Each implementation registers itself with ``@register_activity``; :meth:`VoiceActivities.create`
 builds the one a listen's :class:`~..endpointing.NoiseHandling` names. An id this build does
 not know (a newer build's, synced from another computer) or one that cannot run here now
-(:meth:`~.contract.VoiceActivity.unavailable`) listens as Standard, never refusing the listen.
+(:meth:`~.activity.VoiceActivity.unavailable`) listens as Standard, never refusing the listen.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.speech.listening.activity.contract import VoiceActivity
+from omnia.core.intelligence.speech.listening.activity.activity import VoiceActivity
 from omnia.core.intelligence.speech.listening.endpointing import STANDARD, Endpointing
 
 logger = get_logger("speech_input")

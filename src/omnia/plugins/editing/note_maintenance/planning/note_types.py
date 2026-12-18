@@ -46,8 +46,8 @@ from omnia.plugins.editing.note_maintenance.planning.runner import (
     SkippedNotes,
     SkipReason,
 )
-from omnia.plugins.editing.note_maintenance.tasks.contract import NoteView
 from omnia.plugins.editing.note_maintenance.tasks.registry import build_tasks
+from omnia.plugins.editing.note_maintenance.tasks.task import NoteView
 
 logger = get_logger("note_maintenance")
 

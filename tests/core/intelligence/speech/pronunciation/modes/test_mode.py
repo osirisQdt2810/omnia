@@ -6,12 +6,12 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.contract import DetailedTranscript, TimedWord
 from omnia.core.intelligence.providers.stt.phonemes import (
     PhonemeTranscript,
     TimedPhoneme,
     WordPhonemes,
 )
+from omnia.core.intelligence.providers.stt.provider import DetailedTranscript, TimedWord
 from omnia.core.intelligence.speech.pronunciation.modes import MODES, CheckModels
 
 

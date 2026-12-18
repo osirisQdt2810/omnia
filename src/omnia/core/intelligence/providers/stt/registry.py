@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.intelligence.providers.registry import ProviderRegistry
-from omnia.core.intelligence.providers.stt.contract import STTProvider
+from omnia.core.intelligence.providers.stt.provider import STTProvider
 
 if TYPE_CHECKING:
     from omnia.core.system.network.transport import HttpClient

@@ -1,4 +1,4 @@
-"""The stdlib implementation of :class:`~omnia.core.system.network.transport.contract.HttpClient`.
+"""The stdlib implementation of :class:`~omnia.core.system.network.transport.transport.HttpClient`.
 
 :class:`UrllibHttpClient` (``urllib_client``): urllib, retries, streaming; nothing vendored, the
 same on macOS and Windows.
