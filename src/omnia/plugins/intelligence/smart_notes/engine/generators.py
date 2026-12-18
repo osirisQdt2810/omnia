@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Optional
 
 from omnia.core.intelligence.providers.presets import AUTO_VOICES
 from omnia.core.intelligence.providers.tts.speed import NORMAL
+from omnia.plugins.intelligence.smart_notes.config import AUDIO_SPLIT_ITEMS
 from omnia.plugins.intelligence.smart_notes.engine.markdown import (
     convert_markdown_to_html,
 )
@@ -24,6 +25,7 @@ from omnia.plugins.intelligence.smart_notes.engine.models import (
 from omnia.plugins.intelligence.smart_notes.engine.rules import (
     prompt_for,
     prompt_parts_for,
+    tts_items,
     tts_text,
 )
 from omnia.plugins.intelligence.smart_notes.engine.voice.language import (
@@ -44,6 +46,8 @@ class GenerationResult:
     text: Optional[str] = None
     data: Optional[bytes] = None
     ext: str = ""
+    # A tts row that speaks one clip per item: every clip, in order (``data`` is the first).
+    clips: tuple[bytes, ...] = ()
     # Which tool produced this, stamped by the pipeline on the winning attempt (a generator
     # itself never sets it). Provenance only — nothing about the CONTENT depends on it — but it
     # is what lets the batch summary count the fields a chain had to fall back on, so a
@@ -231,6 +235,8 @@ class TTSGenerator(Generator):
 
     The spoken text is the interpolated prompt (or the interpolated source field when no
     prompt is given); :class:`ResolvedVoice` owns the pinned-voice vs Auto-detect decision.
+    A row set to one clip per item (``audio_split``) speaks each ``||`` item on its own, in
+    one voice resolved once for the whole text.
     """
 
     def __init__(self, providers: ProviderHub, detector: LanguageDetector) -> None:
@@ -242,6 +248,14 @@ class TTSGenerator(Generator):
     ) -> GenerationResult:
         text = tts_text(rule, fields)
         resolved = ResolvedVoice.for_rule(self._providers, self._detector, rule, text)
+        if getattr(rule, "audio_split", "") == AUDIO_SPLIT_ITEMS:
+            clips = tuple(resolved.synthesize(item) for item in tts_items(text))
+            return GenerationResult(
+                "tts",
+                data=clips[0] if clips else b"",
+                ext=resolved.audio_ext,
+                clips=clips,
+            )
         return GenerationResult(
             "tts", data=resolved.synthesize(text), ext=resolved.audio_ext
         )

@@ -134,3 +134,44 @@ class TestAFieldThatDecidesForItself:
 
         assert hub.auto == ["vi"]
         assert hub.built == [("edge_tts", "vi-VN-HoaiMyNeural", "", "")]
+
+
+class TestOneClipPerItem:
+    """``audio_split="items"``: each ``||`` item of the spoken text is a clip of its own."""
+
+    @staticmethod
+    def _parts(hub: _Hub, value: str, **rule):
+        return GenerationService(hub).generate(
+            SmartNotesFieldRule(
+                kind="tts",
+                prompt="{{Parts}}",
+                target_field="Parts audio",
+                voice="af_heart",
+                **rule,
+            ),
+            {"Parts": value},
+        )
+
+    def test_each_item_is_spoken_on_its_own_in_order_in_one_voice(self):
+        hub = _Hub(AIChoice())
+
+        result = self._parts(
+            hub,
+            "First, <b>we</b> cache it. || || Then the reads drop.",
+            audio_split="items",
+        )
+
+        assert [call[0] for call in hub.voice.calls] == [
+            "First, we cache it.",
+            "Then the reads drop.",
+        ]
+        assert result.clips == (b"AUDIO", b"AUDIO") and result.data == b"AUDIO"
+        assert len(hub.built) == 1  # the voice is resolved once
+
+    def test_unset_speaks_the_whole_text_as_one_clip(self):
+        hub = _Hub(AIChoice())
+
+        result = self._parts(hub, "One || Two")
+
+        assert [call[0] for call in hub.voice.calls] == ["One || Two"]
+        assert result.clips == ()

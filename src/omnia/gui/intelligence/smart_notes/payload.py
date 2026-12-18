@@ -136,6 +136,9 @@ class FieldRowCodec:
                 extra["list_cleanup"] = previous.list_cleanup
             if previous is not None and previous.audio_tag:
                 extra["audio_tag"] = previous.audio_tag  # not on the page either
+            split = FieldRowCodec._audio_split_for_row(row, previous, field_type)
+            if split:
+                extra["audio_split"] = split
             if previous is not None and previous.prompt_mode:
                 extra["prompt_mode"] = previous.prompt_mode  # nor is this
             configs.append(
@@ -158,6 +161,21 @@ class FieldRowCodec:
                 )
             )
         return configs
+
+    @staticmethod
+    def _audio_split_for_row(
+        row: dict[str, object], previous: SmartNotesFieldConfig | None, field_type: str
+    ) -> str:
+        """One row's "One clip per item": the POSTED choice when the page sends one, else the
+        stored one (a page that never drew the picker must not clear it).
+
+        Only a sound row speaks clips; an unknown value (a newer build's) is kept as it is.
+        """
+        if field_type != "tts":
+            return ""
+        if "audio_split" in row:
+            return str(row.get("audio_split") or "")
+        return previous.audio_split if previous is not None else ""
 
     @staticmethod
     def _speed_for_row(
@@ -427,6 +445,8 @@ class FieldRowCodec:
             # shows, so the next save of ANY field on this note type would write that 0 back and
             # erase the choice. `_speed_for_row` guards the other half of this round trip.
             "speed": row.speed,
+            # Carried for the same reason as speed: the Clips picker posts what it shows.
+            "audio_split": row.audio_split,
             "overwrite": row.overwrite,
             "depends_on": [dep.dict() for dep in row.depends_on],
             # The ordered tool chain the Tools picker edits, with the LEGACY DEFAULT MADE

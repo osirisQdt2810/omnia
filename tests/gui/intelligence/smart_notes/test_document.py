@@ -45,6 +45,8 @@ def _row(field: str, **kw) -> dict:
         # Posted on every row for the same reason as `tools`: 0 is the page saying "inherit the
         # central rate", and a row that omitted it would model an OLDER page instead.
         "speed": 0.0,
+        # Posted on every row like `speed`: "" is one clip, the page saying so.
+        "audio_split": "",
         "overwrite": False,
         "depends_on": [],
         # The page posts the row's tool chain on every row (empty = the legacy AI default), so

@@ -221,3 +221,46 @@ class TestAudioTag:
         assert self._materialize(monkeypatch, "html5", kind="image") == (
             '<img src="omnia-7-Word (audio).png">'
         )
+
+
+class TestOneClipPerItem:
+    """A per-item tts result is written as one file per clip, its tags in the items' order."""
+
+    @staticmethod
+    def _write(monkeypatch, audio_tag=""):
+        from types import SimpleNamespace
+
+        from omnia.core.system import anki_compat
+        from omnia.plugins.intelligence.smart_notes.engine.generators import (
+            GenerationResult,
+        )
+        from omnia.plugins.intelligence.smart_notes.generation.batch.materializer import (
+            materialize,
+        )
+
+        written: list = []
+        monkeypatch.setattr(
+            anki_compat,
+            "add_media_file",
+            lambda name, data: written.append((name, data)) or name,
+        )
+        rule = SimpleNamespace(target_field="Parts audio", audio_tag=audio_tag)
+        result = GenerationResult("tts", data=b"a", ext="mp3", clips=(b"a", b"b"))
+        return materialize(7, rule, result), written
+
+    def test_html5_clips_one_element_each(self, monkeypatch):
+        value, written = self._write(monkeypatch, "html5")
+
+        assert written == [
+            ("omnia-7-Parts audio-1.mp3", b"a"),
+            ("omnia-7-Parts audio-2.mp3", b"b"),
+        ]
+        assert value.count("<audio") == 2
+        assert value.index("audio-1.mp3") < value.index("audio-2.mp3")
+
+    def test_sound_tags_by_default(self, monkeypatch):
+        value, _written = self._write(monkeypatch)
+
+        assert value == (
+            "[sound:omnia-7-Parts audio-1.mp3][sound:omnia-7-Parts audio-2.mp3]"
+        )
