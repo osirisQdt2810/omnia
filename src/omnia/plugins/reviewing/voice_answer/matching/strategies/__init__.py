@@ -1,19 +1,19 @@
 """Pluggable answer-matching strategies: was the target said, and how? (pure)
 
 One abstract interface, :class:`MatchStrategy` (``match(MatchRequest) -> MatchResult``), and
-one subclass per algorithm, each registered by id in :data:`STRATEGIES`. Voice Answer's
+one subpackage per algorithm, each registered by id in :data:`STRATEGIES`. Voice Answer's
 ``match_strategy`` setting picks one (default :data:`DEFAULT_STRATEGY`);
 ``AnswerChecker.attempt`` (:mod:`..checker`) builds the request from a card and runs it.
 Strategies share the token tools of :mod:`..tokens` (the transcript cleaner and the
 spelling-plus-sound scorer).
 
-**Adding a strategy** — one module here (the package holds at most 7), no edits elsewhere but
-the import below:
+**Adding a strategy** — one subpackage here (its ``__init__`` exports the class, its modules
+sit inside), no edits elsewhere but the import below:
 
 1. subclass :class:`MatchStrategy`, with a unique ``id`` (stored in settings: never rename it),
    an EN/VI ``label`` and ``help`` (``Text``);
 2. decorate it with ``@register_strategy``;
-3. import its module in this ``__init__`` so the decorator runs.
+3. import its package in this ``__init__`` so the decorator runs.
 
 The settings offer it at once, and the contract tests (every registered strategy, the same
 fixtures) run it.

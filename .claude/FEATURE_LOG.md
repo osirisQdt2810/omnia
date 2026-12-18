@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-18 — Every implementation of an interface is its own subpackage (R17, ADR-109 rule applied everywhere)
+
+**What:** The listening package's shape (ADR-109) applied to every package with an abstract class and flat implementations: the package holds only `contract.py`, `registry.py` and shared modules; each implementation is `<impl>/` with an `__init__` exporting the class. Moved: TTS `edge/ google_cloud/ google_translate/ openai_compatible/` (beside `tts/contract.py`; `tts/vendors/` dropped), STT `openai_compatible/`, pronunciation `modes/{sounds,words}/`, answering `{agentic,one_call}/`, retrieval `lexical/` (+ `bm25`), transport `{stdlib,throttled}/`, config storage `loader.py` split into `contract`, `toml_io`, `backends`, `files/`, `collection/`, matching `strategies/{exact,phrase,tolerant,word}/`, note maintenance one subpackage per task, Smart Notes batching `contract` + `solo/` + `chunked/` + `wave_dispatch`, and `toolbox/{ai,contributed}/`. `base.py` contracts renamed `contract.py` (llm, tts, stt, native runtimes, assistant tools, maintenance tasks, samples), except ADR-039's frozen `engine/tools/base.py`.
+**Why:** One rule for the whole tree (TODO 9f): a new implementation is one subpackage and a registration, and shared code never sits beside per-item code.
+**Files:** the packages above under `src/omnia/`, their mirrored tests, `tests/architecture/test_implementations.py` (new R17), `tests/architecture/test_package_shape.py` (the `vendors` depth exception removed: ADR-109's contract allowance covers it), `.claude/CONVENTIONS.md`, `.claude/RECIPES.md`.
+**How to verify:** `pytest tests -m "not live_endpoint" -q`; `pytest tests/architecture/test_implementations.py -q` (run against the old tree it lists the 19 classes this PR moved).
+**Notes / rollback:** No behaviour change: persisted ids, config keys, provider registry names, pycmd namespaces and the ADR-039 user-tool paths (`toolbox.ai` is now a package at the same path) are untouched. Revert the PR to undo.
+
 ## 2026-12-18 — Listening pipeline: stages + implementation subpackages; noise handling; microphone (ADR-109)
 
 **What:** `core/intelligence/speech/listening/` is now `endpointing.py` + `features/` (frames, levels, spectrum) + `noise/` (`NoiseFloorTracker`) + `activity/` (`VoiceActivity`; `standard/` `EnergyGate`, `robust/` `VoiceScore`, `neural/` `ModelGate`) + `turn/` (`TurnDetector`) + `pipelines/` (`HandsFreePipeline` + `Rearm`, `DictationPipeline` was `SpokenTurn`) + `runtime/` (`TurnListener`). Voice Answer gains **Microphone** (dropdown, system default) and **Noise handling** `[ Standard | Robust | Neural ]` (Voice strictness; voice-activity model + Speech threshold, Neural greyed until omnia-infer serves a VAD), all per machine via `Field(per_machine=True)` → `machine.toml`.

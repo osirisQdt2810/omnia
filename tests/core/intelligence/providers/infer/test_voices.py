@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
 from omnia.core.intelligence.providers.infer.voices import InferVoiceCatalog
-from omnia.core.intelligence.providers.tts.vendors.openai_compatible import (
+from omnia.core.intelligence.providers.tts.openai_compatible.api import (
     OpenAICompatibleTTS,
 )
 

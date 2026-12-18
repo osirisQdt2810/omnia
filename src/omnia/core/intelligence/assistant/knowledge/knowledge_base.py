@@ -29,11 +29,11 @@ from typing import Optional, Protocol
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.assistant.knowledge.passage import Passage, SourceRef
+from omnia.core.intelligence.assistant.knowledge.retrieval.contract import Hit
 from omnia.core.intelligence.assistant.knowledge.retrieval.lexical import (
     LexicalRetriever,
 )
 from omnia.core.intelligence.assistant.knowledge.retrieval.picker import Pool
-from omnia.core.intelligence.assistant.knowledge.retrieval.retriever import Hit
 from omnia.core.intelligence.assistant.knowledge.retrieval.tokenizer import Tokenizer
 
 logger = get_logger("assistant")

@@ -21,8 +21,8 @@ from omnia.core.intelligence.providers import (
     create_tts_provider,
 )
 from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
+from omnia.core.intelligence.providers.tts.edge import EdgeTTS
 from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
-from omnia.core.intelligence.providers.tts.vendors.edge import EdgeTTS
 from tests.conftest import FakeHttpClient
 
 _MP3_B64 = base64.b64encode(b"MP3").decode()
@@ -123,7 +123,7 @@ class TestTTSSweep:
     @pytest.mark.parametrize("name", sorted(_TTS_BUILD_CONFIGS))
     def test_tts_provider_builds(self, name):
         # Construction must not raise or do I/O for any provider (covers syntax/wiring).
-        from omnia.core.intelligence.providers.tts.base import TTSProvider
+        from omnia.core.intelligence.providers.tts.contract import TTSProvider
 
         provider = create_tts_provider(_TTS_BUILD_CONFIGS[name])
         assert isinstance(provider, TTSProvider)

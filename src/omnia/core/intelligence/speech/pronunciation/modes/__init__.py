@@ -1,6 +1,7 @@
 """The Pronunciation check's modes: how a take is listened to (ADR-101).
 
-Pure: no ``aqt``/``anki``. Importing the package registers every mode.
+Pure: no ``aqt``/``anki``. Importing the package registers every mode; each mode is one
+subpackage.
 
 Modules:
 

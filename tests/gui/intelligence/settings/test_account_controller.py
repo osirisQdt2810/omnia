@@ -39,7 +39,7 @@ class TestAddingAnEndpointFromThePage:
 
     def _controller(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
         from tests.gui.intelligence.settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
@@ -145,7 +145,7 @@ class TestAnEndpointChangeRefreshesEverythingItInvalidates:
 
     def _controller(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
         from tests.gui.intelligence.settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
@@ -240,7 +240,7 @@ class TestTheCatalogActuallySeesTheUsersEndpoints:
 
     def _ctx(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -321,7 +321,7 @@ class TestSavingACardForAnEndpointThatIsGone:
 
     def _controller(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
         from tests.gui.intelligence.settings.merged_controllers import keys_controllers
 
         ctx = _fake_ctx()
@@ -402,7 +402,7 @@ class TestTheUsageTablesOpenWithoutSmartNotes:
 
     def _controller(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))
@@ -549,7 +549,7 @@ class TestTheSpeechRecognitionDefault:
 
     def _controller(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         ctx = _fake_ctx()
         ctx.repo = ConfigRepository(ConfigLoader(config_dir))

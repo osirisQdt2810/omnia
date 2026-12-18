@@ -18,9 +18,9 @@ from typing import Any, ClassVar, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.base import LLMProvider, PromptParts
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
+from omnia.core.intelligence.providers.llm.contract import LLMProvider, PromptParts
 from omnia.core.intelligence.providers.llm.gemini.tool_wire import GeminiToolWire
 from omnia.core.intelligence.providers.llm.registry import register_llm
 from omnia.core.intelligence.providers.llm.window_cache import WindowCache

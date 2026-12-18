@@ -2,7 +2,7 @@
 
 The root of ``core/intelligence/providers`` holds only the pieces that do NOT belong to one kind: a
 provider has a name, may or may not need credentials, and knows how to build itself from a
-config dict. Each kind's ``base.py`` subclasses :class:`ProviderBase` and adds what is
+config dict. Each kind's ``contract.py`` subclasses :class:`ProviderBase` and adds what is
 specific to it (``generate_text`` for LLM; ``synthesize``/``audio_ext``/voices for TTS).
 :class:`Embedder` is the interface a feature needs to compare texts by meaning (sentence
 embedding); it is not a provider kind with a registry, so it is a Protocol here rather than a

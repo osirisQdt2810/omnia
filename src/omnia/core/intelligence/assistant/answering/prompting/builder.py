@@ -54,9 +54,9 @@ from omnia.core.intelligence.assistant.answering.prompting.source_ledger import 
     data,
 )
 from omnia.core.intelligence.assistant.knowledge.passage import Passage
-from omnia.core.intelligence.assistant.knowledge.retrieval.retriever import Hit
-from omnia.core.intelligence.providers.llm.base import PromptParts
+from omnia.core.intelligence.assistant.knowledge.retrieval.contract import Hit
 from omnia.core.intelligence.providers.llm.chat import ChatMessage
+from omnia.core.intelligence.providers.llm.contract import PromptParts
 
 #: The language the answer is asked in, by UI language code.
 _LANGUAGE_NAMES = {"en": "English", "vi": "Vietnamese"}

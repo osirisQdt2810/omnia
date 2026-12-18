@@ -138,7 +138,7 @@ class CannedServer:
 
     def apply(self, job: str) -> None:
         """Answer every request from the canned server, its install job at ``job``."""
-        from omnia.core.system.network.transport.urllib_client import UrllibHttpClient
+        from omnia.core.system.network.transport.stdlib import UrllibHttpClient
 
         self._job = job
         server = self
@@ -155,7 +155,7 @@ class CannedServer:
 
     def withdraw(self) -> None:
         """Let requests go out again (only outside a shot)."""
-        from omnia.core.system.network.transport.urllib_client import UrllibHttpClient
+        from omnia.core.system.network.transport.stdlib import UrllibHttpClient
 
         for name, real in reversed(self._saved):
             setattr(UrllibHttpClient, name, real)

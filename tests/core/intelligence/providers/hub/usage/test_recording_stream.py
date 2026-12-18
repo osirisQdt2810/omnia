@@ -11,7 +11,7 @@ import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.hub.usage import RecordingLLMProvider
-from omnia.core.intelligence.providers.llm.base import PromptParts, StreamChunk
+from omnia.core.intelligence.providers.llm.contract import PromptParts, StreamChunk
 from tests.conftest import FakeLLMProvider
 
 _PARTS = PromptParts("head ", "tail")

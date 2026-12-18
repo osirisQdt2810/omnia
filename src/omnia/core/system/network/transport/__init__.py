@@ -10,15 +10,15 @@ All failures raise :class:`~omnia.core.intelligence.providers.errors.ProviderErr
 
 - ``retry``: :class:`RetryPolicy`, which failures are retried and how long to wait.
 - ``multipart``: a ``multipart/form-data`` body (:class:`MultipartFile`, ``encode_multipart``).
-- ``client``: :class:`HttpClient`, the surface providers depend on.
-- ``urllib_client``: :class:`UrllibHttpClient`, the stdlib implementation.
+- ``contract``: :class:`HttpClient`, the surface providers depend on.
+- ``stdlib``: :class:`UrllibHttpClient`, the stdlib implementation (a subpackage).
 - ``throttled``: :class:`ThrottledHttpClient`, a client bounded by the provider limiter, and
-  the process-wide ``DEFAULT_HTTP_CLIENT``.
+  the process-wide ``DEFAULT_HTTP_CLIENT`` (a subpackage).
 """
 
 from __future__ import annotations
 
-from omnia.core.system.network.transport.client import (
+from omnia.core.system.network.transport.contract import (
     DEFAULT_TIMEOUT,
     HttpClient,
 )
@@ -30,12 +30,12 @@ from omnia.core.system.network.transport.retry import (
     RetryPolicy,
     parse_retry_after,
 )
+from omnia.core.system.network.transport.stdlib import (
+    UrllibHttpClient,
+)
 from omnia.core.system.network.transport.throttled import (
     DEFAULT_HTTP_CLIENT,
     ThrottledHttpClient,
-)
-from omnia.core.system.network.transport.urllib_client import (
-    UrllibHttpClient,
 )
 
 __all__ = [

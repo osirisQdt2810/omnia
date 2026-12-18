@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.stt.base import STTProvider, Transcript
+from omnia.core.intelligence.providers.stt.contract import STTProvider, Transcript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     MAX_PROMPT_CHARS,

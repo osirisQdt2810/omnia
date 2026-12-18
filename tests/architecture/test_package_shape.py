@@ -4,14 +4,13 @@
   the exceptions, pinned at their size: ``omnia.plugins`` holds the seven settings sections and
   ``omnia.gui`` the same seven plus ``shell``.
 - R5: no package sits more than :data:`MAX_DEPTH` levels below ``omnia``
-  (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes). Two exceptions sit
-  one level deeper: a provider sub-package under a ``providers.<kind>.vendors`` package (a
-  provider spanning more than one file, ``…tts.vendors.edge``), and a package of one sample's
-  own code (``omnia.plugins.samples.sample.<name>…``, ADR-108), where the sample's folder is the
-  one level a plugin does not have (``…sample.interview_prep.study_path.decks``). A third is an
-  implementation of an interface: a package whose parent holds a ``contract`` module is one
-  implementation of it (``…listening.activity.robust``, ADR-109), and may sit one level below
-  the contract's package however deep that is, but no deeper.
+  (``omnia.core.intelligence.providers.llm.gemini`` is as deep as it goes). One exception sits
+  one level deeper: a package of one sample's own code (``omnia.plugins.samples.sample.<name>…``,
+  ADR-108), where the sample's folder is the one level a plugin does not have
+  (``…sample.interview_prep.study_path.decks``). The other is an implementation of an
+  interface: a package whose parent holds a ``contract`` module is one implementation of it
+  (``…listening.activity.robust``, ADR-109), and may sit one level below the contract's package
+  however deep that is, but no deeper.
 """
 
 from __future__ import annotations
@@ -52,21 +51,13 @@ def wide_offenders(tree: SourceTree) -> set[str]:
     }
 
 
-def _is_provider_package(name: str) -> bool:
-    """A provider spanning more than one file, as a sub-package of a ``vendors`` package."""
-    parent = name.rpartition(".")[0]
-    return parent.startswith("omnia.core.intelligence.providers.") and parent.endswith(
-        ".vendors"
-    )
-
-
 #: The package one sample's own code sits under, one level deeper than a plugin's (ADR-108).
 SAMPLE_ROOT = "omnia.plugins.samples.sample."
 
 
 def _allowed_depth(name: str) -> int:
-    """:data:`MAX_DEPTH`, one more for a provider package or one sample's own code."""
-    return MAX_DEPTH + (_is_provider_package(name) or name.startswith(SAMPLE_ROOT))
+    """:data:`MAX_DEPTH`, one more for one sample's own code."""
+    return MAX_DEPTH + name.startswith(SAMPLE_ROOT)
 
 
 def _is_implementation(tree: SourceTree, name: str) -> bool:
@@ -118,19 +109,6 @@ class TestTheRulesBite:
             )
         assert "omnia.core.fake" in wide_offenders(fresh)
         assert "omnia.core.fake.p0.a.b.c" in deep_offenders(fresh)
-
-    def test_only_a_provider_package_may_sit_one_level_deeper(self):
-        fresh = SourceTree(REPO_ROOT)
-        for name in (
-            "omnia.core.intelligence.providers.tts.vendors.fake",
-            "omnia.core.intelligence.providers.tts.vendors.fake.inner",
-        ):
-            fresh.modules[name] = ModuleFile(
-                name, REPO_ROOT / "fake" / "__init__.py", source='"""Fake."""\n'
-            )
-        offenders = deep_offenders(fresh)
-        assert "omnia.core.intelligence.providers.tts.vendors.fake" not in offenders
-        assert "omnia.core.intelligence.providers.tts.vendors.fake.inner" in offenders
 
     def test_an_implementation_may_sit_one_level_below_its_contract_and_no_more(self):
         fresh = SourceTree(REPO_ROOT)

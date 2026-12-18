@@ -20,7 +20,7 @@ from omnia.core.intelligence.assistant.answering.prompting.source_ledger import 
 from omnia.core.intelligence.assistant.collection.context import CollectionContext
 from omnia.core.intelligence.assistant.collection.snapshot import quoted
 from omnia.core.intelligence.assistant.knowledge.passage import Passage, SourceRef
-from omnia.core.intelligence.assistant.tools.base import AssistantTool
+from omnia.core.intelligence.assistant.tools.contract import AssistantTool
 from omnia.core.language.i18n import Text
 
 #: The source every deck list is cited as.

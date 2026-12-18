@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.stt.base import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.stt.contract import DetailedTranscript, TimedWord
 from omnia.core.intelligence.speech.pronunciation.check import (
     PANEL_LABELS,
     CheckReport,

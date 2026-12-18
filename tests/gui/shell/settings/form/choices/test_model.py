@@ -146,7 +146,7 @@ class TestWhatAFieldAccepts:
 class TestAnEndpointsCardModels:
     def test_every_kind_offers_the_model_its_card_names(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
         from omnia.gui.shell.settings.form.choices.model import ModelChoices
 
         repo = ConfigRepository(ConfigLoader(config_dir))
@@ -217,7 +217,7 @@ class TestWhatAStoredChoiceIsShownAs:
 
     def test_read_translates_through_the_hubs_translator(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "omnia-infer (local)")
@@ -256,7 +256,7 @@ class TestASentenceEmbeddingField:
         self, config_dir
     ):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "gpu")

@@ -28,7 +28,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from omnia.core.components.config.storage.loader import read_toml
+from omnia.core.components.config.storage import read_toml
 from omnia.core.components.logs import get_logger
 from omnia.core.system.native_runtimes.venvs import ProcessRunner
 

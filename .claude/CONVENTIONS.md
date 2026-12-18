@@ -235,9 +235,22 @@ That is the shape to avoid. When you write or move code:
   uses them.
 - **One file per thing.** No `<x>.py` beside a `<x>_<suffix>.py` sibling: merge the sibling in
   (as a clearly separated section, under the module length limit), or, when the two are different
-  responsibilities, give the sibling its own name. **A provider spanning more than one file
-  becomes a sub-package: `__init__.py` holds the main class, helpers sit beside it**
-  (`tts/vendors/edge/{__init__,drm}.py`, `endpoints/waking/{__init__,stt}.py`).
+  responsibilities, give the sibling its own name.
+- **Every implementation of an interface is its own subpackage, even a one-file one** (ADR-109).
+  A package that defines an interface holds only its `contract.py` (the abstract class and what
+  it takes and gives back), its `registry.py` if it has one, and the modules its implementations
+  share; each implementation is `<impl>/`, whose `__init__.py` exports the main class and whose
+  modules (the class in one named for what it does, its private helpers) sit inside:
+  `listening/activity/{contract,registry}.py` + `standard/`, `robust/`, `neural/`;
+  `providers/tts/{contract,registry}.py` + `edge/`, `google_cloud/` and the other engines;
+  `matching/strategies/{contract,registry}.py` + `exact/`, `phrase/`, `tolerant/`, `word/`;
+  `note_maintenance/tasks/` one subpackage per task; `config/storage/` `files/` and
+  `collection/`. Shared stages are sibling packages, not implementations. A subclass that other
+  implementations build on (`native_runtimes/managed.py`'s `VenvRuntime`) is shared code and may
+  stay beside the contract. Where ADR-039 froze a path (`smart_notes/engine/tools/base.py`), the
+  contract keeps its name and the implementations sit in their own package (`smart_notes/toolbox/`,
+  one subpackage per tool). `tests/architecture/test_implementations.py` (R17) flags a module
+  that subclasses a sibling module's abstract class.
 - **Every package's `__init__.py` has a docstring** saying what the package is responsible for, and
   re-exports its public names; internals stay `_private`. Callers import from the package, not
   from deep internal modules. **A package with 5 or more own modules names each of them** in that
@@ -253,10 +266,9 @@ That is the shape to avoid. When you write or move code:
   path already says (`openai/audio.py`, not `openai/audio_router.py`); at most 2 siblings share a
   first or last word; no name shadows a stdlib module; a module under ~40 lines imported by only
   one sibling is merged into it. At most 6 subpackages per package (the pinned roots excepted) and
-  at most 5 package levels below `omnia`, a provider sub-package under `providers/<kind>/vendors/`
-  and one sample's own code under `plugins/samples/sample/<name>/` one more (ADR-108), and an
-  implementation folder one level below the folder holding its `contract.py` (ADR-109;
-  `test_names.py`, `test_package_shape.py`).
+  at most 5 package levels below `omnia`, one sample's own code under
+  `plugins/samples/sample/<name>/` one more (ADR-108), and an implementation folder one level
+  below the folder holding its `contract.py` (ADR-109; `test_names.py`, `test_package_shape.py`).
 - **Shared code sits above per-item code, never beside it** (ADR-108): a folder `A/` holds one
   subpackage per item `A/B/`, `A/C/` and only the `A/x.py` modules every item shares. The
   Samples section: `plugins/samples/library/` manages samples (catalog, install, publishing),

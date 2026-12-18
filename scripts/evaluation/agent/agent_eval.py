@@ -138,7 +138,7 @@ class AgentEval:
     def _repo(root: Path) -> Any:
         """A throwaway config: Answer Grading and Overdue Guard on, Memory Stages off."""
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import TomlConfigLoader
+        from omnia.core.components.config.storage import TomlConfigLoader
 
         repo = ConfigRepository(TomlConfigLoader(root))
         for plugin_id in ("answer_grading", "overdue_guard", "auto_flip"):

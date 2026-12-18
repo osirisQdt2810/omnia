@@ -15,7 +15,10 @@ from omnia.plugins.editing.note_maintenance.planning.settings_merge import (
     TaskOptions,
     TaskSectionMerge,
 )
-from omnia.plugins.editing.note_maintenance.tasks.base import OptionKind, TaskConfigBase
+from omnia.plugins.editing.note_maintenance.tasks.contract import (
+    OptionKind,
+    TaskConfigBase,
+)
 
 
 class _DemoConfig(TaskConfigBase):

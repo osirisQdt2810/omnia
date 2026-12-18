@@ -16,18 +16,18 @@ import types
 
 import pytest
 
-from omnia.core.components.config.storage.dispatch import PersistenceDispatcher
-from omnia.core.components.config.storage.loader import (
+from omnia.core.components.config.storage import (
     CollectionConfigLoader,
     TomlConfigLoader,
 )
+from omnia.core.components.config.storage.dispatch import PersistenceDispatcher
 from omnia.core.intelligence.providers.hub.usage import (
     BufferedUsageRecorder,
     CollectionUsageStore,
     JsonUsageRecorder,
     JsonUsageStore,
 )
-from omnia.core.intelligence.providers.tts.base import TTSVoice
+from omnia.core.intelligence.providers.tts.contract import TTSVoice
 from omnia.core.intelligence.providers.tts.voice_cache import (
     CollectionVoiceCache,
     JsonVoiceCache,
@@ -178,7 +178,7 @@ class TestFirstRun:
                 super().__init__(*a, **k)
 
         monkeypatch.setattr(
-            "omnia.core.components.config.storage.loader.TomlConfigLoader", _SpyToml
+            "omnia.core.components.config.storage.backends.TomlConfigLoader", _SpyToml
         )
         PersistenceDispatcher(user_files).config_loader(config_dir)
         assert (
@@ -271,7 +271,7 @@ class TestNoChange:
                 super().__init__(*a, **k)
 
         monkeypatch.setattr(
-            "omnia.core.components.config.storage.loader.TomlConfigLoader", _SpyToml
+            "omnia.core.components.config.storage.backends.TomlConfigLoader", _SpyToml
         )
         PersistenceDispatcher(user_files).config_loader(config_dir)
         assert (

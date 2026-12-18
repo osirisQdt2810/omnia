@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.tts.base import TTSVoice
+from omnia.core.intelligence.providers.tts.contract import TTSVoice
 from omnia.core.intelligence.providers.tts.voice_cache import (
     CollectionVoiceCache,
     JsonVoiceCache,

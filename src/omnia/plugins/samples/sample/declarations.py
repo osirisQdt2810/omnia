@@ -31,7 +31,7 @@ from omnia.plugins.samples.library.catalog import (
     SampleFeatureDecl,
 )
 from omnia.plugins.samples.library.install.ledger import InstallLedger
-from omnia.plugins.samples.sample.base import SampleFeature
+from omnia.plugins.samples.sample.contract import SampleFeature
 from omnia.plugins.samples.sample.registry import (
     registered_sample_features,
 )

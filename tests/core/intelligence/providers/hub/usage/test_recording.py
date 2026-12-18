@@ -13,13 +13,13 @@ from omnia.core.intelligence.providers.hub.usage import (
     RecordingLLMProvider,
     RecordingTTSProvider,
 )
-from omnia.core.intelligence.providers.llm.base import (
+from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
+from omnia.core.intelligence.providers.llm.contract import (
     LLMProvider,
     PromptParts,
     StreamChunk,
 )
-from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
-from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from tests.conftest import FakeHttpClient, FakeLLMProvider, FakeTTSProvider
 
 

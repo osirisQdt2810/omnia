@@ -26,8 +26,8 @@ from omnia.core.intelligence.assistant.answering.prompting.source_ledger import 
     SourceLedger,
 )
 from omnia.core.intelligence.assistant.collection.context import CollectionContext
-from omnia.core.intelligence.assistant.tools.base import AssistantTool
 from omnia.core.intelligence.assistant.tools.collection.note_text import NoteText
+from omnia.core.intelligence.assistant.tools.contract import AssistantTool
 from omnia.core.language.i18n import Text
 from omnia.core.system import anki_compat
 

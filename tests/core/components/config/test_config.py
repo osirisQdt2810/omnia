@@ -18,7 +18,7 @@ import omnia.plugins  # noqa: F401 — registers plugins so feature_settings res
 from omnia.core.components.config import ConfigLoader, ConfigRepository
 from omnia.core.components.config.models import OmniaConfig
 from omnia.core.components.config.repository import SecretResolver
-from omnia.core.components.config.storage.loader import deep_merge
+from omnia.core.components.config.storage import deep_merge
 from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 
 
@@ -707,7 +707,7 @@ class TestTomlConfigLoaderTemplateDir:
     """
 
     def test_seeds_live_files_from_separate_template_dir(self, tmp_path):
-        from omnia.core.components.config.storage.loader import TomlConfigLoader
+        from omnia.core.components.config.storage import TomlConfigLoader
 
         template_dir = tmp_path / "templates"
         live_dir = tmp_path / "live"
@@ -737,7 +737,7 @@ class TestTomlConfigLoaderTemplateDir:
 
     def test_template_dir_defaults_to_config_dir(self, tmp_path):
         # Single-dir back-compat: with no template_dir, templates + live files share one dir.
-        from omnia.core.components.config.storage.loader import TomlConfigLoader
+        from omnia.core.components.config.storage import TomlConfigLoader
 
         (tmp_path / "omnia.example.toml").write_text(
             'log_level = "INFO"\n', encoding="utf-8"

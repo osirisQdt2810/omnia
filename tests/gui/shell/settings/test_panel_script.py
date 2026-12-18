@@ -1752,7 +1752,7 @@ def _placed(config_dir, plugin, payload: dict) -> dict:
     """``payload`` as the dialog sends it: the feature's model rows placed among its fields."""
     import omnia.plugins  # noqa: F401  (registration side effect)
     from omnia.core.components.config.repository import ConfigRepository
-    from omnia.core.components.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.storage import ConfigLoader
     from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 
     repo = ConfigRepository(ConfigLoader(config_dir))
@@ -1982,7 +1982,7 @@ class TestTheModelRows:
         self, run_in_page, config_dir
     ):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
         from omnia.core.intelligence.providers.presets import AINeed
         from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 

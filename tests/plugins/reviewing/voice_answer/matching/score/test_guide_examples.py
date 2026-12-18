@@ -42,7 +42,7 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
     SELF_CORRECTED,
     MatchResult,
 )
-from omnia.plugins.reviewing.voice_answer.matching.strategies.phrase import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.phrase.phrase_alignment import (
     DELETION,
     INSERTION,
 )

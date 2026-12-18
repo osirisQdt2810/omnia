@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Optional
 
-from omnia.core.intelligence.providers.stt.base import TimedWord
+from omnia.core.intelligence.providers.stt.contract import TimedWord
 from omnia.core.reviewer.voice_input import SpokenNumber
 
 #: A number written in digits (with its decimal or grouping marks), or a word with the

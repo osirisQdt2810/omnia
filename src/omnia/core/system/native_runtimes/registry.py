@@ -14,7 +14,7 @@ import importlib
 import threading
 from typing import TypeVar
 
-from omnia.core.system.native_runtimes.base import NativeRuntime
+from omnia.core.system.native_runtimes.contract import NativeRuntime
 
 T = TypeVar("T", bound=type[NativeRuntime])
 

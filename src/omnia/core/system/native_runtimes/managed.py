@@ -2,7 +2,7 @@
 
 Installing builds its venv and pip-installs its pins; uninstalling deletes the venv. The generic
 Native-runtimes switch drives exactly this. A runtime with a lifecycle of its own (omnia-infer
-installs and serves) is a :class:`~.base.NativeRuntime` with a row of its own instead.
+installs and serves) is a :class:`~.contract.NativeRuntime` with a row of its own instead.
 
 Pure: no ``aqt``/``anki``; the manager is injectable, so tests script it.
 """
@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Optional
 
-from omnia.core.system.native_runtimes.base import NativeRuntime
+from omnia.core.system.native_runtimes.contract import NativeRuntime
 from omnia.core.system.native_runtimes.venvs import VenvManager, default_manager
 
 

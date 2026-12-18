@@ -45,7 +45,7 @@ from omnia.plugins.editing.note_maintenance.planning.settings_merge import (
     TaskOptions,
     TaskSectionMerge,
 )
-from omnia.plugins.editing.note_maintenance.tasks.base import (
+from omnia.plugins.editing.note_maintenance.tasks.contract import (
     MaintenanceTask,
     OptionKind,
 )

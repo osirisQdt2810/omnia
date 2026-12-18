@@ -322,7 +322,7 @@ class TestOneLimiterForEveryPath:
         precisely the provider most likely to answer a burst by closing the connection — and its
         failures never reach ``RetryPolicy`` either, so nothing downstream absorbs them.
         """
-        from omnia.core.intelligence.providers.tts.vendors.edge import (
+        from omnia.core.intelligence.providers.tts.edge import (
             EdgeProtocolSynthesizer,
         )
         from omnia.core.system.network.limiter import PROVIDER_LIMITER

@@ -24,7 +24,7 @@ from omnia.core.components.config.repository import (
     ConfigRepository,
     ProviderSettingsWriter,
 )
-from omnia.core.components.config.storage.loader import (
+from omnia.core.components.config.storage import (
     CollectionConfigLoader,
     ConfigLoader,
     read_toml,

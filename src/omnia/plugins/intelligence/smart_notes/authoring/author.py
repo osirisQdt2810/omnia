@@ -38,7 +38,7 @@ from omnia.plugins.intelligence.smart_notes.engine.dependencies.consistency impo
 )
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.llm.base import LLMProvider
+    from omnia.core.intelligence.providers.llm.contract import LLMProvider
     from omnia.plugins.intelligence.smart_notes.config import (
         FieldDep,
         SmartNotesNoteTypeConfig,

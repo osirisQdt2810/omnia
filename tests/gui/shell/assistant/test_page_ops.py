@@ -101,7 +101,7 @@ class _AutoFlip:
 def rig(tmp_path, monkeypatch, config_dir):
     import omnia.gui.shell.assistant.page as page_module
     from omnia.core.components.config.repository import ConfigRepository
-    from omnia.core.components.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.storage import ConfigLoader
 
     monkeypatch.setattr(page_module, "get_registered", lambda: {"auto_flip": _AutoFlip})
     opened: list = []

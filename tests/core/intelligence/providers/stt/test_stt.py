@@ -18,7 +18,9 @@ from omnia.core.intelligence.providers.stt import (
     available_keyless_stt_providers,
     available_stt_providers_requiring_api,
 )
-from omnia.core.intelligence.providers.stt.openai_compatible import OpenAICompatibleSTT
+from omnia.core.intelligence.providers.stt.openai_compatible.api import (
+    OpenAICompatibleSTT,
+)
 from omnia.core.system.network.transport import (
     MultipartFile,
     UrllibHttpClient,

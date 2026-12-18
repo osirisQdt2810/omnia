@@ -39,7 +39,7 @@ class TestTheControllerOps:
     def _controller(self, config_dir, monkeypatch, routes=None):
         import omnia.core.intelligence.providers.infer as infer
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
         from omnia.core.system import anki_compat
         from tests.gui.intelligence.settings.merged_controllers import keys_controllers
 

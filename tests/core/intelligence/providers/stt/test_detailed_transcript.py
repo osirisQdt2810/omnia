@@ -10,13 +10,15 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.base import (
+from omnia.core.intelligence.providers.stt.contract import (
     DetailedTranscript,
     TimedWord,
     Transcript,
     audio_mime,
 )
-from omnia.core.intelligence.providers.stt.openai_compatible import OpenAICompatibleSTT
+from omnia.core.intelligence.providers.stt.openai_compatible.api import (
+    OpenAICompatibleSTT,
+)
 from tests.conftest import FakeHttpClient
 
 

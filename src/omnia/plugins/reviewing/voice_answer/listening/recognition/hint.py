@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.stt.base import STTProvider, Transcript
+from omnia.core.intelligence.providers.stt.contract import STTProvider, Transcript
 from omnia.plugins.reviewing.voice_answer.cards import LANGUAGE_LABELS
 
 if TYPE_CHECKING:

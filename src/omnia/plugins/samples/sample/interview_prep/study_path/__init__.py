@@ -32,7 +32,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.samples.sample.base import SampleFeature
+from omnia.plugins.samples.sample.contract import SampleFeature
 from omnia.plugins.samples.sample.interview_prep.study_path.config import (
     StudyPathNoteType,
     StudyPathSettings,

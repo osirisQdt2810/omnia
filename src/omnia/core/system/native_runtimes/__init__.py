@@ -5,7 +5,7 @@ must be pure-Python and cross-platform. Anything needing a COMPILED dependency â
 PyAV, a model server â€” therefore runs out of process, in a virtualenv this add-on creates and
 owns.
 
-- ``base``: :class:`NativeRuntime`, what every runtime is: one class per runtime, its identity
+- ``contract``: :class:`NativeRuntime`, what every runtime is: one class per runtime, its identity
   read from its venv spec;
 - ``registry``: :func:`register_native_runtime`, :func:`native_runtime` (the process's one
   instance) and :func:`native_runtimes_by_section`, what the Native-runtimes page lists;
@@ -21,7 +21,7 @@ package at import: their modules reach the provider and config packages, which i
 ``wakers`` from here, so an eager import would close that circle.
 """
 
-from omnia.core.system.native_runtimes.base import NativeRuntime
+from omnia.core.system.native_runtimes.contract import NativeRuntime
 from omnia.core.system.native_runtimes.registry import (
     NATIVE_RUNTIMES,
     available_native_runtimes,

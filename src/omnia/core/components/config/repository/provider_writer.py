@@ -13,7 +13,7 @@ from omnia.core.components.config.models import (
     STTSettings,
     TTSSettings,
 )
-from omnia.core.components.config.storage.loader import BaseConfigLoader
+from omnia.core.components.config.storage import BaseConfigLoader
 from omnia.core.components.config.storage.secrets_store import SecretsStore
 from omnia.core.language.i18n import Text
 
