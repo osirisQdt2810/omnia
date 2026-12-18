@@ -1,13 +1,13 @@
-"""The maintenance tasks: their contract, their registry, and the bundled ones, one module each.
+"""The maintenance tasks: their contract, their registry, and one subpackage per bundled task.
 
 Importing this package must register every task (the ``@register_task`` decorator runs at
 import): it imports the bundled tasks in the order below, which the architecture guard pins
-(``PINNED_TASKS``). Keep the task modules side-effect-only (class definitions, no Anki work at
+(``PINNED_TASKS``). Keep the task packages side-effect-only (class definitions, no Anki work at
 import time).
 
 Modules:
 
-- ``base``: The task contract: a :class:`NoteView` in, changed fields out, and the per-task
+- ``contract``: The task contract: a :class:`NoteView` in, changed fields out, and the per-task
   settings model it validates.
 - ``extract_audio_file_name``: Copy the bare filename out of an Anki ``[sound:…]`` reference
   into a plain-text field.
@@ -21,7 +21,7 @@ Modules:
 
 from __future__ import annotations
 
-from omnia.plugins.editing.note_maintenance.tasks.base import (
+from omnia.plugins.editing.note_maintenance.tasks.contract import (
     MaintenanceTask,
     NoteView,
     OptionKind,

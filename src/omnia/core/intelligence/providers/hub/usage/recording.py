@@ -7,15 +7,15 @@ from collections.abc import Iterator, Sequence
 from typing import Any, Optional
 
 from omnia.core.intelligence.providers.hub.usage.recorder import UsageRecorder
-from omnia.core.intelligence.providers.llm.base import (
+from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
+from omnia.core.intelligence.providers.llm.contract import (
     ChatStreamItem,
     LLMProvider,
     PromptParts,
     StreamChunk,
 )
-from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
-from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.intelligence.providers.tts.base import TTSProvider
+from omnia.core.intelligence.providers.tts.contract import TTSProvider
 from omnia.core.intelligence.providers.tts.speed import NORMAL
 
 # The sampling temperature every recorded generation has used since this wrapper was written.

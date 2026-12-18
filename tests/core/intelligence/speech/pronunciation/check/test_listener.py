@@ -9,7 +9,7 @@ import logging
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.base import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.stt.contract import DetailedTranscript, TimedWord
 from omnia.core.intelligence.providers.stt.phonemes import (
     PhonemeTranscript,
     TimedPhoneme,

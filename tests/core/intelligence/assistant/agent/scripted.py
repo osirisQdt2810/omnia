@@ -6,13 +6,13 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from omnia.core.intelligence.assistant.agent import Tool, ToolResult
-from omnia.core.intelligence.providers.llm.base import StreamChunk
 from omnia.core.intelligence.providers.llm.chat import (
     ChatMessage,
     ChatTurn,
     ToolCall,
     ToolSpec,
 )
+from omnia.core.intelligence.providers.llm.contract import StreamChunk
 
 
 def call(name: str, arguments: Any = None, call_id: str = "") -> ToolCall:

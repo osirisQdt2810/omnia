@@ -1,6 +1,6 @@
 """Text as search terms, the same way for a guide and a question, in English and Vietnamese.
 
-The Assistant finds guide sections by their words (BM25, :mod:`.bm25`), so the guide and the
+The Assistant finds guide sections by their words (BM25, :mod:`.lexical.bm25`), so the guide and the
 question must be cut into terms that meet, whatever language and however typed:
 
 * **NFKC, then casefold**: a full-width letter, a ligature and a capital read as the plain letter.

@@ -14,7 +14,7 @@ import wave
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.base import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.stt.contract import DetailedTranscript, TimedWord
 from omnia.core.intelligence.speech.pronunciation import TakeFile
 from omnia.gui.intelligence.settings.controllers.speech.speech_test import (
     SpeechTestController,

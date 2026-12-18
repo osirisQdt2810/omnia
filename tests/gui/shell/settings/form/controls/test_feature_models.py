@@ -19,7 +19,7 @@ from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 @pytest.fixture
 def repo(config_dir):
     from omnia.core.components.config.repository import ConfigRepository
-    from omnia.core.components.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.storage import ConfigLoader
 
     return ConfigRepository(ConfigLoader(config_dir))
 

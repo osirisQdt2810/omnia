@@ -24,7 +24,7 @@ class _VoiceCache:
 
 def _build(monkeypatch, config_dir, **kwargs):
     from omnia.core.components.config.repository import ConfigRepository
-    from omnia.core.components.config.storage.loader import ConfigLoader
+    from omnia.core.components.config.storage import ConfigLoader
 
     seen: dict = {}
 
@@ -89,7 +89,7 @@ class TestTheShell:
 
     def test_the_users_endpoints_reach_its_pickers(self, monkeypatch, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         ConfigRepository(ConfigLoader(config_dir)).add_custom_provider("llm", "gpu")
 
@@ -187,7 +187,7 @@ class TestClosingTheWindow:
             page_module.AiSettingsPage, "close", lambda self: closed.append("page")
         )
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         dialog = dialog_module.AiSettingsDialog(
             ConfigRepository(ConfigLoader(config_dir)), "parent"

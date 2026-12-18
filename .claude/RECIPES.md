@@ -41,9 +41,11 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
    `PluginManager.component(id)`, never `plugins()` (which lists features only).
 
 ## Adding a new provider (LLM or TTS)
-1. Subclass `LLMProvider` in `core/intelligence/providers/llm/<name>.py` (or a package of its
-   own there, as `gemini/` and `openai_compatible/` are), or `TTSProvider` in
-   `core/intelligence/providers/tts/vendors/<name>.py`.
+1. Subclass `LLMProvider` (`core/intelligence/providers/llm/contract.py`) or `TTSProvider`
+   (`core/intelligence/providers/tts/contract.py`) in a subpackage of its own beside the
+   contract, `core/intelligence/providers/<kind>/<name>/`: the class in a module inside
+   (`api.py`, as `llm/gemini/` and `tts/google_cloud/` have it), exported by the package's
+   `__init__.py`. Every implementation is a subpackage, even a one-file one.
 2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
    or stdlib), no UI imports.
 3. Register it — **one recipe, both kinds** (they share `ProviderRegistry`; ADR-014):
@@ -51,7 +53,7 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
      parent's (that trap is why `GeminiVertexProvider` defines its own; a test pins it).
    - Decorate it `@register_llm("<name>")` / `@register_tts("<name>")` from the kind's
      `core/intelligence/providers/<kind>/registry.py`. Several names may share one class (the openai family).
-   - Import the module in the kind's `__init__.py` so the decorator runs — the registry is
+   - Import the package in the kind's `__init__.py` so the decorator runs — the registry is
      empty until it does, and every generation then fails with "Unknown provider".
    - **TTS only:** declare `CURATED_VOICES` (so it shows in the voice pickers / Auto-detect map).
    - Add the matching `[llm.<name>]` / `[tts.<name>]` subsection to `LLMSettings`/`TTSSettings`
@@ -65,11 +67,11 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
 ## Adding a Voice Answer matching strategy
 How a short spoken answer is found in a transcript is pluggable
 (`plugins/reviewing/voice_answer/matching/strategies/`):
-1. Add one module there with a `MatchStrategy` subclass: a unique `id` (stored in the synced
-   `match_strategy` setting, so never renamed), an EN/VI `label` and `help` (`Text`), and
+1. Add one subpackage there, `strategies/<name>/`, with a `MatchStrategy` subclass in a module
+   inside (`exact/exact_match.py`) that its `__init__.py` exports: a unique `id` (stored in the
+   synced `match_strategy` setting, so never renamed), an EN/VI `label` and `help` (`Text`), and
    `match(request: MatchRequest) -> MatchResult`. Compare words with `self.scorer` and clean text
    with the shared `matching/tokens/` tools rather than your own.
-2. Decorate it with `@register_strategy` and import the module in the package's `__init__.py`
-   (the package holds at most 7 modules: split before adding an 8th).
+2. Decorate it with `@register_strategy` and import the package in `strategies/__init__.py`.
 3. The settings offer it at once; `tests/.../matching/strategies/test_contract.py` runs it on the
-   shared fixtures. Add its own tests beside it (`test_<module>.py`).
+   shared fixtures. Add its own tests at the mirrored path (`strategies/<name>/test_<module>.py`).

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from omnia.core.intelligence.providers import ProviderHub
-from omnia.core.intelligence.providers.stt.openai_compatible import OpenAICompatibleSTT
+from omnia.core.intelligence.providers.stt.openai_compatible.api import (
+    OpenAICompatibleSTT,
+)
 from tests.conftest import FakeHttpClient
 
 

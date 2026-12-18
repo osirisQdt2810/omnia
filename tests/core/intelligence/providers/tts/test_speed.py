@@ -67,7 +67,7 @@ class TestWhatEachProviderActuallySends:
     """The conversion being right is worth nothing if the provider does not send it."""
 
     def test_edge_puts_the_rate_in_the_prosody(self):
-        from omnia.core.intelligence.providers.tts.vendors.edge import (
+        from omnia.core.intelligence.providers.tts.edge import (
             EdgeProtocolSynthesizer,
         )
 
@@ -76,14 +76,14 @@ class TestWhatEachProviderActuallySends:
         assert "rate='-20%'" in ssml
 
     def test_edge_defaults_to_the_voices_own_pace(self):
-        from omnia.core.intelligence.providers.tts.vendors.edge import (
+        from omnia.core.intelligence.providers.tts.edge import (
             EdgeProtocolSynthesizer,
         )
 
         assert "rate='+0%'" in EdgeProtocolSynthesizer._mkssml("hello", "v")
 
     def test_the_provider_converts_before_handing_it_to_the_transport(self):
-        from omnia.core.intelligence.providers.tts.vendors.edge import EdgeTTS
+        from omnia.core.intelligence.providers.tts.edge import EdgeTTS
 
         seen: dict = {}
 
@@ -97,7 +97,7 @@ class TestWhatEachProviderActuallySends:
         assert seen["rate"] == "-20%"
 
     def test_openai_sends_speed_only_when_asked(self):
-        from omnia.core.intelligence.providers.tts.vendors.openai_compatible import (
+        from omnia.core.intelligence.providers.tts.openai_compatible.api import (
             OpenAICompatibleTTS,
         )
 
@@ -121,7 +121,7 @@ class TestWhatEachProviderActuallySends:
         assert sent[1]["speed"] == 0.8
 
     def test_google_translate_asks_for_slow_only_below_the_threshold(self):
-        from omnia.core.intelligence.providers.tts.vendors.google_translate import (
+        from omnia.core.intelligence.providers.tts.google_translate.api import (
             GoogleTranslateTTS,
         )
 

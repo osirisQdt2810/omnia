@@ -9,8 +9,8 @@ import pytest
 from omnia.core.intelligence.assistant.answering.prompting import ReplyParser, Turn
 from omnia.core.intelligence.assistant.answering.query_rewriter import QueryRewriter
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.base import StreamChunk
 from omnia.core.intelligence.providers.llm.chat import ChatTurn
+from omnia.core.intelligence.providers.llm.contract import StreamChunk
 
 _HISTORY = (
     Turn(

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from omnia.core.components.config.repository import ConfigRepository
-from omnia.core.components.config.storage.loader import TomlConfigLoader
+from omnia.core.components.config.storage import TomlConfigLoader
 from omnia.core.intelligence.assistant import (
     NEEDS_SETUP,
     READY,

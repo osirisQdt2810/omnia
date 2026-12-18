@@ -25,7 +25,7 @@ from omnia.core.intelligence.assistant.knowledge.knowledge_base import Knowledge
 from omnia.core.intelligence.assistant.knowledge.retrieval.picker import PassagePicker
 from omnia.core.intelligence.assistant.knowledge.sources import CodeGlossary
 from omnia.core.intelligence.assistant.knowledge.topics import TopicResolver, Topics
-from omnia.core.intelligence.assistant.tools.base import AssistantTool
+from omnia.core.intelligence.assistant.tools.contract import AssistantTool
 from omnia.core.language.i18n import Text
 
 

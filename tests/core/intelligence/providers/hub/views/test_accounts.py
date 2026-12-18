@@ -244,7 +244,7 @@ class TestKeyCards:
 
     def test_a_moved_slot_is_the_active_self_hosted_card(self, config_dir):
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         (config_dir / "providers.toml").write_text(
             '[llm]\nprovider = "openai_compatible"\n\n'

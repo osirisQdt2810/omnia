@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import TypeVar
 
 from omnia import envs
-from omnia.core.components.config.storage.loader import (
+from omnia.core.components.config.storage import (
     BaseConfigLoader,
     build_config_loader,
 )

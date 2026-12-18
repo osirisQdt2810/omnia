@@ -30,7 +30,7 @@ from omnia.core.intelligence.providers import (
     available_llm_providers,
     create_llm_provider,
 )
-from omnia.core.intelligence.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.intelligence.providers.llm.contract import LLMProvider, PromptParts
 from tests.conftest import (
     FakeHttpClient,
     FakeLLMProvider,

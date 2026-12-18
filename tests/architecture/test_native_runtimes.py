@@ -12,7 +12,7 @@ from omnia.core.system.native_runtimes import (
     NATIVE_RUNTIMES,
     native_runtimes_by_section,
 )
-from omnia.core.system.native_runtimes.base import NativeRuntime
+from omnia.core.system.native_runtimes.contract import NativeRuntime
 from omnia.core.system.native_runtimes.managed import VenvRuntime
 
 #: The runtimes Omnia ships, by their persisted names.

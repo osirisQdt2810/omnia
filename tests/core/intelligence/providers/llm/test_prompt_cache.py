@@ -17,7 +17,7 @@ import dataclasses
 import pytest
 
 from omnia.core.components.config.models import OpenAICompatibleLLMSettings
-from omnia.core.intelligence.providers.llm.base import LLMProvider, PromptParts
+from omnia.core.intelligence.providers.llm.contract import LLMProvider, PromptParts
 from omnia.core.intelligence.providers.llm.gemini.api import GeminiProvider
 from omnia.core.intelligence.providers.llm.gemini.vertex import GeminiVertexProvider
 from omnia.core.intelligence.providers.llm.openai_compatible import (

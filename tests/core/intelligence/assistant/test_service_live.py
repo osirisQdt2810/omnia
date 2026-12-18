@@ -19,7 +19,7 @@ from omnia.core.intelligence.assistant import (
     ModelPick,
     ReplyKind,
 )
-from omnia.core.intelligence.providers.llm.base import StreamChunk
+from omnia.core.intelligence.providers.llm.contract import StreamChunk
 from tests.conftest import real_llm_provider_or_skip
 from tests.core.intelligence.assistant.corpus import shelf_lookup
 

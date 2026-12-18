@@ -21,7 +21,7 @@ from omnia.core.intelligence.providers.hub.views.catalog import (
     voices_for,
 )
 from omnia.core.intelligence.providers.llm import _IMAGE_MODELS, _TEXT_MODELS
-from omnia.core.intelligence.providers.tts.base import TTSVoice
+from omnia.core.intelligence.providers.tts.contract import TTSVoice
 
 
 class TestProviderSubsets:

@@ -1,7 +1,7 @@
 """The "Use as a Smart Notes tool" switch: the tool is published while it is on, and only then.
 
 Smart Notes finds the tool by name under its prefix (``services.provided``), so these check the
-publishing side; ``tests/plugins/intelligence/smart_notes/engine/tools/test_contributed.py``
+publishing side; ``tests/plugins/intelligence/smart_notes/toolbox/contributed/test_tool.py``
 checks Smart Notes reading it.
 """
 

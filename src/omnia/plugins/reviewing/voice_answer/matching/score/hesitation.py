@@ -20,7 +20,7 @@ import re
 from collections.abc import Sequence
 from itertools import pairwise
 
-from omnia.core.intelligence.providers.stt.base import TimedWord
+from omnia.core.intelligence.providers.stt.contract import TimedWord
 from omnia.plugins.reviewing.voice_answer.matching.tokens import DisfluencyCleaner
 from omnia.plugins.reviewing.voice_answer.matching.tokens.cleaner import FILLERS
 

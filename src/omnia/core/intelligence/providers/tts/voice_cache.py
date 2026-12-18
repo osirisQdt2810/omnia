@@ -23,7 +23,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional
 
-from omnia.core.intelligence.providers.tts.base import TTSVoice
+from omnia.core.intelligence.providers.tts.contract import TTSVoice
 
 _CACHE_FILE = "voices.json"
 

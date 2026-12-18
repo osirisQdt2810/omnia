@@ -40,6 +40,10 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.assistant.answering.agentic import AgentTurn
+from omnia.core.intelligence.assistant.answering.contract import (
+    SUGGESTIONS,
+    TurnRequest,
+)
 from omnia.core.intelligence.assistant.answering.one_call import WorkflowTurn
 from omnia.core.intelligence.assistant.answering.prompting import (
     PromptBuilder,
@@ -49,7 +53,6 @@ from omnia.core.intelligence.assistant.answering.prompting import (
 )
 from omnia.core.intelligence.assistant.answering.query_rewriter import QueryRewriter
 from omnia.core.intelligence.assistant.answering.small_talk import SmallTalk
-from omnia.core.intelligence.assistant.answering.turn import SUGGESTIONS, TurnRequest
 from omnia.core.intelligence.assistant.collection import CollectionContext
 from omnia.core.intelligence.assistant.grounding import Grounding
 from omnia.core.intelligence.assistant.guard import (

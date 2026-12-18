@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.core.intelligence.providers.stt.base import TimedWord
+from omnia.core.intelligence.providers.stt.contract import TimedWord
 from omnia.plugins.reviewing.voice_answer.matching.coverage import (
     CoverageReport,
     PhraseResult,

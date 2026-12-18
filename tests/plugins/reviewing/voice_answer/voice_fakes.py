@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.intelligence.providers.stt import Transcript
-from omnia.core.intelligence.providers.stt.base import DetailedTranscript
+from omnia.core.intelligence.providers.stt.contract import DetailedTranscript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import CardView
 

@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.intelligence.providers.stt.base import TimedWord
+from omnia.core.intelligence.providers.stt.contract import TimedWord
 from omnia.core.language.i18n import Text, tr
 
 #: How each part of the breakdown is named (also the fold record's deduction labels).

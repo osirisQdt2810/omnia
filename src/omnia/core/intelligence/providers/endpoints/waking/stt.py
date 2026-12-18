@@ -17,7 +17,7 @@ read off the registry class, never off a built provider. Pure: no ``aqt``/``anki
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.stt.base import (
+from omnia.core.intelligence.providers.stt.contract import (
     DetailedTranscript,
     STTProvider,
     Transcript,

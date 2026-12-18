@@ -24,7 +24,10 @@ from collections.abc import Callable
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.providers.stt.base import DetailedTranscript, audio_mime
+from omnia.core.intelligence.providers.stt.contract import (
+    DetailedTranscript,
+    audio_mime,
+)
 from omnia.core.intelligence.speech.pronunciation.check import (
     CheckOptions,
     CheckReport,

@@ -7,7 +7,7 @@ from omnia.core.intelligence.providers.hub.views.catalog import (
     TTS_PROVIDERS,
     catalog_payload,
 )
-from omnia.core.intelligence.providers.tts.base import TTSVoice
+from omnia.core.intelligence.providers.tts.contract import TTSVoice
 
 _LOCAL = "custom:my-mac"
 

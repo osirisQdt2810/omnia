@@ -25,14 +25,14 @@ from collections.abc import Iterator, Sequence
 from typing import Any, Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.base import (
+from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
+from omnia.core.intelligence.providers.llm.context_window import ContextWindow
+from omnia.core.intelligence.providers.llm.contract import (
     ChatStreamItem,
     LLMProvider,
     PromptParts,
     StreamChunk,
 )
-from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
-from omnia.core.intelligence.providers.llm.context_window import ContextWindow
 from omnia.core.system.native_runtimes.wakers import RuntimeWaker
 
 

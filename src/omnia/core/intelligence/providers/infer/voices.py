@@ -15,7 +15,7 @@ from omnia.core.intelligence.providers.infer.client_factory import InferClientFa
 from omnia.core.intelligence.providers.infer.tts import InferTTSProvider
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.tts.base import TTSVoice
+    from omnia.core.intelligence.providers.tts.contract import TTSVoice
 
 
 class InferVoiceCatalog:
@@ -39,7 +39,7 @@ class InferVoiceCatalog:
             that has not answered yet (:meth:`InferTTSProvider.voices`'s empty-list fallback,
             widened here so a picker still has something to offer).
         """
-        from omnia.core.intelligence.providers.tts.vendors.openai_compatible import (
+        from omnia.core.intelligence.providers.tts.openai_compatible.api import (
             OpenAICompatibleTTS,
         )
 

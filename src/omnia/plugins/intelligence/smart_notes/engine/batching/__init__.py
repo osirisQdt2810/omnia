@@ -61,49 +61,43 @@ restores solo generation — even though it ships on.
 Pure logic — no ``aqt``/``anki``. The one piece of shared mutable state (:class:`FieldBudget`)
 is written from a dispatch worker and therefore takes a lock.
 
-- ``protocol``: the wire format — the envelope, the reply's items, and matching them back to
-  notes by id (:func:`match_items`, :func:`collapsed_indexes`).
-- ``planning``: what a wave holds — :class:`FieldWork`, :class:`WaveTask` / :class:`SoloTask`
-  and their planners.
-- ``budget``: :class:`FieldBudget`, how many items a field's chunk may hold, shared across
-  workers.
-- ``chunk_task``: :class:`ChunkTask`, one batched call and everything it degrades into.
-- ``runner``: :class:`FieldBatchRunner` and :func:`run_wave`, a wave's chunks run and their
-  results handed back.
-
+- ``contract``: what a wave holds — :class:`FieldWork`, the :class:`WaveTask` every way of
+  running one implements, and the :class:`WavePlanner` that plans them.
+- ``solo``: :class:`SoloPlanner` / :class:`SoloTask`, one field per task (batching off).
+- ``chunked``: :class:`FieldBatchRunner`, :class:`ChunkTask`, the wire ``protocol`` and the
+  :class:`FieldBudget` (batching on).
+- ``wave_dispatch``: :func:`run_wave`, a planned wave dispatched and its outcomes put back in order.
 """
 
 from __future__ import annotations
 
-from omnia.plugins.intelligence.smart_notes.engine.batching.budget import (
-    FieldBudget,
-)
-from omnia.plugins.intelligence.smart_notes.engine.batching.chunk_task import (
-    ChunkAttempt,
-    ChunkTask,
-    errored,
-    produced,
-)
-from omnia.plugins.intelligence.smart_notes.engine.batching.planning import (
-    SOLO_PLANNER,
-    FieldWork,
-    SoloPlanner,
-    SoloTask,
-    WavePlanner,
-    WaveTask,
-)
-from omnia.plugins.intelligence.smart_notes.engine.batching.protocol import (
+from omnia.plugins.intelligence.smart_notes.engine.batching.chunked import (
     ENVELOPE,
     ID_BYTES,
     ITEMS_SCHEMA,
     BatchShapeError,
+    ChunkAttempt,
+    ChunkTask,
+    FieldBatchRunner,
+    FieldBudget,
     chunk_key,
     collapsed_indexes,
+    errored,
     match_items,
     parse_batch_items,
+    produced,
 )
-from omnia.plugins.intelligence.smart_notes.engine.batching.runner import (
-    FieldBatchRunner,
+from omnia.plugins.intelligence.smart_notes.engine.batching.contract import (
+    FieldWork,
+    WavePlanner,
+    WaveTask,
+)
+from omnia.plugins.intelligence.smart_notes.engine.batching.solo import (
+    SOLO_PLANNER,
+    SoloPlanner,
+    SoloTask,
+)
+from omnia.plugins.intelligence.smart_notes.engine.batching.wave_dispatch import (
     run_wave,
 )
 

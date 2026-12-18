@@ -18,7 +18,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from omnia.core.components.logs import get_logger
-from omnia.plugins.editing.note_maintenance.tasks.base import MaintenanceTask
+from omnia.plugins.editing.note_maintenance.tasks.contract import MaintenanceTask
 
 logger = get_logger("note_maintenance")
 

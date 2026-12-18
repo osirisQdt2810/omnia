@@ -6,13 +6,13 @@ settings catalog, the dependency derivation) reads :data:`TOOL_REGISTRY` instead
 hand-maintained table. Adding a tool is therefore one subclass + one decorator + one import in
 ``tools/__init__.py`` — no edit to the service, the pipeline, or the UI.
 
-A tool another plugin publishes (:mod:`.contributed`) is answered here too, beside the
-registered ones: :func:`get_tool` and :func:`registered_tools` see it while it is published, so
-nothing that walks the tools has to know where one came from.
+A tool another plugin publishes (:mod:`...toolbox.contributed`) is answered here too, beside
+the registered ones: :func:`get_tool` and :func:`registered_tools` see it while it is
+published, so nothing that walks the tools has to know where one came from.
 
-Pure module: imports only :mod:`.base`, :mod:`.contributed` (which imports only :mod:`.base`)
-plus stdlib, so concrete tools depend on it without a cycle (``registry`` ← ``base``; tools ←
-``registry``; ``__init__`` ← tools).
+Pure module: imports only :mod:`.base`, :mod:`...toolbox.contributed` (which imports only
+:mod:`.base`) plus stdlib, so concrete tools depend on it without a cycle (``registry`` ←
+``base``; tools ← ``registry``; ``__init__`` ← tools).
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Any
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import tr
 from omnia.plugins.intelligence.smart_notes.engine.tools.base import Tool
-from omnia.plugins.intelligence.smart_notes.engine.tools.contributed import (
+from omnia.plugins.intelligence.smart_notes.toolbox.contributed import (
     ContributedTool,
     ContributedTools,
 )
@@ -92,7 +92,7 @@ def unregister_tool(name: str) -> bool:
 
 def get_tool(name: str) -> type[Tool] | None:
     """Return the tool CLASS registered under ``name``, or published under it by another
-    plugin (:mod:`.contributed`); None when neither."""
+    plugin (:mod:`...toolbox.contributed`); None when neither."""
     return TOOL_REGISTRY.get(name) or ContributedTools.get(name)
 
 

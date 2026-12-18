@@ -41,13 +41,13 @@ from omnia.core.intelligence.assistant import (
 )
 from omnia.core.intelligence.assistant.answering.prompting import ContextBudget, Turn
 from omnia.core.intelligence.assistant.conversation_record import ConversationRecord
-from omnia.core.intelligence.providers.llm.base import StreamChunk
 from omnia.core.intelligence.providers.llm.chat import (
     ChatMessage,
     ChatTurn,
     ToolCall,
     ToolSpec,
 )
+from omnia.core.intelligence.providers.llm.contract import StreamChunk
 from scripts.evaluation.harness import AssistantHarness, ProviderHub
 
 #: A guide source block, as the tools write it: its marker and its body.

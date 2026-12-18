@@ -97,7 +97,7 @@ class SyntheticCollection:
     @staticmethod
     def _config(root: Path, spanish: int) -> Any:
         from omnia.core.components.config.repository import ConfigRepository
-        from omnia.core.components.config.storage.loader import TomlConfigLoader
+        from omnia.core.components.config.storage import TomlConfigLoader
 
         (root / "config").mkdir()
         repo = ConfigRepository(TomlConfigLoader(root / "config"))

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from omnia.core.intelligence.assistant.answering.model_chat import ModelChat
-from omnia.core.intelligence.providers.llm.base import StreamChunk
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn
+from omnia.core.intelligence.providers.llm.contract import StreamChunk
 
 _MESSAGES = [
     ChatMessage.system("RULES"),

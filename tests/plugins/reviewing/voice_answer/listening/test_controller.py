@@ -7,7 +7,7 @@ import json
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.base import Transcript
+from omnia.core.intelligence.providers.stt.contract import Transcript
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.tiers import MEANING_ENGLISH_ONLY
 from omnia.plugins.reviewing.voice_answer.listening.controller import (

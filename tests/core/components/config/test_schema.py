@@ -178,7 +178,7 @@ class TestSchemaAgainstPluginModels:
         assert fields["threshold"].maximum == 1.0
 
     def test_a_note_maintenance_field_option_is_a_field_picker(self):
-        from omnia.plugins.editing.note_maintenance.tasks.reformat_synonyms import (
+        from omnia.plugins.editing.note_maintenance.tasks.reformat_synonyms.rewrite import (
             ReformatSynonymsConfig,
         )
 

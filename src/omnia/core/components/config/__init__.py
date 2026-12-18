@@ -45,7 +45,7 @@ from omnia.core.components.config.models import (
 )
 from omnia.core.components.config.repository import ConfigRepository
 from omnia.core.components.config.schema import schema_from_model
-from omnia.core.components.config.storage.loader import (
+from omnia.core.components.config.storage import (
     BaseConfigLoader,
     CollectionConfigLoader,
     ConfigLoader,

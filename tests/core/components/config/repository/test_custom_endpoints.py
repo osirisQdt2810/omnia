@@ -166,7 +166,7 @@ class TestAddingAndRemovingOne:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -299,7 +299,7 @@ class TestACustomEndpointsKeyIsActuallyResolved:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -363,7 +363,7 @@ class TestChoosingADefaultModelForACustomEndpoint:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -428,7 +428,7 @@ class TestRemovingTheActiveEndpoint:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "gpu")
@@ -523,7 +523,7 @@ class TestEveryWriterNestsACustomEndpoint:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "mine")
@@ -604,7 +604,7 @@ class TestOnlyTheLLMDomainHoldsCustomEndpoints:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -637,7 +637,7 @@ class TestRemovingAnEndpointTakesItsCredentialFileToo:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -698,7 +698,7 @@ class TestTwoLabelsThatDifferOnlyInCase:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "gpu")
@@ -747,7 +747,7 @@ class TestRemovingSomethingThatIsNotThere:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -777,7 +777,7 @@ class TestAFieldPinnedToADeletedEndpoint:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
         from omnia.core.intelligence.providers import ProviderHub
 
         repo = ConfigRepository(ConfigLoader(config_dir))
@@ -833,7 +833,7 @@ class TestForgettingASecretDoesNotReachIntoAnother:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -888,7 +888,7 @@ class TestANewEndpointClaimsNoModel:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         return ConfigRepository(ConfigLoader(config_dir))
 
@@ -1037,7 +1037,7 @@ class TestRenamingOne:
         from omnia.core.components.config.repository import (
             ConfigRepository,
         )
-        from omnia.core.components.config.storage.loader import ConfigLoader
+        from omnia.core.components.config.storage import ConfigLoader
 
         repo = ConfigRepository(ConfigLoader(config_dir))
         repo.add_custom_provider("llm", "old")

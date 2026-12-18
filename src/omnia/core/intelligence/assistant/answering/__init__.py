@@ -8,11 +8,12 @@ conversation's earlier turns as chat messages — then audited against every sou
 
 Modules:
 
-- ``turn``: :class:`TurnRequest` and :class:`AnswerTurn`, what a way of answering needs
+- ``contract``: :class:`TurnRequest` and :class:`AnswerTurn`, what a way of answering needs
   and the ending every way shares.
-- ``one_call``: :class:`WorkflowTurn`, the one-call answer over passages retrieved first.
+- ``one_call``: :class:`WorkflowTurn`, the one-call answer over passages retrieved first (a
+  subpackage: each way of answering is one).
 - ``agentic``: :class:`AgentTurn`, the agent's answer: a small pack, read-only tools, the
-  audit.
+  audit (a subpackage).
 - ``draft_stream``: :class:`DraftStream`, what of a streaming answer may be shown yet.
 - ``small_talk``: :class:`SmallTalk`, a friendly reply to "hi", "ok" or "cảm ơn".
 - ``query_rewriter``: :class:`QueryRewriter`, a follow-up rewritten as a standalone search query

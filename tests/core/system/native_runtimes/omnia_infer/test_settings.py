@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.components.config.repository import ConfigRepository
-from omnia.core.components.config.storage.loader import (
+from omnia.core.components.config.storage import (
     CollectionConfigLoader,
     TomlConfigLoader,
 )

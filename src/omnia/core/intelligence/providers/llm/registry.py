@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.intelligence.providers.llm.base import LLMProvider
+from omnia.core.intelligence.providers.llm.contract import LLMProvider
 from omnia.core.intelligence.providers.registry import ProviderRegistry
 
 if TYPE_CHECKING:

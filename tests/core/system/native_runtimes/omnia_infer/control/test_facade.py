@@ -14,7 +14,7 @@ import os
 import pytest
 
 from omnia.core.components.config.repository import ConfigRepository
-from omnia.core.components.config.storage.loader import TomlConfigLoader
+from omnia.core.components.config.storage import TomlConfigLoader
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
 from omnia.core.system.native_runtimes import registry, wakers

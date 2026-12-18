@@ -7,17 +7,20 @@ providers so the settings catalog/GUI never import a concrete provider. Pure mod
 imports; never imports ``omnia.core.intelligence.providers.hub.views.catalog`` (the dependency runs the other
 way).
 
-* :mod:`.base`, :mod:`.registry` — the interface every engine implements, and its registry;
+* :mod:`.contract`, :mod:`.registry` — the interface every engine implements, and its registry;
 * :mod:`.voices` — the languages, the engines offered, and their voices aggregated;
 * :mod:`.speed`, :mod:`.voice_cache` — the speaking rate, and the cache of fetched voice lists;
-* :mod:`.vendors` — engines that synthesize on another machine's server (Edge, Google,
-  OpenAI-compatible); an omnia-infer-compatible endpoint (``infer``, ADR-071) is
+* one subpackage per engine, each synthesizing on another machine's server: :mod:`.edge`
+  (Microsoft Edge's read-aloud voices, keyless, over a websocket), :mod:`.google_translate`
+  (Google Translate's keyless voice), :mod:`.google_cloud` (Google Cloud Text-to-Speech, with a
+  service account) and :mod:`.openai_compatible` (OpenAI, OpenRouter, a server of your own). An
+  omnia-infer-compatible endpoint (``infer``, ADR-071) is
   :mod:`omnia.core.intelligence.providers.infer.tts` — every model that used to run on THIS computer
   (Kokoro, Piper, VietTTS) moved into omnia-infer (§5.1).
 
 Modules:
 
-- ``base``: TTS provider interface.
+- ``contract``: TTS provider interface.
 - ``registry``: The TTS binding of the generic provider registry.
 - ``speed``: How fast the generated voice speaks, and what each engine calls that.
 - ``voice_cache``: Cache of fetched TTS voices (the Refresh result), behind a swappable backend.
@@ -32,14 +35,14 @@ from __future__ import annotations
 # The order IS the registration order, which the voice pickers list engines in, so isort must
 # not sort it by subpackage: add a new engine at its place here.
 # isort: off
-from omnia.core.intelligence.providers.tts.vendors import edge as edge_tts
-from omnia.core.intelligence.providers.tts.vendors import google_cloud
-from omnia.core.intelligence.providers.tts.vendors import google_translate
-from omnia.core.intelligence.providers.tts.vendors import openai_compatible
+from omnia.core.intelligence.providers.tts import edge as edge_tts
+from omnia.core.intelligence.providers.tts import google_cloud
+from omnia.core.intelligence.providers.tts import google_translate
+from omnia.core.intelligence.providers.tts import openai_compatible
 from omnia.core.intelligence.providers.infer import tts as infer_tts
 
 # isort: on
-from omnia.core.intelligence.providers.tts.base import TTSProvider, TTSVoice
+from omnia.core.intelligence.providers.tts.contract import TTSProvider, TTSVoice
 from omnia.core.intelligence.providers.tts.registry import (
     TTS_REGISTRY,
     available_keyless_tts_providers,

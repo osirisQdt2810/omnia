@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.base import StreamChunk
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolCall
+from omnia.core.intelligence.providers.llm.contract import StreamChunk
 from tests.conftest import FakeLLMProvider
 
 

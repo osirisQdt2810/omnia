@@ -26,10 +26,10 @@ from omnia.core.intelligence.providers.llm.openai_compatible import (
 )
 from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
 from omnia.core.intelligence.providers.stt import available_stt_providers
-from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
-from omnia.core.intelligence.providers.tts.vendors.openai_compatible import (
+from omnia.core.intelligence.providers.tts.openai_compatible.api import (
     OpenAICompatibleTTS,
 )
+from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
 
 # Typed out BY HAND on purpose. Every other guard in this file is derived from the registry,
 # so it would still pass if a name vanished — a tautology with respect to a registry refactor.
