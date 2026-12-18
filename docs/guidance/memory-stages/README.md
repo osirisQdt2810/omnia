@@ -4,7 +4,9 @@
 
 Memory Stages asks each card the way your memory of it calls for, every time it comes up: **choice**
 (four options) while it is new or shaky, a **cue** (the answer with letters hidden) in between, and
-**type** (no help) once it has lasted. It reads the card's own [stability and
+**type** (no help) once it has lasted. You tick which of these forms each card may use. Once a
+card is strong, **Level 2** asks one of the note's other answers instead (a synonym, an antonym),
+each climbing its own ladder. It reads the card's own [stability and
 retrievability](../glossary/README.md#fsrs-stability-and-retrievability), so a break brings the
 easier question back by itself. A card can also wait, locked, until another card of its
 [note](../glossary/README.md#note) is secure. It works with any
@@ -23,26 +25,27 @@ once Card 1 is known well.
    ![Memory Stages' page: the note type search box and its Add button](images/01-add.png)
 2. **Read the thresholds.** One line per kind (S: stability, R: recall): **Choice** when recall
    is below its mark (70% by default); **Type** from S ≥ 7 days · R ≥ 85%; a **cue** in between.
-   **Cue penalties** sit folded under them. Under **Unlocking**: **Secure** from S ≥ 21 days ·
-   R ≥ 85%, **Notes unlocked per day**, and **Hold back below** and **Unlocked cards go first**
+   **Cue score penalties** sit folded under them. Under **Unlocking**: **Secure** from S ≥ 21 days ·
+   R ≥ 85%, **Notes unlocked per day**, **Card order** (step 4), and **Hold back below** and **Unlocked cards go first**
    (all note types). **Spoken answer at a choice: penalty** (all note types, 0% by default) is
    what an answer said at a choice, instead of clicked, loses.
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
-3. **Set Card 2.** Under the thresholds, each card template has a tab; click **Card 2**. Its
-   settings are in groups. Under **Asking**, set **Answer field** to *Front*; leave **Choices
-   from** and **Hint** at their defaults. Under **Swaps at the Type level**, press **+ Add**
-   beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and
-   **hide the answer**. **Advanced** (folded) holds how the wrong options of a choice are picked.
-   Card 1 asks nothing itself: leave its **Answer field** at *(none)*. The picture shows Card 2
-   once the next step is done too (**Opens after** *Card 1*).
+3. **Set Card 2.** Under the thresholds, each card template has a tab; click **Card 2**. Its panel
+   has two tabs, **Level 1** and **Level 2**, and every group folds under its title (**Title ›**).
+   On **Level 1**, under **Answer**, set **Answer field** to *Front*. Under **Forms**, keep the three
+   ticks: **Choice — pick from options** (with **Choices from** beside it), **Cue — answer from a
+   hint** (with its **Hint**) and **Type — answer with no help**. Under **Swaps at the Type level**,
+   press **+ Add** beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at
+   70% and **hide the answer**. **Advanced** (folded) holds how the wrong options of a choice are
+   picked. Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
 
-   ![Card 2's tab, set up: Asking, Swaps at the Type level, Unlocking (Opens after Card 1), Advanced](images/03-template-tabs.png)
-4. **Open Card 2 after Card 1.** In Card 2's tab, under **Unlocking**, set **Opens after** to
-   *Card 1*. Its tab now shows 🔒, and the line under the tabs reads *🔒 Opens when Card 1 is
-   secure*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open). Once some notes
-   have opened their Card 2, its tab shows 🔓 and how many (*3/40*); hold the pointer on a tab
-   for its whole status. A tab with a red dot has a problem that stops a save.
+   ![Card 2's Level 1 tab: Answer, Forms with their options, Swaps at the Type level, Advanced](images/03-template-tabs.png)
+4. **Open Card 2 after Card 1.** In the note type's **Unlocking** group, under **Card order**, set
+   Card 2 to *opens after Card 1*. Its tab now shows 🔒, and the line under the tabs reads *🔒 Opens
+   when Card 1 is secure*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open).
+   Once some notes have opened their Card 2, its tab shows 🔓 and how many (*3/40*); hold the
+   pointer on a tab for its whole status. A tab with a red dot has a problem that stops a save.
 
    ![The tabs: Card 1 always open, Card 2 opens when Card 1 is secure](images/04-unlock-chain.png)
 5. **Read the check.** The line under the note type's name says *✓ no problems*. A problem with one
@@ -101,6 +104,66 @@ once Card 1 is known well.
 
     ![Review 4: the type form, asked from the example; its back offers the four grades](images/14-journey-swap.png)
 
+15. **Ask the synonyms once a card is strong.** Your notes also have a *Synonyms* field (*tough;
+    hardy*). In Card 2's tab, click **Level 2**. Under **Entry**, keep **Level 2 from** S ≥ 30 days
+    · R ≥ 90%. Under **Answers**, press **+ Add**, type the label *Synonym* and press Enter, then
+    set its **Field** to *Synonyms*. Leave **Items** and **Answer part** at **Auto**: *tough; hardy*
+    gives two items. A **Sound field** plays each item's own clip on the back; **With no clip**
+    says what plays without one (**Speak with TTS** or **No sound**). **Preview** shows a note's
+    items as Level 2 reads them (🔊 plays one, ↻ shows another note); folded, the row reads
+    *Synonyms · 2 items · no sound*. **Ladder** holds how the synonyms climb: **Move up after** 1
+    right in a row, **Move down after** 1 miss, **A miss at Level 2 Choice goes back to Level 1**,
+    and **A miss here grades as** **Hard**.
+
+    ![Card 2's Level 2 tab: the entry, the Synonym answer opened, the ladder and the preview](images/15-level-two.png)
+16. **A strong card: a synonym, as a choice first.** A card past the entry shows its question with
+    a **Synonym** badge and four synonyms: one of this note's, and three of other notes' (never
+    another of this note's). Right moves the synonyms up to a cue, then to typing, where any of the
+    note's synonyms is right.
+
+    ![Card 2 at Level 2: the Synonym badge and four synonyms](images/16-level-two-choice.png)
+17. **The back names the item.** The back shows the card as usual and, under it, the synonym asked
+    with its label, and plays only that item's clip.
+
+    ![The back of a Level-2 card: the synonym asked, under its label](images/17-level-two-back.png)
+
+### How the form is chosen
+
+The card's memory calls for a form; the ticks under **Forms** decide what is asked. When the form
+called for is not ticked, the next **harder** ticked form is used, else the nearest easier one.
+With the defaults: **Choice** below R 70%, **Type** from S ≥ 7 days · R ≥ 85%, a **cue** between.
+
+| # | The card | Ticked | Asked | Why |
+|---|---|---|---|---|
+| 1 | New | Choice, Cue, Type | Choice | A new card is a choice. |
+| 2 | New | Cue, Type | Cue | Choice is not ticked: the next harder ticked form. |
+| 3 | New | Type | Type | Neither easier form is ticked: typing, the next harder one. |
+| 4 | S = 3 days, R = 90% | Choice, Cue, Type | Cue | Between choice and type. |
+| 5 | S = 3 days, R = 90% | Choice, Type | Type | Cue is not ticked: the next harder one. |
+| 6 | S = 3 days, R = 90% | Type | Type | The only form ticked. |
+| 7 | S = 20 days, R = 92% | Choice, Cue, Type | Type | Past the type threshold. |
+| 8 | S = 20 days, R = 92% | Choice | Choice | No harder form is ticked: the nearest easier one. |
+| 9 | Any | none | Your template as written | No form ticked: Memory Stages asks nothing on the card. |
+| 10 | S = 20 days, two months late (R = 60%) | Choice, Cue, Type | Choice | A break lowers R below 70%: easier again. |
+| 11 | Pressed Again | Choice, Cue, Type | Choice | Relearning: back to choice. |
+| 12 | A choice with only two other answers | Choice, Cue, Type | Cue | Too few wrong options: the next harder ticked form. |
+
+Without FSRS, the card's interval stands in for its stability, so the same table holds, a little
+less precisely.
+
+### How Level 2 asks
+
+| # | What happens | Result |
+|---|---|---|
+| 13 | A card is locked (waits for Card 1) | Nothing: a locked card is not reviewed. |
+| 14 | The card reaches S ≥ 30 days and R ≥ 90% | Level 2: one of its note's answers, with its label. |
+| 15 | The note leaves *Antonyms* empty, *Synonyms* filled | Only the synonyms are asked; with every answer empty, Level 1. |
+| 16 | Right at a Level-2 choice (Move up after 1) | Next time a cue, then typing. |
+| 17 | A miss at a Level-2 cue (Move down after 1) | Back to a choice; graded **Hard** by default. |
+| 18 | A miss at the Level-2 choice | Back to Level 1 for that answer; right there, up to the choice again. |
+| 19 | Synonyms at a cue, Antonyms at a choice | Each answer climbs its own ladder. |
+| 20 | Again on the card, later strong again | Level 1 while it relearns; each answer comes back where it was. At typing, any item is right. |
+
 How your answers are graded:
 
 | You answer by | Graded |
@@ -109,6 +172,7 @@ How your answers are graded:
 | Typing (cue or type) | By Answer Grading's **Typing** section; at a cue, the score first loses the cue's penalty, so a cue is **Easy** only when **Easy from** is below 100% and you were close to perfect. |
 | Saying it ([Voice Answer](../voice-answer/README.md)) | Typed into the box and graded as typing; at a choice, less **Spoken answer at a choice: penalty**. Voice Answer also checks it by the card's key phrases: the grader lower in Grading Status › **Grading order** decides. |
 | Pressing a button, or Answer Grading off | Your button, as usual. |
+| A miss at Level 2 | Graded as **A miss here grades as** says (**Hard** by default): missing a synonym says little about the word. |
 
 ## Watch out
 
@@ -131,6 +195,10 @@ How your answers are graded:
   [trusted answers](../glossary/README.md#trusted-answers) by default, so an overdue click can become **Hard**.
 - **A template with its own quiz** keeps it: Memory Stages does not ask on it, and Answer
   Grading's **Choice** section grades the quiz.
+- **Level 2's Python rules stay on this computer.** Another computer reads those fields the Auto
+  way until you check the rule there too. A rule that fails on a card is read the Auto way for it.
+- **The ladder lives in each card.** It is saved with your answer, so Undo takes it back too; a
+  card holds the place of up to five answers.
 - **Study Path** may hold a whole note back first (Interview Prep): its chain runs once the note
   opens, and a card Study Path holds stays suspended until both let it go.
 
@@ -144,6 +212,9 @@ How your answers are graded:
 | The example shows the word | **hide the answer** is off, or the word is written differently there; the check counts the notes where it is not found. |
 | A card never opens | Its note has no card of the template it opens after, so it is open; or the cap of the day is spent: it opens on a later day. |
 | The check is red | The change was not saved. Read the line, fix it, and it saves. The tab with the problem has a red dot. |
+| Level 2 never asks | The card is under the entry (S and R), or the note leaves every answer empty; an item equal to the card's own answer is never asked. |
+| A Level-2 choice shows fewer than four options | Fewer than three other notes' items: a cue is asked instead. |
+| A Python rule shows a warning | Its code is not on this computer, or it failed: the field is read the Auto way. Press **Check** to see why. |
 | Preview says there is no card yet | No note of the note type has a card of that template. Add a note first. |
 | The check says answers are not graded | Answer Grading is off: switch it on, or your own press grades the card. |
 
