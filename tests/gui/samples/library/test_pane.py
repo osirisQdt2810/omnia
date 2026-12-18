@@ -275,6 +275,7 @@ class TestABundle:
         assert _ops(payload) == [("update", True, True)]
         # Before its first Update, every change of the bundle is news.
         assert [e["version"] for e in payload["whatsNew"]["entries"]] == [
+            "Version 1.2.0",
             "Version 1.1.0",
             "Version 1.0.0",
         ]
