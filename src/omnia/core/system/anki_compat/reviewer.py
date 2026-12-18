@@ -267,44 +267,60 @@ def reviewing() -> bool:
     return bool(window is not None and getattr(window, "state", "") == "review")
 
 
-# --- Reviewer.onEnterKey wrap (used by auto_flip's two-stage Enter cancel) --------------
-# (Reviewer class, original onEnterKey) so we can restore exactly what we replaced and never
-# double-wrap if two callers (or a reload) install over each other.
+# --- Reviewer.onEnterKey wrap (Auto Flip's two-stage Enter, the step-through's next part) -----
+#: The features that decide what Enter does, by owner, in the order they were added; while any
+#: is set, ``Reviewer.onEnterKey`` is wrapped once (the class and its original are kept here, so
+#: the wrap is undone exactly and never doubled).
+EnterKeyHandler = Callable[[Any, Callable[[], None]], None]
+_ENTER_KEY_HANDLERS: dict[str, EnterKeyHandler] = {}
 _ENTER_KEY_ORIG: Optional[tuple[Any, Callable[..., Any]]] = None
 
 
-def wrap_reviewer_enter_key(
-    handler: Callable[[Any, Callable[[Any], None]], None],
-) -> None:
-    """Wrap ``Reviewer.onEnterKey`` so ``handler`` decides whether to act.
+def wrap_reviewer_enter_key(handler: EnterKeyHandler, owner: str = "") -> None:
+    """Let ``handler`` decide what ``Reviewer.onEnterKey`` does, for ``owner``.
 
-    ``handler`` is called as ``handler(reviewer, original)`` where ``original`` is a
-    zero-extra-arg callable that performs Anki's real Enter action for that reviewer. This
-    lets a feature intercept Enter (e.g. a first press cancels a pending timer, a second
-    press calls ``original``) without the feature importing ``aqt`` or knowing the wrap
-    mechanics. Idempotent: re-wrapping restores the original first so only one wrap is live.
+    ``handler`` is called as ``handler(reviewer, original)``: ``original`` is a no-argument
+    callable that does what Enter would do without it. A feature intercepts Enter (a first
+    press cancels a pending timer, a press reveals the next part) without importing ``aqt`` or
+    knowing the wrap. Several owners chain, the first added asked first: its ``original`` asks
+    the next one, and the last one's is Anki's own Enter. Adding again for the same owner
+    replaces its handler in place.
 
     Args:
         handler: Receives ``(reviewer, original_enter_action)`` on each Enter press.
+        owner: Who adds it (its feature id); ``""`` for a single unnamed owner.
     """
     global _ENTER_KEY_ORIG
+    _ENTER_KEY_HANDLERS[owner] = handler
+    if _ENTER_KEY_ORIG is not None:
+        return
     from aqt.reviewer import Reviewer
 
-    if _ENTER_KEY_ORIG is not None:
-        anki_compat.restore_reviewer_enter_key()
     orig = Reviewer.onEnterKey
     _ENTER_KEY_ORIG = (Reviewer, orig)
 
     def onEnterKey(reviewer: Any) -> None:  # noqa: N802 (mirrors Anki's method name)
-        handler(reviewer, lambda: orig(reviewer))
+        handlers = list(_ENTER_KEY_HANDLERS.values())
+
+        def ask(index: int) -> None:
+            if index >= len(handlers):
+                orig(reviewer)
+                return
+            handlers[index](reviewer, lambda: ask(index + 1))
+
+        ask(0)
 
     Reviewer.onEnterKey = onEnterKey  # type: ignore[method-assign]
 
 
-def restore_reviewer_enter_key() -> None:
-    """Restore the original ``Reviewer.onEnterKey`` (safe if never wrapped)."""
+def restore_reviewer_enter_key(owner: str = "") -> None:
+    """Take ``owner``'s handler off; Anki's own Enter comes back once none is left.
+
+    Safe when ``owner`` never added one.
+    """
     global _ENTER_KEY_ORIG
-    if _ENTER_KEY_ORIG is None:
+    _ENTER_KEY_HANDLERS.pop(owner, None)
+    if _ENTER_KEY_HANDLERS or _ENTER_KEY_ORIG is None:
         return
     reviewer_cls, orig = _ENTER_KEY_ORIG
     reviewer_cls.onEnterKey = orig  # type: ignore[method-assign]

@@ -37,7 +37,10 @@ Works for any note type, set up per card template (ADR-091):
 
 5. **Template quizzes** are core's now: a template reports
    ``pycmd("omnia:answer:quiz:…")`` (``core/reviewer/answer_events``), and the panel is not
-   drawn on such a card, so two quizzes never ask twice.
+   drawn on such a card, so two quizzes never ask twice. A card another feature asks itself
+   (``ctx.answers.askers``: Interview Speaking's step-through) is left alone the same way: no
+   panel, no box, no adjustment. Its form is still decided, and offered by name to whoever
+   asks it (:class:`~.stages.forms.FormDecision`, ADR-019).
 
 By what the code does: :mod:`.stages` (pure: memory, levels, forms, each template's setup, the
 setup checks), :mod:`.extraction` (Level 2's items, rules and sounds), :mod:`.quiz` (the
@@ -52,6 +55,7 @@ from __future__ import annotations
 
 from typing import Any, Optional, cast
 
+from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.components.services import CardHolds
 from omnia.core.language.i18n import Text, t
@@ -83,7 +87,11 @@ from omnia.plugins.reviewing.word_mastery.relations.schedule import (
 )
 from omnia.plugins.reviewing.word_mastery.relations.sweeper import HOLD, CardReader
 from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+from omnia.plugins.reviewing.word_mastery.stages.forms import (
+    FORMS_CAPABILITY,
+    AnswerForm,
+    FormDecision,
+)
 from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
 from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan, ShowPlanner
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
@@ -176,6 +184,8 @@ class WordMasteryPlugin(FeaturePlugin):
         self._reader = ItemReader()
         # What a showing's round does beyond its panel; None while disabled.
         self._rounds: Optional[ReviewRound] = None
+        # The form of a showing, published for a feature that asks the card itself.
+        self._decision: Optional[FormDecision] = None
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
         """For the Assistant: whether this note type is set up, and how."""
@@ -209,6 +219,9 @@ class WordMasteryPlugin(FeaturePlugin):
         )
         self._renderer = CardRenderer(self._plan_for, clip_for=self._rounds.clip_for)
         self._renderer.install()
+        # The form of a card another feature asks itself, offered by name (ADR-019).
+        self._decision = FormDecision(self._decide)
+        services.provide(FORMS_CAPABILITY, self._decision)
         self._sweeps.open(ctx, settings, self._setups, self._lapsed)
         # Its lock mark is a card hold: another locking component never unsuspends what it
         # holds (ADR-107).
@@ -247,6 +260,9 @@ class WordMasteryPlugin(FeaturePlugin):
             self._renderer.remove()
         if self._overlay is not None:
             self._overlay.remove()
+        if services.lookup(FORMS_CAPABILITY) is self._decision:
+            services.revoke(FORMS_CAPABILITY)
+        self._decision = None
         # Switched off by the user (not a profile close, not a settings reload — both leave the
         # flag on): leave no trace.
         self._sweeps.close(switched_off=not ctx.config.is_enabled(self.id))
@@ -293,8 +309,21 @@ class WordMasteryPlugin(FeaturePlugin):
     def _plan_for(self, card: Any) -> Optional[ShowPlan]:
         """The plan of ``card``'s showing; None for a card Memory Stages leaves alone.
 
-        Decided once per showing (card id and review count) and kept: the renderer, the panel
-        and the adjustments all read the same plan, though R moves while the learner thinks.
+        A card another feature asks itself (``ctx.answers.askers``) is left alone: the
+        renderer, the panel, the rounds and the adjustments all read this, so none of them
+        touches it.
+        """
+        ctx = self._ctx
+        if card is None or (ctx is not None and ctx.answers.askers.asker_of(card)):
+            return None
+        return self._decide(card)
+
+    def _decide(self, card: Any) -> Optional[ShowPlan]:
+        """The plan of ``card``'s showing, whoever asks it; None when it is not set up.
+
+        Decided once per showing (card id and review count) and kept: the renderer, the panel,
+        the adjustments and the published form all read the same plan, though R moves while
+        the learner thinks.
         """
         if card is None:
             return None

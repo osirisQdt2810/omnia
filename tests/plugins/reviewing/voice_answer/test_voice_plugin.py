@@ -435,6 +435,15 @@ class TestGrading:
         assert real.final == 2
         assert ease.decide(card, 3, ease_max=4).final == 3  # consumed
 
+    def test_a_card_another_feature_asks_itself_is_not_graded_here(self, env):
+        env.enable(grade_from_coverage=True)
+        self._speak(env)
+        card = env.bridge.card
+        env.ctx.answers.askers.claim("step_through", lambda _card: True)
+
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 3
+        assert env.plugin._status(card) is None
+
     def test_full_coverage_is_easy(self, env):
         env.enable(grade_from_coverage=True)
         env.stt.text = "It will pay off in the long run."

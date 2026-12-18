@@ -13,6 +13,7 @@ from omnia.core.reviewer.answer_events import (
     AcceptedAnswers,
     AnswerEvent,
     AnswerEvents,
+    QuestionAskers,
     reports_quiz,
 )
 from omnia.core.reviewer.web_injector import WebInjector
@@ -237,3 +238,47 @@ class TestAcceptedAnswers:
         gui_hooks.reviewer_did_show_question.fire(card)
         assert events.accepted.of(7) == ()
         events.uninstall()
+
+
+class TestQuestionAskers:
+    """A feature that asks a card's question itself claims it; other askers leave it alone."""
+
+    def test_no_claim_means_no_asker(self):
+        assert QuestionAskers().asker_of(types.SimpleNamespace(id=1)) is None
+
+    def test_the_owner_whose_predicate_says_yes(self):
+        askers = QuestionAskers()
+        askers.claim("other", lambda _card: False)
+        askers.claim("step_through", lambda card: card.id == 7)
+
+        assert askers.asker_of(types.SimpleNamespace(id=7)) == "step_through"
+        assert askers.asker_of(types.SimpleNamespace(id=8)) is None
+
+    def test_a_released_claim_is_gone(self):
+        askers = QuestionAskers()
+        askers.claim("step_through", lambda _card: True)
+        askers.release("step_through")
+        askers.release("never_claimed")
+
+        assert askers.asker_of(types.SimpleNamespace(id=1)) is None
+
+    def test_a_claim_that_raises_reads_as_none(self):
+        askers = QuestionAskers()
+
+        def broken(_card):
+            raise RuntimeError("boom")
+
+        askers.claim("broken", broken)
+
+        assert askers.asker_of(types.SimpleNamespace(id=1)) is None
+
+    def test_no_card_has_no_asker(self):
+        askers = QuestionAskers()
+        askers.claim("step_through", lambda _card: True)
+
+        assert askers.asker_of(None) is None
+
+    def test_the_seam_carries_one(self):
+        events = AnswerEvents(WebInjector())
+
+        assert isinstance(events.askers, QuestionAskers)

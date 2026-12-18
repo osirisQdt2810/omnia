@@ -379,6 +379,14 @@ class HandsFreeController(VoiceController):
         if self._hands_free and self._rearm.again():
             self._listen()
 
+    def _partial(self, text: str) -> None:
+        """The answer goes on over another take: listen again at once, however many takes a
+        long answer needs (each heard speech, so the idle limit starts again)."""
+        super()._partial(text)
+        if self._hands_free:
+            self._rearm.heard()
+            self._listen()
+
     def _stop(self) -> None:
         self._stop_listening()
         super()._stop()

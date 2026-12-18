@@ -11,6 +11,7 @@ import pytest
 from omnia.core.reviewer.voice_input.expectation import (
     CHOICE,
     ORDER,
+    TEXT,
     Expectation,
     Resolution,
 )
@@ -98,7 +99,18 @@ class TestTheVoicePublishes:
             "index": 1,
             "sequence": [],
             "value": None,
+            "partial": False,
+            "answer": "Rome",
         }
+
+    def test_the_latency_rides_along_when_measured(self, seam):
+        seam.voice.expect(7, Expectation(TEXT, until=("next",)))
+
+        seam.voice.publish(7, "the cache warms up next", latency_s=1.23456)
+
+        detail = _detail(seam.evals[0])
+        assert detail["latency_s"] == 1.235
+        assert (detail["understood"], detail["answer"]) == (True, "the cache warms up")
 
     def test_a_card_that_declared_nothing_still_gets_the_words(self, seam):
         resolution = seam.voice.publish(7, "hello")

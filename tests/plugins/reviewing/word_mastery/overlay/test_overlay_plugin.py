@@ -347,3 +347,34 @@ class TestLifecycle:
             False,
             None,
         )
+
+
+class TestACardAnotherFeatureAsks:
+    """A card claimed through ``ctx.answers.askers`` gets no panel, but its form is offered."""
+
+    def test_no_panel_and_no_plan_on_a_claimed_card(self, plugin, col):
+        card = col.add(1, 1, "Typed", ctype=0)
+        plugin._ctx.answers.askers.claim("step_through", lambda c: c.id == 1)
+
+        assert _show(plugin, col, card) is None
+        assert plugin._plan_for(card) is None
+
+    def test_its_form_is_published_by_name_while_on(self, plugin, col):
+        from omnia.core.components import services
+        from omnia.plugins.reviewing.word_mastery.stages.forms import FORMS_CAPABILITY
+
+        card = col.add(1, 1, "Typed", ctype=0)
+        plugin._ctx.answers.askers.claim("step_through", lambda _c: True)
+        decision = services.lookup(FORMS_CAPABILITY)
+
+        assert decision.form_for(card) == "choice"
+        plugin.on_disable(plugin._ctx)
+        assert services.lookup(FORMS_CAPABILITY) is None
+
+    def test_a_card_it_does_not_ask_has_no_form(self, plugin, col):
+        from omnia.core.components import services
+        from omnia.plugins.reviewing.word_mastery.stages.forms import FORMS_CAPABILITY
+
+        other = col.add(2, 2, "Synonym", ctype=0)
+
+        assert services.lookup(FORMS_CAPABILITY).form_for(other) == ""

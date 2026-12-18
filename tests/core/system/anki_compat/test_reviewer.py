@@ -42,3 +42,73 @@ class TestStageAnswerCustomData:
         assert not anki_compat.stage_answer_custom_data(
             types.SimpleNamespace(), 1, "k", "v"
         )
+
+
+class TestEnterKeyChain:
+    """Several features may decide what Enter does; Anki's own Enter is the end of the chain."""
+
+    @staticmethod
+    def _reviewer():
+        from aqt.reviewer import Reviewer
+
+        return Reviewer()
+
+    def teardown_method(self):
+        for owner in ("", "a", "b"):
+            anki_compat.restore_reviewer_enter_key(owner)
+
+    def test_one_handler_decides_and_may_call_anki(self):
+        seen = []
+
+        def handler(reviewer, original):
+            seen.append(reviewer)
+            original()
+
+        anki_compat.wrap_reviewer_enter_key(handler)
+        reviewer = self._reviewer()
+        reviewer.onEnterKey()
+
+        assert seen == [reviewer]
+        assert reviewer.enter_calls == 1
+
+    def test_the_first_added_is_asked_first_and_can_swallow_the_press(self):
+        order = []
+
+        def swallow(_reviewer, _original):
+            order.append("a")
+
+        def passes(_reviewer, original):
+            order.append("b")
+            original()
+
+        anki_compat.wrap_reviewer_enter_key(passes, "b")
+        anki_compat.wrap_reviewer_enter_key(swallow, "a")
+        reviewer = self._reviewer()
+        reviewer.onEnterKey()
+
+        assert order == ["b", "a"]
+        assert reviewer.enter_calls == 0
+
+    def test_removing_one_owner_keeps_the_other_and_the_last_restores_anki(self):
+        from aqt.reviewer import Reviewer
+
+        original = Reviewer.onEnterKey
+        calls = []
+        anki_compat.wrap_reviewer_enter_key(lambda _r, o: (calls.append("a"), o()), "a")
+        anki_compat.wrap_reviewer_enter_key(lambda _r, o: (calls.append("b"), o()), "b")
+        anki_compat.restore_reviewer_enter_key("a")
+        reviewer = self._reviewer()
+        reviewer.onEnterKey()
+
+        assert calls == ["b"]
+        assert reviewer.enter_calls == 1
+        anki_compat.restore_reviewer_enter_key("b")
+        assert Reviewer.onEnterKey is original
+
+    def test_restoring_an_owner_that_never_wrapped_is_harmless(self):
+        from aqt.reviewer import Reviewer
+
+        original = Reviewer.onEnterKey
+        anki_compat.restore_reviewer_enter_key("nobody")
+
+        assert Reviewer.onEnterKey is original

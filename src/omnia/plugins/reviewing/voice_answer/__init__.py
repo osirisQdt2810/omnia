@@ -85,6 +85,7 @@ from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, tr
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
+from omnia.core.reviewer.answer_events import QuestionAskers
 from omnia.core.reviewer.bottom_bar import BarButton
 from omnia.core.reviewer.ease_pipeline import (
     AdjustedScore,
@@ -318,6 +319,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._grading = False
         # The ease pipeline while enabled: it adjusts a spoken score for the showing.
         self._ease: Optional[EasePipeline] = None
+        # Who asks a card's question itself (a card claimed there is not graded here).
+        self._askers: Optional[QuestionAskers] = None
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
@@ -417,6 +420,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         every = self._scoped.every()
         self._grading = any(scope.grade_from_coverage for scope in every)
         self._ease = ctx.ease
+        self._askers = ctx.answers.askers
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         # The 🗣 in the bar opens the check from anywhere; dimmed until there is a take. It
@@ -503,6 +507,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             transcriber=lambda: ctx.providers.stt(),
             check=checker.first,
             before=controller.cancel,
+            model=CoverageGrader.from_settings(settings).model(),
         )
         services.provide(PRACTICE, self._practice)
         # Any note type or card that listens hands-free (its own mode, or the global one), on
@@ -583,6 +588,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)
         self._ease = None
+        self._askers = None
         for hook, callback in self._hooks:
             anki_compat.unsubscribe_hook(hook, callback)
         self._hooks = []
@@ -801,6 +807,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """
         if (controller := self._controller) is None or not self._grading:
             return None
+        if self._asked_elsewhere(card):
+            return None
         result = controller.take_result(card) if apply else controller.result_for(card)
         # ``grades`` is ``CardReader.grades`` taken with the answer: something to grade by
         # (a card not answered by voice has nothing) and the card's "Grade spoken answers".
@@ -819,6 +827,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: a card with key phrases, waiting for an answer or measured."""
         if (controller := self._controller) is None or not self._grading:
+            return None
+        if self._asked_elsewhere(card):
             return None
         marks = self._marks(card)
         result = controller.result_for(card)
@@ -840,6 +850,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             spoken=result.spoken(),
             adjust=self._adjust(card),
         )
+
+    def _asked_elsewhere(self, card: Any) -> bool:
+        """Another feature asks ``card``'s question itself, and grades it: not graded here."""
+        return self._askers is not None and self._askers.asker_of(card) is not None
 
     def _adjust(self, card: Any) -> Callable[[float], AdjustedScore]:
         """The ease pipeline's ``adjust`` for ``card``'s spoken answer."""

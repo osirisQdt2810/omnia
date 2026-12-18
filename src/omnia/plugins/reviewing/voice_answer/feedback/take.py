@@ -75,6 +75,18 @@ class TakeFeedback:
             ),
         )
 
+    def partial(self, text: str) -> None:
+        """The card kept what was heard and waits for the rest: say it, and how to go on."""
+        self.push(
+            IDLE,
+            short(text),
+            t(
+                "Heard: “{text}”. Keep going, or say the word the card names to go on.",
+                "Đã nghe: “{text}”. Nói tiếp, hoặc nói từ mà thẻ chỉ ra để sang phần sau.",
+                text=short(text),
+            ),
+        )
+
     def not_understood(self, kind: str, text: str = "") -> None:
         """What was said answers nothing the card offers: say what was heard, and how to answer.
 

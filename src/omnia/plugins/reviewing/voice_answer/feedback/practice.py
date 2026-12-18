@@ -6,6 +6,11 @@ computer's chosen microphone, the learner's speech model and endpointing, and th
 check. So Voice Answer publishes them, while it is on, under :data:`CAPABILITY` (ADR-019): the
 other feature finds them by name, and finds nothing once Voice Answer is off.
 
+It also SCORES what another feature heard (:meth:`SpokenPractice.score`): the spoken score's
+formula (correctness × speed × (1 − hesitation) × (1 − self-correction), ADR-103/105) on a
+text and its key phrases, so Interview Speaking's step-through grades each part of a long answer
+the way Voice Answer grades a whole one, without importing it.
+
 A turn is the speech input seam's dictation (:class:`~omnia.core.intelligence.speech.listening.
 DictationPipeline`, built on the hands-free pipeline): it listens, ends on a pause and
 transcribes. Voice Answer's own take is dropped first, so one microphone never serves two at
@@ -32,6 +37,11 @@ from omnia.core.intelligence.speech.listening.pipelines.dictation import (
 )
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+from omnia.plugins.reviewing.voice_answer.matching.score import (
+    SELF_CORRECTION,
+    ScoreModel,
+    SpokenAnswer,
+)
 
 #: The name Voice Answer publishes its practice under while it is on.
 CAPABILITY = "voice_answer.practice"
@@ -50,6 +60,7 @@ class SpokenPractice:
             report with ``phrases`` (or None with nothing to compare).
         language: The language answers are spoken in (``""``: detected).
         before: Drops Voice Answer's own take in progress.
+        model: The spoken score's factors, by Voice Answer's settings (None: no score).
     """
 
     def __init__(
@@ -58,11 +69,13 @@ class SpokenPractice:
         check: Callable[[str, ModelAnswer, str], Any],
         language: str = "",
         before: Callable[[], None] = lambda: None,
+        model: Optional[ScoreModel] = None,
     ) -> None:
         self._dictation = dictation
         self._check = check
         self._language = language
         self._before = before
+        self._model = model
         self._turn: Optional[DictationPipeline] = None
 
     @classmethod
@@ -75,6 +88,7 @@ class SpokenPractice:
         transcriber: Callable[[], Any],
         check: Callable[[str, ModelAnswer, str], Any],
         before: Callable[[], None],
+        model: Optional[ScoreModel] = None,
     ) -> SpokenPractice:
         """Voice Answer's practice, on its own recorder and live input (its microphone).
 
@@ -111,6 +125,7 @@ class SpokenPractice:
             check,
             language,
             before,
+            model,
         )
 
     def listen(self, report: Callable[[dict[str, Any]], None]) -> None:
@@ -139,6 +154,41 @@ class SpokenPractice:
         report = self._check(transcript, model, self._language)
         phrases = getattr(report, "phrases", ()) if report is not None else ()
         return [{"phrase": p.phrase, "covered": p.covered} for p in phrases]
+
+    def score(
+        self,
+        transcript: str,
+        answer: str,
+        key_phrases: Sequence[str],
+        latency_s: Optional[float] = None,
+    ) -> Optional[dict[str, Any]]:
+        """The spoken score of ``transcript`` as an answer to ``answer``, by its key phrases.
+
+        Voice Answer's own formula and knobs: the key-phrase check (or the answer matched as a
+        whole, whichever is higher), then speed (from ``latency_s``, the seconds before the
+        first sound; None: not measured), hesitation and self-correction.
+
+        Returns:
+            ``{score, correctness, phrases: [{phrase, covered}], breakdown}``, or None when
+            there is nothing to grade by (no key phrases and an answer too long to match whole)
+            or no score model.
+        """
+        if self._model is None:
+            return None
+        model = ModelAnswer(answer, tuple(key_phrases))
+        report = self._check(transcript, model, self._language)
+        if report is None or getattr(report, "grade_score", None) is None:
+            return None
+        spoken = SpokenAnswer(transcript, self._language, latency_s=latency_s)
+        result = self._model.score(report, spoken)
+        return {
+            "score": result.score,
+            "correctness": result.correctness,
+            "phrases": [
+                {"phrase": p.phrase, "covered": p.covered} for p in report.phrases
+            ],
+            "breakdown": result.breakdown(SELF_CORRECTION),
+        }
 
     @staticmethod
     def payload(update: TurnUpdate) -> dict[str, Any]:

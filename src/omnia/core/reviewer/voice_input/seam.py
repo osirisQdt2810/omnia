@@ -81,9 +81,18 @@ class VoiceInput:
 
     # --- the voice's side -------------------------------------------------------------------
     def publish(
-        self, card_id: int, text: str, *, language: str = ""
+        self,
+        card_id: int,
+        text: str,
+        *,
+        language: str = "",
+        latency_s: Optional[float] = None,
     ) -> Optional[Resolution]:
         """Hand what was said (``""``: nothing) to ``card_id``'s page.
+
+        Args:
+            latency_s: Seconds from the moment the voice was ready to listen to the first
+                sound, when it measured them (the page may time a part with it).
 
         Returns:
             How it reads against the card's expectation, or None when the card declared
@@ -101,6 +110,8 @@ class VoiceInput:
             self.outcome(expectation, resolution),
         )
         detail: dict[str, Any] = {"card_id": int(card_id), "text": text, "final": True}
+        if latency_s is not None:
+            detail["latency_s"] = round(max(0.0, float(latency_s)), 3)
         if resolution is not None:
             detail.update(resolution.detail())
         anki_compat.reviewer_eval(self.dispatch_js(detail))

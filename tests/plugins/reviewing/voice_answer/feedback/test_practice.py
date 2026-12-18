@@ -95,3 +95,59 @@ class TestSpokenPractice:
         assert turn._endpointing.end_silence_ms == round(
             settings.end_silence_seconds * 1000
         )
+
+
+class TestScoringWhatAnotherFeatureHeard:
+    """``score``: Voice Answer's spoken score of a text, lent to the step-through."""
+
+    @staticmethod
+    def _scored(model=True) -> SpokenPractice:
+        from omnia.plugins.reviewing.voice_answer.matching.grading import (
+            CoverageGrader,
+        )
+
+        settings = VoiceAnswerSettings()
+        return SpokenPractice(
+            lambda: _Turn(),
+            lambda text, answer, language: KeyPhraseCoverage(
+                settings.phrase_threshold, language
+            ).check(text, answer),
+            "en",
+            model=CoverageGrader.from_settings(settings).model() if model else None,
+        )
+
+    def test_every_key_phrase_said_promptly_scores_in_full(self):
+        result = self._scored().score(
+            "we put a cache in front of the database",
+            "Put a cache in front of the database.",
+            ["cache", "database"],
+            latency_s=0.5,
+        )
+
+        assert result["score"] == 1.0 and result["correctness"] == 1.0
+        assert [p["covered"] for p in result["phrases"]] == [True, True]
+        assert result["breakdown"].endswith("= 100%")
+
+    def test_a_missed_phrase_costs_its_share(self):
+        result = self._scored().score(
+            "we add a cache",
+            "Put a cache in front of the database.",
+            ["cache", "database"],
+        )
+
+        assert result["correctness"] == 0.5
+        assert [p["phrase"] for p in result["phrases"] if not p["covered"]] == [
+            "database"
+        ]
+
+    def test_a_slow_start_costs_speed(self):
+        fast = self._scored().score("cache", "Use a cache.", ["cache"], latency_s=0.5)
+        slow = self._scored().score("cache", "Use a cache.", ["cache"], latency_s=30)
+
+        assert slow["score"] < fast["score"]
+
+    def test_nothing_to_grade_by_or_no_model_is_none(self):
+        long_answer = " ".join(["word"] * 60)
+
+        assert self._scored().score("word", long_answer, []) is None
+        assert self._scored(model=False).score("cache", "cache", ["cache"]) is None

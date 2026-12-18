@@ -443,7 +443,10 @@ class VoiceController:
         on_question = self._bridge.side() == "question"
         if on_question and self._voice_input is not None:
             resolution = self._voice_input.publish(
-                int(card.id), text, language=self._language or language
+                int(card.id),
+                text,
+                language=self._language or language,
+                latency_s=self._latency_s,
             )
             if resolution is not None:
                 self._answered_by_page(int(card.id), text, resolution)
@@ -504,7 +507,9 @@ class VoiceController:
         """
         if text:
             self._page_heard[card_id] = text
-        if not resolution.understood:
+        if resolution.partial:
+            self._partial(text)
+        elif not resolution.understood:
             self._not_understood(resolution.kind, text)
         elif text:
             self._feedback.heard(text)
@@ -514,6 +519,11 @@ class VoiceController:
     def _not_understood(self, kind: str, text: str = "") -> None:
         """What was said answers nothing the card offers (a hook: hands-free listens again)."""
         self._feedback.not_understood(kind, text)
+
+    def _partial(self, text: str) -> None:
+        """The page kept a take that did not close its answer (a hook: hands-free listens
+        again)."""
+        self._feedback.partial(text)
 
     # --- the speaking-card path -----------------------------------------------------------
     def _deliver_display(
