@@ -198,7 +198,7 @@ mypy is intentionally **not** a commit gate yet (the package is not fully typed 
 
 Never run `black .` / `ruff check .` / `mypy .` at the repo root — only on changed files
 (see CONVENTIONS.md → "Convention Enforcement on Existing Code"). Do NOT lint the
-vendored `src/omnia/vendor/` tree or any untracked reference checkouts.
+vendored `vendor/` tree or any untracked reference checkouts.
 
 ---
 

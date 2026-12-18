@@ -5,25 +5,30 @@
 The Sample Library installs a ready-made [note type](../glossary/README.md#note-type), with its study guide.
 A sample brings the [fields](../glossary/README.md#field), [card templates](../glossary/README.md#card-template), styling and Smart Notes rules, ready to use.
 
-You want to practise job-interview answers with the Interview Speaking sample.
+You want to prepare for job interviews with the Interview Prep sample. It holds two note types,
+Learning Quiz and Interview Speaking, and installs and updates them together.
 
 1. **Open Samples.** Tools → Omnia → **Samples**, under **Samples & study** in the sidebar. Each
    sample shows its status, and the button that status calls for.
    ![The Samples pane: every sample with its status and its button](images/01-samples.png)
-2. **Open Interview Speaking and press Install.** Read the summary of what will change, then
-   confirm.
-   ![The summary before installing: what will be created, then Go ahead?](images/02-summary.png)
+2. **Open Interview Prep and press Install.** Read the summary of what will change for each of its
+   note types, then confirm.
+   ![The summary before installing Interview Prep: what's new, then the note types it will create, then Go ahead?](images/02-summary.png)
    - Already have a note type with that name? Choose **Update templates & CSS (keep fields; add
      missing fields)**, or **Install as a copy**, which adds *(Omnia sample)* to its name.
      ![This collection already has a note type called AnkiVocabulary: update it, install a copy, or cancel](images/02-clash.png)
    - New tools a sample brings work as soon as Smart Notes is on. No restart.
-   ![Interview Speaking's pane: status Installed, its buttons and its note type features](images/02-pane.png)
+   - The pane lists the note types it installs, each with what it is for (**Learning: Learning
+     Quiz**, **Interview practice: Interview Speaking**) and its own status. A name opens that note
+     type's own pane, with its guide.
+   ![Interview Prep's pane: its status, the two note types it installs, Install, and the Study Path map](images/02-pane.png)
 3. **Press Guide.** The study guide opens in the pane, one tab per section.
    **← Settings** brings the pane back.
-   ![Interview Speaking's study guide, read in its pane](images/03-guide.png)
-4. **Check its note type features.** Under **Note type features**, Interview Speaking brings
-   **Conversation View**. It is on for the sample's note type. **Details** opens its guide.
-   ![Note type features in the sample's pane: Conversation View on for Interview Speaking](images/04-note-type-features.png)
+   ![Interview Prep's study guide, read in its pane](images/03-guide.png)
+4. **Check its note type features.** Under **Note type features**, Interview Prep brings
+   **Study Path**, with its settings. **Details** opens its guide. Interview Speaking's own pane
+   holds **Conversation View**.
+   ![Note type features in Interview Prep's pane: Study Path and when its cards count as secure](images/04-note-type-features.png)
 
 What a sample's status asks of you:
 
@@ -65,8 +70,9 @@ What a sample's status asks of you:
 - **A sample still being prepared** is not listed. Search finds it by name, marked *in
   preparation*.
 - **A sample can hold several note types** (Interview Prep holds Learning Quiz and Interview
-  Speaking): its pane installs and updates them together, and lists them. Their own panes keep
-  their guides.
+  Speaking): its pane installs and updates them together, and lists them. They are not in the
+  Samples list and have no Install button of their own: search finds them, and their panes keep
+  their guides and their own note type features.
 
 ## When something looks wrong
 
@@ -75,6 +81,7 @@ What a sample's status asks of you:
 | No **Samples** under **Samples & study** | The samples did not ship with your copy. Reinstall Omnia |
 | **Add a note type…** on **Features** offers nothing | Install a sample first, or add the feature from a sample's pane, which offers every [note type](../glossary/README.md#note-type) |
 | A sample you opened is gone from the sidebar | Only the last one opened stays listed. Open **Samples** again |
+| No **Install** on Learning Quiz or Interview Speaking | They install and update with Interview Prep: open **Interview Prep** and press **Install** or **Update** there |
 | Your own copy shows **Another note type uses this name** | A [field](../glossary/README.md#field) or card type is missing or named differently. Press **Install** and choose update or copy |
 | A sample's fields stay empty | Switch Smart Notes on with a [provider](../glossary/README.md#provider). If the pane says **Tools missing on this computer**, press **Install tools** |
 | You pressed **Update** by mistake | Edit → Undo right away. Old tool versions are kept as .bak files |

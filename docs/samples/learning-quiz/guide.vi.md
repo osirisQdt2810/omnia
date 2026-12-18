@@ -138,7 +138,8 @@ chấm theo câu trả lời của bạn.
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **Learning Quiz**: cài hoặc cập nhật note type.
+- *Tools → Omnia* → **Samples** → **Interview Prep**: cài hoặc cập nhật note type (cùng
+  Interview Speaking).
 - *Tools → Omnia* → **Answer Grading** → **Chọn**: **Các dải điểm khi chọn**, **Chậm hơn**, **Trừ
   điểm khi chậm**.
 - *Tools → Omnia* → **Overdue Guard** → **Câu trả lời đáng tin**: **Lựa chọn và bài kiểm tra**.

@@ -19,7 +19,7 @@ add-on. You produce rigorous implementation plans. You write no code.
 - The add-on runs **inside Anki's bundled Python** (target 3.13, latest Anki) with **PyQt6**. There is
   **no server, no Flask/Celery/Redis, no Supabase**. Long work uses `QueryOp` /
   `mw.taskman` / `mw.progress.timer`, never a task queue.
-- Third-party libs must be **vendored** under `src/omnia/vendor/` and be pure-Python /
+- Third-party libs must be **vendored** under `vendor/` (repo root) and be pure-Python /
   cross-platform (macOS **and** Windows). Flag any dep with compiled/binary wheels.
 - Anki integration is via `aqt.gui_hooks.*`, reviewer JS injection (`web.eval`), and the
   `pycmd` JS→Python bridge. These are hard to unit-test headless — so plan to keep

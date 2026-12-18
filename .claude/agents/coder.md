@@ -28,7 +28,7 @@ report and fall back to `python -m py_compile`; do not silently skip a check.
   import `aqt`/`anki` at top level, so unit tests run headless. Import `aqt`/`anki`
   lazily inside the glue functions, or behind the test stubs in `tests/conftest.py`.
 - New third-party deps must be **pure-Python and cross-platform**, vendored under
-  `src/omnia/vendor/`. If the plan's dep has binary wheels, stop and report.
+  `vendor/` (repo root). If the plan's dep has binary wheels, stop and report.
 - Extend the seams (FeaturePlugin/@register, reviewer ease pipeline, web injector,
   provider interface, config store) — do not monkeypatch Anki directly from a feature.
 

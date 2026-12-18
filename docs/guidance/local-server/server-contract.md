@@ -3,7 +3,7 @@
 What a model server has to do to work with Omnia. Stock OpenAI-compatible servers (vLLM,
 Ollama, LM Studio, llama.cpp's server) already do the required part. The model `kind` is
 Omnia's only addition. [omnia-infer](https://github.com/osirisQdt2810/omnia-infer) implements all
-of it; this page matches its 0.8.0 release, whose whole API is described by its own OpenAPI
+of it, and its whole API is described by its own OpenAPI
 document (`GET /openapi.json` on a running server, `docs/openapi.json` in its repository).
 
 A server may start with no model at all: [omnia-infer](../glossary/README.md#omnia-infer) installed from Omnia does. It then lists no

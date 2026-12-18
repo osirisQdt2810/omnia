@@ -140,7 +140,8 @@ chấm sau cùng đo được câu trả lời quyết định, và Overdue Guar
 
 ## Ở đâu
 
-- *Tools → Omnia* → **Samples** → **Interview Speaking**: cài, cập nhật, Conversation View.
+- *Tools → Omnia* → **Samples** → **Interview Prep**: cài và cập nhật (cùng Learning Quiz).
+- Khung riêng của **Interview Speaking** (tìm nó trong Samples): Conversation View.
 - *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này.
 - *Tools → Omnia* → **Auto Flip**: **Chế độ**; **Voice Answer**: **Chấm câu trả lời nói**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.

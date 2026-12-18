@@ -149,7 +149,7 @@ feature shares one window: **Tools → Omnia → AI → Settings** (top right).
 
 ![Settings, Keys tab: one card per provider](docs/guidance/ai-settings/images/keys.png)
 
-No cloud account? **Native runtimes → omnia-infer (local) → Install** puts a small language model on
+No cloud account? **Local models → omnia-infer (local) → Install** puts a small language model on
 this computer, on the CPU or the GPU.
 
 **[Full guide →](docs/guidance/ai-settings/README.md)** · Running models on a machine of your own?
@@ -164,7 +164,7 @@ See [Self-hosted models](docs/guidance/local-server/README.md).
 - **Your settings and keys**: feature settings sync with your collection; API keys stay on each
   computer. [Details](docs/reference.md#where-your-settings-and-data-live).
 - **Every guide**: [the feature guides](docs/guidance/README.md) (the same pages open in Omnia from
-  each card's **(i)** → **Details →**), and [the user guide](docs/guide.md).
+  each card's **(i)** → **Details →**).
 - **Something looks wrong?** Each guide ends with a *When something looks wrong* table. Omnia's
   log: **Tools → Add-ons → Omnia → View Files → `user_files/omnia.log`**.
 - **Bugs and questions**: [GitHub issues](https://github.com/osirisQdt2810/omnia/issues).
