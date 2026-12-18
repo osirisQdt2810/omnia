@@ -1,7 +1,7 @@
 """Is this frame a voice? The voice activities a listen can use (pure).
 
 The fourth stage of a listen, between the noise floor and the turn detector: one interface,
-:class:`VoiceActivity` (:mod:`.contract`), and one subpackage per implementation, each
+:class:`VoiceActivity` (:mod:`.activity`), and one subpackage per implementation, each
 registered by the id the "Noise handling" setting stores (:data:`ACTIVITIES`):
 
 * :mod:`.standard` — :class:`EnergyGate`, loud enough over the room (the default, as always);
@@ -18,7 +18,7 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.listening.activity.contract import VoiceActivity
+from omnia.core.intelligence.speech.listening.activity.activity import VoiceActivity
 
 # The implementations are imported for their ``@register_activity``; the setting offers them
 # in ``endpointing.NOISE_MODES``' order, whatever the order they register in.

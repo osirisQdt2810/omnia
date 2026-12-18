@@ -1,7 +1,7 @@
 """The collection backend: ``omnia``/``features`` in the Anki collection, ``providers`` on disk.
 
 :class:`CollectionConfigLoader` (``loader``) implements
-:class:`~omnia.core.components.config.storage.contract.BaseConfigLoader`; ``col`` is resolved
+:class:`~omnia.core.components.config.storage.store.BaseConfigLoader`; ``col`` is resolved
 lazily, so importing it needs no Anki.
 """
 

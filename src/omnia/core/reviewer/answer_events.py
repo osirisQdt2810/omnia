@@ -20,10 +20,18 @@ without either knowing the other (ADR-019):
 
 An event belongs to one question: :meth:`AnswerEvents.latest` forgets it when a question is
 shown or the review ends.
+
+The same goes for **the answers a card accepts** (:class:`AcceptedAnswers`, the seam's ``accepted``).
+A question asking one of several right answers (Memory Stages' Level 2: any synonym the note
+lists) declares them as it is shown; when the learner's typed answer is compared on the answer
+side (Anki's ``reviewer_will_compare_answer``), it is compared with the declared answer closest to
+it instead of the box's whole field. Whoever measures the comparison (Answer Grading) and whoever
+types into the box (Voice Answer) read the same answers, and neither knows who declared them.
 """
 
 from __future__ import annotations
 
+import difflib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -117,29 +125,102 @@ def reports_quiz(template_source: str) -> bool:
     return QUIZ_MESSAGE in template_source
 
 
+class AcceptedAnswers:
+    """The answers the card on screen accepts in its typing box, as its owner declared them."""
+
+    def __init__(self) -> None:
+        self._by_card: dict[int, tuple[str, ...]] = {}
+
+    def install(self) -> None:
+        """Compare typed answers with the declared ones; forget them as the reviewer moves on."""
+        anki_compat.subscribe_hook("reviewer_will_compare_answer", self._compare)
+
+    def uninstall(self) -> None:
+        """Undo :meth:`install`."""
+        anki_compat.unsubscribe_hook("reviewer_will_compare_answer", self._compare)
+        self._by_card.clear()
+
+    def declare(self, card_id: int, answers: Sequence[str]) -> None:
+        """``card_id``'s box accepts any of ``answers`` (blank ones dropped; none: forget)."""
+        kept = tuple(dict.fromkeys(a.strip() for a in answers if a and a.strip()))
+        if kept:
+            self._by_card = {int(card_id): kept}
+        else:
+            self._by_card.pop(int(card_id), None)
+
+    def of(self, card_id: int) -> tuple[str, ...]:
+        """The answers ``card_id``'s box accepts (empty: its own field, as Anki reads it)."""
+        return self._by_card.get(int(card_id), ())
+
+    def closest(self, card_id: int, provided: str) -> Optional[str]:
+        """The declared answer of ``card_id`` closest to ``provided``; None when none is declared.
+
+        The same answer, ignoring case, spaces and punctuation, wins outright; otherwise the most
+        similar one (the first of equals), so a near miss is marked against what it nearly was.
+        """
+        answers = self.of(card_id)
+        if not answers:
+            return None
+        said = _loose(provided)
+        exact = next((a for a in answers if _loose(a) == said), None)
+        if exact is not None:
+            return exact
+        return max(
+            answers,
+            key=lambda a: difflib.SequenceMatcher(None, _loose(a), said).ratio(),
+        )
+
+    def forget(self, *_args: Any) -> None:
+        """Every declaration goes (a question is shown, the review ends)."""
+        self._by_card.clear()
+
+    def _compare(
+        self, pair: tuple[str, str], _type_pattern: str = ""
+    ) -> tuple[str, str]:
+        """``reviewer_will_compare_answer``: the declared answer closest to the typed one."""
+        expected, provided = pair
+        card = anki_compat.current_card()
+        if card is None:
+            return pair
+        chosen = self.closest(int(card.id), provided or "")
+        return (chosen, provided) if chosen is not None else (expected, provided)
+
+
+def _loose(text: str) -> str:
+    """``text`` compared loosely: case-folded, punctuation dropped, spaces collapsed."""
+    letters = "".join(c if c.isalnum() else " " for c in (text or "").casefold())
+    return " ".join(letters.split())
+
+
 class AnswerEvents:
     """The answers given on the card on screen, and who is told of them.
 
     Args:
         web: The web injector, whose router carries a template's ``quiz`` messages.
+
+    Attributes:
+        accepted: The answers the card on screen accepts in its box (:class:`AcceptedAnswers`).
     """
 
     def __init__(self, web: WebInjector) -> None:
         self._web = web
         self._subscribers: dict[str, AnswerSubscriber] = {}
         self._latest: dict[int, AnswerEvent] = {}
+        self.accepted = AcceptedAnswers()
 
     def install(self) -> None:
         """Route a template's reports; forget the answers as the reviewer moves on."""
         self._web.add_handler(NAMESPACE, "quiz", self._on_quiz)
         anki_compat.subscribe_hook("reviewer_did_show_question", self._forget)
         anki_compat.subscribe_hook("reviewer_will_end", self._forget)
+        self.accepted.install()
 
     def uninstall(self) -> None:
         """Undo :meth:`install`."""
         self._web.remove(NAMESPACE)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._forget)
         anki_compat.unsubscribe_hook("reviewer_will_end", self._forget)
+        self.accepted.uninstall()
         self._latest.clear()
 
     # --- the owner's side -------------------------------------------------------------------
@@ -205,3 +286,4 @@ class AnswerEvents:
 
     def _forget(self, *_args: Any) -> None:
         self._latest.clear()
+        self.accepted.forget()

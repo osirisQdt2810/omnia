@@ -33,7 +33,7 @@ from omnia.core.intelligence.assistant.collection.view import (
     DeckRow,
 )
 from omnia.core.intelligence.assistant.knowledge.passage import Passage, SourceRef
-from omnia.core.intelligence.assistant.tools.contract import AssistantTool
+from omnia.core.intelligence.assistant.tools.tool import AssistantTool
 from omnia.core.language.i18n import Text
 
 

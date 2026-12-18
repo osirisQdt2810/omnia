@@ -1,6 +1,6 @@
 """OpenAI-compatible speech-to-text (OpenAI, Groq, or any compatible endpoint).
 
-One implementation of :class:`~omnia.core.intelligence.providers.stt.contract.STTProvider`:
+One implementation of :class:`~omnia.core.intelligence.providers.stt.provider.STTProvider`:
 ``api`` holds it and the cloud models each name offers; importing the package registers it.
 """
 

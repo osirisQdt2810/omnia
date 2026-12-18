@@ -7,7 +7,7 @@ import time).
 
 Modules:
 
-- ``contract``: The task contract: a :class:`NoteView` in, changed fields out, and the per-task
+- ``task``: The task contract: a :class:`NoteView` in, changed fields out, and the per-task
   settings model it validates.
 - ``extract_audio_file_name``: Copy the bare filename out of an Anki ``[sound:…]`` reference
   into a plain-text field.
@@ -21,17 +21,17 @@ Modules:
 
 from __future__ import annotations
 
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
-    MaintenanceTask,
-    NoteView,
-    OptionKind,
-    TaskConfigBase,
-)
 from omnia.plugins.editing.note_maintenance.tasks.registry import (
     TASK_REGISTRY,
     build_tasks,
     register_task,
     registered_tasks,
+)
+from omnia.plugins.editing.note_maintenance.tasks.task import (
+    MaintenanceTask,
+    NoteView,
+    OptionKind,
+    TaskConfigBase,
 )
 
 # isort: split

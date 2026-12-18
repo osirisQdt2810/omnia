@@ -32,7 +32,7 @@ from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer.client import (
         StreamResponse,
         TransportResponse,
     )
@@ -56,7 +56,7 @@ class OmniaHttpTransport:
         body: Optional[bytes],
         timeout: float,
     ) -> TransportResponse:
-        from omnia.core.intelligence.providers.infer.contract import TransportResponse
+        from omnia.core.intelligence.providers.infer.client import TransportResponse
 
         # The client's own bound for this call (8 s for ``/health``), within the client's. A
         # duck-typed client without ``with_timeout`` (a test's fake) is used as it is.
@@ -81,7 +81,7 @@ class OmniaHttpTransport:
         """A single buffered chunk (Omnia never streams through this transport — §5.2:
         ``InferClient.stream_chat`` has no Omnia caller; text generation keeps going through
         ``OpenAICompatibleProvider``, which speaks ``/v1`` directly)."""
-        from omnia.core.intelligence.providers.infer.contract import StreamResponse
+        from omnia.core.intelligence.providers.infer.client import StreamResponse
 
         response = self.request(
             method, url, headers=headers, body=body, timeout=timeout
@@ -131,7 +131,7 @@ class OmniaHttpTransport:
         failure (a network error, never reaching the server) is re-raised as-is: there is no
         HTTP response to adapt.
         """
-        from omnia.core.intelligence.providers.infer.contract import TransportResponse
+        from omnia.core.intelligence.providers.infer.client import TransportResponse
 
         if exc.status_code is None:
             raise exc

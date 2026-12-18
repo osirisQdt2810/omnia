@@ -14,6 +14,10 @@ audio on the back) and has data in the notes (a note that leaves it empty keeps 
 field); on the front the answer is hidden in it, and a note where it cannot be found is counted;
 the back always still shows the answer. The page also renders each pair on a few notes
 (:class:`~.render_trial.RenderTrial`): a pair that breaks the card or blanks its front blocks.
+
+Level 2 (ADR-110): a target's field must be a field of the note type (``field_missing``, which
+blocks), a Regex rule must compile (``regex_invalid``, which blocks), and a target that lists no
+item in any note checked is said (``level_two_no_items``).
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from omnia.core.language.notes.card_template import asks_typing
 from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT, FieldKind
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.reviewer.answer_events import reports_quiz
+from omnia.plugins.reviewing.word_mastery.extraction import REGEX, ItemReader
 from omnia.plugins.reviewing.word_mastery.quiz import (
     AnswerText,
     ChoiceList,
@@ -57,6 +62,7 @@ BLOCKING = frozenset(
         "render_failed",
         "front_empty",
         "back_render_failed",
+        "regex_invalid",
     }
 )
 
@@ -217,6 +223,7 @@ class SetupChecks:
                 *self.choices(spec),
                 *self.template_reports(spec),
                 *self.answer_grader(spec),
+                *self.level_two(spec),
             ]
         found += self.cloze()
         return found
@@ -360,6 +367,36 @@ class SetupChecks:
             return []
         return [SetupWarning.of("answers_not_graded", template=spec.name)]
 
+    def level_two(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """A target's Regex rule that does not compile, or a target no note checked fills."""
+        found = []
+        reader = ItemReader()
+        for target in spec.level_two.targets:
+            bad = [
+                rule.pattern
+                for rule in (target.items, target.answer_part)
+                if rule.mode == REGEX and not _compiles(rule.pattern)
+            ]
+            if bad:
+                found.append(
+                    SetupWarning.of(
+                        "regex_invalid", template=spec.name, field=target.field
+                    )
+                )
+                continue
+            if target.field not in self.model.fields or not self.notes:
+                continue
+            if not any(
+                reader.of_note(note, target.field, target.items, target.answer_part)
+                for note in self.notes
+            ):
+                found.append(
+                    SetupWarning.of(
+                        "level_two_no_items", template=spec.name, field=target.field
+                    )
+                )
+        return found
+
     # --- the note type ------------------------------------------------------------------------
     def cloze(self) -> list[SetupWarning]:
         """A cloze note type with a template asking: each card hides another deletion."""
@@ -416,3 +453,11 @@ class SetupChecks:
                 percent=percent,
             )
         ]
+
+
+def _compiles(pattern: str) -> bool:
+    try:
+        re.compile(pattern)
+    except re.error:
+        return False
+    return True

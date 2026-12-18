@@ -16,7 +16,7 @@ from typing import Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.speech.listening.activity.contract import VoiceActivity
+from omnia.core.intelligence.speech.listening.activity.activity import VoiceActivity
 from omnia.core.intelligence.speech.listening.activity.neural.client import VadClient
 from omnia.core.intelligence.speech.listening.activity.neural.windowing import (
     VadWindows,

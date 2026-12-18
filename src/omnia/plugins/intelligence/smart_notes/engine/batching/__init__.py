@@ -61,7 +61,7 @@ restores solo generation — even though it ships on.
 Pure logic — no ``aqt``/``anki``. The one piece of shared mutable state (:class:`FieldBudget`)
 is written from a dispatch worker and therefore takes a lock.
 
-- ``contract``: what a wave holds — :class:`FieldWork`, the :class:`WaveTask` every way of
+- ``batcher``: what a wave holds — :class:`FieldWork`, the :class:`WaveTask` every way of
   running one implements, and the :class:`WavePlanner` that plans them.
 - ``solo``: :class:`SoloPlanner` / :class:`SoloTask`, one field per task (batching off).
 - ``chunked``: :class:`FieldBatchRunner`, :class:`ChunkTask`, the wire ``protocol`` and the
@@ -71,6 +71,11 @@ is written from a dispatch worker and therefore takes a lock.
 
 from __future__ import annotations
 
+from omnia.plugins.intelligence.smart_notes.engine.batching.batcher import (
+    FieldWork,
+    WavePlanner,
+    WaveTask,
+)
 from omnia.plugins.intelligence.smart_notes.engine.batching.chunked import (
     ENVELOPE,
     ID_BYTES,
@@ -86,11 +91,6 @@ from omnia.plugins.intelligence.smart_notes.engine.batching.chunked import (
     match_items,
     parse_batch_items,
     produced,
-)
-from omnia.plugins.intelligence.smart_notes.engine.batching.contract import (
-    FieldWork,
-    WavePlanner,
-    WaveTask,
 )
 from omnia.plugins.intelligence.smart_notes.engine.batching.solo import (
     SOLO_PLANNER,

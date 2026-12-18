@@ -212,11 +212,18 @@
     }
   }
 
+  // A typed Level-2 round: its label alone, the card's box asking.
+  function badgeOnly() {}
+
   function render(p) {
     clear();
     var root = el("div", "omw-ov--" + p.panel);
     root.id = ID;
     root.setAttribute("role", "group");
+    // A Level-2 round names what it asks ("Synonym") above the panel.
+    if (p.badge) {
+      root.appendChild(el("div", "omw-ov__badge", p.badge));
+    }
     // p.panel is decided in Python (OverlayQuestion.panel): the page never re-derives it.
     var draw = PANELS[p.panel] || hint;
     draw(root, p, Date.now());
@@ -224,7 +231,7 @@
     makeRoom(root);
   }
 
-  var PANELS = { choice: choice, hint: hint };
+  var PANELS = { choice: choice, hint: hint, badge: badgeOnly };
 
   function remove() {
     clear();

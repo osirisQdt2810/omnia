@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from omnia.plugins.editing.note_maintenance.tasks.contract import NoteView
 from omnia.plugins.editing.note_maintenance.tasks.reformat_synonyms.rewrite import (
     ReformatSynonymsConfig,
     ReformatSynonymsTask,
 )
+from omnia.plugins.editing.note_maintenance.tasks.task import NoteView
 
 
 def _note(value: str) -> NoteView:

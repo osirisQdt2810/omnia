@@ -1,6 +1,6 @@
 """The OpenAI-family speech endpoints (OpenAI, OpenRouter, a server of your own).
 
-One implementation of :class:`~omnia.core.intelligence.providers.tts.contract.TTSProvider`:
+One implementation of :class:`~omnia.core.intelligence.providers.tts.provider.TTSProvider`:
 ``api`` holds it; importing the package registers it.
 """
 

@@ -435,6 +435,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             voice_input=ctx.voice,
             on_take=self._check.keep,
             scoped=self._scoped,
+            accepted=ctx.answers.accepted,
         )
         self._done = DoneListener(
             settings,

@@ -15,12 +15,12 @@ from __future__ import annotations
 from pydantic import Field
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
+from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
+from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
     NoteView,
     TaskConfigBase,
 )
-from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
 
 
 class ReplaceTextAllFieldsConfig(TaskConfigBase):

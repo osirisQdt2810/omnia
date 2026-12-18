@@ -1,11 +1,12 @@
 """Memory Stages' settings as its page edits them: what the page draws, checks and saves (pure).
 
 The page (:mod:`.page`) shows the note types Memory Stages manages, each as one block: its shared
-thresholds (when a card is asked as a choice or typed, the cue penalties; then, under Unlocking,
-when it is secure and its daily unlock cap, beside the unlock settings every note type shares)
-and one row per card template (its answer field, how it is answered, its options, its cue style,
-its front and back swap lists, the template it opens after). Below them, the settings that apply
-everywhere else. This module decides all of it:
+thresholds (when a card is asked as a choice or typed, the cue score penalties; then, under
+Unlocking, when it is secure, its daily unlock cap and its card order, beside the unlock settings
+every note type shares) and one tab per card template, in two levels: Level 1 (its answer field,
+the forms it allows with their options, its front and back swap lists, its options' grouping) and
+Level 2 (its entry, its labelled answers and how each is read, its ladder). Below them, the
+settings that apply everywhere else. This module decides all of it:
 
 * what the page draws (:meth:`MemoryStagesForm.payload`, :meth:`MemoryStagesForm.note_type`),
   in the learner's units (85 %, 12 s) and Omnia's language;
@@ -51,18 +52,29 @@ from omnia.gui.reviewing.word_mastery.help import (
     HelpText,
 )
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
+from omnia.gui.reviewing.word_mastery.level_two import (
+    SKELETONS,
+    LevelTwoEdit,
+    RuleCheck,
+)
 from omnia.gui.reviewing.word_mastery.note_type_edit import NoteTypeEdit
 from omnia.gui.shell.guides.markdown import GuideMarkdown
 from omnia.plugins.reviewing.word_mastery.config import (
     NoteTypeMap,
     WordMasterySettings,
 )
+from omnia.plugins.reviewing.word_mastery.extraction.sound import NO_CLIP_CHOICES
 from omnia.plugins.reviewing.word_mastery.quiz import (
     RANDOM,
     CuePenalties,
     HintStyle,
 )
 from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
+from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
+    MAX_STREAK,
+    MAX_TARGETS,
+    MISS_GRADES,
+)
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
@@ -89,6 +101,7 @@ class MemoryStagesForm:
         repo: The ``ConfigRepository`` (read now; written by :meth:`save`).
         inspector: Reads the collection, and runs a note type's setup check.
         book: The explanations; the shipped ones by default.
+        rules: Reads a stored Python rule's code for its editor (None: no code is shown).
     """
 
     def __init__(
@@ -96,10 +109,12 @@ class MemoryStagesForm:
         repo: Any,
         inspector: NoteTypeInspector,
         book: Optional[HelpBook] = None,
+        rules: Optional[RuleCheck] = None,
     ) -> None:
         self._repo = repo
         self._inspector = inspector
         self._book = book or HelpBook.shipped()
+        self._rules = rules
         self._section = repo.raw_section(PLUGIN_ID)
         self._map = NoteTypeMap(self._section.get("note_types"))
         self._in_collection = inspector.note_types()
@@ -148,6 +163,14 @@ class MemoryStagesForm:
                 for line in THRESHOLD_LINES
             ],
             "terms": {"page": TERMS_PAGE},
+            "units": dict(text.units),
+            "levelTwo": {
+                "skeletons": dict(SKELETONS),
+                "missGrades": list(MISS_GRADES),
+                "noClip": list(NO_CLIP_CHOICES),
+                "maxTargets": MAX_TARGETS,
+                "maxStreak": MAX_STREAK,
+            },
         }
 
     def style_names(self, language: str) -> dict[str, str]:
@@ -199,6 +222,7 @@ class MemoryStagesForm:
                     "values": self._values(spec),
                     "swaps": choices.get(spec.name, {"front": {}, "back": {}}),
                     "cards": list(cards.get(spec.name, (0, 0))),
+                    "sources": self._sources(spec),
                 }
                 for spec in setup.templates.values()
             ],
@@ -233,7 +257,29 @@ class MemoryStagesForm:
             "swap_share": Unit.PERCENT.shown(spec.swap_share),
             "swap_mask": spec.swap_mask,
             "unlocks_after": spec.unlocks_after,
+            "forms": spec.forms.stored(),
+            "level_two": LevelTwoEdit.shown(spec.level_two),
         }
+
+    def _sources(self, spec: TemplateSpec) -> dict[str, dict[str, Any]]:
+        """Each target's Python rules' code, for their editors: ``{target id: {kind: {source,
+        missing}}}`` (``missing``: the code is not on this computer)."""
+        if self._rules is None:
+            return {}
+        out: dict[str, dict[str, Any]] = {}
+        for target in spec.level_two.targets:
+            for kind, rule in (
+                ("items", target.items),
+                ("answer_part", target.answer_part),
+            ):
+                if rule.mode != "python":
+                    continue
+                code, here = self._rules.source(rule)
+                out.setdefault(target.id, {})[kind] = {
+                    "source": code,
+                    "missing": not here,
+                }
+        return out
 
     def _setup(self, name: str) -> NoteTypeSetup:
         """``name``'s setup as stored, over its card templates (stale ones kept at the end)."""

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 
-from omnia.core.intelligence.providers.llm.contract import PromptParts
+from omnia.core.intelligence.providers.llm.provider import PromptParts
 from omnia.core.language.i18n import Text
 from omnia.plugins.intelligence.smart_notes.generation.records.gen_status import (
     is_status_field,

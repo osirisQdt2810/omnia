@@ -7,6 +7,11 @@ it and in which language, whether it listens hands-free, what it does once an an
 down (and when nothing is heard), whether Voice Answer grades it, and the prompt the speech
 model is sent before it hears an answer. The controller and its hands-free extension ask it;
 the plugin asks it through the controller (:attr:`~.controller.VoiceController.card`).
+
+When the question on screen declared the answers its box accepts (core's
+:class:`~omnia.core.reviewer.answer_events.AcceptedAnswers`: Memory Stages' Level 2 accepts any
+synonym its note lists), the hint lists them all, and a take is typed and checked against the
+one it is closest to.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
+from omnia.core.reviewer.answer_events import AcceptedAnswers
 from omnia.plugins.reviewing.voice_answer.cards.after_transcribing import (
     AfterTranscribing,
 )
@@ -43,6 +49,7 @@ class CardReader:
         bridge: Reads the card's note, templates and typing box.
         scoped: The settings each note type and card reads; by default ``settings`` on every
             card.
+        accepted: The answers the card on screen accepts, when its question declared them.
     """
 
     def __init__(
@@ -50,9 +57,11 @@ class CardReader:
         settings: VoiceAnswerSettings,
         bridge: ReviewerBridge,
         scoped: Optional[NoteTypeSettings[VoiceAnswerSettings]] = None,
+        accepted: Optional[AcceptedAnswers] = None,
     ) -> None:
         self._bridge = bridge
         self._scoped = scoped or NoteTypeSettings(type(settings), {}, base=settings)
+        self._accepted = accepted
 
     def settings(self, card: Any) -> VoiceAnswerSettings:
         """The settings ``card`` reads: its card's, else its note type's, else the global."""
@@ -68,18 +77,36 @@ class CardReader:
             return ModelAnswer()
 
     def expected(self, card: Any) -> str:
-        """The answer ``card`` expects as text: its typing box's field, or the model answer."""
+        """The answer ``card`` expects as text: every answer its question declared (one per
+        line), else its typing box's field, else the model answer."""
         if card is None:
             return ""
+        declared = self._declared(card)
+        if declared:
+            return "\n".join(declared)
         if self._bridge.has_typing_box(card):
             return self._bridge.typed_answer(card)
         return self.model_answer(card).text
 
-    def box_answer(self, card: Any) -> ModelAnswer:
+    def typed_answer(self, card: Any, heard: str = "") -> str:
+        """What ``card``'s box expects of a take that heard ``heard``: the declared answer
+        closest to it, else the box's own field."""
+        if self._accepted is not None and card is not None:
+            closest = self._accepted.closest(int(card.id), heard)
+            if closest is not None:
+                return closest
+        return self._bridge.typed_answer(card)
+
+    def box_answer(self, card: Any, heard: str = "") -> ModelAnswer:
         """What a take typed into the box is checked against: the box's expected text, with
         the card's key phrases and stemming (at a Memory Stages choice the hidden box expects
         the correct option; the key phrases are still the card's own field)."""
-        return replace(self.model_answer(card), text=self._bridge.typed_answer(card))
+        return replace(self.model_answer(card), text=self.typed_answer(card, heard))
+
+    def _declared(self, card: Any) -> tuple[str, ...]:
+        if self._accepted is None:
+            return ()
+        return self._accepted.of(int(getattr(card, "id", 0) or 0))
 
     def runs_on(self, card: Any) -> bool:
         """Whether Voice Answer answers ``card`` (its "Answer by voice")."""

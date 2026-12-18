@@ -1,7 +1,7 @@
 """Finding the passages a question is about (pure, stdlib only).
 
 * :mod:`.tokenizer` — :class:`Tokenizer`, text as search terms in EN and VI;
-* :mod:`.contract` — :class:`Retriever`, the ranking seam, and :class:`Hit`;
+* :mod:`.retriever` — :class:`Retriever`, the ranking seam, and :class:`Hit`;
 * :mod:`.lexical` — :class:`LexicalRetriever`, BM25 over the passages, one hit per section (and
   its :class:`Bm25Index`, Okapi BM25 over term lists);
 * :mod:`.picker` — :class:`PassagePicker`, the passages one answer is shown, pool by pool;
@@ -14,7 +14,7 @@ Modules:
 
 - ``collection_index``: The collection's passages, indexed and refreshed before each question.
 - ``collection_passages``: A template side or a note, as a passage the Assistant can cite.
-- ``contract``: What finds the passages a question is about: the seam a ranking strategy plugs
+- ``retriever``: What finds the passages a question is about: the seam a ranking strategy plugs
   into.
 - ``picker``: The passages one answer is shown: each named topic first, then the best of the
   rest, per pool.
@@ -24,10 +24,6 @@ Modules:
 
 from __future__ import annotations
 
-from omnia.core.intelligence.assistant.knowledge.retrieval.contract import (
-    Hit,
-    Retriever,
-)
 from omnia.core.intelligence.assistant.knowledge.retrieval.lexical import (
     Bm25Index,
     LexicalRetriever,
@@ -35,6 +31,10 @@ from omnia.core.intelligence.assistant.knowledge.retrieval.lexical import (
 from omnia.core.intelligence.assistant.knowledge.retrieval.picker import (
     PassagePicker,
     Pool,
+)
+from omnia.core.intelligence.assistant.knowledge.retrieval.retriever import (
+    Hit,
+    Retriever,
 )
 from omnia.core.intelligence.assistant.knowledge.retrieval.tokenizer import (
     Tokenizer,

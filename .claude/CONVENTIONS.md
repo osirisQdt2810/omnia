@@ -237,20 +237,25 @@ That is the shape to avoid. When you write or move code:
   (as a clearly separated section, under the module length limit), or, when the two are different
   responsibilities, give the sibling its own name.
 - **Every implementation of an interface is its own subpackage, even a one-file one** (ADR-109).
-  A package that defines an interface holds only its `contract.py` (the abstract class and what
-  it takes and gives back), its `registry.py` if it has one, and the modules its implementations
-  share; each implementation is `<impl>/`, whose `__init__.py` exports the main class and whose
-  modules (the class in one named for what it does, its private helpers) sit inside:
-  `listening/activity/{contract,registry}.py` + `standard/`, `robust/`, `neural/`;
-  `providers/tts/{contract,registry}.py` + `edge/`, `google_cloud/` and the other engines;
-  `matching/strategies/{contract,registry}.py` + `exact/`, `phrase/`, `tolerant/`, `word/`;
+  A package that defines an interface holds only its interface module (the abstract class and
+  what it takes and gives back), named for its concept, not `contract.py` (ADR-110), its
+  `registry.py` if it has one, and the modules its implementations share; each implementation is
+  `<impl>/`, whose `__init__.py` exports the main class and whose modules (the class in one named
+  for what it does, its private helpers) sit inside:
+  `listening/activity/{activity,registry}.py` + `standard/`, `robust/`, `neural/`;
+  `providers/tts/{provider,registry}.py` + `edge/`, `google_cloud/` and the other engines;
+  `matching/strategies/{strategy,registry}.py` + `exact/`, `phrase/`, `tolerant/`, `word/`;
+  `word_mastery/stages/forms/form.py` + `choice/`, `cue/`, `type/`;
   `note_maintenance/tasks/` one subpackage per task; `config/storage/` `files/` and
   `collection/`. Shared stages are sibling packages, not implementations. A subclass that other
   implementations build on (`native_runtimes/managed.py`'s `VenvRuntime`) is shared code and may
-  stay beside the contract. Where ADR-039 froze a path (`smart_notes/engine/tools/base.py`), the
-  contract keeps its name and the implementations sit in their own package (`smart_notes/toolbox/`,
-  one subpackage per tool). `tests/architecture/test_implementations.py` (R17) flags a module
-  that subclasses a sibling module's abstract class.
+  stay beside the interface. Where ADR-039 froze a path (`smart_notes/engine/tools/base.py`), the
+  interface keeps its name and the implementations sit in their own package (`smart_notes/toolbox/`,
+  one subpackage per tool). A module is an interface module when it defines an abstract class
+  (`ABC`, `ABCMeta`, an `@abstractmethod`, or an abstract method it inherits and leaves open:
+  `tests/architecture/interfaces.py`); `base.py` only when no concept name fits.
+  `tests/architecture/test_implementations.py` (R17) flags a module that subclasses a sibling
+  module's abstract class.
 - **Every package's `__init__.py` has a docstring** saying what the package is responsible for, and
   re-exports its public names; internals stay `_private`. Callers import from the package, not
   from deep internal modules. **A package with 5 or more own modules names each of them** in that
@@ -268,7 +273,9 @@ That is the shape to avoid. When you write or move code:
   one sibling is merged into it. At most 6 subpackages per package (the pinned roots excepted) and
   at most 5 package levels below `omnia`, one sample's own code under
   `plugins/samples/sample/<name>/` one more (ADR-108), and an implementation folder one level
-  below the folder holding its `contract.py` (ADR-109; `test_names.py`, `test_package_shape.py`).
+  below the folder holding its interface module (ADR-109, ADR-110; `test_names.py`,
+  `test_package_shape.py`). An interface module may carry its package's concept word
+  (`activity/activity.py`, `strategies/strategy.py`): it is the one module the name belongs to.
 - **Shared code sits above per-item code, never beside it** (ADR-108): a folder `A/` holds one
   subpackage per item `A/B/`, `A/C/` and only the `A/x.py` modules every item shares. The
   Samples section: `plugins/samples/library/` manages samples (catalog, install, publishing),

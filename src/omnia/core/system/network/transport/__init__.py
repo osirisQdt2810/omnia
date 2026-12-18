@@ -10,7 +10,7 @@ All failures raise :class:`~omnia.core.intelligence.providers.errors.ProviderErr
 
 - ``retry``: :class:`RetryPolicy`, which failures are retried and how long to wait.
 - ``multipart``: a ``multipart/form-data`` body (:class:`MultipartFile`, ``encode_multipart``).
-- ``contract``: :class:`HttpClient`, the surface providers depend on.
+- ``transport``: :class:`HttpClient`, the surface providers depend on.
 - ``stdlib``: :class:`UrllibHttpClient`, the stdlib implementation (a subpackage).
 - ``throttled``: :class:`ThrottledHttpClient`, a client bounded by the provider limiter, and
   the process-wide ``DEFAULT_HTTP_CLIENT`` (a subpackage).
@@ -18,10 +18,6 @@ All failures raise :class:`~omnia.core.intelligence.providers.errors.ProviderErr
 
 from __future__ import annotations
 
-from omnia.core.system.network.transport.contract import (
-    DEFAULT_TIMEOUT,
-    HttpClient,
-)
 from omnia.core.system.network.transport.multipart import (
     MultipartFile,
     encode_multipart,
@@ -36,6 +32,10 @@ from omnia.core.system.network.transport.stdlib import (
 from omnia.core.system.network.transport.throttled import (
     DEFAULT_HTTP_CLIENT,
     ThrottledHttpClient,
+)
+from omnia.core.system.network.transport.transport import (
+    DEFAULT_TIMEOUT,
+    HttpClient,
 )
 
 __all__ = [

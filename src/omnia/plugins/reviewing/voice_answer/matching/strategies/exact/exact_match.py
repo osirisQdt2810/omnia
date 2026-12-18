@@ -1,7 +1,7 @@
 """The strategy that tolerates nothing: today's behaviour, kept selectable (pure).
 
 The target counts only when the cleaned transcript IS the target, word for word. Anything else
-is :data:`~..contract.FAIL`, which leaves the grade to the key-phrase coverage as it was before
+is :data:`~..strategy.FAIL`, which leaves the grade to the key-phrase coverage as it was before
 the tolerant strategy existed: no self-correction, no near-miss, no anti-guessing. (An answer
 said exactly grades as fully covered.)
 
@@ -11,7 +11,10 @@ Pure: no ``aqt``/``anki`` import.
 from __future__ import annotations
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.registry import (
+    register_strategy,
+)
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     FAIL,
     FLUENT,
     REASON_NOT_SAID,
@@ -19,9 +22,6 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
     MatchRequest,
     MatchResult,
     MatchStrategy,
-)
-from omnia.plugins.reviewing.voice_answer.matching.strategies.registry import (
-    register_strategy,
 )
 
 

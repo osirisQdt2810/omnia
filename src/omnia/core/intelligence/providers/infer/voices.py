@@ -15,7 +15,7 @@ from omnia.core.intelligence.providers.infer.client_factory import InferClientFa
 from omnia.core.intelligence.providers.infer.tts import InferTTSProvider
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.tts.contract import TTSVoice
+    from omnia.core.intelligence.providers.tts.provider import TTSVoice
 
 
 class InferVoiceCatalog:

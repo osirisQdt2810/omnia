@@ -8,12 +8,14 @@ the source with ``ast`` and execute nothing.
 from __future__ import annotations
 
 import ast
+from typing import ClassVar
 
 from omnia.core.language.i18n import Text, tr
+from omnia.core.system.user_code import CodeGuard
 from omnia.plugins.intelligence.smart_notes.toolbox.user.naming import UserToolError
 
 
-class ImportGuard:
+class ImportGuard(CodeGuard):
     """Refuses a user-tool module that reaches outside an allowlist of imports.
 
     A **speed bump, not a sandbox** — and since the allowlist now includes ``os``,
@@ -42,7 +44,7 @@ class ImportGuard:
 
     #: Dotted prefixes a user tool may import. ``"urllib.parse"`` is listed in full: importing
     #: it does NOT make ``urllib.request`` available, so the narrower entry is the honest one.
-    ALLOWED_MODULES: frozenset[str] = frozenset(
+    ALLOWED_MODULES: ClassVar[frozenset[str]] = frozenset(
         {
             "__future__",
             "base64",
@@ -97,88 +99,18 @@ class ImportGuard:
         }
     )
 
-    #: Builtins that build and run code from a string. These stay REFUSED even now that the
-    #: filesystem is allowed, and for a different reason: they defeat the one guarantee the
-    #: guard still makes — that the source the user read is the source that runs. ``open`` is
-    #: deliberately not here any more; a tool that converts a file has to open it, and the
-    #: review is told so by :func:`risky_operations`.
-    FLAGGED_CALLS: frozenset[str] = frozenset(
-        {
-            "__import__",
-            "breakpoint",
-            "compile",
-            "eval",
-            "exec",
-            "globals",
-            "input",
-        }
-    )
+    allowed = ALLOWED_MODULES
+    error = UserToolError
+    who = Text("a user tool", "công cụ của người dùng")
 
-    def check(self, code: str) -> None:
-        """Parse ``code`` and raise when it imports or calls something out of bounds.
-
-        Args:
-            code: The module source.
-
-        Raises:
-            UserToolError: On a syntax error (reported with its line), a disallowed import, or
-                a flagged builtin call.
-        """
-        try:
-            tree = ast.parse(code)
-        except SyntaxError as exc:
-            raise UserToolError(
-                Text(
-                    "the tool has a syntax error on line {line}: {error}",
-                    "công cụ có lỗi cú pháp ở dòng {line}: {error}",
-                ).format(line=exc.lineno, error=exc.msg)
-            ) from exc
-        for node in ast.walk(tree):
-            self._check_node(node)
-
-    def _check_node(self, node: ast.AST) -> None:
-        """Raise when one AST node is a disallowed import or a flagged builtin call."""
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                self._check_module(alias.name)
-        elif isinstance(node, ast.ImportFrom):
-            # A relative import (level > 0) has no package to resolve against here.
-            if node.level:
-                raise UserToolError(
-                    Text(
-                        "a user tool may not use a relative import",
-                        "công cụ của người dùng không được dùng import tương đối",
-                    )
-                )
-            self._check_module(node.module or "")
-        elif (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id in self.FLAGGED_CALLS
-        ):
-            raise UserToolError(
-                Text(
-                    "a user tool may not call {call}() — it transforms the note's fields and "
-                    "nothing else",
-                    "công cụ của người dùng không được gọi {call}() — nó chỉ biến đổi field "
-                    "của note, không làm gì khác",
-                ).format(call=node.func.id)
-            )
-
-    def _check_module(self, module: str) -> None:
-        """Raise unless ``module`` is (or is inside) an allowed module."""
-        parts = module.split(".")
-        prefixes = {".".join(parts[: index + 1]) for index in range(len(parts))}
-        if not prefixes & self.ALLOWED_MODULES:
-            raise UserToolError(
-                Text(
-                    "a user tool may not import {module} — allowed: {allowed}",
-                    "công cụ của người dùng không được import {module} — được phép: "
-                    "{allowed}",
-                ).format(
-                    module=repr(module), allowed=", ".join(sorted(self.ALLOWED_MODULES))
-                )
-            )
+    def flagged_call(self, call: str) -> Text:
+        """A user tool's refusal says what a tool is for."""
+        return Text(
+            "a user tool may not call {call}() — it transforms the note's fields and "
+            "nothing else",
+            "công cụ của người dùng không được gọi {call}() — nó chỉ biến đổi field "
+            "của note, không làm gì khác",
+        ).format(call=call)
 
 
 #: What a tool reaching for one of these modules is actually able to do, in the reader's terms.

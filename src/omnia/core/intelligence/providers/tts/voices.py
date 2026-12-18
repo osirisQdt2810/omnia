@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional
 
-from omnia.core.intelligence.providers.tts.contract import TTSVoice
+from omnia.core.intelligence.providers.tts.provider import TTSVoice
 from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
 from omnia.core.language.i18n import Text
 

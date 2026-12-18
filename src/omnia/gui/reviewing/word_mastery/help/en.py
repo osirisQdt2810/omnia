@@ -111,7 +111,7 @@ _SETTINGS = {
             """),
     ),
     "cue_penalties": SettingHelp(
-        label="Cue penalties",
+        label="Cue score penalties",
         what=_md("""
             How much an answer given with a hint loses, per [cue style](terms.md#cue-style)
             (its Help deduction, see [cue penalty](terms.md#cue-penalty)).
@@ -309,16 +309,297 @@ _SETTINGS = {
             """),
     ),
     "unlocks_after": SettingHelp(
-        label="Opens after",
+        label="Card order",
         what=_md("""
-            This card stays locked in each note until that note's card of the chosen template
-            is [secure](terms.md#secure) ([unlock chain](terms.md#unlock-chain)).
+            Under the note type's **Unlocking**, each card template says what it opens after:
+            it stays locked in each note until that note's card of the chosen template is
+            [secure](terms.md#secure) ([unlock chain](terms.md#unlock-chain)). *Always open*:
+            it never waits.
             """),
         effect=_md("""
-            A note without that card leaves this one open. A loop is refused.
+            A note without that card leaves this one open. A loop is refused. Each card
+            template's tab shows its place: ● always open, 🔒 waiting, 🔓 open in some notes.
             """),
         example=_md("""
-            wordweb after mean2word: the word web opens once you can type the word.
+            wordweb opens after mean2word: the word web opens once you can type the word.
+            """),
+    ),
+    "forms_choice": SettingHelp(
+        label="Choice — pick from options",
+        what=_md("""
+            Whether this card template may be asked as a [choice](terms.md#choice): the answer
+            among four options. One of its [form ticks](terms.md#form-ticks); the option beside
+            it, **Choices from**, says where the wrong options come from at Level 1.
+            """),
+        effect=_md("""
+            Unticked, a showing that calls for a choice is asked in the next harder ticked form
+            (a cue, else typed), and only when none is ticked, in an easier one. The ticks hold
+            at both [answer levels](terms.md#level-2).
+            """),
+        example=_md("""
+            Choice unticked: a new card, which would be four options, shows a cue instead.
+            """),
+    ),
+    "forms_cue": SettingHelp(
+        label="Cue — answer from a hint",
+        what=_md("""
+            Whether this card template may be asked as a [cue](terms.md#cue): the answer with
+            some letters hidden, in the [cue style](terms.md#cue-style) beside it (**Hint**).
+            """),
+        effect=_md("""
+            Unticked, a showing that calls for a cue is typed, or with typing unticked too, a
+            choice. A choice that cannot find three wrong options moves on to a cue when it is
+            ticked.
+            """),
+        example=_md("""
+            Cue unticked: a card halfway there (S = 3 days) is typed with no hint.
+            """),
+    ),
+    "forms_type": SettingHelp(
+        label="Type — answer with no help",
+        what=_md("""
+            Whether this card template may be asked in the [type form](terms.md#type-form): the
+            answer typed (or said) with no hint. It is the hardest form.
+            """),
+        effect=_md("""
+            Unticked, a strong card is asked in the nearest easier ticked form: a cue, else a
+            choice. With no form ticked at all, Memory Stages asks nothing on the card: it shows
+            as its template has it.
+            """),
+        example=_md("""
+            Only Choice ticked: even a card known for months is four options.
+            """),
+    ),
+    "answer_levels": SettingHelp(
+        label="Answer levels",
+        what=_md("""
+            A card is asked at one of two levels. [Level 1](terms.md#level-1) asks its own
+            answer field. Once it is strong, [Level 2](terms.md#level-2) asks one of the note's
+            other answers instead (a synonym, an antonym, a collocation), each set up under the
+            **Level 2** tab.
+            """),
+        effect=_md("""
+            The two tabs edit one card template: Level 1's answer, forms and swaps; Level 2's
+            entry, answers and ladder. A template with no Level 2 answers stays at Level 1.
+            """),
+        example=_md("""
+            mean2word asks for the word; once it has lasted a month it may ask “a synonym of
+            resilient” instead.
+            """),
+    ),
+    "entry_stability_days": SettingHelp(
+        label="Level 2 from",
+        what=_md(f"""
+            The [stability]({_SR}) a card needs before [Level 2](terms.md#level-2) asks it,
+            together with the recall beside it. A new, learning or relearning card, or one
+            failed today, never is.
+            """),
+        effect=_md("""
+            Below it the card is asked at Level 1. A lapse (Again) sends it back there at once;
+            its answers' ladders are kept for when it returns.
+            """),
+        example=_md("""
+            With 30 days: a word you have typed well for a month and a half (S = 40 days)
+            starts asking for its synonyms.
+            """),
+    ),
+    "entry_retrievability": SettingHelp(
+        label="Level 2 from recall",
+        what=_md(f"""
+            The chance of recall right now ([retrievability]({_SR})) a card needs for
+            [Level 2](terms.md#level-2), together with
+            [Level 2 from](setting:entry_stability_days).
+            """),
+        effect=_md("""
+            After a break R falls: below this, the card is asked at Level 1 again until a good
+            review lifts it.
+            """),
+        example=_md("""
+            With 90 %: a card with S = 40 days reviewed on time reads about 90 %; two months
+            late it reads 80 % and goes back to Level 1.
+            """),
+    ),
+    "level_two_targets": SettingHelp(
+        label="Level 2 answers",
+        what=_md("""
+            The labelled fields Level 2 may ask, at most five ([target](terms.md#target)). **+
+            Add** asks for a label (it is shown on the card), then you pick the field and how
+            its [items](terms.md#item) are read. Each row folds to its field, how many items the
+            previewed note holds, and whether they have a sound.
+            """),
+        effect=_md("""
+            Each Level-2 showing picks one of the answers this note fills, each with the same
+            chance. One the note leaves empty is skipped; with all empty the card stays at
+            Level 1. An item that is the card's own answer is never asked.
+            """),
+        example=_md("""
+            Synonym (Synonyms) and Antonym (Antonyms): a note with both asks either, half the
+            time each; a note without antonyms always asks a synonym.
+            """),
+    ),
+    "target_label": SettingHelp(
+        label="Label",
+        what=_md("""
+            What a Level-2 answer is called on the card: a badge over the question names what
+            is asked ([target](terms.md#target)).
+            """),
+        effect=_md("""
+            Shown on the front and the back. It changes nothing about how the card is graded.
+            """),
+        example=_md("""
+            “Synonym”: the card shows the definition with a **Synonym** badge.
+            """),
+    ),
+    "target_field": SettingHelp(
+        label="Field",
+        what=_md("""
+            The field holding this Level-2 answer's [items](terms.md#item): one or many in one
+            field (*tough, hardy, strong*).
+            """),
+        effect=_md("""
+            A choice asks one item among other notes' items of the same field (never another of
+            this note's); a cue hints one item; typing accepts any item of it.
+            """),
+        example=_md("""
+            Synonyms holds “tough; hardy”: typed, either is right.
+            """),
+    ),
+    "target_items": SettingHelp(
+        label="Items",
+        what=_md("""
+            How the field is split into [items](terms.md#item). **Auto**: a list's entries,
+            else the field split at the first of `;` `|` `·`, line breaks, commas (never inside
+            parentheses). **Custom**: a regular expression (each match, or its first group) or
+            your own Python class, an `ItemSplitter` with
+            `def split(self, field: str) -> list[str]`.
+            """),
+        effect=_md("""
+            A custom rule is checked on up to 20 of your notes before it is used (**Check**):
+            the code must compile, define exactly one such class with that exact signature, and
+            run on those notes in under 2 seconds. Python rules stay on this computer; another
+            computer reads the field the Auto way, and so does a rule that fails on a card.
+            """),
+        example=_md("""
+            “tough (adj), hardy; strong” → *tough (adj), hardy* and *strong* (the comma sits
+            inside the first item, the `;` splits).
+            """),
+    ),
+    "target_answer_part": SettingHelp(
+        label="Answer part",
+        what=_md("""
+            Which part of each item is the answer ([answer part](terms.md#answer-part)); the
+            rest is shown on the back as the item's details. **Auto**: the item without markup
+            and list markers, a leading word class (*(v)*, *adj.*) dropped, cut at the first ` (`
+            or `:`. **Custom**: a regular expression (its first match) or an `AnswerPicker` with
+            `def pick(self, item: str) -> str | None`.
+            """),
+        effect=_md("""
+            An item whose answer part is empty is skipped. Checked like Items before it is
+            used.
+            """),
+        example=_md("""
+            “bounce back (informal): to recover quickly” → *bounce back*.
+            """),
+    ),
+    "target_sound_field": SettingHelp(
+        label="Sound field",
+        what=_md("""
+            A field holding the items' audio clips (`[sound:…]`, `<audio>` or bare file names).
+            The back plays only the asked [item](terms.md#item)'s clip: the file whose name holds
+            the item's words as whole words.
+            """),
+        effect=_md("""
+            Words are compared without case; a space matches `-` or `_`, and *note* never
+            matches *noted*. Of several files, the one with the fewest other words wins. Where
+            the back shows this field, it plays that one clip.
+            """),
+        example=_md("""
+            Synonyms (audio) holds bounce_back.mp3 and rally.mp3: asked *bounce back*, the back
+            plays bounce_back.mp3 only.
+            """),
+    ),
+    "target_no_clip": SettingHelp(
+        label="With no clip",
+        what=_md("""
+            What the back plays for an [item](terms.md#item) no clip of the Sound field matches:
+            the item spoken with your TTS voice, or nothing.
+            """),
+        effect=_md("""
+            A spoken item is made once, off the main thread, and kept in your media folder; the
+            first time it may play when the answer shows, a moment late.
+            """),
+        example=_md("""
+            *rally* has no clip: with **Speak with TTS** the back says “rally”.
+            """),
+    ),
+    "move_up_after": SettingHelp(
+        label="Move up after",
+        what=_md("""
+            How many right answers in a row move a Level-2 answer up its
+            [ladder](terms.md#ladder): Level 1 → choice → cue → typed. Right is Good or Easy.
+            """),
+        effect=_md("""
+            Each answer of a card climbs on its own. The count starts again after each move.
+            """),
+        example=_md("""
+            With 1: a synonym picked right once is asked as a cue next time.
+            """),
+    ),
+    "move_down_after": SettingHelp(
+        label="Move down after",
+        what=_md("""
+            How many misses in a row move a Level-2 answer down its [ladder](terms.md#ladder):
+            typed → cue → choice. A miss is Again or Hard.
+            """),
+        effect=_md("""
+            A miss at the choice sends it back to Level 1 when
+            [the setting below](setting:choice_miss_to_level_one) is on.
+            """),
+        example=_md("""
+            With 2: a synonym typed wrong twice in a row is asked as a cue again.
+            """),
+    ),
+    "choice_miss_to_level_one": SettingHelp(
+        label="A miss at Level 2 Choice goes back to Level 1",
+        what=_md("""
+            Whether a miss at the bottom of a Level-2 answer's [ladder](terms.md#ladder), the
+            choice, sends that answer back to Level 1.
+            """),
+        effect=_md("""
+            Showings that pick it then ask the card's own answer; a right one moves it back up
+            to the choice. Off: it stays at the choice.
+            """),
+        example=_md("""
+            On: a synonym picked wrong; next time the card asks for the word itself.
+            """),
+    ),
+    "miss_grade": SettingHelp(
+        label="A miss here grades as",
+        what=_md("""
+            What a miss at [Level 2](terms.md#level-2) is graded: **Hard** (the default) or
+            **Again**. Memory Stages grades nothing else; this rule weighs what Answer Grading
+            measured, or your press.
+            """),
+        effect=_md("""
+            Hard keeps the card's memory of its own answer: missing a synonym says little about
+            the word. Again lapses the card like a miss at Level 1.
+            """),
+        example=_md("""
+            A wrong synonym typed: graded Hard, so the word is not relearned from scratch.
+            """),
+    ),
+    "level_two_preview": SettingHelp(
+        label="Preview",
+        what=_md("""
+            A note of the note type, as Level 2 reads it: each answer's
+            [items](terms.md#item), their answer parts, and their sound.
+            """),
+        effect=_md("""
+            🔊 plays an item's clip, or speaks it when it has none and the answer says so. ↻
+            shows another note. It follows your edit before it is saved.
+            """),
+        example=_md("""
+            Synonym — Synonyms: *tough* 🔊, *hardy* 🔊.
             """),
     ),
 }
@@ -386,6 +667,81 @@ TEXT = HelpText(
         "status_open_count": "{open} of {total} notes open",
         "templates_title": "Card templates",
         "group_asking": "Asking",
+        "group_forms_asked": "When each form is asked",
+        "cue_penalties_title": "Cue score penalties",
+        "card_order": "Card order",
+        "card_order_hint": "What each card template opens after.",
+        "always_open_choice": "always open",
+        "opens_after": "opens after {template}",
+        "level_one": "Level 1",
+        "level_two": "Level 2",
+        "answer_levels": "Answer levels",
+        "group_answer": "Answer",
+        "answer_field_label": "Answer field",
+        "group_options_by": "Group options by",
+        "keep_options_apart_by": "Keep options apart by",
+        "group_forms": "Forms",
+        "forms_hint": "Tick the forms this card may be asked in (both levels).",
+        "form_choice": "Choice — pick from options",
+        "form_cue": "Cue — answer from a hint",
+        "form_type": "Type — answer with no help",
+        "choices_from": "Choices from",
+        "hint_style": "Hint",
+        "swap_share_label": "Swap share",
+        "front_ask_from": "Front: ask from",
+        "back_play_audio": "Back: play audio",
+        "group_entry": "Entry",
+        "entry_label": "Level 2 from",
+        "entry_from_s": "Level 2 from stability",
+        "entry_and_r": "Level 2 from recall",
+        "group_answers": "Answers",
+        "level_two_targets_label": "Level 2 answers",
+        "add_target": "+ Add",
+        "target_label_placeholder": "Label (e.g. Synonym)",
+        "add_ok": "Add",
+        "add_cancel": "Cancel",
+        "targets_full": "Five answers at most.",
+        "items_count": "{count} items",
+        "sound_yes": "sound ✓",
+        "sound_no": "no sound",
+        "no_targets": "No Level 2 answers yet: the card stays at Level 1.",
+        "remove_target": "Remove this answer",
+        "target_label": "Label",
+        "target_field": "Field",
+        "target_items": "Items",
+        "target_answer_part": "Answer part",
+        "target_sound_field": "Sound field",
+        "target_no_clip": "With no clip",
+        "no_clip_tts": "Speak with TTS",
+        "no_clip_none": "No sound",
+        "rule_auto": "Auto",
+        "rule_custom": "Custom",
+        "rule_how": "Custom rule",
+        "rule_regex": "Regex",
+        "rule_python": "Python",
+        "regex_items_placeholder": "Each match is an item, e.g. [^;,]+",
+        "regex_answer_placeholder": "The first match is the answer, e.g. ^([^(:]+)",
+        "code_missing": (
+            "This code is not on this computer: the field is read the Auto way here."
+        ),
+        "check_code": "Check",
+        "code_checked": "Checked and saved on this computer.",
+        "group_ladder": "Ladder",
+        "move_up_after": "Move up after",
+        "move_down_after": "Move down after",
+        "right_in_a_row": "right in a row",
+        "misses": "miss(es)",
+        "choice_miss_to_level_one": "A miss at Level 2 Choice goes back to Level 1",
+        "miss_grade": "A miss here grades as",
+        "grade_again": "Again",
+        "grade_hard": "Hard",
+        "group_preview": "Preview",
+        "level_two_preview_label": "Preview",
+        "preview_another": "Another note",
+        "preview_no_note": "No note fills these answers yet.",
+        "preview_none": "No item in this note.",
+        "spoken_tip": "Spoken with your TTS voice",
+        "play_item": "Play",
         "preview": "Preview",
         "preview_tip": "See a random card of this template asked review after review",
         "share": "of reviews",
@@ -484,6 +840,14 @@ TEXT = HelpText(
         "warn_overlay_cloze": (
             "This is a cloze note type: each card hides a different part of one field, which "
             "one answer field cannot hold."
+        ),
+        "warn_regex_invalid": (
+            "{template}: a Regex rule of the Level 2 answer “{field}” is not a valid regular "
+            "expression."
+        ),
+        "warn_level_two_no_items": (
+            "{template}: the Level 2 answer “{field}” lists no item in any note checked, so "
+            "it is never asked."
         ),
     },
 )

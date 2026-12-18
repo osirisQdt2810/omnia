@@ -97,6 +97,9 @@ class TestItsOps:
         assert set(built.page.ops()) == {
             "note_type",
             "checks",
+            "rule_check",
+            "level_preview",
+            "play",
             "help",
             "guide-link",
             "save",

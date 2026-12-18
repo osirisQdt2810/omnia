@@ -40,7 +40,7 @@ from omnia.core.system.native_runtimes.omnia_infer.report.model_row import Libra
 from omnia.core.system.native_runtimes.omnia_infer.report.reasons import size_text
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer.client import (
         LibraryListing,
         MachineReport,
     )

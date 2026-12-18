@@ -9,14 +9,14 @@ Words with their timing come the protocol's own way: ``response_format=verbose_j
 one does); OpenAI's does not, and a model that only answers ``json`` refuses the request, which
 is then made plainly (words, no timing).
 
-A prompt (:meth:`~..contract.STTProvider.with_prompt`) goes as the protocol's ``prompt`` form field,
+A prompt (:meth:`~..provider.STTProvider.with_prompt`) goes as the protocol's ``prompt`` form field,
 which OpenAI, Groq and omnia-infer (faster-whisper's and MLX whisper's ``initial_prompt``) all
 read. A server that lists a model's ``capabilities`` (omnia-infer 1.2) is sent a prompt only for
 a model that names ``prompt`` among them: Parakeet, Moonshine and a phoneme model get none (asked
 once per server and model, :class:`PromptSupport`). A server that lists none (OpenAI, Groq, an
 older omnia-infer, whose models are all Whisper) is sent it as before.
 
-Sounds (:meth:`~..contract.STTProvider.transcribe_phonemes`, ADR-101) come from an omnia-infer phoneme
+Sounds (:meth:`~..provider.STTProvider.transcribe_phonemes`, ADR-101) come from an omnia-infer phoneme
 model: ``verbose_json`` with ``reference_text``, read from its ``phonemes``,
 ``reference_phonemes`` and ``phoneme_inventory``. A reply without them is a server older than 1.2
 or a word model, and says so.
@@ -40,18 +40,18 @@ from omnia.core.intelligence.providers.openai_family import (
     openai_family_base_url,
     require_base_url,
 )
-from omnia.core.intelligence.providers.stt.contract import (
+from omnia.core.intelligence.providers.stt.phonemes import (
+    PhonemeTranscript,
+    TimedPhoneme,
+    WordPhonemes,
+)
+from omnia.core.intelligence.providers.stt.provider import (
     WORDS_ONLY,
     DetailedTranscript,
     STTProvider,
     TimedWord,
     Transcript,
     audio_filename,
-)
-from omnia.core.intelligence.providers.stt.phonemes import (
-    PhonemeTranscript,
-    TimedPhoneme,
-    WordPhonemes,
 )
 from omnia.core.intelligence.providers.stt.registry import register_stt
 from omnia.core.language.i18n import Text

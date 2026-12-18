@@ -101,6 +101,7 @@ def _install_anki_stubs() -> None:
         reviewer_did_show_answer=FakeHook(),
         card_will_show=FakeHook(),
         reviewer_will_answer_card=FakeHook(),
+        reviewer_will_compare_answer=FakeHook(),
         reviewer_did_answer_card=FakeHook(),
         reviewer_will_end=FakeHook(),
         webview_did_receive_js_message=FakeHook(),
@@ -592,7 +593,7 @@ def run_in_page():
 # REAL configured provider (marked `llm`, auto-skipped without credentials). No flags — both
 # subclasses are always collected, so the suite covers every case it can in the current env.
 # Imported here (not at top) so the Anki stubs are installed first; base.py is a pure module.
-from omnia.core.intelligence.providers.llm.contract import (  # noqa: E402
+from omnia.core.intelligence.providers.llm.provider import (  # noqa: E402
     LLMProvider as _LLMProvider,
 )
 
@@ -622,7 +623,7 @@ class FakeLLMProvider(_LLMProvider):
 
 
 # Imported here (after the stubs) for the same reason as _LLMProvider; base.py is pure.
-from omnia.core.intelligence.providers.tts.contract import (  # noqa: E402
+from omnia.core.intelligence.providers.tts.provider import (  # noqa: E402
     TTSProvider as _TTSProvider,
 )
 

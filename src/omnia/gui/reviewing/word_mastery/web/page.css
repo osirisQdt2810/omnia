@@ -1,5 +1,6 @@
-/* Memory Stages' settings page (page.js): note types beside their card templates' roles
-   and answer overlay, the thresholds in titled sections below, and an explanation panel on the
+/* Memory Stages' settings page (01-frame.js … 05-saving.js): note types beside one note type's
+   block (its thresholds and Unlocking in folding groups, a tab per card template with its two
+   answer levels), the settings every note type shares below, and an explanation panel on the
    right; it saves as it changes. Drawn on Omnia's design tokens (prepended by
    gui/shell/kit/assets.with_tokens), in Memory Stages' hue (data-hue on the page). */
 .ms-page { padding: 18px 20px 0; display: flex; flex-direction: column; gap: 14px; }
@@ -130,9 +131,22 @@ select:disabled { opacity: .5; }
 /* A threshold line: "from S ≥ [7] days · R ≥ [85] %". */
 .ms-prefix, .ms-sep { font-size: var(--t-help); color: var(--fg-muted); white-space: nowrap; }
 .ms-section .ms-line-hint { margin: 0 0 6px; }
-/* The Unlocking group, and the shared settings moved into it. */
-.ms-group { margin-top: 4px; }
-.ms-group-title { margin: 10px 0 4px; font-size: var(--t-body); font-weight: 650; }
+/* A group of settings that folds: "Title ›", its rows indented under it; a group inside a group
+   is indented once more. */
+.ms-group { margin-top: 8px; }
+.ms-group-title {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; font: inherit;
+  font-size: var(--t-body); font-weight: 650; color: var(--fg); background: none; border: 0;
+  cursor: pointer;
+}
+.ms-group-title:hover { color: var(--accent-text); }
+.ms-group-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ms-group-chevron { display: inline-block; color: var(--fg-muted); transition: transform .12s; transform: rotate(90deg); }
+.ms-group.ms-folded > .ms-group-title .ms-group-chevron { transform: none; }
+.ms-group-body { padding-left: 18px; }
+.ms-group-body[hidden] { display: none; }
+.ms-group-body .ms-group-title { font-size: var(--t-help); }
+.ms-group-body > .ms-row:first-child { border-top: 0; }
 .ms-group .ms-line-hint { margin: 0 0 6px; }
 .ms-label-group { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .ms-shared-tag { font-size: var(--t-help); color: var(--fg-muted); }
@@ -204,9 +218,69 @@ select:disabled { opacity: .5; }
 .ms-journey-said { margin: 2px 0 0; font-size: var(--t-help); color: var(--danger, #c0392b); }
 .ms-journey-said[hidden] { display: none; }
 .ms-template[hidden] { display: none; }
-/* A template's settings in titled groups, each group's rows indented under its title. */
-.ms-tgroup { margin-top: 10px; }
-.ms-tgroup-title { margin: 0 0 2px; font-size: var(--t-help); font-weight: 650; color: var(--fg); }
-.ms-tgroup-body { padding-left: 14px; }
-.ms-tgroup-body > .ms-row:first-child, .ms-tgroup-body > .ms-pairs:first-child > .ms-row { border-top: 0; }
-details.ms-advanced > summary.ms-tgroup-title { cursor: pointer; padding: 2px 0; }
+/* A card template's two answer levels: one segmented control, its tab's groups under it. */
+.ms-levels-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 2px; }
+.ms-seg {
+  display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
+  border: 1px solid var(--hairline); background: var(--seg-bg);
+}
+.ms-seg-btn {
+  height: 24px; padding: 0 12px; font: inherit; font-weight: 500; white-space: nowrap;
+  color: var(--fg-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+}
+.ms-seg-btn:hover { color: var(--fg); }
+.ms-seg-btn[aria-pressed="true"] {
+  color: var(--fg); background: var(--raised); cursor: default;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.ms-seg-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ms-level[hidden] { display: none; }
+.ms-tick-label { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Level 2's answers: a row each that folds to "Synonyms · 3 items · sound ✓". */
+.ms-targets { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
+.ms-target { border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--control-bg); }
+.ms-target-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px; }
+.ms-target-toggle {
+  flex: 1; min-width: 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 2px;
+  font: inherit; color: var(--fg); text-align: left; background: none; border: 0; cursor: pointer;
+}
+.ms-target-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ms-target-name { font-weight: 600; }
+.ms-target-summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-help); color: var(--fg-muted); }
+.ms-target:not(.ms-open) .ms-target-toggle .ms-group-chevron { transform: none; }
+.ms-target-body { padding: 0 10px 8px 22px; }
+.ms-target-adding { display: flex; align-items: center; gap: 6px; }
+.ms-target-ask { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ms-target-ask[hidden], .ms-add[hidden] { display: none; }
+.ms-target-label, .ms-target-label-new, .ms-rule-pattern { min-width: 0; width: 220px; max-width: 100%; }
+
+/* A custom rule: its way (Regex or Python), its pattern or code, what the check found. */
+.ms-rule-custom { padding: 0 0 6px 18px; }
+.ms-rule-pattern { width: 100%; font-family: var(--mono); }
+.ms-rule-code {
+  display: block; box-sizing: border-box; width: 100%; min-height: 150px; margin: 4px 0; padding: 6px 8px;
+  font: 12px/1.45 var(--mono); color: var(--fg); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: var(--r-ctl); resize: vertical;
+}
+.ms-rule-bar { display: flex; align-items: center; gap: 8px; }
+.ms-rule-said { font-size: var(--t-help); color: var(--ok); }
+.ms-rule-results { margin: 4px 0 0; padding-left: 18px; font: 12px/1.45 var(--mono); color: var(--fg-muted); overflow-wrap: anywhere; }
+.ms-rule-problems { margin: 4px 0 0; }
+
+/* Level 2's live preview: one note's items per answer, each with its sound. */
+.ms-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ms-preview-items { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.ms-preview-label { font-size: var(--t-help); font-weight: 650; }
+.ms-preview-item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 2px 0 2px 12px; }
+.ms-preview-answer { font-weight: 600; }
+.ms-preview-text { font-size: var(--t-help); color: var(--fg-muted); }
+.ms-preview-play, .ms-preview-next { height: 24px; padding: 0 8px; }
+
+@media (max-width: 520px) {
+  .ms-page { padding: 12px 10px 0; }
+  .ms-group-body { padding-left: 10px; }
+  .ms-target-body, .ms-rule-custom { padding-left: 8px; }
+  .ms-levels-row { flex-direction: column; align-items: flex-start; }
+  .ms-control { margin-left: 0; justify-content: flex-start; }
+}

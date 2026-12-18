@@ -6,8 +6,8 @@ import time, and :func:`create_tts_provider` / the ``available_*`` queries read 
 instead of a hand-maintained builder table. The registration *mechanism* lives in
 ``core/intelligence/providers/registry.py`` (shared with LLM); what stays here is what only TTS has —
 :func:`tts_providers_with_ext`, which reads each class's ``audio_ext``. Pure module — imports
-:class:`TTSProvider` from ``.contract`` plus the generic registry, so concrete providers depend on
-it without a cycle (``registry`` ← ``contract``; providers ← ``registry``; ``__init__`` ← providers).
+:class:`TTSProvider` from ``.provider`` plus the generic registry, so concrete providers depend on
+it without a cycle (``registry`` ← ``provider``; providers ← ``registry``; ``__init__`` ← providers).
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.intelligence.providers.registry import ProviderRegistry
-from omnia.core.intelligence.providers.tts.contract import TTSProvider
+from omnia.core.intelligence.providers.tts.provider import TTSProvider
 
 if TYPE_CHECKING:
     from omnia.core.system.network.transport import HttpClient

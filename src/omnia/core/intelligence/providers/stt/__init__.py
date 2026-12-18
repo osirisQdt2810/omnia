@@ -7,11 +7,10 @@ omnia-infer (§5.1), reached like any other endpoint. Pure module — no Anki im
 
 from __future__ import annotations
 
-from omnia.core.intelligence.providers.stt.contract import STTProvider, Transcript
-
 # Imported for its registration side effect: the registry is empty until this runs.
 from omnia.core.intelligence.providers.stt.openai_compatible import CLOUD_STT_MODELS
 from omnia.core.intelligence.providers.stt.phonemes import PhonemeModels
+from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.intelligence.providers.stt.registry import (
     STT_REGISTRY,
     available_keyless_stt_providers,

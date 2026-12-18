@@ -20,7 +20,7 @@ fixtures) run it.
 
 Modules:
 
-- ``contract``: What every strategy takes and gives back, and the interface it implements.
+- ``strategy``: What every strategy takes and gives back, and the interface it implements.
 - ``exact``: The strategy that tolerates nothing: today's behaviour, kept selectable.
 - ``phrase``: A phrase or sentence target, aligned over what was said.
 - ``registry``: The matching strategies Voice Answer can be set to, by id.
@@ -32,7 +32,15 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+# Imported for their ``@register_strategy`` (the order is the settings' order).
+from omnia.plugins.reviewing.voice_answer.matching.strategies.exact import ExactMatch
+from omnia.plugins.reviewing.voice_answer.matching.strategies.registry import (
+    DEFAULT_STRATEGY,
+    STRATEGIES,
+    StrategyRegistry,
+    register_strategy,
+)
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     AMBIGUOUS,
     FAIL,
     FLUENT,
@@ -45,15 +53,6 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
     MatchResult,
     MatchStrategy,
     TargetMatcher,
-)
-
-# Imported for their ``@register_strategy`` (the order is the settings' order).
-from omnia.plugins.reviewing.voice_answer.matching.strategies.exact import ExactMatch
-from omnia.plugins.reviewing.voice_answer.matching.strategies.registry import (
-    DEFAULT_STRATEGY,
-    STRATEGIES,
-    StrategyRegistry,
-    register_strategy,
 )
 from omnia.plugins.reviewing.voice_answer.matching.strategies.tolerant import (
     TolerantMatch,

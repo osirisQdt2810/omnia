@@ -133,3 +133,21 @@ class TestWhatTheScopeReaches:
         assert not reader.after(_CARD_1).shows_answer
         assert reader.after(_CARD_2).stays_when_silent
         assert reader.after(_OTHER).shows_answer
+
+
+class TestDeclaredAnswers:
+    """A question that declared several right answers (Memory Stages' Level 2)."""
+
+    def test_the_hint_lists_them_and_a_take_meets_the_closest(self):
+        from omnia.core.reviewer.answer_events import AcceptedAnswers
+
+        accepted = AcceptedAnswers()
+        bridge = FakeBridge(box=True)
+        bridge.expected_typed = "tough, hardy"
+        reader = CardReader(VoiceAnswerSettings(), bridge, accepted=accepted)
+        card = bridge.card
+        assert reader.expected(card) == "tough, hardy"
+        accepted.declare(int(card.id), ["tough", "hardy"])
+        assert reader.expected(card) == "tough\nhardy"
+        assert reader.typed_answer(card, "hardie") == "hardy"
+        assert reader.box_answer(card, "tuff").text == "tough"

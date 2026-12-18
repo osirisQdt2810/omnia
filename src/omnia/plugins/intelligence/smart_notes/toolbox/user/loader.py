@@ -1,18 +1,18 @@
 """Loading the user's tool files so each one registers ``user:<slug>`` — one at a time, safely.
 
-Each file is checked by the :class:`ImportGuard`, executed as its own module, and must register
+Each file is checked by the :class:`ImportGuard`, executed as its own module (the machinery in
+:mod:`omnia.core.system.user_code`, shared with Memory Stages' custom item rules), and must register
 exactly its own name; a file that breaks is logged and skipped, and the others still load.
 """
 
 from __future__ import annotations
 
-import sys
 from dataclasses import dataclass
-from types import ModuleType
 from typing import TYPE_CHECKING, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import Text
+from omnia.core.system.user_code import UserModule
 from omnia.plugins.intelligence.smart_notes.engine.tools.base import Tool
 from omnia.plugins.intelligence.smart_notes.engine.tools.registry import (
     TOOL_REGISTRY,
@@ -37,8 +37,7 @@ if TYPE_CHECKING:
 logger = get_logger("smart_notes")
 
 
-#: ``sys.modules`` key for a loaded tool. Registered before exec because pydantic v1 resolves a
-#: model's annotations through ``sys.modules[cls.__module__].__dict__`` at class-creation time.
+#: ``sys.modules`` key for a loaded tool (registered before exec: :class:`UserModule`).
 _MODULE_PREFIX = "omnia_user_tool_"
 
 
@@ -162,14 +161,16 @@ class UserToolLoader:
         validate_slug(source.slug)
         self._guard.check(source.code)
         name = source.name
-        module = ModuleType(_MODULE_PREFIX + source.slug.replace("-", "_"))
-        module.__file__ = filename or f"<omnia user tool {source.slug}>"
+        module_name = _MODULE_PREFIX + source.slug.replace("-", "_")
         before = dict(TOOL_REGISTRY)
         TOOL_REGISTRY.pop(name, None)  # a reload must not read as a name conflict
         baseline = set(TOOL_REGISTRY)
-        sys.modules[module.__name__] = module
         try:
-            exec(compile(source.code, module.__file__, "exec"), module.__dict__)
+            UserModule.execute(
+                source.code,
+                module_name,
+                filename or f"<omnia user tool {source.slug}>",
+            )
             added = set(TOOL_REGISTRY) - baseline
             if added != {name}:
                 registered = ", ".join(repr(other) for other in sorted(added))

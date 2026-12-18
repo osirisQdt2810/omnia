@@ -1,6 +1,6 @@
 """Run maintenance tasks over notes and produce a :class:`ChangePlan` — a PURE, read-only step.
 
-The runner never writes. It reads :class:`~omnia.plugins.editing.note_maintenance.tasks.contract.NoteView`
+The runner never writes. It reads :class:`~omnia.plugins.editing.note_maintenance.tasks.task.NoteView`
 snapshots, applies the enabled tasks in ``order``, and returns what WOULD change, so the user
 can review a diff before anything touches the collection (``apply.py`` is the only writer).
 
@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from omnia.core.language.i18n import Text, t, tr
-from omnia.plugins.editing.note_maintenance.tasks.contract import (
+from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
     NoteView,
 )

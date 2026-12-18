@@ -10,7 +10,7 @@ from omnia.core.intelligence.providers.endpoints import ModeHeader
 class TestTheHeader:
     @pytest.mark.parametrize("mode", ["cpu", "gpu"])
     def test_a_mode_is_named_in_the_vendored_clients_header(self, mode):
-        from omnia.core.intelligence.providers.infer.contract import MODE_HEADER
+        from omnia.core.intelligence.providers.infer.client import MODE_HEADER
 
         assert ModeHeader.of(mode) == {MODE_HEADER: mode}
         assert MODE_HEADER == "X-Omnia-Mode"

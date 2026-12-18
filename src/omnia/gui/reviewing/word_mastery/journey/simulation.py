@@ -5,7 +5,7 @@ would be asked review after review, each answered with the grade the learner pic
 about the card is read but its id and its note's fields: its memory and its due dates are
 simulated from a new card on (:class:`~.scheduler.CardScheduler`, FSRS on the card's preset),
 and each review is planned by the plugin's own planner
-(:class:`~omnia.plugins.reviewing.word_mastery.stages.forms.ShowPlanner`): its form from the
+(:class:`~omnia.plugins.reviewing.word_mastery.stages.plan.ShowPlanner`): its form from the
 note type's :class:`~omnia.plugins.reviewing.word_mastery.stages.forms.FormPolicy`, its swaps
 by the seeded pick (seed = card id + reviews so far), its hint by the
 :class:`~omnia.plugins.reviewing.word_mastery.quiz.HintMaker`.
@@ -40,17 +40,13 @@ from omnia.gui.reviewing.word_mastery.journey.scheduler import (
     SimulatedCard,
 )
 from omnia.plugins.reviewing.word_mastery.quiz import HintMaker
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    FormPolicy,
-    ShowPlan,
-    ShowPlanner,
-)
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, FormPolicy
 from omnia.plugins.reviewing.word_mastery.stages.memory import (
     CardMemory,
     CardState,
     Recall,
 )
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan, ShowPlanner
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import TemplateSpec
 
 #: How far along the path each form is.

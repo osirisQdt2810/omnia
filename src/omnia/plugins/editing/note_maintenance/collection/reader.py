@@ -12,7 +12,7 @@ from typing import Any
 
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
-from omnia.plugins.editing.note_maintenance.tasks.contract import NoteView
+from omnia.plugins.editing.note_maintenance.tasks.task import NoteView
 
 logger = get_logger("note_maintenance")
 

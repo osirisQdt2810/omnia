@@ -47,7 +47,7 @@ from omnia.core.intelligence.providers.llm.chat import (
     ToolCall,
     ToolSpec,
 )
-from omnia.core.intelligence.providers.llm.contract import StreamChunk
+from omnia.core.intelligence.providers.llm.provider import StreamChunk
 from scripts.evaluation.harness import AssistantHarness, ProviderHub
 
 #: A guide source block, as the tools write it: its marker and its body.

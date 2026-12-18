@@ -1,4 +1,9 @@
-"""One opened note type, as the Memory Stages page reports it (:class:`NoteTypeEdit`)."""
+"""One opened note type, as the Memory Stages page reports it (:class:`NoteTypeEdit`).
+
+Per card template the page posts its table's keys (the text settings, the swap lists, the swap
+share and mask), its form ticks (``forms``) and its Level 2 (``level_two``, read by
+:class:`~.level_two.LevelTwoEdit`).
+"""
 
 from __future__ import annotations
 
@@ -7,8 +12,14 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from omnia.gui.reviewing.word_mastery.fields import NOTE_TYPE_ROWS, ShownValue, Unit
+from omnia.gui.reviewing.word_mastery.level_two import LevelTwoEdit
 from omnia.plugins.reviewing.word_mastery.quiz import CuePenalties, HintStyle
+from omnia.plugins.reviewing.word_mastery.stages.forms import FORMS_KEY, FormTicks
+from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
+    LEVEL_TWO_KEY,
+)
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    TEMPLATES,
     SwapPair,
     TemplateSpec,
 )
@@ -142,7 +153,24 @@ class NoteTypeEdit:
             pairs = SwapPair.read_list(posted)
             if pairs != getattr(spec, key):
                 out[key] = [pair.stored() for pair in pairs]
+        forms = values.get(FORMS_KEY)
+        if isinstance(forms, Mapping) and FormTicks.of(forms) != spec.forms:
+            out[FORMS_KEY] = FormTicks.of(forms).stored()
+        level_two = values.get(LEVEL_TWO_KEY)
+        if isinstance(level_two, Mapping):
+            table = LevelTwoEdit(
+                level_two, spec.level_two, self._stored_level_two(spec.name)
+            ).changed()
+            if table is not None:
+                out[LEVEL_TWO_KEY] = table
         return out
+
+    def _stored_level_two(self, template: str) -> Mapping[str, Any]:
+        """``template``'s stored ``level_two`` table (empty when it has none)."""
+        tables = self._entry.get(TEMPLATES)
+        table = tables.get(template) if isinstance(tables, Mapping) else None
+        stored = table.get(LEVEL_TWO_KEY) if isinstance(table, Mapping) else None
+        return stored if isinstance(stored, Mapping) else {}
 
     # --- the whole edit -------------------------------------------------------------------
     def values(self) -> dict[str, Any]:
@@ -169,4 +197,8 @@ def _table_of(spec: TemplateSpec) -> dict[str, Any]:
     for key in SWAP_KEYS:
         if getattr(spec, key):
             out[key] = [pair.stored() for pair in getattr(spec, key)]
+    if spec.forms != default.forms:
+        out[FORMS_KEY] = spec.forms.stored()
+    if spec.level_two != default.level_two:
+        out[LEVEL_TWO_KEY] = spec.level_two.stored()
     return out

@@ -32,7 +32,7 @@ from omnia.core.intelligence.providers.infer.client_factory import InferClientFa
 from omnia.core.language.i18n import Text
 
 if TYPE_CHECKING:
-    from omnia.core.intelligence.providers.infer.contract import (
+    from omnia.core.intelligence.providers.infer.client import (
         AdminClient,
         InferError,
         Job,
@@ -263,7 +263,7 @@ class InferAdmin:
         every device; every other setting is kept as the server has it."""
         from dataclasses import replace
 
-        from omnia.core.intelligence.providers.infer.contract import IdlePolicy
+        from omnia.core.intelligence.providers.infer.client import IdlePolicy
 
         current = self.settings(config)
         idle = current.idle
@@ -276,7 +276,7 @@ class InferAdmin:
 
     def stop(self, config: Mapping[str, Any], device: str = "") -> dict[str, Any]:
         """Stop the models running now — on ``device`` only (``gpu``), or every one."""
-        from omnia.core.intelligence.providers.infer.contract import StopRequest
+        from omnia.core.intelligence.providers.infer.client import StopRequest
 
         return self._call(
             lambda client: client.stop(StopRequest(device=device or None)), config
@@ -306,7 +306,7 @@ class InferAdmin:
     def _call(
         self, action: Callable[[AdminClient], _T], config: Mapping[str, Any]
     ) -> _T:
-        from omnia.core.intelligence.providers.infer.contract import InferError
+        from omnia.core.intelligence.providers.infer.client import InferError
 
         client = self._factory.admin(config)  # wakes a local runtime first
         self._require_supported(config)

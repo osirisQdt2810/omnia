@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping
 
-from omnia.core.intelligence.speech.pronunciation.modes.contract import (
+from omnia.core.intelligence.speech.pronunciation.modes.mode import (
     PronunciationMode,
 )
 from omnia.core.language.i18n import Text

@@ -10,6 +10,7 @@ from omnia.core.reviewer.answer_events import (
     CHOICE,
     NAMESPACE,
     QUIZ,
+    AcceptedAnswers,
     AnswerEvent,
     AnswerEvents,
     reports_quiz,
@@ -197,3 +198,42 @@ class TestATemplatesQuiz:
         assert (NAMESPACE, "quiz") not in seam.web._router._handlers
         assert seam.hooks.reviewer_did_show_question.count() == 0
         seam.events.install()  # the fixture uninstalls again
+
+
+class TestAcceptedAnswers:
+    def test_the_closest_declared_answer(self):
+        accepted = AcceptedAnswers()
+        accepted.declare(7, ["tough", "hardy", " "])
+        assert accepted.of(7) == ("tough", "hardy")
+        assert accepted.closest(7, "Hardy!") == "hardy"
+        assert accepted.closest(7, "tuff") == "tough"
+        assert accepted.closest(8, "tough") is None
+
+    def test_one_card_at_a_time_and_forgotten(self):
+        accepted = AcceptedAnswers()
+        accepted.declare(7, ["a"])
+        accepted.declare(8, ["b"])
+        assert accepted.of(7) == () and accepted.of(8) == ("b",)
+        accepted.declare(8, [])
+        assert accepted.of(8) == ()
+        accepted.declare(9, ["c"])
+        accepted.forget()
+        assert accepted.of(9) == ()
+
+    def test_the_typed_answer_is_compared_with_the_closest(
+        self, monkeypatch, gui_hooks
+    ):
+        events = AnswerEvents(WebInjector())
+        events.install()
+        card = types.SimpleNamespace(id=7)
+        monkeypatch.setattr(anki_compat, "current_card", lambda: card)
+        compare = gui_hooks.reviewer_will_compare_answer
+        assert compare.fire(("tough, hardy", "hardy"), "Synonyms") == (
+            "tough, hardy",
+            "hardy",
+        )
+        events.accepted.declare(7, ["tough", "hardy"])
+        assert compare.fire(("tough, hardy", "hardi"), "Synonyms") == ("hardy", "hardi")
+        gui_hooks.reviewer_did_show_question.fire(card)
+        assert events.accepted.of(7) == ()
+        events.uninstall()

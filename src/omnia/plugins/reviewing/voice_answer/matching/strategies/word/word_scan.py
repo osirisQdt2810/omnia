@@ -5,14 +5,14 @@ target (:class:`~...tokens.TokenScorer`: spelling and sound). Each content word 
 that only frame an answer ("the answer is", "I think") are not. The first try that scores
 the request's ``word_match`` (:data:`~...tokens.ACCEPT` by default) or more decides:
 
-* it is the first try -> :data:`~..contract.FLUENT`, unless a later try matches the target
+* it is the first try -> :data:`~..strategy.FLUENT`, unless a later try matches the target
   better (a repair: "handstan… handstand"), which is then the one kept;
-* it comes after wrong tries ("X1, X2, X") -> :data:`~..contract.SELF_CORRECTED`;
+* it comes after wrong tries ("X1, X2, X") -> :data:`~..strategy.SELF_CORRECTED`;
 * it comes after more than ``max_attempts`` tries, or the transcript holds more than
-  ``extra_token_cap`` extra tries per target word -> :data:`~..contract.AMBIGUOUS` (spraying
+  ``extra_token_cap`` extra tries per target word -> :data:`~..strategy.AMBIGUOUS` (spraying
   answers until one lands is not knowing it).
 
-No try accepted -> :data:`~..contract.FAIL`.
+No try accepted -> :data:`~..strategy.FAIL`.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -20,7 +20,7 @@ Pure: no ``aqt``/``anki`` import.
 from __future__ import annotations
 
 from omnia.plugins.reviewing.voice_answer.matching.coverage import STOPWORDS
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     AMBIGUOUS,
     FAIL,
     FLUENT,

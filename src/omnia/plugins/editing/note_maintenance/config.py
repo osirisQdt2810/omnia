@@ -6,7 +6,7 @@ note type — see :mod:`~omnia.plugins.editing.note_maintenance.planning.note_ty
 an OLDER Omnia does with it.
 
 Both maps are deliberately kept RAW (``dict[str, Any]``): each task owns its own
-:class:`~omnia.plugins.editing.note_maintenance.tasks.contract.TaskConfigBase` subclass and validates its own
+:class:`~omnia.plugins.editing.note_maintenance.tasks.task.TaskConfigBase` subclass and validates its own
 section (see :func:`~omnia.plugins.editing.note_maintenance.tasks.registry.build_tasks`), so this model does
 not have to know — or be edited for — every task that exists.
 """

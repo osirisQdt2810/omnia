@@ -16,7 +16,7 @@ from typing import Any, ClassVar, Optional
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
 from omnia.core.intelligence.providers.tts import speed as tts_speed
-from omnia.core.intelligence.providers.tts.contract import TTSProvider, TTSVoice
+from omnia.core.intelligence.providers.tts.provider import TTSProvider, TTSVoice
 from omnia.core.intelligence.providers.tts.registry import register_tts
 from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.core.language.i18n import Text
@@ -70,7 +70,7 @@ class InferTTSProvider(TTSProvider):
         voice: Optional[str] = None,
         speed: float = NORMAL,
     ) -> bytes:
-        from omnia.core.intelligence.providers.infer.contract import (
+        from omnia.core.intelligence.providers.infer.client import (
             InferError,
             SpeechRequest,
         )
@@ -116,7 +116,7 @@ class InferTTSProvider(TTSProvider):
         gives an empty list rather than raising — a voice picker then falls back to its own
         curated seed (:meth:`TTSProvider.list_voices`).
         """
-        from omnia.core.intelligence.providers.infer.contract import InferError
+        from omnia.core.intelligence.providers.infer.client import InferError
 
         model = str(self._config.get("model", "") or "")
         if not model:

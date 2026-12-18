@@ -5,6 +5,9 @@
 - R8: a name does not end in a word its own path already says (``hub/hub.py``,
   ``guard/scope_guard.py``); singular and plural count as one word. When the class's whole
   name is in the path, the module is named for what the class does (``repository/facade.py``).
+  An interface module is named for its concept (ADR-110): a module defining an abstract class
+  may be its package's name in the singular (``tasks/task.py``, ``transport/transport.py``) or
+  the last word of that class's name (``providers/llm/provider.py`` for ``LLMProvider``).
 - R9: among one package's own modules, at most two share a first word and at most two a last
   word: three ``speech_*`` siblings are a subpackage waiting to be made.
 - R10: a module under :data:`SMALL_MODULE` lines that exactly one sibling imports (and not the
@@ -16,11 +19,13 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from collections import Counter
 
 import pytest
 
+from tests.architecture.interfaces import Interfaces
 from tests.architecture.source_tree import ModuleFile, SourceTree
 from tests.conftest import REPO_ROOT
 
@@ -121,15 +126,38 @@ def stdlib_offenders(tree: SourceTree) -> set[str]:
     return {m.name for m in _named(tree) if _leaf(m) in STDLIB_NAMES}
 
 
+_CAMEL_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z0-9]+")
+
+
+def _named_for_its_concept(interfaces: Interfaces, module: ModuleFile) -> bool:
+    """An interface module named for its package's concept or its abstract class's (R8)."""
+    if module.is_package:
+        return False
+    abstract = interfaces.abstract_classes(module)
+    if not abstract:
+        return False
+    word = fold(_leaf(module))
+    package = module.name.rpartition(".")[0].rpartition(".")[2]
+    concepts = {fold(package.split("_")[-1])}
+    for name in abstract:
+        words = _CAMEL_WORD.findall(name)
+        if words:
+            concepts.add(fold(words[-1].lower()))
+    return word in concepts
+
+
 def repeated_word_offenders(tree: SourceTree) -> set[str]:
     """R8: names whose last word is a word of their own package path."""
     found = set()
+    interfaces = Interfaces(tree)
     for module in _named(tree):
         if module.name in NAMED_BY_PERSISTED_ID or module.name in NAMED_BY_DESIGN:
             continue
         parts = module.name.split(".")[1:]
         path_words = {fold(w) for part in parts[:-1] for w in part.split("_")}
-        if fold(parts[-1].split("_")[-1]) in path_words:
+        if fold(parts[-1].split("_")[-1]) in path_words and not _named_for_its_concept(
+            interfaces, module
+        ):
             found.add(module.name)
     return found
 
@@ -244,6 +272,17 @@ class TestTheRulesBite:
         fake_module(fresh, "omnia.core.guard.scope_guard")
         found = repeated_word_offenders(fresh)
         assert {"omnia.core.hubs.hub", "omnia.core.guard.scope_guard"} <= found
+
+    def test_an_interface_module_may_be_named_for_its_concept(self, fresh):
+        abstract = "from abc import ABC\nclass {0}(ABC): ...\n"
+        fake_module(fresh, "omnia.core.fake.tasks.task", abstract.format("CleanUp"))
+        fake_module(fresh, "omnia.core.fakes.llm.fake", abstract.format("LLMFake"))
+        fake_module(fresh, "omnia.core.fake.modes.mode", "class Mode: ...\n")
+        found = repeated_word_offenders(fresh)
+        assert "omnia.core.fake.tasks.task" not in found
+        assert "omnia.core.fakes.llm.fake" not in found
+        # Not an interface: the exemption does not reach a concrete class.
+        assert "omnia.core.fake.modes.mode" in found
 
     def test_three_siblings_sharing_a_word_are_found(self, fresh):
         fake_module(fresh, "omnia.core.fake", package=True)

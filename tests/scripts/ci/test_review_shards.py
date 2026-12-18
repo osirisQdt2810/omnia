@@ -20,13 +20,13 @@ from scripts.ci.review_shards import ReviewShards, ShardFiles, main
 #: One path per area, plus the awkward ones: the package root, an unlisted core package, a
 #: path that merely starts like an area, and top-level files.
 SAMPLE = (
-    "src/omnia/core/intelligence/providers/llm/contract.py",
+    "src/omnia/core/intelligence/providers/llm/provider.py",
     "src/omnia/core/intelligence/providers/tts/local/piper.py",
     "src/omnia/core/intelligence/assistant/knowledge/retrieval.py",
     "src/omnia/core/intelligence/assistant/agent/loop.py",
     "src/omnia/core/system/native_runtimes/speech/worker.py",
     "src/omnia/core/intelligence/speech/audio/pcm.py",
-    "src/omnia/core/system/network/transport/contract.py",
+    "src/omnia/core/system/network/transport/transport.py",
     "src/omnia/core/components/config/models.py",
     "src/omnia/core/reviewer/ease_pipeline.py",
     "src/omnia/core/registry.py",
@@ -78,7 +78,7 @@ class TestTheAreas:
     @pytest.mark.parametrize(
         ("path", "shard"),
         [
-            ("src/omnia/core/intelligence/providers/llm/contract.py", "core-providers"),
+            ("src/omnia/core/intelligence/providers/llm/provider.py", "core-providers"),
             (
                 "src/omnia/core/intelligence/providers/tts/local/piper.py",
                 "core-speech-providers",

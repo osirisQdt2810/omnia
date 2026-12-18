@@ -190,3 +190,49 @@
 /* A choice, or a cue with its box inside the hint: the card's real box waits, hidden, for the
  * pick or the keystrokes. */
 body.omw-hide-typeans #typeans { display: none !important; }
+
+/* A Level-2 round: what it asks, as a badge over the panel. A typed round draws the badge alone,
+ * a narrow panel. */
+#omnia-mastery-overlay .omw-ov__badge {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.12);
+}
+#omnia-mastery-overlay.omw-ov--badge {
+  width: auto;
+  min-width: 0;
+  padding: 6px 10px;
+}
+#omnia-mastery-overlay.omw-ov--badge .omw-ov__badge { margin: 0; }
+.nightMode #omnia-mastery-overlay .omw-ov__badge,
+.night_mode #omnia-mastery-overlay .omw-ov__badge {
+  color: #93c5fd;
+  background: rgba(147, 197, 253, 0.16);
+}
+
+/* A Level-2 round's back: the item asked, under its answer's label. Drawn inside the card (the
+ * template copy's filter), so it is styled as plainly as the card's own text. */
+.omnia-ms-item {
+  margin: 10px auto 0;
+  font-size: 0.9em;
+}
+.omnia-ms-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 600;
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.12);
+}
+.nightMode .omnia-ms-badge,
+.night_mode .omnia-ms-badge {
+  color: #93c5fd;
+  background: rgba(147, 197, 253, 0.16);
+}

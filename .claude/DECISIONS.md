@@ -5441,3 +5441,30 @@ Each sample's features can be found, read and removed with the sample; a new sam
 ### Alternatives considered
 - **A neural VAD only**: rejected; it needs a model omnia-infer does not serve, and a pure Robust mode works offline at no cost.
 - **Keeping per-machine settings in a separate section and page**: rejected; the learner finds them beside the listening rows they change, and the repository split keeps every writer (form, undo, sync) right.
+
+## ADR-110: Interface modules are named for their concept; Memory Stages gains form ticks and a second answer level (amends ADR-094, ADR-109)
+**Date:** 2026-12-18
+**Status:** Accepted
+
+### Context
+Seventeen packages named their abstract class's module `contract.py`, a word that says nothing about the concept, and the architecture tests found an interface by that file name. Memory Stages asked every card in all three forms with no way to switch one off, and once a card was known it only ever asked its own answer field: a note's synonyms, antonyms or collocations, though written on the note, were never asked.
+
+### Decision
+- **Interface modules by concept.** Each `contract.py` is renamed for its concept (`providers/tts/provider.py`, `listening/activity/activity.py`, `matching/strategies/strategy.py`, `config/storage/store.py`, `note_maintenance/tasks/task.py`…); `base.py` only when no name fits (ADR-039's frozen path stays). `tests/architecture/interfaces.py` finds an interface by its abstract class (`ABC`, `ABCMeta`, an `@abstractmethod`, or an inherited abstract method left open); R5's implementation allowance, R17 and R8 read it, and R8 lets an interface module carry its package's concept word.
+- **Form ticks.** A card template stores `forms = {choice, cue, type}` (absent: all ticked). The form a showing calls for, when unticked, gives way to the next harder ticked form, else the nearest easier one; a form that cannot be built moves on the same way; none ticked leaves the card to its template.
+- **Level 2.** A card template stores `level_two = {entry_stability_days, entry_retrievability, targets[≤5], move_up_after, move_down_after, choice_miss_to_level_one, miss_grade}`. A strong card asks one of its note's non-empty targets (equal chance, seeded per showing); a choice offers other notes' items, never this note's; a cue pins one item; typing accepts any item. Each target climbs its own ladder (Level 1 → choice → cue → type), stored in the card's custom data under `omwv` (three characters per target), staged into the scheduling state the answer saves, so it is written and undone with the answer. Memory Stages is planned as `stages/forms/` (`form.py` the `QuestionForm` interface, `choice/ cue/ type/`), `stages/levels/` (`level.py` the `AnswerLevel` interface, `level_one/ level_two/`), and `extraction/` (items and answer parts: Auto, Regex, Python; sounds).
+- **A miss at Level 2 is a rule, not a grade (amends ADR-094).** Memory Stages still grades nothing: an ease-pipeline *rule* (priority 150, registered only when a template has Level 2) turns a Level-2 miss into the template's miss grade (Hard by default) over whatever the graders measured or the learner pressed. `test_grading_independence` allows a rule and still forbids a grader.
+- **Accepted answers are a core seam.** `AnswerEvents.accepted` holds the answers the card on screen accepts; core's `reviewer_will_compare_answer` filter replaces the expected text with the closest accepted one, so Answer Grading grades a Level-2 typed answer unchanged, and Voice Answer hints, types and checks against the same list.
+- **Learner code is shared core.** The import guard and per-file module runner of Smart Notes' user tools move to `core/system/user_code/` (`CodeGuard`, `UserModule`); Memory Stages' Python rules use them, are checked before they are saved (compile with the line number, exactly one subclass, the exact signature, a timed dry run on up to 20 notes, return types), stored on this computer (`user_files/memory_stages/`, the synced config keeps only their name), and fall back to Auto on a card where they fail, logged once.
+
+### Consequences
+- (+) An interface is recognised by what it is, and its module says which concept it serves.
+- (+) Stored setups read exactly as before: every new key defaults to today's behaviour; nothing is migrated.
+- (+) A note's other answers are practised with the same forms and the same grading.
+- (−) The ladder uses card custom data (100 bytes per card); five targets cap it. A Python rule does not travel to another computer.
+- (−) A custom rule's time limit is kept from inside its thread (a tracer): time spent inside one C call is only seen when it returns.
+
+### Alternatives considered
+- **Storing ladders in Omnia's own files**: rejected; they would not sync and would not follow an Undo.
+- **Grading Level-2 answers in Memory Stages**: rejected by ADR-094; the rule only reweighs a miss.
+- **A separate note per synonym**: rejected; it multiplies cards the learner did not ask for.

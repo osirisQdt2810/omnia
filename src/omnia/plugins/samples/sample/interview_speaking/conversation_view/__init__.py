@@ -30,7 +30,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.samples.sample.contract import SampleFeature
+from omnia.plugins.samples.sample.feature import SampleFeature
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.config import (
     ConversationViewNoteType,
     ConversationViewSettings,

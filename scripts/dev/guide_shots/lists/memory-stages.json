@@ -6,7 +6,8 @@
       "fields": [
         "Front",
         "Back",
-        "Example"
+        "Example",
+        "Synonyms"
       ],
       "templates": [
         {
@@ -30,7 +31,8 @@
       "fields": {
         "Front": "resilient",
         "Back": "able to recover quickly after something difficult",
-        "Example": "She was resilient after the loss."
+        "Example": "She was resilient after the loss.",
+        "Synonyms": "tough; hardy"
       }
     },
     {
@@ -39,7 +41,8 @@
       "fields": {
         "Front": "resilient",
         "Back": "able to recover quickly after something difficult",
-        "Example": "She was resilient after the loss."
+        "Example": "She was resilient after the loss.",
+        "Synonyms": "tough; hardy"
       },
       "templates": [
         "Card 2"
@@ -51,7 +54,8 @@
       "fields": {
         "Front": "curious",
         "Back": "wanting to know or learn about something",
-        "Example": "The curious child asked many questions."
+        "Example": "The curious child asked many questions.",
+        "Synonyms": "inquisitive; nosy"
       }
     },
     {
@@ -60,7 +64,8 @@
       "fields": {
         "Front": "curious",
         "Back": "wanting to know or learn about something",
-        "Example": "The curious child asked many questions."
+        "Example": "The curious child asked many questions.",
+        "Synonyms": "inquisitive; nosy"
       },
       "templates": [
         "Card 2"
@@ -72,7 +77,8 @@
       "fields": {
         "Front": "fragile",
         "Back": "easily broken or damaged",
-        "Example": "Be careful, the glass is fragile."
+        "Example": "Be careful, the glass is fragile.",
+        "Synonyms": "delicate; brittle"
       }
     },
     {
@@ -81,7 +87,8 @@
       "fields": {
         "Front": "fragile",
         "Back": "easily broken or damaged",
-        "Example": "Be careful, the glass is fragile."
+        "Example": "Be careful, the glass is fragile.",
+        "Synonyms": "delicate; brittle"
       },
       "templates": [
         "Card 2"
@@ -93,7 +100,8 @@
       "fields": {
         "Front": "stubborn",
         "Back": "refusing to change your mind",
-        "Example": "He is too stubborn to apologise."
+        "Example": "He is too stubborn to apologise.",
+        "Synonyms": "obstinate; headstrong"
       }
     },
     {
@@ -102,7 +110,8 @@
       "fields": {
         "Front": "stubborn",
         "Back": "refusing to change your mind",
-        "Example": "He is too stubborn to apologise."
+        "Example": "He is too stubborn to apologise.",
+        "Synonyms": "obstinate; headstrong"
       },
       "templates": [
         "Card 2"
@@ -114,7 +123,8 @@
       "fields": {
         "Front": "bounce back",
         "Back": "to recover quickly",
-        "Example": "Prices will bounce back next year."
+        "Example": "Prices will bounce back next year.",
+        "Synonyms": "recover; rally"
       }
     },
     {
@@ -123,7 +133,8 @@
       "fields": {
         "Front": "bounce back",
         "Back": "to recover quickly",
-        "Example": "Prices will bounce back next year."
+        "Example": "Prices will bounce back next year.",
+        "Synonyms": "recover; rally"
       },
       "templates": [
         "Card 2"
@@ -135,7 +146,8 @@
       "fields": {
         "Front": "resilient",
         "Back": "able to recover quickly after something difficult",
-        "Example": "She was resilient after the loss."
+        "Example": "She was resilient after the loss.",
+        "Synonyms": "tough; hardy"
       },
       "templates": [
         "Card 2"
@@ -151,7 +163,8 @@
       "fields": {
         "Front": "resilient",
         "Back": "able to recover quickly after something difficult",
-        "Example": "She was resilient after the loss."
+        "Example": "She was resilient after the loss.",
+        "Synonyms": "tough; hardy"
       },
       "templates": [
         "Card 2"
@@ -160,6 +173,67 @@
         "stability": 10,
         "recall": 0.92
       }
+    },
+    {
+      "key": "resilient_strong",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "resilient",
+        "Back": "able to recover quickly after something difficult",
+        "Example": "She was resilient after the loss.",
+        "Synonyms": "tough; hardy"
+      },
+      "templates": [
+        "Card 2"
+      ],
+      "memory": {
+        "stability": 40,
+        "recall": 0.95
+      }
+    },
+    {
+      "key": "curious_pool",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "curious",
+        "Back": "wanting to know or learn about something",
+        "Example": "The curious child asked many questions.",
+        "Synonyms": "inquisitive; nosy"
+      },
+      "suspended": true
+    },
+    {
+      "key": "fragile_pool",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "fragile",
+        "Back": "easily broken or damaged",
+        "Example": "Be careful, the glass is fragile.",
+        "Synonyms": "delicate; brittle"
+      },
+      "suspended": true
+    },
+    {
+      "key": "stubborn_pool",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "stubborn",
+        "Back": "refusing to change your mind",
+        "Example": "He is too stubborn to apologise.",
+        "Synonyms": "obstinate; headstrong"
+      },
+      "suspended": true
+    },
+    {
+      "key": "bounce_back_pool",
+      "note_type": "Basic+Example",
+      "fields": {
+        "Front": "bounce back",
+        "Back": "to recover quickly",
+        "Example": "Prices will bounce back next year.",
+        "Synonyms": "recover; rally"
+      },
+      "suspended": true
     }
   ],
   "enable": [
@@ -182,7 +256,17 @@
                 }
               ],
               "swap_share": 0.7,
-              "unlocks_after": "Card 1"
+              "unlocks_after": "Card 1",
+              "level_two": {
+                "targets": [
+                  {
+                    "id": "a",
+                    "label": "Synonym",
+                    "field": "Synonyms",
+                    "no_clip": "none"
+                  }
+                ]
+              }
             }
           }
         }
@@ -769,6 +853,182 @@
       "crop": {
         "region": "window"
       }
+    },
+    {
+      "id": "15-level-two",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-tab-chip')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.querySelectorAll('.ms-tab-chip')[1].click();return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var p=document.querySelectorAll('.ms-template')[1];p.id='shot-l2';p.querySelector('.ms-levels-row').querySelectorAll('.ms-seg-btn')[1].click();return true;})()"
+        },
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-preview-answer')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){document.getElementById('shot-l2').querySelector('.ms-target-toggle').click();return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "document.getElementById('shot-l2').scrollIntoView({block:'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": "#shot-l2",
+        "in": "frame",
+        "pad": 8,
+        "height": 660
+      },
+      "cards": [
+        "resilient",
+        "curious",
+        "fragile",
+        "stubborn",
+        "bounce_back"
+      ]
+    },
+    {
+      "id": "16-level-two-choice",
+      "surface": "reviewer",
+      "cards": [
+        "resilient_strong",
+        "curious_pool",
+        "fragile_pool",
+        "stubborn_pool",
+        "bounce_back_pool"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "random",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
+                  "swap_share": 0.7,
+                  "level_two": {
+                    "targets": [
+                      {
+                        "id": "a",
+                        "label": "Synonym",
+                        "field": "Synonyms",
+                        "no_clip": "none"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.omw-ov__option').length >= 4 && !!document.querySelector('.omw-ov__badge')"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ]
+    },
+    {
+      "id": "17-level-two-back",
+      "surface": "reviewer",
+      "cards": [
+        "resilient_strong",
+        "curious_pool",
+        "fragile_pool",
+        "stubborn_pool",
+        "bounce_back_pool"
+      ],
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Basic+Example": {
+              "enabled": true,
+              "templates": {
+                "Card 2": {
+                  "answer_field": "Front",
+                  "cue_style": "random",
+                  "front_swaps": [
+                    {
+                      "from": "Back",
+                      "to": "Example"
+                    }
+                  ],
+                  "swap_share": 0.7,
+                  "level_two": {
+                    "targets": [
+                      {
+                        "id": "a",
+                        "label": "Synonym",
+                        "field": "Synonyms",
+                        "no_clip": "none"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelectorAll('.omw-ov__option').length >= 4"
+        },
+        {
+          "do": "js",
+          "code": "(function(){var b=Array.prototype.filter.call(document.querySelectorAll('.omw-ov__option'),function(o){return ['tough','hardy'].indexOf(o.textContent.trim())>=0;})[0];b.click();return true;})()"
+        },
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omnia-ms-item')"
+        },
+        {
+          "do": "wait",
+          "ms": 600
+        }
+      ]
     }
   ]
 }

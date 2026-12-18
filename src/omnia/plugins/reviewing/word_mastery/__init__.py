@@ -1,25 +1,31 @@
-"""Memory Stages: each card is asked as its own memory calls for, and cards open in a chain.
+"""Memory Stages: each card is asked as its memory calls for, and cards open in a chain.
 
 Shown to learners as "Memory Stages"; the id ``word_mastery`` (config section, pycmd prefix
 ``omnia:word_mastery:``, custom-data keys) is persisted (ADR-010), so it keeps its original name.
 Works for any note type, set up per card template (ADR-091):
 
-1. **Forms.** Every time a card of a template that names an answer field is shown, its form is
-   worked out from the card's own stability and recall (:mod:`.stages.forms`): *choice* (four
-   options) while new, shaky or forgotten; *type* once it has lasted and holds; *cue* (a hint
-   in the template's cue style) in between. Nothing is stored.
+1. **Levels and forms.** Every time a card of a set-up template is shown, its plan is worked out
+   again (:mod:`.stages.plan`): at **Level 1** it asks its own answer field in the form its
+   stability and recall call for (*choice* while new, shaky or forgotten; *type* once it has
+   lasted and holds; *cue* in between); once strong, at **Level 2** it asks one of the note's
+   other answers (a synonym, a collocation), each on a ladder of its own kept in the card's
+   custom data (:mod:`.stages.levels`, ADR-110). The card template ticks the forms it allows, and
+   an unticked form falls to the next harder ticked one, else the nearest easier
+   (:mod:`.stages.forms`). Level 2's items are read from a field by Auto, Regex or the learner's
+   own Python rules, each item with its clip from a Sound field (:mod:`.extraction`).
 
 2. **Rendering.** The card the reviewer shows is drawn from an in-memory copy of its template
-   (:mod:`.rendering`): at the type level the front may ask from another field, with the answer
-   hidden in it, and the back may play other audio (one pair of each side's swap list, ADR-093);
-   a typing box is added where the template has none. The stored template is never written, so
-   every other screen shows it as written.
+   (:mod:`.rendering`): at Level 1's type level the front may ask from another field, with the
+   answer hidden in it, and the back may play other audio (ADR-093); a typing box is added where
+   the template has none; a Level-2 back names the item asked and plays only its clip. The stored
+   template is never written, so every other screen shows it as written.
 
 3. **The answer panel** (:mod:`.overlay`) asks on the question side: the options of a choice,
-   the hint of a cue with the card's box on its line. Memory Stages GRADES NOTHING (ADR-094): a
-   click is published as a core answer event (``ctx.answers``) with the time it took, and a
-   hint drawn is declared as a help penalty on the pipeline (the cue style's, or at a choice the
-   spoken-answer penalty); whoever grades answers reads them.
+   the hint of a cue with the card's box on its line, a Level-2 round's label. Memory Stages
+   GRADES NOTHING (ADR-094): a click is published as a core answer event (``ctx.answers``) with
+   the time it took, a hint drawn is declared as a help penalty on the pipeline, and a Level-2
+   round declares the answers its box accepts; whoever grades answers reads them. Its one rule
+   of the ease pipeline weighs a Level-2 miss (Hard by default, ADR-110).
 
 4. **The unlock chain** (:mod:`.relations`): a template that ``unlocks_after`` another stays
    locked (suspended + marked) in each note until that note's card of the other template is
@@ -31,12 +37,13 @@ Works for any note type, set up per card template (ADR-091):
    ``pycmd("omnia:answer:quiz:…")`` (``core/reviewer/answer_events``), and the panel is not
    drawn on such a card, so two quizzes never ask twice.
 
-By what the code does: :mod:`.stages` (pure: memory, forms, each template's setup, the setup
-checks), :mod:`.quiz` (the question text: answers, cues, hints, options), :mod:`.rendering`
-(the template copy), :mod:`.overlay` (the answer panel), :mod:`.relations` (the unlock chain and
-its sweeps), :mod:`.bridges` (where messages come from, and Auto Flip), :mod:`.config` (the
-settings model), ``gui/reviewing/word_mastery`` (the settings page and the panel's web assets).
-This module is the plugin and its reviewer hooks.
+By what the code does: :mod:`.stages` (pure: memory, levels, forms, each template's setup, the
+setup checks), :mod:`.extraction` (Level 2's items, rules and sounds), :mod:`.quiz` (the
+question text: answers, cues, hints, options), :mod:`.rendering` (the template copy),
+:mod:`.overlay` (the answer panel and what a round does at review), :mod:`.relations` (the
+unlock chain and its sweeps), :mod:`.config` (the settings model), ``gui/reviewing/word_mastery``
+(the settings page and the panel's web assets). This module is the plugin and its reviewer
+hooks.
 """
 
 from __future__ import annotations
@@ -52,9 +59,16 @@ from omnia.core.reviewer.answer_events import CHOICE
 from omnia.core.reviewer.ease_pipeline import GradeSource
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
+from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
+from omnia.plugins.reviewing.word_mastery.extraction.sound.speech import ItemSpeech
+from omnia.plugins.reviewing.word_mastery.extraction.user_code import (
+    CodeLoader,
+    CodeStore,
+)
 from omnia.plugins.reviewing.word_mastery.overlay.answer import AnswerOverlay
 from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
 from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
+from omnia.plugins.reviewing.word_mastery.overlay.rounds import ReviewRound
 from omnia.plugins.reviewing.word_mastery.quiz import HintMaker
 from omnia.plugins.reviewing.word_mastery.relations.chain import UnlockChain
 from omnia.plugins.reviewing.word_mastery.relations.schedule import (
@@ -62,18 +76,20 @@ from omnia.plugins.reviewing.word_mastery.relations.schedule import (
 )
 from omnia.plugins.reviewing.word_mastery.relations.sweeper import HOLD, CardReader
 from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    ShowPlan,
-    ShowPlanner,
-)
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
 from omnia.plugins.reviewing.word_mastery.stages.memory import CardState
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan, ShowPlanner
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
 
 _EASE_AGAIN = 1
 _EASE_GOOD = 3
+#: Where the Level-2 miss rule runs: after every grader (Answer Grading 100, Voice Answer 105),
+#: before Overdue Guard (200), so it weighs what was measured and the guard has the last word.
+_MISS_RULE_PRIORITY = 150
+#: The learner's own Python rules on this computer, under ``user_files``.
+CODE_FOLDER = "memory_stages"
 
 
 @register("word_mastery")
@@ -148,6 +164,10 @@ class WordMasteryPlugin(FeaturePlugin):
         self._renderer: Optional[CardRenderer] = None
         # The answer panel of this enable; None while disabled or when nothing asks.
         self._overlay: Optional[OverlayOps] = None
+        # Level 2's items, read by each target's rules (the learner's Python ones included).
+        self._reader = ItemReader()
+        # What a showing's round does beyond its panel; None while disabled.
+        self._rounds: Optional[ReviewRound] = None
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
         """For the Assistant: whether this note type is set up, and how."""
@@ -169,27 +189,63 @@ class WordMasteryPlugin(FeaturePlugin):
             for name, setup in self._setups.items()
         }
         self._plans.clear()
-        overlay = AnswerOverlay(self._setups, self._plan_for)
+        store = CodeStore(ctx.paths.user_files_dir / CODE_FOLDER)
+        self._reader = ItemReader(CodeLoader(store))
+        overlay = AnswerOverlay(self._setups, self._plan_for, reader=self._reader)
         self._overlay = OverlayOps(overlay, self._on_pick) if overlay.active else None
-        self._renderer = CardRenderer(self._plan_for)
+        self._rounds = ReviewRound(
+            self.id,
+            self.name,
+            self._plan_for,
+            overlay.drawn_on,
+            ctx.answers,
+            ItemSpeech(lambda: ctx.providers),
+        )
+        self._renderer = CardRenderer(self._plan_for, clip_for=self._rounds.clip_for)
         self._renderer.install()
         self._sweeps.open(ctx, settings, self._setups, self._lapsed)
         # Its lock mark is a card hold: another locking component never unsuspends what it
         # holds (ADR-107).
         CardHolds.declare(HOLD)
         anki_compat.subscribe_hook("reviewer_did_show_question", self._on_question)
+        anki_compat.subscribe_hook(
+            "reviewer_did_show_answer", self._rounds.on_answer_shown
+        )
+        anki_compat.subscribe_hook(
+            "reviewer_will_answer_card", self._rounds.stage_ladder
+        )
         anki_compat.subscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.subscribe_hook("reviewer_did_answer_card", self._on_answer)
         anki_compat.subscribe_hook("sync_did_finish", self._sweeps.on_sync)
         anki_compat.subscribe_hook("day_did_change", self._on_new_day)
         if self._overlay is not None:
             self._overlay.install(ctx, self.id)
+        if any(
+            spec.level_two.active
+            for setup in self._setups.values()
+            for spec in setup.templates.values()
+        ):
+            ctx.ease.add_transformer(
+                self.id,
+                self._rounds.miss_rule,
+                _MISS_RULE_PRIORITY,
+                rule=True,
+                describer=self._rounds.describe,
+            )
         self._sweeps.arm_first_sweep()
 
     def on_disable(self, ctx: PluginContext) -> None:
         ctx.ease.withdraw_penalty(self.id)
+        ctx.ease.remove_transformer(self.id)
         ctx.web.remove(self.id)
         anki_compat.unsubscribe_hook("reviewer_did_show_question", self._on_question)
+        if self._rounds is not None:
+            anki_compat.unsubscribe_hook(
+                "reviewer_did_show_answer", self._rounds.on_answer_shown
+            )
+            anki_compat.unsubscribe_hook(
+                "reviewer_will_answer_card", self._rounds.stage_ladder
+            )
         anki_compat.unsubscribe_hook("reviewer_will_end", self._on_review_end)
         anki_compat.unsubscribe_hook("reviewer_did_answer_card", self._on_answer)
         anki_compat.unsubscribe_hook("sync_did_finish", self._sweeps.on_sync)
@@ -207,6 +263,7 @@ class WordMasteryPlugin(FeaturePlugin):
         self._chains = {}
         self._renderer = None
         self._overlay = None
+        self._rounds = None
         self._lapsed.clear()
         self._plans.clear()
         self._asked = None
@@ -215,7 +272,13 @@ class WordMasteryPlugin(FeaturePlugin):
         """Note types and their card templates need a map editor the flat form cannot draw."""
         from omnia.gui.reviewing.word_mastery.dialog import WordMasteryDialog
 
-        return WordMasteryDialog(repo, parent, answers_graded=self._answers_graded())
+        ctx = self._ctx
+        return WordMasteryDialog(
+            repo,
+            parent,
+            answers_graded=self._answers_graded(),
+            providers=(lambda: ctx.providers) if ctx is not None else None,
+        )
 
     def _answers_graded(self) -> bool:
         """Something grades typed and chosen answers now (switched off: nothing to warn of).
@@ -252,17 +315,18 @@ class WordMasteryPlugin(FeaturePlugin):
         if setup is None:
             return None
         spec = setup.spec(anki_compat.card_template_name(card))
-        if spec is None or not (spec.asks or spec.swaps):
+        if spec is None or not spec.plans:
             return None
         reader = CardReader.for_collection(
             anki_compat.main_window().col, frozenset(self._lapsed)
         )
-        return ShowPlanner(setup.policy, self._hints).plan(
+        return ShowPlanner(setup.policy, self._hints, self._reader).plan(
             card_id=int(card.id),
             reps=int(getattr(card, "reps", 0) or 0),
             spec=spec,
             memory=reader.memory(card),
             fields=anki_compat.card_note_fields(card),
+            custom_data=anki_compat.card_custom_data(card),
         )
 
     # --- reviewer hooks ---------------------------------------------------------------
@@ -270,6 +334,8 @@ class WordMasteryPlugin(FeaturePlugin):
         # A new card is on screen: a grade staged for the previous one must not grade this one.
         self._asked = (int(card.id), int(getattr(card, "type", 0))) if card else None
         self._declare_penalty(card)
+        if self._rounds is not None and card is not None:
+            self._rounds.on_question(card)
 
     def _on_review_end(self) -> None:
         """Leaving the reviewer: a plan belongs to no card of the next session."""

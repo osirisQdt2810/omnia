@@ -17,7 +17,7 @@ from omnia.core.intelligence.providers.hub import ProviderHub
 from omnia.core.intelligence.providers.hub.usage import NullUsageRecorder
 from omnia.core.intelligence.providers.llm.chat import ChatMessage
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.intelligence.providers.llm.contract import LLMProvider, PromptParts
+from omnia.core.intelligence.providers.llm.provider import LLMProvider, PromptParts
 from omnia.core.system.native_runtimes import wakers
 from tests.core.intelligence.providers.hub.usage.test_recording import _TracingLLM
 

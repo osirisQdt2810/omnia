@@ -18,7 +18,7 @@ from omnia.core.intelligence.providers.token_source import (
     resolve_token_source,
 )
 from omnia.core.intelligence.providers.tts import speed as tts_speed
-from omnia.core.intelligence.providers.tts.contract import TTSProvider, TTSVoice
+from omnia.core.intelligence.providers.tts.provider import TTSProvider, TTSVoice
 from omnia.core.intelligence.providers.tts.registry import register_tts
 from omnia.core.intelligence.providers.tts.speed import NORMAL
 from omnia.core.system.network.transport import DEFAULT_HTTP_CLIENT, HttpClient

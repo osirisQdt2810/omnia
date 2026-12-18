@@ -13,11 +13,11 @@ import json
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.contract import PromptParts, StreamChunk
 from omnia.core.intelligence.providers.llm.gemini.api import GeminiProvider
 from omnia.core.intelligence.providers.llm.openai_compatible import (
     OpenAICompatibleProvider,
 )
+from omnia.core.intelligence.providers.llm.provider import PromptParts, StreamChunk
 from tests.conftest import FakeHttpClient, FakeLLMProvider
 
 _PARTS = PromptParts("Facts: x. ", "Question?")

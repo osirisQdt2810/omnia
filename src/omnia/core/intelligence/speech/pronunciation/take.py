@@ -16,7 +16,7 @@ from collections.abc import Hashable
 from pathlib import Path
 from typing import Optional
 
-from omnia.core.intelligence.providers.stt.contract import audio_mime
+from omnia.core.intelligence.providers.stt.provider import audio_mime
 
 
 class TakeFile:

@@ -41,9 +41,9 @@ facility (always on, no switch, no tab) is a component, not a feature (ADR-063):
    `PluginManager.component(id)`, never `plugins()` (which lists features only).
 
 ## Adding a new provider (LLM or TTS)
-1. Subclass `LLMProvider` (`core/intelligence/providers/llm/contract.py`) or `TTSProvider`
-   (`core/intelligence/providers/tts/contract.py`) in a subpackage of its own beside the
-   contract, `core/intelligence/providers/<kind>/<name>/`: the class in a module inside
+1. Subclass `LLMProvider` (`core/intelligence/providers/llm/provider.py`) or `TTSProvider`
+   (`core/intelligence/providers/tts/provider.py`) in a subpackage of its own beside the
+   interface module, `core/intelligence/providers/<kind>/<name>/`: the class in a module inside
    (`api.py`, as `llm/gemini/` and `tts/google_cloud/` have it), exported by the package's
    `__init__.py`. Every implementation is a subpackage, even a one-file one.
 2. Implement the abstract methods; keep network calls in pure modules (vendored HTTP lib
@@ -73,5 +73,5 @@ How a short spoken answer is found in a transcript is pluggable
    `match(request: MatchRequest) -> MatchResult`. Compare words with `self.scorer` and clean text
    with the shared `matching/tokens/` tools rather than your own.
 2. Decorate it with `@register_strategy` and import the package in `strategies/__init__.py`.
-3. The settings offer it at once; `tests/.../matching/strategies/test_contract.py` runs it on the
+3. The settings offer it at once; `tests/.../matching/strategies/test_strategy.py` runs it on the
    shared fixtures. Add its own tests at the mirrored path (`strategies/<name>/test_<module>.py`).

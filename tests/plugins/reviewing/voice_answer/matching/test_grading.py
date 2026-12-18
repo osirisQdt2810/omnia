@@ -16,7 +16,7 @@ from omnia.plugins.reviewing.voice_answer.matching.grading import (
     EASE_HARD,
     CoverageGrader,
 )
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     AMBIGUOUS,
     FAIL,
     FLUENT,

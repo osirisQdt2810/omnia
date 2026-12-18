@@ -40,7 +40,6 @@ from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
-from omnia.core.intelligence.speech.listening.pipelines.contract import ListenPipeline
 from omnia.core.intelligence.speech.listening.pipelines.dictation.transcribe import (
     Transcription,
 )
@@ -48,6 +47,7 @@ from omnia.core.intelligence.speech.listening.pipelines.hands_free import (
     HandsFreePipeline,
     TurnHooks,
 )
+from omnia.core.intelligence.speech.listening.pipelines.pipeline import ListenPipeline
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import Text, message_of, t, tr
 

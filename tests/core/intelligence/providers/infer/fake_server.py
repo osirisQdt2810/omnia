@@ -42,7 +42,7 @@ class FakeInferServer:
         self.headers: list[dict[str, str]] = []
 
     def request(self, method, url, *, headers, body, timeout):
-        from omnia.core.intelligence.providers.infer.contract import TransportResponse
+        from omnia.core.intelligence.providers.infer.client import TransportResponse
 
         parts = urlsplit(url)
         self.calls.append(

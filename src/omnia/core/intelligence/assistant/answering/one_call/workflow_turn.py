@@ -21,7 +21,7 @@ from collections.abc import Iterator
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.assistant.answering.contract import AnswerTurn, TurnRequest
+from omnia.core.intelligence.assistant.answering.answerer import AnswerTurn, TurnRequest
 from omnia.core.intelligence.assistant.answering.draft_stream import DraftStream
 from omnia.core.intelligence.assistant.answering.model_chat import ModelChat
 from omnia.core.intelligence.assistant.answering.prompting import (

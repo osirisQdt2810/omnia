@@ -107,6 +107,88 @@ under **Back: play audio**, one picked at random. Any card template can have the
 Definition (audio) → Example 1 (audio) and → Example 2 (audio): a word you can type plays one of
 its examples about 7 times in 10, the definition otherwise.
 
+### Form ticks
+
+**What it is**
+
+The forms a card template may be asked in, ticked under **Forms**: choice, cue, type. When a
+review calls for a form that is not ticked, the next harder ticked form is used, else the nearest
+easier one; with none ticked, Memory Stages asks nothing on the card.
+
+**Example**
+
+Choice unticked: a new card shows a cue instead of four options.
+
+## Answer levels
+
+### Level 1
+
+**What it is**
+
+The level every card starts at: it asks the card template's own answer field, in the form its
+memory calls for (choice, cue or type).
+
+**Example**
+
+*mean2word* shows the definition and asks for *resilient*.
+
+### Level 2
+
+**What it is**
+
+The level a strong card reaches (by default stability of 30 days and recall of 90 %): it asks one
+of the note's other answers instead, a [target](#target), each with a [ladder](#ladder) of its
+own. A lapse brings the card back to Level 1.
+
+**Example**
+
+*mean2word* shows the definition with a **Synonym** badge and asks for *tough* or *hardy*.
+
+### Target
+
+**What it is**
+
+One labelled answer Level 2 may ask: a label shown on the card, a field of [items](#item), how
+they are read, and a Sound field for their clips. A card template has at most five.
+
+**Example**
+
+Synonym (field *Synonyms*), Antonym (field *Antonyms*).
+
+### Item
+
+**What it is**
+
+One answer a target's field lists: *tough, hardy; strong* holds three. Typing accepts any of
+them; a choice or a cue asks one, pinned for that review.
+
+**Example**
+
+Asked a synonym of *resilient* by typing, *hardy* is right and so is *tough*.
+
+### Answer part
+
+**What it is**
+
+The part of an item that is the answer; the rest are its details, shown on the back with it.
+
+**Example**
+
+“bounce back (informal): to recover quickly” → *bounce back*.
+
+### Ladder
+
+**What it is**
+
+Where one target of a card stands at Level 2: choice, cue or typed (or back at Level 1 after a
+miss at the choice). Right answers in a row move it up, misses in a row move it down; it is kept
+in the card's own data, so each target of each card climbs on its own and a lapse does not lose
+it.
+
+**Example**
+
+Synonyms picked right once move up to a cue, while the same card's antonyms are still a choice.
+
 ## The unlock chain
 
 ### Secure

@@ -142,10 +142,40 @@ class TestBlocking:
             "render_failed",
             "front_empty",
             "back_render_failed",
+            "regex_invalid",
         } == BLOCKING
+
+    def test_regex_invalid(self):
+        level_two = {
+            "targets": [
+                {"field": "Phrases", "items": {"mode": "regex", "pattern": "("}}
+            ]
+        }
+        spec = TemplateSpec.of(
+            "Card 2", {"answer_field": "Front", "level_two": level_two}
+        )
+        found = _run(spec)
+        assert _codes(found) == ["regex_invalid"] and found[0].blocks
+
+    def test_a_level_two_field_the_note_type_lacks(self):
+        level_two = {"targets": [{"field": "Synonyms"}]}
+        spec = TemplateSpec.of(
+            "Card 2", {"answer_field": "Front", "level_two": level_two}
+        )
+        assert _codes(_run(spec)) == ["field_missing"]
 
 
 class TestWarnings:
+    def test_a_level_two_target_no_note_fills(self):
+        level_two = {"targets": [{"field": "Phrases"}]}
+        spec = TemplateSpec.of(
+            "Card 2", {"answer_field": "Front", "level_two": level_two}
+        )
+        found = _run(spec)
+        assert _codes(found) == ["level_two_no_items"] and not found[0].blocks
+        filled = [{**note, "Phrases": "a, b"} for note in _NOTES]
+        assert _run(spec, notes=filled) == []
+
     def test_field_empty_some_with_its_share(self):
         notes = [{**_NOTES[0], "Example": ""}, *_NOTES[1:]]
         found = _run(_card2(front_swaps=_front("Back", "Example")), notes=notes)
@@ -215,6 +245,7 @@ class TestSentences:
             "overlay_cloze",
             "answers_not_graded",
             "front_unmasked",
+            "level_two_no_items",
         }
         for language in ("en", "vi"):
             assert {f"warn_{c}" for c in codes} <= set(book.text(language).ui)

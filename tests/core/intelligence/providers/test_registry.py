@@ -15,12 +15,12 @@ import pytest
 
 from omnia.core.intelligence.providers.base import ProviderBase
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.llm.contract import LLMProvider
+from omnia.core.intelligence.providers.llm.provider import LLMProvider
 from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY
 from omnia.core.intelligence.providers.registry import ProviderRegistry
-from omnia.core.intelligence.providers.stt.contract import STTProvider
+from omnia.core.intelligence.providers.stt.provider import STTProvider
 from omnia.core.intelligence.providers.stt.registry import STT_REGISTRY
-from omnia.core.intelligence.providers.tts.contract import TTSProvider
+from omnia.core.intelligence.providers.tts.provider import TTSProvider
 from omnia.core.intelligence.providers.tts.registry import TTS_REGISTRY
 
 

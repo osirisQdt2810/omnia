@@ -22,7 +22,7 @@ from omnia.core.intelligence.assistant.answering.prompting.source_ledger import 
 from omnia.core.intelligence.assistant.collection.context import CollectionContext
 from omnia.core.intelligence.assistant.collection.snapshot import quoted
 from omnia.core.intelligence.assistant.knowledge.retrieval.tokenizer import fold
-from omnia.core.intelligence.assistant.tools.contract import AssistantTool
+from omnia.core.intelligence.assistant.tools.tool import AssistantTool
 from omnia.core.language.i18n import Text
 
 

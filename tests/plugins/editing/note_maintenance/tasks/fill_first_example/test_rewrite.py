@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from omnia.plugins.editing.note_maintenance.tasks.contract import NoteView
 from omnia.plugins.editing.note_maintenance.tasks.fill_first_example.rewrite import (
     FillFirstExampleConfig,
     FillFirstExampleTask,
 )
+from omnia.plugins.editing.note_maintenance.tasks.task import NoteView
 
 _CONFIG = FillFirstExampleConfig(
     source_field="Clozed First Example",

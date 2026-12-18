@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any, ClassVar
 
-from omnia.core.intelligence.providers.llm.contract import LLMProvider, PromptParts
-from omnia.core.intelligence.providers.stt.contract import STTProvider
+from omnia.core.intelligence.providers.llm.provider import LLMProvider, PromptParts
+from omnia.core.intelligence.providers.stt.provider import STTProvider
 from scripts.dev.guide_shots.driver.fakes import silent_wav
 from scripts.dev.guide_shots.driver.fakes.providers import (
     TAKE_MODEL,

@@ -6,7 +6,7 @@ data. Pure module — no Anki imports; never imports ``omnia.core.intelligence.p
 
 Modules:
 
-- ``contract``: LLM provider interface.
+- ``provider``: LLM provider interface.
 - ``chat``: Chat with tools: the messages, the tools a model may call, the turn it answers with
   (ADR-070).
 - ``context_window``: :class:`ContextWindow`, how many tokens one request to a model may hold.
@@ -35,7 +35,7 @@ from omnia.core.intelligence.providers.llm.chat import (
     ToolSpec,
 )
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.intelligence.providers.llm.contract import (
+from omnia.core.intelligence.providers.llm.provider import (
     ChatStreamItem,
     LLMProvider,
     StreamChunk,

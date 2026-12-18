@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from omnia.plugins.editing.note_maintenance.tasks.contract import NoteView
 from omnia.plugins.editing.note_maintenance.tasks.extract_audio_file_name.rewrite import (
     ExtractAudioFileNameConfig,
     ExtractAudioFileNameTask,
 )
+from omnia.plugins.editing.note_maintenance.tasks.task import NoteView
 
 
 def _note(**fields: str) -> NoteView:

@@ -27,7 +27,7 @@ from typing import Any, Optional
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.llm.chat import ChatMessage, ChatTurn, ToolSpec
 from omnia.core.intelligence.providers.llm.context_window import ContextWindow
-from omnia.core.intelligence.providers.llm.contract import (
+from omnia.core.intelligence.providers.llm.provider import (
     ChatStreamItem,
     LLMProvider,
     PromptParts,

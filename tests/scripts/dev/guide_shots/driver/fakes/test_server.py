@@ -13,7 +13,7 @@ import urllib.request
 
 import pytest
 
-from omnia.core.intelligence.providers.infer.contract import (
+from omnia.core.intelligence.providers.infer.client import (
     Codec,
     Job,
     LibraryListing,

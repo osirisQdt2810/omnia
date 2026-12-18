@@ -1,19 +1,22 @@
-"""The answer panel at review time: drawn on the question, and the ops its panel sends."""
+"""The answer panel at review time: drawn on the question, and the ops its panel sends.
+
+Its messages are taken only from the reviewer's own webview, for the card it shows
+(:func:`reviewer_card`): Card Layout and the Previewer render the same template and call the
+same ``pycmd``, and templates are not clients of Memory Stages' state (ADR-091). A choice waiting
+for a click holds Auto Flip's question timer, asked by name through the core service seam
+(:class:`AutoFlipBridge`, ADR-019).
+"""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any, Optional
 
+from omnia.core.components import services
+from omnia.core.components.logs import get_logger
 from omnia.core.plugin import PluginContext
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.bridges.auto_flip import (
-    AutoFlipBridge,
-)
-from omnia.plugins.reviewing.word_mastery.bridges.template import (
-    reviewer_card,
-)
 from omnia.plugins.reviewing.word_mastery.overlay.answer import (
     CLEAR_JS,
     OVERLAY_CSS,
@@ -23,8 +26,43 @@ from omnia.plugins.reviewing.word_mastery.overlay.answer import (
 )
 from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
 
+logger = get_logger()
+
 #: Takes a pick made on a card and answers the panel: ``(card, pick) -> reply``.
 TakePick = Callable[[Any, ChoicePick], dict[str, Any]]
+
+# Published by Auto Flip while it runs — asked for by NAME, never imported.
+_AUTO_FLIP_SERVICE = "auto_flip.runtime"
+
+
+def reviewer_card(context: Any) -> Any:
+    """The reviewer's card when ``context`` (a message's sender) is the reviewer showing one."""
+    reviewer = getattr(anki_compat.main_window(), "reviewer", None)
+    card = getattr(reviewer, "card", None)
+    if reviewer is None or context is not reviewer:
+        return None
+    return card
+
+
+class AutoFlipBridge:
+    """Holding Auto Flip's question timer while a choice waits for a click.
+
+    A no-op when Auto Flip is off, absent, or raising: another plugin's failure is never worth
+    losing a card's panel over.
+    """
+
+    @staticmethod
+    def hold_question(card_id: int) -> None:
+        """Ask Auto Flip never to turn ``card_id``'s question over by timer (it awaits an answer)."""
+        runtime = services.lookup(_AUTO_FLIP_SERVICE)
+        hold = getattr(runtime, "hold_question", None)
+        if not callable(hold):
+            return
+        try:
+            hold(card_id)
+        # Another plugin's failure must not cost the panel; the timer then simply runs.
+        except Exception:
+            logger.exception("word_mastery: could not hold Auto Flip's question timer")
 
 
 class OverlayOps:

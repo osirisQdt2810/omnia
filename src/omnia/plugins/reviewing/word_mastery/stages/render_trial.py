@@ -26,7 +26,9 @@ from omnia.core.language.notes.field_kind import KIND_TEXT, FieldKind
 from omnia.core.language.notes.text import strip_markup
 from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
 from omnia.plugins.reviewing.word_mastery.rendering.outcome import RenderOutcome
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+from omnia.plugins.reviewing.word_mastery.stages.levels import Round
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     SwapPair,
@@ -55,13 +57,22 @@ class RenderTrial:
         self, spec: TemplateSpec, notes: Sequence[tuple[int, Mapping[str, str]]]
     ) -> list[SetupWarning]:
         """Every finding of ``spec``'s pairs on ``notes`` (``(note id, stored fields)``)."""
-        plan = ShowPlan(0, 0, spec, AnswerForm.TYPE if spec.asks else None)
+        plan = self.typed_plan(spec)
         found: list[SetupWarning] = []
         for pair in spec.front_swaps:
             found += self._front(spec, replace(plan, front_swap=pair), pair, notes)
         for pair in spec.back_audio_swaps:
             found += self._back(spec, replace(plan, back_swap=pair), pair, notes)
         return found
+
+    @staticmethod
+    def typed_plan(spec: TemplateSpec) -> ShowPlan:
+        """A showing of ``spec`` at Level 1's type form (as a card that has lasted is asked)."""
+        if not spec.asks:
+            return ShowPlan(0, 0, spec, None)
+        typed = AnswerForm.TYPE
+        round_ = Round(1, typed, spec.answer_field, AnswerText(""))
+        return ShowPlan(0, 0, spec, typed, forms=(typed,), round=round_)
 
     def _front(
         self,

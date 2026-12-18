@@ -9,7 +9,7 @@ Standard floor, frozen once speech may have started.
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.listening.activity.contract import VoiceActivity
+from omnia.core.intelligence.speech.listening.activity.activity import VoiceActivity
 from omnia.core.intelligence.speech.listening.activity.registry import (
     register_activity,
 )

@@ -452,3 +452,104 @@ class TestHelp:
 
         assert "Now: 60 %" in page["html"] and "Default: 70 %" in page["html"]
         assert form.help("setting", "nope", "en") == {}
+
+
+class TestTheFormTicksAndLevelTwo:
+    """A card template's ticks and Level 2: sent in the learner's units, merged on save."""
+
+    def _save(self, form, state):
+        return form.save({"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en")
+
+    def test_a_template_with_neither_shows_every_form_ticked_and_no_answers(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+
+        values = _state(form, "Vocab")["templates"]["Typing"]
+
+        assert values["forms"] == {"choice": True, "cue": True, "type": True}
+        assert values["level_two"]["targets"] == []
+        assert values["level_two"]["entry_stability_days"] == 30.0
+        assert values["level_two"]["entry_retrievability"] == 90.0  # in %
+
+    def test_an_unticked_form_is_written_and_nothing_else(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"]["forms"] = {
+            "choice": False,
+            "cue": True,
+            "type": True,
+        }
+
+        self._save(form, state)
+
+        typing = _stored(repo)["Vocab"]["templates"]["Typing"]
+        assert typing == {
+            "answer_field": "Front",
+            "from_the_future": "x",
+            "forms": {"choice": False, "cue": True, "type": True},
+        }
+
+    def test_an_added_answer_writes_level_two_in_stored_units(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        level_two = dict(state["templates"]["Typing"]["level_two"])
+        level_two["targets"] = [
+            {"id": "a", "label": "Synonym", "field": "Back", "items": {"mode": "auto"}}
+        ]
+        level_two["entry_retrievability"] = 85
+        state["templates"]["Typing"]["level_two"] = level_two
+
+        self._save(form, state)
+
+        stored = _stored(repo)["Vocab"]["templates"]["Typing"]["level_two"]
+        assert stored["entry_retrievability"] == pytest.approx(0.85)
+        assert stored["entry_stability_days"] == 30.0
+        assert stored["targets"][0]["field"] == "Back"
+        assert stored["targets"][0]["label"] == "Synonym"
+
+    def test_a_stored_level_two_keeps_its_unknown_keys_and_untouched_entry(self, repo):
+        typing = {
+            "answer_field": "Front",
+            "level_two": {
+                "entry_retrievability": 0.905,
+                "from_the_future": 1,
+                "targets": [{"id": "a", "label": "Synonym", "field": "Back"}],
+            },
+        }
+        entry = {**_ENTRY, "templates": {**_ENTRY["templates"], "Typing": typing}}
+        form, _ = _form(repo, {"Vocab": entry}, ["Vocab"])
+        state = _state(form, "Vocab")
+        level_two = dict(state["templates"]["Typing"]["level_two"])
+        level_two["miss_grade"] = "again"
+        state["templates"]["Typing"]["level_two"] = level_two
+
+        self._save(form, state)
+
+        stored = _stored(repo)["Vocab"]["templates"]["Typing"]["level_two"]
+        assert stored["miss_grade"] == "again"
+        assert stored["from_the_future"] == 1
+        assert stored["entry_retrievability"] == 0.905  # exactly as stored
+
+    def test_an_untouched_level_two_writes_nothing(self, repo):
+        typing = {
+            "answer_field": "Front",
+            "level_two": {
+                "targets": [{"id": "a", "label": "Synonym", "field": "Back"}]
+            },
+        }
+        entry = {**_ENTRY, "templates": {**_ENTRY["templates"], "Typing": typing}}
+        form, _ = _form(repo, {"Vocab": entry}, ["Vocab"])
+
+        self._save(form, _state(form, "Vocab"))
+
+        assert _stored(repo)["Vocab"] == entry
+
+    def test_the_preview_setup_follows_the_edited_level_two(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        level_two = dict(state["templates"]["Typing"]["level_two"])
+        level_two["targets"] = [{"id": "a", "label": "Synonym", "field": "Back"}]
+        state["templates"]["Typing"]["level_two"] = level_two
+
+        setup = form.preview_setup("Vocab", state)
+
+        assert [t.field for t in setup.spec("Typing").level_two.targets] == ["Back"]

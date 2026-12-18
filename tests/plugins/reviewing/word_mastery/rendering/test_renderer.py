@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import types
+from dataclasses import replace
 
 import pytest
 
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.rendering import MASK_FILTER, CardRenderer
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     SwapPair,
     TemplateSpec,
 )
+from tests.plugins.reviewing.word_mastery.stages.plan_fakes import level_one_plan
 
 _FIELDS = {
     "Front": "resilient",
@@ -73,11 +76,12 @@ _SWAP = SwapPair("Back", "Example")
 
 def _plan(form=AnswerForm.TYPE, swap=False, **spec):
     values = {"answer_field": "Front", "front_swaps": (_SWAP,), **spec}
-    return ShowPlan(
-        1,
-        0,
+    return level_one_plan(
         TemplateSpec("Card 2", **values),
+        _FIELDS,
         form,
+        card_id=1,
+        reps=0,
         front_swap=_SWAP if swap else None,
     )
 
@@ -129,7 +133,7 @@ class TestWhatIsRendered:
         spec = TemplateSpec.of(
             "Card 2", {"answer_field": "Front", "answer_mode": "say"}
         )
-        env = _Env(monkeypatch, ShowPlan(1, 0, spec, AnswerForm.TYPE))
+        env = _Env(monkeypatch, level_one_plan(spec, _FIELDS, AnswerForm.TYPE))
         assert "[[type:Front]]" in env.render().question_text
 
     @pytest.mark.parametrize(
@@ -154,7 +158,7 @@ class TestWhatIsRendered:
     def test_an_asking_card_swaps_its_back_too(self, monkeypatch):
         pair = SwapPair("Definition (audio)", "Example 1 (audio)")
         plan = _plan(back_audio_swaps=(pair,))
-        plan = ShowPlan(1, 0, plan.spec, AnswerForm.TYPE, back_swap=pair)
+        plan = replace(plan, back_swap=pair)
         env = _Env(monkeypatch, plan, afmt="{{Front}}{{Definition (audio)}}")
         env.render()
         assert env.renders[0][1] == "{{Front}}{{Example 1 (audio)}}"
@@ -301,3 +305,54 @@ class TestWhichCardsItRewrites:
 
         assert reviewers.question_text == "Q"
         assert previewed.question_text.startswith("NEW ")
+
+
+def _level_two_plan(clip: str = "tough.mp3", sound_field: str = "Synonyms (audio)"):
+    from omnia.plugins.reviewing.word_mastery.extraction import Item
+    from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
+    from omnia.plugins.reviewing.word_mastery.stages.levels import Round
+
+    spec = TemplateSpec("Card 2", answer_field="Front")
+    round_ = Round(
+        2,
+        AnswerForm.TYPE,
+        "Front",
+        AnswerText("tough"),
+        answers=("tough", "hardy"),
+        badge="Synonym",
+        target="a",
+        item=Item("tough (adj): hard to break", "tough", clip),
+        sound_field=sound_field,
+    )
+    return ShowPlan(1, 0, spec, AnswerForm.TYPE, forms=(AnswerForm.TYPE,), round=round_)
+
+
+class TestALevelTwoBack:
+    def test_the_back_names_the_item_and_adds_its_clip(self, monkeypatch):
+        env = _Env(monkeypatch, _level_two_plan(), afmt="{{FrontSide}}<hr>{{Back}}")
+        env.render()
+        _question, answer = env.renders[0]
+        assert answer.endswith("{{omnia_item:Front}}{{omnia_clip:Front}}")
+
+    def test_the_sound_field_on_the_back_plays_the_items_clip_only(self, monkeypatch):
+        afmt = "{{Back}}{{Synonyms (audio)}}"
+        env = _Env(monkeypatch, _level_two_plan(), afmt=afmt)
+        env.render()
+        _question, answer = env.renders[0]
+        assert "{{omnia_clip:Synonyms (audio)}}" in answer
+        assert answer.endswith("{{omnia_item:Front}}")
+
+    def test_the_filters_draw_the_item_and_its_clip(self, monkeypatch):
+        env = _Env(monkeypatch, _level_two_plan())
+        env.renderer._round = env.plan.round
+        on = env.renderer._on_filter
+        assert on("x", "Front", "omnia_clip", None) == "[sound:tough.mp3]"
+        item = on("x", "Front", "omnia_item", None)
+        assert "Synonym" in item and "tough (adj): hard to break" in item
+        env.renderer._round = None
+        assert on("x", "Front", "omnia_clip", None) == "x"
+
+    def test_no_clip_plays_nothing(self, monkeypatch):
+        env = _Env(monkeypatch, _level_two_plan(clip=""))
+        env.renderer._round = env.plan.round
+        assert env.renderer._on_filter("x", "Front", "omnia_clip", None) == ""

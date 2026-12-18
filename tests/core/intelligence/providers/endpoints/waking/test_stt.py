@@ -10,7 +10,7 @@ from omnia.core.intelligence.providers.endpoints.waking.stt import (
     RuntimeWakingSTTProvider,
 )
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.contract import (
+from omnia.core.intelligence.providers.stt.provider import (
     DetailedTranscript,
     STTProvider,
     Transcript,

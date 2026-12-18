@@ -275,7 +275,7 @@ class TestPayload:
 
 def _with_speed(listing, model_id: str, mode: str, **speed):
     """``listing`` with one mode carrying omnia-infer 1.1's ``speed`` (shaped as the client's
-    ``SpeedInfo``; only ``contract`` imports the client's package)."""
+    ``SpeedInfo``; only ``runtime`` imports the client's package)."""
     models = []
     for model in listing.models:
         modes = dict(model.modes)

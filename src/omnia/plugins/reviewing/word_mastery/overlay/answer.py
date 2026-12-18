@@ -12,31 +12,28 @@ nothing else in the plugin has to read them.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 import omnia.gui.reviewing.word_mastery as _wm_gui
 from omnia.core.components.logs import get_logger
-from omnia.core.language.notes.text import strip_markup
 from omnia.core.reviewer.answer_events import reports_quiz
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import read_asset
+from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     PANEL_CHOICE,
     OverlayBuilder,
     OverlayQuestion,
 )
 from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
+from omnia.plugins.reviewing.word_mastery.overlay.pools import PoolSource
 from omnia.plugins.reviewing.word_mastery.quiz import ScopedPool
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import NoteTypeSetup
 
 logger = get_logger()
-
-# What makes a field value more than plain text: markup, an entity, a media/AV tag, a cloze, or
-# an invisible formatting character. A value with none of these is its own plain text.
-_MARKUP = re.compile(r"[<&\[{\u00ad\u200b-\u200d\u2060\ufeff]")
 
 OVERLAY_CSS = read_asset(_wm_gui.__file__, "web", "overlay.css")
 #: Defines ``window.omniaOverlay`` once per page; injected on both sides before the per-card JS.
@@ -54,6 +51,7 @@ class AnswerOverlay:
         setups: Mapping[str, NoteTypeSetup],
         plan_for: Callable[[Any], Optional[ShowPlan]],
         builder: Optional[OverlayBuilder] = None,
+        reader: Optional[ItemReader] = None,
     ) -> None:
         """Set up for one enable.
 
@@ -62,16 +60,20 @@ class AnswerOverlay:
             plan_for: The plugin's plan of a card's showing, shared with the renderer so both
                 say the same thing about one showing.
             builder: Decides what to ask (injected in tests).
+            reader: Reads Level-2 targets' items for their choices' wrong options.
         """
         self._setups = {
             name: setup
             for name, setup in setups.items()
-            if any(spec.asks for spec in setup.templates.values())
+            if any(
+                spec.asks or spec.level_two.active for spec in setup.templates.values()
+            )
         }
         self._plan_for = plan_for
         self._builder = builder or OverlayBuilder()
+        self._reader = reader or ItemReader()
         self._question: Optional[OverlayQuestion] = None
-        self._pools: dict[tuple[str, tuple[str, str, str]], ScopedPool] = {}
+        self._pools: dict[tuple[str, PoolSource], ScopedPool] = {}
 
     @property
     def active(self) -> bool:
@@ -148,11 +150,11 @@ class AnswerOverlay:
         a ready pool. A pool that is not ready when needed is still built on the spot.
         """
         for name, setup in self._setups.items():
-            for fields in {s.pool_fields() for s in setup.templates.values() if s.asks}:
-                self._warm_one(name, fields)
+            for source in PoolSource.every(setup):
+                self._warm_one(name, source)
 
-    def _warm_one(self, note_type: str, fields: tuple[str, str, str]) -> None:
-        key = (note_type, fields)
+    def _warm_one(self, note_type: str, source: PoolSource) -> None:
+        key = (note_type, source)
 
         def store(pool: ScopedPool) -> None:
             self._pools.setdefault(key, pool)
@@ -163,7 +165,9 @@ class AnswerOverlay:
             )
 
         anki_compat.run_in_background(
-            lambda: read_pool(note_type, fields), on_success=store, on_failure=failed
+            lambda: source.read(note_type, self._reader),
+            on_success=store,
+            on_failure=failed,
         )
 
     def _build(self, card: Any) -> Optional[OverlayQuestion]:
@@ -171,66 +175,23 @@ class AnswerOverlay:
         if note_type not in self._setups:
             return None
         plan = self._plan_for(card)
-        if plan is None or plan.form is None:
+        if plan is None or not plan.asks:
             return None
         front, back = anki_compat.card_template_sources(card)
         if reports_quiz(front + back):
             # The card's template runs its own quiz and reports it: a second one would ask
             # twice and two scores would race for the grade.
             return None
-        wanted = plan.spec.fields()
-        fields = {
-            name: strip_markup(value)
-            for name, value in anki_compat.card_note_fields(card).items()
-            if name in wanted
-        }
         pool = None
-        if plan.form is AnswerForm.CHOICE:
-            pool = self._pool(note_type, plan.spec.pool_fields())
+        if AnswerForm.CHOICE in plan.forms:
+            pool = self._pool(note_type, PoolSource.of(plan))
         return self._builder.build(
-            plan,
-            fields,
-            pool=pool,
-            typed_box=anki_compat.card_has_typing_box(card),
+            plan, pool=pool, typed_box=anki_compat.card_has_typing_box(card)
         )
 
-    def _pool(self, note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
-        """``note_type``'s answers: the warmed pool, else built now (once).
-
-        Args:
-            fields: The answer, group and distinct field names (``TemplateSpec.pool_fields``).
-        """
-        key = (note_type, fields)
+    def _pool(self, note_type: str, source: PoolSource) -> ScopedPool:
+        """``note_type``'s answers from ``source``: the warmed pool, else built now (once)."""
+        key = (note_type, source)
         if key not in self._pools:
-            self._pools[key] = read_pool(note_type, fields)
+            self._pools[key] = source.read(note_type, self._reader)
         return self._pools[key]
-
-
-def _plain(value: str) -> str:
-    """``value`` as one line of plain text; :func:`strip_markup` only when it has markup.
-
-    Most answer fields are plain words, and the pool reads every note of a note type on the
-    main thread: skipping the markup pass for them is most of the build time.
-    """
-    if _MARKUP.search(value):
-        return strip_markup(value, keep_line_breaks=False)
-    return " ".join(value.split())
-
-
-def read_pool(note_type: str, fields: tuple[str, str, str]) -> ScopedPool:
-    """Read and index ``note_type``'s answers with their group and distinct values.
-
-    Any thread the collection allows. ``fields`` is ``(answer, group, distinct)``; an unnamed
-    group or distinct field is not read and reads as empty.
-    """
-    answer, group, distinct = fields
-    named = list(dict.fromkeys(name for name in fields if name))
-    rows = anki_compat.note_type_field_values(note_type, named)
-
-    def value(values: Mapping[str, str], name: str) -> str:
-        return _plain(values.get(name, "")) if name else ""
-
-    return ScopedPool(
-        (value(values, answer), value(values, group), value(values, distinct))
-        for _nid, values in rows
-    )

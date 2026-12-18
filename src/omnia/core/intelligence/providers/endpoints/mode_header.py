@@ -25,6 +25,6 @@ class ModeHeader:
         """``{"X-Omnia-Mode": mode}`` for ``cpu``/``gpu``; ``{}`` for anything else."""
         if mode not in MODEL_MODES:
             return {}
-        from omnia.core.intelligence.providers.infer.contract import MODE_HEADER
+        from omnia.core.intelligence.providers.infer.client import MODE_HEADER
 
         return {MODE_HEADER: mode}

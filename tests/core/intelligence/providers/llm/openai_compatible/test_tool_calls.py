@@ -17,12 +17,12 @@ from omnia.core.intelligence.providers.llm.chat import (
     ToolCall,
     ToolSpec,
 )
-from omnia.core.intelligence.providers.llm.contract import StreamChunk
 from omnia.core.intelligence.providers.llm.openai_compatible import (
     OpenAICompatibleProvider,
     OpenAIToolWire,
     StreamedToolCalls,
 )
+from omnia.core.intelligence.providers.llm.provider import StreamChunk
 from tests.conftest import FakeHttpClient
 
 _SEARCH = ToolSpec(

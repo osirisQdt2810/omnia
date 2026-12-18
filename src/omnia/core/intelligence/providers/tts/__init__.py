@@ -7,7 +7,7 @@ providers so the settings catalog/GUI never import a concrete provider. Pure mod
 imports; never imports ``omnia.core.intelligence.providers.hub.views.catalog`` (the dependency runs the other
 way).
 
-* :mod:`.contract`, :mod:`.registry` — the interface every engine implements, and its registry;
+* :mod:`.provider`, :mod:`.registry` — the interface every engine implements, and its registry;
 * :mod:`.voices` — the languages, the engines offered, and their voices aggregated;
 * :mod:`.speed`, :mod:`.voice_cache` — the speaking rate, and the cache of fetched voice lists;
 * one subpackage per engine, each synthesizing on another machine's server: :mod:`.edge`
@@ -20,7 +20,7 @@ way).
 
 Modules:
 
-- ``contract``: TTS provider interface.
+- ``provider``: TTS provider interface.
 - ``registry``: The TTS binding of the generic provider registry.
 - ``speed``: How fast the generated voice speaks, and what each engine calls that.
 - ``voice_cache``: Cache of fetched TTS voices (the Refresh result), behind a swappable backend.
@@ -42,7 +42,7 @@ from omnia.core.intelligence.providers.tts import openai_compatible
 from omnia.core.intelligence.providers.infer import tts as infer_tts
 
 # isort: on
-from omnia.core.intelligence.providers.tts.contract import TTSProvider, TTSVoice
+from omnia.core.intelligence.providers.tts.provider import TTSProvider, TTSVoice
 from omnia.core.intelligence.providers.tts.registry import (
     TTS_REGISTRY,
     available_keyless_tts_providers,

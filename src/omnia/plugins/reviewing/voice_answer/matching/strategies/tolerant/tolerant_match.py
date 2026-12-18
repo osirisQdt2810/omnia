@@ -9,7 +9,7 @@ phrase or sentence — which both score words with the same :class:`~...tokens.T
 Then it guards against guessing: when the answer was accepted but a COMPETING answer (another
 option of a quiz, the antonym next to the synonym) is found in the transcript as well, the
 learner listed answers rather than knew one, and the verdict is
-:data:`~..contract.AMBIGUOUS`.
+:data:`~..strategy.AMBIGUOUS`.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -20,7 +20,13 @@ from dataclasses import replace
 from typing import Optional
 
 from omnia.core.language.i18n import Text
-from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
+from omnia.plugins.reviewing.voice_answer.matching.strategies.phrase import (
+    PhraseAlignment,
+)
+from omnia.plugins.reviewing.voice_answer.matching.strategies.registry import (
+    register_strategy,
+)
+from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     AMBIGUOUS,
     PHRASE,
     REASON_COMPETITOR,
@@ -29,12 +35,6 @@ from omnia.plugins.reviewing.voice_answer.matching.strategies.contract import (
     MatchResult,
     MatchStrategy,
     TargetMatcher,
-)
-from omnia.plugins.reviewing.voice_answer.matching.strategies.phrase import (
-    PhraseAlignment,
-)
-from omnia.plugins.reviewing.voice_answer.matching.strategies.registry import (
-    register_strategy,
 )
 from omnia.plugins.reviewing.voice_answer.matching.strategies.word import WordScan
 from omnia.plugins.reviewing.voice_answer.matching.tokens import TokenScorer
