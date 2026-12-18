@@ -830,11 +830,13 @@ body[data-kind="embedded"] .omnia-content {
 /* The rest of the help is behind the ⓘ after the row's name (web/info-marker.css): the row's one
    line says what the setting does; what follows is for someone who wants to know more. */
 
-/* A field that only acts while a switch is on (ConfigField.requires): set under its parent,
-   indented with a connector, and greyed with the reason while the parent is off — its value
-   kept. The control itself is inert, so it cannot be changed by accident. */
-.omnia-field[data-requires] { padding-left: 34px; }
-.omnia-field[data-requires]::before {
+/* A child row (05-form.js `data-child`): a field that only acts while a switch is on
+   (ConfigField.requires), or one shown only in a tab of the view switch above it
+   (ConfigField.view). Set under its parent, indented with a connector; a field that requires
+   one is greyed with the reason while the parent is off — its value kept. The control itself
+   is inert, so it cannot be changed by accident. */
+.omnia-field[data-child] { padding-left: 34px; }
+.omnia-field[data-child]::before {
   content: ""; position: absolute; left: 18px; top: -1px; width: 9px; height: 22px;
   border-left: 1.5px solid var(--hairline-strong); border-bottom: 1.5px solid var(--hairline-strong);
   border-bottom-left-radius: 5px; pointer-events: none;

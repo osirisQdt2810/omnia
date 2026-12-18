@@ -54,8 +54,9 @@
         box.body.appendChild(el("p", "ms-section-hint", ui.answer_none_hint));
         return box.node;
       }
-      const one = el("div", "ms-level ms-level-one");
-      const two = el("div", "ms-level ms-level-two");
+      // Each tab's groups are the levels control's children: drawn under it (page.css).
+      const one = el("div", "ms-level ms-level-one ms-seg-children");
+      const two = el("div", "ms-level ms-level-two ms-seg-children");
       function showLevel() {
         const atTwo = (chosenLevels[levelKey] || "1") === "2";
         one.hidden = atTwo;
