@@ -112,6 +112,9 @@ Again.
   *hacksaw* against *hackstar* scores 0.75: not counted at 0.80. *headstand* against *handstand*
   scores 0.78: not accepted at 0.80, accepted at 0.75. Both answer matchings and the spoken
   score use it. How it all fits together: [4a. Answer match](#4a-answer-match-b).
+- **Words written joined or apart** count as one: *lobster pot*, *lobster-pot* and *lobsterpot*
+  match each other, as do *pom-pom*, *pom pom* and *pompom*, and a slip still counts across the
+  join (*losterpot* for *lobster pot* scores 0.90).
 - **Per extra try** (under Grading, off by default, shown while the penalty is above 0%): the
   penalty is paid once per wrong try, each on what is left, never above 100%. 25% per try: one
   wrong try → 75%, two → 56% (0.75 × 0.75), which is Hard.

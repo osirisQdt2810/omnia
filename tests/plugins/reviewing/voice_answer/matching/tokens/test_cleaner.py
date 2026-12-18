@@ -73,6 +73,13 @@ class TestDisfluencies:
     def test_a_filler_between_repeats_still_collapses_them(self):
         assert _tokens("the uh the cat") == ("the", "cat")
 
+    def test_a_word_said_twice_as_one_is_no_stutter(self):
+        # Hyphenated, the target's own repeat, or the target's word when written together.
+        assert _tokens("a pom-pom") == ("a", "pom", "pom")
+        assert _tokens("pom pom", protect=("pom", "pom")) == ("pom", "pom")
+        assert _tokens("pom pom", protect=("pompom",)) == ("pom", "pom")
+        assert _tokens("the the cat", protect=("the", "cat")) == ("the", "cat")
+
     def test_repeats_across_a_full_stop_are_separate_tries(self):
         # "Hackstar. Hackstar. Hackstar." (three separate attempts at a one-word target): a
         # full stop is not the same breath as "the the cat", so none collapse.

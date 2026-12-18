@@ -99,7 +99,8 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
   `0` có thể chấm trước khi điểm số kịp tới.
 - **Câu trả lời trống** được 0 điểm: nó rơi vào dải thấp nhất (mặc định là Hard).
 - **Điểm gõ không phải "số chữ đúng".** Khi bạn sai, Anki hiện hai dòng. Mọi ký tự được đánh dấu
-  trên cả hai dòng đều được tính.
+  trên cả hai dòng đều được tính, trừ dấu cách, dấu gạch nối và dấu nháy: gõ *lobsterpot* cho
+  *lobster pot*, hay *pom pom* cho *pom-pom*, vẫn là đúng.
 - **Bài kiểm tra đúng dưới một nửa là Again**, và mỗi câu có 10 giây riêng: bài đúng 1/3 được
   0.33.
 

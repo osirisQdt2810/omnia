@@ -98,7 +98,8 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
   `0` may grade before the score arrives.
 - **An empty answer** scores 0: it falls in the lowest band (Hard out of the box).
 - **The typed score is not "letters right".** When you are wrong, Anki shows two lines. Every
-  marked character on both counts.
+  marked character on both counts, except spaces, hyphens and apostrophes: *lobsterpot* typed
+  for *lobster pot*, or *pom pom* for *pom-pom*, is right.
 - **A quiz under half right is Again**, and each question has its own 10 s: a 1-in-3 quiz scores
   0.33.
 

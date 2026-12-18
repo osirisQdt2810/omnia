@@ -111,6 +111,9 @@ Ví dụ: một thẻ hỏi từ có nghĩa *able to recover quickly*, với c�
   0,75: không được tính ở 0,80. *headstand* so với *handstand* được 0,78: không được chấp nhận ở
   0,80, được chấp nhận ở 0,75. Cả hai cách so đáp án và điểm câu trả lời nói đều dùng nó.
   Cách mọi thứ khớp với nhau: [4a. Khớp đáp án](#4a-khớp-đáp-án-b).
+- **Từ viết liền hay viết rời** được tính như một: *lobster pot*, *lobster-pot* và *lobsterpot*
+  khớp với nhau, *pom-pom*, *pom pom* và *pompom* cũng vậy, và một chỗ nghe nhầm vẫn được tính qua
+  chỗ nối (*losterpot* cho *lobster pot* được 0,90).
 - **Theo mỗi lần thử thêm** (trong phần Chấm điểm, mặc định tắt, chỉ hiện khi mức trừ trên 0%): mức
   trừ được tính một lần cho mỗi lần thử sai, mỗi lần trên phần còn lại, không quá 100%. 25% mỗi
   lần: một lần thử sai → 75%, hai lần → 56% (0,75 × 0,75), tức Hard.
