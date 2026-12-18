@@ -246,6 +246,14 @@ select:disabled { opacity: .5; }
 }
 .ms-seg-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ms-level[hidden] { display: none; }
+/* What a segmented control shows for the option pressed (a Level tab's groups, a custom rule):
+   its children, indented under the control on a guide line, as the settings form draws the rows
+   of a tab (shell/settings/web/page.css, `data-child`). */
+.ms-seg-children { position: relative; padding-left: 18px; }
+.ms-seg-children::before {
+  content: ""; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 1.5px;
+  border-radius: 1px; background: var(--hairline-strong); pointer-events: none;
+}
 .ms-tick-label { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Level 2's answers: a row each that folds to "Synonyms · 3 items · sound ✓". */
@@ -267,7 +275,7 @@ select:disabled { opacity: .5; }
 .ms-target-label, .ms-target-label-new, .ms-rule-pattern { min-width: 0; width: 220px; max-width: 100%; }
 
 /* A custom rule: its way (Regex or Python), its pattern or code, what the check found. */
-.ms-rule-custom { padding: 0 0 6px 18px; }
+.ms-rule-custom { padding-bottom: 6px; }
 .ms-rule-pattern { width: 100%; font-family: var(--mono); }
 .ms-rule-code {
   display: block; box-sizing: border-box; width: 100%; min-height: 150px; margin: 4px 0; padding: 6px 8px;
@@ -291,7 +299,8 @@ select:disabled { opacity: .5; }
 @media (max-width: 520px) {
   .ms-page { padding: 12px 10px 0; }
   .ms-group-body { padding-left: 10px; }
-  .ms-target-body, .ms-rule-custom { padding-left: 8px; }
+  .ms-target-body, .ms-seg-children { padding-left: 8px; }
+  .ms-seg-children::before { left: 2px; }
   .ms-levels-row { flex-direction: column; align-items: flex-start; }
   .ms-control { margin-left: 0; justify-content: flex-start; }
 }

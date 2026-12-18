@@ -116,8 +116,8 @@ class TestTheGuidesWorkedExample:
         assert round(scorer.score("sat", "sa"), 2) == 0.67  # under 0.80: no pair
         alignment = PhraseAlignment(scorer)._align(target, heard, ACCEPT)
         # sat <-> sat, cat <-> the second cat; the best cell is 2.
-        assert [(t, h) for t, h, _ in alignment.pairs] == [(0, 2), (1, 3)]
-        assert sum(score for _t, _h, score in alignment.pairs) == 2
+        assert [(p.target, p.heard) for p in alignment.pairs] == [(0, 2), (1, 3)]
+        assert alignment.earned == 2
         result = PhraseAlignment(scorer).match(MatchRequest(target, PHRASE, heard))
         assert (result.verdict, result.coverage, result.attempts) == (
             SELF_CORRECTED,

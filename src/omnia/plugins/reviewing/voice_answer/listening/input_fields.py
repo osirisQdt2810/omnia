@@ -1,17 +1,20 @@
-"""The settings of this computer's microphone and room (under Listening & recognition), declared
-once (pure).
+"""The settings of what is listened to (under Listening & recognition), declared once (pure).
 
 Each field is assigned to its key in Voice Answer's settings model (:class:`~omnia.plugins.
 reviewing.voice_answer.config.VoiceAnswerSettings`), just before the Mode row, so the form draws
-them in that order while their words live beside the listening they configure. They describe
-THIS computer (``per_machine=True``): stored in ``machine.toml``, never synced or shared, so
-the Mac's built-in microphone is not asked for on the Windows PC. None may differ per note type.
+them in that order while their words live beside the listening they configure.
 
 * **Microphone**: the input every recording and hands-free listen opens (a dropdown of the
-  microphones connected now; ``""`` is the system default).
+  microphones connected now; ``""`` is the system default). It describes THIS computer
+  (``per_machine=True``): stored in ``machine.toml``, never synced or shared, so the Mac's
+  built-in microphone is not asked for on the Windows PC; the same on every note type.
 * **Noise handling**: how a voice is told from noise (``[ Standard | Robust | Neural ]``,
   :data:`~omnia.core.intelligence.speech.listening.NOISE_MODES`), with the rows of its tab below
-  it: Robust's Voice strictness; Neural's voice-activity model and Speech threshold.
+  it: Robust's Voice strictness; Neural's voice-activity model and Speech threshold. Synced like
+  any setting. The mode, the strictness and the threshold may differ per note type and per card
+  (a quiet vocabulary deck, a noisy commute deck); the voice-activity model is one choice for
+  every note type, as a model is (ADR-090). A value an earlier build kept per machine is moved
+  into the feature's own settings once (``ConfigRepository.release_machine_keys``).
 
 New keys (ADR-010): an older build ignores them and listens as it always did.
 
@@ -51,7 +54,8 @@ MICROPHONE = Field(
     section=LISTENING,
     description=Text(
         "The microphone Voice Answer records and listens with, on this computer only (each "
-        "computer keeps its own).\n"
+        "computer keeps its own), for every note type; a note type's page sets it for this "
+        "computer too.\n"
         "• System default: the one your system's sound settings pick.\n"
         "• Example: with a Bluetooth headset on a Mac, pick the Mac's built-in microphone; the "
         "headset then keeps playing in full quality instead of switching to call mode.\n"
@@ -59,7 +63,8 @@ MICROPHONE = Field(
         "picked Omnia records through Qt instead. One that is not connected is replaced by the "
         "system default.",
         "Micro mà Voice Answer dùng để ghi âm và lắng nghe, chỉ trên máy tính này (mỗi máy giữ "
-        "lựa chọn riêng).\n"
+        "lựa chọn riêng), cho mọi note type; trang của một note type cũng đặt nó cho máy tính "
+        "này.\n"
         "• Mặc định của hệ thống: micro mà cài đặt âm thanh của hệ thống chọn.\n"
         "• Ví dụ: dùng tai nghe Bluetooth trên Mac, hãy chọn micro có sẵn của Mac; tai nghe sẽ "
         "giữ chất lượng âm thanh đầy đủ thay vì chuyển sang chế độ gọi.\n"
@@ -69,23 +74,23 @@ MICROPHONE = Field(
 )
 NOISE_HANDLING = Field(
     STANDARD,
-    per_machine=True,
+    per_note_type=True,
     title=Text("Noise handling", "Xử lý tiếng ồn"),
     choices=NOISE_MODES,
     choice_labels={mode: ACTIVITIES[mode].label for mode in NOISE_MODES},
     choice_unavailable=ACTIVITIES.unavailable,
     section=LISTENING,
     description=Text(
-        "How a voice is told apart from background noise while it listens, on this computer "
-        "only.\n"
+        "How a voice is told apart from background noise while it listens; it may differ per "
+        "note type.\n"
         "• Standard: loudness alone, set by Sensitivity (as before).\n"
         "• Robust: also checks that the sound is voice-like and changing, so a constant noise "
         "cannot keep a listen open. Example: you answer, then a fan keeps humming; the answer "
         "still ends after your pause.\n"
         "• Neural: a voice-activity model on your endpoint decides (greyed until omnia-infer "
         "offers one).",
-        "Cách phân biệt giọng nói với tiếng ồn xung quanh khi đang nghe, chỉ trên máy tính "
-        "này.\n"
+        "Cách phân biệt giọng nói với tiếng ồn xung quanh khi đang nghe; có thể khác nhau "
+        "theo từng note type.\n"
         "• Tiêu chuẩn: chỉ dựa vào độ to, chỉnh bằng Độ nhạy (như trước).\n"
         "• Chống ồn: kiểm tra thêm âm thanh có giống giọng nói và có thay đổi không, nên một "
         "tiếng ồn đều đều không giữ cho việc nghe mãi mở. Ví dụ: bạn trả lời xong, quạt vẫn kêu "
@@ -96,7 +101,7 @@ NOISE_HANDLING = Field(
 )
 VOICE_STRICTNESS = Field(
     MEDIUM,
-    per_machine=True,
+    per_note_type=True,
     title=Text("Voice strictness", "Độ khắt khe với giọng nói"),
     choices=STRICTNESSES,
     choice_labels=STRICTNESS_LABELS,
@@ -116,7 +121,6 @@ VOICE_STRICTNESS = Field(
 )
 VAD_MODEL = Field(
     "",
-    per_machine=True,
     title=Text("Voice-activity model", "Model nhận biết giọng nói"),
     renders_as="model_source",
     model_kind="vad",
@@ -134,11 +138,11 @@ VAD_MODEL = Field(
     ),
 )
 #: The other halves of the model choice above (its endpoint, and where it runs it).
-VAD_PROVIDER = Field("", per_machine=True)
-VAD_MODE = Field("", per_machine=True)
+VAD_PROVIDER = Field("")
+VAD_MODE = Field("")
 SPEECH_THRESHOLD_FIELD = Field(
     SPEECH_THRESHOLD,
-    per_machine=True,
+    per_note_type=True,
     ge=0.1,
     le=0.9,
     step=0.05,

@@ -41,7 +41,7 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     score_setup,
     sections,
 )
-from omnia.plugins.reviewing.voice_answer.listening import machine_fields
+from omnia.plugins.reviewing.voice_answer.listening import input_fields
 from omnia.plugins.reviewing.voice_answer.listening.done import fields as done_fields
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
@@ -127,14 +127,15 @@ class VoiceAnswerSettings(PersistedModel):
             "sai).",
         ),
     )
-    # This computer's microphone and room (``listening.machine_fields``): stored per machine.
-    microphone: str = machine_fields.MICROPHONE
-    noise_handling: str = machine_fields.NOISE_HANDLING
-    voice_strictness: str = machine_fields.VOICE_STRICTNESS
-    vad_model: str = machine_fields.VAD_MODEL
-    vad_provider: str = machine_fields.VAD_PROVIDER
-    vad_mode: str = machine_fields.VAD_MODE
-    speech_threshold: float = machine_fields.SPEECH_THRESHOLD_FIELD
+    # What is listened to (``listening.input_fields``): this computer's microphone (stored per
+    # machine), and the noise handling (per note type).
+    microphone: str = input_fields.MICROPHONE
+    noise_handling: str = input_fields.NOISE_HANDLING
+    voice_strictness: str = input_fields.VOICE_STRICTNESS
+    vad_model: str = input_fields.VAD_MODEL
+    vad_provider: str = input_fields.VAD_PROVIDER
+    vad_mode: str = input_fields.VAD_MODE
+    speech_threshold: float = input_fields.SPEECH_THRESHOLD_FIELD
     # New keys only (ADR-010): an older build ignores them and records as it always did. A
     # plain ``str`` with ``choices``; an unknown mode reads as Manual.
     mode: str = Field(

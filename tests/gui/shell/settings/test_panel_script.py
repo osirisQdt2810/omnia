@@ -18,6 +18,7 @@ from omnia.gui.shell.kit.assets import (
     deck_picker,
     info_marker,
     model_source,
+    read_asset,
     read_assets,
     with_i18n,
     with_sender,
@@ -131,6 +132,8 @@ function rows() {
       // first view.
       viewOff: row.hasAttribute("data-view-off"),
       away: row.hasAttribute("data-view-away"),
+      // Drawn as a child of the row above it: indented, with a connector (page.css).
+      child: row.hasAttribute("data-child"),
       reason: reason && !reason.hidden ? reason.textContent : "",
     });
   });
@@ -556,6 +559,43 @@ class TestTheShippedPanel:
         )
 
         assert count == 0
+
+    def test_every_row_of_a_tab_is_drawn_as_a_child_of_the_switch(
+        self, run_in_page, voice_payload
+    ):
+        """On either tab, each row the tab shows carries the child style (indent and
+        connector); the switch's row and a row of every tab stay at the top level."""
+        keys = [field["key"] for field in voice_payload["fields"]]
+        tab_rows = [
+            field["key"] for field in voice_payload["fields"] if field.get("view")
+        ]
+        flip = (
+            "const btns = fields.querySelector('.omnia-field-views')"
+            ".querySelectorAll('.omnia-seg-btn');\n"
+            "out.push(rows());\n"
+            "fire(btns[1], 'click'); out.push(rows());"
+        )
+
+        question, answer = run_in_page(
+            _PAGE, _script(), _READ, _open(voice_payload), flip
+        )
+
+        assert sorted(tab_rows) == sorted(self._QUESTION_ROWS + self._ANSWER_ROWS)
+        for drawn in (question, answer):
+            children = [drawn[keys.index(key)]["child"] for key in tab_rows]
+            assert children == [True] * len(tab_rows)
+            # The Mode row is the parent; biasing recognition is the spoken answer's hint,
+            # whichever side is shown, so it is no tab's row.
+            assert drawn[keys.index("mode")]["child"] is False
+            assert drawn[keys.index("bias_recognition")]["child"] is False
+
+    def test_the_child_style_is_drawn_from_the_child_mark(self):
+        sheet = read_asset(settings_html.__file__, "web", "page.css")
+
+        assert ".omnia-field[data-child] { padding-left: 34px; }" in sheet
+        assert ".omnia-field[data-child]::before {" in sheet
+        # One mark for every child row: none indented by a route of its own.
+        assert ".omnia-field[data-requires]" not in sheet
 
     def test_turning_the_switch_on_frees_the_field(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]

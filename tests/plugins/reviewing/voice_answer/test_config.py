@@ -12,7 +12,7 @@ from itertools import groupby
 import pytest
 from pydantic import ValidationError
 
-from omnia.core.components.config.note_types import NoteTypeSettings
+from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
 from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
@@ -312,16 +312,10 @@ class TestTheCardSettings:
         ) == (True, "", "", True, True, "show")
 
 
-#: Read once at enable, for every card: never a note type's or a card's own.
-#: This computer's microphone and room are per machine, never per note type.
-_PER_MACHINE = {
-    "microphone",
-    "noise_handling",
-    "voice_strictness",
-    "vad_model",
-    "speech_threshold",
-}
-_GLOBAL_ONLY = {"shortcut", "show_button", "check_shortcut"} | _PER_MACHINE
+#: Read once at enable, for every card, or a model: never a note type's or a card's own.
+#: This computer's microphone is per machine, never per note type.
+_PER_MACHINE = {"microphone"}
+_GLOBAL_ONLY = {"shortcut", "show_button", "check_shortcut", "vad_model"} | _PER_MACHINE
 
 
 class TestEverythingPerCardIsScopable:
@@ -334,6 +328,23 @@ class TestEverythingPerCardIsScopable:
         # The bands track is drawn as its lead; its members are scopable with it.
         assert drawn - scopable == _GLOBAL_ONLY
         assert {"hard_from", "easy_from"} <= scopable
+
+    def test_a_note_type_reads_its_own_noise_handling(self):
+        # A noisy commute deck listens Robust; the rest of the collection stays Standard.
+        section = {
+            "noise_handling": "standard",
+            OVERRIDES_KEY: {
+                "42": {
+                    "name": "Commute",
+                    "values": {"noise_handling": "robust", "voice_strictness": "high"},
+                }
+            },
+        }
+        settings = NoteTypeSettings(VoiceAnswerSettings, section)
+
+        commute = settings.for_note_type(42)
+        assert (commute.noise_handling, commute.voice_strictness) == ("robust", "high")
+        assert settings.for_note_type(7).noise_handling == "standard"
 
     def test_the_button_is_offered(self):
         from omnia.gui.shell.settings.note_types.listing import NoteTypeListing

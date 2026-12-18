@@ -247,7 +247,7 @@
         ]));
         if (mode === "custom") {
           const way = current.mode === "python" ? "python" : "regex";
-          const inner = el("div", "ms-rule-custom");
+          const inner = el("div", "ms-rule-custom ms-seg-children");
           inner.appendChild(line(el("span", "ms-label", ui.rule_how), [
             segmented([{value: "regex", label: ui.rule_regex},
               {value: "python", label: ui.rule_python}], way, words, function (v) {

@@ -734,6 +734,33 @@ class TestTheAnswerLevels:
         assert after == [False, True]
         assert asked == "Typing"
 
+    def test_what_each_segmented_control_shows_is_drawn_as_its_children(
+        self, run_in_page, payloads
+    ):
+        """Each Level tab's groups, and a custom rule's rows, carry the child style: indented
+        under their control on a guide line (page.css ``.ms-seg-children``)."""
+        levels, rule = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "const row = rows()[0]; const panel = levelTwo(row);"
+            "out.push(row.querySelectorAll('.ms-level').map(function (level) {"
+            " return level.classList.contains('ms-seg-children'); }));"
+            "fire(panel.querySelector('.ms-target-adding').querySelector('.ms-add'), 'click');"
+            "const box = panel.querySelector('.ms-target-label-new');"
+            "box.value = 'Synonym'; fire(box, 'keydown', {key: 'Enter'});"
+            "fire(panel.querySelectorAll('.ms-seg-btn').filter(function (b) {"
+            " return b.textContent === 'Custom'; })[0], 'click');"
+            "out.push(panel.querySelector('.ms-rule-custom').classList"
+            ".contains('ms-seg-children'));",
+        )
+        sheet = read_asset(page_module.__file__, "web", "page.css")
+        start = sheet.index(".ms-seg-children {")
+
+        assert levels == [True, True]
+        assert rule is True
+        assert "padding-left: 18px" in sheet[start : sheet.index("}", start)]
+        assert ".ms-seg-children::before {" in sheet
+
     def test_level_twos_settings_are_in_their_groups(self, run_in_page, payloads):
         (drawn,) = _run(
             run_in_page,

@@ -77,8 +77,13 @@ function readOnly(key) {
 }
 // Everything the note type's form shows, from its DOM (the form itself is the page's own):
 // each node's classes, attributes, value, check, style and text.
+// Everything drawn in the note type's form but this computer's rows (`perMachine`), which take
+// input in either mode (TestThisComputersRows).
 function ntValues() {
-  return JSON.stringify(ntFields.all().map(function (n) {
+  return JSON.stringify(ntFields.all().filter(function (n) {
+    const row = n.closest(".omnia-field");
+    return !row || !row.querySelector(".omnia-nt-machine");
+  }).map(function (n) {
     return [n.className, n.attrs, n.value, n.checked, n.style, n._text, n.hidden];
   }));
 }
@@ -465,6 +470,7 @@ class TestReadOnlyControls:
     @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
     def test_view_mode_takes_no_input_on_any_control(self, run_in_page, plugin_id):
         opened = _note_type_payload({}, plugin_id)
+        machine = {f["key"] for f in opened["fields"] if f.get("perMachine")}
         kinds, inert, before, after, written = run_in_page(
             _PAGE,
             _PANE,
@@ -474,11 +480,16 @@ class TestReadOnlyControls:
             "out.push(ntFields.querySelectorAll('.omnia-field').map(function (r) {"
             " return r.getAttribute('data-control'); }));",
             "out.push(ntFields.querySelectorAll('.omnia-field').filter(function (r) {"
-            " return !r.parentNode.closest('.omnia-ctl');"
+            " return !r.parentNode.closest('.omnia-ctl')"
+            " && !r.querySelector('.omnia-nt-machine');"
             " }).every(function (r) { return !!r.querySelector('.omnia-ctl').inert; }));",
             "out.push(ntValues()); actOnEveryControl(); tick(); tick();",
             "out.push(ntValues());",
-            "out.push([saves().length, sent('save-ai-choice').length,"
+            # A save of this computer's rows only ever carries their keys.
+            "out.push([sent('save-config').filter(function (m) {"
+            " return Object.keys(m.data.values).some(function (k) {"
+            f" return {json.dumps(sorted(machine))}.indexOf(k) < 0; }}); }}).length,"
+            " sent('save-ai-choice').length,"
             " sent('note-type', 'save').length, state().save]);",
         )
 
@@ -490,7 +501,11 @@ class TestReadOnlyControls:
     @pytest.mark.parametrize("plugin_id", _PER_NOTE_TYPE)
     def test_edit_mode_frees_only_the_own_rows(self, run_in_page, plugin_id):
         opened = _note_type_payload({}, plugin_id)
-        own = {f["key"]: f["overridable"] for f in opened["fields"]}
+        # A note type's own rows take input, and so do this computer's (TestThisComputersRows).
+        own = {
+            f["key"]: f["overridable"] or bool(f.get("perMachine"))
+            for f in opened["fields"]
+        }
         (rows,) = run_in_page(
             _PAGE,
             _PANE,
@@ -530,6 +545,95 @@ class TestReadOnlyControls:
         )
 
         assert count == 0
+
+
+def _with_a_second_microphone() -> dict:
+    """Voice Answer's note-type form, with a microphone to pick besides the system default."""
+    opened = _note_type_payload({}, "voice_answer")
+    for field in opened["fields"]:
+        if field["key"] == "microphone":
+            field["choices"] = ["", "USB mic"]
+            field["choiceLabels"] = ["System default", "USB mic"]
+    return opened
+
+
+#: Pick "USB mic" in the note type's Microphone row.
+_PICK_USB_MIC = (
+    "const mic = ntRow('microphone');"
+    "mic.querySelector('.omnia-drop').getBoundingClientRect = function () {"
+    " return {top: 100, bottom: 130, left: 600, right: 820, width: 220}; };"
+    "fire(mic.querySelector('.omnia-drop-btn'), 'click');"
+    "fire(document.querySelector('.omnia-drop-floating')"
+    ".querySelectorAll('.omnia-drop-item')[1], 'click'); tick();"
+)
+
+
+class TestThisComputersRows:
+    """The microphone belongs to this computer: set on a note type's page, for the computer."""
+
+    def test_noise_handling_is_a_note_types_own_and_the_microphone_is_not(self):
+        fields = {f["key"]: f for f in _note_type_payload({}, "voice_answer")["fields"]}
+
+        assert fields["noise_handling"]["overridable"] is True
+        assert fields["voice_strictness"]["overridable"] is True
+        assert fields["speech_threshold"]["overridable"] is True
+        # A model is one choice for every note type (ADR-090).
+        assert fields["vad_model"]["overridable"] is False
+        assert fields["microphone"]["overridable"] is False
+        assert fields["microphone"]["perMachine"] is True
+
+    @pytest.mark.parametrize("mode", ["view", "edit"])
+    def test_it_takes_input_and_saves_for_this_computer(self, run_in_page, mode):
+        (seen,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(_with_a_second_microphone()),
+            _view() if mode == "view" else _edit(),
+            "const before = sent('save-config').length;",
+            _PICK_USB_MIC,
+            "const row = ntRow('microphone');"
+            "out.push({inert: !!row.querySelector('.omnia-ctl').inert,"
+            " note: row.querySelector('.omnia-nt-machine').textContent,"
+            " saved: sent('save-config').slice(before).map(function (m) { return m.data; }),"
+            " noteTypeSaves: sent('note-type', 'save').length});",
+        )
+
+        assert seen == {
+            "inert": False,
+            "note": "This computer, every note type",
+            "saved": [{"id": "va", "values": {"microphone": "USB mic"}}],
+            "noteTypeSaves": 0,
+        }
+
+    def test_the_note_types_save_never_carries_it(self, run_in_page):
+        (values,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(_with_a_second_microphone()),
+            _edit(),
+            _PICK_USB_MIC,
+            "fire(save, 'click');"
+            "out.push(sent('note-type', 'save').pop().data.values);",
+        )
+
+        assert "microphone" not in values
+        assert "noise_handling" in values
+
+    def test_back_draws_the_features_own_form_again(self, run_in_page):
+        (asked,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(_with_a_second_microphone()),
+            _view(),
+            _PICK_USB_MIC,
+            "const before = sent('open-pane').length;"
+            "fire(back, 'click'); out.push(sent('open-pane').length - before);",
+        )
+
+        assert asked == 1
 
 
 class TestNoteTypeMode:

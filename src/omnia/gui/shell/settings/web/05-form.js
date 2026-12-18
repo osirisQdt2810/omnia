@@ -318,6 +318,12 @@
     if (field.requires) {
       row.setAttribute("data-requires", field.requires);
     }
+    // A child row, drawn under its parent indented with a connector (page.css): one a switch or
+    // a choice above it frees (`requires`), and one shown only in a tab of the view switch
+    // above it (`view`), so every row of a tab is drawn as the child it is.
+    if (field.requires || field.view) {
+      row.setAttribute("data-child", "");
+    }
     if (field.requires && !field.requiresHides) {
       reason = el("div", "omnia-field-reason", field.requiresValue === undefined ? t(
         "Turn on \u201c{name}\u201d to use this.",

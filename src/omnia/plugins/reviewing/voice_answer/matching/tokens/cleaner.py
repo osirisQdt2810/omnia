@@ -13,7 +13,10 @@ that could be an answer:
 4. **immediate repeats collapsed**: ``the the cat`` -> ``the cat`` (a stutter, not a try).
    Only within the same sentence: ``Hackstar. Hackstar. Hackstar.`` keeps all three — each
    full stop marks a separate attempt, not one word said twice in the same breath — so a
-   matching strategy still counts every wrong try.
+   matching strategy still counts every wrong try. Nor a word said twice as one: written with
+   a hyphen (``pom-pom``), said twice in a row by the target itself, or making one of the
+   target's words when written together (``pom pom`` for "pompom") is the answer, not a
+   stutter.
 
 A cue or a filler that is itself part of the target (a card whose answer is "I'm sorry") is
 kept: the target's own words are ``protect``-ed.
@@ -28,10 +31,13 @@ import unicodedata
 from abc import ABC, abstractmethod
 from collections.abc import Collection
 from dataclasses import dataclass
+from itertools import pairwise
 
 from omnia.plugins.reviewing.voice_answer.matching.coverage import primary_language
 
 _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
+#: A word written twice with a hyphen between ("pom-pom"): one word, never a stutter.
+_HYPHEN_REPEAT = re.compile(r"(?<![^\W_])([^\W_]+)-\1(?![^\W_])")
 #: A sentence boundary: the repeat collapse never reaches across one (step 4 of the docstring).
 _SENTENCE_END = re.compile(r"[.!?]+")
 
@@ -120,7 +126,9 @@ class TokenCleaner(ABC):
 
     @abstractmethod
     def clean(self, text: str, *, protect: Collection[str] = ()) -> CleanedTranscript:
-        """``text`` as tokens; words in ``protect`` (the target's own) are never dropped."""
+        """``text`` as tokens; words in ``protect`` (the target's own, in its order when it
+        is a list or a tuple) are never dropped, nor a repeat of one the target repeats.
+        """
 
 
 class DisfluencyCleaner(TokenCleaner):
@@ -137,6 +145,11 @@ class DisfluencyCleaner(TokenCleaner):
     def clean(self, text: str, *, protect: Collection[str] = ()) -> CleanedTranscript:
         """See the module docstring for the four steps."""
         kept = frozenset(protect)
+        # Repeats that are one word said twice ("pom-pom"): hyphenated in the text, or the
+        # target's own (an ordered ``protect`` says which).
+        listed = list(protect) if isinstance(protect, (list, tuple)) else []
+        doubled = {word for word, after in pairwise(listed) if word == after}
+        doubled |= set(_HYPHEN_REPEAT.findall((text or "").casefold()))
         tagged = [
             (word, sentence)
             for sentence, chunk in enumerate(_SENTENCE_END.split(text or ""))
@@ -147,7 +160,10 @@ class DisfluencyCleaner(TokenCleaner):
         collapsed = [
             word
             for at, (word, _) in enumerate(tagged)
-            if at == 0 or tagged[at] != tagged[at - 1]
+            if at == 0
+            or tagged[at] != tagged[at - 1]
+            or word in doubled
+            or word + word in kept
         ]
         return CleanedTranscript(tuple(collapsed), repairs)
 
