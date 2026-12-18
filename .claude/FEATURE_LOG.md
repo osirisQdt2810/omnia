@@ -26,6 +26,11 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-18 — Voice Answer: compound words, noise handling per note type, segmented-tab children (PR #441)
+- Matching pairs a span of 1–3 heard words with a span of 1–3 answer words, scored on the joined text (spaces, hyphens and apostrophes ignored) with the usual phonetic scorer: "lobsterpot" ⇄ "lobster pot", "pom-pom" ⇄ "pom pom"; a span never beats an exact one-to-one alignment; typed grading ignores space/hyphen differences.
+- Noise handling moved from per machine to per note type (ADR-109 follow-up); the Microphone stays per machine.
+- Every row of a segmented control's tab is drawn as its child (Voice Answer Mode › On the answer, Memory Stages levels).
+
 ## 2026-12-18 — Ease pipeline: penalties and rewards per grader; Memory Stages Level 2 reward (ADR-112)
 
 **What:** Features declare `Adjustment`s (a `HelpPenalty` or a `DifficultyReward`, limited to some `GradeSource`s) for the showing on screen; each grader passes its own score through `EasePipeline.adjust(card, source, score)` (`s'' = R + (1 − R)(1 − P)·s`) and grades the result by its own bands. Memory Stages declares the cue penalty (typed, spoken), the spoken-at-choice penalty (spoken only) and the new **Level 2 reward** (50 %, every source); its "A miss here grades as" setting and `miss_rule` are gone. Grading Status lists each grader's adjustments before its final score. `fold.py` and `status.py` became packages.

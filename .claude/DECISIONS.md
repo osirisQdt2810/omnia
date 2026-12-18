@@ -5442,6 +5442,9 @@ Each sample's features can be found, read and removed with the sample; a new sam
 - **A neural VAD only**: rejected; it needs a model omnia-infer does not serve, and a pure Robust mode works offline at no cost.
 - **Keeping per-machine settings in a separate section and page**: rejected; the learner finds them beside the listening rows they change, and the repository split keeps every writer (form, undo, sync) right.
 
+### Follow-up (2026-12-18, PR #441)
+Noise handling (Standard / Robust / Neural, Voice strictness, Speech threshold) is no longer per machine: it is a normal Voice Answer setting, global and per note type / card, synced, and a machine value was migrated once. The voice-activity model stays one synced choice (ADR-090 bans a model per note type). Only the Microphone stays per machine, because device names differ between computers; it is editable in note-type views with a "this computer, every note type" note.
+
 ## ADR-110: Interface modules are named for their concept; Memory Stages gains form ticks and a second answer level (amends ADR-094, ADR-109)
 **Date:** 2026-12-18
 **Status:** Accepted
