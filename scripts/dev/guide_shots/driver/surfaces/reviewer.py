@@ -9,7 +9,7 @@ Voice Answer's take is real too, up to the microphone: the record shortcut start
 canned recorder hands over silence, the canned speech-to-text "hears" the shot's transcript,
 and the feature checks it, flips the card and grades as it would for a voice. The Pronunciation
 check's buttons are pressed through the ops they send (``pron_recheck``, ``pron_probe``,
-``pron_say``), and a step waits until the panel's slow step has finished.
+``pron_say``, ``pron_retake``), and a step waits until the panel's slow step has finished.
 """
 
 from __future__ import annotations
@@ -82,6 +82,7 @@ class ReviewerSurface:
                 "pronunciation": lambda _step: self._pronunciation(),
                 "recheck": self._recheck,
                 "probe": lambda _step: self._check_op("pron_probe", {}, reveal=True),
+                "retake": self._retake,
                 "say": self._say,
                 "freeze_countdown": self._freeze_countdown,
             },
@@ -212,6 +213,13 @@ class ReviewerSurface:
             reveal=True,
         )
 
+    def _retake(self, step: Step) -> None:
+        """↻ Try again: a new take of ``transcript``, started and stopped from the panel."""
+        self._canned.hear_step(step)
+        self._send("pron_retake", {})
+        pump(400)
+        self._check_op("pron_retake", {})
+
     def _say(self, step: Step) -> None:
         """🔊: ``text`` (by default the whole expected answer) in the configured voice."""
         text = step.arg("text") or self._check_state().expected
@@ -223,8 +231,7 @@ class ReviewerSurface:
         Args:
             reveal: Bring the panel's end into view, where the result is added.
         """
-        message = json.dumps({"plugin": "voice_answer", "op": op, "data": data})
-        self._card.run(f"pycmd({json.dumps('omnia:' + message)}); true")
+        self._send(op, data)
         pump(300)
         self._until(lambda: not self._check_state().busy, timeout_s=20)
         pump(1200)
@@ -256,6 +263,11 @@ class ReviewerSurface:
             raise LookupError("no Auto Flip countdown on the card")
 
     # --- helpers ----------------------------------------------------------------------
+    def _send(self, op: str, data: dict[str, Any]) -> None:
+        """Send one of the Pronunciation check's ops as its button does."""
+        message = json.dumps({"plugin": "voice_answer", "op": op, "data": data})
+        self._card.run(f"pycmd({json.dumps('omnia:' + message)}); true")
+
     def _press(self, keys: str) -> None:
         """Fire the reviewer shortcut bound to ``keys``, through its own ``QShortcut``."""
         wanted = QKeySequence(keys).toString()

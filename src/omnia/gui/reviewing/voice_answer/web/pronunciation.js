@@ -90,6 +90,7 @@ function omniaPronBox() {
     close: function () { send("pron_close"); },
     replay: function () { send("pron_play"); },
     say: function (text) { send("pron_say", {text: text}); },
+    retake: function () { send("pron_retake"); },
     recheck: function (choice) { send("pron_recheck", choice); },
     probe: function () { send("pron_probe"); },
     options: function (picks) { send("pron_options", picks); },

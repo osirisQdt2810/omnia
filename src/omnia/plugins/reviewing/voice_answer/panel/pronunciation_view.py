@@ -27,6 +27,7 @@ from omnia.gui.shell.kit.assets import (
     model_source,
     pronunciation_panel,
     read_asset,
+    scoped_tokens,
     side_drawer,
     speech_words,
 )
@@ -48,9 +49,16 @@ _WORDS_CSS, _WORDS_JS = speech_words()
 _SOURCE_CSS, _SOURCE_JS = model_source()
 _PANEL_CSS, _PANEL_JS = pronunciation_panel()
 _DRAWER_CSS, _DRAWER_JS = side_drawer()
-#: The shared word drawing, model picker, panel and side panel, then the check's own look.
+#: Where the reviewer's night mode is said: Anki sets one of these classes on the body.
+_NIGHT = tuple(
+    f"{night} #omnia-pron-drawer"
+    for night in (".nightMode", ".night_mode", ".night-mode")
+)
+#: The kit's tokens on the side panel, the shared word drawing, model picker, panel and side
+#: panel, then the check's own look.
 CSS = (
-    _WORDS_CSS
+    scoped_tokens("#omnia-pron-drawer", _NIGHT)
+    + _WORDS_CSS
     + _SOURCE_CSS
     + _PANEL_CSS
     + _DRAWER_CSS

@@ -17,6 +17,7 @@ This module imports nothing from ``aqt``/``anki`` so it tests headless.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from omnia.core.language import i18n
@@ -295,6 +296,32 @@ def with_tokens(css: str) -> str:
     because the host webview's CSP allows no external stylesheet.
     """
     return read_asset(__file__, "web", "tokens.css") + "\n" + css
+
+
+def scoped_tokens(scope: str, dark: tuple[str, ...]) -> str:
+    """Omnia's design tokens (``web/tokens.css``) set on ``scope`` instead of a page's body.
+
+    For a part of a page Omnia does not own (the reviewer's side panel, on a card whose own
+    stylesheet styles the body): its type scale, spacing, radii and light palette on ``scope``,
+    and the dark palette on each of ``dark`` (the selectors of Anki's night mode around it). The
+    one source stays ``tokens.css``: nothing is copied, so a token changed there changes here.
+    """
+    sheet = re.sub(
+        r"/\*.*?\*/", "", read_asset(__file__, "web", "tokens.css"), flags=re.S
+    )
+
+    def block(selector: str) -> str:
+        found = re.search(rf"(?m)^{re.escape(selector)}\s*\{{([^}}]*)\}}", sheet)
+        if found is None:
+            raise ValueError(f"tokens.css has no {selector!r} block")
+        return found.group(1).strip()
+
+    scale, light, night = (
+        block("body"),
+        block("body.omnia-light"),
+        block("body.omnia-dark"),
+    )
+    return f"{scope} {{\n{scale}\n{light}\n}}\n" f"{', '.join(dark)} {{\n{night}\n}}\n"
 
 
 def with_sender(js: str) -> str:

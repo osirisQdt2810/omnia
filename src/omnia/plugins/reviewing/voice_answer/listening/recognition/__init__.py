@@ -26,7 +26,10 @@ from __future__ import annotations
 from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic import (
     AcousticCheck,
 )
-from omnia.plugins.reviewing.voice_answer.listening.recognition.aids import HintAids
+from omnia.plugins.reviewing.voice_answer.listening.recognition.aids import (
+    HintAids,
+    TranscriptScoring,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition.full import AnswerHint
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     Acceptance,
@@ -74,5 +77,6 @@ __all__ = [
     "NoHint",
     "RecognitionHint",
     "SoundAlikeHint",
+    "TranscriptScoring",
     "register_hint",
 ]

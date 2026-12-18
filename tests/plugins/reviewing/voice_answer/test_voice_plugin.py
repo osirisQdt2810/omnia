@@ -1094,6 +1094,7 @@ class TestPronunciationCheckWiring:
         "pron_say",
         "pron_recheck",
         "pron_probe",
+        "pron_retake",
         "pron_width",
         "pron_options",
         "pron_keys",
@@ -1280,6 +1281,19 @@ class TestPronunciationCheckWiring:
         # The grading transcription ran once, with no expected answer handed to it.
         (_audio, options), *_detailed = env.stt.calls
         assert options == {"mime": "audio/wav", "language": "en"}
+
+    def test_the_record_key_stops_a_new_take_in_the_panel(self, env):
+        env.enable(bridge=FakeBridge(side="answer"))
+        self._speak(env)
+        router = env.ctx.web._router
+        router.dispatch("omnia:voice_answer:pron_open", env.reviewer)
+        router.dispatch("omnia:voice_answer:pron_retake", env.reviewer)
+        assert env.plugin._check.retaking
+
+        env.plugin._on_shortcut()
+
+        assert not env.plugin._check.retaking
+        assert env.plugin._controller.phase == "idle"
 
 
 class TestSayingDoneWiring:

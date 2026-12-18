@@ -7,9 +7,10 @@ The providers, per shot:
 
 * **every shot** runs on shadows (:meth:`CannedServices.shadow`): each registered provider class
   is swapped for its canned shadow, which reads exactly like it in the settings pages and answers
-  from the shot's :class:`~.providers.CannedScript`. Nothing a shot does (a Run test, a re-check
-  model, an Auto-detect voice, the Assistant's model) reaches a network, a key or a download, and
-  no runtime is woken for it;
+  from the shot's :class:`~.providers.CannedScript`, and omnia-infer's scorer is the canned
+  :class:`~.providers.CannedScorer`. Nothing a shot does (a Run test, a re-check model, an
+  Auto-detect voice, the Assistant's model, a fit to the answer) reaches a network, a key or a
+  download, and no runtime is woken for it;
 * a shot **outside the settings window** is also routed (:meth:`CannedServices.route`): the
   canned providers are registered as :data:`~.providers.CANNED`, each active feature's text and
   speech-to-text choices point at it, and Omnia's text-to-speech default too.
@@ -24,6 +25,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from omnia.core.intelligence.providers.infer import hearing
 from omnia.core.intelligence.providers.llm.registry import LLM_REGISTRY, register_llm
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.intelligence.providers.stt.registry import STT_REGISTRY, register_stt
@@ -34,6 +36,7 @@ from scripts.dev.guide_shots.driver.fakes.providers import (
     CANNED,
     CannedLLM,
     CannedProvider,
+    CannedScorer,
     CannedScript,
     CannedSpeech,
     CannedSTT,
@@ -73,6 +76,7 @@ class CannedServices:
         self._real: list[tuple[Any, str, type[Any]]] = []
         self._wakers: dict[str, Any] = {}
         self._assistant_choice = False
+        self._scorer: Any = None
         self._script = CannedScript()
         CannedProvider.play(self._script)
 
@@ -93,11 +97,14 @@ class CannedServices:
         *,
         recheck: CannedSpeech | None = None,
         voice: CannedSpeech | None = None,
+        fit: dict[str, float] | None = None,
     ) -> None:
-        """What the speech models hear from now on, in the take and in the synthetic voice."""
+        """What the speech models hear from now on, in the take and in the synthetic voice,
+        and how well the take fits each candidate the Scoring model is asked about."""
         self._script.take = take
         self._script.recheck = recheck
         self._script.voice = voice
+        self._script.fit = dict(fit or {})
 
     def hear_step(self, step: Any) -> None:
         """What a ``heard`` (or ``speak``) step says the speech models hear."""
@@ -108,6 +115,7 @@ class CannedServices:
             ),
             recheck=CannedSpeech.of(recheck) if recheck else None,
             voice=CannedSpeech.of(voice) if voice else None,
+            fit={str(k): float(v) for k, v in (step.arg("fit") or {}).items()},
         )
 
     def add_reply(self, text: str, match: str = "") -> None:
@@ -151,6 +159,9 @@ class CannedServices:
         self._wakers = dict(RUNTIME_WAKERS)
         for name, waker in self._wakers.items():
             RUNTIME_WAKERS[name] = _Asleep(waker)
+        # The hub builds the scorer from this name at each call (``transcript_scorer``).
+        self._scorer = hearing.InferScorer
+        hearing.InferScorer = CannedScorer  # type: ignore[misc,assignment]
         self._drop_built()
 
     def route(self) -> None:
@@ -186,6 +197,9 @@ class CannedServices:
         self._real.clear()
         RUNTIME_WAKERS.update(self._wakers)
         self._wakers = {}
+        if self._scorer is not None:
+            hearing.InferScorer = self._scorer  # type: ignore[misc]
+            self._scorer = None
         for _kind, registry in _REGISTRIES:
             registry._classes.pop(CANNED, None)
         # A stream held at ``pause_after`` lets go; the next shot starts from a fresh script.

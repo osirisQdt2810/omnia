@@ -56,11 +56,21 @@ class TestCheckState:
             expected="I thought so",
             take=Heard(_transcript("I taught so"), None).against("I thought so"),
             stronger=Heard(_transcript("I thought so"), None).against("I thought so"),
+            earlier=[Heard(_transcript("I taught so"), None).against("I thought so")],
         )
         state.expected = "I taught so"
         state.realign()
         assert state.take.alignment.matched == 3
         assert state.stronger.alignment.matched == 2
+        assert state.earlier[0].alignment.matched == 3
+
+    def test_each_recheck_stacks_the_newest_first(self):
+        state = CheckState()
+        first = Heard(_transcript("I taught so", "medium"), None, "medium")
+        second = Heard(_transcript("I thought so", "large"), None, "large")
+        state.rechecked(first)
+        state.rechecked(second)
+        assert state.stronger is second and state.rechecks == [second, first]
 
     def test_the_spoken_language_is_the_set_one_else_the_detected_one(self):
         heard = Heard(_transcript("hi"), None)
@@ -75,8 +85,9 @@ class TestCheckReport:
 
     def test_the_payload_lines_up_scores_and_judges(self):
         payload = CheckReport().payload(self._state())
-        assert payload["heard"]["title"] == "What small.en heard:"
-        assert payload["expected"]["score"] == "2 of 3 words heard right"
+        assert payload["heard"]["model"] == "small.en"
+        assert payload["expected"]["score"] == "✗ 2 of 3 words heard right"
+        assert payload["expected"]["ok"] is False
         assert [(r["op"], r["expected"]) for r in payload["expected"]["rows"]][1] == (
             "sub",
             "thought",
@@ -84,6 +95,20 @@ class TestCheckReport:
         (verdict,) = payload["verdicts"]
         assert (verdict["kind"], verdict["word"]) == ("unchecked", "thought")
         assert payload["recheck"] is None and payload["can_probe"] is True
+        assert payload["rechecks"] == []
+
+    def test_every_word_heard_right_is_an_ok_summary(self):
+        take = Heard(_transcript(EXPECTED), None, "small.en").against(EXPECTED)
+        state = CheckState(expected=EXPECTED, model="small.en", take=take)
+        expected = CheckReport().payload(state)["expected"]
+        assert (expected["score"], expected["ok"]) == (
+            "✓ All 3 words heard right",
+            True,
+        )
+
+    def test_a_word_by_word_row_says_how_sure_the_model_was(self):
+        rows = CheckReport().payload(self._state())["expected"]["rows"]
+        assert [row["percent"] for row in rows] == [95, 30, 95]
 
     def test_every_panel_word_is_in_the_payload_and_a_pair(self):
         labels = CheckReport().payload(self._state())["labels"]
@@ -98,15 +123,21 @@ class TestCheckReport:
         stronger = Heard(_transcript(EXPECTED, "medium.en"), None, "medium.en")
         state = self._state(stronger=stronger.against(EXPECTED))
         payload = CheckReport().payload(state)
-        recheck = payload["recheck"]
-        assert recheck["title"] == "What medium.en heard:" and "sources" not in recheck
+        assert payload["recheck"] is None
+        (card,) = payload["rechecks"]
+        assert (card["model"], card["score"], card["ok"]) == (
+            "medium.en",
+            "✓ All 3 words heard right",
+            True,
+        )
+        assert [row["op"] for row in card["rows"]] == ["match"] * 3
         (verdict,) = payload["verdicts"]
         assert verdict["kind"] == "bigger_hears" and "medium.en" in verdict["line"]
 
     def test_the_picker_is_the_pages_and_kept_as_given(self):
         picker = {"sources": {"builtin": []}, "labels": {}, "selected": {}}
         recheck = CheckReport().payload(self._state(), recheck=picker)["recheck"]
-        assert recheck == {**picker, "words": None}
+        assert recheck == picker
 
     def test_before_the_take_is_heard_only_the_step_shows(self):
         state = CheckState(expected=EXPECTED, busy="open", status="Listening…")
@@ -161,7 +192,10 @@ class TestSounds:
             True,
         )
         assert [d["line"] for d in row["diffs"]] == ["extra /t/", "/ɜː/ heard as /oʊ/"]
-        assert section["score"] == "2 of 3 sounds heard right"
+        assert (section["score"], section["ok"]) == (
+            "✗ 2 of 3 sounds heard right",
+            False,
+        )
 
     def test_an_error_has_no_rows(self):
         from omnia.core.intelligence.speech.pronunciation.check import HeardSounds

@@ -338,7 +338,14 @@ _CHECK = {
         "text": "I thought so",
         "score": "2 of 3 words heard right",
         "rows": [
-            {"op": "match", "expected": "I", "heard": "I", "band": "sure", "tip": ""},
+            {
+                "op": "match",
+                "expected": "I",
+                "heard": "I",
+                "band": "sure",
+                "tip": "",
+                "percent": 97,
+            },
             {
                 "op": "sub",
                 "expected": "thought",
@@ -376,7 +383,7 @@ class TestThePronunciationCheck:
             " fire(b, 'click'); });"
             "fire(panel.querySelector('.omnia-sw-say'), 'click');"
             "out.push({hidden: checkBox.hidden,"
-            " score: panel.querySelector('.omnia-pron-score').textContent,"
+            " score: panel.querySelector('.omnia-pron-pill').textContent,"
             " cells: panel.querySelectorAll('.omnia-sw-cell').length,"
             " said: sent('stt_say').map(function (e) { return e.data.text; }),"
             " probes: sent('stt_probe').length});",
@@ -418,7 +425,7 @@ class TestThePronunciationCheck:
         }
         assert clean["probe"] == 0 and clean["help_shown"] is False
 
-    def test_a_cell_shows_its_word_and_only_what_went_differently(
+    def test_a_cell_shows_its_word_and_under_it_how_sure_or_what_went_differently(
         self, run_in_page, script
     ):
         (cells,) = _run(
@@ -431,11 +438,12 @@ class TestThePronunciationCheck:
             "  return c.querySelectorAll('span').map(function (s) {"
             "   return s.textContent; }); }));",
         )
-        # A word heard right is just the word; one heard as another says what was heard.
+        # A word heard right says how sure the model was (when it said); one heard as
+        # another says what was heard. Every chip has the line, so a row of the grid lines up.
         assert cells == [
-            ["I"],
+            ["I", "97%"],
             ["thought", "heard “taught”"],
-            ["so"],
+            ["so", ""],
             ["much", "not heard"],
             ["extra word", "um"],
         ]
@@ -457,7 +465,7 @@ class TestThePronunciationCheck:
         assert legend == {
             "host": "omnia-sw-host",
             "tab": 0,
-            "icon": "i",
+            "icon": "ⓘ",
             "tip": "How sure the model was:sure",
         }
 

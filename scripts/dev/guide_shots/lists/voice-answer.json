@@ -33,6 +33,15 @@
       }
     },
     {
+      "key": "word",
+      "note_type": "Speaking (demo)",
+      "fields": {
+        "Front": "To jump forward suddenly to attack, after waiting.",
+        "Back": "pounce",
+        "KeyPhrases": ""
+      }
+    },
+    {
       "key": "pron",
       "note_type": "Speaking (demo)",
       "fields": {
@@ -111,9 +120,101 @@
       "steps": [{"do": "wait", "ms": 1500}]
     },
     {
+      "id": "09-hint-acoustic",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu",
+          "hint_strength": "acoustic"
+        }
+      },
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane:not([hidden]) [data-key=\"hint_strength\"]').scrollIntoView({block:'start'})"
+        },
+        {"do": "wait", "ms": 600}
+      ]
+    },
+    {
+      "id": "10-hint-sound-alikes",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu",
+          "hint_strength": "sound_alikes"
+        }
+      },
+      "steps": [
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-pane:not([hidden]) [data-key=\"hint_strength\"]').scrollIntoView({block:'start'})"
+        },
+        {"do": "wait", "ms": 600}
+      ]
+    },
+    {
       "id": "p01-panel",
       "surface": "reviewer",
       "cards": ["pron"],
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu"
+        }
+      },
       "steps": [
         {
           "do": "speak",
@@ -121,7 +222,8 @@
           "words": [
             ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
             ["eat", 0.58], ["breakfast.", 0.94]
-          ]
+          ],
+          "fit": {"have breakfast": 0.63}
         },
         {"do": "pronunciation"}
       ],
@@ -131,6 +233,28 @@
       "id": "p02-verdict",
       "surface": "reviewer",
       "cards": ["pron"],
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu"
+        }
+      },
       "steps": [
         {
           "do": "speak",
@@ -139,7 +263,8 @@
             ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
             ["eat", 0.58], ["breakfast.", 0.94]
           ],
-          "voice": {"transcript": "I wake up at seven and have breakfast."}
+          "voice": {"transcript": "I wake up at seven and have breakfast."},
+          "fit": {"have breakfast": 0.63}
         },
         {"do": "pronunciation"},
         {"do": "probe"}
@@ -150,6 +275,28 @@
       "id": "p03-recheck",
       "surface": "reviewer",
       "cards": ["pron"],
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu"
+        }
+      },
       "steps": [
         {
           "do": "speak",
@@ -158,10 +305,49 @@
             ["I", 0.98], ["wake", 0.96], ["up", 0.97], ["at", 0.95], ["seven", 0.93], ["and", 0.97],
             ["eat", 0.58], ["breakfast.", 0.94]
           ],
-          "recheck": {"transcript": "I wake up at seven and have breakfast."}
+          "recheck": {"transcript": "I wake up at seven and have breakfast."},
+          "fit": {"have breakfast": 0.63}
         },
         {"do": "pronunciation"},
-        {"do": "recheck"}
+        {"do": "click", "selector": ".omnia-pron-toggle"},
+        {"do": "recheck", "provider": "custom:omnia-infer (local)", "model": "whisper-medium"}
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "p05-fit",
+      "surface": "reviewer",
+      "cards": ["word"],
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu"
+        }
+      },
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "Pounds.",
+          "words": [["Pounds.", 0.34]],
+          "fit": {"pounce": 0.63}
+        },
+        {"do": "pronunciation"}
       ],
       "crop": "card"
     },

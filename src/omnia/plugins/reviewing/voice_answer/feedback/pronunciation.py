@@ -22,7 +22,13 @@ in the collection, never synced:
   verdict per mismatched word;
 * in **Sounds** mode (ADR-101), the take heard by the chosen sounds model too, its sounds
   against the answer's (:class:`~omnia.core.intelligence.speech.pronunciation.modes.SoundsMode`);
-  the voice's reading goes through it as well, as a check on the sounds model itself.
+  the voice's reading goes through it as well, as a check on the sounds model itself;
+* **Fit to the answer** (:mod:`.fit`), on every result card: how well the take fits the answer
+  (or each key phrase of a long one) next to what that model heard, weighed by Voice Answer's
+  Scoring model; with none chosen, one line saying where to choose one;
+* **↻ Try again**: a new take recorded in the panel (:class:`~.fit.Retake`), heard and weighed
+  as the first was, so listen → say → see the fit is one row. The card's answer and grade stay
+  the first take's.
 
 What it listens to, the sounds model and whether the take is sent the card's recognition prompt
 ("Hint the expected answer") are the window's own picks (the shared
@@ -45,14 +51,14 @@ else lets it go.
 
 Diagnostic only: nothing here reaches a result, a grade or the ease pipeline. Every
 transcription (take, re-check, probe) is sent the card's recognition prompt while the window's
-hint is ticked. Every slow step
+hint is ticked. Each re-check's result is a card of its own, the newest first. Every slow step
 runs off the Qt thread; each result carries the check it belongs to, so a late one never lands
 on the next card.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -75,8 +81,16 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
     StoredCheckOptions,
 )
+from omnia.plugins.reviewing.voice_answer.feedback.fit import (
+    FitAnswer,
+    FitScoring,
+    Retake,
+)
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_picker import RecheckPicker
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    TranscriptScoring,
+)
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     PronunciationView,
 )
@@ -88,12 +102,24 @@ logger = get_logger("voice_answer")
 OPENING = "open"
 RECHECKING = "recheck"
 PROBING = "probe"
+RETAKING = "retake"
 #: How a failed re-check or probe is said: by its step, never as if the take had failed.
 _STEP_FAILED = {
     RECHECKING: Text("Re-check failed: {error}", "Không kiểm tra lại được: {error}"),
     PROBING: Text(
         "Is it me or the model? failed: {error}",
         "Không chạy được Do tôi hay do model?: {error}",
+    ),
+}
+#: ↻ Try again's words: the button, the button while a new take records, its tooltip.
+_RETAKE = {
+    "label": Text("↻ Try again", "↻ Thử lại"),
+    "stop": Text("■ Stop", "■ Dừng"),
+    "title": Text(
+        "Say it again without leaving the panel: the new take is heard and weighed the same "
+        "way. The card's grade stays.",
+        "Nói lại mà không rời bảng: bản ghi mới được nghe và so như lần đầu. Điểm của thẻ "
+        "giữ nguyên.",
     ),
 }
 
@@ -113,6 +139,10 @@ class _Check(CheckState):
     voice: Optional[CheckVoice] = None
     # The take as each model heard it, kept for as long as the take is.
     listener: Optional[TakeListener] = None
+    # The card's key phrases (Fit to the answer weighs each of a long answer's).
+    key_phrases: tuple[str, ...] = ()
+    # Each transcript of the take weighed against the answer, kept for as long as the take is.
+    fit: Optional[FitScoring] = None
 
 
 class PronunciationCheck:
@@ -135,6 +165,10 @@ class PronunciationCheck:
         open_keys: Opens AI settings on 🔑 Keys (where a sounds model is downloaded).
         on_panel: Told whether the panel is open: True each time it is drawn open, False
             once when it closes (the answer side's "done" listening pauses meanwhile).
+        scorer: Voice Answer's Scoring model, for Fit to the answer (None: none is chosen).
+        key_phrases: The key phrases of a card.
+        recorder: Voice Answer's microphone, for ↻ Try again (None: no Try again).
+        recording: Whether Voice Answer is recording or transcribing an answer now.
     """
 
     def __init__(
@@ -154,8 +188,19 @@ class PronunciationCheck:
         remember_options: Callable[[CheckOptions], None] = lambda _options: None,
         open_keys: Callable[[], None] = lambda: None,
         on_panel: Callable[[bool], None] = lambda _open: None,
+        scorer: Optional[TranscriptScoring] = None,
+        key_phrases: Callable[[Any], Sequence[str]] = lambda _card: (),
+        recorder: Any = None,
+        recording: Callable[[], bool] = lambda: False,
     ) -> None:
         self._settings = settings
+        self._scorer = scorer
+        self._key_phrases = key_phrases
+        self._retake = (
+            Retake(recorder, bridge.single_shot, recording)
+            if recorder is not None
+            else None
+        )
         self._on_panel = on_panel
         self._options = StoredCheckOptions.read(settings)
         self._remember_options = remember_options
@@ -215,6 +260,7 @@ class PronunciationCheck:
             note=note,
             voice=CheckVoice(self._providers),
             listener=TakeListener(self._run_async),
+            fit=FitScoring(self._scorer, self._run_async, audio),
         )
         logger.info(
             "voice_answer: kept the take of card %s for the Pronunciation check "
@@ -237,6 +283,7 @@ class PronunciationCheck:
         """
         undone, self._undone = self._undone, False
         older, self._shelved = self._shelved, None
+        self._cancel_retake()
         if self._check is not None:
             # The card just left the screen: its take waits one question, for an Undo.
             self._release(self._check)
@@ -267,6 +314,7 @@ class PronunciationCheck:
 
     def forget(self) -> None:
         """Delete the take and close the check (a new take, the review or the profile ends)."""
+        self._cancel_retake()
         if self._check is not None:
             self._release(self._check)
         self._take.discard()
@@ -324,16 +372,22 @@ class PronunciationCheck:
             )
             return
         check.open, check.reveal = True, reveal
-        check.expected = self._expected(self._bridge.current_card())
+        card = self._bridge.current_card()
+        check.expected = self._expected(card)
+        check.key_phrases = tuple(self._key_phrases(card))
         self._hold(check)
         if check.take is None and not check.busy:
             self._listen_take(check)
         self._render(check)
 
     def close(self) -> None:
-        """Close the panel; the take stays for the button."""
-        if self._check is not None:
-            self._release(self._check)
+        """Close the panel; the take stays for the button (a new one recording is dropped)."""
+        check = self._check
+        if check is not None and check.busy == RETAKING:
+            self._cancel_retake()
+            check.busy = check.status = ""
+        if check is not None:
+            self._release(check)
         self._bridge.eval(self._view.close_js())
 
     def resize(self, width: object) -> None:
@@ -408,8 +462,83 @@ class PronunciationCheck:
             ),
             pending,
             lambda: self._hear(stt, audio, mime, check, chosen, self._prompt(check)),
-            lambda heard: setattr(check, "stronger", heard),
+            lambda heard: self._rechecked(check, heard),
         )
+
+    def _rechecked(self, check: _Check, heard: Heard) -> None:
+        """A re-check heard the take: its card goes on top, and its fit is weighed."""
+        check.rechecked(heard)
+        self._weigh(check, heard)
+
+    @property
+    def retaking(self) -> bool:
+        """Whether ↻ Try again is recording a new take (the microphone is the panel's)."""
+        return self._retake is not None and self._retake.recording
+
+    def retake(self) -> None:
+        """↻ Try again: record a new take in the panel, or stop the one recording.
+
+        The new take replaces the kept one for the check only: it is heard as the window's
+        picks say and weighed against the answer, its re-checks and probe start over. The
+        card's answer and grade stay the first take's.
+        """
+        check, retake = self._live(), self._retake
+        if check is None or retake is None or not check.open:
+            return
+        if retake.recording:
+            retake.stop()
+            return
+        if check.busy:
+            return
+        check.error = ""
+        if retake.start(
+            lambda audio: self._retaken(check, audio),
+            lambda error: self._retake_failed(check, error),
+        ):
+            check.busy = RETAKING
+            check.status = t(
+                "Recording… say it again, then press ■ Stop.",
+                "Đang ghi âm… hãy nói lại, rồi nhấn ■ Dừng.",
+            )
+        self._render(check)
+
+    def _retaken(self, check: _Check, audio: bytes) -> None:
+        """The new take came: kept, then heard and weighed as the first was."""
+        if check is not self._check:
+            return
+        check.busy = check.status = ""
+        try:
+            self._take.keep(audio, ext="wav", owner=check.card_id)
+        except OSError:
+            logger.exception("voice_answer: could not keep the new take for the check")
+            self.forget()
+            self._bridge.tooltip(
+                t("The recording could not be saved.", "Không lưu được bản ghi âm.")
+            )
+            return
+        logger.info(
+            "voice_answer: a new take of card %s for the Pronunciation check (%d bytes)",
+            check.card_id,
+            len(audio),
+        )
+        check.take = check.probe = check.stronger = None
+        check.earlier, check.note = [], None
+        check.fit = FitScoring(self._scorer, self._run_async, audio)
+        if check.listener is not None:
+            check.listener.reset()
+        self._listen_take(check)
+
+    def _retake_failed(self, check: _Check, error: str) -> None:
+        if check is not self._check:
+            return
+        if check.busy == RETAKING:
+            check.busy = check.status = ""
+        check.error = error
+        self._render(check)
+
+    def _cancel_retake(self) -> None:
+        if self._retake is not None:
+            self._retake.cancel()
 
     def options(self, data: dict[str, Any]) -> None:
         """The learner changed a pick of the window (hint, listen to, sounds model).
@@ -424,7 +553,11 @@ class PronunciationCheck:
         self._options = picked
         self._remember_options(picked)
         check = self._live()
-        if check is None or not check.open or check.busy in (RECHECKING, PROBING):
+        if (
+            check is None
+            or not check.open
+            or check.busy in (RECHECKING, PROBING, RETAKING)
+        ):
             return
         check.probe = None
         self._listen_take(check)
@@ -554,7 +687,24 @@ class PronunciationCheck:
         if check.busy == OPENING:
             check.busy = check.status = ""
         self._render(check)
+        self._weigh(check, heard)
         self._prefetch(check)
+
+    def _weigh(self, check: _Check, heard: Heard) -> None:
+        """Fit to the answer: what ``heard`` says, weighed off the Qt thread (once per
+        transcript); the panel is drawn again when it comes."""
+        if check.fit is None:
+            return
+
+        def came() -> None:
+            if check is self._check:
+                self._render(check)
+
+        check.fit.weigh(self._fit_answer(check), heard.transcript.text, came)
+
+    @staticmethod
+    def _fit_answer(check: _Check) -> FitAnswer:
+        return FitAnswer(check.expected, check.key_phrases, check.spoken_language)
 
     def _prefetch(self, check: _Check) -> None:
         """Words shown and a sounds model picked: ask it now, so Sounds is quick."""
@@ -701,9 +851,35 @@ class PronunciationCheck:
         payload["drawer"] = self._view.drawer(self._width)
         payload["options"] = self._options.payload(
             self._sounds_picker.payload(self._options.sounds),
-            locked=check.busy in (RECHECKING, PROBING),
+            locked=check.busy in (RECHECKING, PROBING, RETAKING),
         )
+        payload["retake"] = self._retake_payload()
+        self._fits(check, payload)
         return payload
+
+    def _retake_payload(self) -> Optional[dict[str, Any]]:
+        """↻ Try again's button: its words, and whether a new take is recording."""
+        if self._retake is None:
+            return None
+        recording = self._retake.recording
+        return {
+            "label": tr(_RETAKE["stop" if recording else "label"]),
+            "title": tr(_RETAKE["title"]),
+            "recording": recording,
+        }
+
+    def _fits(self, check: _Check, payload: dict[str, Any]) -> None:
+        """Each result card's Fit to the answer, under what its model heard."""
+        fit = check.fit
+        if fit is None:
+            return
+        answer = self._fit_answer(check)
+        take, heard = check.take, payload.get("heard")
+        if take is not None and heard is not None:
+            sounds = take.sounds.check if take.sounds is not None else None
+            heard["fit"] = fit.block(answer, take.transcript.text, sounds)
+        for card, result in zip(payload["rechecks"], check.rechecks, strict=True):
+            card["fit"] = fit.block(answer, result.transcript.text)
 
     # --- Auto Flip, the take's card -----------------------------------------------------
     def _hold(self, check: _Check) -> None:

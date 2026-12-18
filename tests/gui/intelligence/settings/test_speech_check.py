@@ -135,7 +135,7 @@ class TestTheCheck:
         page = _Page()
         page.transcribed()
         payload = page.check.payload()
-        assert payload["expected"]["score"] == "2 of 3 words heard right"
+        assert payload["expected"]["score"] == "✗ 2 of 3 words heard right"
         assert payload["heard"] is None  # the playground shows the transcript itself
         assert payload["labels"]["diagnostic"] == ""  # no card's grade on this page
         (verdict,) = payload["verdicts"]
@@ -153,7 +153,7 @@ class TestTheCheck:
         page.transcribed()
         page.check.compared(_heard(EXPECTED, "medium.en"))
         payload = page.check.payload()
-        assert payload["recheck"]["title"] == "What medium.en heard:"
+        assert payload["rechecks"][0]["model"] == "medium.en"
         (verdict,) = payload["verdicts"]
         assert verdict["kind"] == "bigger_hears"
 

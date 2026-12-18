@@ -424,6 +424,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
         check_button = CheckBarButton(ctx.bar, self.id, settings.check_shortcut)
         if settings.show_button:
             check_button.declare()
+        # One microphone, one recorder, one 🎤: the question's take, the answer's "done" and the
+        # check's ↻ Try again never run at once. Each opens this computer's chosen microphone
+        # ("Microphone").
+        microphone = settings.microphone
+        recorder = MicRecorder(device=lambda: microphone)
+        hint_aids = HintAids.of(lambda: ctx.providers, settings)
         self._check = PronunciationCheck(
             settings,
             bridge=self._bridge,
@@ -442,11 +448,11 @@ class VoiceAnswerPlugin(FeaturePlugin):
             ),
             open_keys=lambda: self._open_keys(ctx),
             on_panel=self._on_check_panel,
+            scorer=hint_aids.scorer,
+            key_phrases=self._key_phrases,
+            recorder=recorder,
+            recording=self._recording,
         )
-        # One microphone, one recorder, one 🎤: the question's take and the answer's "done"
-        # never run at once. Both open this computer's chosen microphone ("Microphone").
-        microphone = settings.microphone
-        recorder = MicRecorder(device=lambda: microphone)
         listener = TurnListener(
             LiveMicInput(device=lambda: microphone), post=self._bridge.run_on_main
         )
@@ -475,7 +481,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             on_take=self._check.keep,
             scoped=self._scoped,
             accepted=ctx.answers.accepted,
-            hint_aids=HintAids.of(lambda: ctx.providers, settings),
+            hint_aids=hint_aids,
         )
         self._done = DoneListener(
             settings,
@@ -647,6 +653,20 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """What the check lines a take up against: the typing box's field, or the answer."""
         return self._controller.card.expected(card) if self._controller else ""
 
+    def _key_phrases(self, card: Any) -> tuple[str, ...]:
+        """The key phrases the check weighs a long answer's fit by."""
+        if self._controller is None or card is None:
+            return ()
+        return tuple(self._controller.card.model_answer(card).key_phrases)
+
+    def _recording(self) -> bool:
+        """Whether an answer is being recorded or transcribed (the check's ↻ Try again
+        waits), or "done" is listened for."""
+        controller, done = self._controller, self._done
+        return (controller is not None and controller.phase != IDLE) or (
+            done is not None and done.phase != IDLE
+        )
+
     def _on_shortcuts(self, state: str, shortcuts: list[Any]) -> None:
         """Add the record and check keys to the reviewer's, unless something holds them."""
         if state != "review" or self._controller is None:
@@ -667,9 +687,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._press()
 
     def _press(self) -> str:
-        """The record shortcut or the 🎤: a "done" take on a back that listens for one, else
-        the question's take. Returns the phase of whichever acted (``idle`` with neither).
+        """The record shortcut or the 🎤: the check's ↻ Try again while it records (stopped),
+        a "done" take on a back that listens for one, else the question's take. Returns the
+        phase of whichever acted (``idle`` with neither).
         """
+        if self._check is not None and self._check.retaking:
+            # The microphone is the check's ↻ Try again's: the key stops that take.
+            self._check.retake()
+            return IDLE
         if self._done is not None and self._done.claims():
             self._done.toggle()
             return self._done.phase
@@ -741,6 +766,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 )
             ),
             "pron_probe": guarded(lambda check, _data: check.probe()),
+            # ↻ Try again: a new take recorded in the panel (press again to stop).
+            "pron_retake": guarded(lambda check, _data: check.retake()),
             # The window's own picks: hint, listen to, sounds model.
             "pron_options": guarded(lambda check, data: check.options(data)),
             "pron_models": guarded(lambda check, data: check.list_models(data)),

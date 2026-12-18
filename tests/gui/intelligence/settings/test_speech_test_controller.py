@@ -317,7 +317,7 @@ class TestThePronunciationCheck:
         page.finish()
         hook, result = page.pushed[-1]
         assert hook == "__sttResult"
-        assert result["check"]["expected"]["score"] == ("2 of 3 words heard right")
+        assert result["check"]["expected"]["score"] == ("✗ 2 of 3 words heard right")
         assert "_transcript" not in result
 
     def test_without_an_expected_text_there_is_no_check(self, tmp_path):

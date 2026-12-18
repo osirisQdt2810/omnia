@@ -3,7 +3,8 @@
 - ``acoustic_check``: :class:`AcousticCheck`, the level.
 - ``candidates``: :class:`AcousticCandidates`, what is scored (the transcript as heard, the
   answer written as the transcript is, and, for a long answer, each missed key phrase put in
-  where the transcript has something like it) and what the scores accept.
+  where the transcript has something like it, each a :class:`Candidate`) and what the scores
+  accept.
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -16,6 +17,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.acousti
 from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.candidates import (
     AcousticCandidates,
     AcousticVerdict,
+    Candidate,
 )
 
-__all__ = ["AcousticCandidates", "AcousticCheck", "AcousticVerdict"]
+__all__ = ["AcousticCandidates", "AcousticCheck", "AcousticVerdict", "Candidate"]

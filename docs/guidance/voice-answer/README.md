@@ -363,6 +363,10 @@ Each level shows its own rows just under it:
      *Accepted by acoustic check: heard “Pounds.”, but your audio fits “Pounce.” 63% as well.*
      For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
+  4. The same Scoring model draws **Fit to the answer** in the
+     [Pronunciation check](pronunciation-check.md), whatever the level.
+
+  ![Hint strength on Acoustic check: Scoring model and Accept when the answer is at least, indented under it](images/09-hint-acoustic.png)
 - **Light**: **Context fields**, on a note type's or a card's page (**Note types / cards**):
   the fields whose text hints, in order. Left blank, the fields named like *Definition*, then
   *Meaning*, then *Example*. Pick fields in the language you answer in: on an English vocabulary
@@ -370,6 +374,8 @@ Each level shows its own rows just under it:
   with the interviewer's question.
 - **Sound-alikes**: **Neighbours** (3): how many sound-alikes the answer is put among. They come
   from omnia-infer (1.3 or newer), English words only, for an answer of one word.
+
+  ![Hint strength on Sound-alikes: its Neighbours row, indented under it](images/10-hint-sound-alikes.png)
 - **Full**: if the hinted result comes back empty or under 15% sure, your answer is heard again
   without the hint and the better one is kept.
 

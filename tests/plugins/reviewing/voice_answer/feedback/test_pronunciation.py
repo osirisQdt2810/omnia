@@ -133,7 +133,7 @@ class _Hub:
 
 class _Env:
     def __init__(
-        self, tmp_path: Path, *, settings=None, side="answer", hub=None
+        self, tmp_path: Path, *, settings=None, side="answer", hub=None, **extra
     ) -> None:
         self.bridge = FakeBridge(FakeCard(7), side=side)
         self.hub = hub or _Hub()
@@ -154,6 +154,7 @@ class _Env:
             on_available=self.available.append,
             remember_choice=self.remembered.append,
             remember_options=self.options.append,
+            **extra,
         )
 
     def payload(self) -> dict:
@@ -214,12 +215,12 @@ class TestOpening:
 
         assert env.hub.grading.calls == [(b"RIFF-take", "audio/wav", "en")]
         payload = env.payload()
-        assert payload["heard"]["title"] == "What small.en heard:"
+        assert payload["heard"]["model"] == "small.en"
         assert [(w["text"], w["band"]) for w in payload["heard"]["words"]][:2] == [
             ("I", "sure"),
             ("taught", "doubtful"),
         ]
-        assert payload["expected"]["score"] == "6 of 7 words heard right"
+        assert payload["expected"]["score"] == "✗ 6 of 7 words heard right"
         rows = payload["expected"]["rows"]
         assert ("sub", "thought", "taught") in [
             (r["op"], r["expected"], r["heard"]) for r in rows
@@ -375,7 +376,7 @@ class TestTheSteps:
         env.check.recheck("custom:infer", "  whisper-large-v3 ")
         assert env.hub.stt_calls[-1] == ("custom:infer", "whisper-large-v3")
         payload = env.payload()
-        assert payload["recheck"]["title"] == "What whisper-large-v3 heard:"
+        assert payload["rechecks"][0]["model"] == "whisper-large-v3"
 
     def test_a_recheck_names_the_mode_its_picker_chose(self, env):
         env.check.open()
@@ -506,7 +507,7 @@ class TestTheSteps:
             "model": "medium.en",
             "mode": "",
         }
-        assert payload["recheck"]["title"] == "What small heard:"
+        assert [card["model"] for card in payload["rechecks"]] == ["small"]
         (verdict,) = payload["verdicts"]
         assert "small hears it right" in verdict["line"]
         assert "medium.en" not in verdict["line"]
@@ -851,7 +852,7 @@ class TestSounds:
 
         payload = environment.payload()
         assert "Sounds model" in payload["sounds"]["error"]
-        assert payload["heard"]["title"] == "What small.en heard:"
+        assert payload["heard"]["model"] == "small.en"
 
     def test_a_sounds_model_picked_in_the_window_hears_the_take_at_once(self, tmp_path):
         environment = _sounds_env(tmp_path)
@@ -872,7 +873,7 @@ class TestSounds:
             "wav2vec2-phonemes-large"
         )
         # Grading's speech model is untouched: the words are still the grading model's.
-        assert environment.payload()["heard"]["title"] == "What small.en heard:"
+        assert environment.payload()["heard"]["model"] == "small.en"
 
     def test_words_mode_shows_no_sounds_but_asks_the_picked_model_ahead(self, tmp_path):
         environment = _sounds_env(
@@ -1002,3 +1003,147 @@ def test_the_sounds_link_opens_ai_settings_on_keys(env):
     assert env.payload()["options"]["labels"]["keys_link"].startswith(
         "Download a sounds model"
     )
+
+
+class _Scorer:
+    """The Scoring model: every candidate after what was heard fits ``ratio`` as well."""
+
+    def __init__(self, ratio: float = 0.42) -> None:
+        self.ratio = ratio
+        self.calls: list[tuple[bytes, list[str], str]] = []
+
+    def __call__(self, audio, candidates, language):
+        import math
+
+        self.calls.append((audio, list(candidates), language))
+        return [0.0] + [math.log(self.ratio)] * (len(candidates) - 1)
+
+
+class TestFitToTheAnswer:
+    """Every result card says how well the take fits the answer, weighed by the Scoring
+    model; with none chosen, one line says where to choose one."""
+
+    def test_the_takes_card_carries_its_meter_under_what_was_heard(self, tmp_path):
+        scorer = _Scorer()
+        environment = _Env(tmp_path, scorer=scorer)
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+
+        assert scorer.calls == [
+            (
+                b"RIFF-take",
+                ["I taught it was a beautiful day", "I thought it was a beautiful day"],
+                "en",
+            )
+        ]
+        (meter,) = environment.payload()["heard"]["fit"]["meters"]
+        assert (meter["percent"], meter["band"]) == (42, "else")
+        assert meter["band_label"] == "Sounds like something else"
+
+    def test_a_long_answer_has_a_meter_per_key_phrase(self, tmp_path):
+        environment = _Env(
+            tmp_path,
+            scorer=_Scorer(0.7),
+            key_phrases=lambda card: ("thought", "beautiful day"),
+        )
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        meters = environment.payload()["heard"]["fit"]["meters"]
+        assert [(m["target"], m["percent"]) for m in meters] == [
+            ("thought", 70),
+            ("beautiful day", 100),
+        ]
+        assert meters[0]["line"] == "Your audio fits “thought” 70% as well as “taught”."
+
+    def test_without_a_scoring_model_one_line_says_where(self, env):
+        env.check.open()
+        fit = env.payload()["heard"]["fit"]
+        assert fit["meters"] == [] and "Acoustic check" in fit["hint"]
+
+    def test_each_recheck_is_a_card_of_its_own_newest_first(self, tmp_path):
+        environment = _Env(tmp_path, scorer=_Scorer())
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        environment.check.recheck("faster_whisper", "medium.en")
+        environment.check.recheck("faster_whisper", "large-v3")
+        cards = environment.payload()["rechecks"]
+        assert [card["model"] for card in cards] == ["large-v3", "medium.en"]
+        # Heard right by the bigger model: full, with no score asked for it.
+        assert cards[0]["fit"]["meters"][0]["band"] == "right"
+        assert cards[0]["ok"] is True
+
+
+class TestTryAgain:
+    """↻ Try again records a new take in the panel; it is heard and weighed as the first."""
+
+    def _env(self, tmp_path, recorder=None):
+        from tests.plugins.reviewing.voice_answer.voice_fakes import FakeRecorder
+
+        recorder = recorder or FakeRecorder(audio=b"RIFF-again")
+        environment = _Env(tmp_path, scorer=_Scorer(), recorder=recorder)
+        environment.hub.grading.hears[b"RIFF-again"] = EXPECTED
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        return environment, recorder
+
+    def test_its_button_is_drawn_with_the_panel(self, tmp_path):
+        environment, _ = self._env(tmp_path)
+        retake = environment.payload()["retake"]
+        assert retake == {
+            "label": "↻ Try again",
+            "title": retake["title"],
+            "recording": False,
+        }
+
+    def test_press_records_and_press_again_hears_the_new_take(self, tmp_path):
+        environment, recorder = self._env(tmp_path)
+        environment.check.recheck("faster_whisper", "medium.en")
+
+        environment.check.retake()
+        recording = environment.payload()
+        assert recording["retake"]["label"] == "■ Stop"
+        assert recording["busy"] == "retake" and recording["options"]["locked"]
+        assert environment.check.retaking
+
+        environment.check.retake()
+        assert recorder.stops == 1 and not environment.check.retaking
+        assert Path(environment.take.path).read_bytes() == b"RIFF-again"
+        assert environment.hub.grading.calls[-1][0] == b"RIFF-again"
+        payload = environment.payload()
+        assert payload["expected"]["ok"] is True and payload["rechecks"] == []
+        assert payload["heard"]["fit"]["meters"][0]["band"] == "right"
+        environment.check.replay()
+        assert environment.played[-1] == environment.take.path
+
+    def test_a_step_under_way_holds_it(self, tmp_path):
+        environment, recorder = self._env(tmp_path)
+        environment.bridge.defer = True
+        environment.check.recheck("faster_whisper", "medium.en")
+        environment.check.retake()
+        assert recorder.starts == 0
+
+    def test_a_microphone_that_cannot_open_is_a_line(self, tmp_path):
+        from tests.plugins.reviewing.voice_answer.voice_fakes import FakeRecorder
+
+        broken = FakeRecorder()
+        broken.fail_start = OSError("no device")
+        environment, _ = self._env(tmp_path, broken)
+        environment.check.retake()
+        payload = environment.payload()
+        assert payload["error"] == "Could not open the microphone: no device"
+        assert payload["busy"] == ""
+
+    def test_closing_the_panel_drops_a_take_in_progress(self, tmp_path):
+        from tests.plugins.reviewing.voice_answer.voice_fakes import FakeRecorder
+
+        held = FakeRecorder(audio=b"RIFF-again")
+        held.hold = True
+        environment, _ = self._env(tmp_path, held)
+        environment.check.retake()
+        environment.check.close()
+        assert not environment.check.retaking
+        assert Path(environment.take.path).read_bytes() == b"RIFF-take"
+
+    def test_without_a_microphone_there_is_no_button(self, env):
+        env.check.open()
+        assert env.payload()["retake"] is None

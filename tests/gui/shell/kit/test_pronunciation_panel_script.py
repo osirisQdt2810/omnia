@@ -12,7 +12,8 @@ _SOUNDS = {
     "title": "What w2v heard, sound by sound:",
     "error": "",
     "heard": "s t oʊ v",
-    "score": "2 of 3 sounds heard right",
+    "score": "✗ 2 of 3 sounds heard right",
+    "ok": False,
     "rows": [
         {
             "word": "serve",
@@ -49,7 +50,7 @@ def _panel(run_in_page, sounds) -> dict:
         "out.push({cards: panel.querySelectorAll('.omnia-pron-sound').length,"
         " diffCards: panel.querySelectorAll('.omnia-pron-sound--diff').length,"
         " words: texts('.omnia-pron-sound-word'), ipa: texts('.omnia-pron-ipa'),"
-        " diffs: texts('.omnia-pron-sound-diff'), score: texts('.omnia-pron-score'),"
+        " diffs: texts('.omnia-pron-sound-diff'), score: texts('.omnia-pron-pill'),"
         " errors: texts('.omnia-pron-error'), notes: texts('.omnia-pron-note')});",
     )
     return drawn
@@ -61,7 +62,7 @@ def test_a_card_per_word_with_its_ipa_and_each_difference(run_in_page):
     assert drawn["words"] == ["serve", "Anki"]
     assert drawn["ipa"] == ["should sound /s ɜː v/", "heard /s t oʊ v/"]
     assert drawn["diffs"] == ["extra /t/", "/ɜː/ heard as /oʊ/"]
-    assert drawn["score"] == ["2 of 3 sounds heard right"]
+    assert drawn["score"] == ["✗ 2 of 3 sounds heard right"]
     assert "no reference sounds" in drawn["notes"]
 
 
@@ -173,3 +174,170 @@ def test_what_gradings_hint_said_is_a_note_line(run_in_page):
         ".map(n => n.textContent));",
     )
     assert "Accepted by acoustic check: heard “Pounds.”" in notes
+
+
+_FIT = {
+    "title": "Fit to the answer",
+    "meters": [
+        {
+            "target": "pounce",
+            "parts": [{"text": "poun", "mark": False}, {"text": "ce", "mark": True}],
+            "percent": 63,
+            "band": "close",
+            "band_label": "Close — check the highlighted sound",
+            "line": "Your audio fits “pounce” 63% as well as “Pounds”.",
+            "sound": {"ipa": "/s/", "line": "/s/ heard as /z/"},
+        }
+    ],
+    "status": "",
+    "error": "",
+    "hint": "",
+}
+_HEARD = {
+    "model": "small",
+    "meta": "Model confidence 80% · 1.2 s of audio",
+    "words": [
+        {
+            "text": "Pounds.",
+            "band": "doubtful",
+            "tip": "Pounds. · 34% sure",
+            "diff": False,
+        }
+    ],
+}
+
+
+def _card(run_in_page, payload: dict, *checks: str) -> list:
+    import omnia.gui.shell.kit.assets as assets
+
+    return run_in_page(
+        read_asset(assets.__file__, "web", "speech-words.js"),
+        read_asset(assets.__file__, "web", "pronunciation-panel.js"),
+        "const draw = p => { const n = omniaPronunciationPanel(p, {});"
+        " document.body.appendChild(n); return n; };",
+        f"const payload = {json.dumps(payload)};",
+        *checks,
+    )
+
+
+class TestTheResultCard:
+    def test_the_model_its_facts_and_what_was_heard_with_its_doubt_mark(
+        self, run_in_page
+    ):
+        (drawn,) = _card(
+            run_in_page,
+            {"labels": {**_LABELS, "heard": "Heard"}, "legend": [], "heard": _HEARD},
+            "const panel = draw(payload);"
+            "out.push({model: panel.querySelector('.omnia-pron-model').textContent,"
+            " facts: panel.querySelector('.omnia-pron-facts').textContent,"
+            " word: panel.querySelector('.omnia-pron-word').className,"
+            " label: panel.querySelector('.omnia-pron-label').children.length});",
+        )
+        assert drawn == {
+            "model": "small",
+            "facts": "Model confidence 80% · 1.2 s of audio",
+            "word": "omnia-pron-word omnia-sw--doubtful",
+            # The ⓘ of the bands sits on the "Heard" label.
+            "label": 1,
+        }
+
+    def test_a_heard_words_tooltip_shows_above_it_and_goes(self, run_in_page):
+        (drawn,) = _card(
+            run_in_page,
+            {"labels": _LABELS, "legend": [], "heard": _HEARD},
+            "const panel = draw(payload);"
+            "const word = panel.querySelector('.omnia-pron-word');"
+            "word._left = 40; word._width = 50;"
+            "fire(word, 'mouseenter');"
+            "const tip = panel.querySelector('.omnia-pron-tip');"
+            "const shown = [tip.textContent, tip.hidden, tip.style.top];"
+            "fire(word, 'mouseleave');"
+            "out.push({shown: shown, hidden: tip.hidden, native: word.title || ''});",
+        )
+        # Above the word (a negative offset from its top), never a native title below it.
+        assert drawn == {
+            "shown": ["Pounds. · 34% sure", False, "-6px"],
+            "hidden": True,
+            "native": "",
+        }
+
+    def test_the_fit_meter_names_its_competitor_band_and_sound(self, run_in_page):
+        (drawn,) = _card(
+            run_in_page,
+            {"labels": _LABELS, "legend": [], "heard": {**_HEARD, "fit": _FIT}},
+            "const panel = draw(payload);"
+            "const meter = panel.querySelector('.omnia-pron-meter');"
+            "out.push({cls: meter.className,"
+            " marked: meter.querySelector('.omnia-pron-mark').textContent,"
+            " sound: meter.querySelector('.omnia-pron-meter-sound').title,"
+            " pct: meter.querySelector('.omnia-pron-meter-pct').textContent,"
+            " width: meter.querySelector('.omnia-pron-meter-fill').style.width,"
+            " now: meter.querySelector('.omnia-pron-meter-bar').getAttribute('aria-valuenow'),"
+            " line: meter.querySelector('.omnia-pron-meter-line').textContent});",
+        )
+        assert drawn == {
+            "cls": "omnia-pron-meter omnia-pron-meter--close",
+            "marked": "ce",
+            "sound": "/s/ heard as /z/",
+            "pct": "63%",
+            "width": "63%",
+            "now": "63",
+            "line": "Close — check the highlighted sound · "
+            "Your audio fits “pounce” 63% as well as “Pounds”.",
+        }
+
+    def test_a_meter_grows_only_the_first_time_it_is_drawn(self, run_in_page):
+        (drawn,) = _card(
+            run_in_page,
+            {"labels": _LABELS, "legend": [], "heard": {**_HEARD, "fit": _FIT}},
+            "const grows = () => draw(payload).querySelector('.omnia-pron-meter-fill')"
+            " .classList.contains('omnia-pron-meter-fill--grow');"
+            "out.push([grows(), grows()]);",
+        )
+        assert drawn == [True, False]
+
+    def test_without_a_scoring_model_one_line_and_no_meter(self, run_in_page):
+        fit = {**_FIT, "meters": [], "hint": "Pick a Scoring model."}
+        (drawn,) = _card(
+            run_in_page,
+            {
+                "labels": _LABELS,
+                "legend": [],
+                "heard": {**_HEARD, "fit": fit},
+                "expected": {"text": "pounce"},
+            },
+            "const panel = draw(payload);"
+            "out.push({meters: panel.querySelectorAll('.omnia-pron-meter').length,"
+            " notes: panel.querySelectorAll('.omnia-pron-note').map(n => n.textContent)});",
+        )
+        assert drawn == {"meters": 0, "notes": ["Pick a Scoring model."]}
+
+    def test_the_summary_is_a_pill_that_says_ok_or_not(self, run_in_page):
+        expected = {
+            "text": "pounce",
+            "rows": [],
+            "score": "✓ All 1 words heard right",
+            "ok": True,
+        }
+        (drawn,) = _card(
+            run_in_page,
+            {"labels": _LABELS, "legend": [], "heard": _HEARD, "expected": expected},
+            "const panel = draw(payload);"
+            "const pill = panel.querySelector('.omnia-pron-pill');"
+            "out.push([pill.className, pill.textContent]);",
+        )
+        assert drawn == [
+            "omnia-pron-pill omnia-pron-pill--ok",
+            "✓ All 1 words heard right",
+        ]
+
+    def test_each_recheck_is_the_same_card(self, run_in_page):
+        recheck = {**_HEARD, "model": "large-v3", "rows": [], "score": "", "ok": True}
+        (drawn,) = _card(
+            run_in_page,
+            {"labels": _LABELS, "legend": [], "heard": _HEARD, "rechecks": [recheck]},
+            "const panel = draw(payload);"
+            "out.push(panel.querySelectorAll('.omnia-pron-card').map(c =>"
+            " c.querySelector('.omnia-pron-model').textContent));",
+        )
+        assert drawn == ["small", "large-v3"]
