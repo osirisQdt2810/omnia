@@ -201,6 +201,8 @@ class StepReviewer:
             if MARKER not in front:
                 return None
             entry = self._scope.entry_for(note_type)
+            if entry is None:
+                return None
             fields = anki_compat.card_note_fields(card)
         # Broad at this boundary: a card that cannot be read is a card left as it is.
         except Exception:
