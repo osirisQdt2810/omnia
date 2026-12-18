@@ -268,6 +268,7 @@ class TestTodaysSettingsAfterTheUpdate:
             "part_prefix": "thread-part::",
             "position": "top_right",
             "show_later_turns": True,
+            "hide_unreached_answers": False,
         }
 
     def test_each_note_types_entry_reads_as_it_did(self, catalog, tmp_path):
@@ -286,6 +287,10 @@ class TestTodaysSettingsAfterTheUpdate:
             "question_field": "Prompt",
             "answer_field": "Say",
             "fallback_field": "Back",
+            "follow_ups_field": "FollowUps",
+            "key_phrases_field": "KeyPhrases",
+            "mock_field": "MockCard",
+            "rubric_field": "Back",
         }
         assert rows["Basic"]["enabled"] is False
         assert rows["Basic"]["question_field"] == "Front"

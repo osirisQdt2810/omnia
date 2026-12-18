@@ -112,10 +112,19 @@ class SettingsDialog(WebDialog):
     SIZE = (920, 680)
     MINIMUM = (760, 560)
 
-    def __init__(self, manager: PluginManager, parent: Any = None) -> None:
+    def __init__(
+        self,
+        manager: PluginManager,
+        parent: Any = None,
+        *,
+        pane: str = "",
+        script: str = "",
+    ) -> None:
+        """Open on ``pane`` (else the pane it was last on), running ``script`` in the page that
+        pane draws (another view's link into it: a topic of the Study path map)."""
         self._manager = manager
         #: The feature whose pane is on screen ("" for the overview); titles the window.
-        self._pane = LastPane.remembered()
+        self._pane = pane or LastPane.remembered()
         self._sync_timer: Any = None
         #: What the button currently shows, so an unchanged state is not repainted 120 times a
         #: minute into a webview that is also rendering a settings grid.
@@ -156,6 +165,8 @@ class SettingsDialog(WebDialog):
         #: A script for the page a pane draws, waiting for that pane to open (a page's link to
         #: another pane: Smart Notes' to a subtab of the AI settings).
         self._pane_scripts: dict[str, str] = {}
+        if pane and script:
+            self._pane_scripts[pane] = script
         width, height = self.SIZE
         super().__init__(
             parent,

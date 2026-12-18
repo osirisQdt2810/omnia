@@ -34,7 +34,8 @@ class _ConversationViewSettingsBeforeEntries(PersistedModel):
 class TestConversationViewSettings:
     def test_the_defaults(self):
         settings = ConversationViewSettings()
-        assert (settings.position, settings.show_later_turns) == ("card_slot", False)
+        assert (settings.position, settings.show_later_turns) == ("card_slot", True)
+        assert settings.hide_unreached_answers is False
         assert (settings.question_field, settings.answer_field) == ("Prompt", "Answer")
 
     def test_it_offers_the_cards_slot_then_the_corners(self):
@@ -103,6 +104,10 @@ class TestConversationViewNoteType:
             "question_field": "note_field",
             "answer_field": "note_field",
             "fallback_field": "note_field",
+            "follow_ups_field": "note_field",
+            "key_phrases_field": "note_field",
+            "mock_field": "note_field",
+            "rubric_field": "note_field",
         }
 
     def test_a_key_from_a_newer_build_is_kept(self):

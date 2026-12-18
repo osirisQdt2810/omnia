@@ -356,3 +356,34 @@ class TestOrganise:
         assert asked == ["refresh", "organise_preview"]
         assert button == "Move 2 cards" and warn == 1
         assert moved == [["organise_apply", {"fingerprint": "f" * 40}]]
+
+
+class TestALinkToATopic:
+    """``window.studyPath.focusTopic``: Conversation View's chip opens the topics view on it."""
+
+    def test_it_shows_the_topics_view_on_the_topic_asked(self, run_in_page, report):
+        hidden, pressed, asked = _run(
+            run_in_page,
+            report,
+            "window.studyPath.focusTopic('llm::rag');"
+            "out.push([$('sp-decks').hidden, $('sp-topics').hidden]);"
+            "out.push(document.querySelectorAll('.sp-node-row').filter(function (r) {"
+            " return r.getAttribute('aria-pressed') === 'true'; }).map(function (r) {"
+            " return r.getAttribute('data-topic'); }));"
+            "out.push(sent.filter(function (s) { return s[0] === 'steps'; }).pop());",
+        )
+
+        assert hidden == [True, False]
+        assert pressed == ["llm::rag"]
+        assert asked == ["steps", {"topic": "llm::rag"}]
+
+    def test_asked_before_the_map_arrives_it_waits_for_it(self, run_in_page, report):
+        (asked,) = _run(
+            run_in_page,
+            report,
+            "sent.length = 0; window.studyPath.focusTopic('llm');"
+            "window.studyPath.update(replies.refresh);"
+            "out.push(sent.filter(function (s) { return s[0] === 'steps'; }).pop());",
+        )
+
+        assert asked == ["steps", {"topic": "llm"}]

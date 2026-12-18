@@ -41,13 +41,15 @@ compact = false                # true: show only the ⚖ icon; hover or click it
 [thread_view]
 thread_prefix = "thread::"     # tag naming the thread a note belongs to: thread::mock-01
 step_prefix = "thread-step::"  # tag giving the turn (interviewer's question number), 3 or 03
-part_prefix = "thread-part::"  # tag giving the part of the answer; only notes with one are listed
+part_prefix = "thread-part::"  # tag giving the part of a split answer; a step with parts lists only its parted notes
 question_field = "Prompt"      # a note type WITHOUT an entry below reads the interviewer's question here,
 answer_field = "Answer"        # your part of the answer here...
 fallback_field = "Back"        # ...or this field when it is empty or missing
 position = "card_slot"         # card_slot (where the card template keeps a place; else top right), or a corner: top_right, top_left, bottom_right, bottom_left
-show_later_turns = false       # true: what comes after this card (later parts and turns) starts shown, not behind "Show the rest"
-# Per note type: { enabled, question_field, answer_field, fallback_field }. Without an entry, the
+show_later_turns = true        # false: what comes after this card (later parts and steps) waits behind "Show the rest"
+hide_unreached_answers = false # true: the answers of steps you have not studied yet (new, or held by Study Path) wait behind "Show the rest"
+# Per note type: { enabled, question_field, answer_field, fallback_field, follow_ups_field,
+# key_phrases_field, mock_field, rubric_field }. Without an entry, the
 # button shows on an installed Interview Speaking note type ([plugins.thread_view] enabled = false
 # from an older Omnia turns that default off) and nowhere else.
 note_types = {}                # e.g. { "Interview Speaking" = { enabled = true, question_field = "Prompt" } }

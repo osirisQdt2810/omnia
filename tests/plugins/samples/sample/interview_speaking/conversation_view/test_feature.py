@@ -12,12 +12,12 @@ from omnia.plugins.samples.sample import SAMPLE_FEATURE_REGISTRY
 from omnia.plugins.samples.sample.interview_speaking.conversation_view import (
     ConversationViewFeature,
 )
-from omnia.plugins.samples.sample.interview_speaking.conversation_view import (
-    reviewer as thread_reviewer,
-)
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.config import (
     ConversationViewNoteType,
     ConversationViewSettings,
+)
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.reviewer import (
+    panel as thread_reviewer,
 )
 from omnia.plugins.samples.sample.scope import FeatureScope
 

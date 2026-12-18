@@ -244,18 +244,28 @@ def _install_menu() -> None:
         mw.form.menuTools.removeAction(_menu_action)
         _menu_action = None
     action = QAction("Omnia", mw)
-    action.triggered.connect(_open_settings)
+    action.triggered.connect(lambda: _open_settings())
     mw.form.menuTools.addAction(action)
     _menu_action = action
+    # A feature that links into a pane (Conversation View's topic chips into the Study path
+    # map) asks for the window by name (ADR-019); none is offered without a profile.
+    from omnia.core.components import services
+
+    services.provide(SETTINGS_WINDOW, _open_settings)
 
 
-def _open_settings() -> None:
+#: The name the settings window opener is published under: ``(pane, script)``.
+SETTINGS_WINDOW = "omnia.settings"
+
+
+def _open_settings(pane: str = "", script: str = "") -> None:
+    """Open the settings window, on ``pane`` with ``script`` run in its page when given."""
     from aqt import mw
 
     from omnia.gui.shell.settings.dialog import SettingsDialog
 
     assert _manager is not None
-    SettingsDialog(_manager, mw).exec()
+    SettingsDialog(_manager, mw, pane=pane, script=script).exec()
 
 
 def _teardown() -> None:
@@ -285,6 +295,10 @@ def _teardown() -> None:
 
         mw.form.menuTools.removeAction(_menu_action)
         _menu_action = None
+    from omnia.core.components import services
+
+    if services.lookup(SETTINGS_WINDOW) is _open_settings:
+        services.revoke(SETTINGS_WINDOW)
     if _manager is not None:
         _manager.teardown()
         _manager = None

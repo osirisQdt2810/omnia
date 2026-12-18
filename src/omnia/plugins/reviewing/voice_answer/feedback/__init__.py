@@ -1,10 +1,12 @@
 """What the learner is told about a take: the check tiers, the take's feedback, the pronunciation
-check.
+check, and the spoken practice Voice Answer lends another feature.
 
 Modules:
 
 - ``check_options``: Where the Pronunciation check window's own picks (the shared
   ``CheckOptions``) are remembered: Voice Answer's settings (pure).
+- ``practice``: :class:`SpokenPractice`, Voice Answer's microphone, speech model and key-phrase
+  check lent to another feature's spoken practice (published while on).
 - ``pronunciation``: The Pronunciation check: what the model heard in the last take, and why (no
   ``aqt`` import).
 - ``recheck_choice``: Which model the Pronunciation check re-checks with: always an explicit one

@@ -22,8 +22,12 @@ from omnia.plugins.samples.sample.interview_speaking.conversation_view.button im
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.spec import (
     DEFAULT_ANSWER_FIELD,
     DEFAULT_FALLBACK_FIELD,
+    DEFAULT_FOLLOW_UPS_FIELD,
+    DEFAULT_KEY_PHRASES_FIELD,
+    DEFAULT_MOCK_FIELD,
     DEFAULT_PART_PREFIX,
     DEFAULT_QUESTION_FIELD,
+    DEFAULT_RUBRIC_FIELD,
     DEFAULT_STEP_PREFIX,
     DEFAULT_THREAD_PREFIX,
 )
@@ -83,6 +87,64 @@ class ConversationViewNoteType(PersistedModel):
             "• Ví dụ: một note cũ chỉ có Back vẫn hiện câu trả lời trong cuộc hội thoại.",
         ),
     )
+    follow_ups_field: str = Field(
+        DEFAULT_FOLLOW_UPS_FIELD,
+        title=Text("Follow-ups field", "Field câu hỏi tiếp theo"),
+        renders_as="note_field",
+        description=Text(
+            "The field listing the questions that follow this one, split by || (default: "
+            "FollowUps).\n"
+            "• Example: “Why a queue? || What if it fills up?”: a question no note answers "
+            "is listed with “no model answer yet”, and a note with such a list shows 💬 "
+            "even outside a thread.",
+            "Field liệt kê các câu hỏi tiếp theo, ngăn bằng || (mặc định: FollowUps).\n"
+            "• Ví dụ: “Vì sao dùng hàng đợi? || Nếu nó đầy thì sao?”: câu chưa note nào trả "
+            "lời được liệt kê kèm “chưa có câu trả lời mẫu”, và note có danh sách như vậy "
+            "hiện 💬 kể cả khi không thuộc cuộc hội thoại nào.",
+        ),
+    )
+    key_phrases_field: str = Field(
+        DEFAULT_KEY_PHRASES_FIELD,
+        title=Text("Key phrases field", "Field cụm từ khóa"),
+        renders_as="note_field",
+        description=Text(
+            "The field listing what a good answer says, split by || (default: KeyPhrases).\n"
+            "• Example: “p99 under 300 ms || read replicas”: the practice run says which of "
+            "them you missed.",
+            "Field liệt kê những gì một câu trả lời tốt nói tới, ngăn bằng || (mặc định: "
+            "KeyPhrases).\n"
+            "• Ví dụ: “p99 dưới 300 ms || read replica”: lượt luyện cho biết bạn bỏ sót cụm "
+            "nào.",
+        ),
+    )
+    mock_field: str = Field(
+        DEFAULT_MOCK_FIELD,
+        title=Text("Mock field", "Field Mock"),
+        renders_as="note_field",
+        description=Text(
+            "A note that fills this field is a mock interview (default: MockCard, its "
+            "minutes).\n"
+            "• Example: MockCard = 45: 💬 shows the scenario, its rubric to tick and its "
+            "pushbacks.",
+            "Note có điền field này là một buổi phỏng vấn thử (mặc định: MockCard, số phút "
+            "của nó).\n"
+            "• Ví dụ: MockCard = 45: 💬 hiện tình huống, rubric để đánh dấu và các câu vặn "
+            "lại.",
+        ),
+    )
+    rubric_field: str = Field(
+        DEFAULT_RUBRIC_FIELD,
+        title=Text("Rubric field", "Field rubric"),
+        renders_as="note_field",
+        description=Text(
+            "A mock interview's rubric, one point per item, split by || (default: Back).\n"
+            "• Example: “clarify scope || size the traffic || name the trade-off”: three "
+            "boxes to tick after you answer.",
+            "Rubric của buổi phỏng vấn thử, mỗi mục một ý, ngăn bằng || (mặc định: Back).\n"
+            "• Ví dụ: “làm rõ phạm vi || ước lượng lưu lượng || nêu đánh đổi”: ba ô để đánh "
+            "dấu sau khi bạn trả lời.",
+        ),
+    )
 
 
 class ConversationViewSettings(PersistedModel):
@@ -127,12 +189,12 @@ class ConversationViewSettings(PersistedModel):
         description=Text(
             "The start of the tag giving which part of a long answer a note holds.\n"
             "• thread-part:: (default): thread-part::2 is the second part.\n"
-            "• Only notes with a part tag are listed in the conversation; the other notes "
-            "of the thread still show the button.",
+            "• A step whose notes carry part tags lists only those (a note of it without "
+            "one is a practice variant); a step without part tags lists every note.",
             "Phần đầu của tag cho biết note giữ phần nào của một câu trả lời dài.\n"
             "• thread-part:: (mặc định): thread-part::2 là phần thứ hai.\n"
-            "• Chỉ note có tag phần mới được liệt kê trong cuộc hội thoại; các note khác "
-            "của cuộc hội thoại vẫn hiện nút.",
+            "• Lượt có note mang tag phần thì chỉ liệt kê các note đó (note không có tag là "
+            "một biến thể để luyện); lượt không có tag phần liệt kê mọi note.",
         ),
     )
     question_field: str = Field(
@@ -193,19 +255,40 @@ class ConversationViewSettings(PersistedModel):
         ),
     )
     show_later_turns: bool = Field(
-        False,
+        True,
         title=Text("Show what comes after this card", "Hiện những gì sau thẻ này"),
         description=Text(
-            "Open the panel with what comes after this card already shown: the later "
-            "parts of its turn and the later turns.\n"
-            "• Off (default): they wait behind Show the rest.\n"
+            "Open the panel with the whole conversation shown: the later parts of this "
+            "card's answer and the later steps.\n"
+            "• On (default): Q1 → A1 → Q2 → A2 … to the end.\n"
+            "• Off: what comes after this card waits behind Show the rest.\n"
             "• Never this card's own answer: on the question side it stays behind Show "
             "the rest.",
-            "Mở bảng với những gì sau thẻ này đã hiện sẵn: các phần sau trong lượt của "
-            "thẻ và các lượt sau.\n"
-            "• Tắt (mặc định): chúng nằm sau nút Xem phần còn lại.\n"
+            "Mở bảng với cả cuộc hội thoại đã hiện: các phần sau trong câu trả lời của thẻ "
+            "và các lượt sau.\n"
+            "• Bật (mặc định): Q1 → A1 → Q2 → A2 … tới hết.\n"
+            "• Tắt: những gì sau thẻ này nằm sau nút Xem phần còn lại.\n"
             "• Không bao giờ hiện câu trả lời của chính thẻ này: ở mặt câu hỏi, nó vẫn "
             "nằm sau nút Xem phần còn lại.",
+        ),
+    )
+    hide_unreached_answers: bool = Field(
+        False,
+        title=Text(
+            "Hide answers of steps I haven't reached",
+            "Ẩn câu trả lời của các lượt tôi chưa tới",
+        ),
+        description=Text(
+            "The answers of steps you have not studied yet (still new, or held by Study "
+            "Path) wait behind Show the rest; their questions stay shown.\n"
+            "• Example: on Q2's card, Q5 is still locked: you read “Q5: how would you "
+            "shard it?”, and its answer only when you click Show the rest.\n"
+            "• Off (default): every answer is shown, so you can read ahead.",
+            "Câu trả lời của các lượt bạn chưa học (còn mới, hoặc Study Path đang giữ) nằm "
+            "sau nút Xem phần còn lại; câu hỏi vẫn hiện.\n"
+            "• Ví dụ: ở thẻ của Q2, Q5 còn bị khóa: bạn đọc “Q5: bạn chia shard thế "
+            "nào?”, và chỉ thấy câu trả lời khi bấm Xem phần còn lại.\n"
+            "• Tắt (mặc định): mọi câu trả lời đều hiện, nên bạn đọc trước được.",
         ),
     )
     # ``Any`` values (ADR-010): an entry that is not a table must not fail the whole section and

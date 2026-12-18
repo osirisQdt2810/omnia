@@ -35,6 +35,10 @@ from omnia.plugins.samples.sample.interview_prep.study_path.report.lanes import 
     DeckLanes,
     NoteRole,
 )
+from omnia.plugins.samples.sample.interview_prep.study_path.report.notes import (
+    NoteStates,
+    state_of,
+)
 from omnia.plugins.samples.sample.interview_prep.study_path.report.streak import (
     ReviewStreak,
     TodaySummary,
@@ -78,10 +82,12 @@ class PathReport:
     Attributes:
         data: The map's JSON.
         drawers: Each topic's drawer JSON, by topic key.
+        notes: Each gated note's state, by note id (:class:`~.notes.NoteStates`).
     """
 
     data: Mapping[str, Any]
     drawers: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    notes: Mapping[int, Mapping[str, Any]] = field(default_factory=dict)
 
     @classmethod
     def empty(cls, state: str, *, fsrs: bool = True) -> PathReport:
@@ -100,6 +106,10 @@ class PathReport:
         """The drawer of topic ``topic_key``, or None for a key this map does not have."""
         drawer = self.drawers.get(topic_key)
         return dict(drawer) if drawer is not None else None
+
+    def note_states(self, note_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
+        """The state of each of ``note_ids`` this map knows (a gated note's), by note id."""
+        return {nid: dict(self.notes[nid]) for nid in note_ids if nid in self.notes}
 
 
 class ReportBuilder:
@@ -163,7 +173,7 @@ class ReportBuilder:
             }
             for node in tree.nodes()
         }
-        return PathReport(data, drawers)
+        return PathReport(data, drawers, NoteStates(snapshot, gate).build(notes))
 
     @staticmethod
     def _under(notes: list[NoteRole]) -> dict[TopicPath, list[NoteRole]]:
@@ -349,7 +359,7 @@ class ReportBuilder:
                 {
                     "note": n.text,
                     "role": n.role.value,
-                    "state": _state(n),
+                    "state": state_of(n),
                     "current": (n.note_id, n.role) == current,
                 }
                 for n in ordered
@@ -408,12 +418,3 @@ def _stage_decks(notes: list[NoteRole]) -> list[dict[str, Any]]:
         {"deck": deck, "role": ROLE_ORDER[order].value, "cards": count}
         for (order, deck), count in sorted(found.items())
     ]
-
-
-def _state(note: NoteRole) -> str:
-    """A step's state word: ``secure``, ``locked``, ``studying`` or ``new``."""
-    if note.secure:
-        return "secure"
-    if note.locked:
-        return "locked"
-    return "studying" if note.started else "new"
