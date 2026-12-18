@@ -12,11 +12,8 @@ from omnia.gui.reviewing.word_mastery.journey.fsrs import Grade
 from omnia.gui.reviewing.word_mastery.journey.scheduler import SimulatedCard
 from omnia.gui.reviewing.word_mastery.journey.simulation import JourneyStep, Reason
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle
-from omnia.plugins.reviewing.word_mastery.stages.forms import (
-    AnswerForm,
-    FormPolicy,
-    ShowPlan,
-)
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, FormPolicy
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     SwapPair,
     TemplateSpec,

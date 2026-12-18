@@ -45,8 +45,41 @@ TEMPLATE_TEXT_KEYS = (*TEMPLATE_FIELD_KEYS, "cue_style", "unlocks_after")
 TEMPLATE_SWAP_KEYS = ("front_swaps", "back_audio_swaps")
 
 
-#: Every key of a template's table: the text ones, the swap lists, the swaps' share and mask.
-TEMPLATE_KEYS = (*TEMPLATE_TEXT_KEYS, *TEMPLATE_SWAP_KEYS, "swap_share", "swap_mask")
+#: The forms a card template ticks (``{"choice": bool, "cue": bool, "type": bool}``).
+TEMPLATE_FORMS_KEY = "forms"
+#: A card template's Level 2: thresholds, the ladder and its targets, each naming a field and
+#: a Sound field of the sample's note type. A sample ships no code: its targets read their items
+#: the Auto or the Regex way.
+TEMPLATE_LEVEL_TWO_KEY = "level_two"
+_FORMS = frozenset({"choice", "cue", "type"})
+_LEVEL_TWO = frozenset(
+    {
+        "entry_stability_days",
+        "entry_retrievability",
+        "targets",
+        "move_up_after",
+        "move_down_after",
+        "choice_miss_to_level_one",
+        "miss_grade",
+    }
+)
+_TARGET = frozenset(
+    {"id", "label", "field", "items", "answer_part", "sound_field", "no_clip"}
+)
+_TARGET_FIELDS = ("field", "sound_field")
+_SAMPLE_RULES = frozenset({"auto", "regex"})
+
+
+#: Every key of a template's table: the text ones, the swap lists, the swaps' share and mask,
+#: the forms and Level 2.
+TEMPLATE_KEYS = (
+    *TEMPLATE_TEXT_KEYS,
+    *TEMPLATE_SWAP_KEYS,
+    "swap_share",
+    "swap_mask",
+    TEMPLATE_FORMS_KEY,
+    TEMPLATE_LEVEL_TWO_KEY,
+)
 
 
 @dataclass(frozen=True)
@@ -89,6 +122,8 @@ class WordMasteryEntry:
             for key in TEMPLATE_SWAP_KEYS:
                 for pair in table.get(key, ()):
                     names.update((pair["from"], pair["to"]))
+            for target in table.get(TEMPLATE_LEVEL_TWO_KEY, {}).get("targets", ()):
+                names.update(target[k] for k in _TARGET_FIELDS if target.get(k))
         return names
 
     def merged_into(self, stored: Any) -> dict[str, Any]:
@@ -181,7 +216,25 @@ class FieldRenameSeed:
             pairs = out.get(key)
             if isinstance(pairs, list):
                 out[key] = [self._pair(pair) for pair in pairs]
+        level_two = out.get(TEMPLATE_LEVEL_TWO_KEY)
+        if isinstance(level_two, Mapping) and isinstance(
+            level_two.get("targets"), list
+        ):
+            out[TEMPLATE_LEVEL_TWO_KEY] = {
+                **level_two,
+                "targets": [self._target(t) for t in level_two["targets"]],
+            }
         return out
+
+    def _target(self, target: Any) -> Any:
+        if not isinstance(target, Mapping):
+            return target
+        renamed = dict(target)
+        for key in _TARGET_FIELDS:
+            value = renamed.get(key)
+            if isinstance(value, str) and value in self._renames:
+                renamed[key] = self._renames[value]
+        return renamed
 
     def _pair(self, pair: Any) -> Any:
         if not isinstance(pair, Mapping):
@@ -227,7 +280,65 @@ def _template_keys(name: str, table: Any) -> dict[str, Any]:
     for key in TEMPLATE_SWAP_KEYS:
         if key in table:
             keys[key] = _swap_pairs(name, key, table[key])
+    if TEMPLATE_FORMS_KEY in table:
+        keys[TEMPLATE_FORMS_KEY] = _forms(name, table[TEMPLATE_FORMS_KEY])
+    if TEMPLATE_LEVEL_TWO_KEY in table:
+        keys[TEMPLATE_LEVEL_TWO_KEY] = _level_two(name, table[TEMPLATE_LEVEL_TWO_KEY])
     return keys
+
+
+def _forms(name: str, value: Any) -> dict[str, bool]:
+    """A template's form ticks, type-checked."""
+    if (
+        not isinstance(value, Mapping)
+        or not set(value) <= _FORMS
+        or not all(isinstance(v, bool) for v in value.values())
+    ):
+        raise ManifestError(
+            f"word_mastery template {name!r}: forms must be an object of "
+            "choice/cue/type set to true or false"
+        )
+    return dict(value)
+
+
+def _level_two(name: str, value: Any) -> dict[str, Any]:
+    """A template's Level 2, type-checked: its keys known, each target naming a field."""
+    if not isinstance(value, Mapping) or not set(value) <= _LEVEL_TWO:
+        raise ManifestError(
+            f"word_mastery template {name!r}: level_two has unknown keys or is not an "
+            "object"
+        )
+    targets = value.get("targets", [])
+    if not isinstance(targets, list):
+        raise ManifestError(f"word_mastery template {name!r}: targets must be a list")
+    for target in targets:
+        rules = (
+            [target.get(k) for k in ("items", "answer_part")]
+            if isinstance(target, Mapping)
+            else []
+        )
+        if (
+            not isinstance(target, Mapping)
+            or not set(target) <= _TARGET
+            or not isinstance(target.get("field"), str)
+            or not target["field"]
+            or any(
+                rule is not None
+                and (
+                    not isinstance(rule, Mapping)
+                    or rule.get("mode") not in _SAMPLE_RULES
+                )
+                for rule in rules
+            )
+        ):
+            raise ManifestError(
+                f"word_mastery template {name!r}: each Level 2 target names its field, "
+                "and reads it the auto or the regex way"
+            )
+    return {
+        **value,
+        "targets": [dict(target) for target in targets],
+    }
 
 
 def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, str]]:

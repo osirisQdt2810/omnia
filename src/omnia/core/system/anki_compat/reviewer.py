@@ -90,6 +90,45 @@ def reviewer_answer_card(ease: int) -> None:
 _GOOD = 3
 
 
+#: The answer's scheduling state per ease, on the v3 scheduler's states.
+_STATE_BY_EASE = {1: "again", 2: "hard", 3: "good", 4: "easy"}
+
+
+def stage_answer_custom_data(reviewer: Any, ease: int, key: str, value: str) -> bool:
+    """Write ``key = value`` into the custom data the answer at ``ease`` saves, now.
+
+    Called while the reviewer answers (``reviewer_will_answer_card``), before Anki builds the
+    answer: the v3 scheduler saves the chosen state's ``custom_data`` with the answer itself, so
+    the value is written in the same step as the review and undone with it. The state's own
+    custom data (a deck's custom scheduling may have set it) is kept, else the card's; every
+    other key stays.
+
+    Returns:
+        False, changing nothing, when the reviewer has no v3 states, or the custom data would
+        reach :data:`~.cards.CUSTOM_DATA_MAX_BYTES` (the backend would refuse the answer).
+    """
+    import json
+
+    states = getattr(getattr(reviewer, "_v3", None), "states", None)
+    name = _STATE_BY_EASE.get(int(ease))
+    state = getattr(states, name, None) if states is not None and name else None
+    if state is None:
+        return False
+    raw = state.custom_data or getattr(states.current, "custom_data", "") or ""
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    data[key] = value
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
+    if len(text.encode("utf-8")) >= anki_compat.CUSTOM_DATA_MAX_BYTES:
+        return False
+    state.custom_data = text
+    return True
+
+
 def reviewer_default_ease() -> int:
     """The ease Enter / Space grade the answer side with: the reviewer's default (Good)."""
     reviewer = anki_compat.main_window().reviewer

@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Optional
 
 from omnia.plugins.reviewing.word_mastery.rendering import RenderOutcome
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.render_trial import (
     NOTES_PER_PAIR,
     RenderTrial,

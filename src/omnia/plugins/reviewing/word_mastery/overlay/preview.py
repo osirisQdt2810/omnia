@@ -27,21 +27,22 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.language.i18n import tr
-from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
 from omnia.plugins.reviewing.word_mastery.overlay.answer import (
     CLEAR_JS,
     OVERLAY_CSS,
     OVERLAY_LIB_JS,
-    read_pool,
 )
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     LABELS,
     OverlayBuilder,
     OverlayQuestion,
 )
+from omnia.plugins.reviewing.word_mastery.overlay.pools import PoolSource
 from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 
 #: What the panel's "turn over" sends in a preview (never the reviewer's flip op).
 FLIP_MESSAGE = "omnia_preview:flip"
@@ -57,10 +58,16 @@ class PreviewSession:
 
     Args:
         builder: Decides what the panel asks (injected in tests).
+        reader: Reads a Level-2 target's items for a choice's wrong options.
     """
 
-    def __init__(self, builder: Optional[OverlayBuilder] = None) -> None:
+    def __init__(
+        self,
+        builder: Optional[OverlayBuilder] = None,
+        reader: Optional[ItemReader] = None,
+    ) -> None:
         self._builder = builder or OverlayBuilder()
+        self._reader = reader or ItemReader()
         self._card: Any = None
         self._plan: Optional[ShowPlan] = None
         self._panel: Optional[OverlayQuestion] = None
@@ -75,13 +82,12 @@ class PreviewSession:
     def show(self, card: Any, plan: ShowPlan) -> None:
         """Ask ``card`` by ``plan`` from its next render on.
 
-        ``plan`` is used as decided (its card, review count, form, pairs and hint); its form is
-        dropped for a template that asks nothing. The hooks go in with the first card shown.
+        ``plan`` is used as decided (its card, review count, round, forms, pairs and hint). The
+        hooks go in with the first card shown.
         """
-        form = plan.form if plan.spec.asks else None
         self._card = card
-        self._plan = replace(plan, form=form, hint=plan.hint if form else None)
-        self._panel = self._question(card, self._plan)
+        self._plan = plan
+        self._panel = self._question(card, plan)
         if not self._installed:
             self._install()
 
@@ -111,20 +117,14 @@ class PreviewSession:
 
     def _question(self, card: Any, plan: ShowPlan) -> Optional[OverlayQuestion]:
         """The panel the plan asks for, marked as a preview's; None for none."""
-        if plan.form is None:
+        if not plan.asks:
             return None
-        spec = plan.spec
-        plain = {
-            name: strip_markup(value)
-            for name, value in anki_compat.card_note_fields(card).items()
-            if name in spec.fields()
-        }
         pool = None
-        if plan.form is AnswerForm.CHOICE:
+        if AnswerForm.CHOICE in plan.forms:
             note_type = anki_compat.card_note_type_name(card)
-            pool = read_pool(note_type, spec.pool_fields())
+            pool = PoolSource.of(plan).read(note_type, self._reader)
         # The renderer adds the box a card asking for an answer lacks: there is always one.
-        question = self._builder.build(plan, plain, pool=pool, typed_box=True)
+        question = self._builder.build(plan, pool=pool, typed_box=True)
         return replace(question, preview=True) if question is not None else None
 
     def _on_render(self, output: Any, ctx: Any) -> None:

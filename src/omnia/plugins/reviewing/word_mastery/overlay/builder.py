@@ -1,7 +1,7 @@
 """The answer panel: what Memory Stages asks on a card's question side, for any note type.
 
 Pure: no ``aqt``/``anki`` imports, no web assets. What to ask is decided here from the card's
-:class:`~..stages.forms.ShowPlan`; the reviewer glue (:mod:`.answer`) reads the note's fields
+:class:`~..stages.plan.ShowPlan`; the reviewer glue (:mod:`.answer`) reads the note's fields
 and hands the result to the web injector. A panel is drawn at the bottom of the card area,
 outside the card's own HTML:
 
@@ -14,6 +14,10 @@ outside the card's own HTML:
   filled by Voice Answer.
 * **type** — no panel: the box alone asks.
 
+The form drawn is the first of the plan's forms that can be asked (:class:`~..stages.forms.FormAsker`:
+a choice short of wrong options moves on to the next form the template allows). A Level-2 round
+adds its target's label above the panel, as a badge (a typed round draws the badge alone).
+
 Drawn in Anki's previewer too, for the settings page's preview (:mod:`.preview`): there a pick
 only shows right or wrong, and nothing is graded or reviewed.
 """
@@ -21,22 +25,17 @@ only shows right or wrong, and nothing is graded or reviewed.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.language.i18n import Text, tr
-from omnia.plugins.reviewing.word_mastery.quiz import (
-    DISTRACTOR_COUNT,
-    AnswerText,
-    ChoiceList,
-    HintMaker,
-    HintStyle,
-    ScopedPool,
-    is_sentence,
-    seeded_order,
+from omnia.plugins.reviewing.word_mastery.quiz import AnswerText, HintStyle, ScopedPool
+from omnia.plugins.reviewing.word_mastery.stages.forms import (
+    AnswerForm,
+    FormAsker,
+    FormRequest,
 )
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 
 #: How long the result stays on screen before the card flips (milliseconds).
 FLIP_DELAY_MS = 1000
@@ -53,6 +52,8 @@ LABELS = {
 #: What the panel draws (``OverlayQuestion.panel``): the one value the page switches on.
 PANEL_CHOICE = "choice"
 PANEL_HINT = "hint"
+#: A typed Level-2 round: only its badge.
+PANEL_BADGE = "badge"
 #: The panels that wait for an answer given on them (and so hold Auto Flip's question timer).
 SCORED_PANELS = frozenset({PANEL_CHOICE})
 
@@ -73,6 +74,7 @@ class OverlayQuestion:
         hint: Cue only: the style the hint is drawn in.
         preview: Drawn in Anki's previewer: a pick only shows right or wrong, and is never
             sent to be published or graded.
+        badge: A Level-2 round's label (``"Synonym"``), drawn above the panel; ``""``: none.
     """
 
     kind: AnswerForm
@@ -84,12 +86,15 @@ class OverlayQuestion:
     stack: bool = False
     hint: Optional[HintStyle] = None
     preview: bool = False
+    badge: str = ""
 
     @property
     def panel(self) -> str:
         """What is drawn: a ``PANEL_*`` value, derived once from the form."""
         if self.kind is AnswerForm.CHOICE:
             return PANEL_CHOICE
+        if self.kind is AnswerForm.TYPE:
+            return PANEL_BADGE
         return PANEL_HINT
 
     @property
@@ -118,6 +123,7 @@ class OverlayQuestion:
             "flip_ms": FLIP_DELAY_MS,
             "hide_type_box": self.hide_type_box,
             "preview": self.preview,
+            "badge": self.badge,
             "labels": {key: tr(label) for key, label in LABELS.items()},
         }
         if panel == PANEL_CHOICE:
@@ -137,16 +143,19 @@ class OverlayQuestion:
         )
 
 
-@dataclass(frozen=True)
 class OverlayBuilder:
-    """Builds the :class:`OverlayQuestion` for one showing from its note's plain-text fields."""
+    """Builds the :class:`OverlayQuestion` for one showing from its plan's round.
 
-    hints: HintMaker = field(default_factory=HintMaker)
+    Args:
+        asker: Asks the first of a showing's forms that can be asked (injected in tests).
+    """
+
+    def __init__(self, asker: Optional[FormAsker] = None) -> None:
+        self._asker = asker or FormAsker()
 
     def build(
         self,
         plan: ShowPlan,
-        fields: Mapping[str, str],
         *,
         pool: Optional[ScopedPool],
         typed_box: bool,
@@ -154,78 +163,38 @@ class OverlayBuilder:
         """The question to draw, or None for no panel.
 
         Args:
-            plan: The showing's plan (a self-asking card's has no form: no panel).
-            fields: The note's fields as plain text, by name.
-            pool: Other notes' answers, for automatic distractors (None: none).
+            plan: The showing's plan (one that asks nothing draws no panel).
+            pool: Other notes' answers, for the wrong options a choice still lacks (None:
+                none).
             typed_box: The card, as rendered, has a typing box.
         """
-        spec = plan.spec
-        if plan.form is None:
+        round_ = plan.round
+        if round_ is None or not plan.forms or round_.answer.is_empty:
             return None
-        answer = AnswerText(fields.get(spec.answer_field, ""))
-        if answer.is_empty:
+        request = FormRequest(
+            seed=plan.seed,
+            answer=round_.answer,
+            cue_style=plan.spec.cue_style,
+            written=round_.written,
+            pool=pool,
+            group=round_.group,
+            distinct=round_.distinct,
+            excluded=round_.excluded,
+        )
+        asked = self._asker.ask(plan.forms, request)
+        if asked is None:
             return None
-        question = OverlayQuestion(plan.form, plan.card_id, answer)
-        hint = plan.hint
-        if plan.form is AnswerForm.CHOICE:
-            wrong = self._distractors(plan, answer, fields, pool)
-            if len(wrong) == DISTRACTOR_COUNT:
-                options = seeded_order([answer.shown, *wrong], f"{plan.seed}:order")
-                stack = any(is_sentence(option) for option in options)
-                return replace(
-                    question,
-                    options=tuple(options),
-                    stack=stack,
-                    hide_type_box=typed_box,
-                )
-            # Too few wrong options: asked as a cue instead.
-            question = replace(question, kind=AnswerForm.CUE)
-            hint = self.hints.choose(spec.cue_style, answer.first_spelling, plan.seed)
-        if question.kind is AnswerForm.TYPE:
-            return None
-        return self._cue(question, plan, hint)
-
-    def _cue(
-        self,
-        question: OverlayQuestion,
-        plan: ShowPlan,
-        hint: Optional[HintStyle],
-    ) -> Optional[OverlayQuestion]:
-        """A cue: the answer hinted in ``hint``'s style."""
-        if hint is None:
-            return None  # too short for a hint: the box alone asks for it
-        cue = self.hints.hint(hint, question.answer.first_spelling, plan.seed)
-        return replace(question, cue=cue, hint=hint)
-
-    @staticmethod
-    def _distractors(
-        plan: ShowPlan,
-        answer: AnswerText,
-        fields: Mapping[str, str],
-        pool: Optional[ScopedPool],
-    ) -> list[str]:
-        """Written options first (seeded), topped up from ``pool`` when there are too few.
-
-        The pool is scoped by the note's group and distinct values: same group first, never
-        the same distinct value.
-        """
-        spec = plan.spec
-        written = ChoiceList.parse(fields.get(spec.choices_field, "")) or []
-        chosen = seeded_order(ChoiceList.without_answer(written, answer), plan.seed)
-        chosen = chosen[:DISTRACTOR_COUNT]
-        missing = DISTRACTOR_COUNT - len(chosen)
-        if missing and pool is not None:
-            chosen += pool.pick(
-                answer,
-                plan.seed,
-                count=missing,
-                exclude=chosen,
-                group=_value(fields, spec.group_field),
-                distinct=_value(fields, spec.distinct_field),
-            )
-        return chosen
-
-
-def _value(fields: Mapping[str, str], name: str) -> str:
-    """The plain text of field ``name`` (empty when no field is named or it is missing)."""
-    return fields.get(name, "").strip() if name else ""
+        question = OverlayQuestion(
+            asked.form,
+            plan.card_id,
+            asked.answer,
+            options=asked.options,
+            cue=asked.cue,
+            stack=asked.stack,
+            hint=asked.hint,
+            hide_type_box=typed_box and asked.form is AnswerForm.CHOICE,
+            badge=round_.badge,
+        )
+        if asked.form is AnswerForm.TYPE and not round_.badge:
+            return None  # the box alone asks
+        return question

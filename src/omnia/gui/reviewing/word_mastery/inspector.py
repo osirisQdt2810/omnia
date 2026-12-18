@@ -27,7 +27,7 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer, RenderOutcome
-from omnia.plugins.reviewing.word_mastery.stages.forms import ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.render_trial import RenderTrial
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
     NoteTypeModel,

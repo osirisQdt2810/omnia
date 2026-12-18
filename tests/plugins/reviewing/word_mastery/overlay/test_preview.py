@@ -13,11 +13,13 @@ import pytest
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.overlay.preview import PreviewSession
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     SwapPair,
     TemplateSpec,
 )
+from tests.plugins.reviewing.word_mastery.stages.plan_fakes import level_one_plan
 
 _FIELDS = {
     "Front": "resilient",
@@ -30,8 +32,14 @@ _SWAP = SwapPair("Back", "Example")
 def _plan(form=AnswerForm.CUE, **spec) -> ShowPlan:
     values = {"answer_field": "Front", "front_swaps": (_SWAP,), **spec}
     hint = HintStyle.FILL_BLANKS if form is AnswerForm.CUE else None
-    return ShowPlan(
-        7, 3, TemplateSpec("Card 2", **values), form, front_swap=_SWAP, hint=hint
+    return level_one_plan(
+        TemplateSpec("Card 2", **values),
+        _FIELDS,
+        form,
+        card_id=7,
+        reps=3,
+        hint=hint,
+        front_swap=_SWAP,
     )
 
 

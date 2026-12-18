@@ -39,6 +39,7 @@ from typing import Any, Optional
 from omnia.core.components.config.note_types import NoteTypeSettings
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, shortcut_label, t
+from omnia.core.reviewer.answer_events import AcceptedAnswers
 from omnia.core.reviewer.voice_input import Resolution, VoiceInput
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback
@@ -102,6 +103,8 @@ class VoiceController:
             handed on, in Manual and Auto mode alike.
         scoped: The settings each note type and card reads (``NoteTypeSettings``); by
             default ``settings`` on every card.
+        accepted: The answers the card on screen accepts in its box, when its question
+            declared several (a Memory Stages Level-2 round): the core seam.
     """
 
     def __init__(
@@ -117,9 +120,10 @@ class VoiceController:
         voice_input: Optional[VoiceInput] = None,
         on_take: Callable[[int, bytes, str, str], None] = lambda *_take: None,
         scoped: Optional[NoteTypeSettings[VoiceAnswerSettings]] = None,
+        accepted: Optional[AcceptedAnswers] = None,
     ) -> None:
         self._settings = settings
-        self._card = CardReader(settings, bridge, scoped)
+        self._card = CardReader(settings, bridge, scoped, accepted)
         self._bridge = bridge
         self._recorder = recorder
         self._transcriber = transcriber
@@ -442,7 +446,7 @@ class VoiceController:
         same take (the card's key phrases), so either can grade and the order decides. No
         panel is drawn for it, so only the meaning tier (which can change the grade) runs.
         """
-        answer = self._card.box_answer(card)
+        answer = self._card.box_answer(card, text)
         checked_in = self._card.language(card) or language
         settings = self._card.settings(card)
         checker = self._checker.using(settings)
@@ -468,7 +472,7 @@ class VoiceController:
             self._feedback.no_answer()
         typed = SpokenTyping(
             self._language or language, tidy=settings.ignore_speech_case
-        ).text_for(result.transcript, self._bridge.typed_answer(card))
+        ).text_for(result.transcript, self._card.typed_answer(card, result.transcript))
         self._bridge.eval(
             self._view.fill_js(typed, self._card.after(card).shows_answer)
         )

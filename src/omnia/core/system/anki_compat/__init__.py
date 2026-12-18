@@ -136,6 +136,7 @@ from omnia.core.system.anki_compat.reviewer import (
     reviewer_side,
     reviewing,
     set_mpv_speed,
+    stage_answer_custom_data,
     wrap_reviewer_enter_key,
 )
 from omnia.core.system.anki_compat.tasks import (
@@ -291,6 +292,7 @@ __all__ = [
     "show_tooltip",
     "sibling_cards",
     "single_shot",
+    "stage_answer_custom_data",
     "stop_card_audio",
     "subscribe_anki_hook",
     "subscribe_hook",

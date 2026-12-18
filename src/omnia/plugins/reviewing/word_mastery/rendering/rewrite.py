@@ -22,6 +22,10 @@ from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT
 #: The filter that hides the answer in a swapped-in text field; answered by the renderer's
 #: ``field_filter`` hook, during the renders it makes, and by nothing else.
 MASK_FILTER = "omnia_mask"
+#: A Level-2 round's back: the field becomes the asked item's clip (``[sound:…]``, or nothing).
+CLIP_FILTER = "omnia_clip"
+#: A Level-2 round's back: the field becomes the line naming the asked item.
+ITEM_FILTER = "omnia_item"
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
 _SECTION_MARKS = "#^/"
 #: Uses that ask for the field itself (a typing box, a cloze deletion): never swapped.
@@ -122,6 +126,39 @@ class TemplateRewriter:
             if target in swap.masked:
                 filters.insert(0, MASK_FILTER)
             return "{{" + ":".join([*filters, target]) + "}}"
+
+        return _TAG.sub(replace, source)
+
+    def with_item(self, source: str, item_field: str, sound_field: str) -> str:
+        """A back ``source`` for a Level-2 round: the item named, and only its clip played.
+
+        Every use of ``sound_field`` that a swap would reach plays the item's clip
+        (:data:`CLIP_FILTER`); when the back plays none, the clip is added after the item's
+        line (:data:`ITEM_FILTER`), both through ``item_field`` (a field the note type has).
+        """
+        played = bool(sound_field) and sound_field in self.shown_fields(source)
+        if played:
+            source = self._filtered(source, sound_field, CLIP_FILTER)
+        added = f"{{{{{ITEM_FILTER}:{item_field}}}}}"
+        if not played:
+            added += f"{{{{{CLIP_FILTER}:{item_field}}}}}"
+        return f"{source}\n{added}"
+
+    @staticmethod
+    def _filtered(source: str, name: str, filter_name: str) -> str:
+        """``source`` with ``filter_name`` the outermost filter of every swappable use of ``name``."""
+
+        def replace(match: re.Match[str]) -> str:
+            inner = match.group(1)
+            stripped = inner.strip()
+            if not stripped or stripped[0] in _SECTION_MARKS:
+                return match.group(0)
+            *mods, field = inner.split(":")
+            if field.strip() != name or _FIXED & {m.strip() for m in mods}:
+                return match.group(0)
+            return (
+                "{{" + ":".join([filter_name, *(m.strip() for m in mods), name]) + "}}"
+            )
 
         return _TAG.sub(replace, source)
 

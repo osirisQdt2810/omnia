@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import types
+from pathlib import Path
 
 import pytest
 
@@ -55,6 +56,9 @@ def _ctx(entry: dict, **settings) -> types.SimpleNamespace:
         voice=VoiceInput(web),
         answers=AnswerEvents(web),
         config=_Config(),
+        # Read only by a Level-2 Python rule (none here) and a spoken item (none here).
+        paths=types.SimpleNamespace(user_files_dir=Path("user_files")),
+        providers=None,
     )
 
 

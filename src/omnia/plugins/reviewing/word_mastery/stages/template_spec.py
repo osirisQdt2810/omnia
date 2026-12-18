@@ -20,6 +20,8 @@ per card template (ADR-091)::
     swap_share = 0.70                 # ... this share of the reviews, each side on its own
     swap_mask = true                  # the answer hidden in a front pair's text
     unlocks_after = "word2mean"       # locked until that card of the note is secure
+    forms = {choice = true, cue = true, type = false}   # the forms it may be asked in
+    [templates.mean2word.level_two]   # its Level 2 (see ``levels/level_two/spec.py``)
 
 Everything is optional; anything unreadable reads as its default and stays stored as written
 (ADR-010, ADR-024). ``answer_mode`` and ``cue_phrases_field``, written by an older Omnia (a
@@ -36,10 +38,18 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.plugins.reviewing.word_mastery.quiz import RANDOM, CuePenalties
-from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
+from omnia.plugins.reviewing.word_mastery.stages.forms import (
+    FORMS_KEY,
+    FormPolicy,
+    FormTicks,
+)
 from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import (
     LegacyEntry,
     LegacySwaps,
+)
+from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
+    LEVEL_TWO_KEY,
+    LevelTwoSpec,
 )
 
 TEMPLATES = "templates"
@@ -112,6 +122,8 @@ class TemplateSpec:
     swap_share: float = 0.70
     swap_mask: bool = True
     unlocks_after: str = ""
+    forms: FormTicks = field(default_factory=FormTicks)
+    level_two: LevelTwoSpec = field(default_factory=LevelTwoSpec)
 
     @classmethod
     def of(cls, name: str, entry: Any) -> TemplateSpec:
@@ -139,12 +151,19 @@ class TemplateSpec:
             swap_share=_share(entry.get("swap_share"), 0.70),
             swap_mask=mask if isinstance(mask, bool) else True,
             unlocks_after=_text(entry.get("unlocks_after")),
+            forms=FormTicks.of(entry.get(FORMS_KEY)),
+            level_two=LevelTwoSpec.of(entry.get(LEVEL_TWO_KEY)),
         )
 
     @property
     def asks(self) -> bool:
         """The card asks for an answer (choice, cue, type); False: a self-asking card."""
         return bool(self.answer_field)
+
+    @property
+    def plans(self) -> bool:
+        """A showing of the card may change anything: it asks, swaps, or has a Level 2."""
+        return self.asks or self.swaps or self.level_two.active
 
     @property
     def swaps(self) -> bool:
@@ -161,12 +180,18 @@ class TemplateSpec:
         return list(dict.fromkeys(names))
 
     def fields(self) -> list[str]:
-        """The fields the answer panel reads, the answer first (unnamed ones left out)."""
+        """Every field the setup names, the answer first (unnamed ones left out)."""
+        targets = [
+            name
+            for target in self.level_two.targets
+            for name in (target.field, target.sound_field)
+        ]
         named = (
             self.answer_field,
             self.choices_field,
             self.group_field,
             self.distinct_field,
+            *targets,
         )
         return list(dict.fromkeys(name for name in named if name))
 

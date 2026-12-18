@@ -20,6 +20,7 @@ from omnia.core.intelligence.speech.listening.turn import (
     SPEECH_STARTED,
     TURN_ENDED,
 )
+from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline
 from omnia.core.reviewer.voice_input import VoiceInput
@@ -164,6 +165,7 @@ def review(request, monkeypatch, gui_hooks):
         web=web,
         bar=BottomBar(web),
         voice=VoiceInput(web),
+        answers=AnswerEvents(web),
         providers=types.SimpleNamespace(
             stt=lambda **_k: stt, embedder=lambda: None, llm=lambda: None
         ),

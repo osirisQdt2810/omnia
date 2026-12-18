@@ -13,12 +13,16 @@ from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
 from omnia.plugins.reviewing.word_mastery.rendering.outcome import RenderOutcome
 from omnia.plugins.reviewing.word_mastery.rendering.renderer import CardRenderer
 from omnia.plugins.reviewing.word_mastery.rendering.rewrite import (
+    CLIP_FILTER,
+    ITEM_FILTER,
     MASK_FILTER,
     FieldSwap,
     TemplateRewriter,
 )
 
 __all__ = [
+    "CLIP_FILTER",
+    "ITEM_FILTER",
     "MASK_FILTER",
     "AnswerMask",
     "CardRenderer",

@@ -472,5 +472,13 @@ TEXT = HelpText(
             "Đây là note type cloze: mỗi thẻ che một phần khác của cùng một field, điều mà "
             "một field đáp án không chứa được."
         ),
+        "warn_regex_invalid": (
+            "{template}: một quy tắc Regex của đáp án Level 2 “{field}” không phải biểu thức "
+            "chính quy hợp lệ."
+        ),
+        "warn_level_two_no_items": (
+            "{template}: đáp án Level 2 “{field}” không có mục nào trong các note đã kiểm tra, "
+            "nên không bao giờ được hỏi."
+        ),
     },
 )

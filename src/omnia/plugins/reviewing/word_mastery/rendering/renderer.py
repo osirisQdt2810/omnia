@@ -4,14 +4,17 @@ Anki renders a card once per showing and fires ``card_did_render`` with the outp
 caches that output object, and the reviewer reads both sides from it. :class:`CardRenderer`
 hooks there: for the card the REVIEWER shows (never the Previewer, Card Layout or the Browser,
 unless a renderer is given its own card to watch: the settings page's preview,
-:mod:`..overlay.preview`), it rewrites the template in memory (:mod:`.rewrite`) as the card's :class:`~..stages.forms.ShowPlan`
+:mod:`..overlay.preview`), it rewrites the template in memory (:mod:`.rewrite`) as the card's :class:`~..stages.plan.ShowPlan`
 says, renders that copy with Anki's card-layout renderer, and copies the result into the output
 in place. The stored note type is never written, so mobile, AnkiWeb and every other screen show
 the template as written.
 
 * a front swap: the front asks from the pair's other field, the answer hidden in it;
 * a card that asks to type its answer and has no box for it: a ``{{type:…}}`` box is added;
-* a back audio swap: the back plays the pair's other audio.
+* a back audio swap: the back plays the pair's other audio;
+* a Level-2 round: the back shows the item asked, under its target's label, and plays only
+  that item's clip: its target's Sound field, wherever the back plays it, plays the one clip
+  (:data:`~.rewrite.CLIP_FILTER`), and the clip is added when the back plays none of it.
 
 A copy whose render breaks (Anki's template-error message) or blanks the front
 (:class:`~.outcome.RenderOutcome`) is drawn again without its swaps: the pair is skipped for that
@@ -23,6 +26,7 @@ card shows as Anki rendered it.
 
 from __future__ import annotations
 
+import html
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, Optional
@@ -35,11 +39,14 @@ from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
 from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
 from omnia.plugins.reviewing.word_mastery.rendering.outcome import RenderOutcome
 from omnia.plugins.reviewing.word_mastery.rendering.rewrite import (
+    CLIP_FILTER,
+    ITEM_FILTER,
     MASK_FILTER,
     FieldSwap,
     TemplateRewriter,
 )
-from omnia.plugins.reviewing.word_mastery.stages.forms import ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.levels import Round
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 
 logger = get_logger()
 
@@ -55,6 +62,7 @@ class CardRenderer:
         rewriter: Optional[TemplateRewriter] = None,
         mask: Optional[AnswerMask] = None,
         shows: Optional[Callable[[Any], bool]] = None,
+        clip_for: Optional[Callable[[Round], str]] = None,
     ) -> None:
         """Set up.
 
@@ -64,6 +72,8 @@ class CardRenderer:
             mask: Hides the answer in a swapped-in field (injected in tests).
             shows: Whether a rendered card is one this renderer rewrites; by default, the very
                 card the reviewer shows.
+            clip_for: The media file a Level-2 round's back plays (``""``: none); by default
+                the item's own clip.
         """
         self._plan_for = plan_for
         self._rewriter = rewriter or TemplateRewriter()
@@ -71,8 +81,13 @@ class CardRenderer:
         self._shows = shows or anki_compat.reviewer_shows
         # Set while this renderer renders: its own render fires the hook again.
         self._busy = False
+        self._clip_for = clip_for or (
+            lambda round_: round_.item.clip if round_.item else ""
+        )
         # The answer hidden by ``omnia_mask`` during this renderer's render.
         self._answer: Optional[AnswerText] = None
+        # The Level-2 round whose item and clip the back shows during this renderer's render.
+        self._round: Optional[Round] = None
         self._installed = False
 
     def install(self) -> None:
@@ -127,9 +142,15 @@ class CardRenderer:
             logger.exception("word_mastery: could not render the card's template copy")
 
     def _on_filter(self, text: str, field_name: str, filter_name: str, ctx: Any) -> str:
-        if filter_name != MASK_FILTER or self._answer is None:
-            return text
-        return self._mask.apply(text, self._answer)
+        if filter_name == MASK_FILTER and self._answer is not None:
+            return self._mask.apply(text, self._answer)
+        round_ = self._round
+        if filter_name == CLIP_FILTER and round_ is not None:
+            clip = self._clip_for(round_)
+            return f"[sound:{clip}]" if clip else ""
+        if filter_name == ITEM_FILTER and round_ is not None and round_.item:
+            return _item_html(round_.badge, round_.item.text)
+        return text
 
     def _render(self, card: Any, output: Any, plan: ShowPlan) -> None:
         qfmt, afmt = anki_compat.card_template_sources(card)
@@ -156,20 +177,22 @@ class CardRenderer:
         question, answer, boxed = self.rewrite(plan, qfmt, afmt, fields)
         self._busy = True
         self._answer = self._answer_of(plan, fields)
+        self._round = plan.round if plan.level == 2 else None
         try:
             out = anki_compat.render_card_with(card, question, answer)
             if boxed and "[[type:" not in str(out.answer_text):
                 # A back without {{FrontSide}}: the comparison needs a box of its own.
-                answer = self._rewriter.add_type_box(answer, plan.spec.answer_field)
+                answer = self._rewriter.add_type_box(answer, plan.answer_field)
                 out = anki_compat.render_card_with(card, question, answer)
         finally:
             self._busy = False
             self._answer = None
+            self._round = None
         return out
 
     @staticmethod
     def _answer_of(plan: ShowPlan, fields: dict[str, str]) -> AnswerText:
-        """The answer ``omnia_mask`` hides: the plan's answer field, as plain text."""
+        """The answer ``omnia_mask`` hides: the card's own answer field, as plain text."""
         return AnswerText(strip_markup(fields.get(plan.spec.answer_field, "") or ""))
 
     def rewrite(
@@ -186,13 +209,27 @@ class CardRenderer:
                 names, pair.source, pair.target, kinds=kinds, mask=spec.swap_mask
             ).held_by(fields)
             question = self._rewriter.swap(question, swap)
-        if spec.asks:
-            boxed = not self._rewriter.has_type_box(question, spec.answer_field)
-            question = self._rewriter.add_type_box(question, spec.answer_field)
+        if plan.asks:
+            field = plan.answer_field
+            boxed = not self._rewriter.has_type_box(question, field)
+            question = self._rewriter.add_type_box(question, field)
         if plan.back_swap is not None:
             pair = plan.back_swap
             swap = FieldSwap.companions(
                 names, pair.source, pair.target, kinds=kinds, audio_only=True
             ).held_by(fields)
             answer = self._rewriter.swap(answer, swap)
+        round_ = plan.round
+        if plan.asks and round_ is not None and round_.level == 2 and round_.item:
+            answer = self._rewriter.with_item(
+                answer, round_.answer_field, round_.sound_field
+            )
         return question, answer, boxed
+
+
+def _item_html(label: str, text: str) -> str:
+    """The back's line naming the item asked, under its target's label."""
+    return (
+        '<div class="omnia-ms-item"><span class="omnia-ms-badge">'
+        f"{html.escape(label)}</span> {html.escape(text)}</div>"
+    )

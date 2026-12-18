@@ -14,6 +14,7 @@ from omnia.core.intelligence.speech.listening.turn import (
     TURN_ENDED,
 )
 from omnia.core.registry import COMPONENT_REGISTRY
+from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
 from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource, MeasuredEase
 from omnia.core.reviewer.voice_input import VoiceInput
@@ -112,6 +113,7 @@ def env(monkeypatch, gui_hooks, tmp_path):
             web=web,
             bar=BottomBar(web),
             voice=VoiceInput(web),
+            answers=AnswerEvents(web),
             providers=_Providers(stt),
             # The section as stored: the settings, and any scope's own (``section``).
             config=types.SimpleNamespace(

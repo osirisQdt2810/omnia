@@ -485,5 +485,13 @@ TEXT = HelpText(
             "This is a cloze note type: each card hides a different part of one field, which "
             "one answer field cannot hold."
         ),
+        "warn_regex_invalid": (
+            "{template}: a Regex rule of the Level 2 answer “{field}” is not a valid regular "
+            "expression."
+        ),
+        "warn_level_two_no_items": (
+            "{template}: the Level 2 answer “{field}” lists no item in any note checked, so "
+            "it is never asked."
+        ),
     },
 )

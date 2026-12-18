@@ -11,10 +11,12 @@ from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     OverlayBuilder,
 )
 from omnia.plugins.reviewing.word_mastery.quiz import HintStyle, ScopedPool
-from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, ShowPlan
+from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm, FormTicks
+from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     TemplateSpec,
 )
+from tests.plugins.reviewing.word_mastery.stages.plan_fakes import level_one_plan
 
 _BUILDER = OverlayBuilder()
 _POOL = ScopedPool(
@@ -23,15 +25,14 @@ _POOL = ScopedPool(
 )
 
 
-def _plan(form, *, hint=None, **spec) -> ShowPlan:
+def _plan(form, fields=None, *, hint=None, **spec) -> ShowPlan:
     values = {"answer_field": "Phrasal", **spec}
-    return ShowPlan(7, 2, TemplateSpec("Typed", **values), form, hint=hint)
+    fields = fields or {"Phrasal": "give up"}
+    return level_one_plan(TemplateSpec("Typed", **values), fields, form, hint=hint)
 
 
-def _build(plan, fields=None, *, pool=_POOL, typed_box=True):
-    return _BUILDER.build(
-        plan, fields or {"Phrasal": "give up"}, pool=pool, typed_box=typed_box
-    )
+def _build(plan, *, pool=_POOL, typed_box=True):
+    return _BUILDER.build(plan, pool=pool, typed_box=typed_box)
 
 
 class TestChoice:
@@ -47,7 +48,7 @@ class TestChoice:
     def test_written_options_first(self):
         fields = {"Phrasal": "give up", "Options": "give in || give out || give away"}
         question = _build(
-            _plan(AnswerForm.CHOICE, choices_field="Options"), fields, pool=None
+            _plan(AnswerForm.CHOICE, fields, choices_field="Options"), pool=None
         )
         assert set(question.options) == {"give up", "give in", "give out", "give away"}
 
@@ -64,19 +65,21 @@ class TestChoice:
 
 
 class TestCue:
-    def test_the_hint_is_drawn_in_the_plans_style(self):
-        question = _build(_plan(AnswerForm.CUE, hint=HintStyle.FIRST_LAST))
+    def test_the_hint_is_drawn_in_the_templates_style(self):
+        question = _build(_plan(AnswerForm.CUE, cue_style=HintStyle.FIRST_LAST.value))
         assert question.panel == PANEL_HINT and not question.reports_score
         assert question.cue == "g _ _ e   u p"
 
     def test_a_short_answer_gets_no_panel(self):
-        assert _build(_plan(AnswerForm.CUE, hint=None), {"Phrasal": "up"}) is None
+        assert _build(_plan(AnswerForm.CUE, {"Phrasal": "up"})) is None
 
     def test_a_sentence_answer_gets_its_hint_too(self):
         # No spoken mode (and no key phrases) any more: a sentence is hinted like a word.
         fields = {"Answer": "We rolled back the release."}
-        plan = _plan(AnswerForm.CUE, hint=HintStyle.FIRST_LAST, answer_field="Answer")
-        question = _build(plan, fields)
+        plan = _plan(
+            AnswerForm.CUE, fields, answer_field="Answer", cue_style="first_last"
+        )
+        question = _build(plan)
         assert question.panel == PANEL_HINT and question.cue
         assert "rolled" not in question.cue
 
@@ -88,13 +91,31 @@ class TestType:
         spec = TemplateSpec.of(
             "Typed", {"answer_field": "Phrasal", "answer_mode": "say"}
         )
-        assert _build(ShowPlan(7, 2, spec, AnswerForm.TYPE)) is None
+        assert (
+            _build(level_one_plan(spec, {"Phrasal": "give up"}, AnswerForm.TYPE))
+            is None
+        )
 
 
 class TestNothingToAsk:
     def test_a_self_asking_card_or_an_empty_answer(self):
         assert _build(ShowPlan(7, 2, TemplateSpec("t"), None)) is None
-        assert _build(_plan(AnswerForm.CHOICE), {"Phrasal": ""}) is None
+        assert _build(_plan(AnswerForm.CHOICE, {"Phrasal": ""})) is None
+
+
+class TestTheTicks:
+    def test_an_unticked_form_moves_to_the_next_harder_one(self):
+        no_choice = FormTicks(choice=False)
+        question = _build(_plan(AnswerForm.CHOICE, forms=no_choice))
+        assert question.kind is AnswerForm.CUE
+
+    def test_a_choice_short_of_options_moves_to_typing_when_the_cue_is_off(self):
+        no_cue = FormTicks(cue=False)
+        assert _build(_plan(AnswerForm.CHOICE, forms=no_cue), pool=None) is None
+
+    def test_no_form_ticked_draws_nothing(self):
+        none = FormTicks(False, False, False)
+        assert _build(_plan(AnswerForm.CHOICE, forms=none)) is None
 
 
 class TestTheScript:
