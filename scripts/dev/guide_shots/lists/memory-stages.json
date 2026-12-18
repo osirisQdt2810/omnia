@@ -609,7 +609,11 @@
           "do": "table_width",
           "px": 520
         }
-      ]
+      ],
+      "crop": {
+        "region": "window",
+        "height": 460
+      }
     },
     {
       "id": "11-grading-status",

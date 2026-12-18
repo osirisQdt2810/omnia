@@ -13,7 +13,7 @@ Bạn học một thẻ luyện nói:
 2. **Bật Voice Answer.** **Model giọng nói** để ở **[Mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia)**, trừ khi bạn cho
    nó model riêng ở **Model**.
 
-   ![Trang của Voice Answer: Phím ghi âm, Model giọng nói và Chế độ](images/02-pane.vi.png)
+   ![Trang của Voice Answer, Nghe & nhận dạng: Phím ghi âm, Ngôn ngữ, Micro, Xử lý tiếng ồn và Chế độ](images/02-pane.vi.png)
 3. **Thiết lập các thẻ.** Voice Answer chạy trên mọi thẻ với các cài đặt trên trang của nó (nhấn
    tiêu đề của một nhóm để mở):
    - **Các field nó đọc** là field của riêng một note type, nên chỉ được chọn cho một note type

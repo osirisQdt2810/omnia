@@ -83,7 +83,7 @@ once Card 1 is known well.
     cue's cost: *Graded by Answer Grading (a typed answer)* and *penalty (cue hint −5%) → Answer
     Grading: 95% · Good*.
 
-    ![Grading Status on a cue: graded by Answer Grading, help deduction 5%](images/11-grading-status.png)
+    ![Grading Status on a cue: graded by Answer Grading, penalty (cue hint −5%) → 95% · Good](images/11-grading-status.png)
 12. **Preview its journey.** In Card 2's tab, press **Preview**. A page covers the settings and
     shows a random card of yours exactly as reviewing shows it, starting as a new card. Its
     answer is at the top; the bar under it says the review, the day, S and R (*a new card* at the

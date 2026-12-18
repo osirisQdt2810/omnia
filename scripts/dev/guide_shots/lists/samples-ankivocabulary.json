@@ -33,7 +33,9 @@
         "Definition (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Meaning (vi, audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
         "Example 1 (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
-        "Example 2 (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+        "Example 2 (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Relation (synonym audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Relation (antonym audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
       }
     },
     {

@@ -48,6 +48,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.
 
    ![Bảng chi tiết: Auto Flip sẽ chấm Good, Answer Grading đã đo Good với 89%, và trạng thái của Overdue Guard](images/04-panel.vi.png)
+   ![Bảng chi tiết ở một cue Level 2: phạt và thưởng, rồi tới điểm](images/05-adjusted.vi.png)
 5. **Đổi thứ tự chấm.** Dưới phần cài đặt của tab, **Thứ tự chấm** liệt kê các bộ chấm, rồi những
    gì chạy sau khi chấm. Các bộ chấm chạy từ trên xuống: bộ chấm đứng thấp hơn trong danh sách đã đo
    câu trả lời sẽ thay điểm của bộ phía trên. Kéo một hàng, hoặc dùng ↑ và ↓ của nó. **Đặt lại mặc
