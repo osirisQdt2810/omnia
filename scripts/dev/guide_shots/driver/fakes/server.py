@@ -51,6 +51,8 @@ def _model(
     env: str = "prepared",
 ) -> dict:
     weights = "present" if present else "absent"
+    # A Whisper model reads a prompt and scores candidate transcripts (omnia-infer 1.3).
+    capabilities = ["prompt", "word_timestamps", "score"] if kind == "stt" else []
     return {
         "id": model_id,
         "kind": kind,
@@ -63,6 +65,7 @@ def _model(
         },
         "language": "multi" if kind == "stt" else "",
         "installed_mib": size if present else 0,
+        "capabilities": capabilities,
     }
 
 

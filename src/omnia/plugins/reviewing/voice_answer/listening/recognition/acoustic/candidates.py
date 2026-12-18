@@ -15,6 +15,10 @@ The best whole answer at least ``ratio`` as likely as what was heard is accepted
 key-phrase candidate that is, the likeliest first, one per stretch. A transcript that already
 says an answer is not scored at all.
 
+The Pronunciation check's "Fit to the answer" reads the same candidates
+(:meth:`AcousticCandidates.rated`), each a :class:`Candidate` naming the answer or key phrase it
+puts in and the words of the transcript it replaces.
+
 Pure: no ``aqt``/``anki`` imports.
 """
 
@@ -54,13 +58,25 @@ class AcousticVerdict:
 
 
 @dataclass(frozen=True)
-class _Candidate:
+class Candidate:
+    """One transcript the Scoring model weighs against what was heard.
+
+    Attributes:
+        text: The transcript as sent.
+        whole: A whole answer (else a key phrase put in at ``span``).
+        phrase: The key phrase put in (``""`` for a whole answer).
+        span: The transcript's words it replaces, ``[start, end)``.
+        target: The answer or the key phrase it puts in, as written.
+        replaced: The transcript's words it replaces, as heard (the whole transcript for an
+            answer).
+    """
+
     text: str
-    #: A whole answer (else a key phrase put in at ``span``).
     whole: bool = False
     phrase: str = ""
-    #: The transcript's words it replaces, ``[start, end)``.
     span: tuple[int, int] = (0, 0)
+    target: str = ""
+    replaced: str = ""
 
 
 class AcousticCandidates:
@@ -78,9 +94,15 @@ class AcousticCandidates:
         self.heard = heard.strip()
         self._words = self.heard.split()
         style = _Style.of(self.heard)
-        items = [_Candidate(self.heard)]
-        items += [_Candidate(style.apply(a), whole=True) for a in answers if a.strip()]
-        if key_phrases and self._long(answers):
+        items = [Candidate(self.heard)]
+        items += [
+            Candidate(style.apply(a), whole=True, target=a.strip(), replaced=self.heard)
+            for a in answers
+            if a.strip()
+        ]
+        #: Whether the answer (or what was heard) is long: its key phrases are scored too.
+        self.long = self._long(answers)
+        if key_phrases and self.long:
             items += self._phrases(key_phrases)
         self._items = items[:MAX_CANDIDATES]
 
@@ -98,15 +120,32 @@ class AcousticCandidates:
         """The candidates as the Scoring model is sent them, the transcript first."""
         return [candidate.text for candidate in self._items]
 
-    def judge(self, scores: Sequence[float], ratio: float) -> Optional[AcousticVerdict]:
-        """What ``scores`` (one per :attr:`texts`) accept at ``ratio``, or None."""
+    @property
+    def candidates(self) -> tuple[Candidate, ...]:
+        """Every candidate after the transcript itself, in :attr:`texts`' order."""
+        return tuple(self._items[1:])
+
+    def says(self, phrase: str) -> bool:
+        """Whether the transcript already says ``phrase`` (words only, any case)."""
+        target = _fold(phrase).split()
+        return bool(target) and _contains(_fold(self.heard).split(), target)
+
+    def rated(self, scores: Sequence[float]) -> list[tuple[float, Candidate]]:
+        """How likely each candidate is next to what was heard (``exp(candidate - heard)``),
+        from ``scores``, one per :attr:`texts`; empty when they do not match."""
         if len(scores) != len(self._items):
-            return None
+            return []
         base = float(scores[0])
-        rated = [
+        return [
             (math.exp(float(score) - base), candidate)
             for score, candidate in zip(scores[1:], self._items[1:], strict=True)
         ]
+
+    def judge(self, scores: Sequence[float], ratio: float) -> Optional[AcousticVerdict]:
+        """What ``scores`` (one per :attr:`texts`) accept at ``ratio``, or None."""
+        rated = self.rated(scores)
+        if not rated:
+            return None
         wholes = [(r, c) for r, c in rated if c.whole and r >= ratio]
         if wholes:
             best, candidate = max(wholes, key=lambda pair: pair[0])
@@ -119,9 +158,9 @@ class AcousticCandidates:
         )
 
     def _phrase_verdict(
-        self, accepted: list[tuple[float, _Candidate]]
+        self, accepted: list[tuple[float, Candidate]]
     ) -> Optional[AcousticVerdict]:
-        taken: list[tuple[float, _Candidate]] = []
+        taken: list[tuple[float, Candidate]] = []
         for rate, candidate in accepted:
             start, end = candidate.span
             if all(end <= s or start >= e for _, c in taken for s, e in (c.span,)):
@@ -142,10 +181,10 @@ class AcousticCandidates:
         longest = max((len(a.split()) for a in answers), default=0)
         return longest > LONG_WORDS or len(self._words) > LONG_WORDS
 
-    def _phrases(self, key_phrases: Sequence[str]) -> list[_Candidate]:
+    def _phrases(self, key_phrases: Sequence[str]) -> list[Candidate]:
         """A candidate per key phrase the transcript missed, where something like it is."""
         heard = [_fold(word) for word in self._words]
-        found: list[_Candidate] = []
+        found: list[Candidate] = []
         for phrase in key_phrases:
             target = _fold(phrase).split()
             if not target or _contains(heard, target):
@@ -156,7 +195,15 @@ class AcousticCandidates:
             start, end = span
             words = list(self._words)
             words[start:end] = _put_in(phrase, words[start:end])
-            found.append(_Candidate(" ".join(words), phrase=phrase, span=span))
+            found.append(
+                Candidate(
+                    " ".join(words),
+                    phrase=phrase,
+                    span=span,
+                    target=phrase,
+                    replaced=" ".join(self._words[start:end]),
+                )
+            )
         return found
 
 

@@ -37,8 +37,9 @@ function omniaSpeechWords(rows, labels) {
 }
 
 /**
- * The legend, folded into a small ⓘ: hover or focus shows one sample chip per band, worded
- * with its marking. The host places it (a block's top-right corner, or the end of a line).
+ * The legend, folded into the kit's ⓘ (the settings rows' size and colour): hover or focus shows
+ * one sample chip per band, worded with its marking. The host places it (a block's top-right
+ * corner, or the end of a line).
  * @param {!Array<!Object>} legend Entries of {band, label}.
  * @param {!Object} labels The fixed words (`legend`, the heading).
  * @return {!Element}
@@ -52,7 +53,7 @@ function omniaSpeechLegend(legend, labels) {
   box.setAttribute("aria-label", labels.legend || "");
   var icon = document.createElement("span");
   icon.className = "omnia-sw-legend-icon";
-  icon.textContent = "i";
+  icon.textContent = "ⓘ";
   box.appendChild(icon);
   var tip = document.createElement("span");
   tip.className = "omnia-sw-legend-tip";
@@ -72,8 +73,9 @@ function omniaSpeechLegend(legend, labels) {
 }
 
 /**
- * The expected words over what was heard, one cell per step of the alignment.
- * @param {!Array<!Object>} rows Entries of {op, expected, heard, band, tip}.
+ * The expected words over what was heard, one chip per step of the alignment, in a grid whose
+ * columns line up (every chip as tall as the tallest of its row).
+ * @param {!Array<!Object>} rows Entries of {op, expected, heard, band, tip, percent}.
  * @param {!Object} labels The fixed words (`expected`, `heard`).
  * @param {?function(string)} onSay Called with an expected word to hear; null: no buttons.
  * @param {string} sayLabel The 🔊 button's tooltip.
@@ -85,20 +87,26 @@ function omniaSpeechAlignment(rows, labels, onSay, sayLabel) {
   (rows || []).forEach(function (row) {
     var cell = document.createElement("div");
     cell.className = "omnia-sw-cell omnia-sw-op--" + row.op;
-    cell.title = row.tip || "";
     cell.setAttribute(
       "aria-label",
       labels.expected + ": " + (row.expected || "—") + ", " + labels.heard + ": " +
         (row.heard || "—") + (row.tip ? " (" + row.tip + ")" : "")
     );
-    // The answer's word on top; under it, only what went differently: the word the model
-    // heard instead, "not heard", or, for a word said beyond the answer, that word.
+    // The answer's word on top; under it, the word the model heard instead, "not heard", or,
+    // for a word said beyond the answer, that word (a line in every chip, so a row lines up).
+    // The word's line: the word, and its 🔊 beside it when it went differently.
+    var head = document.createElement("div");
+    head.className = "omnia-sw-top";
+    cell.appendChild(head);
     var top = document.createElement("span");
     top.className = "omnia-sw-exp";
     var extra = row.op === "extra";
     top.textContent = extra ? labels.extra || "+" : row.expected;
-    cell.appendChild(top);
-    var under = "";
+    top.title = top.textContent;
+    head.appendChild(top);
+    // Under a word heard right: how sure the model was of it ("97%").
+    var under = row.op === "match" && row.percent !== null && row.percent !== undefined ?
+      row.percent + "%" : "";
     if (row.op === "sub") {
       under = (labels.heard_as || "{word}").replace("{word}", function () {
         return row.heard || "";
@@ -107,12 +115,6 @@ function omniaSpeechAlignment(rows, labels, onSay, sayLabel) {
       under = labels.missing || "—";
     } else if (row.op === "extra") {
       under = row.heard || "";
-    }
-    if (under) {
-      var bottom = document.createElement("span");
-      bottom.className = "omnia-sw-heard omnia-sw--" + row.band;
-      bottom.textContent = under;
-      cell.appendChild(bottom);
     }
     if (onSay && row.expected && row.op !== "match") {
       var say = document.createElement("button");
@@ -126,8 +128,13 @@ function omniaSpeechAlignment(rows, labels, onSay, sayLabel) {
         event.stopPropagation();
         onSay(row.expected);
       });
-      cell.appendChild(say);
+      head.appendChild(say);
     }
+    var bottom = document.createElement("span");
+    bottom.className = "omnia-sw-heard omnia-sw--" + row.band;
+    bottom.textContent = under;
+    bottom.title = row.tip || under;
+    cell.appendChild(bottom);
     box.appendChild(cell);
   });
   return box;

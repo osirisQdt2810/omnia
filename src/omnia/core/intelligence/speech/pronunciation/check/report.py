@@ -1,15 +1,18 @@
 """One take's Pronunciation check, as the panel draws it (pure).
 
 :class:`CheckState` is what is known about a take: what the grading model heard (:class:`Heard`,
-with :class:`HeardSounds` in Sounds mode, ADR-101), the synthetic voice's probe and a bigger
-model's re-check, and the step under way.
+with :class:`HeardSounds` in Sounds mode, ADR-101), the synthetic voice's probe and bigger
+models' re-checks, and the step under way.
 :class:`CheckReport` turns it into the panel's payload, every sentence in the interface language,
-for the shared drawing (``gui/shell/kit/web/pronunciation-panel.js``). Nothing here grades anything.
+for the shared drawing (``gui/shell/kit/web/pronunciation-panel.js``): one result card per
+hearing (the take's, then each re-check's, newest first), each with the model and its line of
+facts, what was heard, the answer word by word and a summary that says whether every word was
+heard right. Nothing here grades anything.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.intelligence.providers.stt.phonemes import PhonemeTranscript
@@ -29,18 +32,15 @@ PANEL_LABELS = {
         "Diagnostic only: it never changes the card's grade.",
         "Chỉ để chẩn đoán: không bao giờ đổi điểm của thẻ.",
     ),
-    "replay": Text("▶ Replay what I said", "▶ Nghe lại câu tôi nói"),
+    "replay": Text("▶ Replay mine", "▶ Nghe lại giọng tôi"),
     "hear_expected": Text("🔊 Hear the answer", "🔊 Nghe đáp án"),
     "say": Text("Hear it", "Nghe từ này"),
-    "expected_title": Text(
-        "Each word of the answer (red: the model heard something else):",
-        "Từng từ của đáp án (tô đỏ: model nghe thành từ khác):",
-    ),
+    "expected_title": Text("Each word of the answer", "Từng từ của đáp án"),
     "no_expected": Text(
         "This card has no expected answer to compare with.",
         "Thẻ này không có đáp án để so sánh.",
     ),
-    "verdicts_title": Text("What it means:", "Ý nghĩa:"),
+    "verdicts_title": Text("What it means", "Ý nghĩa"),
     "recheck": Text("Re-check with", "Kiểm tra lại bằng"),
     "recheck_go": Text("Re-check", "Kiểm tra lại"),
     "probe": Text("Is it me or the model?", "Do tôi hay do model?"),
@@ -147,7 +147,8 @@ class CheckState:
         model: The model that heard the take (and hears the probe).
         take: The take as that model heard it, once transcribed.
         probe: The expected text read by a synthetic voice, heard by the same model.
-        stronger: The take heard again by a bigger model.
+        stronger: The take heard again by a bigger model (the latest re-check).
+        earlier: The re-checks before it, newest first.
         busy: The step under way (``""``: none); its buttons are off meanwhile.
         status: What that step is doing, in words.
         error: Why the last step failed, in words.
@@ -160,6 +161,7 @@ class CheckState:
     take: Optional[Heard] = None
     probe: Optional[Heard] = None
     stronger: Optional[Heard] = None
+    earlier: list[Heard] = field(default_factory=list)
     busy: str = ""
     status: str = ""
     error: str = ""
@@ -171,6 +173,20 @@ class CheckState:
             heard = getattr(self, name)
             if heard is not None:
                 setattr(self, name, heard.against(self.expected, language))
+        self.earlier = [
+            heard.against(self.expected, language) for heard in self.earlier
+        ]
+
+    def rechecked(self, heard: Heard) -> None:
+        """A re-check heard the take: it is the latest, and the one before it stays below."""
+        if self.stronger is not None:
+            self.earlier.insert(0, self.stronger)
+        self.stronger = heard
+
+    @property
+    def rechecks(self) -> list[Heard]:
+        """Every re-check, newest first."""
+        return ([self.stronger] if self.stronger is not None else []) + self.earlier
 
     @property
     def spoken_language(self) -> str:
@@ -209,9 +225,14 @@ class CheckReport:
 
         Args:
             recheck: The re-check picker's ``{sources, labels, selected}``; None: no picker
-                (a page with a comparison of its own), the bigger model's result still shown.
+                (a page with a comparison of its own), the bigger model's results still shown.
             show_heard: Whether the panel shows what was heard (a page that already shows the
                 transcript leaves it out).
+
+        The take's card is ``heard`` (the model, its line of facts, the words) with ``expected``
+        (the answer's ``text``, its ``rows`` word by word, the ``score`` and whether it is
+        ``ok``: every word heard right); each re-check's card in ``rechecks`` carries all of
+        them itself.
         """
         take = state.take
         words = SpeechPayload(state.spoken_language)
@@ -225,7 +246,8 @@ class CheckReport:
             "expected": {"text": state.expected} if state.expected else None,
             "heard": None,
             "verdicts": [],
-            "recheck": self._recheck(state, words, recheck),
+            "recheck": dict(recheck) if recheck is not None else None,
+            "rechecks": [self._card(heard, words) for heard in state.rechecks],
             "probe": None,
             "sounds": None,
         }
@@ -237,22 +259,7 @@ class CheckReport:
             payload["heard"] = self._heard(take, words, state.model)
         expected = payload["expected"]
         if take.alignment is not None and expected is not None:
-            expected["rows"] = words.alignment(take.alignment)
-            matched, total = take.alignment.matched, take.alignment.expected_count
-            expected["score"] = (
-                t(
-                    "✓ All {total} words heard right",
-                    "✓ Nghe đúng cả {total} từ",
-                    total=total,
-                )
-                if matched == total
-                else t(
-                    "{matched} of {total} words heard right",
-                    "Nghe đúng {matched}/{total} từ",
-                    matched=matched,
-                    total=total,
-                )
-            )
+            expected.update(self._compared(take.alignment, words))
             payload["verdicts"] = self._verdicts(state, take.alignment)
         if state.probe is not None:
             payload["probe"] = {"words": words.words(state.probe.transcript)}
@@ -261,7 +268,8 @@ class CheckReport:
     @staticmethod
     def sounds(heard: HeardSounds) -> dict[str, Any]:
         """The Sounds section: a row per expected word (its IPA, what was heard there, each
-        difference in words), or why there is none."""
+        difference in words), or why there is none; ``ok`` when every sound was heard right.
+        """
         section: dict[str, Any] = {
             "title": t(
                 "What {model} heard, sound by sound:",
@@ -272,6 +280,7 @@ class CheckReport:
             "heard": " ".join(heard.transcript.heard) if heard.transcript else "",
             "rows": [],
             "score": "",
+            "ok": False,
         }
         if heard.check is None:
             return section
@@ -290,10 +299,11 @@ class CheckReport:
         alignment = heard.check.alignment
         if alignment.expected_count and not alignment.differences():
             section["score"] = tr(PANEL_LABELS["sounds_right"])
+            section["ok"] = True
         elif alignment.expected_count:
             section["score"] = t(
-                "{matched} of {total} sounds heard right",
-                "Nghe đúng {matched}/{total} âm",
+                "✗ {matched} of {total} sounds heard right",
+                "✗ Nghe đúng {matched}/{total} âm",
                 matched=alignment.matched,
                 total=alignment.expected_count,
             )
@@ -315,30 +325,43 @@ class CheckReport:
         ]
 
     def _heard(self, heard: Heard, words: SpeechPayload, model: str) -> dict[str, Any]:
+        """A card's head: the model that heard, its line of facts, the words heard."""
         return {
-            "title": t(
-                "What {model} heard:", "Những gì {model} nghe được:", model=model
-            ),
+            "model": model,
             "words": words.words(heard.transcript),
             "meta": self.confidence_line(heard.transcript),
         }
 
-    def _recheck(
-        self,
-        state: CheckState,
-        words: SpeechPayload,
-        picker: Optional[dict[str, Any]],
-    ) -> Optional[dict[str, Any]]:
-        heard = state.stronger
-        if picker is None and heard is None:
-            return None
-        recheck: dict[str, Any] = {**(picker or {}), "words": None}
-        if heard is not None:
-            recheck.update(
-                self._heard(heard, words, heard.model),
-                rows=words.alignment(heard.alignment) if heard.alignment else None,
-            )
-        return recheck
+    def _card(self, heard: Heard, words: SpeechPayload) -> dict[str, Any]:
+        """A re-check's card: its head, then the answer word by word when there is one."""
+        card = self._heard(heard, words, heard.model)
+        card.update(rows=None, score="", ok=False)
+        if heard.alignment is not None:
+            card.update(self._compared(heard.alignment, words))
+        return card
+
+    @staticmethod
+    def _compared(alignment: Alignment, words: SpeechPayload) -> dict[str, Any]:
+        """The answer word by word against a hearing, and the summary of it."""
+        matched, total = alignment.matched, alignment.expected_count
+        return {
+            "rows": words.alignment(alignment),
+            "ok": matched == total,
+            "score": (
+                t(
+                    "✓ All {total} words heard right",
+                    "✓ Nghe đúng cả {total} từ",
+                    total=total,
+                )
+                if matched == total
+                else t(
+                    "✗ {matched} of {total} words heard right",
+                    "✗ Nghe đúng {matched}/{total} từ",
+                    matched=matched,
+                    total=total,
+                )
+            ),
+        }
 
     @staticmethod
     def confidence_line(transcript: DetailedTranscript) -> str:

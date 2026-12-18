@@ -41,7 +41,7 @@ _PAYLOAD = {
         ],
     },
     "heard": {
-        "title": "What small.en heard:",
+        "model": "small.en",
         "words": [
             {"text": "I", "band": "sure", "tip": "I · 98% sure", "diff": False},
             {"text": "taught", "band": "doubtful", "tip": "41%", "diff": False},
@@ -71,8 +71,8 @@ _PAYLOAD = {
         },
         "labels": {"provider": "Provider"},
         "selected": {"provider": "faster_whisper", "model": "medium.en"},
-        "words": None,
     },
+    "rechecks": [],
     "probe": None,
     "drawer": {
         "width": 420,
@@ -174,13 +174,13 @@ class TestThePanel:
         (drawn,) = self._draw(
             run_in_page,
             "out.push({"
-            " words: panel.querySelectorAll('.omnia-sw-word').map(function (n) {"
+            " words: panel.querySelectorAll('.omnia-pron-word').map(function (n) {"
             "   return n.className; }),"
             " cells: panel.querySelectorAll('.omnia-sw-cell').map(function (n) {"
             "   return n.className; }),"
             " verdict: panel.querySelector('.omnia-pron-verdict').textContent});",
         )
-        assert "omnia-sw-word omnia-sw--doubtful" in drawn["words"]
+        assert "omnia-pron-word omnia-sw--doubtful" in drawn["words"]
         assert drawn["cells"] == [
             "omnia-sw-cell omnia-sw-op--match",
             "omnia-sw-cell omnia-sw-op--sub",
@@ -207,12 +207,82 @@ class TestThePanel:
             "pron_play",
             "pron_say",
             "pron_say",
-            "pron_recheck",
             "pron_probe",
+            "pron_recheck",
         ]
         assert sent[0]["data"] == {"text": "thought"}
         assert sent[3]["data"] == {"text": "I thought so"}
-        assert sent[5]["data"] == {"provider": "faster_whisper", "model": "small.en"}
+        assert sent[6]["data"] == {"provider": "faster_whisper", "model": "small.en"}
+
+    def test_try_again_sits_on_the_action_bar_and_sends_its_op(self, run_in_page):
+        payload = {
+            **_PAYLOAD,
+            "retake": {"label": "↻ Try again", "title": "…", "recording": False},
+        }
+        (drawn,) = self._draw(
+            run_in_page,
+            "const loop = panel.querySelector('.omnia-pron-loop');"
+            "const texts = loop.children.map(function (b) { return b.textContent; });"
+            "fire(loop.children[2], 'click');"
+            "out.push({texts: texts, sent: calls.filter(function (m) {"
+            " return m.indexOf('pron_retake') >= 0; }).length});",
+            payload=payload,
+        )
+        assert drawn == {
+            "texts": ["▶ Replay mine", "🔊 Hear the answer", "↻ Try again"],
+            "sent": 1,
+        }
+
+    def test_while_a_new_take_records_only_stop_answers(self, run_in_page):
+        payload = {
+            **_PAYLOAD,
+            "busy": "retake",
+            "retake": {"label": "■ Stop", "title": "…", "recording": True},
+        }
+        (drawn,) = self._draw(
+            run_in_page,
+            "const stop = panel.querySelector('.omnia-pron-btn--recording');"
+            "out.push({stop: stop.textContent, off: stop.disabled,"
+            " probe: panel.querySelectorAll('.omnia-pron-btn').filter(function (b) {"
+            "   return b.textContent === 'Is it me or the model?'; })[0].disabled});",
+            payload=payload,
+        )
+        assert drawn == {"stop": "■ Stop", "off": False, "probe": True}
+
+    def test_listen_to_sits_on_the_action_bar_as_one_segmented_control(
+        self, run_in_page
+    ):
+        payload = {
+            **_PAYLOAD,
+            "options": {
+                "labels": {
+                    "listens_to": "Listen to",
+                    "hint": "Hint the expected answer",
+                },
+                "hint": True,
+                "listens_to": "words",
+                "locked": False,
+                "modes": [
+                    {"id": "words", "label": "Words", "help": ""},
+                    {"id": "sounds", "label": "Sounds", "help": ""},
+                ],
+                "sounds": None,
+            },
+        }
+        (drawn,) = self._draw(
+            run_in_page,
+            "const listen = panel.querySelector('.omnia-pron-listen');"
+            "out.push({bar: listen.parentNode.className,"
+            " text: listen.textContent,"
+            " hint: panel.querySelector('.omnia-pron-hint').parentNode.className});",
+            payload=payload,
+        )
+        assert drawn == {
+            "bar": "omnia-pron-bar",
+            "text": "Listen toWordsSounds",
+            # The hint switch is the re-check grid's fourth cell (Provider, Model / Mode, hint).
+            "hint": "omnia-pron-pick omnia-pron-pick--two",
+        }
 
     def test_the_recheck_picker_starts_on_the_chosen_model(self, run_in_page):
         (selected,) = self._draw(
@@ -225,26 +295,43 @@ class TestThePanel:
             "medium.en · downloads ~1528 MB",
         ]
 
-    def test_the_recheck_button_lines_up_with_the_selects_not_their_captions(
-        self, run_in_page
-    ):
-        (row,) = self._draw(
+    def test_recheck_with_is_a_two_column_grid_of_full_width_selects(self, run_in_page):
+        (drawn,) = self._draw(
             run_in_page,
-            "const row = panel.querySelector('.omnia-ms').parentNode;"
-            "out.push({cls: row.className,"
-            " last: row.children[row.children.length - 1].textContent});",
+            "const grid = panel.querySelector('.omnia-ms').parentNode;"
+            "const body = grid.parentNode;"
+            "out.push({grid: grid.className,"
+            " button: body.children[body.children.length - 1].textContent,"
+            " titles: grid.querySelectorAll('select').map(function (s) {"
+            "   return s.title; })});",
         )
-        assert row == {
-            "cls": "omnia-pron-row omnia-pron-row--picker",
-            "last": "Re-check",
-        }
+        assert drawn["grid"] == "omnia-pron-pick omnia-pron-pick--two"
+        assert drawn["button"] == "Re-check"
+        # A select cut short says its whole choice in its tooltip.
+        assert drawn["titles"][1] == "medium.en · downloads ~1528 MB"
+        assert re.search(r"\.omnia-pron-pick \.omnia-ms \{ display: contents; \}", CSS)
         assert re.search(
-            r"\.omnia-pron-row--picker\s*\{\s*align-items:\s*flex-end;", CSS
+            r"\.omnia-pron-pick--two \{[^}]*grid-template-columns: repeat\(2", CSS
         )
         assert re.search(
-            r"\.omnia-pron-row--picker > \.omnia-pron-btn\s*\{[^}]*height:\s*30px", CSS
+            r"\.omnia-pron-pick select \{[^}]*width: 100%[^}]*text-overflow: ellipsis",
+            CSS,
         )
-        assert re.search(r"\.omnia-ms select\s*\{[^}]*height:\s*30px", CSS)
+
+    def test_recheck_with_folds_and_stays_as_the_learner_left_it(self, run_in_page):
+        (drawn,) = run_in_page(
+            _PAGE,
+            PronunciationView.render_js(_PAYLOAD),
+            "const first = document.querySelector('.omnia-pron-recheck')"
+            " .getAttribute('data-open');"
+            "fire(document.querySelector('.omnia-pron-toggle'), 'click');",
+            PronunciationView.render_js(_PAYLOAD),
+            "const section = document.querySelector('.omnia-pron-recheck');"
+            "out.push({first: first, redrawn: section.getAttribute('data-open'),"
+            " expanded: section.querySelector('.omnia-pron-toggle')"
+            "   .getAttribute('aria-expanded')});",
+        )
+        assert drawn == {"first": "false", "redrawn": "true", "expanded": "true"}
 
     def test_steps_are_disabled_while_one_runs(self, run_in_page):
         busy = {**_PAYLOAD, "busy": "recheck", "status": "Re-checking with medium.en…"}

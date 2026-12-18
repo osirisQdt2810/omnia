@@ -188,3 +188,19 @@ class TestTheDataTable:
     @pytest.mark.parametrize("package,rel", _WINDOW_SHEETS)
     def test_no_window_restyles_it(self, package, rel):
         assert ".omnia-table" not in _sheet(package, rel)
+
+
+class TestScopedTokens:
+    """The kit's tokens set on a part of a page Omnia does not own (the reviewer's panel)."""
+
+    def test_the_scale_and_light_palette_on_the_scope_the_dark_one_on_night_mode(self):
+        from omnia.gui.shell.kit.assets import scoped_tokens
+
+        css = scoped_tokens("#panel", (".nightMode #panel", ".night_mode #panel"))
+        light, dark = css.split("}\n", 1)
+        assert light.startswith("#panel {")
+        assert "--t-body: 13px" in light and "--s3: 12px" in light
+        assert "--canvas: #f5f5f5" in light
+        assert dark.startswith(".nightMode #panel, .night_mode #panel {")
+        assert "--canvas: #2a2a2b" in dark and "--t-body" not in dark
+        assert "/*" not in css

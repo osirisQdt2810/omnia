@@ -1,103 +1,260 @@
 /* The Pronunciation check's panel (pronunciation-panel.js), in the reviewer's side panel and in
- * the Speech recognition playground. Every colour is one of Omnia's tokens with a neutral
- * fallback: the playground's page has the tokens, the reviewer's side panel sets its own for
- * Anki's light and night modes. The words inside are speech-words.css's. */
+ * the Speech recognition playground, drawn with the settings kit: Omnia's tokens (type scale,
+ * 4 px spacing, radii, one accent), the settings rows' section heads, segmented control, chips,
+ * switch and buttons. The playground's page has the tokens; the reviewer's side panel sets the
+ * same ones (gui/reviewing/voice_answer/web/pronunciation.css). The words inside are
+ * speech-words.css's. Labels are the size of what they label: weight and colour rank them. */
 .omnia-pron-panel {
-  padding: 14px 16px 18px;
-  border: 1px solid var(--hairline, rgba(127, 127, 127, 0.35));
-  border-radius: 10px;
-  color: var(--fg, inherit);
+  position: relative;
+  display: flex; flex-direction: column; gap: var(--s3);
+  padding: var(--s4); color: var(--fg); font-size: var(--t-body); line-height: 1.45;
   text-align: left;
 }
+.omnia-pron-panel, .omnia-pron-panel * { box-sizing: border-box; }
+/* A page's own control rules (the reviewer gives every button a 1em margin) stop here. */
+.omnia-pron-panel button, .omnia-pron-panel select, .omnia-pron-panel input { margin: 0; }
+
+/* -- buttons: the settings page's face, the accent for the main one ----------------------- */
 .omnia-pron-panel .omnia-pron-btn {
-  padding: 5px 12px;
-  border: 1px solid var(--hairline, rgba(127, 127, 127, 0.4));
-  border-radius: 8px;
-  background: var(--surface, rgba(127, 127, 127, 0.1));
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s1);
+  min-height: 30px; padding: 0 var(--s3); font: inherit; font-weight: 500; white-space: nowrap;
+  color: var(--fg); cursor: pointer; border-radius: var(--r-ctl);
+  border: 1px solid var(--control-border); background: var(--control-bg);
+  box-shadow: var(--control-shadow);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-.omnia-pron-panel .omnia-pron-btn:hover { border-color: var(--accent, rgba(48, 107, 236, 0.7)); }
-.omnia-pron-panel .omnia-pron-btn--primary {
-  border-color: var(--accent, #306bec);
-  background: var(--accent, #306bec);
-  color: var(--on-accent, #ffffff);
-  font-weight: 600;
+.omnia-pron-panel .omnia-pron-btn:hover { background: var(--surface-2); }
+.omnia-pron-panel .omnia-pron-btn:active { background: var(--pressed); }
+.omnia-pron-panel .omnia-pron-btn--primary,
+.omnia-pron-panel .omnia-pron-btn--primary:hover {
+  color: var(--on-accent); border-color: transparent; background: var(--accent);
 }
-.omnia-pron-panel .omnia-pron-btn[disabled] { opacity: 0.5; cursor: default; }
-.omnia-pron-panel .omnia-pron-btn:focus-visible { outline: 2px solid var(--accent, #306bec); outline-offset: 2px; }
-.omnia-pron-panel .omnia-pron-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px;
+.omnia-pron-panel .omnia-pron-btn[disabled] { opacity: .5; cursor: default; }
+.omnia-pron-panel .omnia-pron-btn:focus-visible,
+.omnia-pron-panel .omnia-pron-seg-btn:focus-visible,
+.omnia-pron-panel .omnia-pron-toggle:focus-visible,
+.omnia-pron-panel .omnia-pron-word:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
 }
-.omnia-pron-panel .omnia-pron-title { font-size: 1.1em; font-weight: 650; }
+/* ↻ Try again while a new take records: ■ Stop, in the danger colour. */
+.omnia-pron-panel .omnia-pron-btn--recording,
+.omnia-pron-panel .omnia-pron-btn--recording:hover { background: var(--danger); }
+.omnia-pron-panel .omnia-pron-icon {
+  min-height: 26px; padding: 0 var(--s2); border-color: transparent; background: transparent;
+  box-shadow: none;
+}
+
+/* -- header: the title, its one line, ✕ ------------------------------------------------- */
+.omnia-pron-panel .omnia-pron-head { display: flex; align-items: flex-start; gap: var(--s2); }
+.omnia-pron-panel .omnia-pron-titles { flex: 1; min-width: 0; }
+.omnia-pron-panel .omnia-pron-title { font-size: var(--t-lead); font-weight: 650; line-height: 1.3; }
+.omnia-pron-panel .omnia-pron-sub { margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-pron-panel .omnia-pron-close {
-  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent;
-  color: var(--fg-muted, inherit);
+  flex: none; width: 28px; min-height: 28px; padding: 0; border-color: transparent;
+  background: transparent; box-shadow: none; color: var(--fg-muted);
 }
-.omnia-pron-panel .omnia-pron-close:hover { background: var(--hover, rgba(127, 127, 127, 0.15)); }
-.omnia-pron-panel .omnia-pron-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.7em 0; }
-.omnia-pron-panel .omnia-pron-row:empty { display: none; }
-/* The re-check row: the selects carry captions above them (model-source.css), so the row lines up
-   on the bottom edge and its button takes the selects' 30px height. */
-.omnia-pron-panel .omnia-pron-row--picker { align-items: flex-end; }
-.omnia-pron-panel .omnia-pron-row--picker > .omnia-pron-btn {
-  box-sizing: border-box; height: 30px; padding-top: 0; padding-bottom: 0;
+.omnia-pron-panel .omnia-pron-close:hover { color: var(--fg); background: var(--hover); }
+
+/* -- the action bar: the loop's buttons, then Listen to [Words | Sounds] ------------------ */
+.omnia-pron-panel .omnia-pron-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3);
 }
-.omnia-pron-panel .omnia-pron-label {
-  margin-top: 1em; font-size: 0.85em; font-weight: 600; letter-spacing: 0.02em;
-  color: var(--fg-muted, inherit); opacity: 0.9;
+.omnia-pron-panel .omnia-pron-loop { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.omnia-pron-panel .omnia-pron-listen {
+  display: inline-flex; align-items: center; gap: var(--s2); margin-left: auto;
 }
-.omnia-pron-panel .omnia-pron-note { font-size: 0.88em; color: var(--fg-muted, inherit); opacity: 0.85; }
-/* Where a sounds model comes from: a quiet link, stressed while no endpoint could serve one. */
-.omnia-pron-panel .omnia-pron-link { color: var(--accent-text, LinkText); font-size: 0.9em; }
-.omnia-pron-panel .omnia-pron-keys--empty .omnia-pron-link { font-weight: 600; }
-.omnia-pron-panel .omnia-pron-score { font-weight: 650; margin: 0.25em 0; }
-.omnia-pron-panel .omnia-pron-status { margin: 0.5em 0; font-style: italic; color: var(--fg-muted, inherit); }
-.omnia-pron-panel .omnia-pron-error {
-  margin: 0.5em 0; padding: 8px 10px; border-radius: 8px;
-  color: var(--danger, #dc2626); background: rgba(var(--danger-rgb, 220, 38, 38), 0.1);
+.omnia-pron-panel .omnia-pron-listen-label { font-weight: 500; color: var(--fg-muted); }
+/* The settings rows' segmented control: a raised neutral thumb, not an accent fill. */
+.omnia-pron-panel .omnia-pron-seg {
+  display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
+  border: 1px solid var(--hairline); background: var(--seg-bg);
 }
-/* Each word heard: a card, how sure the model was under it. */
-.omnia-pron-panel .omnia-pron-cards { display: inline-flex; flex-wrap: wrap; gap: 6px; line-height: 1.3; }
-.omnia-pron-panel .omnia-pron-card {
-  display: inline-flex; flex-direction: column; align-items: center; min-width: 2.6em;
-  padding: 4px 8px 3px; border: 1px solid var(--hairline, rgba(127, 127, 127, 0.3));
-  border-radius: 8px; background: var(--surface, transparent);
+.omnia-pron-panel .omnia-pron-seg-btn {
+  height: 26px; padding: 0 var(--s3); font: inherit; font-weight: 500; white-space: nowrap;
+  color: var(--fg-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.omnia-pron-panel .omnia-pron-card .omnia-sw-word { margin: 0; }
-.omnia-pron-panel .omnia-pron-card-sure { font-size: 0.72em; color: var(--fg-muted, inherit); opacity: 0.9; }
-/* "What it means": one card per word. */
-.omnia-pron-panel .omnia-pron-verdicts { margin: 0.3em 0 0.5em; padding: 0; list-style: none; }
-.omnia-pron-panel .omnia-pron-verdict {
-  display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; padding: 8px 10px;
-  border: 1px solid var(--hairline, rgba(127, 127, 127, 0.3));
-  border-left: 3px solid var(--accent, #306bec); border-radius: 8px;
-  background: var(--surface, transparent);
+.omnia-pron-panel .omnia-pron-seg-btn:hover { color: var(--fg); }
+.omnia-pron-panel .omnia-pron-seg-btn[aria-checked="true"] {
+  color: var(--fg); background: var(--raised); cursor: default;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
 }
-.omnia-pron-panel .omnia-pron-verdict-line { flex: 1; }
-.omnia-pron-panel .omnia-pron-verdict .omnia-pron-btn { padding: 0 6px; border: 0; background: transparent; }
-.omnia-pron-panel .omnia-pron-verdict--practise { border-left-color: rgb(var(--warn-rgb, 180, 83, 9)); }
-.omnia-pron-panel .omnia-pron-verdict--hard_for_model,
-.omnia-pron-panel .omnia-pron-verdict--bigger_hears { border-left-color: rgb(var(--ok-rgb, 22, 163, 74)); }
-.omnia-pron-panel .omnia-pron-verdict--unchecked { border-left-color: var(--hairline-strong, rgba(127, 127, 127, 0.5)); }
-/* Sounds mode: one card per expected word, its IPA and what was heard, each difference a line. */
-.omnia-pron-panel .omnia-pron-sounds { margin: 0.3em 0 0.5em; padding: 0; list-style: none; }
-.omnia-pron-panel .omnia-pron-sound {
-  display: flex; flex-direction: column; gap: 2px; margin: 6px 0; padding: 8px 10px;
-  border: 1px solid var(--hairline, rgba(127, 127, 127, 0.3));
-  border-left: 3px solid rgb(var(--ok-rgb, 22, 163, 74)); border-radius: 8px;
-  background: var(--surface, transparent);
-}
-.omnia-pron-panel .omnia-pron-sound--diff { border-left-color: var(--danger, #dc2626); }
-.omnia-pron-panel .omnia-pron-sound-word { font-weight: 650; }
-.omnia-pron-panel .omnia-pron-sound-ipa { display: flex; flex-wrap: wrap; gap: 12px; }
-.omnia-pron-panel .omnia-pron-ipa { font-family: "Charis SIL", "Doulos SIL", "Gentium Plus", serif; }
-.omnia-pron-panel .omnia-pron-sound-diff { color: var(--danger, #dc2626); font-size: 0.92em; }
-/* The check's own picks: Listen to (Words | Sounds, the picked one primary) and the hint box
-   beside the re-check picker. */
-.omnia-pron-panel .omnia-pron-modes { gap: 6px; }
+.omnia-pron-panel .omnia-pron-seg-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* -- the hint switch: the settings page's switch, built from its checkbox ---------------- */
 .omnia-pron-panel .omnia-pron-hint {
-  display: inline-flex; align-items: center; gap: 6px; height: 30px; font-size: 0.92em;
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: 30px; cursor: pointer;
+}
+.omnia-pron-panel .omnia-pron-switch {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0;
+  width: 32px; height: 19px; border-radius: 999px; cursor: pointer; background: var(--switch-off);
+  transition: background var(--dur) var(--ease);
+}
+.omnia-pron-panel .omnia-pron-switch::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .28);
+  transition: transform var(--dur) var(--ease);
+}
+.omnia-pron-panel .omnia-pron-switch:checked { background: var(--accent); }
+.omnia-pron-panel .omnia-pron-switch:checked::before { transform: translateX(13px); }
+.omnia-pron-panel .omnia-pron-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.omnia-pron-panel .omnia-pron-switch:disabled { opacity: .55; cursor: default; }
+
+/* -- lines: status, errors, notes, labels --------------------------------------------------- */
+/* What a step is doing: a quiet line led by the accent's dot. */
+.omnia-pron-panel .omnia-pron-status {
+  display: flex; align-items: center; gap: var(--s2); font-size: var(--t-help); color: var(--fg-muted);
+}
+.omnia-pron-panel .omnia-pron-status::before {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+}
+.omnia-pron-panel .omnia-pron-error {
+  padding: var(--s2) var(--s3); border-radius: var(--r-ctl);
+  color: var(--danger); background: rgba(var(--danger-rgb), .1);
+}
+.omnia-pron-panel .omnia-pron-note { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-pron-panel .omnia-pron-note--error { color: var(--danger); }
+.omnia-pron-panel .omnia-pron-label { font-weight: 600; color: var(--fg-muted); }
+.omnia-pron-panel .omnia-pron-label-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--s1) var(--s2);
+}
+.omnia-pron-panel .omnia-pron-link { font-size: var(--t-help); color: var(--accent-text); }
+.omnia-pron-panel .omnia-pron-link--strong { font-weight: 600; }
+.omnia-pron-panel .omnia-pron-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.omnia-pron-panel .omnia-pron-row--end { justify-content: flex-end; }
+.omnia-pron-panel .omnia-pron-field { display: flex; flex-direction: column; gap: var(--s1); }
+
+/* -- a status pill: ✓ every word right, ✗ not; the words say it, the hue only marks it --- */
+.omnia-pron-panel .omnia-pron-pill {
+  display: inline-flex; align-items: center; padding: 1px var(--s2); border-radius: 999px;
+  font-size: var(--t-help); font-weight: 600; white-space: nowrap;
+  color: var(--ok); background: rgba(var(--ok-rgb), .12);
+}
+.omnia-pron-panel .omnia-pron-pill--miss { color: var(--danger); background: rgba(var(--danger-rgb), .1); }
+
+/* -- a result card: one per hearing (the take's, each re-check's) ------------------------- */
+.omnia-pron-panel .omnia-pron-card {
+  display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) 14px;
+  border: 1px solid var(--group-line); border-radius: var(--r-group); background: var(--surface);
+}
+.omnia-pron-panel .omnia-pron-meta {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2);
+  font-size: var(--t-help); color: var(--fg-muted);
+}
+.omnia-pron-panel .omnia-pron-model { font-size: var(--t-body); font-weight: 650; color: var(--fg); }
+.omnia-pron-panel .omnia-pron-card > .omnia-pron-label { display: flex; align-items: center; gap: var(--s1); }
+/* What was heard, as text: the marks of speech-words.css, drawn tight to the letters here. */
+.omnia-pron-panel .omnia-pron-heard { font-size: var(--t-lead); line-height: 1.6; color: var(--fg); }
+.omnia-pron-panel .omnia-pron-word {
+  border-radius: 3px; text-underline-offset: 2px; text-decoration-skip-ink: none; outline: none;
+}
+.omnia-pron-panel .omnia-pron-word.omnia-sw--sure { background: none; }
+.omnia-pron-panel .omnia-pron-word.omnia-sw--unsure,
+.omnia-pron-panel .omnia-pron-word.omnia-sw--doubtful { padding: 0 1px; }
+.omnia-pron-panel .omnia-pron-word.omnia-sw--doubtful { text-decoration-thickness: 1.5px; }
+/* A heard word's tooltip: above it, inside the panel, over nothing it explains. */
+.omnia-pron-panel .omnia-pron-tip {
+  position: absolute; z-index: 30; max-width: min(320px, calc(100% - 8px)); padding: 5px var(--s2);
+  font-size: var(--t-help); line-height: 1.4; white-space: normal; pointer-events: none;
+  color: var(--fg); background: var(--popover); border: 1px solid var(--hairline-strong);
+  border-radius: var(--r-ctl); box-shadow: var(--shadow-pop);
+}
+.omnia-pron-panel .omnia-pron-tip[hidden] { display: none; }
+
+/* -- Fit to the answer: a meter per target ------------------------------------------------- */
+.omnia-pron-panel .omnia-pron-fit { display: flex; flex-direction: column; gap: var(--s2); }
+.omnia-pron-panel .omnia-pron-meter { display: flex; flex-direction: column; gap: var(--s1); }
+.omnia-pron-panel .omnia-pron-meter-top {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2);
+}
+.omnia-pron-panel .omnia-pron-meter-target { font-weight: 650; }
+.omnia-pron-panel .omnia-pron-mark {
+  border-radius: 3px; padding: 0 1px; color: var(--meter); background: rgba(var(--meter-rgb), .16);
+}
+.omnia-pron-panel .omnia-pron-meter-sound {
+  padding: 0 6px; border-radius: 999px; font-family: "Charis SIL", "Doulos SIL", "Gentium Plus", serif;
+  color: var(--meter); background: rgba(var(--meter-rgb), .14); cursor: help;
+}
+.omnia-pron-panel .omnia-pron-meter-pct {
+  margin-left: auto; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--meter);
+}
+.omnia-pron-panel .omnia-pron-meter-bar {
+  position: relative; height: 6px; overflow: hidden; border-radius: 999px; background: var(--track);
+}
+.omnia-pron-panel .omnia-pron-meter-fill {
+  position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--meter);
+  transform-origin: left center;
+}
+.omnia-pron-panel .omnia-pron-meter-fill--grow { animation: omnia-pron-grow 150ms var(--ease) both; }
+@keyframes omnia-pron-grow { from { transform: scaleX(0); } }
+/* Under the bar: the band in words (its colour only marks it), then what was weighed. */
+.omnia-pron-panel .omnia-pron-meter-line { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-pron-panel .omnia-pron-meter-band { font-weight: 600; color: var(--meter); }
+.omnia-pron-panel .omnia-pron-meter--right { --meter: var(--ok); --meter-rgb: var(--ok-rgb); }
+.omnia-pron-panel .omnia-pron-meter--close { --meter: var(--warn); --meter-rgb: var(--warn-rgb); }
+.omnia-pron-panel .omnia-pron-meter--else { --meter: var(--danger); --meter-rgb: var(--danger-rgb); }
+
+/* -- sections: What it means, Re-check with ------------------------------------------------ */
+.omnia-pron-panel .omnia-pron-section { display: flex; flex-direction: column; gap: var(--s2); }
+.omnia-pron-panel .omnia-pron-section-head { font-weight: 650; color: var(--fg); }
+.omnia-pron-panel .omnia-pron-verdicts { display: flex; flex-direction: column; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.omnia-pron-panel .omnia-pron-verdict {
+  display: flex; align-items: flex-start; gap: var(--s2); padding: var(--s2) var(--s3);
+  border: 1px solid var(--group-line); border-left: 3px solid var(--accent);
+  border-radius: var(--r-ctl); background: var(--surface);
+}
+.omnia-pron-panel .omnia-pron-verdict-line { flex: 1; min-width: 0; }
+.omnia-pron-panel .omnia-pron-verdict--practise { border-left-color: var(--warn); }
+.omnia-pron-panel .omnia-pron-verdict--hard_for_model,
+.omnia-pron-panel .omnia-pron-verdict--bigger_hears { border-left-color: var(--ok); }
+.omnia-pron-panel .omnia-pron-verdict--unchecked { border-left-color: var(--hairline-strong); }
+/* "Re-check with ›": a folded group, its chevron turning down while open. */
+.omnia-pron-panel .omnia-pron-toggle {
+  display: inline-flex; align-items: center; gap: var(--s2); align-self: flex-start;
+  padding: 0; font: inherit; color: inherit; background: none; border: 0; box-shadow: none;
   cursor: pointer;
+}
+.omnia-pron-panel .omnia-pron-chevron {
+  display: inline-block; width: 10px; color: var(--fg-muted); transition: transform var(--dur) var(--ease);
+}
+.omnia-pron-panel .omnia-pron-recheck[data-open="true"] .omnia-pron-chevron { transform: rotate(90deg); }
+.omnia-pron-panel .omnia-pron-recheck[data-open="false"] .omnia-pron-recheck-body { display: none; }
+.omnia-pron-panel .omnia-pron-recheck-body {
+  display: flex; flex-direction: column; gap: var(--s3); padding: var(--s3) 14px;
+  border: 1px solid var(--group-line); border-radius: var(--r-group); background: var(--surface);
+}
+/* The shared picker's cells (model-source.js) laid into the panel's grid: full-width selects,
+   a long choice cut with "…" (its whole name in the select's tooltip). */
+.omnia-pron-panel .omnia-pron-pick { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2) var(--s3); }
+.omnia-pron-panel .omnia-pron-pick--two { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.omnia-pron-panel .omnia-pron-pick .omnia-ms { display: contents; }
+.omnia-pron-panel .omnia-pron-pick .omnia-ms-field { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.omnia-pron-panel .omnia-pron-pick .omnia-ms-caption {
+  font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted); opacity: 1;
+}
+.omnia-pron-panel .omnia-pron-pick select {
+  width: 100%; min-width: 0; max-width: none; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden;
+}
+@media (max-width: 360px) {
+  .omnia-pron-panel .omnia-pron-pick--two { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* -- Sounds mode: one card per expected word, its IPA and what was heard -------------------- */
+.omnia-pron-panel .omnia-pron-sounds-box { display: flex; flex-direction: column; gap: var(--s2); }
+.omnia-pron-panel .omnia-pron-sounds { display: flex; flex-direction: column; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.omnia-pron-panel .omnia-pron-sound {
+  display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3);
+  border: 1px solid var(--group-line); border-left: 3px solid var(--ok); border-radius: var(--r-ctl);
+  background: var(--surface-2);
+}
+.omnia-pron-panel .omnia-pron-sound--diff { border-left-color: var(--danger); }
+.omnia-pron-panel .omnia-pron-sound-word { font-weight: 650; }
+.omnia-pron-panel .omnia-pron-sound-ipa { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.omnia-pron-panel .omnia-pron-ipa { font-family: "Charis SIL", "Doulos SIL", "Gentium Plus", serif; }
+.omnia-pron-panel .omnia-pron-sound-diff { color: var(--danger); font-size: var(--t-help); }
+
+@media (prefers-reduced-motion: reduce) {
+  .omnia-pron-panel *, .omnia-pron-panel *::before { animation: none !important; transition: none !important; }
 }

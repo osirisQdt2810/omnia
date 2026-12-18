@@ -11,17 +11,46 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    a panel on the right, beside the card.
    - Drag its left edge to make it wider or narrower; it keeps that width next time. **✕** or
      `Esc` closes it.
-   - **▶ Replay what I said** plays your own recording.
-   - Each word the model heard is a box, with how sure it was under it (*58% sure*). A dotted
-     underline marks a word it was unsure of; a wavy one and **?** mean it nearly guessed. The
-     **ⓘ** says what the lines mean.
-   - The score line says how many words of the answer were heard right.
-   - Each word of the answer gets a box. A word heard right is just the word. A **red** word was
-     heard differently: under it, *heard "…"* (what the model heard) or *not heard*.
-   - A word you said beyond the answer gets a grey box: *extra word*, with the word under it.
+   - The row at the top: **▶ Replay mine** plays your own recording, **🔊 Hear the answer** says
+     the answer in your default voice, **↻ Try again** records you again (step 2), and **Listen
+     to** switches between **Words** and **Sounds** (step 5).
+   - The card under it is what the model heard. Its first line names the model, how sure it was
+     overall and how long your recording is. Under **Heard** is the text it wrote: a dotted
+     underline marks a word it was unsure of; a wavy one and **?** mean it nearly guessed. Point at
+     a word to see how sure it was (*34% sure*); the **ⓘ** says what the lines mean.
+   - **Fit to the answer** says how well your recording fits the answer (step 2).
+   - **Each word of the answer** gets a box, with how sure the model was under it (*97%*). A
+     **red** word was heard differently: under it, *heard "…"* (what the model heard) or *not
+     heard*; its **🔊** says it. A word you said beyond the answer gets a dotted box: *extra
+     word*, with the word under it. The pill beside the heading says how many words were heard
+     right: **✓** all of them, **✗** not all.
 
-   ![The Pronunciation check panel: Replay what I said, what the model heard, each word of the answer](images/p01-panel.png)
-2. **Ask "Is it me or the model?"** It appears only when a word was missed. A synthetic voice reads
+   ![The Pronunciation check panel: the row of buttons, what the model heard, Fit to the answer, each word of the answer](images/p01-panel.png)
+2. **See the fit, and try again.** **Fit to the answer** weighs your recording against the
+   answer and against what the model wrote, and shows how well it fits the answer, from 0 to
+   100%:
+
+   | The bar | It says | What to do |
+   |---|---|---|
+   | 80% or more, green | **Sounds right** | Your recording supports the answer, even if the model wrote another word. |
+   | 50 to 80%, orange | **Close — check the highlighted sound** | The letters that differ are highlighted: say that part more clearly. |
+   | under 50%, red | **Sounds like something else** | Your recording fits the other word better: practise the word. |
+
+   The line under the bar names the other word: *Your audio fits "pounce" 63% as well as
+   "pounds"*. For a sentence with key phrases, each key phrase has its own bar. In **Sounds**
+   mode, the sound heard otherwise is shown beside the share (*/s/*); point at it for the
+   difference.
+
+   Then listen and say it again without leaving the panel: **▶ Replay mine**, **🔊 Hear the
+   answer**, then **↻ Try again**. Speak, and press **■ Stop**. Your new recording is heard and
+   weighed the same way, and the bars update. The card keeps the grade of your first answer.
+
+   **Fit to the answer** needs a **Scoring model** (*Voice Answer* → **Hint strength** →
+   **Acoustic check**, see [Hint strength](README.md#hint-strength)). Without one, the card shows a
+   line saying where to choose it.
+
+   ![Fit to the answer on a word card: pounce heard as Pounds, 63%, the letters "ce" highlighted](images/p05-fit.png)
+3. **Ask "Is it me or the model?"** It appears only when a word was missed. A synthetic voice reads
    the answer, and the same model transcribes it. **What it means** then gives one line per wrong word:
 
    | On the synthetic voice, the model… | Verdict |
@@ -30,19 +59,21 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    | hears the word right | The model can hear it, but not the way you said it: practise it. |
 
    ![What it means: one verdict line per misheard word](images/p02-verdict.png)
-3. **Re-check with another engine.** Pick a [provider](../glossary/README.md#provider) and model in **Re-check with** and press
-   **Re-check**: your same recording is heard again. If the other one hears you right, the first
-   was the weak link.
+4. **Re-check with another engine.** Open **› Re-check with**, pick a [provider](../glossary/README.md#provider) and model, and press
+   **Re-check**: your same recording is heard again, in a new card under the others (the newest on
+   top), with its own **Fit to the answer**. If the other one hears you right, the first was the
+   weak link.
    - **Re-check with** starts on the model you last re-checked with here; the first time, on the
      model that heard your recording. An engine you have not set up yet errors until you add its
      key or [endpoint](../glossary/README.md#endpoint).
-   - **Hint the expected answer** (beside **Re-check**, on by default) tells the speech model the
+   - A long name in a list ends in *…*: point at the list to read it whole.
+   - **Hint the expected answer** (beside **Mode**, on by default) tells the speech model the
      answer the card expects before it hears your recording, as grading does. Untick it to hear
      what the model makes of your recording alone; your recording is heard again at once. The
      panel remembers it.
 
-   ![Re-check with: a Provider, a Model, and the Re-check button](images/p03-recheck.png)
-4. **Hear your sounds.** In the panel, set **Listen to** to **Sounds** and pick a **Sounds
+   ![Re-check with: Provider, Model, Mode, Hint the expected answer, and the re-check's own card](images/p03-recheck.png)
+5. **Hear your sounds.** In the panel, set **Listen to** to **Sounds** and pick a **Sounds
    model** just below it. The panel remembers both, and adds a section with one card per word
    of the answer:
    - **should sound** is the word in sound symbols (IPA, such as */s ɜː v/*); **heard** is what the
@@ -101,7 +132,9 @@ replaces Voice Answer's speech model.
 ## Watch out
 
 - **It never changes the grade.** Nothing you pick here (hint, Listen to, models) reaches the
-  grade.
+  grade, and neither does a recording made with **↻ Try again**.
+- **↻ Try again uses the microphone.** While Voice Answer is recording or transcribing an
+  answer, it waits; the record shortcut stops a recording made in the panel.
 - **Your recording is temporary.** It is kept on this computer until the next card, the end of the
   review, or Anki closing. It is never saved in your collection or synced.
 - **Every speech engine is reached over the network.** It receives the recording again, and the
@@ -117,6 +150,9 @@ replaces Voice Answer's speech model.
 | *"No recording of this card is kept"* | The recording was let go when the card changed. Answer the card by voice again. |
 | **🔊** or *Is it me or the model?* shows a voice error | Set a default voice in *AI settings* → **Sound**, and press **Run test** there. |
 | **Re-check** takes long the first time | That model size is downloading; a progress window says so. |
+| No bar under **Fit to the answer**, only a line | No **Scoring model** is chosen. Pick one in *Voice Answer* → **Hint strength** → **Acoustic check** (a Whisper model on omnia-infer 1.3 or newer). |
+| *"Fit to the answer could not be weighed: …"* | The Scoring model could not run; the message says why. Start or update omnia-infer, or pick another Scoring model. |
+| **↻ Try again** says Voice Answer is using the microphone | Wait until the answer is transcribed, then press it again. |
 | *"Re-check failed: …"* | The model picked in **Re-check with** could not run; the message says why. Pick another, or set it up in *AI settings*. |
 | *"Choose a Sounds model…"* in the Sounds section | Pick one in **Sounds model**. None listed: press **Download a sounds model in AI settings → Keys**, then **⬇ Download** the sound recogniser in your server's **Speech model** list. |
 | *"This server answered without sounds…"* | The server is older than 1.2, or the model picked hears words. Update the server, or pick the sound recogniser. |
@@ -127,6 +163,9 @@ replaces Voice Answer's speech model.
 
 - On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
   or `Ctrl+Shift+K`.
-- In the panel itself: **Re-check with** and **Hint the expected answer**, **Listen to** (Words
-  or Sounds), **Sounds model** and its link to *AI settings* → 🔑 **Keys**.
+- In the panel itself: **▶ Replay mine**, **🔊 Hear the answer**, **↻ Try again** and **Listen
+  to** (Words or Sounds) at the top; **Fit to the answer** in each card; **Re-check with** and
+  **Hint the expected answer**, **Sounds model** and its link to *AI settings* → 🔑 **Keys**.
+- The Scoring model for **Fit to the answer**: *Voice Answer* → **Hint strength** → **Acoustic
+  check** → **Scoring model**.
 - *AI settings* → **Speech** → **Test playground**: the same panel, under a transcribed take.

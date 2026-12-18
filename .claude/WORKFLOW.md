@@ -119,7 +119,9 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   an Auto-detect voice or the Assistant never reach a network or a download. Outside the settings
   window the canned providers are also registered and routed. `heard` / `speak` say what speech
   models hear (the take; `recheck`: a stronger model; `voice`: the synthetic voice of "Is it me or
-  the model?"); `llm_reply` says what the text model writes (by `match` on the prompt).
+  the model?"; `fit`: how well the take fits a candidate the Scoring model weighs, as a share of
+  what was heard, `{"pounce": 0.63}`, through the canned scorer put in place of omnia-infer's);
+  `llm_reply` says what the text model writes (by `match` on the prompt).
 - **Fakes** (`"fakes"` on the list or a shot): `runtimes` (Native runtimes shown installed:
   `speech`, `kokoro`, `piper`, `viettts`, `audio`), `omnia_infer` (`running`, `stopped`, `idle`,
   `not_installed`; a placeholder address and key), `tailscale` (`not_installed` by default,
@@ -139,7 +141,8 @@ python -m scripts.dev.guide_shots --lists scripts/dev/guide_shots/examples --gui
   `js`, `wait_for`, `click` (each with `"in": "page" | "frame" | "bar" | "toolbar"`), `heard`,
   `llm_reply`; on the reviewer `show_answer`, `type`, `enter` (a typed answer needs `enter`),
   `answer`, `menu` (a Tools entry by its text, English label or shortcut, so one list serves EN
-  and VI), `record`, `speak`, `pronunciation`, `recheck`, `probe`, `say`,
+  and VI), `record`, `speak`, `pronunciation`, `recheck`, `probe`, `retake` (the panel's ↻ Try
+  again: a new take of its `transcript`), `say`,
   `freeze_countdown`; in settings `ask` (the Assistant: `question`, `reply` with `[S1]`/`[F]`/`[C]`
   markers, `send`, `pause_after`, `provider`, `model`) and `sync_connect` (`inventory`, `check`);
   in the Browser `select` and `context_menu` (`action`: a name, or its EN and VI names as a

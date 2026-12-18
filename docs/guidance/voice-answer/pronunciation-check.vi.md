@@ -11,17 +11,42 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    bên phải, cạnh thẻ.
    - Kéo cạnh trái của bảng để làm nó rộng hơn hay hẹp hơn; lần sau nó giữ độ rộng đó. **✕** hoặc
      `Esc` đóng bảng.
-   - **▶ Nghe lại câu tôi nói** phát lại bản ghi âm của bạn.
-   - Mỗi từ model nghe được là một ô, bên dưới ghi nó chắc bao nhiêu (*chắc 58%*). Gạch chân chấm là
-     từ model chưa chắc; gạch lượn sóng và **?** là nó gần như đoán. **ⓘ** cho biết ý nghĩa các
-     kiểu gạch.
-   - Dòng điểm cho biết bao nhiêu từ của đáp án được nghe đúng.
-   - Mỗi từ của đáp án có một ô. Từ nghe đúng chỉ hiện chính từ đó. Từ **tô đỏ** bị nghe khác: bên
-     dưới ghi *nghe thành "…"* (model nghe ra gì) hoặc *không nghe thấy*.
-   - Từ bạn nói thêm ngoài đáp án có ô màu xám: *từ thừa*, bên dưới là từ đó.
+   - Hàng trên cùng: **▶ Nghe lại giọng tôi** phát lại bản ghi âm của bạn, **🔊 Nghe đáp án** đọc
+     đáp án bằng giọng mặc định, **↻ Thử lại** ghi âm bạn lần nữa (bước 2), và **Nghe** chuyển
+     giữa **Từ** và **Âm** (bước 5).
+   - Thẻ bên dưới là những gì model nghe được. Dòng đầu ghi tên model, độ tin cậy chung và độ dài
+     bản ghi. Dưới **Đã nghe** là chữ model viết ra: gạch chân chấm là từ model chưa chắc; gạch lượn
+     sóng và **?** là nó gần như đoán. Trỏ vào một từ để xem nó chắc bao nhiêu (*chắc 34%*); **ⓘ**
+     cho biết ý nghĩa các kiểu gạch.
+   - **Khớp với đáp án** cho biết bản ghi của bạn khớp với đáp án tới đâu (bước 2).
+   - **Từng từ của đáp án** có một ô, bên dưới ghi model chắc bao nhiêu (*97%*). Từ **tô đỏ** bị
+     nghe khác: bên dưới ghi *nghe thành "…"* (model nghe ra gì) hoặc *không nghe thấy*; nút
+     **🔊** của nó đọc từ đó. Từ bạn nói thêm ngoài đáp án có ô viền chấm: *từ thừa*, bên dưới là
+     từ đó. Nhãn cạnh tiêu đề cho biết bao nhiêu từ được nghe đúng: **✓** tất cả, **✗** chưa đủ.
 
-   ![Bảng Kiểm tra phát âm: Nghe lại câu tôi nói, những gì model nghe được, từng từ của đáp án](images/p01-panel.vi.png)
-2. **Nhấn "Do tôi hay do model?"** Nút này chỉ hiện khi có từ bị nghe sai. Một giọng đọc tổng hợp
+   ![Bảng Kiểm tra phát âm: hàng nút, những gì model nghe được, Khớp với đáp án, từng từ của đáp án](images/p01-panel.vi.png)
+2. **Xem mức khớp, rồi thử lại.** **Khớp với đáp án** so bản ghi của bạn với đáp án và với chữ
+   model đã viết, rồi cho biết nó khớp với đáp án tới đâu, từ 0 tới 100%:
+
+   | Thanh | Ghi | Nên làm gì |
+   |---|---|---|
+   | từ 80%, xanh lá | **Nghe đúng rồi** | Bản ghi của bạn ủng hộ đáp án, dù model viết ra từ khác. |
+   | 50 tới 80%, cam | **Gần đúng — xem lại âm được tô sáng** | Các chữ khác nhau được tô sáng: nói phần đó rõ hơn. |
+   | dưới 50%, đỏ | **Nghe giống từ khác** | Bản ghi của bạn khớp với từ kia hơn: hãy luyện từ này. |
+
+   Dòng dưới thanh gọi tên từ kia: *Âm thanh của bạn khớp với "pounce" bằng 63% so với
+   "pounds"*. Với một câu có cụm từ khóa, mỗi cụm từ khóa có thanh riêng. Ở chế độ **Âm**, âm bị
+   nghe khác hiện cạnh con số (*/s/*); trỏ vào nó để xem khác chỗ nào.
+
+   Sau đó nghe và nói lại mà không rời bảng: **▶ Nghe lại giọng tôi**, **🔊 Nghe đáp án**, rồi
+   **↻ Thử lại**. Nói, rồi nhấn **■ Dừng**. Bản ghi mới được nghe và so như lần đầu, và các thanh
+   cập nhật. Thẻ giữ điểm của câu trả lời đầu tiên.
+
+   **Khớp với đáp án** cần một **Model chấm điểm** (*Voice Answer* → **Mức gợi ý** → **Kiểm tra
+   âm học**, xem [Mức gợi ý](README.vi.md#mức-gợi-ý)). Chưa có, thẻ hiện một dòng chỉ chỗ chọn.
+
+   ![Khớp với đáp án ở thẻ một từ: pounce bị nghe thành Pounds, 63%, chữ "ce" được tô sáng](images/p05-fit.vi.png)
+3. **Nhấn "Do tôi hay do model?"** Nút này chỉ hiện khi có từ bị nghe sai. Một giọng đọc tổng hợp
    đọc đáp án, và cùng model đó chép lại.
    **Ý nghĩa:** khi đó có một dòng cho mỗi từ sai:
 
@@ -31,18 +56,20 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    | nghe đúng từ đó | Model nghe được từ này, nhưng không phải theo cách bạn nói: hãy luyện nó. |
 
    ![Ý nghĩa: mỗi từ bị nghe sai có một dòng kết luận](images/p02-verdict.vi.png)
-3. **Kiểm tra lại bằng engine khác.** Chọn một [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) và model ở **Kiểm tra lại bằng** rồi nhấn
-   **Kiểm tra lại**: chính bản ghi âm đó được nghe lại. Nếu engine kia nghe đúng, engine đầu tiên là
+4. **Kiểm tra lại bằng engine khác.** Mở **› Kiểm tra lại bằng**, chọn một [nhà cung cấp](../glossary/README.vi.md#nhà-cung-cấp) và model, rồi nhấn
+   **Kiểm tra lại**: chính bản ghi âm đó được nghe lại, trong một thẻ mới dưới các thẻ kia (thẻ mới
+   nhất ở trên), với **Khớp với đáp án** của riêng nó. Nếu engine kia nghe đúng, engine đầu tiên là
    chỗ yếu.
    - **Kiểm tra lại bằng** bắt đầu bằng model bạn đã dùng để kiểm tra lại gần nhất ở đây; lần đầu
      là model đã nghe bản ghi của bạn. Một engine bạn chưa thiết lập sẽ báo lỗi tới khi bạn thêm key
      hoặc [endpoint](../glossary/README.vi.md#endpoint) cho nó.
-   - **Gợi ý đáp án** (cạnh **Kiểm tra lại**, bật sẵn) cho model nhận dạng biết đáp án thẻ đang chờ
+   - Tên dài trong một danh sách kết thúc bằng *…*: trỏ vào danh sách để đọc đủ.
+   - **Gợi ý đáp án** (cạnh **Chế độ**, bật sẵn) cho model nhận dạng biết đáp án thẻ đang chờ
      trước khi nghe bản ghi của bạn, như phần chấm điểm. Bỏ tick để nghe model hiểu bản ghi của bạn
      ra sao khi không có gợi ý; bản ghi được nghe lại ngay. Bảng nhớ lựa chọn này.
 
-   ![Kiểm tra lại bằng: một Nhà cung cấp, một Model, và nút Kiểm tra lại](images/p03-recheck.vi.png)
-4. **Nghe các âm của bạn.** Trong bảng, đặt **Nghe** thành **Âm** và chọn một **Model nghe âm**
+   ![Kiểm tra lại bằng: Nhà cung cấp, Model, Chế độ, Gợi ý đáp án, và thẻ riêng của lần kiểm tra lại](images/p03-recheck.vi.png)
+5. **Nghe các âm của bạn.** Trong bảng, đặt **Nghe** thành **Âm** và chọn một **Model nghe âm**
    ngay bên dưới. Bảng nhớ cả hai, và có thêm một phần, mỗi từ của đáp án là một thẻ:
    - **âm đúng** là từ đó viết bằng ký hiệu âm (IPA, như */s ɜː v/*); **nghe được** là những gì model
      nghe âm nghe thấy ở chỗ đó.
@@ -97,7 +124,9 @@ thay model nhận dạng của Voice Answer.
 ## Lưu ý
 
 - **Nó không bao giờ đổi điểm.** Không lựa chọn nào ở đây (gợi ý, Nghe, các model) ảnh hưởng tới
-  điểm.
+  điểm, kể cả bản ghi làm bằng **↻ Thử lại**.
+- **↻ Thử lại dùng micro.** Khi Voice Answer đang ghi âm hay chép lời một câu trả lời, nó chờ;
+  phím ghi âm dừng bản ghi đang làm trong bảng.
 - **Bản ghi âm chỉ là tạm thời.** Nó nằm trên máy này tới thẻ tiếp theo, lúc kết thúc buổi ôn, hoặc
   lúc đóng Anki. Nó không bao giờ được lưu vào bộ sưu tập hay đồng bộ.
 - **Mọi engine nhận dạng giọng nói đều ở trên mạng.** Nó nhận lại bản ghi âm, và cả giọng đọc tổng
@@ -113,6 +142,9 @@ thay model nhận dạng của Voice Answer.
 | *"Không còn bản ghi của thẻ này"* | Bản ghi âm đã bị bỏ khi thẻ đổi. Trả lời lại thẻ bằng giọng nói. |
 | **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định ở *Cài đặt AI* → **Âm thanh**, rồi nhấn **Chạy thử** ở đó. |
 | **Kiểm tra lại** lâu ở lần đầu | Kích cỡ model đó đang được tải về; một cửa sổ tiến trình báo điều đó. |
+| Dưới **Khớp với đáp án** không có thanh, chỉ có một dòng | Chưa chọn **Model chấm điểm**. Chọn một model ở *Voice Answer* → **Mức gợi ý** → **Kiểm tra âm học** (một model Whisper trên omnia-infer 1.3 trở lên). |
+| *"Không tính được mức khớp với đáp án: …"* | Model chấm điểm không chạy được; thông báo cho biết lý do. Bật hoặc cập nhật omnia-infer, hoặc chọn Model chấm điểm khác. |
+| **↻ Thử lại** báo Voice Answer đang dùng micro | Chờ tới khi câu trả lời được chép lời xong, rồi nhấn lại. |
 | *"Không kiểm tra lại được: …"* | Model chọn ở **Kiểm tra lại bằng** không chạy được; thông báo cho biết lý do. Chọn model khác, hoặc thiết lập nó trong *Cài đặt AI*. |
 | *"Hãy chọn một model nghe âm…"* trong phần Âm | Chọn một model ở **Model nghe âm**. Không có model nào: bấm **Tải một model nghe âm trong Cài đặt AI → Key**, rồi **⬇ Tải về** model nhận dạng âm trong danh sách **Model giọng nói** của server. |
 | *"Server này trả lời mà không có âm…"* | Server cũ hơn 1.2, hoặc model đã chọn nghe từ. Hãy cập nhật server, hoặc chọn model nhận dạng âm. |
@@ -123,6 +155,9 @@ thay model nhận dạng của Voice Answer.
 
 - Ở mặt sau của thẻ bạn trả lời bằng giọng nói: **🗣 Kiểm tra phát âm**, nút 🗣 trên thanh dưới
   cùng, hoặc `Ctrl+Shift+K`.
-- Ngay trong bảng: **Kiểm tra lại bằng** và **Gợi ý đáp án**, **Nghe** (Từ hay Âm), **Model
-  nghe âm** và liên kết tới *Cài đặt AI* → 🔑 **Key**.
+- Ngay trong bảng: **▶ Nghe lại giọng tôi**, **🔊 Nghe đáp án**, **↻ Thử lại** và **Nghe** (Từ
+  hay Âm) ở trên cùng; **Khớp với đáp án** trong mỗi thẻ; **Kiểm tra lại bằng** và **Gợi ý đáp
+  án**, **Model nghe âm** và liên kết tới *Cài đặt AI* → 🔑 **Key**.
+- Model chấm điểm cho **Khớp với đáp án**: *Voice Answer* → **Mức gợi ý** → **Kiểm tra âm học** →
+  **Model chấm điểm**.
 - *Cài đặt AI* → **Giọng nói** → **Khu chạy thử**: cùng bảng đó, dưới một bản ghi đã chép lời.

@@ -362,6 +362,10 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
      kiểm tra âm học: nghe thành “Pounds.”, nhưng âm thanh của bạn khớp với “Pounce.” bằng 63%
      mức đó.* Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai
      có thể được tính mà không cần cả câu.
+  4. Chính Model chấm điểm này vẽ **Khớp với đáp án** trong
+     [Kiểm tra phát âm](pronunciation-check.md), dù đang ở mức nào.
+
+  ![Mức gợi ý ở Kiểm tra âm học: Model chấm điểm và Chấp nhận khi đáp án có khả năng ít nhất, thụt vào bên dưới](images/09-hint-acoustic.vi.png)
 - **Nhẹ**: **Field ngữ cảnh**, ở trang của một note type hoặc thẻ (**Note type / thẻ**): các
   field có nội dung dùng để gợi ý, theo thứ tự. Để trống thì dùng các field có tên như
   *Definition*, rồi *Meaning*, rồi *Example*. Hãy chọn field bằng ngôn ngữ bạn trả lời: ở deck từ
@@ -369,6 +373,8 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
   gợi ý bằng câu hỏi của người phỏng vấn.
 - **Từ nghe giống**: **Số từ lân cận** (3): đáp án được đặt giữa bao nhiêu từ nghe giống nó.
   Chúng lấy từ omnia-infer (1.3 trở lên), chỉ có từ tiếng Anh, cho đáp án một từ.
+
+  ![Mức gợi ý ở Từ nghe giống: hàng Số từ lân cận, thụt vào bên dưới](images/10-hint-sound-alikes.vi.png)
 - **Đầy đủ**: nếu kết quả có gợi ý trống hoặc chắc chắn dưới 15%, câu trả lời được nghe lại không
   có gợi ý và kết quả tốt hơn được giữ.
 

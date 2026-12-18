@@ -6,6 +6,10 @@ hub gets an answer without a network, a key or a model download. What they answe
 a stronger model, in the synthetic voice), and what an ``llm_reply`` or ``ask`` step says the text
 model writes.
 
+The Scoring model (Voice Answer's Fit to the answer and Acoustic check) is :class:`CannedScorer`,
+put in place of omnia-infer's scorer for every shot: what a step's ``fit`` says each candidate
+fits.
+
 The answering lives in three mixins (:class:`CannedSpeechToText`, :class:`CannedText`,
 :class:`CannedVoice`), so the same behaviour serves twice:
 
@@ -21,6 +25,7 @@ The answering lives in three mixins (:class:`CannedSpeechToText`, :class:`Canned
 from __future__ import annotations
 
 import io
+import math
 import threading
 import time
 import wave
@@ -57,6 +62,8 @@ TAKE_MODEL = "small"
 _PAUSE_LIMIT_S = 120.0
 #: Longer than the Assistant's batching interval (80 ms), so what streamed so far is posted.
 _BATCH_GAP_S = 0.15
+#: How well the take fits a candidate the shot's ``fit`` does not name.
+_UNFIT = 0.05
 
 
 @dataclass(frozen=True)
@@ -107,6 +114,9 @@ class CannedScript:
         reply: What the text model writes for a prompt no ``replies`` entry matches.
         replies: ``(match, text)``: the text written for a prompt containing ``match``.
         pause_after: A stream stops after this many characters until the shot ends (0: never).
+        fit: How well the take fits a candidate transcript containing a key (case aside), as a
+            share of what was heard (``{"pounce": 0.63}``); any other candidate fits
+            :data:`_UNFIT` as well.
     """
 
     take: CannedSpeech = field(default_factory=CannedSpeech)
@@ -115,6 +125,7 @@ class CannedScript:
     reply: str = "A short, canned reply for the guide's picture."
     replies: list[tuple[str, str]] = field(default_factory=list)
     pause_after: int = 0
+    fit: dict[str, float] = field(default_factory=dict)
     #: Set when the shot ends: a stream held at ``pause_after`` lets go.
     released: threading.Event = field(default_factory=threading.Event)
 
@@ -125,6 +136,22 @@ class CannedScript:
         if model and model != TAKE_MODEL:
             return self.recheck or self.take
         return self.take
+
+    def scores(self, candidates: Sequence[str]) -> list[float]:
+        """Each candidate's log-probability on the take: what was heard (the first) at 0, a
+        candidate containing a key of :attr:`fit` at the log of its share."""
+        heard = candidates[0].lower() if candidates else ""
+        scores = []
+        for index, text in enumerate(candidates):
+            shares = [
+                share
+                for key, share in self.fit.items()
+                if key.lower() in text.lower() and key.lower() not in heard
+            ]
+            scores.append(
+                0.0 if index == 0 else math.log(shares[0] if shares else _UNFIT)
+            )
+        return scores
 
     def reply_to(self, prompt: str) -> str:
         """The text written for ``prompt``: the first matching reply, else the default."""
@@ -318,6 +345,31 @@ class CannedVoice(CannedProvider):
         """Half a second of the canned voice's silence, whatever ``text`` says."""
         del text, lang, voice, speed
         return _voice_wav()
+
+
+class CannedScorer(CannedProvider):
+    """The Scoring model: omnia-infer's ``InferScorer``, answering from the script."""
+
+    def __init__(self, config: Any, factory: Any = None, http: Any = None) -> None:
+        del factory, http
+        self._config = dict(config)
+
+    @property
+    def model(self) -> str:
+        """The Scoring model's id."""
+        return str(self._config.get("model", "") or "")
+
+    def score(
+        self,
+        audio: bytes,
+        candidates: Sequence[str],
+        *,
+        language: str = "",
+        mime: str = "audio/wav",
+    ) -> list[float]:
+        """What the shot's ``fit`` says of each candidate."""
+        del audio, language, mime
+        return self.script.scores(list(candidates))
 
 
 class CannedSTT(CannedSpeechToText, STTProvider):

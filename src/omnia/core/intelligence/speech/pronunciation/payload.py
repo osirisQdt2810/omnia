@@ -107,23 +107,29 @@ class SpeechPayload:
         )
 
     def alignment(self, alignment: Alignment) -> list[dict[str, Any]]:
-        """A row per step: ``{op, expected, heard, band, tip}`` (``""`` for an absent side)."""
+        """A row per step: ``{op, expected, heard, band, tip, percent}`` (``""`` for an absent
+        side; ``percent``: how sure the model was of the word heard there, None when it said
+        nothing or none was heard)."""
         rows = []
         for pair in alignment.pairs:
             heard = pair.heard
+            probability = heard.probability if heard else None
             if pair.op == MISSING:
                 tip = tr(LABELS["missing"])
             elif pair.op == EXTRA:
                 tip = tr(LABELS["extra"])
             else:
-                tip = self._probability_tip(heard.probability if heard else None)
+                tip = self._probability_tip(probability)
             rows.append(
                 {
                     "op": pair.op,
                     "expected": pair.expected.text if pair.expected else "",
                     "heard": heard.text if heard else "",
-                    "band": self._bands.band(heard.probability if heard else None),
+                    "band": self._bands.band(probability),
                     "tip": tip,
+                    "percent": (
+                        round(probability * 100) if probability is not None else None
+                    ),
                 }
             )
         return rows

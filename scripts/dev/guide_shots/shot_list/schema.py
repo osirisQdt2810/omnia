@@ -169,8 +169,9 @@ STEP_SPECS: Mapping[str, StepSpec] = {
     "llm_reply": _spec(("text",), ("match",)),
     # What the canned speech models hear in a take from now on; ``recheck`` / ``voice``: what a
     # stronger model hears in it, and what the model hears in the synthetic voice
-    # (``{transcript, words}``), each defaulting to the take's.
-    "heard": _spec(("transcript",), ("words", "recheck", "voice")),
+    # (``{transcript, words}``), each defaulting to the take's; ``fit``: how well the take fits
+    # a candidate the Scoring model weighs (``{"pounce": 0.63}``, a share of what was heard).
+    "heard": _spec(("transcript",), ("words", "recheck", "voice", "fit")),
     "show_answer": _spec(surfaces=_REVIEWER),
     "type": _spec(("text",), surfaces=_REVIEWER),
     "enter": _spec(surfaces=_REVIEWER),
@@ -178,7 +179,10 @@ STEP_SPECS: Mapping[str, StepSpec] = {
     "menu": _spec(("action",), surfaces=_REVIEWER),
     "record": _spec(surfaces=_REVIEWER),
     # A take of the shot's answer: ``heard``'s arguments, then the record shortcut twice.
-    "speak": _spec(("transcript",), ("words", "recheck", "voice"), _REVIEWER),
+    "speak": _spec(("transcript",), ("words", "recheck", "voice", "fit"), _REVIEWER),
+    # ↻ Try again in the Pronunciation check: a new take (``heard``'s arguments), recorded
+    # and stopped from the panel, then heard and weighed.
+    "retake": _spec(("transcript",), ("words", "fit"), _REVIEWER),
     "pronunciation": _spec(surfaces=_REVIEWER),
     "recheck": _spec(optional=("provider", "model"), surfaces=_REVIEWER),
     "probe": _spec(surfaces=_REVIEWER),
