@@ -10,6 +10,8 @@ Modules:
   the bridge).
 - ``hands_free``: Hands-free answers (Auto mode): the controller, listening and ending a turn on
   its own.
+- ``machine_fields``: The settings of this computer's microphone and room (stored per machine,
+  pure).
 - ``spoken_typing``: What a spoken answer is typed into a card's ``{{type:}}`` box as (pure).
 - ``voice_result``: What one spoken answer produced, for the card it was spoken on
   (:class:`VoiceResult`).

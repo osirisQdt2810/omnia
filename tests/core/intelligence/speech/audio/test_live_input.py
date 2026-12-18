@@ -48,9 +48,15 @@ class _Format:
 
 
 class _Device:
-    def __init__(self, *, int16: bool = True) -> None:
+    def __init__(
+        self, *, int16: bool = True, name: str = "Built-in Microphone"
+    ) -> None:
         self.int16 = int16
+        self.name = name
         self.asked: list = []
+
+    def description(self) -> str:
+        return self.name
 
     def isNull(self) -> bool:
         return False
@@ -91,7 +97,8 @@ class _Stream:
 
 
 class _Source:
-    def __init__(self, _device, wanted: _Format, _parent) -> None:
+    def __init__(self, device, wanted: _Format, _parent) -> None:
+        self.device = device
         self.wanted = wanted
         self.stateChanged = _Signal()
         self.err = _Error.NoError
@@ -116,6 +123,7 @@ class _Source:
 @pytest.fixture
 def qt(monkeypatch):
     device = _Device()
+    usb = _Device(name="USB Microphone")
     sources: list[_Source] = []
 
     def source(*args):
@@ -127,11 +135,13 @@ def qt(monkeypatch):
         QAudio=types.SimpleNamespace(State=_State, Error=_Error),
         QAudioFormat=_Format,
         QAudioSource=source,
-        QMediaDevices=types.SimpleNamespace(defaultAudioInput=lambda: device),
+        QMediaDevices=types.SimpleNamespace(
+            defaultAudioInput=lambda: device, audioInputs=lambda: [device, usb]
+        ),
     )
     monkeypatch.setitem(sys.modules, "PyQt6.QtMultimedia", module)
     monkeypatch.setattr(anki_compat, "main_window", lambda: None)
-    return types.SimpleNamespace(device=device, sources=sources)
+    return types.SimpleNamespace(device=device, usb=usb, sources=sources)
 
 
 class TestWantedFormat:
@@ -191,3 +201,20 @@ class TestStart:
         mic.stop()
 
         assert stopped == [] and not mic.active
+
+
+class TestTheChosenMicrophone:
+    def test_the_system_default_unless_one_is_named(self, qt):
+        LiveMicInput().start(lambda _chunk: None)
+
+        assert qt.sources[-1].device is qt.device
+
+    def test_a_named_microphone_is_opened(self, qt):
+        LiveMicInput(device=lambda: "USB Microphone").start(lambda _chunk: None)
+
+        assert qt.sources[-1].device is qt.usb
+
+    def test_one_not_connected_is_the_system_default(self, qt):
+        LiveMicInput(device=lambda: "Unplugged").start(lambda _chunk: None)
+
+        assert qt.sources[-1].device is qt.device

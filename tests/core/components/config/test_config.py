@@ -168,6 +168,37 @@ class TestConfigRepository:
         assert repo.feature_settings("auto_flip").delay_question_seconds == 3.0
 
 
+class TestPerMachineKeys:
+    """A feature's ``per_machine`` keys live in ``machine.toml``, never the synced file."""
+
+    def test_they_are_written_beside_the_machine_and_read_back_merged(self, config_dir):
+        repo = ConfigRepository(ConfigLoader(config_dir))
+
+        repo.update_section("voice_answer", {"microphone": "USB mic", "mode": "auto"})
+
+        machine = tomllib.loads((config_dir / "machine.toml").read_text())
+        features = tomllib.loads((config_dir / "features.toml").read_text())
+        assert machine["voice_answer"] == {"microphone": "USB mic"}
+        assert "microphone" not in features["voice_answer"]
+        settings = ConfigRepository(ConfigLoader(config_dir)).feature_settings(
+            "voice_answer"
+        )
+        assert (settings.microphone, settings.mode) == ("USB mic", "auto")
+
+    def test_the_voice_answer_machine_keys(self, config_repo):
+        assert config_repo.machine_keys("voice_answer") == {
+            "microphone",
+            "noise_handling",
+            "voice_strictness",
+            "vad_model",
+            "vad_provider",
+            "vad_mode",
+            "speech_threshold",
+        }
+        assert config_repo.machine_keys("auto_flip") == frozenset()
+        assert config_repo.machine_keys("llm") == frozenset()
+
+
 class TestRawSection:
     """The read side of a SHALLOW ``update_section``: what is stored, not what parses.
 

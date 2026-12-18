@@ -42,6 +42,9 @@ from omnia.core.intelligence.providers.presets import (
 )
 from omnia.core.registry import get_registered
 
+#: The live file of what belongs to this computer only (never in the synced collection).
+_MACHINE_FILE = "machine.toml"
+
 
 class ConfigRepository:
     """Typed config access + persistence to the owning domain live files.
@@ -260,13 +263,39 @@ class ConfigRepository:
         """Merge ``values`` into ``section`` in its owning live file and reload.
 
         ``section`` is a top-level key like ``"auto_flip"`` or ``"llm"``; the owning file is
-        resolved by :meth:`_file_for`.
+        resolved by :meth:`_file_for`. The section's :meth:`machine_keys` go to the same section
+        of ``machine.toml`` instead, which is merged over it when the config is read.
         """
+        local_keys = self.machine_keys(section)
+        local = {key: value for key, value in values.items() if key in local_keys}
         fname = self._file_for(section)
         data = self._loader.read_file(fname)
-        data.setdefault(section, {}).update(values)
+        data.setdefault(section, {}).update(
+            {key: value for key, value in values.items() if key not in local_keys}
+        )
         self._loader.write_file(fname, data)
+        if local:
+            machine = self._loader.read_file(_MACHINE_FILE)
+            machine.setdefault(section, {}).update(local)
+            self._loader.write_file(_MACHINE_FILE, machine)
         self._reload()
+
+    def machine_keys(self, section: str) -> frozenset[str]:
+        """The keys of a feature's ``section`` that belong to this computer only.
+
+        Declared ``Field(..., per_machine=True)`` on the plugin's settings model (a microphone,
+        how this computer's room is listened to): written to ``machine.toml``, so they never
+        ride the synced collection, and never sent to or taken from another machine.
+        """
+        plugin_cls = get_registered().get(section)
+        model_cls = getattr(plugin_cls, "config_model", None) if plugin_cls else None
+        if model_cls is None:
+            return frozenset()
+        return frozenset(
+            name
+            for name, field in model_cls.__fields__.items()
+            if field.field_info.extra.get("per_machine") is True
+        )
 
     def adopt_section(self, new: str, former: tuple[str, ...]) -> None:
         """Move what is stored under a renamed component's ``former`` ids to ``new``.
@@ -414,7 +443,7 @@ class ConfigRepository:
             # machine key would give two machines one identity. omnia-infer's port and its
             # running/stopped choice describe the runtime installed on THIS computer (ADR-049);
             # ``omnia_llm`` is the same section under its 0.3 name, still read (ADR-010).
-            return "machine.toml"
+            return _MACHINE_FILE
         return "features.toml"
 
     def _reload(self) -> None:

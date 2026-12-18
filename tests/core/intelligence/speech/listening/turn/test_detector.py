@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from omnia.core.intelligence.speech.listening.activity import EnergyGate
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
+    MEDIUM,
+    ROBUST,
     Endpointing,
+    NoiseHandling,
 )
-from omnia.core.intelligence.speech.listening.frame_levels import FrameLevels
-from omnia.core.intelligence.speech.listening.turn_detector import (
+from omnia.core.intelligence.speech.listening.features import FrameLevels, FrameReader
+from omnia.core.intelligence.speech.listening.turn import (
     DONE,
     MAX_DURATION,
     NO_SPEECH,
@@ -21,9 +25,12 @@ from omnia.core.intelligence.speech.listening.turn_detector import (
 )
 from tests.core.intelligence.speech.listening.synthetic import (
     MONO_16K,
+    STEREO_48K_FLOAT,
     frames,
+    hum,
     noise,
     tone,
+    voice,
 )
 
 ROOM = -60.0
@@ -201,3 +208,110 @@ class TestSensitivity:
         assert _run(frames((8000, ROOM)), sensitivity="whisper") == [
             TurnEvent(NO_SPEECH, 6000)
         ]
+
+
+def _run_pcm(
+    audio: bytes, noise_handling: NoiseHandling, pcm=MONO_16K
+) -> list[TurnEvent]:
+    """The events real PCM gives, read as the listen's activity asks (as the listener does)."""
+    detector = TurnDetector(Endpointing(noise=noise_handling))
+    reader = FrameReader(
+        pcm,
+        spectrum=detector.activity.needs_spectrum,
+        samples=detector.activity.needs_samples,
+    )
+    events = []
+    for at in range(0, len(audio), 4000):
+        for frame in reader.feed(audio[at : at + 4000]):
+            event = detector.feed_frame(frame)
+            if event is not None:
+                events.append(event)
+    return events
+
+
+#: 500 ms of a quiet room, then 2 s of answer: the answer ends at 2500 ms.
+_ANSWER = noise(500, ROOM) + voice(2000, VOICE)
+_END_OF_SPEECH = 2500 + 1200
+#: Some frames of slack: the spectral cues are averaged over 100 ms.
+_SLACK_MS = 120
+
+
+class TestARoomThatTurnsNoisy:
+    """Speech followed by a constant noise as loud as a soft voice (a fan, a headset's hiss)."""
+
+    def test_standard_keeps_the_turn_open_through_a_hiss_as_it_always_did(self):
+        events = _run_pcm(_ANSWER + noise(20_000, -30.0, seed=3), NoiseHandling())
+
+        assert [e.kind for e in events] == [SPEECH_STARTED]
+
+    def test_robust_ends_on_time_after_a_hiss(self):
+        events = _run_pcm(
+            _ANSWER + noise(20_000, -30.0, seed=3), NoiseHandling(mode=ROBUST)
+        )
+
+        assert [e.kind for e in events] == [SPEECH_STARTED, TURN_ENDED]
+        assert events[-1].reason == SILENCE
+        assert _END_OF_SPEECH <= events[-1].at_ms <= _END_OF_SPEECH + _SLACK_MS
+
+    def test_robust_ends_after_a_hum_once_it_has_held_steady(self):
+        for strictness, steady_ms in ((LOW, 2000), (MEDIUM, 1200), (HIGH, 800)):
+            events = _run_pcm(
+                _ANSWER + hum(20_000, -30.0),
+                NoiseHandling(mode=ROBUST, strictness=strictness),
+            )
+
+            assert [e.kind for e in events] == [SPEECH_STARTED, TURN_ENDED]
+            end = _END_OF_SPEECH + steady_ms
+            assert end - _SLACK_MS <= events[-1].at_ms <= end + _SLACK_MS
+
+    def test_standard_never_ends_on_a_hum(self):
+        events = _run_pcm(_ANSWER + hum(20_000, -30.0), NoiseHandling())
+
+        assert [e.kind for e in events] == [SPEECH_STARTED]
+
+    def test_in_a_quiet_room_robust_ends_where_standard_does(self):
+        audio = _ANSWER + noise(3000, ROOM, seed=4)
+
+        standard = _run_pcm(audio, NoiseHandling())
+        robust = _run_pcm(audio, NoiseHandling(mode=ROBUST))
+
+        assert (
+            standard[-1] == robust[-1] == TurnEvent(TURN_ENDED, _END_OF_SPEECH, SILENCE)
+        )
+
+    def test_robust_hears_a_deep_voice_at_the_device_rate(self):
+        audio = noise(500, ROOM, pcm=STEREO_48K_FLOAT) + voice(
+            2000, VOICE, pcm=STEREO_48K_FLOAT, f0=110.0
+        )
+        audio += noise(3000, ROOM, pcm=STEREO_48K_FLOAT, seed=5)
+
+        events = _run_pcm(audio, NoiseHandling(mode=ROBUST), pcm=STEREO_48K_FLOAT)
+
+        assert [e.kind for e in events] == [SPEECH_STARTED, TURN_ENDED]
+        assert events[-1].at_ms == _END_OF_SPEECH
+
+    def test_a_hiss_never_starts_a_turn_with_robust(self):
+        audio = noise(500, ROOM) + noise(6000, -30.0, seed=6)
+
+        assert _run_pcm(audio, NoiseHandling())[0].kind == SPEECH_STARTED
+        assert [e.kind for e in _run_pcm(audio, NoiseHandling(mode=ROBUST))] == [
+            NO_SPEECH
+        ]
+
+
+class TestTheActivity:
+    def test_standard_is_the_default_activity_with_a_frozen_floor(self):
+        detector = TurnDetector(Endpointing())
+
+        assert isinstance(detector.activity, EnergyGate)
+        assert detector.activity.learns_floor_during_speech is False
+
+    def test_robust_floor_learns_a_noise_that_starts_mid_answer(self):
+        robust = TurnDetector(Endpointing(noise=NoiseHandling(mode=ROBUST)))
+        standard = TurnDetector(Endpointing())
+        for level in frames((500, ROOM), (1000, VOICE), (3000, -45.0)):
+            robust.feed(level)
+            standard.feed(level)
+
+        assert standard.floor_db == ROOM
+        assert robust.floor_db > ROOM + 5

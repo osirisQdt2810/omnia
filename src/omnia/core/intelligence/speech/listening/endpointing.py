@@ -19,13 +19,17 @@ Assistant:
 * **A start timeout** (default 6 s): nothing said by then is an empty answer.
 * **A hard maximum** (default 60 s) from the start of speech, for the answer that never pauses.
 
+How noise is told from a voice is the learner's choice too (:class:`NoiseHandling`): Standard,
+the default, is the energy detector above; Robust adds the sound's colour and steadiness and
+keeps learning the room during the answer; Neural asks a voice-activity model.
+
 Prefix padding (keeping the audio just before speech was detected) needs no number here: the
 recording runs from the first moment of listening, so nothing before the detected start is lost.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 #: How long each listen measures the room before it listens for speech.
@@ -82,6 +86,54 @@ def sensitivity(value: str) -> Sensitivity:
     return _SENSITIVITY.get(str(value), _SENSITIVITY[MEDIUM])
 
 
+#: How a listen tells a voice from noise (the stored values of "Noise handling").
+STANDARD = "standard"
+ROBUST = "robust"
+NEURAL = "neural"
+#: In the order the setting offers them.
+NOISE_MODES = (STANDARD, ROBUST, NEURAL)
+#: A neural model's speech probability at or above which a frame is voice, unless set.
+SPEECH_THRESHOLD = 0.5
+
+
+@dataclass(frozen=True)
+class NoiseHandling:
+    """How a listen tells a voice from noise.
+
+    Attributes:
+        mode: :data:`STANDARD` (the energy detector), :data:`ROBUST` or :data:`NEURAL`; an
+            unknown one reads as standard.
+        strictness: Robust's voice strictness (``low`` / ``medium`` / ``high``).
+        vad_provider: Neural: the endpoint serving the voice-activity model.
+        vad_model: Neural: that model.
+        vad_mode: Neural: where the endpoint runs it (``cpu`` / ``gpu`` / ``""``).
+        speech_threshold: Neural: the speech probability a frame needs to be voice.
+    """
+
+    mode: str = STANDARD
+    strictness: str = MEDIUM
+    vad_provider: str = ""
+    vad_model: str = ""
+    vad_mode: str = ""
+    speech_threshold: float = SPEECH_THRESHOLD
+
+    @classmethod
+    def from_settings(cls, settings: Any) -> NoiseHandling:
+        """What a settings object asks for (Voice Answer's ``noise_handling``,
+        ``voice_strictness``, ``vad_*`` and ``speech_threshold``); a missing one is its
+        default, so a caller without them listens as it always did."""
+        return cls(
+            mode=str(getattr(settings, "noise_handling", STANDARD)),
+            strictness=str(getattr(settings, "voice_strictness", MEDIUM)),
+            vad_provider=str(getattr(settings, "vad_provider", "") or ""),
+            vad_model=str(getattr(settings, "vad_model", "") or ""),
+            vad_mode=str(getattr(settings, "vad_mode", "") or ""),
+            speech_threshold=float(
+                getattr(settings, "speech_threshold", SPEECH_THRESHOLD)
+            ),
+        )
+
+
 @dataclass(frozen=True)
 class Endpointing:
     """One hands-free listen's timings, in milliseconds of audio, and its sensitivity.
@@ -93,6 +145,7 @@ class Endpointing:
         sensitivity: The stored sensitivity (:data:`SENSITIVITIES`).
         min_speech_ms: Total speech below this is a blip.
         calibration_ms: How long the room is measured first.
+        noise: How a voice is told from noise.
     """
 
     start_timeout_ms: int = 6000
@@ -101,20 +154,23 @@ class Endpointing:
     sensitivity: str = MEDIUM
     min_speech_ms: int = MIN_SPEECH_MS
     calibration_ms: int = CALIBRATION_MS
+    noise: NoiseHandling = field(default_factory=NoiseHandling)
 
     @classmethod
     def from_settings(cls, settings: Any) -> Endpointing:
         """The timings a settings object asks for (seconds there, milliseconds here).
 
         ``settings`` has ``start_timeout_seconds``, ``end_silence_seconds``,
-        ``max_duration_seconds`` and ``sensitivity`` (Voice Answer's ``VoiceAnswerSettings``);
-        typed loosely so this seam imports no feature's settings model.
+        ``max_duration_seconds`` and ``sensitivity`` (Voice Answer's ``VoiceAnswerSettings``),
+        and its noise handling (:meth:`NoiseHandling.from_settings`); typed loosely so this
+        seam imports no feature's settings model.
         """
         return cls(
             start_timeout_ms=_ms(settings.start_timeout_seconds),
             end_silence_ms=_ms(settings.end_silence_seconds),
             max_speech_ms=_ms(settings.max_duration_seconds),
             sensitivity=str(settings.sensitivity),
+            noise=NoiseHandling.from_settings(settings),
         )
 
     @property

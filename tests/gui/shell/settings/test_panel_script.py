@@ -299,6 +299,10 @@ class TestTheShippedPanel:
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
+            # Noise handling is Standard: Robust's and Neural's rows wait under it.
+            "voice_strictness",
+            "vad_model",
+            "speech_threshold",
             # "Say “done” to move on" is off: its rows wait under it.
             "done_mode",
             "done_listen_after_seconds",

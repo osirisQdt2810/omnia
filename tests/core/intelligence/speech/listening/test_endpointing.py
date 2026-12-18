@@ -6,7 +6,10 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
     MEDIUM,
+    ROBUST,
+    STANDARD,
     Endpointing,
+    NoiseHandling,
     sensitivity,
 )
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
@@ -57,3 +60,27 @@ class TestSensitivity:
     def test_an_unknown_value_reads_as_medium(self):
         assert sensitivity("whisper") == sensitivity(MEDIUM)
         assert Endpointing(sensitivity="whisper").levels == sensitivity(MEDIUM)
+
+
+class TestNoiseHandling:
+    def test_the_default_is_standard_as_it_always_was(self):
+        assert Endpointing().noise == NoiseHandling()
+        assert NoiseHandling().mode == STANDARD
+
+    def test_it_is_read_from_the_settings(self):
+        settings = VoiceAnswerSettings(
+            noise_handling=ROBUST, voice_strictness=HIGH, speech_threshold=0.7
+        )
+
+        noise = Endpointing.from_settings(settings).noise
+
+        assert (noise.mode, noise.strictness, noise.speech_threshold) == (
+            ROBUST,
+            HIGH,
+            0.7,
+        )
+
+    def test_settings_without_it_listen_as_standard(self):
+        from types import SimpleNamespace
+
+        assert NoiseHandling.from_settings(SimpleNamespace()) == NoiseHandling()

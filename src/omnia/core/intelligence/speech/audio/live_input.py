@@ -1,4 +1,4 @@
-"""The default microphone as a live stream of raw PCM chunks, through Qt's audio input.
+"""A microphone as a live stream of raw PCM chunks, through Qt's audio input.
 
 :class:`~omnia.core.intelligence.speech.audio.recorder.MicRecorder` hands over a recording only once it has
 stopped, so nothing can listen to it while it runs: on Apple Silicon Anki records through its
@@ -13,6 +13,9 @@ serve: a CoreAudio input asked for 16 kHz can deliver silent buffers, or nothing
 error (ADR-099). A stream Qt reports stopped with an error (a Bluetooth headset switching
 profile as the microphone opens) is said through ``on_stopped``, so it is never mistaken for a
 quiet room.
+
+The microphone is the system default unless one is named (:class:`~.devices.Microphones`, read
+each time a stream opens, so a setting changed since applies at once).
 
 Qt delivers the bytes on the main thread (``readyRead``); this only copies them out and hands
 them on, so whatever measures them can run on its own thread. Not re-exported from
@@ -53,12 +56,16 @@ def pcm_format_of(qt_format: Any) -> PcmFormat:
 
 
 class LiveMicInput:
-    """Streams the default microphone, chunk by chunk, to a callback. Main thread only.
+    """Streams a microphone, chunk by chunk, to a callback. Main thread only.
 
     One stream at a time per instance; :meth:`start` while streaming restarts it.
+
+    Args:
+        device: The chosen microphone's name, read at each start (``""``: the system default).
     """
 
-    def __init__(self) -> None:
+    def __init__(self, device: Callable[[], str] = lambda: "") -> None:
+        self._device = device
         self._source: Any = None
 
     @property
@@ -71,7 +78,7 @@ class LiveMicInput:
         on_chunk: Callable[[bytes], None],
         on_stopped: Callable[[str], None] = lambda _why: None,
     ) -> PcmFormat:
-        """Open the default microphone and call ``on_chunk(bytes)`` as audio arrives.
+        """Open the microphone and call ``on_chunk(bytes)`` as audio arrives.
 
         Args:
             on_chunk: Called with each chunk, on the main thread.
@@ -87,8 +94,12 @@ class LiveMicInput:
         """
         from PyQt6.QtMultimedia import QAudio, QAudioFormat, QAudioSource, QMediaDevices
 
+        from omnia.core.intelligence.speech.audio.devices import Microphones
+
         self.stop()
-        device = QMediaDevices.defaultAudioInput()
+        device = Microphones.find(self._device())
+        if device is None:
+            device = QMediaDevices.defaultAudioInput()
         if device.isNull():
             raise OSError("no microphone is connected")
         wanted = self.wanted_format(device, QAudioFormat)

@@ -12,11 +12,11 @@ from omnia.core.intelligence.speech.listening import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,
-    SpokenTurn,
+    DictationPipeline,
     TurnEvent,
     TurnUpdate,
 )
-from omnia.core.intelligence.speech.listening.spoken_turn import (
+from omnia.core.intelligence.speech.listening.pipelines.dictation import (
     IDLE,
     LISTENING,
     MAX_RECORDING_MS,
@@ -99,7 +99,7 @@ class _Rig:
         self.deferred: list[Callable[[], None]] = []
         self.updates: list[TurnUpdate] = []
         self.defer = defer
-        self.turn = SpokenTurn(
+        self.turn = DictationPipeline(
             recorder=self.recorder,
             listener=self.listener,
             transcriber=lambda: self.provider,

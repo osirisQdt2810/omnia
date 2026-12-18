@@ -12,7 +12,7 @@ from omnia.core.intelligence.speech.audio.pcm_format import (
     UINT8,
     PcmFormat,
 )
-from omnia.core.intelligence.speech.listening.frame_levels import (
+from omnia.core.intelligence.speech.listening.features import (
     SILENCE_DB,
     FrameLevels,
 )

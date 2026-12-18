@@ -1,4 +1,4 @@
-"""One spoken turn → its text: record it, end it on a pause, transcribe it (no ``aqt`` import).
+"""Dictation: one spoken turn → its text: record it, end it on a pause, transcribe it.
 
 What a surface that takes dictation needs, and no more: the Assistant's composer fills its box
 with what was said, and the learner edits it and sends it like typed text. Nothing here speaks
@@ -12,40 +12,43 @@ A turn, with one press of the microphone::
 
 * **Recording stays Anki's own** (:class:`~omnia.core.intelligence.speech.audio.recorder.MicRecorder`): it records
   from the moment of the press, so nothing said before speech was detected is lost (ADR-045).
-* **The end is heard, not pressed**: a :class:`~.turn_listener.TurnListener` measures the
-  microphone off the main thread and ends the turn after a pause (:class:`~.endpointing.
-  Endpointing`'s defaults: 1.2 s of silence, 6 s to start, 60 s at most). A press stops it early,
-  so the same button is also press-to-talk.
+* **The end is heard, not pressed**: a hands-free listen (:class:`~..hands_free.
+  HandsFreePipeline` on a :class:`~...runtime.TurnListener`) measures the microphone off the main
+  thread and ends the turn after a pause (:class:`~...endpointing.Endpointing`'s defaults: 1.2 s
+  of silence, 6 s to start, 60 s at most). A press stops it early, so the same button is also
+  press-to-talk.
 * **Where the live listener cannot open** (a device another app holds exclusively), or its
   stream proves unusable (it stops on its own, sends only digital silence, or nothing at all,
   ADR-099), the turn is press-to-talk only: it records until the second press, or
   :data:`MAX_RECORDING_MS`.
-* **The transcript** comes from the speech provider the caller builds (its own model choice,
-  else Omnia's default), off the main thread; the first use of a local model downloads it under
-  a progress window that says so.
+* **The transcript** comes from the speech provider the caller builds (:class:`~.transcribe.
+  Transcription`), off the main thread.
 
 Every timer and background result carries the TAKE it belongs to: a cancel, or the next press,
 makes every late result of the take before it a no-op.
 
 Voice Answer composes the same parts its own way, because a reviewer turn also waits for the
-card's audio, holds Auto Flip and delivers into a card; this is the shape without a card.
+card's audio, holds Auto Flip and delivers into a card; this is the shape without a card. No
+``aqt`` import: Anki's parts are reached lazily (:meth:`DictationPipeline.in_anki`).
 """
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
-from omnia.core.intelligence.speech.listening.turn_detector import (
-    NO_SPEECH,
-    SPEECH_STARTED,
-    TURN_ENDED,
-    TurnEvent,
+from omnia.core.intelligence.speech.listening.pipelines.contract import ListenPipeline
+from omnia.core.intelligence.speech.listening.pipelines.dictation.transcribe import (
+    Transcription,
 )
+from omnia.core.intelligence.speech.listening.pipelines.hands_free import (
+    HandsFreePipeline,
+    TurnHooks,
+)
+from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import Text, message_of, t, tr
 
 logger = get_logger("speech_input")
@@ -61,11 +64,6 @@ MAX_RECORDING_MS = 120_000
 #: Anki's recorder writes its file a moment after stop, and on failure never calls back; past
 #: this the take is given up instead of saying "Transcribing…" for ever.
 STOP_WATCHDOG_MS = 10_000
-#: How far past the start timeout (by the clock) a listen may go undecided before the
-#: microphone is taken to have sent nothing.
-LISTEN_GRACE_MS = 2000
-
-_SPACES = re.compile(r"\s+")
 _NOTHING_HEARD = Text(
     "Nothing was heard — try again, a little closer to the microphone.",
     "Không nghe thấy gì — hãy thử lại, nói gần micro hơn một chút.",
@@ -91,14 +89,14 @@ class TurnUpdate:
     note: str = ""
 
 
-class SpokenTurn:
+class DictationPipeline(ListenPipeline):
     """Takes one spoken turn at a time and reports it (see the module docstring).
 
     Main thread only, like the recorder it drives.
 
     Args:
         recorder: ``start()``, ``stop(on_done(bytes, error))`` and ``recording`` (Anki's own).
-        listener: Endpoints a turn (:class:`~.turn_listener.TurnListener`): ``start(
+        listener: Endpoints a turn (:class:`~...runtime.TurnListener`): ``start(
             endpointing, on_event, on_error)``, ``stop()``, ``heard_ms``.
         transcriber: Builds the speech-to-text provider, per turn, so a settings change applies
             to the next one.
@@ -120,27 +118,31 @@ class SpokenTurn:
         language: Callable[[], str] = lambda: "",
         endpointing: Optional[Endpointing] = None,
     ) -> None:
+        super().__init__()
         self._recorder = recorder
-        self._listener = listener
-        self._transcriber = transcriber
-        self._background = background
+        self._turns = HandsFreePipeline(listener, timer)
+        self._transcription = Transcription(transcriber, background, language)
         self._timer = timer
-        self._language = language
         self._endpointing = endpointing or Endpointing()
         self._report: Callable[[TurnUpdate], None] = lambda _update: None
         self._phase = IDLE
-        self._take = 0
         # True while the provider works on the recording (not while the recorder writes it).
         self._busy = False
+        self._hooks = TurnHooks(
+            on_speech=self._speech_started,
+            on_end=self._stop,
+            on_nothing=self._nothing_said,
+            on_lost=self._listen_lost,
+        )
 
     @classmethod
     def in_anki(
         cls, transcriber: Callable[[], Any], language: Callable[[], str] = lambda: ""
-    ) -> SpokenTurn:
+    ) -> DictationPipeline:
         """A turn on Anki's own recorder and the default microphone."""
         from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
         from omnia.core.intelligence.speech.audio.recorder import MicRecorder
-        from omnia.core.intelligence.speech.listening.turn_listener import TurnListener
+        from omnia.core.intelligence.speech.listening.runtime import TurnListener
         from omnia.core.system import anki_compat
 
         def background(op: Any, on_done: Any, on_failed: Any, label: Any) -> None:
@@ -201,14 +203,9 @@ class SpokenTurn:
                 )
             )
             return
-        self._take += 1
-        take = self._take
+        self._next_take()
         try:
-            self._listener.start(
-                self._endpointing,
-                lambda event: self._on_turn(take, event),
-                lambda exc: self._on_listen_failed(take, exc),
-            )
+            self._turns.listen(self._endpointing, self._hooks, check_input=False)
         # Boundary: the live input failing to open leaves press-to-talk, which needs none.
         except Exception as exc:
             logger.info("speech_input: no live listening, press to stop: %s", exc)
@@ -216,55 +213,27 @@ class SpokenTurn:
             return
         self._phase = LISTENING
         self._push(LISTENING)
-        timing = self._endpointing
-        self._timer(
-            timing.start_timeout_ms + LISTEN_GRACE_MS,
-            lambda: self._listen_watchdog(take),
-        )
-        self._timer(
-            timing.start_timeout_ms + timing.max_speech_ms + LISTEN_GRACE_MS,
-            lambda: self._time_up(take),
-        )
 
-    def _on_turn(self, take: int, event: TurnEvent) -> None:
-        if take != self._take:
-            return
-        if event.kind == SPEECH_STARTED and self._phase == LISTENING:
+    def _speech_started(self, _event: TurnEvent) -> None:
+        if self._phase == LISTENING:
             self._phase = RECORDING
             self._push(RECORDING)
-        elif event.kind == TURN_ENDED and self._phase in (LISTENING, RECORDING):
-            self._stop()
-        elif event.kind == NO_SPEECH and self._phase == LISTENING:
-            self._nothing_said()
 
-    def _on_listen_failed(self, take: int, exc: Exception) -> None:
-        """The live stream failed or was lost: keep what was said, or press-to-talk."""
-        if take != self._take:
-            return
-        if self._phase == RECORDING:
-            self._stop()
-        elif self._phase == LISTENING:
-            logger.warning("speech_input: live listening lost, press to stop: %s", exc)
+    def _listen_lost(self, reason: object) -> None:
+        """The live stream cannot tell a turn before any speech: press-to-talk."""
+        if self._phase == LISTENING:
+            logger.warning(
+                "speech_input: live listening lost, press to stop: %s", reason
+            )
             self._press_to_talk()
-
-    def _listen_watchdog(self, take: int) -> None:
-        """Past the start timeout by the clock and still undecided: no answer, or no sound."""
-        if take != self._take or self._phase != LISTENING:
-            return
-        if self._listener.heard_ms == 0:
-            logger.warning("speech_input: no audio by the start timeout, press to stop")
-            self._press_to_talk()
-            return
-        self._nothing_said()
 
     def _press_to_talk(self) -> None:
         """Record until the next press (or the cap), with no live listening.
 
         A new take number, so a late event of a listen that was open is ignored.
         """
-        self._listener.stop()
-        self._take += 1
-        take = self._take
+        self._turns.cancel()
+        take = self._next_take()
         self._phase = RECORDING
         self._push(
             RECORDING,
@@ -285,7 +254,7 @@ class SpokenTurn:
         self._report(TurnUpdate(IDLE, done=True, note=tr(_NOTHING_HEARD)))
 
     def _stop(self) -> None:
-        self._listener.stop()
+        self._turns.cancel()
         self._phase = TRANSCRIBING
         take = self._take
         self._push(TRANSCRIBING)
@@ -305,34 +274,21 @@ class SpokenTurn:
         if error or not data:
             self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
+        self._busy = True
         try:
-            provider = self._transcriber()
-            pending = provider.pending_download()
+            self._transcription.start(
+                data,
+                lambda text: self._on_transcribed(take, text),
+                lambda exc: self._on_transcribe_failed(take, exc),
+            )
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
             self._fail(message_of(exc))
-            return
-        label = None
-        if pending:
-            label = t(
-                "Downloading {what} — first use only, then everything is offline…",
-                "Đang tải {what} — chỉ lần đầu, sau đó mọi thứ chạy không cần mạng…",
-                what=pending,
-            )
-        self._busy = True
-        language = self._language()
-        self._background(
-            lambda: provider.transcribe(data, mime="audio/wav", language=language),
-            lambda transcript: self._on_transcribed(take, transcript),
-            lambda exc: self._on_transcribe_failed(take, exc),
-            label,
-        )
 
-    def _on_transcribed(self, take: int, transcript: Any) -> None:
+    def _on_transcribed(self, take: int, text: str) -> None:
         self._busy = False
         if take != self._take:
             return
-        text = _SPACES.sub(" ", str(getattr(transcript, "text", "") or "")).strip()
         self._phase = IDLE
         if not text:
             self._report(TurnUpdate(IDLE, done=True, note=tr(_NOTHING_HEARD)))
@@ -354,10 +310,10 @@ class SpokenTurn:
     # --- state helpers ------------------------------------------------------------------
     def _abandon(self) -> None:
         """End the take: stop listening and recording (discarding it); ignore late results."""
-        self._listener.stop()
+        self._turns.cancel()
         if self._recorder.recording:
             self._recorder.stop(lambda _data, _error: None)
-        self._take += 1
+        self._next_take()
         self._phase = IDLE
         self._busy = False
 

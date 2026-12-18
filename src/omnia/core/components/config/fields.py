@@ -49,8 +49,9 @@ FIELD_KINDS = (
 
 #: The kinds of model a ``model_source`` field chooses (:attr:`ConfigField.model_kind`): the AI
 #: preset kinds (``core/intelligence/providers/presets.AI_KINDS``), each offering its own providers,
-#: and ``phonemes``, a sounds model (ADR-101): never a preset kind, offered on endpoints only.
-MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts", "phonemes")
+#: ``phonemes``, a sounds model (ADR-101), and ``vad``, a voice-activity model (ADR-109): never
+#: preset kinds, offered on endpoints only.
+MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts", "phonemes", "vad")
 
 #: How a number reads on screen, when not as itself (``ConfigField.format``): ``"percent"``, a
 #: 0..1 fraction shown as 70%; ``"multiplier"``, a ratio shown as 0.8×.
@@ -303,6 +304,10 @@ class ConfigField:
         view: ``"<lead key>=<view>"``: this field is drawn only while that field's
             :attr:`views` switch shows that view (and, as ever, while its :attr:`requires`
             holds). ``""``: in every view.
+        choice_unavailable: For a choice: ``{value: why}`` of the options that cannot be picked
+            on this computer now; drawn greyed with that line. ``None``: every one can.
+        listed: For a choice: its options were read from this computer when the form was drawn
+            (its microphones), so it is always a dropdown, however few there are.
     """
 
     key: str
@@ -343,6 +348,8 @@ class ConfigField:
     inline_joiner: str = ""
     views: Optional[Views] = None
     view: str = ""
+    choice_unavailable: Optional[Mapping[str, str]] = None
+    listed: bool = False
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

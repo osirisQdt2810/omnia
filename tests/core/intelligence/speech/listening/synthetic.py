@@ -52,3 +52,50 @@ def silence(ms: int, *, pcm: PcmFormat = MONO_16K) -> bytes:
 def frames(*runs: tuple[int, float], frame_ms: int = 20) -> list[float]:
     """Levels frame by frame: ``frames((300, -60), (500, -20))`` is 15 quiet, 25 loud."""
     return [db for ms, db in runs for _ in range(ms // frame_ms)]
+
+
+def voice(ms: int, db: float, *, pcm: PcmFormat = MONO_16K, f0: float = 150.0) -> bytes:
+    """``ms`` of a voiced sound at about ``db`` dBFS RMS: harmonics of ``f0`` up to 3.4 kHz,
+    strongest near a 700 Hz formant, rising and falling four times a second like syllables.
+    """
+    rate = pcm.sample_rate
+    count = rate * ms // 1000
+    harmonics = [
+        (k * f0, 1.0 / (1.0 + abs(k * f0 - 700.0) / 400.0))
+        for k in range(1, int(3400 // f0) + 1)
+    ]
+    raw = []
+    for at in range(count):
+        t = at / rate
+        envelope = 0.65 + 0.35 * math.sin(2 * math.pi * 4 * t)
+        raw.append(
+            envelope
+            * sum(
+                a * math.sin(2 * math.pi * hz * t + k)
+                for k, (hz, a) in enumerate(harmonics)
+            )
+        )
+    rms = math.sqrt(sum(v * v for v in raw) / max(1, len(raw))) or 1.0
+    scale = 10 ** (db / 20) / rms
+    values: list[float] = []
+    for value in raw:
+        values.extend([value * scale] * pcm.channels)
+    return _encode(values, pcm)
+
+
+def hum(ms: int, db: float, *, pcm: PcmFormat = MONO_16K, hz: float = 50.0) -> bytes:
+    """``ms`` of mains hum at about ``db`` dBFS RMS: ``hz`` and its next two harmonics."""
+    rate = pcm.sample_rate
+    count = rate * ms // 1000
+    # RMS of a + b/2 + c/4 sines of unit peak: sqrt((1 + 1/4 + 1/16) / 2).
+    peak = 10 ** (db / 20) / math.sqrt((1 + 0.25 + 0.0625) / 2)
+    values: list[float] = []
+    for at in range(count):
+        t = at / rate
+        value = peak * (
+            math.sin(2 * math.pi * hz * t)
+            + 0.5 * math.sin(2 * math.pi * 2 * hz * t)
+            + 0.25 * math.sin(2 * math.pi * 3 * hz * t)
+        )
+        values.extend([value] * pcm.channels)
+    return _encode(values, pcm)

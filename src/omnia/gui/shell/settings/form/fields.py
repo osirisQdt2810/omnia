@@ -109,6 +109,11 @@ def field_payload(
         payload["choiceLabels"] = _choice_labels(field, payload["choices"])
         if field.choice_help:
             payload["choiceHelp"] = _choice_help(field, payload["choices"])
+        if field.choice_unavailable:
+            why = field.choice_unavailable
+            payload["choiceUnavailable"] = [
+                tr(why.get(choice, "")) for choice in payload["choices"]
+            ]
     if control in ("slider", "number", "bands"):
         payload["min"] = field.minimum
         payload["max"] = field.maximum

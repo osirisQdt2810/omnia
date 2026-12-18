@@ -1,0 +1,173 @@
+"""One hands-free listen: the detector's events routed by phase, two clocks as backstops."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from omnia.core.intelligence.speech.listening.endpointing import (
+    NO_AUDIO_MS,
+    Endpointing,
+)
+from omnia.core.intelligence.speech.listening.pipelines.hands_free import (
+    IDLE,
+    LISTEN_GRACE_MS,
+    LISTENING,
+    SPEAKING,
+    HandsFreePipeline,
+    TurnHooks,
+)
+from omnia.core.intelligence.speech.listening.turn import (
+    NO_SPEECH,
+    SPEECH_STARTED,
+    TURN_ENDED,
+    TurnEvent,
+)
+
+WATCHDOG_MS = 6000 + LISTEN_GRACE_MS
+BACKSTOP_MS = 6000 + 60_000 + LISTEN_GRACE_MS
+
+
+class _Listener:
+    def __init__(self) -> None:
+        self.heard_ms = 0
+        self.stops = 0
+        self.fail: Exception | None = None
+        self.on_event: Any = None
+        self.on_error: Any = None
+
+    def start(self, _endpointing, on_event, on_error) -> None:
+        if self.fail is not None:
+            raise self.fail
+        self.on_event, self.on_error = on_event, on_error
+
+    def stop(self) -> None:
+        self.stops += 1
+
+
+class _Rig:
+    def __init__(self, **listen: Any) -> None:
+        self.listener = _Listener()
+        self.timers: list[tuple[int, Any]] = []
+        self.calls: list[tuple[str, Any]] = []
+        self.pipeline = HandsFreePipeline(
+            self.listener, lambda ms, cb: self.timers.append((ms, cb))
+        )
+        self.hooks = TurnHooks(
+            on_speech=lambda event: self.calls.append(("speech", event.at_ms)),
+            on_end=lambda: self.calls.append(("end", None)),
+            on_nothing=lambda: self.calls.append(("nothing", None)),
+            on_lost=lambda why: self.calls.append(("lost", str(why))),
+        )
+        self.pipeline.listen(Endpointing(), self.hooks, **listen)
+
+    def emit(self, kind: str, at_ms: int = 0) -> None:
+        self.listener.heard_ms = max(self.listener.heard_ms, at_ms or 20)
+        self.listener.on_event(TurnEvent(kind, at_ms))
+
+    def fire(self, ms: int) -> None:
+        for delay, callback in list(self.timers):
+            if delay == ms:
+                callback()
+
+
+class TestTheEvents:
+    def test_speech_then_a_pause_is_speech_then_the_end(self):
+        rig = _Rig()
+
+        rig.emit(SPEECH_STARTED, 400)
+        assert rig.pipeline.phase == SPEAKING
+        rig.emit(TURN_ENDED, 2000)
+
+        assert rig.calls == [("speech", 400), ("end", None)]
+
+    def test_nothing_said_is_nothing(self):
+        rig = _Rig()
+
+        rig.emit(NO_SPEECH, 6000)
+
+        assert rig.calls == [("nothing", None)]
+
+    def test_a_cancelled_listen_reports_nothing_late(self):
+        rig = _Rig()
+        on_event = rig.listener.on_event
+
+        rig.pipeline.cancel()
+        on_event(TurnEvent(SPEECH_STARTED, 400))
+        for ms, _ in rig.timers:
+            rig.fire(ms)
+
+        assert rig.calls == [] and rig.pipeline.phase == IDLE
+        assert rig.listener.stops == 1
+
+
+class TestALostStream:
+    def test_lost_before_speech_is_lost(self):
+        rig = _Rig()
+
+        rig.listener.on_error(RuntimeError("stopped"))
+
+        assert rig.calls == [("lost", "stopped")]
+
+    def test_lost_during_speech_ends_the_turn(self):
+        rig = _Rig()
+        rig.emit(SPEECH_STARTED, 400)
+
+        rig.listener.on_error(RuntimeError("stopped"))
+
+        assert rig.calls[-1] == ("end", None)
+
+
+class TestTheClocks:
+    def test_no_audio_early_is_lost_when_checked(self):
+        rig = _Rig()
+
+        rig.fire(NO_AUDIO_MS)
+
+        assert rig.calls == [("lost", "no audio arrived")]
+
+    def test_no_early_check_unless_asked(self):
+        rig = _Rig(check_input=False)
+
+        assert NO_AUDIO_MS not in [ms for ms, _ in rig.timers]
+
+    @pytest.mark.parametrize(
+        ("deaf_is_lost", "expected"),
+        [(True, ("lost", "no audio by the start timeout")), (False, ("nothing", None))],
+    )
+    def test_undecided_at_the_start_timeout(self, deaf_is_lost, expected):
+        rig = _Rig(deaf_is_lost=deaf_is_lost)
+
+        rig.fire(WATCHDOG_MS)
+
+        assert rig.calls == [expected]
+
+    def test_undecided_with_audio_is_nothing_said(self):
+        rig = _Rig()
+        rig.listener.heard_ms = 5000
+
+        rig.fire(WATCHDOG_MS)
+
+        assert rig.calls == [("nothing", None)]
+
+    def test_the_backstop_ends_a_turn_that_never_ended(self):
+        rig = _Rig()
+        rig.emit(SPEECH_STARTED, 400)
+
+        rig.fire(BACKSTOP_MS)
+
+        assert rig.calls[-1] == ("end", None)
+
+    def test_a_live_input_that_will_not_open_raises_and_leaves_nothing_open(self):
+        rig = _Rig()
+        rig.listener.fail = OSError("no microphone")
+
+        with pytest.raises(OSError):
+            rig.pipeline.listen(Endpointing(), rig.hooks)
+
+        assert rig.pipeline.phase == IDLE
+
+
+def test_listening_is_the_phase_while_no_speech_yet():
+    assert _Rig().pipeline.phase == LISTENING

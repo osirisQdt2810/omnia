@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-18 — Listening pipeline: stages + implementation subpackages; noise handling; microphone (ADR-109)
+
+**What:** `core/intelligence/speech/listening/` is now `endpointing.py` + `features/` (frames, levels, spectrum) + `noise/` (`NoiseFloorTracker`) + `activity/` (`VoiceActivity`; `standard/` `EnergyGate`, `robust/` `VoiceScore`, `neural/` `ModelGate`) + `turn/` (`TurnDetector`) + `pipelines/` (`HandsFreePipeline` + `Rearm`, `DictationPipeline` was `SpokenTurn`) + `runtime/` (`TurnListener`). Voice Answer gains **Microphone** (dropdown, system default) and **Noise handling** `[ Standard | Robust | Neural ]` (Voice strictness; voice-activity model + Speech threshold, Neural greyed until omnia-infer serves a VAD), all per machine via `Field(per_machine=True)` → `machine.toml`.
+**Why:** A constant fan or hiss kept hands-free listens open until the maximum; a Bluetooth headset switched to call mode on the default microphone; three surfaces repeated the same listen-and-watch code.
+**Files:** `src/omnia/core/intelligence/speech/listening/**`, `src/omnia/core/intelligence/speech/audio/{devices,live_input,recorder}.py`, `src/omnia/core/components/config/{fields,schema}.py`, `src/omnia/core/components/config/repository/facade.py`, `src/omnia/gui/shell/settings/{form/fields.py,form/kinds.py,web/03-controls.js,web/page.css}`, `src/omnia/gui/shell/sync/{sharing/export,pull/apply}.py`, `src/omnia/plugins/reviewing/voice_answer/{__init__,config}.py`, `src/omnia/plugins/reviewing/voice_answer/listening/{machine_fields,hands_free}.py`, `.../listening/done/listener.py` (`done/idle.py` removed), `tests/architecture/test_package_shape.py`, `docs/guidance/voice-answer/README*.md`.
+**How to verify:** `pytest tests -m "not live_endpoint" -q`; `pytest tests/core/intelligence/speech/listening/turn -q` (speech then hiss/hum: Robust ends on time, Standard stays open).
+**Notes / rollback:** Defaults are byte-for-byte the old detector. New keys only (ADR-010). Revert the PR to undo.
+
 ## 2026-12-18 — Samples split into library/ and sample/<name>/ (ADR-108)
 
 **What:** `plugins/samples/sample_library/` became `plugins/samples/library/` (catalog, install, publishing: the generic Sample Library) and `plugins/samples/sample/` (the shared sample-feature base/registry/scope/declarations/host) with one subpackage per sample that has Python: `interview_prep/study_path/` (feature + engine) and `interview_speaking/{conversation_view,merge}/`. Thread View is Conversation View in code. `gui/samples/` and the tests mirror it.

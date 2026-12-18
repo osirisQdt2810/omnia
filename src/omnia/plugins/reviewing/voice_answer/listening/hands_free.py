@@ -26,7 +26,8 @@ recorded.
 
 Two clocks guard the turn: the detector's (audio time, which is what the settings mean) and
 the main thread's, which ends a listen the detector never decided and a turn that outlives its
-maximum.
+maximum; both are the core hands-free pipeline's (:class:`~omnia.core.intelligence.speech.
+listening.HandsFreePipeline`), which routes what the listen hears to this controller's hooks.
 
 **When the live stream cannot be trusted** (ADR-099) — it delivers no audio by
 :data:`~omnia.core.intelligence.speech.listening.endpointing.NO_AUDIO_MS`, only exact digital
@@ -42,16 +43,14 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
-from omnia.core.intelligence.speech.listening.endpointing import (
-    NO_AUDIO_MS,
-    Endpointing,
+from omnia.core.intelligence.speech.listening.endpointing import Endpointing
+from omnia.core.intelligence.speech.listening.pipelines import (
+    LISTEN_GRACE_MS,
+    HandsFreePipeline,
+    Rearm,
+    TurnHooks,
 )
-from omnia.core.intelligence.speech.listening.turn_detector import (
-    NO_SPEECH,
-    SPEECH_STARTED,
-    TURN_ENDED,
-    TurnEvent,
-)
+from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
 from omnia.plugins.reviewing.voice_answer.listening.controller import VoiceController
 from omnia.plugins.reviewing.voice_answer.panel.view import (
@@ -63,9 +62,6 @@ from omnia.plugins.reviewing.voice_answer.panel.view import (
 
 logger = get_logger("voice_answer")
 
-#: How far past the start timeout (by the clock) a listen may go undecided. Audio arrives in
-#: chunks, a little behind; past this the microphone is taken to have sent nothing.
-LISTEN_GRACE_MS = 2000
 #: How many times a card is listened to again when what was said answers nothing it offers
 #: (a choice nobody named, an order with a line missing), before the learner is left to it.
 MAX_RETRIES = 2
@@ -85,6 +81,13 @@ class HandsFreeController(VoiceController):
     def __init__(self, *args: Any, listener: Any, gate: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self._listener = listener
+        self._turns = HandsFreePipeline(listener, self._bridge.single_shot)
+        self._hooks = TurnHooks(
+            on_speech=self._speech_started,
+            on_end=self._turn_over,
+            on_nothing=self._heard_nothing,
+            on_lost=self._lost,
+        )
         self._gate = gate
         # The card's own when a turn starts (its Recording settings); every card's until then.
         self._endpointing = Endpointing.from_settings(self._settings)
@@ -93,7 +96,7 @@ class HandsFreeController(VoiceController):
         # The take fell back to press-to-stop: no words in it is a failed take, not an answer.
         self._fallback = False
         # Turns heard again on this question because they answered nothing it offers.
-        self._retries = 0
+        self._rearm = Rearm(times=MAX_RETRIES)
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     def hands_free(self, card: Any) -> bool:
@@ -111,7 +114,7 @@ class HandsFreeController(VoiceController):
     def on_question(self, card: Any) -> None:
         """A new take, with nothing carried over; a hands-free card waits, then listens."""
         super().on_question(card)
-        self._retries = 0
+        self._rearm.reset()
         if self.hands_free(card):
             self._await_audio(card)
 
@@ -236,15 +239,10 @@ class HandsFreeController(VoiceController):
             )
             return
         self._take += 1
-        take = self._take
         self._latency_s = None
         self._endpointing = Endpointing.from_settings(self._card.settings(card))
         try:
-            self._listener.start(
-                self._endpointing,
-                lambda event: self._on_turn(take, event),
-                lambda exc: self._on_listen_failed(take, exc),
-            )
+            self._turns.listen(self._endpointing, self._hooks)
         # Boundary: Qt's audio input failing to open (no device, no permission) is a message.
         except Exception as exc:
             logger.warning("voice_answer: could not listen: %s", exc)
@@ -277,22 +275,10 @@ class HandsFreeController(VoiceController):
                 shortcut=shortcut_label(self._settings.shortcut),
             ),
         )
-        timing = self._endpointing
-        self._bridge.single_shot(NO_AUDIO_MS, lambda: self._input_check(take))
-        self._bridge.single_shot(
-            timing.start_timeout_ms + LISTEN_GRACE_MS,
-            lambda: self._listen_watchdog(take),
-        )
-        self._bridge.single_shot(
-            timing.start_timeout_ms + timing.max_speech_ms + LISTEN_GRACE_MS,
-            lambda: self._auto_stop(take),
-        )
 
-    def _on_turn(self, take: int, event: TurnEvent) -> None:
-        """What the listener heard (main thread): speech began, the turn ended, or nothing."""
-        if take != self._take:
-            return
-        if event.kind == SPEECH_STARTED and self._phase == LISTENING:
+    # --- what the listen heard (the pipeline's hooks, main thread) ----------------------
+    def _speech_started(self, event: TurnEvent) -> None:
+        if self._phase == LISTENING:
             # The answer's latency: from listening (the card's audio over, plus Start
             # listening after) to where its first sound began.
             self._latency_s = event.at_ms / 1000
@@ -308,34 +294,21 @@ class HandsFreeController(VoiceController):
                     shortcut=shortcut_label(self._settings.shortcut),
                 ),
             )
-        elif event.kind == TURN_ENDED and self._phase in (LISTENING, RECORDING):
+
+    def _turn_over(self) -> None:
+        """A pause after speech, the maximum, or the stream lost while recording."""
+        if self._phase in (LISTENING, RECORDING):
             self._stop()
-        elif event.kind == NO_SPEECH and self._phase == LISTENING:
+
+    def _heard_nothing(self) -> None:
+        """Nothing was said within the start timeout."""
+        if self._phase == LISTENING:
             self._no_answer()
 
-    def _on_listen_failed(self, take: int, exc: Exception) -> None:
-        """The live stream failed or was lost: keep what was said, or press-to-stop."""
-        if take != self._take:
-            return
-        if self._phase == RECORDING:
-            self._stop()
-        elif self._phase == LISTENING:
-            self._press_to_stop(exc)
-
-    def _input_check(self, take: int) -> None:
-        """Early, by the clock: a listen that measured no audio becomes press-to-stop."""
-        live = take == self._take and self._phase == LISTENING
-        if live and self._listener.heard_ms == 0:
-            self._press_to_stop("no audio arrived")
-
-    def _listen_watchdog(self, take: int) -> None:
-        """Past the start timeout by the clock and still undecided: no answer, or no sound."""
-        if take != self._take or self._phase != LISTENING:
-            return
-        if self._listener.heard_ms == 0:
-            self._press_to_stop("no audio by the start timeout")
-            return
-        self._no_answer()
+    def _lost(self, reason: object) -> None:
+        """The live stream cannot tell a turn before any speech: press-to-stop."""
+        if self._phase == LISTENING:
+            self._press_to_stop(reason)
 
     def _press_to_stop(self, reason: object) -> None:
         """The live stream cannot tell a turn: stop listening, keep Anki's recording.
@@ -403,8 +376,7 @@ class HandsFreeController(VoiceController):
     def _not_understood(self, kind: str, text: str = "") -> None:
         """Say how to answer, then listen again: the learner only has to say it once more."""
         super()._not_understood(kind, text)
-        if self._hands_free and self._retries < MAX_RETRIES:
-            self._retries += 1
+        if self._hands_free and self._rearm.again():
             self._listen()
 
     def _stop(self) -> None:
@@ -426,4 +398,4 @@ class HandsFreeController(VoiceController):
         """Close the listen, and say in the log what it heard (format and levels, no audio)."""
         if self._listener.listening:
             logger.info("voice_answer: listen ended: %s", self._listener.summary())
-        self._listener.stop()
+        self._turns.cancel()

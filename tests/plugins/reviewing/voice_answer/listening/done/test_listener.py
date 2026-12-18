@@ -8,17 +8,15 @@ the bridge's, fired by hand.
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.listening.turn_detector import (
+from omnia.core.intelligence.speech.listening.pipelines import LISTEN_GRACE_MS
+from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,
 )
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
-from omnia.plugins.reviewing.voice_answer.listening.done.listener import (
-    LISTEN_GRACE_MS,
-    DoneListener,
-)
+from omnia.plugins.reviewing.voice_answer.listening.done.listener import DoneListener
 from omnia.plugins.reviewing.voice_answer.listening.done.setup import REARM_MS
 from omnia.plugins.reviewing.voice_answer.panel.record_button import RecordButton
 from omnia.plugins.reviewing.voice_answer.panel.view import (

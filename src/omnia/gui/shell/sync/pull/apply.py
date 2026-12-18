@@ -283,7 +283,11 @@ def apply_config(repo: Any, sections: Any) -> tuple[str, ...]:
         if not isinstance(values, dict):
             continue
         try:
-            repo.update_section(name, values)
+            # This computer's own keys (its microphone) are never taken from another one.
+            local = repo.machine_keys(name)
+            repo.update_section(
+                name, {k: v for k, v in values.items() if k not in local}
+            )
         except Exception:
             logger.exception("sync: could not apply the %r settings", name)
             continue

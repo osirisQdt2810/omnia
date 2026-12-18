@@ -34,8 +34,9 @@ from omnia.core.language.i18n import Text
 
 _logger = get_logger("providers")
 
-#: The kinds a picker may ask for (``phonemes``: an endpoint's sounds models, ADR-101).
-KINDS = ("text", "image", "stt", "tts", "embeddings", "phonemes")
+#: The kinds a picker may ask for (``phonemes``: an endpoint's sounds models, ADR-101; ``vad``:
+#: its voice-activity models, ADR-109).
+KINDS = ("text", "image", "stt", "tts", "embeddings", "phonemes", "vad")
 
 _CANNOT_ASK = Text(
     "Omnia cannot ask for this list (no endpoint or kind of model was named).",

@@ -8,14 +8,14 @@ import threading
 import pytest
 
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
-from omnia.core.intelligence.speech.listening.turn_detector import (
+from omnia.core.intelligence.speech.listening.runtime.turn_listener import (
+    InputLost,
+    TurnListener,
+)
+from omnia.core.intelligence.speech.listening.turn import (
     NO_SPEECH,
     SPEECH_STARTED,
     TURN_ENDED,
-)
-from omnia.core.intelligence.speech.listening.turn_listener import (
-    InputLost,
-    TurnListener,
 )
 from tests.core.intelligence.speech.listening.synthetic import (
     STEREO_48K_FLOAT,
@@ -166,7 +166,7 @@ class TestFailures:
 
         rig = _Rig()
         rig.start()
-        rig.listener._session.levels = _Broken()
+        rig.listener._session.frames = _Broken()
         rig.say([b"\x00\x01"])
 
         rig.run_worker()
