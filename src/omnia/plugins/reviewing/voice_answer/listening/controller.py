@@ -503,7 +503,8 @@ class VoiceController:
         """The page took the answer: it picks, orders or types it, and grades it itself.
 
         What was heard is kept for the back, where one line says it (the Pronunciation
-        check's button sits under it).
+        check's button sits under it). A page that takes answer after answer (a long answer
+        asked part by part) is listened to again.
         """
         if text:
             self._page_heard[card_id] = text
@@ -515,15 +516,20 @@ class VoiceController:
             self._feedback.heard(text)
         else:
             self._feedback.no_answer()
+        if resolution.again:
+            self._again(bool(text))
 
     def _not_understood(self, kind: str, text: str = "") -> None:
         """What was said answers nothing the card offers (a hook: hands-free listens again)."""
         self._feedback.not_understood(kind, text)
 
     def _partial(self, text: str) -> None:
-        """The page kept a take that did not close its answer (a hook: hands-free listens
-        again)."""
-        self._feedback.partial(text)
+        """The page kept a take that did not close its answer."""
+        if text:
+            self._feedback.partial(text)
+
+    def _again(self, heard: bool) -> None:
+        """The page takes another answer (a hook: hands-free listens again)."""
 
     # --- the speaking-card path -----------------------------------------------------------
     def _deliver_display(

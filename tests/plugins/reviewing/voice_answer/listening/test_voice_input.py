@@ -249,14 +249,24 @@ class TestAnAnswerSaidOverSeveralTakes:
         assert controller.phase == LISTENING
         assert listener.starts == MAX_RETRIES + 4
 
-    def test_the_take_that_ends_with_the_word_closes_it(self):
+    def test_the_take_that_closes_a_part_is_followed_by_the_next_part(self):
         controller, _bridge, voice, listener = _hands_free(stt_text="that is it, next")
         voice.expect(7, self.UNTIL)
 
         _turn(listener)
 
+        assert voice.published[-1] == (7, "that is it, next", "en")
+        assert controller.phase == LISTENING and listener.starts == 2
+
+    def test_silence_is_listened_to_only_a_few_times(self):
+        controller, _bridge, voice, listener = _hands_free()
+        voice.expect(7, self.UNTIL)
+
+        for _ in range(MAX_RETRIES + 2):
+            listener.emit(NO_SPEECH, 6000)
+
         assert controller.phase == IDLE
-        assert listener.starts == 1
+        assert listener.starts == MAX_RETRIES + 1
 
 
 class TestTheLatencyRidesAlong:

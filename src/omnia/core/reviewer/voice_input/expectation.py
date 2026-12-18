@@ -19,7 +19,9 @@ The kinds:
 * ``text`` — the words, as said. A page may name ``until`` words ("next", "done"): the answer
   is then said over as many takes as the learner needs, and only a take that ENDS with one of
   them closes it (understood, without that word). Any other take is ``partial``: not
-  understood yet, so a hands-free voice listens again, and the page keeps what it heard.
+  understood yet, and the page keeps what it heard. Such a page asks answer after answer (one
+  per part of a long answer), so every take it gets says ``again``: a hands-free voice listens
+  again once it is delivered.
 
 An empty answer (nothing said) and "I don't know" are understood: a page takes them as its own
 "I don't know". Words that fit none of these are not understood, and the page is told so.
@@ -70,7 +72,9 @@ class Resolution:
         sequence: ``order``: the 0-based lines, in the order said.
         value: ``number``: the value said, or None when only words were said.
         partial: ``text`` with ``until`` words: a take that did not close the answer (the page
-            keeps it, and the voice listens again).
+            keeps it).
+        again: The page takes another answer after this one (``until`` words): a hands-free
+            voice listens again.
     """
 
     kind: str
@@ -81,6 +85,7 @@ class Resolution:
     sequence: tuple[int, ...] = ()
     value: Optional[float] = None
     partial: bool = False
+    again: bool = False
 
     def detail(self) -> dict[str, Any]:
         """The page's view of it (the ``omnia-voice`` event's keys; append-only).
@@ -96,6 +101,7 @@ class Resolution:
             "sequence": list(self.sequence),
             "value": self.value,
             "partial": self.partial,
+            "again": self.again,
             "answer": self.text,
         }
 
@@ -139,6 +145,8 @@ class Expectation:
     def resolve(self, text: str, language: str = "") -> Resolution:
         """``text`` read against this expectation, in ``language``."""
         said = text.strip()
+        if self.until:
+            return self._said_until(said)
         if not said:
             return Resolution(self.kind, said, understood=True, dont_know=True)
         if self.kind == CHOICE:
@@ -158,11 +166,6 @@ class Expectation:
             return Resolution(
                 self.kind, said, sequence is not None, sequence=tuple(sequence or ())
             )
-        if self.until:
-            closed = _closed(said, self.until)
-            if closed is None:
-                return Resolution(self.kind, said, understood=False, partial=True)
-            return Resolution(self.kind, closed, understood=True)
         if self.kind == NUMBER:
             answer = _without_lead_in(said)
             value = SpokenNumber(language).parse(answer)
@@ -171,6 +174,23 @@ class Expectation:
                 self.kind, answer, value is not None or words, value=value
             )
         return Resolution(self.kind, said, understood=True)
+
+    def _said_until(self, said: str) -> Resolution:
+        """A take of an answer said until a closing word: closed, partial, or "I don't know".
+
+        Nothing said is partial too (a pause in a long answer, not a skip); "I don't know"
+        closes it as the page's own "I don't know".
+        """
+        if said and tuple(words_of(said)) in DONT_KNOW_PHRASES:
+            return Resolution(
+                self.kind, said, understood=True, dont_know=True, again=True
+            )
+        closed = _closed(said, self.until) if said else None
+        if closed is None:
+            return Resolution(
+                self.kind, said, understood=False, partial=True, again=True
+            )
+        return Resolution(self.kind, closed, understood=True, again=True)
 
 
 def _until(kind: Any, raw: Any) -> tuple[str, ...]:

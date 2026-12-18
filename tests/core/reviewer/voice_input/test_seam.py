@@ -100,6 +100,7 @@ class TestTheVoicePublishes:
             "sequence": [],
             "value": None,
             "partial": False,
+            "again": False,
             "answer": "Rome",
         }
 

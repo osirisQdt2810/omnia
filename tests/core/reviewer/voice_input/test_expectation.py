@@ -137,6 +137,7 @@ class TestWhatThePageGets:
             "sequence": [],
             "value": None,
             "partial": False,
+            "again": False,
             "answer": "B",
         }
 
@@ -188,8 +189,20 @@ class TestAnAnswerSaidOverSeveralTakes:
         assert (resolution.understood, resolution.partial) == (False, True)
         assert resolution.text == "so the next step is the cache"
 
-    def test_nothing_said_is_still_i_dont_know(self):
-        assert self.UNTIL.resolve("", "en").dont_know
+    def test_nothing_said_is_a_pause_not_a_skip(self):
+        resolution = self.UNTIL.resolve("", "en")
+
+        assert (resolution.partial, resolution.dont_know) == (True, False)
+
+    def test_i_dont_know_closes_it_as_the_pages_own(self):
+        resolution = self.UNTIL.resolve("I don't know", "en")
+
+        assert (resolution.understood, resolution.dont_know) == (True, True)
+
+    def test_every_take_says_the_page_takes_another(self):
+        for said in ("", "so far", "that is it, next", "I don't know"):
+            assert self.UNTIL.resolve(said, "en").again
+        assert not Expectation(TEXT).resolve("whole", "en").again
 
     def test_without_until_a_text_take_is_the_whole_answer(self):
         assert Expectation(TEXT).resolve("so the next", "en").understood
