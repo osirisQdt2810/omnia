@@ -5,72 +5,105 @@
   ],
   "notes": [
     {
-      "key": "t2p2",
+      "key": "s2",
       "note_type": "Interview Speaking",
       "tags": [
-        "thread::mock-01",
-        "thread-step::2",
-        "thread-part::2"
+        "thread::project-talk",
+        "thread-step::2"
       ],
       "fields": {
-        "ID": "MOCK-2b",
+        "ID": "PROJ-2",
         "Format": "speak",
         "Section": "Projects",
-        "Prompt": "Tell me about a project you led.",
-        "Answer": "In the end the new system cut our costs by a third.",
-        "AskCard": "x"
+        "Prompt": "What was the hardest part?",
+        "Answer": "Moving years of old data without stopping sales for a day.",
+        "AskCard": "x",
+        "KeyPhrases": "old data || no downtime"
       }
     },
     {
-      "key": "t1",
+      "key": "s1",
       "note_type": "Interview Speaking",
       "tags": [
-        "thread::mock-01",
-        "thread-step::1",
-        "thread-part::1"
+        "thread::project-talk",
+        "thread-step::1"
       ],
       "fields": {
-        "ID": "MOCK-1",
-        "Format": "speak",
-        "Section": "Opening",
-        "Prompt": "Why do you want to join us?",
-        "Answer": "Because I like building products for real customers.",
-        "AskCard": "x"
-      }
-    },
-    {
-      "key": "t2p1",
-      "note_type": "Interview Speaking",
-      "tags": [
-        "thread::mock-01",
-        "thread-step::2",
-        "thread-part::1"
-      ],
-      "fields": {
-        "ID": "MOCK-2a",
+        "ID": "PROJ-1",
         "Format": "speak",
         "Section": "Projects",
         "Prompt": "Tell me about a project you led.",
         "Answer": "Last year I led the move of our billing system to a new platform.",
-        "AskCard": "x"
+        "AskCard": "x",
+        "KeyPhrases": "billing system || new platform"
       }
     },
     {
-      "key": "t3",
+      "key": "s3",
       "note_type": "Interview Speaking",
       "tags": [
-        "thread::mock-01",
-        "thread-step::3",
-        "thread-part::1"
+        "thread::project-talk",
+        "thread-step::3"
       ],
       "fields": {
-        "ID": "MOCK-3",
+        "ID": "PROJ-3",
         "Format": "speak",
-        "Section": "Closing",
-        "Prompt": "Do you have questions for us?",
-        "Answer": "What does a first week look like here?",
-        "AskCard": "x"
+        "Section": "Projects",
+        "Prompt": "What would you do differently?",
+        "Answer": "I would try the move on a copy of the real data much earlier.",
+        "AskCard": "x",
+        "KeyPhrases": "real data || earlier"
       }
+    },
+    {
+      "key": "mock",
+      "note_type": "Interview Speaking",
+      "tags": [
+        "thread::feed-mock",
+        "thread-step::1"
+      ],
+      "fields": {
+        "ID": "MOCK-FEED",
+        "Format": "speak",
+        "Section": "Mock",
+        "Prompt": "Design the news feed of a small social app.",
+        "Back": "Ask who uses it and how often || Size the reads and writes || Sketch the main parts || Name one trade-off",
+        "MockCard": "20"
+      }
+    },
+    {
+      "key": "p1",
+      "note_type": "Interview Speaking",
+      "tags": [
+        "thread::feed-mock",
+        "thread-step::2"
+      ],
+      "fields": {
+        "ID": "MOCK-FEED-2",
+        "Format": "speak",
+        "Section": "Mock",
+        "Prompt": "Why not build each feed when it is read?",
+        "Answer": "Reads far outnumber writes, so building the feed on write keeps reading fast.",
+        "AskCard": "x"
+      },
+      "suspended": true
+    },
+    {
+      "key": "p2",
+      "note_type": "Interview Speaking",
+      "tags": [
+        "thread::feed-mock",
+        "thread-step::3"
+      ],
+      "fields": {
+        "ID": "MOCK-FEED-3",
+        "Format": "speak",
+        "Section": "Mock",
+        "Prompt": "What breaks when one user has millions of followers?",
+        "Answer": "Writing to every follower's feed is too slow: their posts are merged in when read.",
+        "AskCard": "x"
+      },
+      "suspended": true
     }
   ],
   "shots": [
@@ -85,7 +118,7 @@
         },
         {
           "do": "js",
-          "code": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map').scrollIntoView({block:'center'})"
+          "code": "document.querySelector('.omnia-pane[data-pane=\"samples:features\"]:not([hidden]) .omnia-map').scrollIntoView({block:'start'})"
         },
         {
           "do": "wait",
@@ -97,10 +130,9 @@
       "id": "02-button",
       "surface": "reviewer",
       "cards": [
-        "t2p2",
-        "t1",
-        "t2p1",
-        "t3"
+        "s2",
+        "s1",
+        "s3"
       ],
       "steps": [
         {
@@ -121,10 +153,9 @@
       "id": "03-panel",
       "surface": "reviewer",
       "cards": [
-        "t2p2",
-        "t1",
-        "t2p1",
-        "t3"
+        "s2",
+        "s1",
+        "s3"
       ],
       "steps": [
         {
@@ -137,7 +168,125 @@
         },
         {
           "do": "wait_for",
-          "js": "document.querySelector('#omnia-thread-view .omnia-tv__body *')"
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__body .omnia-tv__turn')"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "04-locked",
+      "surface": "reviewer",
+      "cards": [
+        "s2",
+        "s1",
+        "s3"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__button')"
+        },
+        {
+          "do": "js",
+          "code": {
+            "en": "(function(){var real=window.pycmd;window.pycmd=function(msg,cb){if(msg.indexOf('omnia:thread_view:load:')===0){return real(msg,function(r){var topic={key:'behavioural::projects',label:'projects',learnDeck:'Interview::01 Behavioural::1 Learn::02 Projects'};var states=[['learning',0.91,false],['new',null,false],['new',null,true]];var words=[\"learning\", \"new\", \"new\"];var reason=\"Opens when its topics are learned: projects (3 more cards secure).\";(r.steps||[]).forEach(function(s,i){var st=states[i]||states[2];s.progress={state:st[0],word:words[i]||words[2],recall:st[1],locked:st[2],reason:st[2]?reason:'',topics:[topic]};});cb(r);});}return real(msg,cb);};return true;})()",
+            "vi": "(function(){var real=window.pycmd;window.pycmd=function(msg,cb){if(msg.indexOf('omnia:thread_view:load:')===0){return real(msg,function(r){var topic={key:'behavioural::projects',label:'projects',learnDeck:'Interview::01 Behavioural::1 Learn::02 Projects'};var states=[['learning',0.91,false],['new',null,false],['new',null,true]];var words=[\"đang học\", \"mới\", \"mới\"];var reason=\"Mở khi các chủ đề của nó đã học xong: projects (thêm 3 thẻ vững).\";(r.steps||[]).forEach(function(s,i){var st=states[i]||states[2];s.progress={state:st[0],word:words[i]||words[2],recall:st[1],locked:st[2],reason:st[2]?reason:'',topics:[topic]};});cb(r);});}return real(msg,cb);};return true;})()"
+          }
+        },
+        {
+          "do": "click",
+          "selector": "#omnia-thread-view .omnia-tv__button"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__body .omnia-tv__turn')"
+        },
+        {
+          "do": "js",
+          "code": "var t=document.querySelector('#omnia-thread-view .omnia-tv__turn--current'); if (t) t.scrollIntoView({block:'start'});"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "05-practise",
+      "surface": "reviewer",
+      "cards": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__button')"
+        },
+        {
+          "do": "js",
+          "code": {
+            "en": "(function(){var real=window.pycmd;window.pycmd=function(msg,cb){var e=msg.indexOf('omnia:{')===0?JSON.parse(msg.slice(6)):null;if(e&&e.plugin==='thread_view'){if(e.op==='listen'){cb&&cb({voice:true});return;}if(e.op==='stop'||e.op==='cancel'){cb&&cb({ok:true});return;}if(e.op==='check'){cb&&cb({ok:true,covered:['billing system'],missed:['new platform'],slow:false,said:\"1 of 2 key phrases\",slowWords:''});return;}}return real(msg,cb);};return true;})()",
+            "vi": "(function(){var real=window.pycmd;window.pycmd=function(msg,cb){var e=msg.indexOf('omnia:{')===0?JSON.parse(msg.slice(6)):null;if(e&&e.plugin==='thread_view'){if(e.op==='listen'){cb&&cb({voice:true});return;}if(e.op==='stop'||e.op==='cancel'){cb&&cb({ok:true});return;}if(e.op==='check'){cb&&cb({ok:true,covered:['billing system'],missed:['new platform'],slow:false,said:\"1/2 cụm từ khóa\",slowWords:''});return;}}return real(msg,cb);};return true;})()"
+          }
+        },
+        {
+          "do": "click",
+          "selector": "#omnia-thread-view .omnia-tv__button"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__body .omnia-tv__turn')"
+        },
+        {
+          "do": "click",
+          "selector": "#omnia-thread-view .omnia-tv__practise"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__done')"
+        },
+        {
+          "do": "js",
+          "code": "window.omniaThreadView.heard({phase:'idle',done:true,text:\"Last year I led the move of our billing system to a new provider.\"})"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "06-mock",
+      "surface": "reviewer",
+      "cards": [
+        "mock",
+        "p1",
+        "p2"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__button')"
+        },
+        {
+          "do": "click",
+          "selector": "#omnia-thread-view .omnia-tv__button"
+        },
+        {
+          "do": "wait_for",
+          "js": "document.querySelector('#omnia-thread-view .omnia-tv__rubric input')"
+        },
+        {
+          "do": "js",
+          "code": "(function(){var b=document.querySelectorAll('#omnia-thread-view .omnia-tv__rubric input');[0,1].forEach(function(i){b[i].checked=true;b[i].dispatchEvent(new Event('change',{bubbles:true}));});return true;})()"
         },
         {
           "do": "wait",

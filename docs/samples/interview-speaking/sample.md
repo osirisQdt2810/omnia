@@ -11,8 +11,23 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.11.0",
+  "version": "1.12.0",
   "changes": [
+    {
+      "version": "1.12.0",
+      "en": [
+        "💬 shows the whole conversation, Q1 → A1 → Q2 → A2 …, every follow-up note in its step order, each step with how well you know it.",
+        "▶ Practise the whole conversation: the interviewer asks each step, you answer aloud, and the end says which key phrases you missed and where you started slowly.",
+        "On a Mock card, 💬 shows the scenario, its rubric to tick and its pushbacks.",
+        "A note outside any thread whose FollowUps lists questions gets the 💬 too."
+      ],
+      "vi": [
+        "💬 hiện cả cuộc hội thoại, Q1 → A1 → Q2 → A2 …, mọi note câu hỏi tiếp theo theo đúng thứ tự lượt, mỗi lượt kèm mức bạn nắm nó.",
+        "▶ Luyện cả cuộc hội thoại: người phỏng vấn hỏi lần lượt từng lượt, bạn trả lời thành tiếng, và cuối cùng cho biết các cụm từ khóa bạn bỏ sót và chỗ bạn bắt đầu chậm.",
+        "Ở thẻ Mock, 💬 hiện tình huống, rubric để đánh dấu và các câu vặn lại.",
+        "Note không thuộc cuộc hội thoại nào nhưng có FollowUps liệt kê câu hỏi cũng có 💬."
+      ]
+    },
     {
       "version": "1.11.0",
       "en": [

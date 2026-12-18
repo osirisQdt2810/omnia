@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import types
+
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.config import (
     ConversationViewNoteType,
     ConversationViewSettings,
@@ -35,7 +37,6 @@ class TestReadingTags:
     def test_a_step_that_is_not_a_number_counts_as_missing(self):
         note = _SPEC.read(1, ["thread::a", "thread-step::intro", "thread-part::1"], {})
         assert note.step is None
-        assert not note.is_content
 
     def test_the_most_specific_prefix_wins(self):
         spec = ThreadSpec(step_prefix="thread::step::", part_prefix="thread::part::")
@@ -116,7 +117,7 @@ class TestFromSettings:
     def test_the_defaults(self):
         settings = ConversationViewSettings()
         assert ThreadSpec.from_settings(settings) == ThreadSpec()
-        assert (settings.position, settings.show_later_turns) == ("card_slot", False)
+        assert (settings.position, settings.show_later_turns) == ("card_slot", True)
 
 
 class TestThreadTag:
@@ -144,3 +145,43 @@ class TestWithFields:
         spec = _SPEC.with_fields(ConversationViewNoteType(question_field=" "))
         assert spec.question_field == "Prompt"
         assert _SPEC.with_fields(None) == _SPEC
+
+
+class TestTheListsANoteCarries:
+    def test_follow_ups_key_phrases_and_a_mocks_rubric(self):
+        note = _SPEC.read(
+            1,
+            ["thread::a", "thread-step::1"],
+            {
+                "FollowUps": "Why? || <b>How?</b>",
+                "KeyPhrases": "p99<br>replicas",
+                "MockCard": "45",
+                "Back": "clarify || size",
+            },
+        )
+        assert note.follow_ups == ("Why?", "How?")
+        assert note.key_phrases == ("p99", "replicas")
+        assert note.mock and note.rubric == ("clarify", "size")
+        assert note.has_conversation
+
+    def test_a_note_that_is_not_a_mock_has_no_rubric(self):
+        note = _SPEC.read(
+            1, [], {"Back": "an answer || not a rubric", "FollowUps": "x"}
+        )
+        assert not note.mock and note.rubric == ()
+        assert note.has_conversation and note.thread is None
+
+    def test_a_cheap_check_of_the_follow_ups_field(self):
+        assert _SPEC.lists_follow_ups({"FollowUps": "<br> Why?"})
+        assert not _SPEC.lists_follow_ups({"FollowUps": "<br>"})
+
+    def test_an_entry_names_the_list_fields(self):
+        entry = types.SimpleNamespace(
+            follow_ups_field="Next", mock_field="", rubric_field="R"
+        )
+        spec = _SPEC.with_fields(entry)
+        assert (spec.follow_ups_field, spec.mock_field, spec.rubric_field) == (
+            "Next",
+            "MockCard",
+            "R",
+        )

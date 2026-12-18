@@ -33,7 +33,18 @@ phần này → mở khóa phần kia** cũng điều đó bằng con số. Các
 type**: mỗi note type một công tắc (**Học: Learning Quiz**, **Luyện phỏng vấn: Interview
 Speaking**), rồi các ngưỡng, hạn mức mỗi ngày và các deck giai đoạn, mỗi deck chọn từ các deck của
 bạn (**Thêm deck…** thêm một deck mới). [Hướng dẫn Study Path](../../guidance/study-path/README.vi.md)
-giải thích từng mục.
+giải thích từng mục. **Sắp xếp deck…** đặt phần luyện phỏng vấn của mỗi chủ đề cạnh bài học của
+nó, trong một deck con cùng tên (`2 Interview::03 Replication` cạnh `1 Learn::03 Replication`), và
+phần luyện về nhiều chủ đề vào `2 Interview::99 Cross-topic`.
+
+### Các cuộc hội thoại
+
+Một câu hỏi phỏng vấn và các câu hỏi sâu hơn sau nó là các note của một cuộc hội thoại, gắn tag
+`thread::<tên>` và `thread-step::<n>`. Ở bất kỳ thẻ nào của chúng, 💬 hiện cả cuộc hội thoại, mỗi
+lượt kèm mức bạn nắm nó và các chủ đề của nó; lượt mà Study Path còn giữ thì mờ đi kèm lý do.
+**▶ Luyện cả cuộc hội thoại** hỏi lần lượt từng lượt, bạn trả lời thành tiếng, và cuối cùng cho biết
+các cụm từ khóa bạn bỏ sót. Ở thẻ Mock, 💬 hiện tình huống, rubric để đánh dấu và các câu vặn lại.
+[Hướng dẫn Conversation View](../../guidance/thread-view/README.vi.md) chỉ từng phần.
 
 ### Hành trình học của bạn
 

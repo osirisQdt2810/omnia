@@ -46,6 +46,11 @@ practice is. It comes with the **Interview Prep** sample, for its two
    too (`topic::web-dev::http-apis` finds `01 Web Development::02 HTTP and APIs`), or by the deck
    most of its cards are already in, so a deck you rename keeps its topic. Cards are moved, never
    made again: their history stays.
+   Keep a sub-deck per topic under `1 Learn` (`1 Learn::03 Replication`) and each topic's
+   interview practice goes beside it, under the same name: `2 Interview::03 Replication`. A
+   question on several topics goes in `2 Interview::99 Cross-topic` of the section it is in;
+   `3 Mock` stays one deck per section, and the follow-up questions of a mock interview stay
+   beside their mock.
 
 ### Example
 
@@ -67,6 +72,8 @@ practice note waits. A few days later the three lessons are secure: the note at 
   spelling.
 - **Without FSRS** a card's interval stands in for its stability.
 - **Two computers** can each open the day's number before they sync.
+- **Conversation View** shows the same locks on an interview conversation's steps: a step still
+  held is dimmed with why, and a topic chip there opens this pane on that topic.
 
 ## When something looks wrong
 

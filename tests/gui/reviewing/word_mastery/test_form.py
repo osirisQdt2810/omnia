@@ -482,10 +482,12 @@ class TestTheFormTicksAndLevelTwo:
         self._save(form, state)
 
         typing = _stored(repo)["Vocab"]["templates"]["Typing"]
+        # Level 2 keeps the ticks it had (Level 1's until now): stored on their own.
         assert typing == {
             "answer_field": "Front",
             "from_the_future": "x",
             "forms": {"choice": False, "cue": True, "type": True},
+            "level_two": {"forms": {"choice": True, "cue": True, "type": True}},
         }
 
     def test_an_added_answer_writes_level_two_in_stored_units(self, repo):
@@ -553,3 +555,45 @@ class TestTheFormTicksAndLevelTwo:
         setup = form.preview_setup("Vocab", state)
 
         assert [t.field for t in setup.spec("Typing").level_two.targets] == ["Back"]
+
+
+class TestSwapWhen:
+    """When a template swaps: linked to the Type line until set, stored only when changed."""
+
+    def _save(self, form, state):
+        return form.save({"chosen": ["Vocab"], "noteTypes": {"Vocab": state}}, "en")
+
+    def test_a_template_starts_linked_to_the_type_line(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+
+        values = _state(form, "Vocab")["templates"]["Typing"]
+
+        assert values["swap_by_type"] is True
+        assert (values["swap_stability_days"], values["swap_retrievability"]) == (
+            7.0,
+            85.0,
+        )
+
+    def test_its_own_numbers_are_stored_in_stored_units(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"].update(
+            swap_by_type=False, swap_stability_days=2, swap_retrievability=80
+        )
+
+        self._save(form, state)
+
+        typing = _stored(repo)["Vocab"]["templates"]["Typing"]
+        assert typing["swap_by_type"] is False
+        assert typing["swap_stability_days"] == 2
+        assert typing["swap_retrievability"] == pytest.approx(0.8)
+
+    def test_an_untouched_template_writes_no_swap_key(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"]["cue_style"] = "scramble"
+
+        self._save(form, state)
+
+        typing = _stored(repo)["Vocab"]["templates"]["Typing"]
+        assert not {"swap_by_type", "swap_stability_days"} & set(typing)

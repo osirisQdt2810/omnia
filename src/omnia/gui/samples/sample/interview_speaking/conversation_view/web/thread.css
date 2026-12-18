@@ -129,6 +129,97 @@
   font-size: 12px;
 }
 
+/* A step's head: its title, then its status (dot, word, R, lock) and topic chips. */
+#omnia-thread-view .omnia-tv__step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0 0 3px;
+}
+#omnia-thread-view .omnia-tv__step-head .omnia-tv__step { margin: 0; }
+#omnia-thread-view .omnia-tv__status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 11px;
+  color: #6b7280;
+}
+#omnia-thread-view .omnia-tv__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #9ca3af;
+}
+#omnia-thread-view .omnia-tv__dot--learning { background: #f59e0b; }
+#omnia-thread-view .omnia-tv__dot--secure { background: #10b981; }
+#omnia-thread-view .omnia-tv__recall { font-variant-numeric: tabular-nums; }
+#omnia-thread-view .omnia-tv__chip,
+#omnia-thread-view .omnia-tv__learn {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+}
+#omnia-thread-view .omnia-tv__learn { margin-left: 6px; }
+/* A step Study Path still holds: dimmed, with why; its answer still shown. */
+#omnia-thread-view .omnia-tv__turn--locked { opacity: 0.6; }
+#omnia-thread-view .omnia-tv__reason { margin: 0 0 4px; font-size: 12px; color: #6b7280; }
+#omnia-thread-view .omnia-tv__line--none .omnia-tv__text { font-style: italic; color: #6b7280; }
+
+/* "Practise the whole conversation", and the run itself. */
+#omnia-thread-view .omnia-tv__practise,
+#omnia-thread-view .omnia-tv__stop,
+#omnia-thread-view .omnia-tv__done,
+#omnia-thread-view .omnia-tv__reveal,
+#omnia-thread-view .omnia-tv__next,
+#omnia-thread-view .omnia-tv__again,
+#omnia-thread-view .omnia-tv__back {
+  margin: 0 6px 8px 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+#omnia-thread-view .omnia-tv__practise { font-weight: 600; }
+#omnia-thread-view .omnia-tv__live { margin: 2px 0 4px; }
+#omnia-thread-view .omnia-tv__result { font-size: 12px; font-weight: 600; }
+#omnia-thread-view .omnia-tv__missed { font-size: 12px; color: #b45309; }
+#omnia-thread-view .omnia-tv__slow { font-size: 12px; color: #6b7280; }
+#omnia-thread-view .omnia-tv__summary { margin: 6px 0 10px 16px; }
+#omnia-thread-view .omnia-tv__summary li { margin: 0 0 6px; }
+#omnia-thread-view .omnia-tv__summary-step { font-weight: 600; }
+#omnia-thread-view .omnia-tv__ticks,
+#omnia-thread-view .omnia-tv__rubric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px;
+  list-style: none;
+}
+#omnia-thread-view .omnia-tv__tick,
+#omnia-thread-view .omnia-tv__point label {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  cursor: pointer;
+}
+#omnia-thread-view .omnia-tv__tick input,
+#omnia-thread-view .omnia-tv__point input { margin-top: 3px; }
+
+/* A mock interview: its scenario, its rubric with a running count, then its pushbacks. */
+#omnia-thread-view .omnia-tv__mock { margin: 0 0 8px; }
+#omnia-thread-view .omnia-tv__scenario { margin: 0 0 8px; }
+#omnia-thread-view .omnia-tv__rubric-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+#omnia-thread-view .omnia-tv__score { font-size: 12px; font-weight: 600; }
+#omnia-thread-view .omnia-tv__pushbacks { margin-top: 6px; }
+
 /* In the slot the card template keeps for it (core/reviewer/placement/card_slot.py): part of the card's own
  * row, as tall as a chip, its panel opening below the button and growing to the left (the slot
  * sits at the right end of the row), above the card's content. */
@@ -201,4 +292,17 @@
 .night_mode #omnia-thread-view .omnia-tv__turn--current,
 .night-mode #omnia-thread-view .omnia-tv__turn--current {
   background: rgba(129, 140, 248, 0.14);
+}
+.nightMode #omnia-thread-view .omnia-tv__status,
+.nightMode #omnia-thread-view .omnia-tv__reason,
+.night_mode #omnia-thread-view .omnia-tv__status,
+.night_mode #omnia-thread-view .omnia-tv__reason,
+.night-mode #omnia-thread-view .omnia-tv__status,
+.night-mode #omnia-thread-view .omnia-tv__reason {
+  color: #9ca3af;
+}
+.nightMode #omnia-thread-view .omnia-tv__missed,
+.night_mode #omnia-thread-view .omnia-tv__missed,
+.night-mode #omnia-thread-view .omnia-tv__missed {
+  color: #fbbf24;
 }

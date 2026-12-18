@@ -55,7 +55,8 @@ hands-free turns, whose voice activity detector and turn listener are the speech
 card, and in ``listening.recognition`` the prompt the speech model is sent),
 :mod:`.matching` (pure: the model answer, the three check tiers and the pluggable
 answer-matching strategies, the coverage grade),
-:mod:`.feedback` (what the learner is told about the take, and the pronunciation check),
+:mod:`.feedback` (what the learner is told about the take, the pronunciation check, and the
+spoken practice it lends another feature while on),
 :mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the reviewer bridge over
 ``anki_compat``, the record key), :mod:`.config` (the settings model; :mod:`.cards` one card's),
 ``gui/reviewing/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
@@ -68,6 +69,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any, Optional, cast
 
+from omnia.core.components import services
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.config.note_types import (
     NoteTypeOverrides,
@@ -90,6 +92,12 @@ from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
     StoredCheckOptions,
+)
+from omnia.plugins.reviewing.voice_answer.feedback.practice import (
+    CAPABILITY as PRACTICE,
+)
+from omnia.plugins.reviewing.voice_answer.feedback.practice import (
+    SpokenPractice,
 )
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
@@ -289,6 +297,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._controller: Optional[HandsFreeController] = None
         self._done: Optional[DoneListener] = None
         self._check: Optional[PronunciationCheck] = None
+        self._practice: Optional[SpokenPractice] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
         self._scoped = NoteTypeSettings(VoiceAnswerSettings, {})
@@ -413,6 +422,12 @@ class VoiceAnswerPlugin(FeaturePlugin):
             LiveMicInput(device=lambda: microphone), post=self._bridge.run_on_main
         )
         button = self._record_button(ctx, settings)
+        checker = AnswerChecker(
+            settings,
+            embedder=ctx.providers.embedder,
+            llm=lambda: ctx.providers.llm(),
+            embedding_model=lambda: ctx.providers.embedding_model(),
+        )
         self._controller = controller = HandsFreeController(
             settings,
             bridge=self._bridge,
@@ -420,12 +435,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # Resolved per recording rather than once at enable: Voice Answer's choice and this
             # machine's [stt] are read fresh, so a change applies to the next answer.
             transcriber=lambda: ctx.providers.stt(),
-            checker=AnswerChecker(
-                settings,
-                embedder=ctx.providers.embedder,
-                llm=lambda: ctx.providers.llm(),
-                embedding_model=lambda: ctx.providers.embedding_model(),
-            ),
+            checker=checker,
             on_change=(
                 ctx.ease.announce_status_change if self._grading else lambda: None
             ),
@@ -448,6 +458,17 @@ class VoiceAnswerPlugin(FeaturePlugin):
             button=button,
             busy=lambda: controller.phase != IDLE,
         )
+        # Another feature's spoken practice (Conversation View's whole interview) borrows the
+        # same microphone, speech model and key-phrase check while Voice Answer is on.
+        self._practice = SpokenPractice.of(
+            settings,
+            recorder=recorder,
+            listener=listener,
+            transcriber=lambda: ctx.providers.stt(),
+            check=checker.first,
+            before=controller.cancel,
+        )
+        services.provide(PRACTICE, self._practice)
         # Any note type or card that listens hands-free (its own mode, or the global one), on
         # the question and, for "done", on the answer.
         hands_free = any(ModelAnswerResolver(scope).hands_free for scope in every)
@@ -517,6 +538,11 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return CardRecordButton(self._bridge.eval, show=False, corner=DEFAULT_CORNER)
 
     def on_disable(self, ctx: PluginContext) -> None:
+        if self._practice is not None:
+            self._practice.cancel()
+            if services.lookup(PRACTICE) is self._practice:
+                services.revoke(PRACTICE)
+        self._practice = None
         ctx.web.remove(self.id)
         ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)

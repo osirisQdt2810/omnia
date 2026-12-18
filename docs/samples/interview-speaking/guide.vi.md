@@ -23,7 +23,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
      sau** (Order sau Ask, Shadow sau Order, Run sau Shadow). Không có nó, thẻ Ask chỉ hiện câu
      hỏi.
    - **Voice Answer:** cho note type (**Note type / thẻ**): **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
-   - **Conversation View:** nút 💬 trên note có tag `thread::` hiện cả cuộc hội thoại.
+   - **Conversation View:** 💬 trên note thuộc `thread::` hiện cả cuộc hội thoại và cho luyện nói cả cuộc.
 
    Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Hiện nhãn** của **Grading Status**, và bật
    **Overdue Guard**, **Answer Grading** (nó chấm lựa chọn và các cú chạm ở thẻ Order) cùng **Chấm

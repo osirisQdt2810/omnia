@@ -1,4 +1,4 @@
-"""Tests for ``thread_view/reviewer``: the button per card and the ``load`` handler.
+"""The reviewer glue: the button per card and the panel's ``load`` handler.
 
 Against the real web injector (its router included) and a fake collection on ``aqt.mw``. The
 scope switches the feature on for the note type of the fake notes, "Interview Speaking".
@@ -17,15 +17,15 @@ from anki.errors import NotFoundError
 from omnia.core.reviewer.placement.corner import corner_css
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.core.system import anki_compat
-from omnia.plugins.samples.sample.interview_speaking.conversation_view import (
-    reviewer as thread_reviewer,
-)
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.config import (
     ConversationViewNoteType,
     ConversationViewSettings,
 )
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.reviewer import (
     ThreadReviewer,
+)
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.reviewer import (
+    panel as thread_reviewer,
 )
 from omnia.plugins.samples.sample.scope import FeatureScope
 
@@ -43,6 +43,9 @@ class _Note:
 
     def items(self):
         return list(self._fields.items())
+
+    def cards(self):
+        return []
 
     def note_type(self):
         return {"name": self._note_type}
@@ -159,6 +162,10 @@ class TestTheButton:
     def test_a_variant_without_a_part_tag_still_gets_the_button(self, web):
         assert "render(" in web._dynamic_js("question", _card(_thread()[3]))
 
+    def test_a_note_listing_follow_ups_gets_the_button_outside_a_thread(self, web):
+        lone = _Note(9, ["topic::x"], Prompt="Main?", FollowUps="Why? || How?")
+        assert "render(" in web._dynamic_js("question", _card(lone))
+
     def test_any_other_card_takes_the_button_away(self, web):
         assert (
             web._dynamic_js("question", _card(_thread()[6]))
@@ -183,30 +190,69 @@ class TestTheButton:
 
 
 class TestLoad:
-    def test_returns_the_threads_turns_with_one_search(self, web, col):
+    def test_returns_the_whole_transcript_with_one_search(self, web, col):
         reply = _load(web, "omnia:thread_view:load:2:question")
 
         assert col.searches == ['"tag:thread::mock"']
         assert sorted(set(col.reads)) == [1, 2, 3, 4, 5]
-        assert reply["ok"] is True
-        assert [t["step"] for t in reply["turns"]] == [1, 2, 3]
-        project = reply["turns"][1]
+        assert (reply["ok"], reply["kind"], reply["practice"]) == (
+            True,
+            "conversation",
+            False,
+        )
+        assert [s["title"] for s in reply["steps"]] == ["Turn 1", "Turn 2", "Turn 3"]
+        project = reply["steps"][1]
         assert project["current"] is True
         assert project["questions"] == ["A project?"]
         assert [p["text"] for p in project["parts"]] == ["First, …", "Then …"]
-        assert [p["hidden"] for p in project["parts"]] == [True, True]
-        assert reply["turns"][2]["hidden"] is True
+        # This card's part waits; the rest of the transcript is shown by default.
+        assert [p["hidden"] for p in project["parts"]] == [True, False]
+        assert reply["steps"][2]["hidden"] is False
 
     def test_the_answer_side_shows_this_cards_part(self, web, col):
         reply = _load(web, "omnia:thread_view:load:2:answer")
-        assert [p["hidden"] for p in reply["turns"][1]["parts"]] == [False, True]
+        assert [p["hidden"] for p in reply["steps"][1]["parts"]] == [False, False]
 
-    def test_show_later_turns_comes_from_the_settings(self, col):
+    def test_show_later_turns_off_hides_what_follows(self, col):
         injector = WebInjector()
-        settings = ConversationViewSettings(show_later_turns=True)
+        settings = ConversationViewSettings(show_later_turns=False)
         ThreadReviewer(_scope(settings)).attach(injector, "thread_view")
         reply = _load(injector, "omnia:thread_view:load:2:answer")
-        assert reply["turns"][2]["hidden"] is False
+        assert reply["steps"][2]["hidden"] is True
+
+    def test_a_note_listing_follow_ups_is_its_own_conversation(self, monkeypatch):
+        lone = _Note(9, ["topic::x"], Prompt="Main?", Answer="A.", FollowUps="Why?")
+        collection = _Col([lone])
+        monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=collection))
+        injector = WebInjector()
+        ThreadReviewer(_scope()).attach(injector, "thread_view")
+
+        reply = _load(injector, "omnia:thread_view:load:9:answer")
+
+        assert collection.searches == []
+        assert [s["questions"] for s in reply["steps"]] == [["Main?"], ["Why?"]]
+        assert [s["answered"] for s in reply["steps"]] == [True, False]
+
+    def test_a_mock_shows_its_scenario_rubric_and_pushbacks(self, monkeypatch):
+        notes = [
+            _Note(1, ["thread::m", "thread-step::01"], Prompt="Design it.", MockCard="45", Back="clarify || size", FollowUps="Shard? || Fails?"),
+            _Note(2, ["thread::m", "thread-step::02"], Prompt="Shard?", Answer="By user."),
+            _Note(3, ["thread::m", "thread-step::03"], Prompt="Other mock", MockCard="30"),
+        ]  # fmt: skip
+        monkeypatch.setattr(aqt, "mw", types.SimpleNamespace(col=_Col(notes)))
+        injector = WebInjector()
+        ThreadReviewer(_scope()).attach(injector, "thread_view")
+
+        reply = _load(injector, "omnia:thread_view:load:1:answer")
+
+        assert reply["kind"] == "mock"
+        assert (reply["scenario"], reply["rubric"]) == (
+            "Design it.",
+            ["clarify", "size"],
+        )
+        assert [s["questions"] for s in reply["steps"]] == [["Shard?"], ["Fails?"]]
+        assert 3 not in [s["noteId"] for s in reply["steps"]]
+        assert [s["answered"] for s in reply["steps"]] == [True, False]
 
     def test_prefixes_come_from_the_settings_and_fields_from_the_entry(
         self, monkeypatch
@@ -230,7 +276,7 @@ class TestLoad:
         )
         reply = _load(injector, "omnia:thread_view:load:1:answer")
         assert collection.searches == ['"tag:conv::a"']
-        assert [t["questions"] for t in reply["turns"]] == [["Q"], ["Q2"]]
+        assert [s["questions"] for s in reply["steps"]] == [["Q"], ["Q2"]]
 
     def test_each_note_is_read_with_its_own_note_types_fields(self, monkeypatch):
         # A thread may span note types: each note's question and answer come from the fields
@@ -252,8 +298,8 @@ class TestLoad:
 
         reply = _load(injector, "omnia:thread_view:load:1:answer")
 
-        assert [t["questions"] for t in reply["turns"]] == [["Q1"], ["Q2"], ["Q3"]]
-        assert [t["parts"][0]["text"] for t in reply["turns"]] == ["A1", "A2", "A3"]
+        assert [s["questions"] for s in reply["steps"]] == [["Q1"], ["Q2"], ["Q3"]]
+        assert [s["parts"][0]["text"] for s in reply["steps"]] == ["A1", "A2", "A3"]
 
     def test_quotes_and_backslashes_cannot_end_the_search_term(self, monkeypatch):
         collection = _Col([_Note(1, ['thread::a"b\\c', "thread-step::1"], Prompt="Q")])
@@ -268,10 +314,10 @@ class TestLoad:
         assert reply == {"ok": False, "error": "This note no longer exists."}
         assert col.searches == []
 
-    def test_a_note_no_longer_in_a_thread_says_so(self, web, col):
+    def test_a_note_no_longer_in_a_conversation_says_so(self, web, col):
         reply = _load(web, "omnia:thread_view:load:7:question")
         assert reply["ok"] is False
-        assert "no longer in a thread" in reply["error"]
+        assert "no longer in a conversation" in reply["error"]
 
     def test_a_malformed_message_is_refused_without_reading(self, web, col):
         reply = _load(web, "omnia:thread_view:load:abc")
@@ -293,6 +339,7 @@ class TestDetach:
     def test_removes_everything_attach_added(self, monkeypatch):
         evals: list[str] = []
         monkeypatch.setattr(anki_compat, "reviewer_eval", evals.append)
+        monkeypatch.setattr(anki_compat, "current_card", lambda: None)
         injector = WebInjector()
         ThreadReviewer(_scope()).attach(injector, "thread_view")
 

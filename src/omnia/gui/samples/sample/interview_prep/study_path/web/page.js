@@ -863,8 +863,29 @@
     pulseChanged(payload.topics || []);
   }
 
+  /**
+   * Show the topics view on `key` (another view's link: a Conversation View chip). Its groups
+   * open, so its row is on screen; asked before the map arrives, it waits for it.
+   * @param {string} key A topic key (`serving::rag::chunking`).
+   */
+  function focusTopic(key) {
+    if (typeof key !== "string" || !key) return;
+    focusKey = key;
+    const parts = key.split("::");
+    for (let cut = 1; cut < parts.length; cut++) delete shut[parts.slice(0, cut).join("::")];
+    document.querySelectorAll(".sp-node").forEach(function (item) {
+      const row = item.querySelector(".sp-node-row");
+      const own = row ? row.getAttribute("data-topic") || "" : "";
+      if (key.indexOf(own + "::") === 0) item.classList.remove("sp-shut");
+    });
+    showView("topics");
+    const row = document.querySelector('.sp-node-row[data-topic="' + key.replace(/"/g, "") + '"]');
+    if (row && row.scrollIntoView) row.scrollIntoView({block: "center"});
+  }
+
   window.studyPath = {
     update: update,
+    focusTopic: focusTopic,
     organised: showOrganise,
     moved: function (result) {
       if (result && result.error) {

@@ -314,3 +314,32 @@ class TestPlain:
     def test_markup_and_entities_and_length(self):
         assert plain("<div>Tell&nbsp;me <b>about</b></div>") == "Tell me about"
         assert plain("x" * 100).endswith("…") and len(plain("x" * 100)) == 80
+
+
+class TestNoteStates:
+    """Where each gated note stands, for Conversation View's steps."""
+
+    def test_a_locked_note_says_why_and_its_topics_lessons_deck(self):
+        report = _report([*_lessons(5, 10), _locked(1)])
+
+        (state,) = report.note_states([1, 900, 77]).values()
+
+        assert state["state"] == "locked" and state["locked"] is True
+        assert state["missing"] == [{"label": "rag", "needed": 4}]
+        assert state["topics"] == [
+            {"key": "llm::rag", "label": "rag", "learnDeck": "Prep::Serving::1 Learn"}
+        ]
+
+    def test_an_open_note_is_new_studying_or_secure(self):
+        fresh = card(Role.PRACTICE, note=2, topics=frozenset({RAG}), home_deck_id=4)
+        studied = card(
+            Role.PRACTICE, note=3, topics=frozenset({RAG}), home_deck_id=4, reps=2
+        )
+
+        states = _report([*_lessons(10, 10), fresh, studied]).note_states([2, 3])
+
+        assert (states[2]["state"], states[3]["state"]) == ("new", "studying")
+        assert states[2]["missing"] == [] and states[2]["locked"] is False
+
+    def test_lessons_are_not_listed(self):
+        assert _report(_lessons(1, 2)).note_states([900, 901]) == {}

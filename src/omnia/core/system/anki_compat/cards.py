@@ -171,6 +171,26 @@ def card_elapsed_days(
     return float(max(0, int(col.sched.today) - (int(due) - int(card.ivl))))
 
 
+#: The forgetting curve's decay when a card carries none: FSRS-4.5's.
+_DEFAULT_DECAY = 0.5
+
+
+def card_retrievability(card: Any, col: Optional[Any] = None) -> Optional[float]:
+    """The card's chance of recall now (0-1), by the FSRS forgetting curve; None without one.
+
+    ``R = (1 + factor * t / S) ** -decay`` with ``factor = 0.9 ** (-1 / decay) - 1``: ``S`` its
+    stability, ``t`` the days since its last review, ``decay`` its own (FSRS-6) or FSRS-4.5's.
+    None when the card has no memory state or its last review cannot be dated.
+    """
+    stability = card_stability_days(card)
+    elapsed = card_elapsed_days(card, col) if stability else None
+    if not stability or elapsed is None:
+        return None
+    decay = card_decay(card) or _DEFAULT_DECAY
+    factor = 0.9 ** (-1.0 / decay) - 1.0
+    return float((1.0 + factor * elapsed / stability) ** -decay)
+
+
 def card_is_suspended(card: Any) -> bool:
     """``queue == -1``."""
     return int(getattr(card, "queue", 0)) == _QUEUE_SUSPENDED

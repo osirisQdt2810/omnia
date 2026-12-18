@@ -12,7 +12,8 @@ write, a background query for a read); this object only schedules and hands resu
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import json
+from collections.abc import Callable, Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components import services
@@ -69,6 +70,11 @@ class StudyPathService:
     CAPABILITY = "study_path.map"
     #: The prefix the map's listeners are published under.
     LISTENERS = "study_path.listener."
+    #: Where the map is drawn: its bundle's pane in the settings window (Interview Prep's).
+    MAP_PANE = "sample:interview-prep"
+    #: What Omnia publishes to open its settings window on a pane, with a script for the page
+    #: drawn there (a name, so no settings code is imported here).
+    SETTINGS = "omnia.settings"
 
     def __init__(self, ctx: PluginContext, scope: FeatureScope) -> None:
         self._ctx = ctx
@@ -142,6 +148,31 @@ class StudyPathService:
     def last_report(self) -> Optional[PathReport]:
         """The map of the last sweep, or None before the first one."""
         return self._report
+
+    def note_states(self, note_ids: Iterable[int]) -> dict[int, dict[str, Any]]:
+        """Where each of ``note_ids`` stands at the last sweep (Conversation View's steps).
+
+        ``{note id: {state, locked, missing, topics}}`` (:class:`~.report.notes.NoteStates`);
+        empty before the first sweep, and for a note that plays no gated role.
+        """
+        report = self._report
+        return report.note_states(note_ids) if report is not None else {}
+
+    def open_topic(self, topic_key: str) -> bool:
+        """Open the settings window on the map's Topics view, ``topic_key`` in focus.
+
+        False (nothing opens) for a topic the last map does not have, or where Omnia has no
+        settings window to open.
+        """
+        report = self._report
+        opener = services.lookup(self.SETTINGS)
+        if report is None or not report.knows(topic_key) or not callable(opener):
+            return False
+        opener(
+            self.MAP_PANE,
+            f"window.studyPath && window.studyPath.focusTopic({json.dumps(topic_key)})",
+        )
+        return True
 
     def preview_organise(self, done: Callable[[dict[str, Any]], None]) -> None:
         """The dry run of Organise decks, read off the main thread, then ``done(preview)``."""

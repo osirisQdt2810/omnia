@@ -209,6 +209,7 @@ TEMPLATE_SETTINGS = (
     "front_swaps",
     "back_audio_swaps",
     "swap_share",
+    "swap_when",
     "unlocks_after",
     "answer_levels",
     "entry_stability_days",
@@ -222,7 +223,6 @@ TEMPLATE_SETTINGS = (
     "target_no_clip",
     "move_up_after",
     "move_down_after",
-    "choice_miss_to_level_one",
     "miss_grade",
     "level_two_preview",
 )

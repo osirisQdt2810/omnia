@@ -220,10 +220,12 @@ class TestWhatItDraws:
             "out.push(keys(rows()[0])); out.push(keys(rows()[2]));",
         )
 
-        for swaps in ("front_swaps", "back_audio_swaps", "swap_share", "cue_style"):
+        for swaps in ("swap_when", "front_swaps", "back_audio_swaps", "swap_share"):
             assert f"setting:{swaps}" in typing and f"setting:{swaps}" in recall
-        assert "setting:choices_field" in typing
-        assert "setting:choices_field" not in recall
+        for asking in ("answer_levels", "forms_choice", "choices_field", "cue_style"):
+            assert f"setting:{asking}" in typing
+            # No answer field: the Answer section holds nothing else, so no forms, no levels.
+            assert f"setting:{asking}" not in recall
 
     def test_each_threshold_kind_is_one_line(self, run_in_page, payloads):
         lines, unlocking = _run(
@@ -624,32 +626,35 @@ class TestTheCardTemplatesTabs:
 
 # A template's Level 1 groups, each with the settings (their keys) under its title.
 _GROUPS = (
-    "function groups(row) { return row.querySelector('.ms-level-one')"
-    " .querySelectorAll('.ms-group').map(function (g) {"
-    " return [g.querySelector('.ms-group-name').textContent,"
-    "  g.querySelectorAll('.ms-link').map(function (l) {"
+    "function groups(row) { return row.querySelectorAll('.ms-section-group').map("
+    " function (g) { return [g.querySelector('.ms-group-name').textContent,"
+    "  g.querySelectorAll('.ms-link').filter(function (l) {"
+    "   return !l.closest('.ms-level-two'); }).map(function (l) {"
     "   return l.getAttribute('data-href').slice('setting:'.length); })]; }); }"
 )
 
 
 class TestATemplatesGroups:
-    def test_its_settings_are_in_titled_groups_the_advanced_one_folded(
+    def test_its_settings_are_in_three_peer_sections_the_advanced_one_folded(
         self, run_in_page, payloads
     ):
-        drawn, folded = _run(
+        drawn, folded, classes = _run(
             run_in_page,
             payloads,
             _GROUPS + "out.push(groups(rows()[0]));"
             "const advanced = groupNamed(rows()[0], 'Advanced');"
             "out.push([advanced.classList.contains('ms-folded'),"
-            " advanced.querySelector('.ms-group-body').hidden]);",
+            " advanced.querySelector('.ms-group-body').hidden]);"
+            "out.push(['Answer', 'Swaps', 'Advanced'].map(function (t) {"
+            " return groupNamed(rows()[0], t).classList.contains('ms-section-group'); }));",
         )
 
         assert drawn == [
-            ["Answer", ["answer_field"]],
             [
-                "Forms",
+                "Answer",
                 [
+                    "answer_field",
+                    "answer_levels",
                     "forms_choice",
                     "choices_field",
                     "forms_cue",
@@ -657,25 +662,21 @@ class TestATemplatesGroups:
                     "forms_type",
                 ],
             ],
-            [
-                "Swaps at the Type level",
-                ["swap_share", "front_swaps", "back_audio_swaps"],
-            ],
+            ["Swaps", ["swap_when", "swap_share", "front_swaps", "back_audio_swaps"]],
             ["Advanced", ["group_field", "distinct_field"]],
         ]
         assert folded == [True, True]
+        assert classes == [True, True, True]
 
-    def test_a_self_asking_template_has_no_choices_and_no_advanced_group(
+    def test_with_no_answer_field_the_answer_section_holds_nothing_else(
         self, run_in_page, payloads
     ):
         (drawn,) = _run(run_in_page, payloads, _GROUPS + "out.push(groups(rows()[1]));")
 
-        assert [title for title, _keys in drawn] == [
-            "Answer",
-            "Forms",
-            "Swaps at the Type level",
+        assert drawn == [
+            ["Answer", ["answer_field"]],
+            ["Swaps", ["swap_when", "swap_share", "front_swaps", "back_audio_swaps"]],
         ]
-        assert drawn[1][1] == ["forms_choice", "forms_cue", "cue_style", "forms_type"]
 
     def test_a_groups_title_folds_and_unfolds_it(self, run_in_page, payloads):
         (states,) = _run(
@@ -741,7 +742,7 @@ class TestTheAnswerLevels:
             " return g.querySelector('.ms-group-name').textContent; }));",
         )
 
-        assert drawn == ["Entry", "Answers", "Ladder", "Preview"]
+        assert drawn == ["Entry", "Forms", "Answers", "Ladder", "Preview"]
 
     def test_an_answer_is_added_with_the_label_asked_for(self, run_in_page, payloads):
         targets, body = _run(
@@ -934,3 +935,139 @@ class TestTheStripAtANarrowWidth:
         assert "mask-image" in self._rule(
             sheet, ".ms-tabs.ms-fade-left .ms-tabs-scroll"
         )
+
+
+class TestGroupTitles:
+    """A group whose first row would repeat its title carries that row's ⓘ itself."""
+
+    def test_no_groups_first_row_repeats_its_title(self, run_in_page, payloads):
+        (repeats,) = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "rows().forEach(function (row) {"
+            " if (row.querySelector('.ms-levels-row')) { levelTwo(row); } });"
+            "const found = [];"
+            "page.querySelectorAll('.ms-group').forEach(function (g) {"
+            " const title = g.querySelector('.ms-group-name').textContent;"
+            " const first = g.querySelector('.ms-group-body').children.filter(function (c) {"
+            "  return c.classList.contains('ms-row'); })[0];"
+            " if (!first) { return; }"
+            " const said = first.children[0].textContent.replace(' ⓘ', '').trim();"
+            " if (said === title) { found.push(title); } });"
+            "out.push(found);",
+        )
+
+        assert repeats == []
+
+    def test_the_cue_penalties_title_carries_its_explanation(
+        self, run_in_page, payloads
+    ):
+        (head,) = _run(
+            run_in_page,
+            payloads,
+            "const g = groupNamed(q('.ms-editor'), 'Cue score penalties');"
+            "const info = g.querySelector('.ms-group-head').querySelector('.ms-group-help');"
+            "out.push([info.getAttribute('data-href'), info.textContent,"
+            " g.querySelector('.ms-group-body').querySelectorAll('.ms-number').length]);",
+        )
+
+        assert head == ["setting:cue_penalties", "ⓘ", 4]
+
+
+class TestTheAnswerSection:
+    def test_the_answer_field_offers_none_first_and_drawing_saves_nothing(
+        self, run_in_page, payloads
+    ):
+        options, sent_ops = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "const pick = selectIn(rows()[2], 'answer_field')[0];"
+            "out.push(pick.querySelectorAll('option').map(function (o) {"
+            " return [o.value, o.textContent]; }).slice(0, 1));"
+            "tab('Recall'); fire(tab('Recall'), 'click');"
+            "rows().forEach(function (row) { if (row.querySelector('.ms-levels-row')) {"
+            " levelTwo(row); } }); tick();"
+            "out.push(ops());",
+        )
+
+        assert options == [["", "(none)"]]
+        assert "save" not in sent_ops
+
+    def test_choosing_none_leaves_only_the_answer_field(self, run_in_page, payloads):
+        (after,) = _run(
+            run_in_page,
+            payloads,
+            "const pick = selectIn(rows()[0], 'answer_field')[0];"
+            "pick.value = ''; fire(pick, 'change');"
+            "const typing = saves().pop().data.edit.noteTypes.Vocab.templates.Typing;"
+            "out.push([typing.answer_field, !!rows()[0].querySelector('.ms-levels-row'),"
+            " !!rows()[0].querySelector('.ms-section-hint')]);",
+        )
+
+        assert after == ["", False, True]
+
+    def test_each_level_keeps_its_own_ticks(self, run_in_page, payloads):
+        (saved,) = _run(
+            run_in_page,
+            payloads,
+            _LEVEL_TWO + "const panel = levelTwo(rows()[0]);"
+            "const choice = groupNamed(panel, 'Forms').querySelectorAll('.ms-check')[0];"
+            "choice.checked = false; fire(choice, 'change');"
+            "const typing = saves().pop().data.edit.noteTypes.Vocab.templates.Typing;"
+            "out.push([typing.forms, typing.level_two.forms]);",
+        )
+
+        assert saved == [
+            {"choice": True, "cue": True, "type": True},
+            {"choice": False, "cue": True, "type": True},
+        ]
+
+
+# The Swap when line of the first template.
+_SWAP_WHEN = (
+    "function swapWhen(row) { return row.querySelectorAll('.ms-row').filter(function (r) {"
+    " return r.children[0].getAttribute('data-href') === 'setting:swap_when'; })[0]; }"
+    "function numbers(row) { return swapWhen(row).querySelectorAll('.ms-number')"
+    " .map(function (b) { return b.value; }); }"
+)
+
+
+class TestSwapWhen:
+    def test_it_shows_and_follows_the_type_line_while_linked(
+        self, run_in_page, payloads
+    ):
+        before, after, linked = _run(
+            run_in_page,
+            payloads,
+            _SWAP_WHEN + "out.push(numbers(rows()[0]));"
+            "const typeLine = selectsIn(q('.ms-editor'), 'type_stability_days')[0];"
+            "const box = q('.ms-editor').querySelectorAll('.ms-row').filter(function (r) {"
+            " return r.children[0].getAttribute('data-href') === "
+            "'setting:type_stability_days'; })[0].querySelectorAll('.ms-number')[0];"
+            "box.value = '9'; fire(box, 'input');"
+            "out.push(numbers(rows()[0]));"
+            "out.push(!!swapWhen(rows()[0]).querySelector('.ms-linked'));",
+        )
+
+        assert before == ["7", "85"]
+        assert after == ["9", "85"]
+        assert linked is True
+
+    def test_setting_a_number_unlinks_and_same_as_type_links_again(
+        self, run_in_page, payloads
+    ):
+        unlinked, relinked = _run(
+            run_in_page,
+            payloads,
+            _SWAP_WHEN
+            + "const box = swapWhen(rows()[0]).querySelectorAll('.ms-number')[0];"
+            "box.value = '2'; fire(box, 'input'); fire(box, 'blur');"
+            "let tt = saves().pop().data.edit.noteTypes.Vocab.templates.Typing;"
+            "out.push([tt.swap_by_type, tt.swap_stability_days, tt.swap_retrievability]);"
+            "fire(swapWhen(rows()[0]).querySelector('.ms-relink'), 'click');"
+            "tt = saves().pop().data.edit.noteTypes.Vocab.templates.Typing;"
+            "out.push([tt.swap_by_type, numbers(rows()[0])]);",
+        )
+
+        assert unlinked == [False, 2, 85]
+        assert relinked == [True, ["7", "85"]]

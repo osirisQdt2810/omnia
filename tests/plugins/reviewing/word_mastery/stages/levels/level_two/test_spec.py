@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from omnia.plugins.reviewing.word_mastery.extraction import ExtractionRule
+from omnia.plugins.reviewing.word_mastery.stages.forms import FormTicks
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
     MAX_TARGETS,
     MISS_AGAIN,
@@ -24,7 +25,7 @@ class TestReading:
                 "entry_retrievability": 0.92,
                 "move_up_after": 2,
                 "move_down_after": 3,
-                "choice_miss_to_level_one": False,
+                "choice_miss_to_level_one": False,  # an earlier build's: ignored
                 "miss_grade": MISS_AGAIN,
                 "targets": [
                     {
@@ -43,7 +44,8 @@ class TestReading:
         assert target.items == ExtractionRule("regex", pattern=r"\w+")
         assert target.answer_part == ExtractionRule() and not target.no_clip.speaks
         assert spec.ladder().up_after == 2 and spec.ladder().down_after == 3
-        assert not spec.choice_miss_to_level_one and spec.miss_grade == MISS_AGAIN
+        assert spec.miss_grade == MISS_AGAIN
+        assert "choice_miss_to_level_one" not in spec.stored()
 
     def test_bad_values_are_defaults_and_numbers_are_clamped(self):
         spec = LevelTwoSpec.of(
@@ -84,3 +86,14 @@ class TestReading:
             }
         )
         assert LevelTwoSpec.of(spec.stored()) == spec
+
+
+class TestItsOwnTicks:
+    def test_absent_ticks_read_as_none_and_are_not_stored(self):
+        spec = LevelTwoSpec.of({"targets": [{"field": "Synonyms"}]})
+        assert spec.forms is None and "forms" not in spec.stored()
+
+    def test_stored_ticks_are_read_and_written_back(self):
+        spec = LevelTwoSpec.of({"forms": {"choice": False, "cue": True}})
+        assert spec.forms == FormTicks(choice=False)
+        assert spec.stored()["forms"] == {"choice": False, "cue": True, "type": True}

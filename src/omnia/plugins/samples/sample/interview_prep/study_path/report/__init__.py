@@ -9,6 +9,8 @@ Pure: no ``aqt``/``anki`` import.
   view's focus).
 - ``streak``: :class:`ReviewStreak` and :class:`TodaySummary`, the today strip.
 - ``news``: :class:`UnlockNews`, the toast's lines when notes open.
+- ``notes``: :class:`NoteStates`, where each gated note stands and its topics' Learn decks (for
+  Conversation View's steps).
 """
 
 from omnia.plugins.samples.sample.interview_prep.study_path.report.builder import (

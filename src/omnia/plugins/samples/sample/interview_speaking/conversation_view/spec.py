@@ -1,17 +1,20 @@
-"""How a collection writes its interview threads: :class:`ThreadSpec` and the notes it reads.
+"""How a collection writes its interview conversations: :class:`ThreadSpec` and the notes it reads.
 
 A deck of interview *threads* spreads one conversation over many notes, linked by tags (each
 prefix is a setting):
 
-* ``thread::<id>`` — the thread the note belongs to;
-* ``thread-step::<n>`` — the turn: the interviewer's n-th question (``3`` or ``03``);
-* ``thread-part::<n>`` — the part of the answer this note holds (a long answer is split).
+* ``thread::<id>`` — the thread the note belongs to (``thread::<main question id>`` for a main
+  question and its follow-ups, each its own answered note);
+* ``thread-step::<n>`` — the step: the interviewer's n-th question (``3`` or ``03``);
+* ``thread-part::<n>`` — the part of the answer this note holds (a long answer split over notes).
 
-Only a note with a step AND a part tag is conversation CONTENT. A note in the thread without a
-part tag is a practice variant (a "say the whole answer" card, a "pick the better answer" card):
-it is never listed, but its card still shows the button.
+A step whose notes carry part tags lists only those (a note of it without one is a practice
+variant: a "say the whole answer" card); a step without part tags lists every note of it. A note
+may also list the questions that follow it (its FollowUps field, ``a || b``), the key phrases of
+its answer (KeyPhrases) and, for a mock interview, its time box (MockCard) and rubric (Back).
 
-The panel asks for a thread with a ``load`` message, validated here too: :class:`LoadRequest`.
+The panel asks for a conversation with a ``load`` message, validated here too:
+:class:`LoadRequest`.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -31,11 +34,23 @@ DEFAULT_PART_PREFIX = "thread-part::"
 DEFAULT_QUESTION_FIELD = "Prompt"
 DEFAULT_ANSWER_FIELD = "Answer"
 DEFAULT_FALLBACK_FIELD = "Back"
+DEFAULT_FOLLOW_UPS_FIELD = "FollowUps"
+DEFAULT_KEY_PHRASES_FIELD = "KeyPhrases"
+DEFAULT_MOCK_FIELD = "MockCard"
+DEFAULT_RUBRIC_FIELD = "Back"
+#: How a list field separates its items (``a || b``); without it, one item per line.
+ITEM_SEPARATOR = "||"
 
 
 def _number(value: str) -> Optional[int]:
     """``value`` as a non-negative turn or part number (``"03"`` is 3), else None."""
     return int(value) if value.isascii() and value.isdigit() else None
+
+
+def items(text: str) -> tuple[str, ...]:
+    """A list field's plain text as its items: split at ``||``, else one per line."""
+    parts = text.split(ITEM_SEPARATOR) if ITEM_SEPARATOR in text else text.splitlines()
+    return tuple(part.strip() for part in parts if part.strip())
 
 
 def _read(source: Any, name: str, default: str) -> str:
@@ -59,6 +74,10 @@ class ThreadNote:
         part: Its part number, or None without a (numeric) part tag: a practice variant.
         question: The question field as plain text.
         answer: The answer field as plain text, else the fallback field's.
+        follow_ups: The questions its FollowUps field lists, in order.
+        key_phrases: The key phrases of its answer.
+        mock: It is a mock interview (its mock field is filled).
+        rubric: A mock's rubric, one item per point to tick (empty for any other note).
     """
 
     note_id: int
@@ -67,6 +86,10 @@ class ThreadNote:
     part: Optional[int]
     question: str = ""
     answer: str = ""
+    follow_ups: tuple[str, ...] = ()
+    key_phrases: tuple[str, ...] = ()
+    mock: bool = False
+    rubric: tuple[str, ...] = ()
 
     @property
     def thread(self) -> Optional[str]:
@@ -79,9 +102,9 @@ class ThreadNote:
         return any(own.casefold() == wanted for own in self.threads)
 
     @property
-    def is_content(self) -> bool:
-        """Listed in the conversation: it has both a turn and a part."""
-        return self.step is not None and self.part is not None
+    def has_conversation(self) -> bool:
+        """Its card gets the 💬 button: it is in a thread, or lists follow-ups."""
+        return self.thread is not None or bool(self.follow_ups)
 
 
 @dataclass(frozen=True)
@@ -94,6 +117,10 @@ class ThreadSpec:
     question_field: str = DEFAULT_QUESTION_FIELD
     answer_field: str = DEFAULT_ANSWER_FIELD
     fallback_field: str = DEFAULT_FALLBACK_FIELD
+    follow_ups_field: str = DEFAULT_FOLLOW_UPS_FIELD
+    key_phrases_field: str = DEFAULT_KEY_PHRASES_FIELD
+    mock_field: str = DEFAULT_MOCK_FIELD
+    rubric_field: str = DEFAULT_RUBRIC_FIELD
 
     @classmethod
     def from_settings(cls, settings: Any) -> ThreadSpec:
@@ -119,6 +146,12 @@ class ThreadSpec:
             question_field=_read(entry, "question_field", DEFAULT_QUESTION_FIELD),
             answer_field=_read(entry, "answer_field", DEFAULT_ANSWER_FIELD),
             fallback_field=_read(entry, "fallback_field", DEFAULT_FALLBACK_FIELD),
+            follow_ups_field=_read(entry, "follow_ups_field", DEFAULT_FOLLOW_UPS_FIELD),
+            key_phrases_field=_read(
+                entry, "key_phrases_field", DEFAULT_KEY_PHRASES_FIELD
+            ),
+            mock_field=_read(entry, "mock_field", DEFAULT_MOCK_FIELD),
+            rubric_field=_read(entry, "rubric_field", DEFAULT_RUBRIC_FIELD),
         )
 
     def thread_of(self, tags: Iterable[str]) -> Optional[str]:
@@ -133,6 +166,7 @@ class ThreadSpec:
         answer = strip_markup(fields.get(self.answer_field, ""))
         if not answer:
             answer = strip_markup(fields.get(self.fallback_field, ""))
+        mock = bool(strip_markup(fields.get(self.mock_field, "")))
         return ThreadNote(
             note_id=note_id,
             threads=self._values(tags, self.thread_prefix),
@@ -140,7 +174,17 @@ class ThreadSpec:
             part=self._first_number(tags, self.part_prefix),
             question=strip_markup(fields.get(self.question_field, "")),
             answer=answer,
+            follow_ups=items(strip_markup(fields.get(self.follow_ups_field, ""))),
+            key_phrases=items(strip_markup(fields.get(self.key_phrases_field, ""))),
+            mock=mock,
+            rubric=(
+                items(strip_markup(fields.get(self.rubric_field, ""))) if mock else ()
+            ),
         )
+
+    def lists_follow_ups(self, fields: Mapping[str, str]) -> bool:
+        """Whether a note's stored ``fields`` list follow-ups (cheap: no full read)."""
+        return bool(strip_markup(fields.get(self.follow_ups_field, "")).strip())
 
     def thread_tag(self, thread: str) -> str:
         """The tag that puts a note in ``thread`` (``thread::mock-01``)."""

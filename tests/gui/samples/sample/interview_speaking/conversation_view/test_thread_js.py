@@ -2,8 +2,8 @@
 
 The shared page of the reviewer scripts' tests (``tests/fake_dom.js``, fixture ``run_in_page``),
 a ``pycmd`` that keeps its callbacks, and snapshots of what a learner would see. The reply it
-draws is built by the real :class:`~omnia.plugins.samples.sample.interview_speaking.conversation_view.turns.Conversation`, so the script
-and the payload are tested together.
+draws is built by the real source and panel view (``sources.ThreadNotesSource``,
+``transcript.PanelView``), so the script and the payload are tested together.
 """
 
 from __future__ import annotations
@@ -11,17 +11,21 @@ from __future__ import annotations
 import json
 
 from omnia.core.reviewer.side import ANSWER, QUESTION
-from omnia.plugins.samples.sample.interview_speaking.conversation_view import (
-    reviewer as thread_reviewer,
-)
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.button import (
     ThreadButton,
+)
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.reviewer import (
+    panel as thread_reviewer,
+)
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.sources import (
+    ThreadNotesSource,
 )
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.spec import (
     ThreadSpec,
 )
-from omnia.plugins.samples.sample.interview_speaking.conversation_view.turns import (
-    Conversation,
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.transcript import (
+    PanelOptions,
+    PanelView,
 )
 
 _SPEC = ThreadSpec()
@@ -74,12 +78,21 @@ def _render(side: str, note_id: int = 2, position: str = "top_left") -> str:
     return f"window.omniaThreadView.render({payload});"
 
 
-def _reply(side: str, current: int = 1, *, show_later: bool = False) -> str:
+def _reply(
+    side: str, current: int = 1, *, show_later: bool = False, progress=None
+) -> str:
     """The reply ``ThreadReviewer.on_load`` gives for ``_NOTES[current]``'s card."""
-    turns = Conversation.of("a", _NOTES).panel_turns(
-        _NOTES[current], side, show_later=show_later
+    conversation = ThreadNotesSource().conversation(_NOTES[current], _NOTES)
+    steps = PanelView(
+        conversation,
+        _NOTES[current],
+        side,
+        progress or {},
+        PanelOptions(show_later=show_later),
+    ).steps()
+    return json.dumps(
+        {"ok": True, "kind": "conversation", "steps": steps, "practice": False}
     )
-    return json.dumps({"ok": True, "turns": turns})
 
 
 _CLICK_BUTTON = 'fire(q("omnia-tv__button"), "click");'
@@ -106,12 +119,15 @@ class TestThePanel:
             + 'snap("shown");',
         )
         assert shown["seen"] == [
+            "▶ Practise the whole conversation",
             "Turn 1",
+            "new",
             "Interviewer:",
             "Why us?",
             "You:",
             "Because.",
             "Turn 2",
+            "new",
             "Interviewer:",
             "A project?",
             "Show the rest",
@@ -127,13 +143,15 @@ class TestThePanel:
             + 'fire(q("omnia-tv__toggle"), "click"); snap("revealed");'
             + 'fire(q("omnia-tv__toggle"), "click"); snap("hidden");',
         )
-        assert revealed["seen"][7:] == [
+        seen = revealed["seen"]
+        assert seen[seen.index("A project?") :] == [
             "A project?",
             "Hide the rest",
             "You:",
             "First",
             "Then",
             "Turn 3",
+            "new",
             "Interviewer:",
             "Questions?",
             "You:",
@@ -192,9 +210,10 @@ class TestThePanel:
             + 'snap("shown");',
         )
         assert "Show the rest" not in shown["seen"]
-        assert shown["seen"][-6:] == [
+        assert shown["seen"][-7:] == [
             "Then",
             "Turn 3",
+            "new",
             "Interviewer:",
             "Questions?",
             "You:",
@@ -354,3 +373,213 @@ class TestInTheCardsSlot:
             'snap("cleared");',
         )
         assert (state["present"], state["slotLib"]) == (False, False)
+
+
+def _envelopes() -> str:
+    """JS: the JSON ops the page sent, as ``[op, data]`` (the compact load messages left out)."""
+    return (
+        "function ops() { return calls.filter(function (c) {"
+        " return c.msg.indexOf('omnia:{') === 0; }).map(function (c) {"
+        " var e = JSON.parse(c.msg.slice(6)); return [e.op, e.data]; }); }"
+        "function last(op) { return calls.filter(function (c) {"
+        " return c.msg.indexOf('\"op\": \"' + op + '\"') > 0 ||"
+        " c.msg.indexOf('\"op\":\"' + op + '\"') > 0; }).pop(); }"
+    )
+
+
+def _with_progress() -> str:
+    from omnia.plugins.samples.sample.interview_speaking.conversation_view.transcript import (
+        LEARNING,
+        NoteProgress,
+        Topic,
+    )
+
+    topic = Topic("sd::caching", "caching", "Prep::SD::1 Learn::04 Caching")
+    progress = {
+        1: NoteProgress(LEARNING, recall=0.874, topics=(topic,)),
+        4: NoteProgress(locked=True, waits_for=(("caching", 3),), topics=(topic,)),
+    }
+    return _reply(ANSWER, show_later=True, progress=progress)
+
+
+class TestStepsCarryTheirProgress:
+    def test_a_status_r_a_lock_with_its_reason_and_the_ways_on(self, run_in_page):
+        shown, sent = _run(
+            run_in_page,
+            _envelopes()
+            + _render(ANSWER)
+            + _CLICK_BUTTON
+            + f"calls[0].cb({_with_progress()});"
+            + 'snap("shown");'
+            + 'fire(q("omnia-tv__chip"), "click");'
+            + 'fire(q("omnia-tv__learn"), "click");'
+            + "out.push(ops());",
+        )
+
+        seen = shown["seen"]
+        assert seen[1:5] == ["Turn 1", "learning", "R 87 %", "caching"]
+        assert "🔒 Locked" in seen
+        assert (
+            "Opens when its topics are learned: caching (3 more cards secure)." in seen
+        )
+        assert "Open the Learn deck" in seen
+        assert sent == [
+            ["topic", {"topic": "sd::caching"}],
+            ["learn", {"deck": "Prep::SD::1 Learn::04 Caching"}],
+        ]
+
+    def test_a_question_without_a_model_answer_says_so(self, run_in_page):
+        reply = json.dumps(
+            {
+                "ok": True,
+                "kind": "conversation",
+                "practice": False,
+                "steps": [
+                    {
+                        "title": "Turn 1",
+                        "current": True,
+                        "hidden": False,
+                        "questions": ["Why?"],
+                        "parts": [],
+                        "answered": False,
+                        "keyPhrases": [],
+                        "noteId": 0,
+                        "progress": None,
+                    }
+                ],
+            }
+        )
+        (shown,) = _run(
+            run_in_page,
+            _render(ANSWER) + _CLICK_BUTTON + f"calls[0].cb({reply});" + 'snap("x");',
+        )
+        assert shown["seen"][-3:] == ["Why?", "You:", "No model answer yet."]
+
+
+class TestAMockInterview:
+    def test_its_scenario_rubric_to_tick_and_pushbacks(self, run_in_page):
+        reply = json.dumps(
+            {
+                "ok": True,
+                "kind": "mock",
+                "practice": False,
+                "scenario": "Design a feed.",
+                "rubric": ["clarify", "size"],
+                "steps": json.loads(_reply(ANSWER, show_later=True))["steps"][:1],
+            }
+        )
+        shown, ticked = _run(
+            run_in_page,
+            _render(ANSWER)
+            + _CLICK_BUTTON
+            + f"calls[0].cb({reply});"
+            + 'snap("shown");'
+            + 'var box = q("omnia-tv__rubric").querySelectorAll("input")[1];'
+            + 'box.checked = true; fire(box, "change"); snap("ticked");',
+        )
+        seen = shown["seen"]
+        assert seen[1:8] == [
+            "Scenario",
+            "Design a feed.",
+            "Rubric: tick what you covered",
+            "0 of 2",
+            "clarify",
+            "size",
+            "Pushbacks",
+        ]
+        assert "1 of 2" in ticked["seen"]
+        assert shown["calls"][0] == "omnia:thread_view:load:2:answer"
+
+
+_PRACTISE = 'fire(q("omnia-tv__practise"), "click");'
+
+
+class TestPractisingTheConversation:
+    def test_each_step_is_asked_heard_checked_and_summed_up(self, run_in_page):
+        listening, checking, summary, sent = _run(
+            run_in_page,
+            _envelopes()
+            + _render(ANSWER)
+            + _CLICK_BUTTON
+            + f"calls[0].cb({_reply(ANSWER, show_later=True)});"
+            + _PRACTISE
+            + 'last("listen").cb({voice: true}); snap("listening");'
+            + 'window.omniaThreadView.heard({phase: "recording", done: false});'
+            + 'window.omniaThreadView.heard({phase: "idle", done: true, text: "Because."});'
+            + 'snap("checking");'
+            + 'last("check").cb({ok: true, covered: [], missed: ["mission"], slow: true,'
+            + ' said: "0 of 1 key phrases", slowWords: "slow start: 7 s"});'
+            + 'last("listen").cb({voice: true});'
+            + 'window.omniaThreadView.heard({phase: "idle", done: true, text: "First"});'
+            + 'last("check").cb({ok: true, covered: [], missed: [], slow: false, said: ""});'
+            + 'last("listen").cb({voice: true});'
+            + 'window.omniaThreadView.heard({phase: "idle", done: true, note: "Nothing"});'
+            + 'last("check").cb({ok: true, covered: [], missed: [], slow: false, said: ""});'
+            + 'snap("summary");'
+            + "out.push(ops());",
+        )
+
+        assert listening["seen"][-3:] == [
+            "Why us?",
+            "Listening… answer aloud.",
+            "I'm done",
+        ]
+        assert checking["seen"][-2:] == ["You said:", "Because."]
+        assert summary["seen"] == [
+            "How it went",
+            "Turn 1",
+            "Missed: mission",
+            "slow start: 7 s",
+            "Practise again",
+            "Back to the conversation",
+        ]
+        names = [op for op, _data in sent]
+        assert names == [
+            "listen",
+            "check",
+            "listen",
+            "check",
+            "listen",
+            "check",
+            "cancel",
+        ]
+        first_check = sent[1][1]
+        assert (first_check["note"], first_check["text"]) == (1, "Because.")
+        assert first_check["startMs"] >= 0
+
+    def test_without_voice_answer_the_learner_reveals_and_ticks(self, run_in_page):
+        revealed, sent = _run(
+            run_in_page,
+            _envelopes()
+            + _render(ANSWER)
+            + _CLICK_BUTTON
+            + f"calls[0].cb({_reply(ANSWER, show_later=True)});"
+            + _PRACTISE
+            + 'last("listen").cb({voice: false});'
+            + 'fire(q("omnia-tv__reveal"), "click"); snap("revealed");'
+            + 'fire(q("omnia-tv__next"), "click");'
+            + "out.push(ops());",
+        )
+        assert "Voice Answer is off" in revealed["seen"][-4]
+        assert revealed["seen"][-3:] == ["You:", "Because.", "Next question"]
+        assert sent[-1] == [
+            "check",
+            {"note": 1, "startMs": sent[-1][1]["startMs"], "ticks": []},
+        ]
+
+    def test_stop_and_closing_the_panel_drop_the_answer_in_progress(self, run_in_page):
+        stopped, closed = _run(
+            run_in_page,
+            _envelopes()
+            + _render(ANSWER)
+            + _CLICK_BUTTON
+            + f"calls[0].cb({_reply(ANSWER, show_later=True)});"
+            + _PRACTISE
+            + 'fire(q("omnia-tv__stop"), "click");'
+            + "out.push(ops().map(function (o) { return o[0]; }));"
+            + 'fire(q("omnia-tv__again"), "click");'
+            + 'fire(q("omnia-tv__close"), "click");'
+            + "out.push(ops().map(function (o) { return o[0]; }));",
+        )
+        assert stopped == ["listen", "cancel"]
+        assert closed == ["listen", "cancel", "listen", "cancel"]

@@ -2,65 +2,99 @@
 
 ## How to use
 
-Conversation View shows the whole interview conversation around a card, turn by turn.
-It comes with the **Interview Speaking** sample, and it is on for that sample's [note type](../glossary/README.md#note-type).
+An interviewer rarely stops at one question: they go deeper, step by step. Conversation View
+shows the whole conversation around a card, Q1 → A1 → Q2 → A2 …, and lets you practise it aloud
+from start to end. It comes with the **Interview Speaking** sample, and it is on for that
+sample's [note type](../glossary/README.md#note-type).
 
-You practise a mock interview whose answers are split over several cards.
-
-1. **Open Features → Conversation View.** The Interview Speaking note type is listed with **Show
-   the button** ticked. Its **Question field** is Prompt and its **Answer field** is Answer.
-   **Fallback answer field** (Back) is read when Answer is empty.
-   ![Features, Conversation View: Interview Speaking listed, with Show the button and its fields](images/01-features.png)
-2. **Tag the notes of one conversation.** Three tags place a note in it:
+1. **Write a conversation.** Give the main question and each deeper question after it a note of
+   its own, with its own answer, and tag them alike:
 
    | Tag | Means |
    |---|---|
-   | `thread::mock-01` | the conversation |
-   | `thread-step::2` | the turn: the interviewer's question number |
-   | `thread-part::1` | which part of your answer this note holds |
+   | `thread::caching-intro` | the conversation they belong to |
+   | `thread-step::2` | the step: the interviewer's question number |
 
-   Other tag names? Change **Thread tag prefix**, **Turn tag prefix** or **Part tag prefix**.
-3. **Review a card of the conversation.** A 💬 button sits at the right end of the card's top
-   row. **Position** can put it in a corner instead.
+   The notes may sit in different decks: the conversation is found by its tag. A note outside any
+   conversation whose **FollowUps** lists the next questions (`Why? || What if it fails?`) gets a
+   conversation of its own, too.
+2. **Review a card of it.** A 💬 button sits at the right end of the card's top row.
+
    ![An Interview Speaking card with the 💬 button at the end of its top row](images/02-button.png)
-4. **Click 💬.** The panel lists each question and your answer, turn by turn. This card's turn is
-   highlighted. Its answer and the later turns wait behind **Show the rest**.
-   **Show what comes after this card** shows the later turns at once.
-   ![The conversation panel: turn 1, turn 2 highlighted, and Show the rest](images/03-panel.png)
-5. **Close it** with ✕, Esc, or a click outside the panel.
+3. **Click 💬.** The panel lists every step, questions and answers, to the end. This card's step
+   is highlighted, and on the question side its own answer waits behind **Show the rest**. Each
+   step shows a dot (grey **new**, amber **learning**, green **secure**) and its **R**, how well
+   you recall it now. A question no note answers yet says *No model answer yet*.
+
+   ![The conversation: three steps, the second highlighted, its answer behind Show the rest](images/03-panel.png)
+4. **Follow a topic.** With **Interview Prep**'s Study Path on, each step shows its topic chips;
+   a chip opens the Interview Prep pane on that topic. A step Study Path still holds is dimmed
+   with 🔒 and why (*Opens when its topics are learned: caching (3 more cards secure)*), its
+   answer still shown; **Open the Learn deck** shows that topic's lessons in Browse.
+
+   ![A locked step, dimmed, with its reason and Open the Learn deck](images/04-locked.png)
+5. **Practise the whole conversation.** Press **▶ Practise the whole conversation**. The
+   interviewer asks the first question; answer aloud. [Voice Answer](../voice-answer/README.md)
+   listens and ends on a pause (or press **I'm done**), shows what you said and which key phrases
+   you missed, and the next question appears. At the end, **How it went** lists each step's missed
+   key phrases and slow starts (more than 5 seconds before you spoke). Nothing is graded, and no
+   card's schedule changes.
+
+   ![Practising: the question, what you said, the key phrases missed, the next question](images/05-practise.png)
+6. **A mock interview.** On a Mock card, 💬 shows the scenario, its rubric with a box per point
+   to tick after you answered (counted, never saved), and its pushbacks: the deeper questions of
+   its conversation, each with its model answer.
+
+   ![A mock interview: the scenario, the rubric to tick, the pushbacks](images/06-mock.png)
+7. **Close it** with ✕, Esc, or a click outside the panel.
+
+### Settings
+
+They are on **Features → Conversation View**, each with an ⓘ:
+
+- **Show what comes after this card** (on): the whole conversation at once. Off: the steps after
+  this card wait behind **Show the rest**.
+- **Hide answers of steps I haven't reached** (off): the answers of steps you have not studied
+  yet (new, or held by Study Path) wait behind **Show the rest**; their questions stay.
+- **Position**: in the card (the slot at the end of its top row), or a corner.
+- Per note type: **Question field** (Prompt), **Answer field** (Answer), **Follow-ups field**
+  (FollowUps), **Key phrases field** (KeyPhrases), **Mock field** (MockCard) and **Rubric
+  field** (Back).
+
+![Features, Conversation View: Interview Speaking listed, with its fields](images/01-features.png)
 
 ### Add it to a note type of your own
 
-1. **Type the note type in Add a note type…** under the list on **Features**, and pick it.
-   Only the note types of installed samples are offered there. A sample's own pane offers every
-   note type.
-2. **Pick its question and answer fields** on the right. The button follows from the next card.
+1. **Type the note type in Add a note type…** under the list on **Features**, and pick it. Only
+   the note types of installed samples are offered there; a sample's own pane offers every note
+   type.
+2. **Pick its fields** on the right. The button follows from the next card.
 
 ## Watch out
 
 - **Show the rest reveals this card's answer** on the question side. Try to answer first.
-- **Only notes with a part tag are listed.** A "say the whole answer" card of the same turn is
+- **A long answer split over notes** (`thread-part::1`, `thread-part::2` on notes of one step)
+  is listed part by part; a note of that step without a part tag is a practice variant and is
   not listed, but its card still shows the button.
-- **Turns and parts go in number order:** 2 comes before 10, and 02 is the same as 2.
+- **Steps go in number order:** 2 comes before 10, and 02 is the same as 2.
+- **Practising needs Voice Answer** to listen. With it off, show the model answer yourself and
+  tick the key phrases you said.
 - **Fields show as plain text.** Formatting, images and sounds are left out.
 - **Corners:** if Grading Status or Voice Answer sits in a corner too, give each its own corner.
-- **Interview Speaking 1.1.0 or later** keeps a place for the button in the card. Older cards show
-  it top left: update the sample.
-- **A card template of your own** can keep a place too: add
-  `<span class="omnia-slot" data-omnia="thread_view"></span>` where the button should sit.
+- **A card template of your own** can keep a place for the button: add
+  `<span class="omnia-slot" data-omnia="thread_view"></span>` where it should sit.
 
 ## When something looks wrong
 
 | You see | What to do |
 |---|---|
-| No 💬 button | Check it is on for the [note type](../glossary/README.md#note-type), and the note has a `thread::` tag. Then show the next card |
-| The button is gone from your own note type after an update | It now runs per note type. Add your note type on **Features** |
-| The button is gone from Interview Speaking cards | An earlier version switched it off. Tick **Show the button** |
-| *Nothing to show yet…* | No note has both a turn tag and a part tag. Add them to the answer notes |
-| A note is missing from the panel | It has no part tag, no turn tag, or a turn that is not a number |
-| The question or answer is empty | The note type uses other [field](../glossary/README.md#field) names. Pick its **Question field** and **Answer field** |
+| No 💬 button | Check it is on for the [note type](../glossary/README.md#note-type), and the note has a `thread::` tag or a filled **FollowUps**. Then show the next card |
+| *Nothing to show yet…* | No note of the conversation has a step tag. Add `thread-step::1`, `thread-step::2`… |
+| A note is missing from the panel | It has no step tag, a step that is not a number, or its step has part tags and it has none |
+| The question or answer is empty | The note type uses other [field](../glossary/README.md#field) names. Pick them on **Features** |
+| No dots' colours, no chips, no 🔒 | Study Path is off: the dots then say only new or learning |
+| **Practise** asks you to tick | Voice Answer is off. Turn it on to answer aloud |
 | Notes of another conversation appear | They share the thread tag. Give each conversation its own name |
-| The button covers part of your card | Set **Position** to **In the card (else top left)**, or another corner |
 | *This note no longer exists.* | The note was deleted. Show the next card |
 
 ## Where

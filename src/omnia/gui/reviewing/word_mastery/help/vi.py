@@ -243,8 +243,8 @@ _SETTINGS = {
     "front_swaps": SettingHelp(
         label="Mặt trước: hỏi từ",
         what=_md("""
-            Các cặp field: ở [mức gõ](terms.md#type-form), mặt trước thỉnh thoảng hỏi từ field
-            thứ hai của một cặp thay cho field thứ nhất ([đổi field](terms.md#swap)), có che
+            Các cặp field: khi thẻ tới [Đổi khi](setting:swap_when), mặt trước thỉnh thoảng hỏi
+            từ field thứ hai của một cặp thay cho field thứ nhất ([đổi field](terms.md#swap)), có che
             đáp án trong đó. Bạn luôn trả lời field câu trả lời: đổi field chỉ thay manh mối
             mặt trước hiện ra. Field thứ nhất chỉ chọn được trong các field mặt trước hiện ra;
             field thứ hai phải chứa cùng loại nội dung (chữ, audio, ảnh).
@@ -266,8 +266,8 @@ _SETTINGS = {
     "back_audio_swaps": SettingHelp(
         label="Mặt sau: phát audio",
         what=_md("""
-            Các cặp field audio: ở [mức gõ](terms.md#type-form), mặt sau thỉnh thoảng phát field
-            thứ hai của một cặp thay cho field thứ nhất ([audio mặt sau](terms.md#back-audio)).
+            Các cặp field audio: khi thẻ tới [Đổi khi](setting:swap_when), mặt sau thỉnh thoảng
+            phát field thứ hai của một cặp thay cho field thứ nhất ([audio mặt sau](terms.md#back-audio)).
             Field thứ nhất chỉ chọn được trong các audio mặt sau phát; field thứ hai phải là một
             field audio khác.
             """),
@@ -285,16 +285,33 @@ _SETTINGS = {
     "swap_share": SettingHelp(
         label="Tỉ lệ đổi",
         what=_md("""
-            Tỉ lệ lượt ôn ở [mức gõ](terms.md#type-form) có đổi: các lượt đó dùng field thứ hai
-            của một cặp, các lượt còn lại giữ field thứ nhất. Dưới mức gõ luôn dùng field thứ
-            nhất. Mặt trước và mặt sau quyết định riêng ([đổi field](terms.md#swap)).
+            Tỉ lệ lượt ôn có đổi khi thẻ đã tới [Đổi khi](setting:swap_when): các lượt đó dùng
+            field thứ hai của một cặp, các lượt còn lại giữ field thứ nhất. Trước đó luôn dùng
+            field thứ nhất. Mặt trước và mặt sau quyết định riêng ([đổi field](terms.md#swap)).
             """),
         effect=_md("""
             0 % không bao giờ đổi; 100 % luôn đổi, khi field thứ hai của một cặp có dữ liệu. Cặp
             được chọn cố định theo từng lượt ôn, nên câu hỏi và đáp án khớp nhau.
             """),
         example=_md("""
-            70 %: 70 % lượt ôn ở mức gõ hỏi từ Example 1 và 30 % giữ định nghĩa.
+            70 %: 70 % lượt ôn sau mốc Đổi khi hỏi từ Example 1 và 30 % giữ định nghĩa.
+            """),
+    ),
+    "swap_when": SettingHelp(
+        label="Đổi khi",
+        what=_md(f"""
+            Trí nhớ một thẻ cần có trước khi bắt đầu đổi field: [stability]({_SR}) và khả năng
+            nhớ ngay lúc này. Khi bạn chưa đặt ở đây, nó theo dòng **Gõ** của note type
+            ([mức gõ](terms.md#type-form)) và đổi theo dòng đó; **Giống mức Gõ** nối lại.
+            """),
+        effect=_md("""
+            Dưới mốc này, mặt trước và mặt sau luôn hiện field thứ nhất. Thẻ mới, đang học hoặc
+            học lại không bao giờ đổi, và một lượt [Level 2](terms.md#level-2) cũng không bao giờ
+            đổi, dù trí nhớ thế nào: nó hỏi một đáp án khác, nên mặt trước giữ nguyên.
+            """),
+        example=_md("""
+            Gõ từ S ≥ 7 ngày và R ≥ 85 %: một từ gõ tốt được một tuần bắt đầu hiện câu ví dụ. Đặt
+            2 ngày ở đây thì câu ví dụ xuất hiện sau hai ngày, khi thẻ vẫn còn là cue.
             """),
     ),
     "unlocks_after": SettingHelp(
@@ -367,9 +384,10 @@ _SETTINGS = {
             lập trong tab **Level 2**.
             """),
         effect=_md("""
-            Hai tab cùng chỉnh một card template: đáp án, dạng hỏi và đổi field của Level 1;
-            điều kiện vào, các đáp án và nấc thang của Level 2. Template không có đáp án Level
-            2 thì luôn ở Level 1.
+            Hai tab nằm dưới **Đáp án** khi thẻ đã có field câu trả lời. Mỗi mức có các ô chọn
+            dạng hỏi riêng: Level 1 kèm nguồn lựa chọn của choice và kiểu gợi ý của cue; Level 2
+            nằm cạnh điều kiện vào, các đáp án và nấc thang. Template không có đáp án Level 2 thì
+            luôn ở Level 1. Phần đổi field là một mục riêng và không bao giờ diễn ra ở Level 2.
             """),
         example=_md("""
             mean2word hỏi từ; sau khi đã nhớ được một tháng, nó có thể hỏi “một từ đồng nghĩa
@@ -539,25 +557,11 @@ _SETTINGS = {
             [nấc thang](terms.md#ladder): gõ → cue → choice. Sai là Again hoặc Hard.
             """),
         effect=_md("""
-            Sai ở choice sẽ đưa nó về Level 1 khi [cài đặt bên dưới](setting:choice_miss_to_level_one)
-            được bật.
+            Sai ở choice luôn đưa nó về Level 1: các lượt chọn nó khi đó hỏi đáp án của chính thẻ,
+            và một câu đúng đưa nó lên lại choice.
             """),
         example=_md("""
             Với 2: một từ đồng nghĩa gõ sai hai lần liền thì lại được hỏi dạng cue.
-            """),
-    ),
-    "choice_miss_to_level_one": SettingHelp(
-        label="Sai ở choice của Level 2 thì về Level 1",
-        what=_md("""
-            Một lần sai ở nấc thấp nhất của [nấc thang](terms.md#ladder) Level 2, choice, có
-            đưa đáp án đó về Level 1 không.
-            """),
-        effect=_md("""
-            Những lượt chọn trúng nó sau đó sẽ hỏi đáp án của chính thẻ; trả lời đúng thì nó
-            lên lại choice. Tắt: nó ở lại choice.
-            """),
-        example=_md("""
-            Bật: chọn sai một từ đồng nghĩa; lần sau thẻ hỏi chính từ đó.
             """),
     ),
     "miss_grade": SettingHelp(
@@ -669,7 +673,12 @@ TEXT = HelpText(
         "group_options_by": "Nhóm lựa chọn theo",
         "keep_options_apart_by": "Tách lựa chọn theo",
         "group_forms": "Dạng hỏi",
-        "forms_hint": "Chọn các dạng thẻ này có thể được hỏi (cả hai mức).",
+        "forms_hint": "Chọn các dạng Level 1 có thể hỏi thẻ này.",
+        "forms_hint_two": "Chọn các dạng Level 2 có thể hỏi thẻ này.",
+        "answer_none_hint": (
+            "Không có field câu trả lời: Memory Stages không hỏi gì trên thẻ này; chỉ các phần "
+            "đổi bên dưới thay đổi nó."
+        ),
         "form_choice": "Choice — chọn trong các lựa chọn",
         "form_cue": "Cue — trả lời từ gợi ý",
         "form_type": "Gõ — trả lời không trợ giúp",
@@ -719,7 +728,6 @@ TEXT = HelpText(
         "move_down_after": "Xuống nấc sau",
         "right_in_a_row": "câu đúng liên tiếp",
         "misses": "lần sai",
-        "choice_miss_to_level_one": "Sai ở choice của Level 2 thì về Level 1",
         "miss_grade": "Sai ở đây được chấm là",
         "grade_again": "Again",
         "grade_hard": "Hard",
@@ -744,8 +752,11 @@ TEXT = HelpText(
         "and_r": "R ≥",
         "group_unlocking": "Mở khóa",
         "all_note_types": "mọi note type",
-        "swaps_title": "Đổi ở mức gõ",
-        "swaps_note": "khi thẻ tới mức Gõ",
+        "swaps_title": "Đổi",
+        "swap_when_label": "Đổi khi",
+        "swaps_linked": "= dòng Gõ của note type",
+        "same_as_type": "Giống mức Gõ",
+        "same_as_type_tip": "Theo lại ngưỡng Gõ của note type",
         "add_pair": "+ Thêm",
         "remove_pair": "Gỡ cặp này",
         "no_pairs": "không có",
@@ -829,6 +840,11 @@ TEXT = HelpText(
         "warn_regex_invalid": (
             "{template}: một quy tắc Regex của đáp án Level 2 “{field}” không phải biểu thức "
             "chính quy hợp lệ."
+        ),
+        "warn_answer_looks_like_id": (
+            "{template}: field câu trả lời “{field}” chứa mã định danh như “{example}”, không "
+            "phải câu trả lời; chúng sẽ hiện làm lựa chọn. Hãy chọn field chứa câu trả lời, "
+            "hoặc (không)."
         ),
         "warn_level_two_no_items": (
             "{template}: đáp án Level 2 “{field}” không có mục nào trong các note đã kiểm tra, "

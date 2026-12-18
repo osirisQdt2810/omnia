@@ -7,7 +7,7 @@ or misses in a row (negative):
 
 * ``move_up_after`` right answers in a row move it up one rung (Level 1 → choice → cue → type);
 * ``move_down_after`` misses in a row move it down one (type → cue → choice);
-* a miss at the choice sends it back to Level 1 when the template says so, else it stays;
+* a miss at the choice always sends it back to Level 1;
 * the streak starts again at every move, and stays as it is while the card is not at Level 2
   (after a lapse or a break, the target goes on from where it was).
 
@@ -61,7 +61,6 @@ class Ladder:
 
     up_after: int = 1
     down_after: int = 1
-    choice_miss_to_level_one: bool = True
 
     def after(self, state: TargetState, right: bool) -> TargetState:
         """``state`` after one answer, right or missed."""
@@ -72,9 +71,7 @@ class Ladder:
             return TargetState(state.rung, streak)
         streak = min(state.streak, 0) - 1
         if state.rung == Rung.CHOICE:
-            if self.choice_miss_to_level_one:
-                return TargetState(Rung.LEVEL_ONE, 0)
-            return TargetState(state.rung, streak)
+            return TargetState(Rung.LEVEL_ONE, 0)
         if state.rung > Rung.CHOICE and -streak >= self.down_after:
             return TargetState(Rung(state.rung - 1), 0)
         return TargetState(state.rung, streak)

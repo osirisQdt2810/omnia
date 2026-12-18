@@ -1,11 +1,17 @@
-"""Conversation View: the whole interview thread a card belongs to, one click away.
+"""Conversation View: the whole interview conversation a card belongs to, one click away.
 
-Some decks are made of interview *threads*: one interviewer's questions asked in order, with a
-long answer split over several notes. Reviewing one of them, the learner wants the conversation
-so far. A card whose note is in a thread gets a small 💬 button: in the slot its card template
+An interview question rarely comes alone: the interviewer goes deeper, step by step. A card
+whose note is part of such a conversation gets a small 💬 button: in the slot its card template
 keeps for it (``<span class="omnia-slot" data-omnia="thread_view">``), else in a corner of the
-card area, and a click opens a panel listing the thread's turns, the current one highlighted,
-with what the card should not give away yet behind "Show the rest".
+card area. A click opens the whole transcript, Q1 → A1 → Q2 → A2 …, the card's own step
+highlighted and its own answer behind "Show the rest" on the question side; each step with its
+status dot, R and topic chips, and the steps Study Path still holds dimmed with why. From there
+the learner can practise the whole conversation aloud. A mock interview's card shows its
+scenario, its rubric to tick and its pushbacks instead.
+
+A conversation is written one of two ways (one interface, ``sources``): notes chained by a
+``thread::`` tag in step order (the main path: each follow-up is its own answered note), or one
+note whose FollowUps lists the questions that follow it.
 
 A sample feature (ADR-040), not a plugin: the Interview Speaking sample declares it, so it is on
 for that sample's note type unless the learner turns it off, and the learner can turn it on for
@@ -14,14 +20,14 @@ any other note type in the Sample Library, with the fields that note type reads.
 This module is the feature and nothing else;
 ``gui/samples/sample/interview_speaking/conversation_view/web`` holds its script and stylesheet.
 
-Modules:
+Modules and packages:
 
-- ``spec``: How a collection writes its interview threads (:class:`ThreadSpec`), and the panel's
+- ``spec``: How a collection writes its conversations (:class:`ThreadSpec`), and the panel's
   ``load`` message, validated (pure).
-- ``turns``: A thread's turns in order, and what the panel draws of them (pure).
+- ``sources``: Where a conversation comes from: thread notes, or one note's follow-ups (pure).
+- ``transcript``: What the panel shows: steps, progress, a mock's view, a practice step (pure).
 - ``button``: The button of one card, with the panel's fixed words (pure).
-- ``reviewer``: The reviewer glue on the web injector: the button per card and the ``load``
-  handler.
+- ``reviewer``: The reviewer glue on the web injector: the button, the handlers, progress.
 - ``config``: The settings models, the feature's and each note type's.
 """
 
@@ -61,9 +67,10 @@ class ConversationViewFeature(SampleFeature):
         "nút trên thẻ.",
     )
     usage = Text(
-        "Review a card tagged thread::… of a note type it is on for, and click its 💬 button.",
-        "Ôn một thẻ có tag thread::… thuộc note type đang bật tính năng, rồi bấm nút 💬 "
-        "của thẻ.",
+        "Review a card tagged thread::… (or whose note lists FollowUps) of a note type it is "
+        "on for, and click its 💬 button.",
+        "Ôn một thẻ có tag thread::… (hoặc có note liệt kê FollowUps) thuộc note type đang "
+        "bật tính năng, rồi bấm nút 💬 của thẻ.",
     )
     guide = "thread-view"
     config_model = ConversationViewSettings

@@ -29,27 +29,28 @@ Trong **Mở khóa**:
 ### Mỗi card template
 
 Mỗi card template có một thẻ chọn dưới các ngưỡng: tên và trạng thái của nó (● luôn mở, 🔒 chờ
-template mà nó mở sau, 🔓 đã mở ở một số note, kèm số note). Một thẻ chọn có hai mức, **Level 1**
-và **Level 2**. Cài đặt của Level 1 chia thành bốn nhóm: **Đáp án**, **Dạng hỏi**, **Đổi ở mức gõ**
-và **Nâng cao** (đang thu gọn). Nút **Xem trước** của nó hiện lộ trình của một thẻ ngẫu nhiên (xem
-phần hướng dẫn).
+template mà nó mở sau, 🔓 đã mở ở một số note, kèm số note). Phần của nó có ba mục: **Đáp án**
+(field câu trả lời và, khi đã đặt field đó, hai tab **Level 1** và **Level 2**, mỗi tab có **Dạng
+hỏi** riêng), **Đổi** và **Nâng cao** (đang thu gọn). Nút **Xem trước** của nó hiện lộ trình của một
+thẻ ngẫu nhiên (xem phần hướng dẫn).
 
 | Cài đặt | Làm gì | Để mặc định |
 |---|---|---|
-| **Field câu trả lời** | [field](../glossary/README.vi.md#field) mà thẻ hỏi bạn nhớ ra, trong một ô: ô gõ riêng của template, nếu không có thì ô Memory Stages thêm vào. Gõ đáp án, hoặc nói và Voice Answer gõ giúp | *(không)*: thẻ tự nó không hỏi gì; chỉ các cặp đổi field có tác dụng |
-| **Dạng hỏi: Choice, Cue, Gõ** | các dạng thẻ có thể được hỏi. Dạng cần mà không được chọn nhường cho dạng khó hơn kế tiếp đang được chọn, nếu không thì dạng dễ hơn gần nhất; không chọn dạng nào thì thẻ giữ nguyên như template | cả ba được chọn |
+| **Field câu trả lời** | [field](../glossary/README.vi.md#field) mà thẻ hỏi bạn nhớ ra, trong một ô: ô gõ riêng của template, nếu không có thì ô Memory Stages thêm vào. Gõ đáp án, hoặc nói và Voice Answer gõ giúp | *(không)*: thẻ tự nó không hỏi gì, mục **Đáp án** không hiện gì thêm, chỉ các cặp đổi field có tác dụng |
+| **Dạng hỏi: Choice, Cue, Gõ** (mỗi mức) | các dạng thẻ có thể được hỏi ở mức đó. Dạng cần mà không được chọn nhường cho dạng khó hơn kế tiếp đang được chọn, nếu không thì dạng dễ hơn gần nhất; không chọn dạng nào thì thẻ giữ nguyên như template | cả ba được chọn; Level 2 bắt đầu bằng dấu chọn của Level 1 |
 | **Lựa chọn lấy từ** (cạnh Choice) | field chứa các phương án sai: a \|\| b \|\| c, mỗi dòng một phương án, hoặc một danh sách | đáp án của các note khác |
 | **Gợi ý** (cạnh Cue) | cue che đáp án thế nào: điền chỗ trống, chữ đầu và cuối, nửa đầu, xáo chữ, hoặc **Ngẫu nhiên** (mỗi lượt một kiểu, trong các kiểu hợp với đáp án) | *Ngẫu nhiên* |
 | **Nâng cao: Nhóm lựa chọn theo** | phương án sai của choice lấy trước từ các note có cùng giá trị field này với thẻ, nên khó phân biệt hơn. *Topic*: một từ "Health" nhận các từ "Health" khác trước. Chỉ các lựa chọn thêm từ note khác mới được nhóm: lựa chọn ghi sẵn trong **Lựa chọn lấy từ** giữ nguyên | không |
 | **Nâng cao: Tách lựa chọn theo** | phương án sai không bao giờ có cùng giá trị field này với thẻ, nên đáp án gần đúng không bị đưa ra như phương án sai. *Word (family)*: "resilience" không bao giờ là lựa chọn cho "resilient". Chỉ các lựa chọn thêm từ note khác mới được tách: lựa chọn ghi sẵn trong **Lựa chọn lấy từ** giữ nguyên | không |
-| **Đổi ở mức gõ: Tỉ lệ đổi** | tỉ lệ lượt ôn ở **Gõ** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; dưới **Gõ** luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
+| **Đổi: Đổi khi** S ≥ … · R ≥ … | đạt cả hai thì các cặp đổi field của thẻ có thể áp dụng; thẻ mới, đang học hoặc học lại và lượt Level 2 không bao giờ đổi. **Giống mức Gõ** theo lại dòng **Gõ** của note type | dòng **Gõ** (7 ngày, 85%) |
+| **Tỉ lệ đổi** | tỉ lệ lượt ôn sau mốc **Đổi khi** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; trước mốc đó luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
 | **Mặt trước: hỏi từ** | các cặp *field hiện ở mặt trước* → *field khác cùng loại nội dung* (chữ, audio, ảnh); lượt ôn có đổi hỏi từ một cặp, chọn ngẫu nhiên với cơ hội như nhau trong các cặp mà note có điền, có che đáp án (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. **+ Thêm** một cặp, ✕ để gỡ | không |
 | **Mặt sau: phát audio** | các cặp *audio phát ở mặt sau* → *field audio khác*; lượt ôn có đổi phát một trong số đó thay vào | không |
 
 ### Level 2
 
-Khi thẻ đã vững, Level 2 hỏi một đáp án khác của note. Cài đặt của nó chia thành bốn nhóm: **Điều
-kiện vào**, **Các đáp án**, **Nấc thang** và **Xem trước**.
+Khi thẻ đã vững, Level 2 hỏi một đáp án khác của note. Cài đặt của nó chia thành năm nhóm: **Điều
+kiện vào**, **Dạng hỏi**, **Các đáp án**, **Nấc thang** và **Xem trước**.
 
 | Cài đặt | Làm gì | Để mặc định |
 |---|---|---|
@@ -61,8 +62,7 @@ kiện vào**, **Các đáp án**, **Nấc thang** và **Xem trước**.
 | **Phần đáp án** | phần nào của mỗi mục là đáp án: **Tự động** (bỏ từ loại ở đầu, cắt ở ` (` hoặc `:`), hoặc **Tự viết** như trên | Tự động |
 | **Field âm thanh** | field chứa audio của các mục: mặt sau chỉ phát audio của mục được hỏi, khớp theo nguyên từ trong tên tệp | không |
 | **Khi không có audio** | **Đọc bằng TTS** hoặc **Không có âm thanh** cho mục không có audio | Đọc bằng TTS |
-| **Lên nấc sau** / **Xuống nấc sau** | bao nhiêu câu đúng (Good, Easy) hoặc sai (Again, Hard) liên tiếp đưa một đáp án lên hoặc xuống nấc thang: Level 1 → choice → cue → gõ | 1 / 1 |
-| **Sai ở choice của Level 2 thì về Level 1** | sai ở nấc thấp nhất đưa đáp án đó về Level 1 | bật |
+| **Lên nấc sau** / **Xuống nấc sau** | bao nhiêu câu đúng (Good, Easy) hoặc sai (Again, Hard) liên tiếp đưa một đáp án lên hoặc xuống nấc thang: Level 1 → choice → cue → gõ; sai ở choice luôn đưa nó về Level 1 | 1 / 1 |
 | **Sai ở đây được chấm là** | một lần sai ở Level 2 được chấm là gì: **Hard** hoặc **Again** | Hard |
 
 ### Phần kiểm tra chặn những gì
@@ -82,7 +82,8 @@ một trong những điều sau hiện màu đỏ và không được lưu:
 
 Hiện màu vàng, và vẫn được lưu: field trống ở một số note (các note đó giữ field cũ), câu ví dụ
 không tìm thấy đáp án hoặc đáp án vẫn hiện trên thẻ đã thử, field thứ nhất của một cặp mà mặt của nó
-không hiện, lựa chọn không đọc được, template có bài kiểm tra riêng, và note type cloze.
+không hiện, lựa chọn không đọc được, field câu trả lời có giá trị trông như mã định danh, template có
+bài kiểm tra riêng, và note type cloze.
 
 ### Note type nhỏ nhất dùng được
 

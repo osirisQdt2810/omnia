@@ -35,15 +35,20 @@ class TestWhatTheTabShows:
             "part_prefix",
             "position",
             "show_later_turns",
+            "hide_unreached_answers",
         ]
 
-    def test_one_entry_is_its_switch_and_its_three_fields(self, catalog):
+    def test_one_entry_is_its_switch_and_the_fields_it_reads(self, catalog):
         fields = _settings(catalog, FakeRepo()).entry_fields
         assert [(f.key, f.kind) for f in fields] == [
             ("enabled", "bool"),
             ("question_field", "note_field"),
             ("answer_field", "note_field"),
             ("fallback_field", "note_field"),
+            ("follow_ups_field", "note_field"),
+            ("key_phrases_field", "note_field"),
+            ("mock_field", "note_field"),
+            ("rubric_field", "note_field"),
         ]
 
     def test_the_installed_sample_note_type_is_listed_on(self, catalog):
@@ -54,6 +59,10 @@ class TestWhatTheTabShows:
                 "question_field": "Prompt",
                 "answer_field": "Answer",
                 "fallback_field": "Back",
+                "follow_ups_field": "FollowUps",
+                "key_phrases_field": "KeyPhrases",
+                "mock_field": "MockCard",
+                "rubric_field": "Back",
             }
         }
 
@@ -69,6 +78,10 @@ class TestWhatTheTabShows:
             "question_field": "Front",
             "answer_field": "",
             "fallback_field": "Back",
+            "follow_ups_field": "",
+            "key_phrases_field": "",
+            "mock_field": "",
+            "rubric_field": "Back",
         }
 
     def test_settings_that_do_not_parse_still_open(self, catalog):
@@ -130,6 +143,10 @@ class TestWhatSaveWrites:
             "question_field": "Front",
             "answer_field": "",
             "fallback_field": "Back",
+            "follow_ups_field": "",
+            "key_phrases_field": "",
+            "mock_field": "",
+            "rubric_field": "Back",
         }
 
     def test_what_this_build_does_not_draw_survives(self, catalog):
@@ -192,6 +209,7 @@ class TestWhatThePagePosts:
             "part_prefix",
             "position",
             "show_later_turns",
+            "hide_unreached_answers",
         ]
 
     def test_a_posted_map_edit_lands_as_rows_and_removals(self, catalog):
@@ -250,6 +268,7 @@ class TestTheFeaturesPanesForm:
             "part_prefix",
             "position",
             "show_later_turns",
+            "hide_unreached_answers",
             "note_types",
         ]
         assert payload["fields"][-1]["section"] == "Per note type"

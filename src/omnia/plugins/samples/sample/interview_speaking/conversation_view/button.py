@@ -25,18 +25,60 @@ DEFAULT_POSITION = CARD_SLOT
 LABELS = {
     "open": Text("Show the conversation", "Xem cuộc hội thoại"),
     "title": Text("Conversation", "Cuộc hội thoại"),
+    "mock_title": Text("Mock interview", "Phỏng vấn thử"),
     "close": Text("Close", "Đóng"),
     "loading": Text("Loading…", "Đang tải…"),
     "error": Text("Could not load the conversation.", "Không tải được cuộc hội thoại."),
     "empty": Text(
-        "Nothing to show yet: no note in this thread has both a step and a part tag.",
-        "Chưa có gì để hiện: chưa note nào trong cuộc hội thoại này có cả tag lượt "
-        "lẫn tag phần.",
+        "Nothing to show yet: no note of this conversation has a step tag.",
+        "Chưa có gì để hiện: chưa note nào của cuộc hội thoại này có tag lượt.",
     ),
     "interviewer": Text("Interviewer:", "Người phỏng vấn:"),
     "you": Text("You:", "Bạn:"),
+    "no_answer": Text("No model answer yet.", "Chưa có câu trả lời mẫu."),
     "show_rest": Text("Show the rest", "Xem phần còn lại"),
     "hide_rest": Text("Hide the rest", "Ẩn phần còn lại"),
+    "recall": Text("R {percent} %", "R {percent} %"),
+    "locked": Text("Locked", "Đang khóa"),
+    "learn_deck": Text("Open the Learn deck", "Mở deck Learn"),
+    "topic_tip": Text(
+        "See this topic in Interview Prep's Topics view",
+        "Xem chủ đề này trong mục Chủ đề của Interview Prep",
+    ),
+    "scenario": Text("Scenario", "Tình huống"),
+    "rubric": Text(
+        "Rubric: tick what you covered", "Rubric: đánh dấu những gì bạn đã nói"
+    ),
+    "rubric_score": Text("{ticked} of {total}", "{ticked}/{total}"),
+    "pushbacks": Text("Pushbacks", "Câu vặn lại"),
+    "practise": Text("▶ Practise the whole conversation", "▶ Luyện cả cuộc hội thoại"),
+    "practise_tip": Text(
+        "The interviewer asks each step in turn; answer aloud. Nothing is graded.",
+        "Người phỏng vấn lần lượt hỏi từng lượt; bạn trả lời thành tiếng. Không chấm điểm.",
+    ),
+    "stop": Text("Stop", "Dừng"),
+    "done_speaking": Text("I'm done", "Tôi nói xong"),
+    "listening": Text(
+        "Listening… answer aloud.", "Đang nghe… hãy trả lời thành tiếng."
+    ),
+    "recording": Text("Recording…", "Đang ghi âm…"),
+    "transcribing": Text("Transcribing…", "Đang chép lời…"),
+    "self_check": Text(
+        "Voice Answer is off: answer aloud, then tick the key phrases you said.",
+        "Voice Answer đang tắt: hãy trả lời thành tiếng, rồi đánh dấu các cụm từ khóa bạn "
+        "đã nói.",
+    ),
+    "reveal": Text("Show the model answer", "Xem câu trả lời mẫu"),
+    "next": Text("Next question", "Câu tiếp theo"),
+    "heard": Text("You said:", "Bạn đã nói:"),
+    "missed": Text("Missed:", "Bỏ sót:"),
+    "summary": Text("How it went", "Kết quả"),
+    "summary_none": Text(
+        "Every key phrase said, and no slow start.",
+        "Đã nói đủ mọi cụm từ khóa, và không bắt đầu chậm lần nào.",
+    ),
+    "again": Text("Practise again", "Luyện lại"),
+    "back": Text("Back to the conversation", "Quay lại cuộc hội thoại"),
 }
 
 

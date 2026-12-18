@@ -17,6 +17,8 @@
    */
   function buildEditor(data) {
     const state = {thresholds: {}, penalties: {}, templates: {}};
+    // Who follows the thresholds as they are edited (a template's swaps linked to Type).
+    const onThresholds = [];
     // The check's findings about one swap pair, and each pair list's drawing of them.
     const findings = {pairs: []};
     const pairDrawers = {};
@@ -54,6 +56,7 @@
         }
         const box = numberBox(row, function (value, now) {
           state.thresholds[row.key] = value;
+          onThresholds.forEach(function (listen) { listen(); });
           edited(now);
         });
         controls.push(box.node, el("span", "ms-suffix", row.suffix.trim()));
@@ -63,9 +66,9 @@
       target.appendChild(line(helpLink(spec.label, first), controls));
       if (spec.hint) { target.appendChild(el("p", "ms-hint ms-line-hint", spec.hint)); }
     });
+    // The group is the setting: its ⓘ on the title, its four styles straight under it.
     const penalties = group(data.name + "\u001fpenalties", ui.cue_penalties_title,
-      {folded: true, cls: "ms-penalties"});
-    penalties.body.appendChild(line(helpLink(ui.cue_penalties_title, "cue_penalties"), []));
+      {folded: true, cls: "ms-penalties", help: "cue_penalties"});
     data.penalties.forEach(function (row) {
       state.penalties[row.key] = row.value;
       const box = numberBox({key: row.key, label: row.label, value: row.value, min: 0, max: 100,
@@ -136,7 +139,8 @@
     let blocked = {};
     let selected = null;
     const env = {data: data, state: state, fieldOptions: fieldOptions, names: names,
-      edited: function (now) { edited(now); }, findings: findings, pairDrawers: pairDrawers};
+      edited: function (now) { edited(now); }, findings: findings, pairDrawers: pairDrawers,
+      onThresholds: onThresholds};
 
     data.templates.forEach(function (template) {
       counts[template.name] = template.cards || [0, 0];

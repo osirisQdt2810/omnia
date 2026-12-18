@@ -39,10 +39,6 @@ class TestMissed:
     def test_a_miss_at_the_choice_goes_back_to_level_one(self):
         assert Ladder().after(_START, False) == TargetState(Rung.LEVEL_ONE, 0)
 
-    def test_or_stays_when_the_template_says_so(self):
-        ladder = Ladder(choice_miss_to_level_one=False)
-        assert ladder.after(_START, False) == TargetState(Rung.CHOICE, -1)
-
 
 class TestGrades:
     def test_good_and_easy_are_right_again_and_hard_are_misses(self):

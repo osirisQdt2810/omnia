@@ -1,15 +1,17 @@
-
   /*
    * Memory Stages' settings page, part 3 of 5 (a middle piece of the IIFE): one card template's
-   * panel, its two answer levels as tabs ([Level 1 | Level 2], one segmented control), and Level
-   * 1: its answer field, the forms it allows (each ticked, with its own option beside it: a
-   * choice's options, a cue's hint), its swaps at the type level, and how a choice's options are
-   * grouped (folded). Level 2 is part 4.
+   * panel, in three peer sections. ANSWER: its answer field and, once one is set, its two answer
+   * levels as tabs ([Level 1 | Level 2], one segmented control), each with its own form ticks
+   * (Level 1's with each form's option beside it: a choice's options, a cue's hint); with no
+   * answer field the section holds nothing else, and Memory Stages only swaps. SWAPS: when the
+   * card swaps (linked to the note type's Type thresholds until set here), the share, the front's
+   * and the back's pair lists. ADVANCED: how a choice's options are grouped (folded). Level 2's
+   * own body is part 4.
    */
 
   /**
    * @param {!Object} env The note type's block: data, state, fieldOptions, names, edited,
-   *     findings, pairDrawers.
+   *     findings, pairDrawers, onThresholds.
    * @param {!Object} template What Python sent of the template.
    * @return {!Element}
    */
@@ -17,80 +19,92 @@
     const panel = el("div", "ms-template");
     const values = env.state.templates[template.name];
     const levelKey = env.data.name + "\u001f" + template.name;
-    const levelOne = el("div", "ms-level ms-level-one");
-    const levelTwo = el("div", "ms-level ms-level-two");
-    const levels = segmented(
-      [{value: "1", label: ui.level_one}, {value: "2", label: ui.level_two}],
-      chosenLevels[levelKey] || "1",
-      ui.answer_levels,
-      function (value) {
-        chosenLevels[levelKey] = value;
-        showLevel();
-      });
-    const levelsRow = el("div", "ms-levels-row");
-    levelsRow.appendChild(helpLink(ui.answer_levels, "answer_levels"));
-    levelsRow.appendChild(levels);
-    panel.appendChild(levelsRow);
-    panel.appendChild(levelOne);
-    panel.appendChild(levelTwo);
-    const second = levelTwoPanel(env, template, values);
-    levelTwo.appendChild(second.node);
-
-    function showLevel() {
-      const two = (chosenLevels[levelKey] || "1") === "2";
-      levelOne.hidden = two;
-      levelTwo.hidden = !two;
-      if (two) { second.shown(); }
-    }
+    // Level 2's body keeps its own state (its preview, its open rows): built once, re-attached.
+    const levelTwoForms = el("div", "ms-level-forms");
+    const second = levelTwoPanel(env, template, values, levelTwoForms);
 
     function set(key, value) {
       values[key] = value;
       env.edited(true);
     }
 
-    function drawLevelOne() {
-      levelOne.textContent = "";
-      const answer = group(levelKey + "\u001fanswer", ui.group_answer);
-      answer.body.appendChild(line(helpLink(ui.answer_field_label, "answer_field"), [
-        select(env.fieldOptions, values.answer_field, template.name, function (v) {
-          values.answer_field = v;
-          drawLevelOne();
-          env.edited(true);
-        }),
-      ]));
-      levelOne.appendChild(answer.node);
-      levelOne.appendChild(formsGroup());
-      levelOne.appendChild(swapsGroup());
-      if (values.answer_field) {
-        const advanced = group(levelKey + "\u001fadvanced", ui.advanced, {folded: true});
-        advanced.body.appendChild(line(helpLink(ui.group_options_by, "group_field"), [
-          select(env.fieldOptions, values.group_field, template.name,
-            function (v) { set("group_field", v); })]));
-        advanced.body.appendChild(line(helpLink(ui.keep_options_apart_by, "distinct_field"), [
-          select(env.fieldOptions, values.distinct_field, template.name,
-            function (v) { set("distinct_field", v); })]));
-        levelOne.appendChild(advanced.node);
-      }
+    function draw() {
+      panel.textContent = "";
+      panel.appendChild(answerSection());
+      panel.appendChild(swapsSection());
+      if (values.answer_field) { panel.appendChild(advancedSection()); }
     }
 
     /**
-     * The forms the template allows: a tick each, with the form's own option beside it (a
-     * choice's options, a cue's hint). The ticks hold at both levels.
+     * ANSWER: the answer field; once one is set, the level tabs, each with its own ticks.
      * @return {!Element}
      */
-    function formsGroup() {
-      const box = group(levelKey + "\u001fticks", ui.group_forms);
-      box.body.appendChild(el("p", "ms-hint", ui.forms_hint));
-      const ticks = values.forms;
+    function answerSection() {
+      const box = group(levelKey + "\u001fanswer", ui.group_answer, {cls: "ms-section-group"});
+      box.body.appendChild(line(helpLink(ui.answer_field_label, "answer_field"), [
+        select(env.fieldOptions, values.answer_field, template.name, function (v) {
+          // Only a pick the learner made is a change: drawing or showing never writes one.
+          if (v === values.answer_field) { return; }
+          values.answer_field = v;
+          draw();
+          env.edited(true);
+        }),
+      ]));
+      if (!values.answer_field) {
+        box.body.appendChild(el("p", "ms-section-hint", ui.answer_none_hint));
+        return box.node;
+      }
+      const one = el("div", "ms-level ms-level-one");
+      const two = el("div", "ms-level ms-level-two");
+      function showLevel() {
+        const atTwo = (chosenLevels[levelKey] || "1") === "2";
+        one.hidden = atTwo;
+        two.hidden = !atTwo;
+        if (atTwo) { second.shown(); }
+      }
+      const levelsRow = el("div", "ms-levels-row");
+      levelsRow.appendChild(helpLink(ui.answer_levels, "answer_levels"));
+      levelsRow.appendChild(segmented(
+        [{value: "1", label: ui.level_one}, {value: "2", label: ui.level_two}],
+        chosenLevels[levelKey] || "1",
+        ui.answer_levels,
+        function (value) {
+          chosenLevels[levelKey] = value;
+          showLevel();
+        }));
+      box.body.appendChild(levelsRow);
+      one.appendChild(formsGroup(values.forms, "1", ui.forms_hint));
+      levelTwoForms.textContent = "";
+      levelTwoForms.appendChild(formsGroup(values.level_two.forms, "2", ui.forms_hint_two));
+      two.appendChild(second.node);
+      box.body.appendChild(one);
+      box.body.appendChild(two);
+      showLevel();
+      return box.node;
+    }
+
+    /**
+     * One level's forms: a tick each; at Level 1 with the form's own option beside it (a
+     * choice's options, a cue's hint). Each level keeps its own ticks.
+     * @param {!Object} ticks The level's ticks in the block's state.
+     * @param {string} level "1" or "2".
+     * @param {string} hint The line under the title.
+     * @return {!Element}
+     */
+    function formsGroup(ticks, level, hint) {
+      const box = group(levelKey + "\u001fticks" + level, ui.group_forms);
+      box.body.appendChild(el("p", "ms-hint", hint));
+      const first = level === "1";
       const rows = [
         {form: "choice", label: ui.form_choice, extra: function () {
-          if (!values.answer_field) { return []; }
+          if (!first) { return []; }
           const choices = [{value: "", label: ui.choices_auto}]
             .concat(env.fieldOptions.slice(1));
           return [prefixLink(ui.choices_from, "choices_field", ui.choices_from), select(choices,
             values.choices_field, template.name, function (v) { set("choices_field", v); })];
         }},
         {form: "cue", label: ui.form_cue, extra: function () {
+          if (!first) { return []; }
           return [prefixLink(ui.hint_style, "cue_style", ui.hint_style), select(P.styles, values.cue_style,
             template.name, function (v) { set("cue_style", v); })];
         }},
@@ -109,11 +123,14 @@
     }
 
     /**
-     * The swaps at the type level: the share, then the front's and the back's pair lists.
+     * SWAPS: when the card swaps (the note type's Type thresholds until set here), the share,
+     * then the front's and the back's pair lists.
      * @return {!Element}
      */
-    function swapsGroup() {
-      const box = group(levelKey + "\u001fswaps", ui.swaps_title, {cls: "ms-swaps"});
+    function swapsSection() {
+      const box = group(levelKey + "\u001fswaps", ui.swaps_title,
+        {cls: "ms-section-group ms-swaps"});
+      box.body.appendChild(swapWhen());
       const share = numberBox({key: "swap_share", label: ui.share, value: values.swap_share,
         min: 0, max: 100, decimals: 0}, function (v, now) {
         values.swap_share = v;
@@ -121,7 +138,7 @@
       });
       box.body.appendChild(line(helpLink(ui.swap_share_label, "swap_share"), [
         share.node, el("span", "ms-suffix", "%"),  // i18n: keep (a unit)
-        el("span", "ms-note", ui.swaps_note),
+        el("span", "ms-note", ui.share),
       ]));
       const extra = [];
       if (values.answer_field) {
@@ -136,6 +153,77 @@
       box.body.appendChild(pairList("back_audio_swaps", ui.back_play_audio,
         template.swaps.back, []));
       return box.node;
+    }
+
+    /**
+     * "Swap when: from S ≥ [7] days · R ≥ [85] %". Linked to the note type's Type thresholds
+     * (it follows them as they change) until a number is set here; "Same as Type" links it again.
+     * @return {!Element}
+     */
+    function swapWhen() {
+      const wrap = el("div", "ms-swap-when");
+      function typeValue(key) { return env.state.thresholds[key]; }
+      function draw() {
+        wrap.textContent = "";
+        const linked = values.swap_by_type !== false;
+        const stability = numberBox({key: "swap_stability_days", label: ui.swap_when_label,
+          value: linked ? typeValue("type_stability_days") : values.swap_stability_days,
+          min: 0, max: 36500, decimals: 1}, function (v, now) { unlink("swap_stability_days", v, now); });
+        const recall = numberBox({key: "swap_retrievability", label: ui.swap_when_label,
+          value: linked ? typeValue("type_retrievability") : values.swap_retrievability,
+          min: 0, max: 100, decimals: 1}, function (v, now) { unlink("swap_retrievability", v, now); });
+        const controls = [
+          el("span", "ms-prefix", ui.from_s), stability.node,
+          el("span", "ms-suffix", P.units.days.trim()),
+          el("span", "ms-sep", "·"),  // i18n: keep (a separator)
+          el("span", "ms-prefix", ui.and_r), recall.node,
+          el("span", "ms-suffix", "%"),  // i18n: keep (a unit)
+        ];
+        if (linked) {
+          controls.push(el("span", "ms-linked", ui.swaps_linked));
+        } else {
+          const relink = el("button", "ms-btn ms-relink", ui.same_as_type);
+          relink.type = "button";
+          relink.title = ui.same_as_type_tip;
+          relink.addEventListener("click", function () {
+            values.swap_by_type = true;
+            draw();
+            env.edited(true);
+          });
+          controls.push(relink);
+        }
+        wrap.appendChild(line(helpLink(ui.swap_when_label, "swap_when"), controls));
+        // Both numbers carry over when the first one is set: the other keeps what it showed.
+        function unlink(key, v, now) {
+          if (values.swap_by_type !== false) {
+            values.swap_by_type = false;
+            values.swap_stability_days = stability.read();
+            values.swap_retrievability = recall.read();
+          }
+          values[key] = v;
+          if (now) { draw(); }
+          env.edited(now);
+        }
+      }
+      // While linked, the numbers follow the note type's Type line as it is edited.
+      env.onThresholds.push(function () {
+        if (values.swap_by_type !== false) { draw(); }
+      });
+      draw();
+      return wrap;
+    }
+
+    /** ADVANCED: how a choice's wrong options are grouped (folded). */
+    function advancedSection() {
+      const advanced = group(levelKey + "\u001fadvanced", ui.advanced,
+        {folded: true, cls: "ms-section-group"});
+      advanced.body.appendChild(line(helpLink(ui.group_options_by, "group_field"), [
+        select(env.fieldOptions, values.group_field, template.name,
+          function (v) { set("group_field", v); })]));
+      advanced.body.appendChild(line(helpLink(ui.keep_options_apart_by, "distinct_field"), [
+        select(env.fieldOptions, values.distinct_field, template.name,
+          function (v) { set("distinct_field", v); })]));
+      return advanced.node;
     }
 
     /**
@@ -226,7 +314,6 @@
       return wrap;
     }
 
-    drawLevelOne();
-    showLevel();
+    draw();
     return panel;
   }

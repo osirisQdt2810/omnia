@@ -267,3 +267,108 @@ class TestDeepDecks:
         assert [(m.card_id, m.to_deck) for m in plan.moves] == [
             (newcomer.card_id, "Interview::Old notes::2 Interview")
         ]
+
+
+class TestPerTopicPractice:
+    """``…::2 Interview::NN <topic>`` beside ``…::1 Learn::NN <topic>``; Cross-topic; mocks."""
+
+    DECKS = {
+        1: "Default",
+        2: "Interview::01 Systems",
+        3: "Interview::01 Systems::01 Storage",
+        4: "Interview::01 Systems::01 Storage::1 Learn",
+        5: "Interview::01 Systems::01 Storage::1 Learn::03 Replication",
+        6: "Interview::01 Systems::01 Storage::1 Learn::04 Sharding",
+        7: "Interview::01 Systems::01 Storage::2 Interview",
+        8: "Interview::01 Systems::02 Caching",
+        9: "Interview::01 Systems::02 Caching::1 Learn::01 Eviction",
+        10: "Interview::01 Systems::02 Caching::2 Interview",
+        11: "Interview::01 Systems::01 Storage::3 Mock",
+        12: "Interview::01 Systems::9 Track Mock",
+        13: "Interview::01 Systems::01 Storage::2 Interview::99 Cross-topic",
+    }
+    STAGES = {Role.LEARN: "1 Learn", Role.PRACTICE: "2 Interview", Role.MOCK: "3 Mock"}
+    REPLICATION = TopicPath.of("systems", "storage", "replication")
+    SHARDING = TopicPath.of("systems", "storage", "sharding")
+    EVICTION = TopicPath.of("systems", "caching", "eviction")
+
+    def _lessons(self) -> list:
+        return [
+            card(Role.LEARN, home_deck_id=5, topics=frozenset({self.REPLICATION})),
+            card(Role.LEARN, home_deck_id=6, topics=frozenset({self.SHARDING})),
+            card(Role.LEARN, home_deck_id=9, topics=frozenset({self.EVICTION})),
+        ]
+
+    def _targets(self, *cards) -> dict[int, str]:
+        layout = DeckLayout("Interview", self.STAGES, "9 Track Mock")
+        snapshot = PathSnapshot(cards=(*self._lessons(), *cards), decks=self.DECKS)
+        return {
+            m.card_id: m.to_deck for m in DeckOrganiser(layout).plan(snapshot).moves
+        }
+
+    def test_practice_on_one_topic_goes_beside_its_lessons(self):
+        practice = card(
+            Role.PRACTICE, home_deck_id=7, topics=frozenset({self.REPLICATION})
+        )
+
+        assert self._targets(practice) == {
+            practice.card_id: (
+                "Interview::01 Systems::01 Storage::2 Interview::03 Replication"
+            )
+        }
+
+    def test_a_topic_whose_lessons_keep_no_subdeck_stays_in_the_stage_deck(self):
+        topic = frozenset({TopicPath.of("systems", "storage", "indexes")})
+
+        assert self._targets(card(Role.PRACTICE, home_deck_id=7, topics=topic)) == {}
+
+    def test_practice_on_several_topics_goes_to_cross_topic(self):
+        both = frozenset({self.REPLICATION, self.SHARDING})
+        practice = card(Role.PRACTICE, home_deck_id=7, topics=both)
+
+        assert self._targets(practice) == {
+            practice.card_id: (
+                "Interview::01 Systems::01 Storage::2 Interview::99 Cross-topic"
+            )
+        }
+
+    def test_several_topics_stay_in_the_section_holding_one_of_them(self):
+        # "caching" sorts before "storage": by its first topic it would move to Caching.
+        spread = frozenset({self.REPLICATION, self.EVICTION})
+        kept = card(Role.PRACTICE, home_deck_id=13, topics=spread)
+        loose = card(Role.PRACTICE, home_deck_id=1, topics=spread)
+
+        assert self._targets(kept, loose) == {
+            loose.card_id: (
+                "Interview::01 Systems::02 Caching::2 Interview::99 Cross-topic"
+            )
+        }
+
+    def test_a_track_mock_on_techniques_of_several_sections_stays(self):
+        mock = card(
+            Role.MOCK,
+            home_deck_id=12,
+            topics=frozenset({self.REPLICATION, self.EVICTION}),
+        )
+
+        assert self._targets(mock) == {}
+
+    def test_a_mock_pushback_stays_beside_its_mock(self):
+        pushback = card(
+            Role.PRACTICE,
+            home_deck_id=11,
+            topics=frozenset({self.REPLICATION, self.SHARDING}),
+        )
+
+        assert self._targets(pushback) == {}
+
+    def test_a_practice_card_in_a_learn_deck_still_moves(self):
+        stray = card(
+            Role.PRACTICE, home_deck_id=5, topics=frozenset({self.REPLICATION})
+        )
+
+        assert self._targets(stray) == {
+            stray.card_id: (
+                "Interview::01 Systems::01 Storage::2 Interview::03 Replication"
+            )
+        }

@@ -195,6 +195,18 @@ class TestLifecycle:
         assert "omnia-voice-btn" in env.evals[-1]  # the button is taken off the page
         assert "omnia-pron" in env.evals[-1]  # and the Pronunciation check's box
 
+    def test_its_spoken_practice_is_published_while_it_is_on(self, env):
+        from omnia.core.components import services
+        from omnia.plugins.reviewing.voice_answer.feedback.practice import (
+            CAPABILITY,
+            SpokenPractice,
+        )
+
+        plugin = env.enable()
+        assert isinstance(services.lookup(CAPABILITY), SpokenPractice)
+        plugin.on_disable(env.ctx)
+        assert services.lookup(CAPABILITY) is None
+
 
 class TestPlacement:
     """The 🎤 button sits in Anki's bottom bar by default; the corners stay (ADR-038)."""

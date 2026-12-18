@@ -29,15 +29,17 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
    ![Các ngưỡng, mỗi loại một dòng, và nhóm Mở khóa](images/02-thresholds.vi.png)
 3. **Thiết lập Card 2.** Dưới các ngưỡng, mỗi card template có một thẻ chọn; bấm **Card 2**. Phần
-   của nó có hai tab, **Level 1** và **Level 2**, và mỗi nhóm thu gọn được dưới tiêu đề của nó
-   (**Tiêu đề ›**). Ở **Level 1**, trong **Đáp án**, đặt **Field câu trả lời** là *Front*. Trong
-   **Dạng hỏi**, giữ cả ba dấu chọn: **Choice — chọn trong các lựa chọn** (kèm **Lựa chọn lấy từ**
-   bên cạnh), **Cue — trả lời từ gợi ý** (kèm **Gợi ý**) và **Gõ — trả lời không trợ giúp**. Trong
-   **Đổi ở mức gõ**, bấm **+ Thêm** cạnh **Mặt trước: hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ
-   lệ đổi** 70% và **che đáp án**. **Nâng cao** (đang thu gọn) chứa cách chọn các phương án sai
-   của choice. Card 1 tự nó không hỏi gì: để **Field câu trả lời** là *(không)*.
+   của nó có ba mục, **Đáp án**, **Đổi** và **Nâng cao**, và mỗi nhóm thu gọn được dưới tiêu đề
+   của nó (**Tiêu đề ›**). Trong **Đáp án**, đặt **Field câu trả lời** là *Front*: hai tab
+   **Level 1** và **Level 2** hiện ra, mỗi tab có **Dạng hỏi** riêng. Ở **Level 1** giữ cả ba dấu
+   chọn: **Choice — chọn trong các lựa chọn** (kèm **Lựa chọn lấy từ** bên cạnh), **Cue — trả lời
+   từ gợi ý** (kèm **Gợi ý**) và **Gõ — trả lời không trợ giúp**. Trong **Đổi**, **Đổi khi** hiện
+   dòng Gõ (S ≥ 7 ngày · R ≥ 85%) cho tới khi bạn đặt mốc riêng; bấm **+ Thêm** cạnh **Mặt trước:
+   hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. **Nâng cao** (đang
+   thu gọn) chứa cách chọn các phương án sai của choice. Card 1 tự nó không hỏi gì: để **Field câu
+   trả lời** là *(không)*, và mục **Đáp án** của nó không hiện gì thêm.
 
-   ![Tab Level 1 của Card 2: Đáp án, Dạng hỏi kèm tùy chọn, Đổi ở mức gõ, Nâng cao](images/03-template-tabs.vi.png)
+   ![Phần của Card 2: Đáp án với dạng hỏi Level 1, Đổi với Đổi khi, Nâng cao](images/03-template-tabs.vi.png)
 4. **Mở Card 2 sau Card 1.** Trong nhóm **Mở khóa** của note type, ở **Thứ tự thẻ**, đặt Card 2
    là *mở sau Card 1*. Thẻ chọn của nó giờ hiện 🔒, và dòng dưới các thẻ chọn ghi *🔒 Mở khi Card
    1 vững*, kèm chuỗi *Card 1 → Card 2*; thẻ chọn Card 1 hiện ● (luôn mở). Khi một số note đã mở
@@ -101,17 +103,18 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     ![Lượt ôn 4: dạng gõ, hỏi từ câu ví dụ; mặt sau có bốn nút chấm](images/14-journey-swap.vi.png)
 
 15. **Hỏi từ đồng nghĩa khi thẻ đã vững.** Note của bạn có thêm field *Synonyms* (*tough;
-    hardy*). Trong thẻ chọn Card 2, bấm **Level 2**. Ở **Điều kiện vào**, giữ **Level 2 từ** S ≥ 30
-    ngày · R ≥ 90%. Ở **Các đáp án**, bấm **+ Thêm**, gõ nhãn *Synonym* rồi Enter, sau đó đặt
+    hardy*). Trong thẻ chọn Card 2, ở mục **Đáp án**, bấm **Level 2**. Ở **Điều kiện vào**, giữ
+    **Level 2 từ** S ≥ 30 ngày · R ≥ 90%. **Dạng hỏi** của nó bắt đầu bằng các dấu chọn của Level 1
+    và từ đó là của riêng nó. Ở **Các đáp án**, bấm **+ Thêm**, gõ nhãn *Synonym* rồi Enter, sau đó đặt
     **Field** là *Synonyms*. Để **Các mục** và **Phần đáp án** ở **Tự động**: *tough; hardy* cho ra
     hai mục. **Field âm thanh** cho mặt sau phát đúng audio của từng mục; **Khi không có audio** cho
     biết phát gì khi không có (**Đọc bằng TTS** hoặc **Không có âm thanh**). **Xem trước** hiện các
     mục của một note như Level 2 đọc (🔊 phát một mục, ↻ hiện note khác); khi thu gọn, dòng đó ghi
     *Synonyms · 2 mục · không có âm thanh*. **Nấc thang** cho biết từ đồng nghĩa leo thế nào: **Lên
-    nấc sau** 1 câu đúng liên tiếp, **Xuống nấc sau** 1 lần sai, **Sai ở choice của Level 2 thì về
-    Level 1**, và **Sai ở đây được chấm là** **Hard**.
+    nấc sau** 1 câu đúng liên tiếp, **Xuống nấc sau** 1 lần sai, và **Sai ở đây được chấm là**
+    **Hard**; sai ở choice của Level 2 luôn đưa đáp án đó về Level 1.
 
-    ![Tab Level 2 của Card 2: điều kiện vào, đáp án Synonym đang mở, nấc thang và xem trước](images/15-level-two.vi.png)
+    ![Tab Level 2 của Card 2: điều kiện vào, dạng hỏi riêng của nó, đáp án Synonym đang mở](images/15-level-two.vi.png)
 16. **Thẻ đã vững: một từ đồng nghĩa, trước hết là choice.** Thẻ đã qua điều kiện vào hiện câu hỏi
     kèm nhãn **Synonym** và bốn từ đồng nghĩa: một từ của note này, và ba từ của các note khác
     (không bao giờ là từ khác của note này). Trả lời đúng thì lên cue, rồi lên gõ, khi đó từ đồng
@@ -125,7 +128,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
 
 ### Dạng hỏi được chọn thế nào
 
-Trí nhớ của thẻ cần một dạng; các dấu chọn ở **Dạng hỏi** quyết định hỏi gì. Khi dạng cần không
+Trí nhớ của thẻ cần một dạng; các dấu chọn ở **Dạng hỏi** của mức đó quyết định hỏi gì (Level 1
+và Level 2 mỗi mức có dấu chọn riêng). Khi dạng cần không
 được chọn, dạng **khó hơn** kế tiếp đang được chọn sẽ được dùng, nếu không thì dạng dễ hơn gần
 nhất. Với mặc định: **Choice** dưới R 70%, **Gõ** từ S ≥ 7 ngày · R ≥ 85%, **cue** ở giữa.
 
@@ -183,8 +187,9 @@ Câu trả lời được chấm thế nào:
   template đúng như bạn viết.
 - **Nhãn nút không đổi.** Khi mặt sau phát audio của Example 1, nút có nhãn *Definition* sẽ phát
   nó.
-- **Đổi field bắt đầu từ mức gõ.** Trước khi thẻ tới mức **Gõ**, mặt trước và mặt sau giữ nguyên
-  như template, dù có cặp nào; thẻ tự nó không hỏi gì tới mức đó theo cùng phép thử.
+- **Đổi field bắt đầu từ Đổi khi**, tức dòng **Gõ** của note type nếu bạn chưa đặt mốc riêng.
+  Trước mốc đó, mặt trước và mặt sau giữ nguyên như template, dù có cặp nào; thẻ tự nó không hỏi
+  gì tới mốc đó theo cùng phép thử. Một lượt Level 2 không bao giờ đổi field.
 - **Enter ở dạng choice** mà chưa chọn gì là so một ô trống: Answer Grading chấm như "tôi không
   biết".
 - **Auto Flip** chờ khi đang có choice trên màn hình.
@@ -204,7 +209,8 @@ Câu trả lời được chấm thế nào:
 
 | Bạn thấy | Vì sao, và nên làm gì |
 |---|---|
-| Thẻ không có lựa chọn, gợi ý hay ô gõ | Card template của nó chưa có **Field câu trả lời**, hoặc note type chưa có trong danh sách hay đang tắt. |
+| Thẻ không có lựa chọn, gợi ý hay ô gõ | Card template của nó chưa có **Field câu trả lời** (xem trước ghi *Dạng: không có*), hoặc note type chưa có trong danh sách hay đang tắt. |
+| Phần kiểm tra báo field câu trả lời chứa mã định danh | Giá trị của nó trông như mã note (*06-2883*): lựa chọn sẽ hiện chúng. Hãy chọn field chứa câu trả lời, hoặc *(không)*. |
 | Cue không có gợi ý | Đáp án dưới 3 chữ: chỉ ô gõ hỏi. |
 | Ít hơn bốn lựa chọn | Chưa đủ ba đáp án khác để chọn: thẻ được hỏi dạng cue. Điền **Lựa chọn lấy từ**, hoặc thêm note. |
 | Câu ví dụ lộ từ | **che đáp án** đang tắt, hoặc từ được viết khác ở đó; phần kiểm tra đếm các note không tìm thấy từ. |

@@ -188,3 +188,84 @@ class TestLevelTwo:
     def test_below_the_entry_level_one_swaps_as_before(self):
         plan = self._plan(memory_at(20, 0.95))
         assert plan.level == 1 and plan.front_swap is not None
+
+    def test_level_two_asks_with_its_own_ticks(self):
+        spec = TemplateSpec.of(
+            "mean2word",
+            {
+                "answer_field": "Word",
+                "forms": {"choice": True, "cue": True, "type": True},
+                "level_two": {
+                    "targets": [{"field": "Synonyms", "label": "Synonym"}],
+                    "forms": {"choice": False, "cue": True, "type": True},
+                },
+            },
+        )
+        plan = ShowPlanner(_POLICY, HintMaker()).plan(
+            card_id=1, reps=0, spec=spec, memory=memory_at(40, 0.95), fields=self.FIELDS
+        )
+        assert plan.level == 2 and plan.form is AnswerForm.CUE
+
+    def test_without_ticks_of_its_own_level_two_uses_level_ones(self):
+        spec = TemplateSpec.of(
+            "mean2word",
+            {
+                "answer_field": "Word",
+                "forms": {"choice": False},
+                "level_two": {"targets": [{"field": "Synonyms", "label": "Synonym"}]},
+            },
+        )
+        assert spec.ticks(2) == spec.ticks(1) == FormTicks(choice=False)
+
+
+class TestSwapThresholds:
+    PAIR = (SwapPair("Definition", "Example 1"),)
+    FIELDS = {"Word": "resilient", "Definition": "d", "Example 1": "e"}
+
+    def _swap(self, memory, **spec):
+        values = {"answer_field": "Word", "front_swaps": self.PAIR, "swap_share": 1.0}
+        return (
+            ShowPlanner(_POLICY, HintMaker())
+            .plan(
+                card_id=1,
+                reps=0,
+                spec=TemplateSpec("t", **{**values, **spec}),
+                memory=memory,
+                fields=self.FIELDS,
+            )
+            .front_swap
+        )
+
+    def test_by_default_it_swaps_at_the_type_level(self):
+        assert self._swap(memory_at(7, 0.9)) is not None
+        assert self._swap(memory_at(6, 0.99)) is None
+
+    def test_its_own_thresholds_move_the_swaps(self):
+        earlier = {
+            "swap_by_type": False,
+            "swap_stability_days": 2.0,
+            "swap_retrievability": 0.8,
+        }
+        assert self._swap(memory_at(3, 0.9), **earlier) is not None
+        assert self._swap(memory_at(1, 0.9), **earlier) is None
+        later = {"swap_by_type": False, "swap_stability_days": 30.0}
+        assert self._swap(memory_at(10, 0.95), **later) is None
+
+    def test_a_new_card_never_swaps(self):
+        new = card_memory(0, 0, state=CardState.NEW)
+        unlinked = {"swap_stability_days": 0.0, "swap_retrievability": 0.0}
+        assert self._swap(new, swap_by_type=False, **unlinked) is None
+
+    def test_the_thresholds_are_read_and_clamped(self):
+        spec = TemplateSpec.of(
+            "t",
+            {
+                "swap_by_type": False,
+                "swap_stability_days": -3,
+                "swap_retrievability": 2,
+            },
+        )
+        assert not spec.swap_by_type
+        assert (spec.swap_stability_days, spec.swap_retrievability) == (0.0, 1.0)
+        assert TemplateSpec.of("t", {}).swap_by_type
+        assert TemplateSpec.of("t", {"swap_stability_days": 2}).swap_by_type

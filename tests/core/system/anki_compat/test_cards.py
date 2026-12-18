@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import types
 
+import pytest
+
 
 class _Card:
     """The card attributes the memory/queue/custom-data helpers read."""
@@ -343,3 +345,37 @@ class TestReviewerShows:
         assert anki_compat.reviewer_shows(card)
         assert not anki_compat.reviewer_shows(types.SimpleNamespace(id=1))
         assert not anki_compat.reviewer_shows(None)
+
+
+class TestCardRetrievability:
+    """The chance of recall now, by the FSRS forgetting curve."""
+
+    def _card(self, stability, days_ago, decay=None):
+        import time
+
+        return types.SimpleNamespace(
+            memory_state=(
+                types.SimpleNamespace(stability=stability) if stability else None
+            ),
+            last_review_time=time.time() - days_ago * 86_400,
+            decay=decay,
+            type=2,
+        )
+
+    def test_at_its_stability_a_card_is_recalled_nine_times_in_ten(self):
+        from omnia.core.system import anki_compat
+
+        assert anki_compat.card_retrievability(self._card(10.0, 10)) == pytest.approx(
+            0.9, abs=1e-3
+        )
+        assert anki_compat.card_retrievability(
+            self._card(10.0, 10, decay=0.154)
+        ) == pytest.approx(0.9, abs=1e-3)
+        assert anki_compat.card_retrievability(self._card(10.0, 0)) == pytest.approx(
+            1.0
+        )
+
+    def test_none_without_a_memory_state(self):
+        from omnia.core.system import anki_compat
+
+        assert anki_compat.card_retrievability(self._card(0, 3)) is None

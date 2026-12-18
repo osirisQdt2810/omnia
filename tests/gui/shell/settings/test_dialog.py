@@ -192,6 +192,26 @@ class TestTheWindow:
         assert rendered == ["auto_flip"]
         assert window._window_title() == "Omnia — Auto Flip"
 
+    def test_a_link_opens_it_on_its_pane_with_a_script_for_that_page(
+        self, monkeypatch, profile
+    ):
+        profile["omnia.settings.pane"] = "auto_flip"
+        rendered: list = []
+        monkeypatch.setattr(
+            settings_dialog.WebDialog, "__init__", lambda self, parent=None, **kw: None
+        )
+        monkeypatch.setattr(
+            SettingsDialog, "_render", lambda self, view="": rendered.append(view) or ""
+        )
+        manager = FakeHost(lambda: [], config=_Repo(), is_active=lambda _id: True)
+
+        window = SettingsDialog(
+            manager, pane="sample:interview-prep", script="window.go()"
+        )
+
+        assert rendered == ["sample:interview-prep"]
+        assert window._pane_scripts == {"sample:interview-prep": "window.go()"}
+
 
 class TestEachFeaturesModel:
     def test_it_carries_its_usage_guide_style_and_status_line(self):
