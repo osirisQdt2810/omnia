@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "changes": [
+    {
+      "version": "1.2.0",
+      "en": [
+        "Interview Speaking 1.12.0: 💬 shows a question's whole conversation and practises it aloud; a Mock card's 💬 shows its rubric and pushbacks.",
+        "Each conversation step shows Study Path's lock and why, and its topics: a topic opens this pane on it.",
+        "Organise decks puts each topic's interview practice beside its lessons (2 Interview::03 Replication beside 1 Learn::03 Replication), and questions on several topics in 2 Interview::99 Cross-topic."
+      ],
+      "vi": [
+        "Interview Speaking 1.12.0: 💬 hiện cả cuộc hội thoại của một câu hỏi và cho luyện nói cả cuộc; 💬 của thẻ Mock hiện rubric và các câu vặn lại.",
+        "Mỗi lượt của cuộc hội thoại hiện khóa của Study Path kèm lý do, và các chủ đề của nó: một chủ đề mở khung này ở chủ đề đó.",
+        "Sắp xếp deck đặt phần luyện phỏng vấn của mỗi chủ đề cạnh bài học của nó (2 Interview::03 Replication cạnh 1 Learn::03 Replication), và câu hỏi về nhiều chủ đề vào 2 Interview::99 Cross-topic."
+      ]
+    },
     {
       "version": "1.1.0",
       "en": [

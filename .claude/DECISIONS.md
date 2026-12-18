@@ -5468,3 +5468,28 @@ Seventeen packages named their abstract class's module `contract.py`, a word tha
 - **Storing ladders in Omnia's own files**: rejected; they would not sync and would not follow an Undo.
 - **Grading Level-2 answers in Memory Stages**: rejected by ADR-094; the rule only reweighs a miss.
 - **A separate note per synonym**: rejected; it multiplies cards the learner did not ask for.
+
+## ADR-111: Conversation View reads conversations through sources and lends a practice run; Study Path organises practice per topic; Memory Stages' template panel is three sections (amends ADR-110)
+**Date:** 2026-12-18
+**Status:** Accepted
+
+### Context
+Conversation View showed one thread's turns, hid everything after the card by default, and knew nothing of a note's FollowUps, of a mock interview, or of Study Path's locks; practising a conversation aloud meant flipping card by card. Organise decks put every Interview note of a section in one `2 Interview` deck, while the lessons sat in one sub-deck per topic. Memory Stages' template panel mixed the answer, the forms of both levels and the swaps in one column, with the swaps tied to the Type threshold and a switch ("A miss at Level 2 Choice goes back to Level 1") nobody would turn off.
+
+### Decision
+- **Conversation sources.** `conversation_view/sources/` holds the `ConversationSource` interface (`owns`, `thread`, `conversation`) with one implementation per subpackage: `thread_notes/` (notes tagged `thread::<id>` + `thread-step::NN`, gathered by tag, never by deck; a listed follow-up no note answers is appended as an unanswered step) and `follow_ups/` (one note whose FollowUps lists the questions). `SourcePicker` asks the thread source first. The pure `transcript/` layer turns a conversation into what the panel draws (`PanelView`: full transcript by default, `hide_unreached_answers` off by default), a mock's scenario and rubric (`MockView`), each step's progress (`NoteProgress`) and a practice turn's check (`PracticeTurn`).
+- **Capabilities, not imports.** Voice Answer publishes `SpokenPractice` as a service while on (one spoken answer through the `DictationPipeline`, and the key-phrase check of its `AnswerChecker`); Study Path publishes `note_states` and `open_topic` on its existing map service; the entry point publishes the settings window (`open(pane, script)`). Conversation View looks each up by name, so it works, with less, when any is off. The practice run grades nothing and schedules nothing; Auto Flip is held while it listens.
+- **Organise per topic.** A single-topic practice card goes to `<section>::2 Interview::<the learn sub-deck its topic's lessons mostly sit in>`; a multi-topic one stays in a section that holds one of its topics, under `2 Interview::99 Cross-topic`; a practice card beside its section's mock stays there (a pushback). Checked on a read-only copy of a real collection: zero moves on the layout it was organised from.
+- **Memory Stages template panel (amends ADR-110).** Three peer sections: Answer (the answer field; once set, the Level 1 / Level 2 tabs, each with its own form ticks: `level_two.forms`, stored only while it differs from Level 1's), Swaps (`swap_by_type`, default on, links Swap when to the Type line; off stores `swap_stability_days` / `swap_retrievability`; a Level-2 round never swaps) and Advanced. `choice_miss_to_level_one` is removed: a miss at the Level-2 choice always returns to Level 1, and a stored value is ignored. The setup check warns when an answer field's values look like identifiers.
+
+### Consequences
+- (+) A new way to find a conversation is one source subpackage; the panel, practice and mock code do not change.
+- (+) Conversation View, Voice Answer and Study Path stay independent: any can be off.
+- (+) Stored Memory Stages setups ask exactly as before; Organise leaves an already organised collection untouched.
+- (−) The practice run needs Voice Answer to listen; without it the learner reveals the answer and ticks the key phrases said.
+- (−) A conversation's progress reads each step's cards on every open (a few dozen notes at most).
+
+### Alternatives considered
+- **Conversation View importing Voice Answer and Study Path**: rejected; plugins never import each other (ADR-019).
+- **Grading or scheduling the practice run**: rejected; the cards already carry their own reviews.
+- **Interview sub-decks named from topic tags**: rejected; matching the lessons' existing sub-deck keeps the learner's own numbering and names.

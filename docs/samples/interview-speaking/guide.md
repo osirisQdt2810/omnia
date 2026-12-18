@@ -23,7 +23,7 @@ You take today's mock interview:
      after** (Order after Ask, Shadow after Order, Run after Shadow). Without it, an Ask card shows
      only its question.
    - **Voice Answer:** for the note type (**Note types / cards**): **Model answer fields** Back, Say; **Key phrases field** KeyPhrases.
-   - **Conversation View:** a 💬 button on notes tagged `thread::` shows the whole conversation.
+   - **Conversation View:** 💬 on a note of a `thread::` shows the whole conversation and practises it aloud.
 
    Then set **Auto Flip** to *Semi-auto*, **Grading Status** to **Show the label**, and turn on
    **Overdue Guard**, **Answer Grading** (it grades a pick and the Order taps) and Voice Answer's

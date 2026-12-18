@@ -47,6 +47,10 @@ tập của chủ đề đã vững. Nó đi kèm mẫu **Interview Prep**, cho 
    tắt (`topic::web-dev::http-apis` tìm thấy `01 Web Development::02 HTTP and APIs`), hoặc theo deck
    đang chứa phần lớn thẻ của nó, nên deck bạn đổi tên vẫn giữ chủ đề của nó. Thẻ được chuyển,
    không bao giờ tạo lại: lịch sử của thẻ được giữ.
+   Giữ mỗi chủ đề một deck con trong `1 Learn` (`1 Learn::03 Replication`) thì phần luyện phỏng
+   vấn của chủ đề đó được đặt cạnh nó, cùng tên: `2 Interview::03 Replication`. Câu hỏi về nhiều
+   chủ đề vào `2 Interview::99 Cross-topic` của phần chứa nó; `3 Mock` vẫn là một deck cho mỗi
+   phần, và các câu hỏi tiếp theo của một buổi phỏng vấn thử nằm cạnh buổi đó.
 
 ### Ví dụ
 
@@ -68,6 +72,8 @@ Ask của nó tới cùng các thẻ mới của bạn.
   cách viết.
 - **Không dùng FSRS** thì interval của thẻ được dùng thay cho stability.
 - **Hai máy tính** có thể mỗi máy mở đủ số note của ngày trước khi đồng bộ.
+- **Conversation View** hiện cùng các khóa đó trên các lượt của một cuộc hội thoại phỏng vấn:
+  lượt còn bị giữ thì mờ đi kèm lý do, và một chip chủ đề ở đó mở khung này ở chủ đề đó.
 
 ## Khi có gì đó không đúng
 

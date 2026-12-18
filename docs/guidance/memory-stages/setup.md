@@ -29,27 +29,28 @@ Under **Unlocking**:
 ### Each card template
 
 Each card template has a tab under the thresholds: its name and its status (● always open, 🔒
-waiting for the template it opens after, 🔓 open in some notes, with how many). A tab has two
-levels, **Level 1** and **Level 2**. Level 1's settings are in four groups: **Answer**, **Forms**,
-**Swaps at the Type level** and **Advanced** (folded). Its **Preview** button shows a random
-card's journey (see the guide).
+waiting for the template it opens after, 🔓 open in some notes, with how many). Its panel has
+three sections: **Answer** (the answer field and, once one is set, the **Level 1** and **Level 2**
+tabs, each with its own **Forms**), **Swaps** and **Advanced** (folded). Its **Preview** button
+shows a random card's journey (see the guide).
 
 | Setting | What it does | Left at its default |
 |---|---|---|
-| **Answer field** | the [field](../glossary/README.md#field) the card asks you to recall, in one box: the template's own typing box, else one Memory Stages adds. Type the answer, or say it and Voice Answer types it in | *(none)*: the card asks nothing itself; only its swaps apply |
-| **Forms: Choice, Cue, Type** | the forms the card may be asked in. A form called for but not ticked gives way to the next harder ticked one, else the nearest easier one; with none ticked the card is left to its template | all three ticked |
+| **Answer field** | the [field](../glossary/README.md#field) the card asks you to recall, in one box: the template's own typing box, else one Memory Stages adds. Type the answer, or say it and Voice Answer types it in | *(none)*: the card asks nothing itself, the **Answer** section shows nothing else, and only its swaps apply |
+| **Forms: Choice, Cue, Type** (per level) | the forms the card may be asked in at that level. A form called for but not ticked gives way to the next harder ticked one, else the nearest easier one; with none ticked the card is left to its template | all three ticked; Level 2 starts with Level 1's |
 | **Choices from** (beside Choice) | a field with wrong options: a \|\| b \|\| c, one per line, or a list | other notes' answers |
 | **Hint** (beside Cue) | how a cue hides the answer: fill blanks, first and last letter, first half, scramble, or **Random** (one per review, among those that suit the answer) | *Random* |
 | **Advanced: Group options by** | a choice's wrong options come first from notes that share this field's value with the card, so they are harder to tell apart. *Topic*: a "Health" word gets other "Health" words first. Only options added from other notes are grouped: those written in **Choices from** stay as written | none |
 | **Advanced: Keep options apart by** | a wrong option never shares this field's value with the card, so a near-right answer is never offered as wrong. *Word (family)*: "resilience" is never an option for "resilient". Only options added from other notes are kept apart: those written in **Choices from** stay as written | none |
-| **Swaps at the Type level: Swap share** | the share of reviews at **Type** that swap: 70% use a pair's second field, 30% keep the first; below **Type** the first is always used. The front and the back each decide on their own | 70% |
+| **Swaps: Swap when** S ≥ … · R ≥ … | from both, the card's swaps may apply; a new, learning or relearning card and a Level-2 round never swap. **Same as Type** follows the note type's **Type** line again | the **Type** line (7 days, 85%) |
+| **Swap share** | the share of reviews past **Swap when** that swap: 70% use a pair's second field, 30% keep the first; before it the first is always used. The front and the back each decide on their own | 70% |
 | **Front: ask from** | pairs *field shown on the front* → *another field of the same kind* (text, audio, image); a review that swaps asks from one of them, picked at random with the same chance among those the note fills, with the answer hidden (**hide the answer**). You still answer the **Answer field**: a swap only changes the clue. **+ Add** a pair, ✕ removes it | none |
 | **Back: play audio** | pairs *audio played on the back* → *another audio field*; a review that swaps plays one of them instead | none |
 
 ### Level 2
 
 Once a card is strong, Level 2 asks one of the note's other answers instead. Its settings are in
-four groups: **Entry**, **Answers**, **Ladder** and **Preview**.
+five groups: **Entry**, **Forms**, **Answers**, **Ladder** and **Preview**.
 
 | Setting | What it does | Left at its default |
 |---|---|---|
@@ -61,8 +62,7 @@ four groups: **Entry**, **Answers**, **Ladder** and **Preview**.
 | **Answer part** | which part of each item is the answer: **Auto** (a leading word class dropped, cut at ` (` or `:`), or **Custom** as above | Auto |
 | **Sound field** | a field with the items' clips: the back plays only the asked item's clip, matched by whole words in the file name | none |
 | **With no clip** | **Speak with TTS** or **No sound** for an item without a clip | Speak with TTS |
-| **Move up after** / **Move down after** | how many right answers (Good, Easy) or misses (Again, Hard) in a row move an answer up or down its ladder: Level 1 → choice → cue → type | 1 / 1 |
-| **A miss at Level 2 Choice goes back to Level 1** | a miss at the bottom of the ladder sends that answer back to Level 1 | on |
+| **Move up after** / **Move down after** | how many right answers (Good, Easy) or misses (Again, Hard) in a row move an answer up or down its ladder: Level 1 → choice → cue → type; a miss at the choice always sends it back to Level 1 | 1 / 1 |
 | **A miss here grades as** | what a Level-2 miss is graded: **Hard** or **Again** | Hard |
 
 ### What the check blocks
@@ -82,7 +82,8 @@ one of these about is shown in red and not saved:
 
 Shown in amber, and saved: a field empty in some notes (those notes keep the original), an
 example where the answer is not found or still shows on the tried card, a pair's first field that
-its side does not show, unreadable choices, a template with its own quiz, and a cloze note type.
+its side does not show, unreadable choices, an answer field whose values look like ids, a
+template with its own quiz, and a cloze note type.
 
 ### The smallest note type that works
 

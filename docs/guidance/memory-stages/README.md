@@ -32,15 +32,17 @@ once Card 1 is known well.
 
    ![The thresholds, one line per kind, and the Unlocking group](images/02-thresholds.png)
 3. **Set Card 2.** Under the thresholds, each card template has a tab; click **Card 2**. Its panel
-   has two tabs, **Level 1** and **Level 2**, and every group folds under its title (**Title ›**).
-   On **Level 1**, under **Answer**, set **Answer field** to *Front*. Under **Forms**, keep the three
-   ticks: **Choice — pick from options** (with **Choices from** beside it), **Cue — answer from a
-   hint** (with its **Hint**) and **Type — answer with no help**. Under **Swaps at the Type level**,
-   press **+ Add** beside **Front: ask from** and choose *Back* → *Example*; keep **Swap share** at
-   70% and **hide the answer**. **Advanced** (folded) holds how the wrong options of a choice are
-   picked. Card 1 asks nothing itself: leave its **Answer field** at *(none)*.
+   has three sections, **Answer**, **Swaps** and **Advanced**, and every group folds under its
+   title (**Title ›**). Under **Answer**, set **Answer field** to *Front*: the **Level 1** and
+   **Level 2** tabs appear, each with its own **Forms**. On **Level 1** keep the three ticks:
+   **Choice — pick from options** (with **Choices from** beside it), **Cue — answer from a hint**
+   (with its **Hint**) and **Type — answer with no help**. Under **Swaps**, **Swap when** shows
+   the Type line (S ≥ 7 days · R ≥ 85%) until you set your own; press **+ Add** beside **Front:
+   ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and **hide the answer**.
+   **Advanced** (folded) holds how the wrong options of a choice are picked. Card 1 asks nothing
+   itself: leave its **Answer field** at *(none)*, and its **Answer** section shows nothing else.
 
-   ![Card 2's Level 1 tab: Answer, Forms with their options, Swaps at the Type level, Advanced](images/03-template-tabs.png)
+   ![Card 2's panel: Answer with its Level 1 forms, Swaps with Swap when, Advanced](images/03-template-tabs.png)
 4. **Open Card 2 after Card 1.** In the note type's **Unlocking** group, under **Card order**, set
    Card 2 to *opens after Card 1*. Its tab now shows 🔒, and the line under the tabs reads *🔒 Opens
    when Card 1 is secure*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open).
@@ -105,17 +107,18 @@ once Card 1 is known well.
     ![Review 4: the type form, asked from the example; its back offers the four grades](images/14-journey-swap.png)
 
 15. **Ask the synonyms once a card is strong.** Your notes also have a *Synonyms* field (*tough;
-    hardy*). In Card 2's tab, click **Level 2**. Under **Entry**, keep **Level 2 from** S ≥ 30 days
-    · R ≥ 90%. Under **Answers**, press **+ Add**, type the label *Synonym* and press Enter, then
+    hardy*). In Card 2's tab, under **Answer**, click **Level 2**. Under **Entry**, keep **Level 2
+    from** S ≥ 30 days · R ≥ 90%. Its **Forms** start as Level 1's ticks and are its own from then
+    on. Under **Answers**, press **+ Add**, type the label *Synonym* and press Enter, then
     set its **Field** to *Synonyms*. Leave **Items** and **Answer part** at **Auto**: *tough; hardy*
     gives two items. A **Sound field** plays each item's own clip on the back; **With no clip**
     says what plays without one (**Speak with TTS** or **No sound**). **Preview** shows a note's
     items as Level 2 reads them (🔊 plays one, ↻ shows another note); folded, the row reads
     *Synonyms · 2 items · no sound*. **Ladder** holds how the synonyms climb: **Move up after** 1
-    right in a row, **Move down after** 1 miss, **A miss at Level 2 Choice goes back to Level 1**,
-    and **A miss here grades as** **Hard**.
+    right in a row, **Move down after** 1 miss, and **A miss here grades as** **Hard**; a miss at
+    the Level-2 choice always sends that answer back to Level 1.
 
-    ![Card 2's Level 2 tab: the entry, the Synonym answer opened, the ladder and the preview](images/15-level-two.png)
+    ![Card 2's Level 2 tab: the entry, its own forms, the Synonym answer opened](images/15-level-two.png)
 16. **A strong card: a synonym, as a choice first.** A card past the entry shows its question with
     a **Synonym** badge and four synonyms: one of this note's, and three of other notes' (never
     another of this note's). Right moves the synonyms up to a cue, then to typing, where any of the
@@ -129,7 +132,8 @@ once Card 1 is known well.
 
 ### How the form is chosen
 
-The card's memory calls for a form; the ticks under **Forms** decide what is asked. When the form
+The card's memory calls for a form; the ticks under its level's **Forms** decide what is asked
+(Level 1 and Level 2 each have their own). When the form
 called for is not ticked, the next **harder** ticked form is used, else the nearest easier one.
 With the defaults: **Choice** below R 70%, **Type** from S ≥ 7 days · R ≥ 85%, a **cue** between.
 
@@ -185,9 +189,9 @@ How your answers are graded:
   your template as written.
 - **Button labels do not change.** When the back plays Example 1's audio, a button labelled
   *Definition* plays it.
-- **Swaps start at the type level.** Before a card reaches **Type**, its front and back are as
-  written, whatever its pairs; a card that asks nothing itself reaches that level by the same
-  test.
+- **Swaps start at Swap when**, the note type's **Type** line unless you set your own. Before
+  it, a card's front and back are as written, whatever its pairs; a card that asks nothing itself
+  reaches it by the same test. A Level-2 round never swaps.
 - **Enter at a choice** with no option picked compares an empty box: Answer Grading grades it as
   "I don't know".
 - **Auto Flip** waits while a choice is on screen.
@@ -206,7 +210,8 @@ How your answers are graded:
 
 | What you see | Why, and what to do |
 |---|---|
-| No options, hint or box on a card | Its card template has no **Answer field**, or its note type is not listed or is switched off. |
+| No options, hint or box on a card | Its card template has no **Answer field** (the preview says *Form: none*), or its note type is not listed or is switched off. |
+| The check says the answer field holds ids | Its values look like note ids (*06-2883*): choices would offer them. Pick the field that holds the answer, or *(none)*. |
 | A cue shows no hint | The answer has fewer than 3 letters: the box alone asks. |
 | Fewer than four options | Fewer than three other answers to pick from: the card is asked as a cue instead. Fill **Choices from**, or add notes. |
 | The example shows the word | **hide the answer** is off, or the word is written differently there; the check counts the notes where it is not found. |

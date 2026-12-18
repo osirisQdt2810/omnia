@@ -34,7 +34,18 @@ and what it opens next; pick one to see its flow from lessons to the Mock cards,
 one switch per note type (**Learning: Learning Quiz**, **Interview practice: Interview
 Speaking**), then the thresholds, the daily caps and the stage decks, each picked from your decks
 (**Add deck…** adds a new one). The [Study Path guide](../../guidance/study-path/README.md)
-explains each one.
+explains each one. **Organise decks…** puts each topic's interview practice beside its lessons,
+in a sub-deck of the same name (`2 Interview::03 Replication` beside `1 Learn::03 Replication`),
+and practice on several topics in `2 Interview::99 Cross-topic`.
+
+### Conversations
+
+An interview question and the deeper questions after it are notes of one conversation, tagged
+`thread::<name>` and `thread-step::<n>`. On any of their cards, 💬 shows the whole conversation,
+each step with how well you know it and its topics; a step Study Path still holds is dimmed with
+why. **▶ Practise the whole conversation** asks it step by step, aloud, and says at the end which
+key phrases you missed. On a Mock card, 💬 shows its scenario, its rubric to tick and its
+pushbacks. The [Conversation View guide](../../guidance/thread-view/README.md) shows each.
 
 ### Your learning journey
 
