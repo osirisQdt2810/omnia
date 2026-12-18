@@ -16,15 +16,14 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from omnia.core.reviewer.answer_events import AnswerEvent
-from omnia.core.reviewer.ease_pipeline import GradeSource, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import AdjustedScore, GradeSource, MeasuredEase
 
 
 @dataclass(frozen=True)
 class _Typed:
     ease: Optional[int]  # None: the band is switched off, the press stands
     ratio: float
-    raw: Optional[float] = None
-    deductions: tuple[tuple[Any, float], ...] = ()
+    adjusted: Optional[AdjustedScore] = None
 
 
 @dataclass(frozen=True)
@@ -34,6 +33,7 @@ class _Choice:
     event: AnswerEvent
     raw: Optional[float] = None
     deductions: tuple[tuple[Any, float], ...] = ()
+    adjusted: Optional[AdjustedScore] = None
 
 
 @dataclass
@@ -48,12 +48,11 @@ class StagedGrades:
         card_id: int,
         ease: Optional[int],
         ratio: float,
-        raw: Optional[float] = None,
-        deductions: tuple[tuple[Any, float], ...] = (),
+        adjusted: Optional[AdjustedScore] = None,
     ) -> None:
-        """A typed answer measured at ``ratio`` (``raw`` before ``deductions``); ``ease``
-        None: its band is off."""
-        self._typed[card_id] = _Typed(ease, ratio, raw, deductions)
+        """A typed answer graded at ``ratio`` (after ``adjusted``, the showing's
+        adjustments); ``ease`` None: its band is off."""
+        self._typed[card_id] = _Typed(ease, ratio, adjusted)
 
     def stage_choice(
         self,
@@ -63,9 +62,11 @@ class StagedGrades:
         event: AnswerEvent,
         raw: Optional[float] = None,
         deductions: tuple[tuple[Any, float], ...] = (),
+        adjusted: Optional[AdjustedScore] = None,
     ) -> None:
-        """A choice or quiz graded ``ease`` at ``score``; the typed grade stays out."""
-        self._choice[card_id] = _Choice(ease, score, event, raw, deductions)
+        """A choice or quiz graded ``ease`` at ``score`` (``raw`` before its own
+        ``deductions``, then ``adjusted``); the typed grade stays out."""
+        self._choice[card_id] = _Choice(ease, score, event, raw, deductions, adjusted)
         self._typed.pop(card_id, None)
 
     def chose(self, card_id: int) -> bool:
@@ -98,11 +99,12 @@ class StagedGrades:
                 GradeSource.CHOICE,
                 choice.raw,
                 choice.deductions,
+                adjusted=choice.adjusted,
             )
         if typed is None or typed.ease is None:
             return None
         return MeasuredEase(
-            typed.ease, typed.ratio, GradeSource.TYPED, typed.raw, typed.deductions
+            typed.ease, typed.ratio, GradeSource.TYPED, adjusted=typed.adjusted
         )
 
     def forget(self, card_id: Optional[int] = None) -> None:

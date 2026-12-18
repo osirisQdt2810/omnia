@@ -12,14 +12,19 @@ from typing import Any, Optional
 
 import pytest
 
-from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource, MeasuredEase
+from omnia.core.reviewer.ease_pipeline import (
+    EasePipeline,
+    GradeSource,
+    HelpPenalty,
+    MeasuredEase,
+)
 
 EASE_HARD, EASE_GOOD, EASE_EASY = 2, 3, 4
 CARD = types.SimpleNamespace(id=1, reps=0)
 
 
 class _Answers:
-    """Answer Grading's shape: a staged choice wins over the box; the box reads the penalty."""
+    """Answer Grading's shape: a staged choice wins over the box; each score is adjusted."""
 
     def __init__(self, pipe: EasePipeline) -> None:
         self.pipe = pipe
@@ -28,27 +33,29 @@ class _Answers:
 
     def grade(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
         if self.choice is not None:
-            # Choice ignores the help penalty: only its own slow deduction counts.
-            ease = EASE_GOOD if self.choice >= 0.8 else EASE_HARD
-            return MeasuredEase(ease, self.choice, GradeSource.CHOICE)
+            score = self.pipe.adjust(card, GradeSource.CHOICE, self.choice).final
+            ease = EASE_GOOD if score >= 0.8 else EASE_HARD
+            return MeasuredEase(ease, score, GradeSource.CHOICE)
         if self.typed is None:
             return None
-        score = self.typed * (1.0 - self.pipe.penalty(card))
+        score = self.pipe.adjust(card, GradeSource.TYPED, self.typed).final
         ease = EASE_EASY if score >= 0.95 else EASE_GOOD if score >= 0.7 else EASE_HARD
         return MeasuredEase(ease, score, GradeSource.TYPED)
 
 
 class _Speech:
-    """Voice Answer's shape: the take's coverage, its own bands, no help penalty."""
+    """Voice Answer's shape: the take's coverage, adjusted, by its own bands."""
 
-    def __init__(self) -> None:
+    def __init__(self, pipe: EasePipeline) -> None:
+        self.pipe = pipe
         self.coverage: Optional[float] = None
 
-    def grade(self, _card: Any, _ease: int, *, apply: bool = True) -> Any:
+    def grade(self, card: Any, _ease: int, *, apply: bool = True) -> Any:
         if self.coverage is None:
             return None
-        ease = EASE_GOOD if self.coverage >= 0.8 else EASE_HARD
-        return MeasuredEase(ease, self.coverage, GradeSource.SPOKEN)
+        score = self.pipe.adjust(card, GradeSource.SPOKEN, self.coverage).final
+        ease = EASE_GOOD if score >= 0.8 else EASE_HARD
+        return MeasuredEase(ease, score, GradeSource.SPOKEN)
 
 
 class _Guard:
@@ -68,7 +75,7 @@ class _Guard:
 
 def _setup(trusted: frozenset[GradeSource] = frozenset({GradeSource.TYPED})):
     pipe = EasePipeline()
-    answers, speech, guard = _Answers(pipe), _Speech(), _Guard(trusted)
+    answers, speech, guard = _Answers(pipe), _Speech(pipe), _Guard(trusted)
     pipe.add_transformer(
         "answers",
         answers.grade,
@@ -184,30 +191,42 @@ class TestOverdueGuard:
 
 
 class TestTheHelpPenalty:
-    @pytest.mark.parametrize(("penalty", "ease"), [(0.0, EASE_EASY), (0.2, EASE_GOOD)])
+    @pytest.mark.parametrize(("penalty", "ease"), [(0.0, EASE_GOOD), (0.2, EASE_HARD)])
     def test_a_spoken_answer_at_a_choice_loses_the_declared_penalty(
         self, penalty, ease
     ):
-        pipe, answers, _speech, guard = _setup()
+        pipe, _answers, speech, guard = _setup()
         guard.overdue = False
-        pipe.declare_penalty("stages", CARD, penalty)
-        answers.typed = 1.0  # said right, typed into the hidden box
+        spoken_only = HelpPenalty(penalty, {GradeSource.SPOKEN}, "spoken")
+        pipe.declare("stages", CARD, spoken_only)
+        speech.coverage = 0.95
 
         decision = _decide(pipe)
 
         assert decision.final == ease
-        assert decision.penalty == penalty
-        assert decision.graded.score == pytest.approx(1.0 - penalty)
+        assert decision.graded.score == pytest.approx(0.95 * (1.0 - penalty))
 
-    def test_a_click_ignores_the_declared_penalty(self):
+    def test_a_click_never_pays_a_spoken_penalty(self):
         pipe, answers, _speech, guard = _setup()
         guard.overdue = False
-        pipe.declare_penalty("stages", CARD, 0.5)
+        pipe.declare("stages", CARD, HelpPenalty(0.5, {GradeSource.SPOKEN}, "spoken"))
         answers.choice = 1.0
 
         decision = _decide(pipe)
 
         assert decision.final == EASE_GOOD and decision.graded.score == 1.0
+
+    def test_a_hint_costs_a_typed_answer(self):
+        pipe, answers, _speech, guard = _setup()
+        guard.overdue = False
+        hint = HelpPenalty(0.2, {GradeSource.TYPED, GradeSource.SPOKEN}, "hint")
+        pipe.declare("stages", CARD, hint)
+        answers.typed = 1.0
+
+        decision = _decide(pipe)
+
+        assert decision.final == EASE_GOOD
+        assert decision.graded.score == pytest.approx(0.8)
 
 
 @pytest.mark.parametrize(

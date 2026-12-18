@@ -5,13 +5,14 @@ per note type (ADR-090):
 
 * **Typing.** On the answer side, injected JS measures Anki's typed-answer markup
   (``.typeGood`` / ``.typeBad`` / ``.typeMissed``), polling briefly for late-rendered markup,
-  then ALWAYS reports a result — the empty / no-markup case included. The accuracy, less the
-  help penalty declared for the card (a hint shown, :meth:`EasePipeline.penalty`), falls into
-  the Typing bands; the grade is staged.
+  then ALWAYS reports a result — the empty / no-markup case included. The accuracy, with the
+  adjustments declared for the card's typed answer (a hint's penalty, a Level-2 reward:
+  :meth:`EasePipeline.adjust`), falls into the Typing bands; the grade is staged.
 * **Choice.** An option picked or a template's own quiz arrives as a core answer event
-  (``ctx.answers``); its share right, less its own slow deduction, falls into the Choice bands
-  (:mod:`.scoring.choice`). A choice wins over the box: a hidden box a pick was typed into is
-  never graded as typing (:mod:`.staging.grades`).
+  (``ctx.answers``); its share right, less its own slow deduction and with the adjustments
+  declared for a choice, falls into the Choice bands (:mod:`.scoring.choice`). A choice wins
+  over the box: a hidden box a pick was typed into is never graded as typing
+  (:mod:`.staging.grades`).
 
 When the card is answered, its grader (``measures`` typed and choice) hands the staged grade to
 the shared pipeline as a :class:`MeasuredEase`; Overdue Guard weighs it by its source. Every
@@ -44,7 +45,7 @@ from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import AnswerEvent, AnswerEvents, reports_quiz
 from omnia.core.reviewer.ease_pipeline import (
-    AnswerPenalties,
+    AdjustedScore,
     EasePipeline,
     GraderStatus,
     GradeSource,
@@ -120,7 +121,8 @@ class AnswerGradingPlugin(FeaturePlugin):
         "you set them.\n"
         "- **Choice:** a right pick is Good, a wrong one Again. A slow answer loses the "
         "Slow deduction (25% after 10 seconds per question), so a slow right pick is Hard.\n"
-        "- An answer given with a hint loses its Help deduction before it is graded.\n"
+        "- An answer given with a hint loses its Help deduction, and a harder question "
+        "(Memory Stages' Level 2) earns its reward, before it is graded.\n"
         "- Adds a Typing and a Choice tab to Anki's Statistics screen.\n"
         "\n"
         "**Example**\n"
@@ -140,7 +142,8 @@ class AnswerGradingPlugin(FeaturePlugin):
         "Hard, từ 70% trở lên là Good; Again và Easy tắt cho tới khi bạn đặt.\n"
         "- **Chọn:** chọn đúng là Good, chọn sai là Again. Trả lời chậm bị trừ điểm khi "
         "chậm (25% sau 10 giây mỗi câu), nên chọn đúng mà chậm là Hard.\n"
-        "- Câu trả lời có gợi ý bị trừ điểm trợ giúp trước khi chấm.\n"
+        "- Câu trả lời có gợi ý bị trừ điểm trợ giúp, và câu hỏi khó hơn (Level 2 của "
+        "Memory Stages) được cộng điểm thưởng, trước khi chấm.\n"
         "- Thêm thẻ Gõ và Chọn vào màn hình Statistics của Anki.\n"
         "\n"
         "**Ví dụ**\n"
@@ -298,12 +301,18 @@ class AnswerGradingPlugin(FeaturePlugin):
         """Describer: the Choice section once a choice or quiz is on the card, else Typing."""
         event = self._answers.latest(card) if self._answers is not None else None
         front, back = anki_compat.card_template_sources(card)
-        choice = self._choice_bands_for(card).status(
+        bands = self._choice_bands_for(card)
+        choice = bands.status(
             self.id,
             self.name,
             event,
             reports=reports_quiz(front + back),
             answer_side=anki_compat.reviewer_side() == ANSWER,
+            adjusted=(
+                self._adjust(card, GradeSource.CHOICE, bands.score(event))
+                if event is not None and event.asked
+                else None
+            ),
         )
         if choice is not None:
             return choice
@@ -313,6 +322,12 @@ class AnswerGradingPlugin(FeaturePlugin):
             has_typing_box=anki_compat.card_has_typing_box(card),
             ratio=self._staged.ratio(getattr(card, "id", 0)),
         )
+
+    def _adjust(self, card: Any, source: GradeSource, score: float) -> AdjustedScore:
+        """``score`` with the adjustments declared for ``card``'s ``source`` answer."""
+        if self._ease is None:
+            return AdjustedScore.unchanged(score)
+        return self._ease.adjust(card, source, score)
 
     def _bands_for(self, card: Any) -> GradingBands:
         """The Typing bands ``card``'s note type grades by (its own, or the feature's)."""
@@ -333,18 +348,25 @@ class AnswerGradingPlugin(FeaturePlugin):
         card's typing box out (a pick typed into a hidden box is not typing). The grade goes
         back to a template that reported, so it can say how the card was graded.
         """
-        graded = self._choice_bands_for(card).grade(event)
+        bands = self._choice_bands_for(card)
+        graded = bands.grade(event)
+        ease: Optional[int] = None
         if graded is not None:
+            # The click's own score, then the adjustments declared for a choice (a Level-2
+            # reward), graded by the Choice bands.
+            adjusted = self._adjust(card, GradeSource.CHOICE, graded.score)
+            ease = bands.ease_for(adjusted.final)
             self._staged.stage_choice(
                 int(card.id),
-                int(graded),
-                graded.score,
+                ease,
+                adjusted.final,
                 event,
                 graded.raw,
                 graded.deductions,
+                adjusted,
             )
         self._announce()
-        return {"ease": int(graded) if graded is not None else None}
+        return {"ease": ease}
 
     # --- pycmd handlers (data, context) -> result ----------------------------------
     def _on_rated(self, data: dict[str, Any], _context: Any) -> dict[str, Any]:
@@ -358,19 +380,17 @@ class AnswerGradingPlugin(FeaturePlugin):
             # A choice graded this card: its box only holds the pick (Memory Stages types
             # it in), which is no typed answer to grade or log.
             return {"ok": True, "skipped": "chose"}  # i18n: keep
-        raw = ratio = float(data.get("ratio", 0.0))
         card = anki_compat.current_card()
-        helped = self._ease.penalty(card) if self._ease is not None else 0.0
-        # An answer given with help (a hint shown) loses the help it was given (ADR-094):
-        # the lowered score is the one graded, explained and carried by the measured ease.
-        ratio *= 1.0 - helped
+        # The accuracy, with the adjustments declared for a typed answer (a hint's penalty,
+        # a Level-2 reward, ADR-112): the adjusted score is the one graded, explained and
+        # carried by the measured ease.
+        adjusted = self._adjust(card, GradeSource.TYPED, float(data.get("ratio", 0.0)))
         # A band switched to "no" stages no ease, so the learner's own press stands.
         self._staged.stage_typed(
             cid,
-            self._bands_for(card).ease_for(ratio),
-            ratio,
-            raw,
-            ((AnswerPenalties.LABEL, helped),) if helped > 0 else (),
+            self._bands_for(card).ease_for(adjusted.final),
+            adjusted.final,
+            adjusted,
         )
 
         # The label in the grading bar was drawn at show-answer, BEFORE this measurement

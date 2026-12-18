@@ -14,7 +14,12 @@ from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.plugin import AddonPaths, PluginContext
 from omnia.core.reviewer.answer_events import CHOICE, QUIZ, AnswerEvent, AnswerEvents
 from omnia.core.reviewer.bottom_bar import BottomBar
-from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource
+from omnia.core.reviewer.ease_pipeline import (
+    DifficultyReward,
+    EasePipeline,
+    GradeSource,
+    HelpPenalty,
+)
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector, build_message
 from omnia.plugins.grading.answer_grading import AnswerGradingPlugin
@@ -988,23 +993,38 @@ class TestTheChoiceSection:
         measured = plugin._transform(fake_mw.card, 3, apply=False)
         assert measured == EASE_AGAIN and measured.source is GradeSource.CHOICE
 
-    def test_the_choice_ignores_the_help_penalty(self, fake_mw):
+    def test_the_choice_ignores_a_typed_and_spoken_penalty(self, fake_mw):
         ctx, plugin = self._enabled()
-        ctx.ease.declare_penalty("hint", fake_mw.card, 0.5)
+        hint = HelpPenalty(0.5, {GradeSource.TYPED, GradeSource.SPOKEN}, "hint")
+        ctx.ease.declare("hint", fake_mw.card, hint)
 
         ctx.answers.publish(fake_mw.card, CHOICE, 1, 1, 900)
 
         assert plugin._transform(fake_mw.card, 3, apply=False).score == 1.0
 
+    def test_a_wrong_choice_takes_a_reward_and_is_hard(self, fake_mw):
+        # ADR-112: a Level-2 reward of 50% lifts a wrong pick (0) to 0.5, the Hard mark.
+        ctx, plugin = self._enabled()
+        reward = DifficultyReward(0.5, {GradeSource.CHOICE}, "Level 2")
+        ctx.ease.declare("stages", fake_mw.card, reward)
+
+        ctx.answers.publish(fake_mw.card, CHOICE, 0, 1, 900)
+
+        measured = plugin._transform(fake_mw.card, 3, apply=False)
+        assert measured == EASE_HARD and measured.score == 0.5
+        assert measured.adjusted.steps == (("Level 2", 0.5),)
+
     def test_typing_reads_the_help_penalty_and_says_typed(self, fake_mw):
         ctx, plugin = self._enabled()
-        ctx.ease.declare_penalty("hint", fake_mw.card, 0.2)
+        hint = HelpPenalty(0.2, {GradeSource.TYPED}, "hint")
+        ctx.ease.declare("hint", fake_mw.card, hint)
 
         self._rated(ctx, 1.0)
 
         measured = plugin._transform(fake_mw.card, 3, apply=False)
         assert measured.score == pytest.approx(0.8)
         assert measured.source is GradeSource.TYPED
+        assert measured.adjusted.raw == 1.0
 
     def test_a_quiz_that_asked_nothing_leaves_the_press(self, fake_mw):
         ctx, _plugin = self._enabled()
@@ -1208,7 +1228,8 @@ class TestTheBandsReachTheGrader:
         ctx = _context(AnswerGradingSettings(**self._bands()))
         plugin = AnswerGradingPlugin()
         plugin.on_enable(ctx)
-        ctx.ease.declare_penalty("hint", fake_mw.card, 0.1)
+        hint = HelpPenalty(0.1, {GradeSource.TYPED}, "hint")
+        ctx.ease.declare("hint", fake_mw.card, hint)
         ctx.web._router.dispatch(
             build_message(
                 "answer_grading",

@@ -15,11 +15,14 @@ import pytest
 
 from omnia.core.reviewer.bottom_bar import BottomBar, ButtonLook
 from omnia.core.reviewer.ease_pipeline import (
+    AdjustmentCombiner,
+    DifficultyReward,
     EaseDecision,
     EasePipeline,
     EaseStep,
     GraderStatus,
     GradeSource,
+    HelpPenalty,
 )
 from omnia.core.reviewer.web_injector import WebInjector, _inject_css_js
 from omnia.core.system import anki_compat
@@ -185,8 +188,8 @@ class TestAnswerSide:
         assert report.last_line() is None
 
 
-class TestWhatGradedAndTheHelp:
-    """ADR-094: the answer side says what measured the answer, and the help deduction."""
+class TestWhatGradedAndTheAdjustments:
+    """The answer side says what measured the answer, and each grader's chain (ADR-112)."""
 
     def test_a_measured_grade_names_its_grader_and_source(self):
         preview = EaseDecision(
@@ -194,53 +197,53 @@ class TestWhatGradedAndTheHelp:
             3,
             3,
             (EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.CHOICE),),
-            penalty=0.08,
         )
         report = GradingReport(
             ANSWER, (_TYPING,), {"answer_grading": "Answer Grading"}, preview=preview
         )
 
         assert report.graded_line() == "Graded by Answer Grading (a choice or quiz)"
-        # A choice never pays the help deduction declared for its card: none is said.
-        assert report.penalty_line() == ""
+        assert report.score_lines() == ["Answer Grading: 100% · Good"]
 
-    def test_a_typed_grade_says_the_help_it_paid(self):
-        preview = EaseDecision(
-            1,
+    def test_the_adjustments_come_before_the_graders_final_score(self):
+        adjusted = AdjustmentCombiner().adjust(
+            0.8,
+            [
+                HelpPenalty(0.05, {GradeSource.SPOKEN}, "cue hint"),
+                DifficultyReward(0.5, {GradeSource.SPOKEN}, "Memory Stages Level 2"),
+            ],
+        )
+        step = EaseStep(
+            "voice_answer",
             3,
             3,
-            (EaseStep("answer_grading", 3, 3, True, 0.92, GradeSource.TYPED),),
-            penalty=0.08,
+            True,
+            adjusted.final,
+            GradeSource.SPOKEN,
+            adjusted=adjusted,
         )
         report = GradingReport(
-            ANSWER, (_TYPING,), {"answer_grading": "Answer Grading"}, preview=preview
+            ANSWER,
+            (),
+            {"voice_answer": "Voice Answer"},
+            preview=EaseDecision(1, 3, 3, (step,)),
         )
 
-        assert report.graded_line() == "Graded by Answer Grading (a typed answer)"
-        assert report.penalty_line() == "Help deduction: 8%"
+        assert report.score_lines() == [
+            "penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) → "
+            "Voice Answer: 88% · Good"
+        ]
 
-    def test_a_spoken_coverage_grade_pays_the_help_too(self):
-        preview = EaseDecision(
-            1,
-            3,
-            3,
-            (EaseStep("voice_answer", 3, 3, True, 0.8, GradeSource.SPOKEN),),
-            penalty=0.05,
-        )
-        report = GradingReport(ANSWER, (), preview=preview)
-
-        assert report.penalty_line() == "Help deduction: 5%"
-
-    def test_a_press_is_said_and_no_help_says_nothing(self):
+    def test_a_press_is_said(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
 
         assert report.graded_line() == "Graded by your press"
-        assert report.penalty_line() == ""
+        assert report.score_lines() == []
 
     def test_the_question_side_says_neither(self):
         report = GradingReport(QUESTION, (_FLIP,))
 
-        assert report.graded_line() == "" and report.penalty_line() == ""
+        assert report.graded_line() == "" and report.score_lines() == []
 
     def test_the_last_card_says_its_source(self):
         last = EaseDecision(
@@ -294,7 +297,6 @@ class TestPayloadAndScript:
             "note",
             "last",
             "graded",
-            "penalty",
             "orderWarning",
         }
         assert payload["graders"][0] == {
@@ -983,7 +985,7 @@ class TestTheScores:
         )
 
         assert self._report(step).score_lines() == [
-            "Voice Answer: 100% − self-correction 25% = 75% → Hard"
+            "Voice Answer: 100% − self-correction 25% = 75% · Hard"
         ]
 
     def test_a_typed_score_and_the_help_it_paid(self):
@@ -992,13 +994,13 @@ class TestTheScores:
         )
 
         assert self._report(step).score_lines() == [
-            "Answer Grading: 90% − help 10% = 81% → Good"
+            "Answer Grading: 90% − help 10% = 81% · Good"
         ]
 
     def test_a_quiz_share_right(self):
         step = EaseStep("answer_grading", 3, 2, True, 0.6, GradeSource.CHOICE)
 
-        assert self._report(step).score_lines() == ["Answer Grading: 60% → Hard"]
+        assert self._report(step).score_lines() == ["Answer Grading: 60% · Hard"]
 
     def test_a_rule_says_its_change(self):
         steps = (
@@ -1007,7 +1009,7 @@ class TestTheScores:
         )
 
         assert self._report(*steps).score_lines() == [
-            "Answer Grading: 100% → Good",
+            "Answer Grading: 100% · Good",
             "Overdue Guard: Good → Hard",
         ]
 
@@ -1020,8 +1022,8 @@ class TestTheScores:
         report = self._report(*steps)
 
         assert report.score_lines() == [
-            "Answer Grading: 100% → Easy (replaced by Voice Answer)",
-            "Voice Answer: 60% → Hard",
+            "Answer Grading: 100% · Easy (replaced by Voice Answer)",
+            "Voice Answer: 60% · Hard",
         ]
         assert report.graded_line() == "Graded by Voice Answer (a spoken answer)"
         assert report.verdict() == "→ Hard by Voice Answer"
@@ -1036,7 +1038,7 @@ class TestTheScores:
         )
 
         assert self._report(*steps).score_lines()[0] == (
-            "Answer Grading: 100% → Easy (bị Voice Answer thay thế)"
+            "Answer Grading: 100% · Easy (bị Voice Answer thay thế)"
         )
 
     def test_a_grader_row_tip_names_its_bands(self):

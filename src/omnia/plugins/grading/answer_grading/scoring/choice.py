@@ -5,10 +5,11 @@ were right out of how many, and how long it took. Its score is the share right, 
 deduction when it took longer than ``slow_seconds`` per question; two marks then split the score
 into Again, Hard and Good. Never Easy: picking an answer shows recognition, not recall.
 
-The help penalty a hint declares (:meth:`~omnia.core.reviewer.ease_pipeline.EasePipeline.penalty`)
-does NOT apply here: a choice is already the easy form of a question, and a hint is never drawn
-beside one, so pricing it again would charge a click twice. (One line in :meth:`ChoiceBands.score`
-if that ever changes.)
+The plugin then hands that score to the ease pipeline, which applies the adjustments declared
+for a choice (:meth:`~omnia.core.reviewer.ease_pipeline.EasePipeline.adjust`): a Level-2 round's
+reward does, a hint's penalty does not, as a declarer limits a help penalty to typed and spoken
+answers (a choice is already the easy form of a question). The adjusted score is what the bands
+grade.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -22,6 +23,7 @@ from omnia.core.language.i18n import Text, t
 from omnia.core.reviewer.answer_events import QUIZ, AnswerEvent
 from omnia.core.reviewer.ease_pipeline import (
     EASE_NAMES,
+    AdjustedScore,
     GraderStatus,
     GradeSource,
     MeasuredEase,
@@ -113,6 +115,7 @@ class ChoiceBands:
         *,
         reports: bool,
         answer_side: bool,
+        adjusted: Optional[AdjustedScore] = None,
     ) -> Optional[GraderStatus]:
         """What the Choice section will do (or did) to the card on screen; None: nothing.
 
@@ -122,6 +125,8 @@ class ChoiceBands:
                 event, a card is not this section's business.
             answer_side: The card is turned over. A quiz is answered on the question side, so
                 with no report by now none is coming: the button decides.
+            adjusted: The event's score with the showing's adjustments, the one graded; None:
+                none were asked for (the score as it is).
         """
         if event is None:
             if not reports:
@@ -143,7 +148,7 @@ class ChoiceBands:
                 applies=False,
             )
         score = self.score(event)
-        ease = self.ease_for(score)
+        ease = self.ease_for(adjusted.final if adjusted is not None else score)
         facts = {
             "correct": event.correct,
             "total": event.total,

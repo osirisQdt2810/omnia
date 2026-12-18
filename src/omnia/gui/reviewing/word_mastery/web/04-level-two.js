@@ -318,11 +318,6 @@
     }
     count("move_up_after", ui.move_up_after, "move_up_after", ui.right_in_a_row);
     count("move_down_after", ui.move_down_after, "move_down_after", ui.misses);
-    ladder.body.appendChild(line(helpLink(ui.miss_grade, "miss_grade"), [
-      segmented(L.missGrades.map(function (g) {
-        return {value: g, label: g === "again" ? ui.grade_again : ui.grade_hard};
-      }), two.miss_grade, ui.miss_grade, function (v) { two.miss_grade = v; changed(true); }),
-    ]));
     node.appendChild(ladder.node);
 
     // --- the preview ------------------------------------------------------------------------

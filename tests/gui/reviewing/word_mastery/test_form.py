@@ -521,13 +521,13 @@ class TestTheFormTicksAndLevelTwo:
         form, _ = _form(repo, {"Vocab": entry}, ["Vocab"])
         state = _state(form, "Vocab")
         level_two = dict(state["templates"]["Typing"]["level_two"])
-        level_two["miss_grade"] = "again"
+        level_two["move_up_after"] = 2
         state["templates"]["Typing"]["level_two"] = level_two
 
         self._save(form, state)
 
         stored = _stored(repo)["Vocab"]["templates"]["Typing"]["level_two"]
-        assert stored["miss_grade"] == "again"
+        assert stored["move_up_after"] == 2
         assert stored["from_the_future"] == 1
         assert stored["entry_retrievability"] == 0.905  # exactly as stored
 

@@ -59,7 +59,6 @@ _LEVEL_TWO = frozenset(
         "targets",
         "move_up_after",
         "move_down_after",
-        "miss_grade",
         "forms",
     }
 )

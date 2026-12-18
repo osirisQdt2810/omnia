@@ -185,6 +185,7 @@ GLOBAL_ROWS: tuple[SettingRow, ...] = (
     SettingRow("hold_below", Unit.PERCENT, group="unlocking"),
     SettingRow("release_to_front", Unit.SWITCH, group="unlocking"),
     SettingRow("choice_spoken_penalty", Unit.PERCENT),
+    SettingRow("level_two_reward", Unit.PERCENT),
 )
 
 #: Flat settings the page deliberately leaves out: the legacy language key, now Omnia's
@@ -223,6 +224,5 @@ TEMPLATE_SETTINGS = (
     "target_no_clip",
     "move_up_after",
     "move_down_after",
-    "miss_grade",
     "level_two_preview",
 )

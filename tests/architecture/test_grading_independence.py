@@ -1,13 +1,13 @@
 """The grading features meet only through core's seams (ADR-094, ADR-019).
 
 Answer Grading, Voice Answer, Memory Stages and Overdue Guard each own their scale. They share a
-card's grade only through the ease pipeline (graders, rules, the help penalty) and the core
-answer events, never by naming each other:
+card's grade only through the ease pipeline (graders, rules, the declared adjustments) and the
+core answer events, never by naming each other:
 
 1. no string in one of them is another's id, or one of its ``omnia:<id>:`` messages;
 2. only Grading Status hands the learner's order to the pipeline (``set_order_overrides``);
-3. Memory Stages registers no grader: it grades nothing. Its one rule weighs a Level-2 miss
-   over whatever was measured (ADR-110), registered as a rule and nothing else;
+3. Memory Stages registers no grader and no rule: it grades nothing. What its questions give
+   or ask is declared as penalties and rewards the graders apply (ADR-112);
 4. nothing under ``core/reviewer`` names a plugin.
 
 Docstrings and comments may name a feature: they explain; a string constant is what runs.
@@ -106,39 +106,15 @@ class TestTheOrderIsGradingStatus:
         assert found == []
 
 
-def _rule_flags(path: Path) -> list[tuple[int, bool]]:
-    """Each ``add_transformer`` call of ``path``: its line, and whether it passes ``rule=True``
-    with no ``measures`` (a rule, never a grader)."""
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    found = []
-    for node in ast.walk(tree):
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "add_transformer"
-        ):
-            keywords = {k.arg: k.value for k in node.keywords}
-            rule = keywords.get("rule")
-            is_rule = isinstance(rule, ast.Constant) and rule.value is True
-            found.append((node.lineno, is_rule and "measures" not in keywords))
-    return found
-
-
 class TestMemoryStagesGradesNothing:
-    def test_it_registers_no_grader_and_no_lone_describer(self):
-        describers = [
+    def test_it_registers_no_transformer_and_no_describer(self):
+        found = [
             f"{path.relative_to(SRC_ROOT)}:{line}: {name}"
             for path in _files(GRADING["word_mastery"])
-            for line, name in _calls(path, {"add_describer"})
-        ]
-        graders = [
-            f"{path.relative_to(SRC_ROOT)}:{line}"
-            for path in _files(GRADING["word_mastery"])
-            for line, is_rule in _rule_flags(path)
-            if not is_rule
+            for line, name in _calls(path, {"add_describer", "add_transformer"})
         ]
 
-        assert describers == [] and graders == []
+        assert found == []
 
 
 class TestTheCoreReviewerNamesNoPlugin:

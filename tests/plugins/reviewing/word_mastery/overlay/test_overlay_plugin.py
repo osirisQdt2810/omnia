@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from omnia.core.reviewer.answer_events import CHOICE, AnswerEvent, AnswerEvents
-from omnia.core.reviewer.ease_pipeline import EasePipeline
+from omnia.core.reviewer.ease_pipeline import EasePipeline, GradeSource, HelpPenalty
 from omnia.core.reviewer.voice_input import VoiceInput
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
@@ -28,6 +28,14 @@ _ENTRY = {
 }
 _ANSWERS = {1: "give up", 2: "give in", 3: "give out", 4: "give away", 5: "take up"}
 _RENDER = "window.omniaOverlay && window.omniaOverlay.render("
+
+
+TYPED, SPOKEN = GradeSource.TYPED, GradeSource.SPOKEN
+
+
+def _score(ctx, card, source: GradeSource, measured: float = 1.0) -> float:
+    """What a grader measuring ``source`` at ``measured`` grades ``card`` at (ADR-112)."""
+    return ctx.ease.adjust(card, source, measured).final
 
 
 class _Config:
@@ -193,7 +201,10 @@ class TestChoice:
 
             gui_hooks.reviewer_did_show_question.fire(card)
 
-            assert plugin._ctx.ease.penalty(card) == 0.2
+            # Only a spoken answer pays it: a click, or a typed box, never does.
+            assert _score(plugin._ctx, card, SPOKEN) == 0.8
+            assert _score(plugin._ctx, card, GradeSource.CHOICE) == 1.0
+            assert _score(plugin._ctx, card, TYPED) == 1.0
         finally:
             plugin.on_disable(plugin._ctx)
 
@@ -203,7 +214,7 @@ class TestChoice:
 
         gui_hooks.reviewer_did_show_question.fire(card)
 
-        assert plugin._ctx.ease.penalty(card) == 0.0
+        assert _score(plugin._ctx, card, SPOKEN) == 1.0
 
 
 class TestCueAndType:
@@ -223,7 +234,9 @@ class TestCueAndType:
 
         gui_hooks.reviewer_did_show_question.fire(card)
 
-        assert plugin._ctx.ease.penalty(card) == pytest.approx(0.03)
+        assert _score(plugin._ctx, card, TYPED) == pytest.approx(0.97)
+        assert _score(plugin._ctx, card, SPOKEN) == pytest.approx(0.97)
+        assert _score(plugin._ctx, card, GradeSource.CHOICE) == 1.0
         assert heard == [True]  # the label redraws with it
         assert plugin._ctx.ease.describe_all(card) == []  # it describes nothing
 
@@ -233,11 +246,12 @@ class TestCueAndType:
         )
         assert _show(plugin, col, card) is None
         assert plugin._overlay.draw(card) == CLEAR_JS
-        plugin._ctx.ease.declare_penalty("word_mastery", card, 0.5)  # a stale one
+        stale = HelpPenalty(0.5, {TYPED}, "hint")
+        plugin._ctx.ease.declare("word_mastery", card, stale)
 
         plugin._on_question(card)
 
-        assert plugin._ctx.ease.penalty(card) == 0.0  # withdrawn
+        assert _score(plugin._ctx, card, TYPED) == 1.0  # withdrawn
 
     def test_the_plan_is_kept_per_review(self, plugin, col):
         card = self._cue_card(col)
@@ -249,6 +263,57 @@ class TestCueAndType:
     def test_a_self_asking_or_unconfigured_card_has_no_plan(self, plugin, col):
         assert plugin._plan_for(col.add(2, 2, "Synonym", ctype=0)) is None
         assert plugin._plan_for(col.add(3, 3, "Card 1", note_type="Basic")) is None
+
+
+class TestTheLevelTwoReward:
+    """A Level-2 round declares its reward on every answer (ADR-112)."""
+
+    @staticmethod
+    def _level_two(plugin, monkeypatch):
+        from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
+        from omnia.plugins.reviewing.word_mastery.stages.forms import AnswerForm
+        from omnia.plugins.reviewing.word_mastery.stages.levels import Round
+        from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan
+        from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+            TemplateSpec,
+        )
+
+        spec = TemplateSpec.of("Typed", {"answer_field": "Phrasal"})
+        round_ = Round(2, AnswerForm.TYPE, "Synonyms", AnswerText("quit"))
+        plan = ShowPlan(1, 0, spec, AnswerForm.TYPE, round=round_)
+        monkeypatch.setattr(plugin, "_plan_for", lambda card: plan)
+
+    def test_every_source_earns_it(self, plugin, col, monkeypatch):
+        card = col.add(1, 1, "Typed", ctype=2, ivl=90, stability=90.0)
+        self._level_two(plugin, monkeypatch)
+
+        plugin._on_question(card)
+
+        for source in (TYPED, GradeSource.CHOICE, SPOKEN):
+            assert _score(plugin._ctx, card, source, 0.0) == 0.5
+            assert _score(plugin._ctx, card, source, 0.95) == pytest.approx(0.975)
+
+    def test_its_value_is_the_setting(self, gui_hooks, col, monkeypatch):
+        plugin = WordMasteryPlugin()
+        plugin.on_enable(_ctx(_ENTRY, level_two_reward=0.0))
+        try:
+            card = col.add(1, 1, "Typed", ctype=2, ivl=90, stability=90.0)
+            self._level_two(plugin, monkeypatch)
+
+            plugin._on_question(card)
+
+            assert _score(plugin._ctx, card, TYPED, 0.0) == 0.0
+        finally:
+            plugin.on_disable(plugin._ctx)
+
+    def test_level_one_earns_nothing(self, plugin, col):
+        card = col.add(
+            1, 1, "Typed", ctype=2, ivl=20, stability=20.0, days_since_review=1
+        )
+
+        plugin._on_question(card)
+
+        assert _score(plugin._ctx, card, TYPED, 0.0) == 0.0
 
 
 class TestLifecycle:
@@ -267,7 +332,7 @@ class TestLifecycle:
         )
         _show(plugin, col, card)
         plugin._on_question(card)
-        assert ctx.ease.penalty(card) > 0
+        assert _score(ctx, card, TYPED) < 1.0
 
         plugin.on_disable(ctx)
 
@@ -277,7 +342,7 @@ class TestLifecycle:
             gui_hooks.card_will_show.count(),
         )
         assert after == before
-        assert ctx.ease.penalty(card) == 0.0 and not ctx.ease.has_transformers()
+        assert _score(ctx, card, TYPED) == 1.0 and not ctx.ease.has_transformers()
         assert ctx.web._router.dispatch("omnia:word_mastery:pick:0:1", None) == (
             False,
             None,

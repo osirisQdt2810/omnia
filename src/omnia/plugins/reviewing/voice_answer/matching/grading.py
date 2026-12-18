@@ -11,7 +11,8 @@ is never graded. Three cutoffs make four bands, and every band always grades:
 * below -> Again.
 
 The score is the spoken score (:mod:`.score`): ``correctness × speed × (1 − hesitation) × (1 −
-self-correction)``, and the help declared for the card, ``× (1 − help)``; a guess is Again. Its
+self-correction)``, then the adjustments declared for a spoken answer (a hint's penalty, a
+Level-2 reward: ``adjust``, the ease pipeline's, ADR-112); a guess scores 0. Its
 correctness is the card's KEY PHRASES (each scored, then the mean; paraphrases Tier 2 accepted
 count), lifted by a short answer the matching strategy accepted.
 A card without key phrases is graded by that answer match alone, when its answer is short (at
@@ -24,6 +25,7 @@ hands-free take that heard nothing in time) is Again: nothing was recalled.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Optional
 
@@ -32,7 +34,7 @@ from omnia.core.language import i18n
 from omnia.core.language.i18n import Text, t
 from omnia.core.reviewer.ease_pipeline import (
     EASE_NAMES,
-    AnswerPenalties,
+    AdjustedScore,
     GraderStatus,
     GradeSource,
     MeasuredEase,
@@ -52,6 +54,10 @@ EASE_HARD = 2
 EASE_GOOD = 3
 EASE_EASY = 4
 __all__ = ["SELF_CORRECTION", "SELF_CORRECTION_PENALTY"]
+
+#: What adjusts a spoken score: the ease pipeline's ``adjust`` for the card, bound to a spoken
+#: answer. Graded outside the pipeline (a test, a preview of the bands), nothing adjusts it.
+Adjust = Callable[[float], AdjustedScore]
 
 
 @dataclass(frozen=True)
@@ -116,28 +122,40 @@ class CoverageGrader:
     def scored(
         self,
         report: CoverageReport,
-        helped: float = 0.0,
         *,
         spoken: Optional[SpokenAnswer] = None,
+        adjust: Adjust = AdjustedScore.unchanged,
     ) -> MeasuredEase:
         """The measured grade of a report with a key-phrase score, its parts shown.
 
         The spoken score (:class:`.score.ScoreModel`) of ``report`` and ``spoken`` (the whole
-        transcript, the latency; None: the report alone), banded. Its correctness is the raw score; speed, hesitation,
-        self-correction and ``helped`` are the deductions, each ``score × (1 − p)``.
+        transcript, the latency; None: the report alone), adjusted (``adjust``), banded. Its
+        correctness is the raw score; speed, hesitation and self-correction are the
+        deductions, each ``score × (1 − p)``.
         """
-        spoken_score = self.model().score(report, spoken, helped)
+        spoken_score = self.model().score(report, spoken)
         if spoken_score.guess:
-            return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
-        score = spoken_score.score
+            return self.missed(adjust)
+        adjusted = adjust(spoken_score.score)
         return MeasuredEase(
-            self.ease_for(score),
-            score,
+            self.ease_for(adjusted.final),
+            adjusted.final,
             GradeSource.SPOKEN,
             spoken_score.correctness,
-            tuple(spoken_score.deductions(SELF_CORRECTION, AnswerPenalties.LABEL)),
+            tuple(spoken_score.deductions(SELF_CORRECTION)),
             CORRECT,
+            adjusted,
         )
+
+    def missed(self, adjust: Adjust = AdjustedScore.unchanged) -> MeasuredEase:
+        """A guess or an empty answer: it scores 0, which only a reward lifts.
+
+        Again whatever the bands, unless an adjustment lifted the score (a Level-2 reward):
+        then the bands grade it like any other score.
+        """
+        adjusted = adjust(0.0)
+        ease = self.ease_for(adjusted.final) if adjusted.final > 0 else EASE_AGAIN
+        return MeasuredEase(ease, adjusted.final, GradeSource.SPOKEN, adjusted=adjusted)
 
     def model(self) -> ScoreModel:
         """The spoken score's factors, from the grader's options."""
@@ -150,19 +168,20 @@ class CoverageGrader:
         report: Optional[CoverageReport],
         *,
         empty: bool = False,
-        helped: float = 0.0,
         spoken: Optional[SpokenAnswer] = None,
+        adjust: Adjust = AdjustedScore.unchanged,
     ) -> Optional[MeasuredEase]:
         """The measured grade of an answer (None: not graded).
 
-        An empty answer is Again; a report with nothing to grade by (no key phrases and no
-        short answer, or a language the check cannot split into words) grades nothing.
+        An empty answer scores 0 (:meth:`missed`); a report with nothing to grade by (no key
+        phrases and no short answer, or a language the check cannot split into words) grades
+        nothing.
         """
         if empty:
-            return MeasuredEase(EASE_AGAIN, 0.0, GradeSource.SPOKEN)
+            return self.missed(adjust)
         if report is None or report.grade_score is None:
             return None
-        return self.scored(report, helped, spoken=spoken)
+        return self.scored(report, spoken=spoken, adjust=adjust)
 
     def bands(self) -> str:
         """The bands, in words, for Grading Status' tip."""
@@ -182,24 +201,24 @@ class CoverageGrader:
         report: Optional[CoverageReport],
         *,
         empty: bool = False,
-        helped: float = 0.0,
         spoken: Optional[SpokenAnswer] = None,
+        adjust: Adjust = AdjustedScore.unchanged,
     ) -> Optional[GraderStatus]:
         """What :meth:`measure` will do, said for Grading Status (None: nothing graded)."""
         if empty:
-            return self.empty_status(plugin_id, name)
+            return self.empty_status(plugin_id, name, self.missed(adjust))
         if report is None or report.grade_score is None:
             return None
-        return self.status(plugin_id, name, report, helped, spoken=spoken)
+        return self.status(plugin_id, name, report, spoken=spoken, adjust=adjust)
 
     def status(
         self,
         plugin_id: str,
         name: str,
         report: Optional[CoverageReport],
-        helped: float = 0.0,
         *,
         spoken: Optional[SpokenAnswer] = None,
+        adjust: Adjust = AdjustedScore.unchanged,
     ) -> GraderStatus:
         """What grading will do to the card on screen (waiting, or the measured grade, with
         its breakdown: "correct 100% × speed 0.92 = 92% → Good")."""
@@ -218,18 +237,33 @@ class CoverageGrader:
                     "định điểm.",
                 ),
             )
-        spoken_score = self.model().score(report, spoken, helped)
-        ease = EASE_AGAIN if spoken_score.guess else self.ease_for(spoken_score.score)
+        spoken_score = self.model().score(report, spoken)
+        graded = (
+            self.missed(adjust)
+            if spoken_score.guess
+            else self.scored(report, spoken=spoken, adjust=adjust)
+        )
+        ease = int(graded)
         note = report.attempt.note() if report.attempt is not None else ""
         worked = ""
-        # Worked out only when it says more than the coverage: a factor cost something, or
-        # a near word scored less than the covered share.
-        if spoken_score.deductions(SELF_CORRECTION, AnswerPenalties.LABEL) or not (
-            GraderStatus.reaches(spoken_score.correctness, report.grade_score)
-            and GraderStatus.reaches(report.grade_score, spoken_score.correctness)
+        adjusted = graded.adjusted.words() if graded.adjusted is not None else ""
+        # Worked out only when it says more than the coverage: a factor cost something, the
+        # showing adjusted it, or a near word scored less than the covered share.
+        if (
+            spoken_score.deductions(SELF_CORRECTION)
+            or adjusted
+            or not (
+                GraderStatus.reaches(spoken_score.correctness, report.grade_score)
+                and GraderStatus.reaches(report.grade_score, spoken_score.correctness)
+            )
         ):
-            breakdown = spoken_score.breakdown(SELF_CORRECTION, AnswerPenalties.LABEL)
-            worked = f"{breakdown} → {EASE_NAMES[ease]}" if breakdown else ""
+            breakdown = spoken_score.breakdown(SELF_CORRECTION)
+            if adjusted:
+                # As Grading Status says it: the adjustments, then the final score only.
+                final = AdjustedScore.percent(graded.score)
+                worked = f"{adjusted} → {final} · {EASE_NAMES[ease]}"
+            elif breakdown:
+                worked = f"{breakdown} → {EASE_NAMES[ease]}"
         summary = i18n.join(" · ", [p for p in (report.summary(), note, worked) if p])
         return GraderStatus(
             plugin_id,
@@ -245,13 +279,17 @@ class CoverageGrader:
         )
 
     @staticmethod
-    def empty_status(plugin_id: str, name: str) -> GraderStatus:
-        """An empty answer (a hands-free take that heard nothing): Again, key phrases or not."""
+    def empty_status(
+        plugin_id: str, name: str, graded: Optional[MeasuredEase] = None
+    ) -> GraderStatus:
+        """An empty answer (a hands-free take that heard nothing): it scores 0, Again unless
+        a reward lifts it (``graded``, :meth:`missed`), key phrases or not."""
+        ease = int(graded) if graded is not None else EASE_AGAIN
         return GraderStatus(
             plugin_id,
             name,
             t("Voice", "Nói"),  # i18n: keep
-            t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[EASE_AGAIN]),
+            t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
             t(
                 "Nothing was said; this replaces the button you press.",
                 "Bạn không nói gì; điểm này thay cho nút bạn nhấn.",

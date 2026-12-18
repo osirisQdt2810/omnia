@@ -215,14 +215,16 @@ class AnswerGradingSettings(PersistedModel):
             "• A choice is never graded Easy: picking shows you recognise the answer, not "
             "that you can produce it.\n"
             "• No help deduction applies here: a choice is already the easy form. A slow "
-            "answer loses the Slow deduction below.",
+            "answer loses the Slow deduction below. A Memory Stages Level 2 round lifts "
+            "the score by its reward first (a wrong pick: 50%, Hard).",
             "Tỉ lệ trả lời đúng quyết định điểm: chọn một đáp án là 100% hoặc 0%, một bài "
             "kiểm tra là tỉ lệ câu bạn làm đúng. Hai mốc chia nó thành Again, Hard và Good.\n"
             "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên.\n"
             "• Chọn không bao giờ được chấm Easy: chọn đúng cho thấy bạn nhận ra đáp án, "
             "chưa phải tự nhớ ra nó.\n"
             "• Không trừ điểm trợ giúp ở đây: chọn đã là dạng dễ. Trả lời chậm bị trừ theo "
-            "mục Trừ điểm khi chậm bên dưới.",
+            "mục Trừ điểm khi chậm bên dưới. Một lượt Level 2 của Memory Stages nâng điểm "
+            "theo phần thưởng của nó trước (chọn sai: 50%, Hard).",
         ),
     )
     choice_good_from: float = Field(
