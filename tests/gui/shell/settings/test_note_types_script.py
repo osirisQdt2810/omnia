@@ -791,3 +791,28 @@ class TestNoteTypeMode:
         )
 
         assert switched == 1
+
+
+class TestSharedRowsLink:
+    """A row every note type shares links to the feature's own form, where it is changed."""
+
+    def test_a_shared_row_offers_the_way_to_the_default_form(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            _view(),
+            "var row = ntRow('wait_for_audio');"
+            " out.push([!!row.querySelector('.omnia-ctl').inert,"
+            " !!row.querySelector('.omnia-nt-change-shared')]);",
+        )
+
+        assert shown == [True, True]
+
+    def test_the_link_leaves_note_type_mode(self, run_in_page):
+        (mode,) = _run(
+            run_in_page,
+            _view(),
+            "fire(ntRow('wait_for_audio').querySelector('.omnia-nt-change-shared'), 'click');"
+            " out.push(state().mode);",
+        )
+
+        assert mode != "view"

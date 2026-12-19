@@ -422,11 +422,15 @@
       if (!editing || !field.overridable) {
         readOnly(row);
       }
-      if (!editing) {
+      if (!field.overridable) {
+        // Shared by every note type: read-only here, with a way to where it is changed.
+        if (editing) {
+          label.appendChild(el("span", "omnia-nt-same", sameForEvery()));
+        }
+        label.appendChild(changeShared(pane, field.key));
         return;
       }
-      if (!field.overridable) {
-        label.appendChild(el("span", "omnia-nt-same", sameForEvery()));
+      if (!editing) {
         return;
       }
       const reset = el("button", "omnia-nt-reset", t("Reset to default", "Đặt lại mặc định"));
@@ -649,6 +653,35 @@
       "Hãy lưu hoặc bỏ thay đổi cho {name} trước.",
       {name: noteType ? noteType.name : ""}
     ));
+  }
+
+  /**
+   * A link from a shared row (not a note type's own) to the same row on the feature's own form,
+   * where it is changed for every note type: note-type mode is left (unless it holds changes
+   * not saved yet) and the row is scrolled to and marked for a moment.
+   * @param {!Element} pane
+   * @param {string} key
+   * @return {!Element}
+   */
+  function changeShared(pane, key) {
+    const link = el("button", "omnia-nt-change-shared",
+      t("Change it for every note type \u203a", "Đổi cho mọi note type \u203a"));
+    link.type = "button";
+    link.addEventListener("click", function () {
+      if (noteTypeDirty()) {
+        holdNoteType();
+        return;
+      }
+      leaveNoteType();
+      // The note type's form is emptied on leaving, so the one row left is the feature's own.
+      const row = pane.querySelector(".omnia-field[data-key='" + key + "']");
+      if (row) {
+        row.scrollIntoView({block: "center"});
+        row.classList.add("omnia-nt-found");
+        setTimeout(function () { row.classList.remove("omnia-nt-found"); }, 1600);
+      }
+    });
+    return link;
   }
 
   /** Leave note-type mode, whatever it holds: the feature's own form is back on screen. */
