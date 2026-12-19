@@ -17,6 +17,7 @@ Modules:
   (:class:`VoiceResult`).
 
 Subpackages: ``recognition`` (the prompt the speech model is sent, its retry and scope, and
-the Recognition settings) and ``done`` (saying "done" on the answer side to move on, and its
-settings).
+the Recognition settings), ``candidate_sources`` (what the Acoustic check weighs against what
+was heard: the whole answers, missed key phrases, aligned stretches) and ``done`` (saying "done"
+on the answer side to move on, and its settings).
 """

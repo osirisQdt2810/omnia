@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-19 — Acoustic check: aligned-stretch candidates for a long answer without key phrases (ADR-119)
+
+**What:** The Acoustic check's candidates now come from `CandidateSource`s (`listening/candidate_sources/`: `WholeAnswerSource`, `KeyPhraseSource`, `AlignedStretchSource`), composed by `AcousticCandidates` (public API unchanged). A long answer without key phrases is aligned with the transcript using the matcher's aligner (`PhraseAlignment.pairs`, new). Each run of words heard otherwise (1–4 answer words, ≥ `MIN_LIKENESS`) becomes a candidate spliced in place. Words the learner left out are never inserted. At most `MAX_CANDIDATES` candidates are kept, the likeliest first, under the same ratio rule for By words and By sounds. Fit to the answer shows one meter per stretch.
+**Why:** TODO 39: the whole answer, the only candidate before, always lost because it put back the words the learner never said.
+**Files:** `src/omnia/plugins/reviewing/voice_answer/listening/candidate_sources/**`, `.../listening/recognition/acoustic/{candidates,acoustic_check,__init__}.py`, `.../matching/strategies/phrase/{phrase_alignment,__init__}.py`, `.../feedback/fit/{targets,scoring}.py`, guides EN/VI.
+**How to verify:** `pytest tests/plugins/reviewing/voice_answer -q`. In Anki: a long card with no key phrases, Acoustic check, say it with one word slightly off and one left out.
+**Notes / rollback:** No config change. Revert the PR to undo.
+
 ## 2026-12-19 — Phoneme acoustic check: a Scoring method picker under one ratio rule; sounds first; one Grading Status line; hesitation row; stricter self-correction (ADR-118, omnia-infer 1.4.0)
 
 **What:** omnia-infer 1.4.0 scores candidates on the wav2vec2 phoneme model (`/v1/audio/score`, CTC forced alignment per phoneme, `heard` + per-row `phonemes`). Omnia pins 1.4.0. A per-note-type **Scoring method** picker [By words | By sounds] sits above its method's Scoring model (Whisper models, or the phoneme model; `ScoreSheet`, `HintAids.sheet`). Both methods share the Acoustic check's ratio rule (the answer replaces what was heard when P(answer)/P(heard) ≥ **Accept when the answer is at least**, now 85% by default; by sounds: "Heard “Pounds.” → “Pounce.” by sounds"), and the graders grade the result as usual. Hint strength's ⓘ and Fit to the answer name the method. The Pronunciation check draws the Sounds section first for a one-word answer. Grading Status keeps every grader's row, drops the answer-side header and the summary lines, and ends with one line: "→ <Ease> by <who decided>: N%". Hesitation is one Grading row with a new long-pause knob, built on chained `inline_with`. The phrase strategy's restart, insertion and cue rules follow TODO 36 (cue positions from the cleaner, a bare "no" cue, a comma restart).

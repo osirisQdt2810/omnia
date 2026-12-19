@@ -36,7 +36,8 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    | dưới 50%, đỏ | **Nghe giống từ khác** | Bản ghi của bạn khớp với từ kia hơn: hãy luyện từ này. |
 
    Dòng dưới thanh gọi tên từ kia: *Âm thanh của bạn khớp với "pounce" bằng 63% so với
-   "pounds"*. Với một câu có cụm từ khóa, mỗi cụm từ khóa có thanh riêng. Ở chế độ **Âm**, âm bị
+   "pounds"*. Với một câu có cụm từ khóa, mỗi cụm từ khóa có thanh riêng. Không có cụm từ khóa, đáp án dài
+   có thanh riêng, rồi mỗi đoạn bị nghe khác có một thanh (*felt* thay cho *fell*). Ở chế độ **Âm**, âm bị
    nghe khác hiện cạnh con số (*/s/*); trỏ vào nó để xem khác chỗ nào. Tiêu đề ghi **Cách chấm
    điểm**; các dải chỉ để tham khảo.
 

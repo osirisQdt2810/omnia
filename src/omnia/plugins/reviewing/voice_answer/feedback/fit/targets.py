@@ -13,7 +13,9 @@ candidates and the same reading):
 * a long answer with key phrases: one meter per key phrase, each put in place of the stretch
   of the transcript most like it; a key phrase the transcript already says fits at once, one
   nothing in it is like is "not heard";
-* a long answer without key phrases: the whole answer, one meter.
+* a long answer without key phrases: the whole answer, one meter, then one per stretch of the
+  answer aligned with the transcript yet heard otherwise, put in its place (the likeliest
+  first).
 
 A transcript that already says the answer needs no score: its meter is full at once.
 """
@@ -39,7 +41,7 @@ class FitMeter:
         heard: What was heard in its place (``""``: the target itself, or nothing like it).
         ratio: How likely the target is next to what was heard, at most 1.0; None: not
             weighed (nothing like it was heard, or the scores have not come).
-        phrase: A key phrase of a long answer (else the whole answer).
+        phrase: A key phrase or an aligned stretch of a long answer (else the whole answer).
     """
 
     target: str
@@ -60,12 +62,20 @@ class FitTargets:
         heard: The transcript, as the speech model wrote it.
         answers: The accepted answers, one per entry.
         key_phrases: The card's key phrases, in the note's order.
+        language: The answer's language.
     """
 
     def __init__(
-        self, heard: str, answers: Sequence[str], key_phrases: Sequence[str] = ()
+        self,
+        heard: str,
+        answers: Sequence[str],
+        key_phrases: Sequence[str] = (),
+        *,
+        language: str = "",
     ) -> None:
-        self._candidates = AcousticCandidates(heard, answers, key_phrases)
+        self._candidates = AcousticCandidates(
+            heard, answers, key_phrases, language=language
+        )
         self._answers = [answer.strip() for answer in answers if answer.strip()]
         # Key phrases have meters of their own only on a long answer, as they are weighed.
         self._phrases = (
@@ -93,7 +103,10 @@ class FitTargets:
     def _meters(self, ratios: dict[Candidate, float]) -> tuple[FitMeter, ...]:
         if self._phrases:
             return tuple(self._phrase_meter(phrase, ratios) for phrase in self._phrases)
-        return self._answer_meter(ratios)
+        answer = self._answer_meter(ratios)
+        if any(meter.said for meter in answer):
+            return answer
+        return answer + self._stretch_meters(ratios)
 
     def _phrase_meter(self, phrase: str, ratios: dict[Candidate, float]) -> FitMeter:
         if self._candidates.says(phrase):
@@ -115,6 +128,14 @@ class FitTargets:
             return ()
         best = max(wholes, key=lambda candidate: ratios.get(candidate, -1.0))
         return (FitMeter(best.target, best.replaced, _capped(ratios.get(best))),)
+
+    def _stretch_meters(self, ratios: dict[Candidate, float]) -> tuple[FitMeter, ...]:
+        """A meter per aligned stretch of the answer weighed, in :attr:`texts`' order."""
+        return tuple(
+            FitMeter(c.target, c.replaced, _capped(ratios.get(c)), phrase=True)
+            for c in self._candidates.candidates
+            if c.aligned
+        )
 
     def _says_all(self, answer: str) -> bool:
         """Whether the transcript is the answer, words only (a word more is another one)."""

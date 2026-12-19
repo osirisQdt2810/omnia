@@ -385,6 +385,9 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
      kết quả ghi *Nghe thành “Pounds.” → “pounce” theo âm*, rồi được chấm như thường.
   2. Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai có thể được
      tính mà không cần cả câu.
+     Đáp án dài không có cụm từ khóa thì từng đoạn bị nghe sai (tối đa bốn từ) được so như vậy,
+     ngay tại chỗ, không bao giờ thêm từ bạn đã bỏ: đáp án *felt yes zebra then*, nói *felt yes
+     then* và nghe thành *fell yes then*, có thể được tính là *felt yes then*.
 
   ![Mức gợi ý ở Kiểm tra âm học: Model chấm điểm và Chấp nhận khi đáp án có khả năng ít nhất, thụt vào bên dưới](images/09-hint-acoustic.vi.png)
 - **Nhẹ**: **Field ngữ cảnh**, ở trang của một note type hoặc thẻ (**Note type / thẻ**): các

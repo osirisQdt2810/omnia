@@ -160,3 +160,43 @@ class TestBySounds:
         hint = AcousticCheck(HintCard(expected="pounce", by_sounds=True), HintAids())
         stt = PromptedStt(Transcript("Pounds.", 0.38), Transcript("", 0))
         assert "no Scoring model" in hint.transcribe(stt, b"wav").note
+
+
+class TestALongAnswerWithoutKeyPhrases:
+    """Answer "X Y Z T", said "X Y T", heard "X' Y T": the aligned stretch "X Y T" is accepted."""
+
+    ANSWER = "Felt yes zebra then."
+    SCORES = {
+        "Fell yes then.": -1.0,
+        "Felt yes zebra then.": -4.0,
+        "Felt yes then.": -1.1,
+    }
+
+    def _stt(self):
+        return PromptedStt(Transcript("Fell yes then.", 0.5, "en"), Transcript("", 0))
+
+    def test_by_words(self):
+        hint = AcousticCheck(
+            HintCard(expected=self.ANSWER, language="en", accept_ratio=0.85),
+            HintAids(
+                scorer=lambda audio, texts, language: [self.SCORES[t] for t in texts]
+            ),
+        )
+        hearing = hint.transcribe(self._stt(), b"wav", language="en")
+        assert hearing.transcript.text == "Felt yes then."
+        assert hearing.acceptance.phrases == ("Felt",)
+        assert "“Felt”" in hearing.note
+
+    def test_by_sounds(self):
+        calls = []
+        hint = AcousticCheck(
+            HintCard(
+                expected=self.ANSWER, language="en", accept_ratio=0.85, by_sounds=True
+            ),
+            HintAids(sheet=TestBySounds._sheet(self.SCORES, calls=calls)),
+        )
+        hearing = hint.transcribe(self._stt(), b"wav", language="en")
+        assert calls == [list(self.SCORES)]
+        assert hearing.transcript.text == "Felt yes then."
+        assert hearing.acceptance.by == "sounds"
+        assert "→ “Felt yes then.” by sounds" in hearing.note
