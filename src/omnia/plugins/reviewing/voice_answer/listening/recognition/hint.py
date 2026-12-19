@@ -10,7 +10,8 @@ so it suits a word and a sentence on any note type, or sends none and checks aft
 :meth:`RecognitionHint.transcribe` hears one take and says what happened (:class:`Hearing`):
 the transcript, the prompt sent, and a line for the panel when the level could not run as
 itself on this card (it then runs as Off: no context to give, an answer of several words for
-Sound-alikes) or when a check changed what was heard. A prompted result that is empty or less
+Sound-alikes; Lead-in with no sentence holding the answer runs as Light) or when a check changed
+what was heard. A prompted result that is empty or less
 sure than :data:`CONFIDENCE_FLOOR` is heard again without the prompt and the better one kept: a
 prompt can lead Whisper astray, down to an empty transcript. Every prompt stays within
 :data:`MAX_PROMPT_CHARS`, inside the window Whisper reads, cut at a word.
@@ -71,6 +72,7 @@ class HintCard:
         language: The answer's language code (``""``: not set).
         key_phrases: The card's key phrases, in the note's order.
         context: Light's context: the card's Context fields as plain text (``""``: none).
+        lead_ins: Lead-in's candidates: the card's Lead-in fields as plain text, in order.
         neighbours: Sound-alikes: how many words the answer is put among.
         accept_ratio: Acoustic check: how likely the answer must be next to what was heard.
     """
@@ -79,6 +81,7 @@ class HintCard:
     language: str = ""
     key_phrases: tuple[str, ...] = ()
     context: str = ""
+    lead_ins: tuple[str, ...] = ()
     neighbours: int = 3
     accept_ratio: float = 0.5
 
@@ -91,6 +94,13 @@ class HintCard:
                 one_line(part).rstrip(_END) for part in self.expected.split("\n")
             )
             if line
+        )
+
+    @property
+    def sentence(self) -> bool:
+        """Whether an answer is a sentence: longer than :data:`MAX_WORD_ANSWER_WORDS` words."""
+        return any(
+            len(answer.split()) > MAX_WORD_ANSWER_WORDS for answer in self.answers
         )
 
 
@@ -125,8 +135,8 @@ class Hearing:
     Attributes:
         transcript: What is graded (a check may have accepted the answer over what was heard).
         prompt: The prompt the speech model was sent (``""``: none).
-        note: A line for the panel: why the level ran as Off on this card, or what a check
-            accepted. None: nothing to say.
+        note: A line for the panel: why the level did not run as itself on this card, or what
+            a check accepted. None: nothing to say.
         acceptance: What a check after hearing accepted, when it did.
     """
 
@@ -142,7 +152,7 @@ class HintPrompt:
 
     Attributes:
         text: The prompt (``""``: none).
-        note: Why the level runs as Off here (``None``: it runs as itself).
+        note: Why the level does not run as itself here (``None``: it does).
     """
 
     text: str = ""
@@ -198,7 +208,9 @@ class RecognitionHint(ABC):
         """
         built = self.prompt()
         if built.note is not None:
-            logger.info("voice_answer: %s runs as Off on this card", self.strength)
+            logger.info(
+                "voice_answer: %s cannot run as itself on this card", self.strength
+            )
         if not built.text:
             plain = stt.transcribe(audio, mime="audio/wav", language=language)
             return Hearing(plain, "", built.note)
@@ -206,7 +218,7 @@ class RecognitionHint(ABC):
             audio, mime="audio/wav", language=language
         )
         if _score(prompted) >= (True, CONFIDENCE_FLOOR):
-            return Hearing(prompted, built.text)
+            return Hearing(prompted, built.text, built.note)
         plain = stt.transcribe(audio, mime="audio/wav", language=language)
         kept_plain = _score(plain) > _score(prompted)
         logger.info(
@@ -215,7 +227,7 @@ class RecognitionHint(ABC):
             "plain" if kept_plain else "prompted",
             _strength(plain),
         )
-        return Hearing(plain if kept_plain else prompted, built.text)
+        return Hearing(plain if kept_plain else prompted, built.text, built.note)
 
     @property
     def check_prompt(self) -> str:

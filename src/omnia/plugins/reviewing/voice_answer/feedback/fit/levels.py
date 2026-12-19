@@ -1,10 +1,10 @@
 """Fit to the answer's levels: the same take heard at each Hint strength (no ``aqt`` import).
 
 The take's card in the Pronunciation check has a level picker over its fit, [Off · Acoustic check
-· Light · Sound-alikes · Full], starting on the card's own level. A level hears the take as
-grading would at it (its prompt and retry, the Acoustic check's scoring), from the card's
-settings as they read now: its Context fields, Neighbours, acceptance, speech and Scoring models.
-The panel has no settings of its own. Each level is heard once per take, off the Qt thread, and
+· Light · Lead-in · Sound-alikes · Full], starting on the card's own level. A level hears the
+take as grading would at it (its prompt and retry, the Acoustic check's scoring), from the card's
+settings as they read now: its Context fields, Lead-in fields, Neighbours, acceptance, speech
+and Scoring models. The panel has no settings of its own. Each level is heard once per take, off the Qt thread, and
 its transcript is what Fit to the answer weighs. A level the card cannot use names what it lacks
 (:meth:`RecognitionHint.missing`) in one red line under the picker, and is not heard.
 """

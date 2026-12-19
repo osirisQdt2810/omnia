@@ -84,6 +84,7 @@ class TestReading:
         assert lacking["off"] == "" and lacking["full"] == ""
         assert lacking["acoustic"].startswith("Missing: a Scoring model.")
         assert lacking["light"].startswith("Missing: Context fields.")
+        assert lacking["lead_in"].startswith("Missing: Lead-in fields.")
         assert lacking["sound_alikes"].startswith("Missing: omnia-infer.")
         assert payload["warning"].startswith("Prompts and scoring work only with some")
         assert payload["link"] == "Which models? →"

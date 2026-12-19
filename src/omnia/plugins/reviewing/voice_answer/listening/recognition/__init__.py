@@ -2,7 +2,7 @@
 
 Modules:
 
-- ``strength``: the five levels, by increasing hint (:data:`STRENGTHS`), reading a stored one and
+- ``strength``: the six levels, by increasing hint (:data:`STRENGTHS`), reading a stored one and
   the switch it replaced (:class:`HintStrength`), and which the chosen models cannot use
   (:class:`HintAvailability`).
 - ``hint``: :class:`RecognitionHint`, the interface every level implements: one take heard with
@@ -14,8 +14,9 @@ Modules:
 - ``fields``: Voice Answer's recognition settings (under Listening & recognition), declared once.
 
 One subpackage per level: ``off`` (no prompt), ``acoustic`` (no prompt, the take scored against
-the answer after), ``light`` (the card's context, the answer masked), ``sound_alikes`` (a
-one-word answer among words that sound like it) and ``full`` (the expected answer). Importing
+the answer after), ``light`` (the card's context, the answer masked), ``lead_in`` (an example
+sentence cut right before the answer), ``sound_alikes`` (a one-word answer among words that
+sound like it) and ``full`` (the expected answer). Importing
 this package registers every one.
 
 Pure: no ``aqt``/``anki`` import.
@@ -37,6 +38,10 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     HintCard,
     HintPrompt,
     RecognitionHint,
+)
+from omnia.plugins.reviewing.voice_answer.listening.recognition.lead_in import (
+    LeadInFields,
+    LeadInHint,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.light import (
     ContextFields,
@@ -74,6 +79,8 @@ __all__ = [
     "HintPrompt",
     "HintRegistry",
     "HintStrength",
+    "LeadInFields",
+    "LeadInHint",
     "NoHint",
     "RecognitionHint",
     "SoundAlikeHint",

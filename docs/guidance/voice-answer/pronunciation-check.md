@@ -44,13 +44,14 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    difference.
 
    **Try another hint level.** Under **Fit to the answer**, **Hint strength** starts on your
-   note type's level: **Off**, **Acoustic check**, **Light**, **Sound-alikes** or **Full**. Pick
-   another to hear the same recording at that level, as grading would, with the note type's
-   settings as they are now (its Context fields, Neighbours, acceptance and models): nothing is
-   set in the panel. *Heard at Light: "…"* says what that level heard, and the bars weigh it.
+   note type's level: **Off**, **Acoustic check**, **Light**, **Lead-in**, **Sound-alikes** or
+   **Full**. Pick another to hear the same recording at that level, as grading would, with the
+   note type's settings as they are now (its Context fields, Lead-in fields, Neighbours,
+   acceptance and models): nothing is set in the panel. *Heard at Light: "…"* says what that level heard, and the bars weigh it.
    - A level that cannot run on this card is marked with a red dot, and picking it shows a red
      line right under the picker naming what is missing: *Missing: a Scoring model…*, *Missing:
-     Context fields…*, *Missing: a one-word answer…*, or a speech model that reads no hint.
+     Context fields…*, *Missing: Lead-in fields…*, *Missing: a one-word answer…*, or a speech
+     model that reads no hint.
    - The line under it warns that hints and scoring work only with some models; **Which
      models? →** opens [the list](README.md#which-models-can-hint-and-score).
 

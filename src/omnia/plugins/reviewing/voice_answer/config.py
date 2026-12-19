@@ -280,13 +280,14 @@ class VoiceAnswerSettings(PersistedModel):
     done_idle_minutes: int = done_fields.IDLE_MINUTES
     # Declared beside the hints they configure (``listening.recognition``): Hint strength,
     # then its levels' own rows (Acoustic check's model and acceptance, Light's fields,
-    # Sound-alikes' count). It replaced ``bias_recognition`` (read once, ``_read_former_bias``).
+    # Lead-in's fields, Sound-alikes' count). It replaced ``bias_recognition`` (read once, ``_read_former_bias``).
     hint_strength: str = recognition_fields.HINT_STRENGTH
     scoring_model: str = recognition_fields.SCORING_MODEL
     scoring_provider: str = recognition_fields.SCORING_PROVIDER
     scoring_mode: str = recognition_fields.SCORING_MODE
     acoustic_ratio: float = recognition_fields.ACCEPT_RATIO
     context_fields: str = recognition_fields.CONTEXT_FIELDS
+    lead_in_fields: str = recognition_fields.LEAD_IN_FIELDS
     neighbours: int = recognition_fields.NEIGHBOURS
     # A note type's or card's own Scoring model (blank: the one above), ADR-115.
     own_scoring_model: str = recognition_fields.OWN_SCORING_MODEL

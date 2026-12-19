@@ -29,3 +29,9 @@ def test_a_run_of_masked_words_is_one_mask_and_case_is_ignored():
 def test_a_text_that_is_only_the_answer_hides_all():
     mask = AnswerMask(["pounce"])
     assert mask.hides_all("Pounces!") and not mask.hides_all("The cat pounces.")
+
+
+def test_first_is_where_a_term_first_occurs():
+    mask = AnswerMask(["pounce"])
+    assert mask.first("Ready to pounce, it pounced.") == 9
+    assert mask.first("The cat sat still.") is None
