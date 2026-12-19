@@ -76,9 +76,8 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
     mỗi ngày** (mặc định 10), mạnh nhất trước.
 
     ![Browser: Card 2 của năm note đang tạm hoãn](images/10-locked-browser.png)
-11. **Xem thẻ được chấm thế nào.** Ở mặt đáp án, bảng chi tiết của Grading Status ghi bộ chấm và
-    phần cue làm mất: *Chấm bởi Answer Grading (câu trả lời gõ)* và *phạt (gợi ý cue −5%) → Answer
-    Grading: 95% · Good*.
+11. **Xem thẻ được chấm thế nào.** Ở mặt đáp án, bảng chi tiết của Grading Status kết thúc bằng bộ
+    chấm và phần cue làm mất: *phạt (gợi ý cue −5%) → Good do Answer Grading: 95%*.
 
     ![Grading Status ở một cue: chấm bởi Answer Grading, phạt (gợi ý cue −5%) → 95% · Good](images/11-grading-status.vi.png)
 12. **Xem trước lộ trình.** Trong thẻ chọn Card 2, bấm **Xem trước**. Một trang phủ lên phần cài

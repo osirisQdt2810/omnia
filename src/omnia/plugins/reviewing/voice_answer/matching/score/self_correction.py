@@ -1,10 +1,12 @@
 """What a self-corrected answer pays (pure).
 
 The matching strategy says when an answer was found after wrong tries or a restart
-(``SELF_CORRECTED``). It pays the self-correction penalty (25% by default), once or once per
-wrong try ("Per extra try", ``1 − (1 − p)ⁿ``). The penalty hits the corrected phrase's share
-only, and the total never passes the set penalty: on a card with three key phrases, one
-corrected phrase costs 25% ÷ 3 ≈ 8%; on a one-phrase card, 25% however many tries.
+(``SELF_CORRECTED``). That is decided once, on the whole short answer (at most 15 words, one
+match), never per key phrase. It pays the self-correction penalty (25% by default), once or once
+per wrong try ("Per extra try", ``1 − (1 − p)ⁿ``). With several key phrases the cost is spread
+over them, divided by their number (which phrase was corrected is not known), and the total
+never passes the set penalty: three key phrases → 25% ÷ 3 ≈ 8%; one key phrase, 25% however
+many tries.
 
 Pure: no ``aqt``/``anki`` import.
 """

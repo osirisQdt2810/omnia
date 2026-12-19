@@ -54,14 +54,15 @@ GRADING = Group(
         "Các phần kiểm tra ở trên trở thành điểm của thẻ thế nào.",
     ),
 )
-#: Folded inside Grading; its ⓘ gives the formula its three rows tune, with an example.
+#: Folded inside Grading; its ⓘ gives the whole formula, with an example (its two rows tune
+#: speed; hesitation and self-correction have their rows in Grading itself).
 SPOKEN_SCORE = Group(
     Text("Spoken score", "Điểm câu trả lời nói"),
     collapsible=True,
     within=_GRADING,
     description=Text(
-        "How quick and how fluent an answer must be to keep its score.",
-        "Câu trả lời phải nhanh và trôi chảy tới đâu để giữ điểm.",
+        "How quick an answer must be to keep its score.",
+        "Câu trả lời phải nhanh tới đâu để giữ điểm.",
     ),
     info=Text(
         "score = correctness × speed × (1 − hesitation) × (1 − self-correction); the grade "

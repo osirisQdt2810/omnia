@@ -307,7 +307,9 @@ class ConfigField:
         inline_with: For a number: the key of another number field of the same form drawn on
             THIS row, after this one's input and :attr:`inline_joiner` ("Grace: [2] s + [0.5] s
             per extra key phrase"); that field gets no row of its own, and this one's ⓘ explains
-            both. Both are drawn as typed numbers. ``""``: none.
+            both. Both are drawn as typed numbers. That field may name a third the same way, and
+            so on: one row of numbers ("Hesitation: [5]% per hesitation, at most [15]%, a pause
+            over [1.2] s counts"). ``""``: none.
         inline_joiner: The words between the two inputs of an :attr:`inline_with` row ("+"; a
             ``Text`` pair).
         views: A view switch drawn on this field's row (:class:`Views`); its own control is

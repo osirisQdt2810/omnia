@@ -240,6 +240,18 @@ class TestTheHint:
             == "full"
         )
 
+    def test_the_card_reads_its_own_scoring_method(self):
+        card = FakeCard(fields=self._NOTE)
+
+        def read(section):
+            reader = CardReader(
+                VoiceAnswerSettings(), FakeBridge(card), scoped(scoped_section(section))
+            )
+            return reader.hint(card).card.by_sounds, reader.scoring_method(card)
+
+        assert read({"scoring_method": "sounds"}) == (True, "sounds")
+        assert read({}) == (False, "words")
+
     def test_no_card_is_no_hint(self):
         assert _reader({}).hint(None).prompt().text == ""
 

@@ -46,9 +46,9 @@ class ContractVendor:
     """Copies ``omnia_infer/__init__.py`` + ``omnia_infer/client/**`` out of the pinned tag."""
 
     #: The omnia-infer tag; :data:`omnia.core.system.native_runtimes.omnia_infer.spec.VERSION` names the same.
-    VERSION = "1.3.0"
+    VERSION = "1.4.0"
     ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-    SHA256 = "970341697457582980c70531b4bbfe26898e583b1f8ae56441fead0c28d07cd3"
+    SHA256 = "bc1295fb21f7dbeaa55ecd2be6e96c6105f57041a0de974c5f67579aa5272c92"
     #: What is copied, relative to the archive's ``src/``.
     PACKAGE = "omnia_infer"
     #: Seconds the download may stall before it fails (urlretrieve would wait forever).

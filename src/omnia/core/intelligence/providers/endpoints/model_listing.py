@@ -453,10 +453,11 @@ class EndpointModelLister:
 
 def _fits(kind: str, model: Any) -> bool:
     """Whether a catalog ``model`` of the server's kind is one a ``kind`` picker lists: only a
-    sounds model for ``phonemes``, only a scoring model for ``score``, never a sounds model
-    for anything else."""
+    sounds model for ``phonemes``, only a word model that scores for ``score`` (a sounds model
+    scores too from omnia-infer 1.4, but Voice Answer offers it under Scoring method By
+    sounds, as a ``phonemes`` model), never a sounds model for anything else."""
     if kind == "score":
-        return bool(model.scores)
+        return bool(model.scores) and not model.hears_phonemes
     return bool(model.hears_phonemes) == (kind == "phonemes")
 
 

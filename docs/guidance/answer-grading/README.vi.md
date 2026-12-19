@@ -23,8 +23,8 @@ Bạn học một thẻ từ vựng bắt gõ từ:
 
    ![Mặt câu hỏi: "fasinate" được gõ vào ô gõ của Anki](images/02-typing.png)
 3. **Xem điểm.** Mặt đáp án hiện phép so sánh của Anki. Nhãn sau nút **Edit** ghi
-   *→ Good do Answer Grading*; bảng chi tiết của nó ghi *Gõ đúng 89%* và *Chấm bởi Answer Grading
-   (câu trả lời gõ)*.
+   *→ Good do Answer Grading*; bảng chi tiết của nó ghi *Gõ đúng 89%* và kết thúc bằng *→ Good do
+   Answer Grading: 89%*.
    - Nhấn nút trả lời nào cũng được: Good được ghi nhận.
 
    ![Mặt đáp án: phép so sánh của Anki, và bảng chi tiết "đã đo: Good, Gõ đúng 89%"](images/03-graded.vi.png)

@@ -202,8 +202,7 @@ class TestWhatGradedAndTheAdjustments:
             ANSWER, (_TYPING,), {"answer_grading": "Answer Grading"}, preview=preview
         )
 
-        assert report.graded_line() == "Graded by Answer Grading (a choice or quiz)"
-        assert report.score_lines() == ["Answer Grading: 100% · Good"]
+        assert report.score_line() == "→ Good by Answer Grading: 100%"
 
     def test_the_adjustments_come_before_the_graders_final_score(self):
         adjusted = AdjustmentCombiner().adjust(
@@ -229,21 +228,23 @@ class TestWhatGradedAndTheAdjustments:
             preview=EaseDecision(1, 3, 3, (step,)),
         )
 
-        assert report.score_lines() == [
+        assert report.score_line() == (
             "penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) → "
-            "Voice Answer: 88% · Good"
-        ]
+            "Good by Voice Answer: 88%"
+        )
 
-    def test_a_press_is_said(self):
+    def test_a_press_says_who_presses(self):
         report = GradingReport(ANSWER, (_FLIP,), preview=EaseDecision(1, 3, 3))
 
-        assert report.graded_line() == "Graded by your press"
-        assert report.score_lines() == []
+        assert report.score_line() == "→ Good by Auto Flip"
+        assert GradingReport(
+            ANSWER, (), preview=EaseDecision(1, 3, 3)
+        ).score_line() == ("→ your press stands")
 
     def test_the_question_side_says_neither(self):
         report = GradingReport(QUESTION, (_FLIP,))
 
-        assert report.graded_line() == "" and report.score_lines() == []
+        assert report.score_line() == ""
 
     def test_the_last_card_says_its_source(self):
         last = EaseDecision(
@@ -274,7 +275,7 @@ class TestWhatGradedAndTheAdjustments:
             ANSWER, (), {"voice_answer": "Voice Answer"}, preview=preview
         )
 
-        assert report.graded_line() == "Chấm bởi Voice Answer (câu trả lời nói)"
+        assert report.score_line() == "→ Good do Voice Answer: 100%"
 
 
 class TestPayloadAndScript:
@@ -289,14 +290,13 @@ class TestPayloadAndScript:
             "position",
             "bar",
             "compact",
-            "scores",
+            "score",
             "side",
             "headline",
             "title",
             "graders",
             "note",
             "last",
-            "graded",
             "orderWarning",
         }
         assert payload["graders"][0] == {
@@ -984,36 +984,29 @@ class TestTheScores:
             (("self-correction", 0.25),),
         )
 
-        assert self._report(step).score_lines() == [
-            "Voice Answer: 100% − self-correction 25% = 75% · Hard"
-        ]
+        assert self._report(step).score_line() == "→ Hard by Voice Answer: 75%"
 
     def test_a_typed_score_and_the_help_it_paid(self):
         step = EaseStep(
             "answer_grading", 3, 3, True, 0.81, GradeSource.TYPED, 0.9, (("help", 0.1),)
         )
 
-        assert self._report(step).score_lines() == [
-            "Answer Grading: 90% − help 10% = 81% · Good"
-        ]
+        assert self._report(step).score_line() == "→ Good by Answer Grading: 81%"
 
     def test_a_quiz_share_right(self):
         step = EaseStep("answer_grading", 3, 2, True, 0.6, GradeSource.CHOICE)
 
-        assert self._report(step).score_lines() == ["Answer Grading: 60% · Hard"]
+        assert self._report(step).score_line() == "→ Hard by Answer Grading: 60%"
 
-    def test_a_rule_says_its_change(self):
+    def test_a_rule_that_changed_the_grade_decides_the_line(self):
         steps = (
             EaseStep("answer_grading", 3, 3, True, 1.0, GradeSource.TYPED),
             EaseStep("overdue_guard", 3, 2, False),
         )
 
-        assert self._report(*steps).score_lines() == [
-            "Answer Grading: 100% · Good",
-            "Overdue Guard: Good → Hard",
-        ]
+        assert self._report(*steps).score_line() == "→ Hard by Overdue Guard"
 
-    def test_a_replaced_measurement_names_the_grader_that_replaced_it(self):
+    def test_only_the_measurement_that_stood_is_said(self):
         steps = (
             EaseStep("answer_grading", 3, 4, True, 1.0, GradeSource.TYPED),
             EaseStep("voice_answer", 4, 2, True, 0.6, GradeSource.SPOKEN),
@@ -1021,25 +1014,8 @@ class TestTheScores:
         )
         report = self._report(*steps)
 
-        assert report.score_lines() == [
-            "Answer Grading: 100% · Easy (replaced by Voice Answer)",
-            "Voice Answer: 60% · Hard",
-        ]
-        assert report.graded_line() == "Graded by Voice Answer (a spoken answer)"
+        assert report.score_line() == "→ Hard by Voice Answer: 60%"
         assert report.verdict() == "→ Hard by Voice Answer"
-
-    def test_a_replaced_measurement_in_vietnamese(self):
-        from omnia.core.language import i18n
-
-        i18n.set_language("vi")
-        steps = (
-            EaseStep("answer_grading", 3, 4, True, 1.0, GradeSource.TYPED),
-            EaseStep("voice_answer", 4, 2, True, 0.6, GradeSource.SPOKEN),
-        )
-
-        assert self._report(*steps).score_lines()[0] == (
-            "Answer Grading: 100% · Easy (bị Voice Answer thay thế)"
-        )
 
     def test_a_grader_row_tip_names_its_bands(self):
         status = GraderStatus(

@@ -111,7 +111,9 @@ class TestTheForm:
             "done_sensitivity",
             "done_idle_minutes",
             "hint_strength",
+            "scoring_method",
             "scoring_model",
+            "sounds_scoring_model",
             "acoustic_ratio",
             "context_fields",
             "lead_in_fields",
@@ -136,6 +138,7 @@ class TestTheForm:
             "grade_from_coverage",
             "self_correction_penalty",
             "penalty_per_try",
+            "hesitation_cost",
             "good_from",
         ]
         assert of("After answering") == [
@@ -219,7 +222,6 @@ class TestTheForm:
             "done_end_silence_seconds": ("done_enabled", ""),
             "done_sensitivity": ("done_enabled", ""),
             "done_idle_minutes": ("done_enabled", ""),
-            "scoring_model": ("hint_strength", "acoustic"),
             "acoustic_ratio": ("hint_strength", "acoustic"),
             "context_fields": ("hint_strength", "light"),
             "lead_in_fields": ("hint_strength", "lead_in"),
@@ -235,6 +237,8 @@ class TestTheForm:
             "grace_seconds": ("grade_from_coverage", ""),
             "slow_floor": ("grade_from_coverage", ""),
             "hesitation_cost": ("grade_from_coverage", ""),
+            "scoring_model": ("scoring_method", "words"),
+            "sounds_scoring_model": ("scoring_method", "sounds"),
         }
 
     def test_the_top_of_the_meaning_scale_is_on_the_grid(self):
@@ -339,6 +343,7 @@ _GLOBAL_ONLY = {
     "check_shortcut",
     "vad_model",
     "scoring_model",
+    "sounds_scoring_model",
 } | _PER_MACHINE
 
 
@@ -381,13 +386,13 @@ class TestEverythingPerCardIsScopable:
 
 
 class TestTheSpokenScore:
-    """Three rows, folded inside Grading."""
+    """Two rows, folded inside Grading; hesitation's sit beside self-correction."""
 
-    def test_it_is_three_rows_folded_inside_grading(self):
+    def test_it_is_two_rows_folded_inside_grading(self):
         rows = _rows()
         spoken = [key for key, row in rows.items() if row["section"] == "Spoken score"]
 
-        assert spoken == ["grace_seconds", "slow_floor", "hesitation_cost"]
+        assert spoken == ["grace_seconds", "slow_floor"]
         assert all(rows[key]["collapsible"] for key in spoken)
         assert all(rows[key]["within"] == "Grading" for key in spoken)
 
@@ -407,7 +412,11 @@ class TestTheSpokenScore:
             rows["grace_seconds"]["inline"]["key"] == "grace_per_extra_phrase_seconds"
         )
         assert rows["hesitation_cost"]["inline"]["key"] == "hesitation_cap"
-        assert rows["hesitation_cost"]["inline"]["joiner"] == "each, at most"
+        assert rows["hesitation_cost"]["inline"]["joiner"] == "per hesitation, at most"
+        assert (
+            rows["hesitation_cost"]["inline"]["inline"]["key"]
+            == "hesitation_long_pause_seconds"
+        )
         assert (
             rows["hesitation_cost"]["value"],
             rows["hesitation_cost"]["inline"]["value"],
@@ -422,7 +431,12 @@ class TestTheSpokenScore:
         assert "3.5 s" in rows["grace_seconds"]["info"]
         assert "× 0.88" in rows["slow_floor"]["info"]
         assert "−5%" in rows["hesitation_cost"]["info"]
-        assert "cost to 0" in rows["hesitation_cost"]["info"]
+        assert "0%: hesitation is left out" in rows["hesitation_cost"]["info"]
+        assert (
+            "min(cap, max(0, hesitations − key phrases) × cost)"
+            in rows["hesitation_cost"]["info"]
+        )
+        assert "1.6 s" in rows["hesitation_cost"]["info"]
 
     def test_the_removed_settings_are_gone(self):
         assert not set(VoiceAnswerSettings.__fields__) & {
@@ -835,7 +849,7 @@ class TestFieldsDeclaredInOtherModules:
             settings.neighbours,
             settings.word_match,
             settings.self_correction_penalty,
-        ) == ("full", 0.5, 3, 0.8, 0.25)
+        ) == ("full", 0.85, 3, 0.8, 0.25)
 
     def test_their_constraints_hold(self):
         with pytest.raises(ValueError):
@@ -1015,3 +1029,27 @@ class TestTheModelsAScopeReads:
             **shared, own_scoring_provider="custom:gpu", own_scoring_model="large-v3"
         )
         assert own.scoring_choice() == AIChoice("custom:gpu", "large-v3")
+
+    def test_by_sounds_the_scoring_model_is_the_phoneme_model(self):
+        both = {
+            "scoring_provider": "custom:home",
+            "scoring_model": "whisper-base",
+            "sounds_scoring_provider": "custom:home",
+            "sounds_scoring_model": "wav2vec2-phonemes-large",
+        }
+        assert VoiceAnswerSettings(**both).scoring_choice().model == "whisper-base"
+        sounds = VoiceAnswerSettings(**both, scoring_method="sounds")
+        assert sounds.by_sounds
+        assert sounds.scoring_choice() == AIChoice(
+            "custom:home", "wav2vec2-phonemes-large"
+        )
+        own = VoiceAnswerSettings(
+            **both,
+            scoring_method="sounds",
+            own_sounds_scoring_provider="custom:gpu",
+            own_sounds_scoring_model="wav2vec2-phonemes-large",
+        )
+        assert own.scoring_choice().provider == "custom:gpu"
+
+    def test_by_words_is_the_default(self):
+        assert VoiceAnswerSettings().scoring_method == "words"

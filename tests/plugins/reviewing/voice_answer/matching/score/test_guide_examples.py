@@ -124,16 +124,16 @@ class TestTheFormula:
 class TestCleaning:
     def test_fillers_and_pauses_are_taken_out_and_counted(self):
         assert DisfluencyCleaner("en").clean("um… evoke").tokens == ("evoke",)
-        assert HesitationFactor.count("um… evoke") == 2
+        assert HesitationFactor().count("um… evoke") == 2
 
     def test_a_stretched_sound_is_kept_and_counted(self):
         assert DisfluencyCleaner("en").clean("sooo evoke").tokens == ("sooo", "evoke")
-        assert HesitationFactor.count("sooo evoke") == 1
+        assert HesitationFactor().count("sooo evoke") == 1
 
     def test_a_word_said_twice_collapses_uncounted(self):
         cleaned = DisfluencyCleaner("en").clean("I would would like a table").tokens
         assert cleaned.count("would") == 1
-        assert HesitationFactor.count("I would would like a table") == 0
+        assert HesitationFactor().count("I would would like a table") == 0
 
     def test_a_phrase_said_again_is_kept_as_a_restart(self):
         assert DisfluencyCleaner("en").clean("the cat… the cat sat").tokens == (
@@ -320,7 +320,7 @@ class TestOneWord:
 
     def test_the_parts_it_shows(self):
         assert f"{SpeedFactor().value(6.0):.2f}" == "0.75"
-        assert HesitationFactor.count("um, uh… evoke") == 3
+        assert HesitationFactor().count("um, uh… evoke") == 3
         assert f"{_SCORER.score('hacksaw', 'hackstar'):.2f}" == "0.75"
         _shown(
             "speed 0.88 × hesitation 0.95 × self-correction 1.00",

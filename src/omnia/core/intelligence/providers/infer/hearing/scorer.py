@@ -2,9 +2,12 @@
 
 omnia-infer 1.3's ``POST /v1/audio/score`` teacher-forces each candidate through a Whisper
 decoder on the clip and answers its mean log-probability per token (length-normalised), so
-``exp(a - b)`` says how likely candidate ``a`` is next to candidate ``b`` as what was said. Only
-a model whose catalog row lists ``score`` can (every Whisper and Distil-Whisper model); the
-Scoring model picker lists only those (model kind ``score``).
+``exp(a - b)`` says how likely candidate ``a`` is next to candidate ``b`` as what was said. From
+1.4 (D49) a sounds model scores too: each candidate's phonemes force-aligned to the clip, the
+mean per phoneme, with no prior over words, and it says what it heard
+(:class:`~.score_sheet.ScoreSheet`). Only a model whose catalog row lists ``score`` can (every
+Whisper and Distil-Whisper model, and the sounds model from 1.4); the Scoring model picker
+lists only those (model kind ``score``).
 
 Pure, apart from the HTTP client it builds: no ``aqt``/``anki``. Blocking.
 """
@@ -16,14 +19,17 @@ from typing import Any, Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.infer.client_factory import InferClientFactory
+from omnia.core.intelligence.providers.infer.hearing.score_sheet import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import audio_filename
 from omnia.core.language.i18n import Text
 from omnia.core.system.network.transport import HttpClient
 
 #: No Scoring model is chosen.
 NO_MODEL = Text(
-    "No Scoring model is chosen: pick one in Voice Answer → Hint strength → Acoustic check.",
-    "Chưa chọn Model chấm điểm: hãy chọn trong Voice Answer → Mức gợi ý → Kiểm tra âm học.",
+    "No Scoring model is chosen: pick one in Voice Answer → Listening & recognition → Scoring "
+    "model.",
+    "Chưa chọn Model chấm điểm: hãy chọn trong Voice Answer → Nghe & nhận dạng → Model chấm "
+    "điểm.",
 )
 #: The server has no ``/v1/audio/score`` (older than 1.3).
 TOO_OLD = Text(
@@ -32,8 +38,10 @@ TOO_OLD = Text(
 )
 #: The model is not one that scores (the server refused it).
 CANNOT_SCORE = Text(
-    "{model} cannot score transcripts: pick a Whisper model as the Scoring model.",
-    "{model} không chấm được bản chép lời: hãy chọn một model Whisper làm Model chấm điểm.",
+    "{model} cannot score transcripts: pick a Whisper model or a sounds model as the Scoring "
+    "model.",
+    "{model} không chấm được bản chép lời: hãy chọn một model Whisper hoặc một model nghe âm "
+    "làm Model chấm điểm.",
 )
 #: The answer held another number of scores than candidates sent.
 _INCOMPLETE = Text(
@@ -74,12 +82,28 @@ class InferScorer:
         language: str = "",
         mime: str = "audio/wav",
     ) -> list[float]:
-        """Each candidate's mean log-probability per token as the transcript of ``audio``,
-        in the order sent (higher: likelier).
+        """Each candidate's mean log-probability per token (per phoneme, from a sounds model)
+        as the transcript of ``audio``, in the order sent (higher: likelier).
 
         Raises:
             ProviderError: No model is chosen, the server is older than 1.3, the model cannot
                 score or is not installed, or the endpoint failed.
+        """
+        return list(self.weigh(audio, candidates, language=language, mime=mime).scores)
+
+    def weigh(
+        self,
+        audio: bytes,
+        candidates: Sequence[str],
+        *,
+        language: str = "",
+        mime: str = "audio/wav",
+    ) -> ScoreSheet:
+        """The scores of ``candidates`` against ``audio`` with what a sounds model heard and
+        read (:class:`ScoreSheet`).
+
+        Raises:
+            ProviderError: As :meth:`score`.
         """
         from omnia.core.intelligence.providers.infer.client import ErrorCode, InferError
 
@@ -106,7 +130,12 @@ class InferScorer:
                     CANNOT_SCORE.format(model=model), status_code=400
                 ) from exc
             raise ProviderError(refusal_text(exc.code), status_code=exc.status) from exc
-        scores = [float(row.logprob) for row in reply.scores]
-        if len(scores) != len(candidates):
+        if len(reply.scores) != len(candidates):
             raise ProviderError(_INCOMPLETE)
-        return scores
+        sounds = bool(reply.phoneme_inventory)
+        return ScoreSheet(
+            tuple(float(row.logprob) for row in reply.scores),
+            tuple(tuple(row.phonemes) for row in reply.scores) if sounds else (),
+            tuple(reply.heard.split()) if sounds else (),
+            str(reply.phoneme_inventory),
+        )

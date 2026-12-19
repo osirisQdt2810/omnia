@@ -8,7 +8,8 @@ differ from what was heard are marked, and in Sounds mode the first sound heard 
 those words is named beside the meter ("/s/": "/s/ heard as /z/").
 
 The block says why there is no meter too: no Scoring model is chosen (one line saying where to
-choose one), the scores are on their way, or the Scoring model failed.
+choose one), the scores are on their way, or the Scoring model failed. Its title names the
+Scoring method in use when it is known ("Fit to the answer · By sounds (phoneme model)").
 """
 
 from __future__ import annotations
@@ -39,10 +40,10 @@ BANDS = {
 }
 #: No Scoring model is chosen: the meter is not drawn, this line says where to choose one.
 NO_SCORER = Text(
-    "Fit to the answer needs a Scoring model: pick one in Voice Answer → Hint strength → "
-    "Acoustic check.",
-    "Mục Khớp với đáp án cần một Model chấm điểm: hãy chọn trong Voice Answer → Mức gợi ý → "
-    "Kiểm tra âm học.",
+    "Fit to the answer needs a Scoring model: pick one in Voice Answer → Listening & "
+    "recognition → Scoring model.",
+    "Mục Khớp với đáp án cần một Model chấm điểm: hãy chọn trong Voice Answer → Nghe & nhận "
+    "dạng → Model chấm điểm.",
 )
 WEIGHING = Text(
     "Weighing your audio against the answer…",
@@ -57,7 +58,19 @@ _WORD = re.compile(r"\w+(?:['’]\w+)*")
 
 
 class FitReport:
-    """Builds a card's ``fit`` block."""
+    """Builds a card's ``fit`` block.
+
+    Args:
+        method: The Scoring method in use, named in the title (``""``: not named).
+    """
+
+    def __init__(self, method: str = "") -> None:
+        self._method = method
+
+    @property
+    def title(self) -> str:
+        """``"Fit to the answer"``, with the Scoring method in use when known."""
+        return f"{tr(TITLE)} · {tr(self._method)}" if self._method else tr(TITLE)
 
     @staticmethod
     def band(ratio: Optional[float]) -> str:
@@ -73,38 +86,36 @@ class FitReport:
     ) -> dict[str, Any]:
         """The meters, each worded (``sounds``: the take's sounds, in Sounds mode)."""
         return {
-            "title": tr(TITLE),
+            "title": self.title,
             "meters": [self.meter(meter, sounds) for meter in meters],
             "status": "",
             "error": "",
             "hint": "",
         }
 
-    @staticmethod
-    def note(*, hint: str = "", status: str = "", error: str = "") -> dict[str, Any]:
+    def note(
+        self, *, hint: str = "", status: str = "", error: str = ""
+    ) -> dict[str, Any]:
         """A block with no meter: why (``hint``), what is on its way, or what failed."""
         return {
-            "title": tr(TITLE),
+            "title": self.title,
             "meters": [],
             "status": status,
             "error": error,
             "hint": hint,
         }
 
-    @classmethod
-    def no_scorer(cls) -> dict[str, Any]:
+    def no_scorer(self) -> dict[str, Any]:
         """No Scoring model is chosen: one line saying where to choose one."""
-        return cls.note(hint=tr(NO_SCORER))
+        return self.note(hint=tr(NO_SCORER))
 
-    @classmethod
-    def weighing(cls) -> dict[str, Any]:
+    def weighing(self) -> dict[str, Any]:
         """The scores are on their way."""
-        return cls.note(status=tr(WEIGHING))
+        return self.note(status=tr(WEIGHING))
 
-    @classmethod
-    def failed(cls, error: object) -> dict[str, Any]:
+    def failed(self, error: object) -> dict[str, Any]:
         """The Scoring model failed (the error said in its own words)."""
-        return cls.note(error=tr(FAILED.format(error=error)))
+        return self.note(error=tr(FAILED.format(error=error)))
 
     def meter(
         self, meter: FitMeter, sounds: Optional[SoundCheck] = None

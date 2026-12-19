@@ -2,11 +2,17 @@
 pure).
 
 The speech model hears the take untold, so what is written is what it heard. The Scoring model
-(one of the learner's endpoints, a Whisper model: omnia-infer's ``score``) then weighs the same
+(one of the learner's endpoints, a model with omnia-infer's ``score``: a Whisper model, which
+weighs words, or from 1.4 the sounds model, which weighs only their phonemes) then weighs the same
 audio against what was heard and against the expected answer (:mod:`.candidates`). When the
 answer is at least "Accept when the answer is at least …% as likely" as likely, it is graded
 instead, and the panel says "accepted by acoustic check". "pounce" said slightly off and heard
 as "Pounds." is accepted when the audio fits "Pounce." well enough; said as "pounds", it is not.
+
+With Scoring method By sounds (a phoneme model, omnia-infer 1.4) the scores are the mean
+log-likelihood per phoneme instead of Whisper's per token, under the same rule and the same
+"Accept when the answer is at least" ratio: it is a recognition step, fixing what was written, and
+the graders then grade the result as usual ("heard “Pounds.” → “Pounce.” by sounds").
 
 No Scoring model, or one that fails, leaves what was heard, with a line saying why.
 
@@ -19,13 +25,14 @@ from dataclasses import replace
 from typing import Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.provider import STTProvider
+from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.candidates import (
     AcousticCandidates,
     AcousticVerdict,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
+    SOUNDS,
     Acceptance,
     Hearing,
     HintPrompt,
@@ -38,10 +45,10 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.registry import 
 from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import ACOUSTIC
 
 NO_SCORER = Text(
-    "Acoustic check: no Scoring model is chosen under Hint strength, so what was heard is "
-    "graded as it is.",
-    "Kiểm tra âm học: chưa chọn Model chấm điểm dưới Mức gợi ý, nên những gì nghe được được "
-    "chấm như vậy.",
+    "Acoustic check: no Scoring model is chosen under Listening & recognition, so what was "
+    "heard is graded as it is.",
+    "Kiểm tra âm học: chưa chọn Model chấm điểm trong Nghe & nhận dạng, nên những gì nghe được "
+    "được chấm như vậy.",
 )
 FAILED = Text(
     "Acoustic check could not run ({error}), so what was heard is graded as it is.",
@@ -53,6 +60,18 @@ ACCEPTED = Text(
     "Được chấp nhận nhờ kiểm tra âm học: nghe thành “{heard}”, nhưng âm thanh của bạn khớp "
     "với “{answer}” bằng {percent}% mức đó.",
 )
+BY_SOUNDS = Text(
+    "Heard “{heard}” → “{answer}” by sounds: your sounds /{sounds}/ fit it {percent}% as "
+    "well.",
+    "Nghe thành “{heard}” → “{answer}” theo âm: các âm /{sounds}/ của bạn khớp với nó bằng "
+    "{percent}% mức đó.",
+)
+TOO_OLD = Text(
+    "Acoustic check by sounds needs omnia-infer 1.4 or newer on the phoneme model's endpoint, "
+    "so what was heard is graded as it is.",
+    "Kiểm tra âm học theo âm cần omnia-infer 1.4 trở lên trên endpoint của model nghe âm, nên "
+    "những gì nghe được được chấm như vậy.",
+)
 ACCEPTED_PHRASES = Text(
     "Accepted by acoustic check: “{phrases}” in “{heard}”, your audio fitting it at least "
     "{percent}% as well as what was heard.",
@@ -63,10 +82,10 @@ ACCEPTED_PHRASES = Text(
 
 #: What the Acoustic check lacks without a Scoring model.
 MISSING_SCORER = Text(
-    "Missing: a Scoring model. Choose one under Hint strength → Acoustic check, for every note "
-    "type or for this one (Note types / cards).",
-    "Thiếu: Model chấm điểm. Hãy chọn trong Mức gợi ý → Kiểm tra âm học, cho mọi note type hoặc "
-    "cho note type này (Note type / thẻ).",
+    "Missing: a Scoring model. Choose one for every note type or for this one (Note types / "
+    "cards) under Listening & recognition → Scoring model.",
+    "Thiếu: Model chấm điểm. Hãy chọn cho mọi note type hoặc cho note type này (Note type / "
+    "thẻ) trong Nghe & nhận dạng → Model chấm điểm.",
 )
 
 
@@ -92,10 +111,12 @@ class AcousticCheck(RecognitionHint):
         )
         if not heard.text.strip() or not candidates.needed:
             return Hearing(heard)
+        spoken = language or self.card.language or heard.language
+        if self.card.by_sounds:
+            return self._by_sounds(heard, candidates, audio, spoken)
         scorer = self.aids.scorer
         if scorer is None:
             return Hearing(heard, note=NO_SCORER)
-        spoken = language or self.card.language or heard.language
         try:
             scores = scorer(audio, candidates.texts, spoken)
         except ProviderError as exc:
@@ -113,6 +134,43 @@ class AcousticCheck(RecognitionHint):
             replace(heard, text=verdict.text),
             note=self._note(heard.text.strip(), verdict),
             acceptance=Acceptance(heard.text.strip(), verdict.ratio, verdict.phrases),
+        )
+
+    def _by_sounds(
+        self,
+        heard: Transcript,
+        candidates: AcousticCandidates,
+        audio: bytes,
+        language: str,
+    ) -> Hearing:
+        """What was heard, or the candidate the phoneme model's scores accept at the card's
+        ratio (the same rule as by words)."""
+        sheet = self.aids.sheet
+        if sheet is None:
+            return Hearing(heard, note=NO_SCORER)
+        try:
+            scored = sheet(audio, candidates.texts, language)
+        except ProviderError as exc:
+            logger.warning("voice_answer: the acoustic check by sounds failed: %s", exc)
+            return Hearing(heard, note=FAILED.format(error=exc))
+        if not scored.by_sounds:
+            return Hearing(heard, note=TOO_OLD)
+        verdict = candidates.judge(scored.scores, self.card.accept_ratio)
+        said = heard.text.strip()
+        if verdict is None:
+            logger.info("voice_answer: by sounds, what was heard is kept")
+            return Hearing(heard)
+        logger.info("voice_answer: heard %r → %r by sounds", said, verdict.text)
+        note = BY_SOUNDS.format(
+            heard=said,
+            answer=verdict.text,
+            sounds=" ".join(scored.heard),
+            percent=round(min(verdict.ratio, 1.0) * 100),
+        )
+        return Hearing(
+            replace(heard, text=verdict.text),
+            note=note,
+            acceptance=Acceptance(said, verdict.ratio, verdict.phrases, by=SOUNDS),
         )
 
     @staticmethod

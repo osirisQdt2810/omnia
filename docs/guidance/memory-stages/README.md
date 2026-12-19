@@ -79,9 +79,8 @@ once Card 1 is known well.
     (10 by default) open each day, the strongest first.
 
     ![The Browser: Card 2 of five notes suspended](images/10-locked-browser.png)
-11. **See how it was graded.** On the answer side, Grading Status' panel names the grader and the
-    cue's cost: *Graded by Answer Grading (a typed answer)* and *penalty (cue hint −5%) → Answer
-    Grading: 95% · Good*.
+11. **See how it was graded.** On the answer side, Grading Status' panel ends with the grader and
+    the cue's cost: *penalty (cue hint −5%) → Good by Answer Grading: 95%*.
 
     ![Grading Status on a cue: graded by Answer Grading, penalty (cue hint −5%) → 95% · Good](images/11-grading-status.png)
 12. **Preview its journey.** In Card 2's tab, press **Preview**. A page covers the settings and

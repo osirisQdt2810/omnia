@@ -5656,3 +5656,34 @@ A Bluetooth headset held by another device sent only exact zeros: ADR-099 turned
 - (−) Auto mode's default changes: a silent card listens up to 3 more times before its empty answer.
 - (−) RoomColour's linear unmixing is an approximation tuned on synthetic voice and fan noise.
 
+
+
+## ADR-118: A Scoring method (By words | By sounds) under one ratio rule (default 85%); sounds first for one word; one score line in Grading Status; hesitation on one row; stricter self-correction (amends ADR-104, ADR-112, ADR-113, ADR-115)
+**Date:** 2026-12-19
+**Status:** Accepted
+
+### Context
+A learner's "pounce" was written "Pounds" by every Whisper model (large-v3, turbo, distil, medium.en, small.en), with or without a prompt. Whisper's teacher-forced score gave "pounce" 15 %, because it inherits the same language prior. The wav2vec2 phoneme model heard the take as /p aʊ n s/, the dictionary pronunciation. Voice Answer could not use that model to fix the transcript. In the same PR the maintainer asked for three fixes: Grading Status' popover repeated each grader's verdict in summary lines; hesitation had no long-pause knob and sat apart from self-correction; self-correction counted any earlier first word, any inserted word and any cue as a correction.
+
+### Decision
+- **omnia-infer 1.4 (D49).** `POST /v1/audio/score` also runs on the phoneme model (capability `score`). Each candidate goes through the worker's G2P (espeak-ng, else CMUdict) and is mapped to the model's vocabulary. The score is the CTC forward log-likelihood over the clip, with no language model, divided by the number of phonemes. The reply adds `heard` (the greedy phonemes) and each row's `phonemes`. This is one endpoint rather than a new one, and the reply only grows.
+- **Scoring method** (`scoring_method`: `words` | `sounds`, default `words`, per note type) is an explicit layered picker. It is never inferred from the chosen model. Under it sits the method's **Scoring model**: `scoring_model` (kind `score`, which now lists word models only) under By words, and `sounds_scoring_model` (kind `phonemes`, new) under By sounds. Each has its ADR-115 stand-in (`own_scoring_model`, `own_sounds_scoring_model`). `VoiceAnswerSettings.scoring_choice()` returns the method's model (`words_choice()` / `sounds_choice()`). Omnia's `InferScorer.weigh` returns a `ScoreSheet` (the scores, plus a phoneme model's `heard`, `phonemes` and `inventory`), and `HintAids` carries both `scorer` and `sheet`. Hint strength's ⓘ (`cards/scoring_form.ScoringFormNotes`) and Fit to the answer's title (`FitReport(method)`) name the method in use.
+- **The Acoustic check is a recognition step under both methods.** It scores the transcript as heard and the candidates (`HintCard.by_sounds` picks the phoneme model's per-phoneme scores, else Whisper's teacher-forced ones). The answer replaces the heard text when P(answer)/P(heard) = e^(score(answer) − score(heard)) ≥ **Accept when the answer is at least**, whose default is now 85%: the heard text wins only when it is more than 1.18× as likely. The graders then grade the result as usual (answer matching, key phrases, hesitation, self-correction). By sounds the replacement is said and logged: "Heard “Pounds.” → “Pounce.” by sounds". The Pronunciation check's Fit to the answer may still show the relative likelihoods with its 80/50 bands, but only as a display.
+- **Pronunciation check.** For a one-word answer the take's card draws its Sounds section before the words heard (`sounds_first`).
+- **Grading Status (amends ADR-104/112's panel).** Every grader's row stays as it is. The header line under the title (the answer side's verdict) and the trailing summary lines ("Graded by …", each grader's score line) are dropped. One line follows the last row: "→ <Ease> by <who decided>: N%" (`score_line`), after the showing's adjustments when there are any ("penalty (…) · reward (…) → Hard by Voice Answer: 71%"). A rule shows no score ("→ Hard by Overdue Guard"). The bottom-bar button is unchanged.
+- **Hesitation** is one row in Grading beside the Self-correction penalty: "Hesitation: [5]% per hesitation, at most [15]%, a pause over [1.2] s counts" (`hesitation_long_pause_seconds` is new, per note type). The formula stays min(cap, max(0, n − key phrases) × cost). A generic form change supports this: `inline_with` chains, so one row can hold several numbers.
+- **Self-correction (phrase strategy, TODO 36).** A restart is a run right before the alignment that opens the target: at least two target words in order, or the words up to its first content word, possibly trailing off in near misses. Runs count back to back. A word put inside the alignment counts only as a near miss of the next target word (≥ 0.6) or as an earlier target word said again. A repair cue, including a bare "no"/"not"/"nope" right before a target word, counts only between a try and the alignment: the cleaner keeps each cue's position (`CleanedTranscript.cues`, `MatchRequest.cues`). For a target of several words, a comma or ellipsis keeps a repeat as a restart. The Self-correction ⓘ now says the correction is found once on the whole short answer (≤ 15 words), and that dividing by key phrases only spreads its cost.
+
+### Consequences
+- (+) A rare word Whisper keeps mishearing is fixed by its sounds before grading, and the learner sees which sounds were heard.
+- (+) The Scoring model rows are drawn under their method, not only under Acoustic check (ADR-113's minus is gone).
+- (−) The phoneme score is only as right as the G2P's pronunciation (the first CMUdict entry, General American).
+- (−) "I go, I went" is no longer a self-correction: a lone stopword opens no restart.
+- (−) Guide screenshots of Grading Status' panel still show the former summary lines until they are retaken.
+
+### Alternatives considered
+- **A new `/v1/audio/phonemes/score` endpoint**: rejected; the request and the reply are the score's, and the Scoring method already decides which scorer runs.
+- **Inferring the method from the chosen model**: rejected by the maintainer; the method is a picker of its own, and the model list follows it.
+- **"Accept by sounds", a threshold on the phoneme match share that accepted an answer**: built, then dropped by the maintainer. Phoneme scoring fixes the transcript; grading stays the graders' job.
+- **A plain argmax by sounds**: replaced by the maintainer with the ratio rule both methods share.
+- **A separate free-hesitations-per-key-phrase setting**: rejected by the maintainer; one free per key phrase stays.

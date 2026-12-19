@@ -53,7 +53,9 @@ class ScoreModel:
             options.wait_s,
         )
         self._hesitation = HesitationFactor(
-            options.hesitation_cost, options.hesitation_cap
+            options.hesitation_cost,
+            options.hesitation_cap,
+            options.hesitation_long_pause_s,
         )
         self._self_correction = SelfCorrectionFactor(
             self_correction_penalty, per_try=penalty_per_try

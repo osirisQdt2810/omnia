@@ -71,7 +71,8 @@ class InferClient:
     def score(self, model: str, audio: bytes, candidates: "list[str] | tuple[str, ...]",
               filename: str = "audio.wav", language: str = "") -> TranscriptScores:
         """``POST /v1/audio/score`` (1.3): how likely each of ``candidates`` is as the
-        transcript of ``audio``, by a model with the ``score`` capability."""
+        transcript of ``audio``, by a model with the ``score`` capability (a phoneme model
+        scores their phonemes and says what it heard, 1.4)."""
         boundary = "omnia-infer-client-boundary"
         head = self._multipart_head(boundary, {"model": model, "language": language,
                                                "candidates": tuple(candidates)}, filename)

@@ -136,6 +136,30 @@ class TestTier1CarriesIt:
         assert report.payload()["attempt"] is None
 
 
+class TestSelfCorrectionRules:
+    """TODO 36's cases, through the real cleaner and strategy (target "shopping cart")."""
+
+    @pytest.mark.parametrize(
+        ("transcript", "answer", "verdict"),
+        [
+            # A wrong try and a bare "no" before the answer is a correction.
+            ("trolley, no, shopping cart", "shopping cart", SELF_CORRECTED),
+            # A comma between a word and its restart keeps the restart.
+            ("shopping, shopping cart", "shopping cart", SELF_CORRECTED),
+            # A correct first try said again stays fluent.
+            ("shopping cart shopping cart", "shopping cart", FLUENT),
+            ("Shopping cart. Shopping cart.", "shopping cart", FLUENT),
+            # A cue after a correct answer is no correction.
+            ("the cat sat, sorry, the cat sat", "the cat sat", FLUENT),
+            # A variant word put in is no correction; two unrelated "the"s are no restart.
+            ("the big cat sat", "the cat sat", FLUENT),
+            ("the weather is nice, the cat sat", "the cat sat", FLUENT),
+        ],
+    )
+    def test_the_verdict(self, transcript, answer, verdict):
+        assert _judge(transcript, answer, "en").verdict == verdict
+
+
 class TestTheCleanedAnswer:
     """What is typed and shown: the best attempt of each answer word, in order."""
 
@@ -154,9 +178,10 @@ class TestTheCleanedAnswer:
         assert (result.verdict, result.said) == (SELF_CORRECTED, "the cat sat")
 
     def test_i_go_i_went_keeps_i_went(self):
+        # A lone "I" opens no restart (TODO 36): "I go" is words before the answer.
         result = _judge("I go, I went", "I went", "en")
 
-        assert (result.verdict, result.said) == (SELF_CORRECTED, "i went")
+        assert (result.verdict, result.said) == (FLUENT, "i went")
 
     def test_a_fluent_answer_is_left_as_said(self):
         assert _judge("Handstand.", "handstand", "en").said == ""

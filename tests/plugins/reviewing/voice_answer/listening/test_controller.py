@@ -748,7 +748,7 @@ class TestTheNoteTypesGradingSwitch:
 class TestTheAcousticCheck:
     """Heard untold, then scored: the answer graded over what was heard, said where it shows."""
 
-    def _controller(self, side="answer", box=False, scores=(-0.9004, -1.3648)):
+    def _controller(self, side="answer", box=False, scores=(-0.9004, -0.9648)):
         taken: list[tuple] = []
         settings = VoiceAnswerSettings(hint_strength="acoustic")
         bridge = FakeBridge(FakeCard(42, {"Back": "pounce"}), side=side, box=box)

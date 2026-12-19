@@ -7,9 +7,11 @@ sent to the Scoring model off the Qt thread (:meth:`FitScoring.weigh`) while the
 and the panel is drawn again when it comes. A transcript that says every target as it is needs
 no score. A new take is a new :class:`FitScoring`.
 
-The Scoring model is Voice Answer's own (Hint strength → Acoustic check), through the same
-:class:`~omnia.plugins.reviewing.voice_answer.listening.recognition.HintAids` scorer the
-Acoustic check calls; with none chosen, every card says where to choose one instead.
+The Scoring model is Voice Answer's own (Listening & recognition → Scoring model), through the
+same :class:`~omnia.plugins.reviewing.voice_answer.listening.recognition.HintAids` scorer the
+Acoustic check calls (a Whisper model or, from omnia-infer 1.4, the sounds model, which weighs
+each target's phonemes against the take's); with none chosen, every card says where to choose
+one instead.
 """
 
 from __future__ import annotations
@@ -68,16 +70,26 @@ class FitScoring:
         scorer: The Scoring model (None: none is chosen).
         run_async: Runs the scoring off the Qt thread.
         audio: The take (read once, on the Qt thread).
+        method: The Scoring method in use, named in the block's title (``""``: not named).
     """
 
     def __init__(
-        self, scorer: Optional[TranscriptScoring], run_async: RunAsync, audio: bytes
+        self,
+        scorer: Optional[TranscriptScoring],
+        run_async: RunAsync,
+        audio: bytes,
+        method: str = "",
     ) -> None:
         self._scorer = scorer
         self._run_async = run_async
         self._audio = audio
-        self._report = FitReport()
+        self._report = FitReport(method)
         self._weighed: dict[str, _Weighed] = {}
+
+    def empty(self) -> dict[str, Any]:
+        """A block with no meter and nothing to say (a level that lacks something says it
+        beside it), titled like every block of this take."""
+        return self._report.note()
 
     def block(
         self, answer: FitAnswer, heard: str, sounds: Optional[SoundCheck] = None

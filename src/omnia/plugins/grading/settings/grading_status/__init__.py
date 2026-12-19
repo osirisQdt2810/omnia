@@ -8,8 +8,8 @@ corner of the card area):
 * question side — the active graders for this card ("⚖ Typing · Overdue · Auto-flip Good"),
   and the previous card's outcome when a grader decided it ("Last card: Hard by Overdue Guard");
 * answer side — the grade the card is about to get and from whom ("→ Hard by Overdue Guard"),
-  what measured the answer ("Graded by Answer Grading (a typed answer)") and the help deduction
-  declared for it;
+  and in the panel, after the last grader's row, one line with the grade, who decided it and
+  its score after its adjustments ("penalty (cue hint −5%) → Hard by Voice Answer: 71%");
 * hover or click — a panel listing each active grader with its state and one-line reason. From
   the bar it opens above the bar, in the card webview (the bar's own webview is too short).
 

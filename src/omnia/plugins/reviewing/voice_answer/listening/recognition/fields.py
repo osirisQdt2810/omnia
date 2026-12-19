@@ -4,9 +4,12 @@ Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
 them in the settings' own order while their words live beside the hints they configure
 (:mod:`.hint` and its levels). Hint strength's own rows sit under it, each shown only with its
-level: Acoustic check's Scoring model and acceptance, Light's Context fields, Lead-in's Lead-in
-fields, Sound-alikes' Neighbours. The rest may differ per note type and card. The prompts themselves, the retry and
-the cap are fixed in the levels, not settings.
+level: Acoustic check's acceptance, Light's Context fields, Lead-in's Lead-in fields,
+Sound-alikes' Neighbours. **Scoring method** (By words | By sounds) is always shown, and under it
+the Scoring model of that method (a speech model that scores, or a phoneme model): the Acoustic
+check and the Pronunciation check's Fit to the answer weigh the take with it. The rest may differ
+per note type and card. The prompts themselves, the retry and the cap are fixed in the levels,
+not settings.
 
 The speech model and the Scoring model are chosen for every note type (Voice Answer's Speech
 model row, and the Scoring model below); a note type or a card may pick its own of each
@@ -54,6 +57,17 @@ WHICH_MODELS_ANCHOR = "which-models-can-hint-and-score"
 #: The link to it, at the foot of Hint strength's ⓘ and in the Pronunciation check.
 WHICH_MODELS = Text("Which models? →", "Những model nào? →")
 _ACOUSTIC = f"hint_strength={ACOUSTIC}"
+#: How the Scoring model weighs a take: by words (a speech model that scores, Whisper) or by
+#: sounds (a phoneme model, omnia-infer 1.4). Stored ids (ADR-010).
+BY_WORDS = "words"
+BY_SOUNDS = "sounds"
+SCORING_METHODS = (BY_WORDS, BY_SOUNDS)
+SCORING_METHOD_LABELS = {
+    BY_WORDS: Text("By words (speech model)", "Theo từ (model giọng nói)"),
+    BY_SOUNDS: Text("By sounds (phoneme model)", "Theo âm (model nghe âm)"),
+}
+_BY_WORDS = f"scoring_method={BY_WORDS}"
+_BY_SOUNDS = f"scoring_method={BY_SOUNDS}"
 _LIGHT = f"hint_strength={LIGHT}"
 _LEAD_IN = f"hint_strength={LEAD_IN}"
 _SOUND_ALIKES = f"hint_strength={SOUND_ALIKES}"
@@ -74,10 +88,12 @@ HINT_STRENGTH = Field(
         "guesses a commoner word (“pounce” heard as “pounds”); the more it is told, the more it "
         "leans toward the answer, even when you said it wrong.\n"
         "• Off: nothing; it writes what it hears.\n"
-        "• Acoustic check: nothing either; then a Scoring model weighs your audio against what "
-        "was heard and against the answer, and accepts the answer when it is at least as likely "
-        "as you set (“accepted by acoustic check”). Needs a Whisper model on omnia-infer (1.3 "
-        "or newer) as the Scoring model; it may differ from the speech model.\n"
+        "• Acoustic check: nothing either; then the Scoring model weighs your audio against "
+        "what was heard and against the answer, and writes the answer instead when it is at "
+        "least as likely as you set (“accepted by acoustic check”, or “→ by sounds”); it is "
+        "then graded as usual. Needs a Whisper model (omnia-infer 1.3 or newer) or the phoneme "
+        "model (1.4 or newer) on omnia-infer, by the Scoring method; it may differ from the "
+        "speech model.\n"
         "• Light: the card's context (its Context fields: a definition, an example, a question) "
         "with the answer and its word forms hidden as “…”.\n"
         "• Lead-in: an example sentence (its Lead-in fields) cut right before the answer, “The "
@@ -91,7 +107,8 @@ HINT_STRENGTH = Field(
         "need a speech model that reads a prompt: every Whisper model and Distil-Whisper "
         "small.en; "
         "Parakeet, Moonshine and the larger Distil-Whisper models read none. The Acoustic "
-        "check needs a Whisper model on omnia-infer to score; no cloud model can.\n"
+        "check needs a Whisper model or the sounds model on omnia-infer to score; no cloud "
+        "model can.\n"
         "• A level a card cannot use (no context, an answer of several words) is heard as Off, "
         "and the result says why.",
         "Model nhận dạng giọng nói được cho biết bao nhiêu trước khi nghe câu trả lời của bạn, "
@@ -99,10 +116,12 @@ HINT_STRENGTH = Field(
         "ngữ cảnh, nên model đoán thành một từ phổ biến hơn (“pounce” nghe thành “pounds”); "
         "model được cho biết càng nhiều thì càng nghiêng về đáp án, kể cả khi bạn nói sai.\n"
         "• Tắt: không gì cả; model chép đúng những gì nó nghe.\n"
-        "• Kiểm tra âm học: cũng không gì cả; sau đó một Model chấm điểm so âm thanh của bạn "
-        "với những gì nghe được và với đáp án, và chấp nhận đáp án khi nó có khả năng ít nhất "
-        "bằng mức bạn đặt (“được chấp nhận nhờ kiểm tra âm học”). Cần một model Whisper trên "
-        "omnia-infer (1.3 trở lên) làm Model chấm điểm; nó có thể khác model giọng nói.\n"
+        "• Kiểm tra âm học: cũng không gì cả; sau đó Model chấm điểm so âm thanh của bạn với "
+        "những gì nghe được và với đáp án, và ghi đáp án thay vào khi nó có khả năng ít nhất "
+        "bằng mức bạn đặt (“được chấp nhận nhờ kiểm tra âm học”, hoặc “→ theo âm”); rồi nó được "
+        "chấm như thường. Cần một model Whisper (omnia-infer 1.3 trở lên) hoặc model nghe âm "
+        "(1.4 trở lên) trên omnia-infer, theo Cách chấm điểm; nó có thể khác model giọng "
+        "nói.\n"
         "• Nhẹ: ngữ cảnh của thẻ (các Field ngữ cảnh: định nghĩa, ví dụ, câu hỏi) với đáp án "
         "và các dạng của nó được che thành “…”.\n"
         "• Câu dẫn: một câu ví dụ (các Field câu dẫn) cắt ngay trước đáp án, “The cat was "
@@ -116,13 +135,14 @@ HINT_STRENGTH = Field(
         "Đầy đủ cần model giọng nói đọc được lời gợi ý: mọi model Whisper và Distil-Whisper "
         "small.en; "
         "Parakeet, Moonshine và các model Distil-Whisper lớn hơn thì không. Kiểm tra âm học cần "
-        "một model Whisper trên omnia-infer để chấm điểm; không model trên mây nào làm được.\n"
+        "một model Whisper hoặc model nghe âm trên omnia-infer để chấm điểm; không model trên "
+        "mây nào làm được.\n"
         "• Mức mà một thẻ không dùng được (không có ngữ cảnh, đáp án nhiều từ) được nghe như "
         "Tắt, và kết quả nói lý do.",
     ),
 )
 ACCEPT_RATIO = Field(
-    0.5,
+    0.85,
     per_note_type=True,
     ge=0.1,
     le=1.0,
@@ -135,15 +155,88 @@ ACCEPT_RATIO = Field(
     section=LISTENING,
     requires=_ACOUSTIC,
     description=Text(
-        "How likely the answer must be, next to what was heard, for the acoustic check to accept "
-        "it. Example: at 50%, “pounce” heard as “Pounds.” is accepted when your audio fits "
-        "“Pounce.” at least half as well as “Pounds.”. Lower it to accept more near misses; "
-        "raise it to accept only answers the audio clearly supports.",
-        "Đáp án phải có khả năng tới mức nào, so với những gì nghe được, để kiểm tra âm học "
-        "chấp nhận nó. Ví dụ: ở 50%, “pounce” nghe thành “Pounds.” được chấp nhận khi âm thanh "
-        "của bạn khớp với “Pounce.” ít nhất bằng một nửa mức khớp với “Pounds.”. Giảm xuống để "
-        "chấp nhận nhiều trường hợp gần đúng hơn; tăng lên để chỉ chấp nhận đáp án mà âm thanh "
-        "ủng hộ rõ.",
+        "What it is\n"
+        "• How likely the answer must be, next to what was heard, for the Acoustic check to "
+        "write the answer instead.\n"
+        "What it's for\n"
+        "• A word said right but written as a commoner one (“pounce” heard as “Pounds.”) "
+        "counts, while a word said wrong does not.\n"
+        "Formula\n"
+        "• ratio = P(answer)/P(heard) = e^(score(answer) − score(heard)), where score is the "
+        "Scoring model's log-probability (Whisper teacher-forced for By words, the per-phoneme "
+        "average for By sounds).\n"
+        "• The answer replaces the heard text when ratio ≥ this setting: at 85%, the heard word "
+        "is kept only if it is more than 1.18× as likely.\n"
+        "Example\n"
+        "• By words, “pounce” heard as “Pounds.”: e^(−2.623 − (−0.797)) = e^(−1.826) ≈ 16% "
+        "< 85% → “Pounds.” kept.\n"
+        "• By sounds, the same take: e^(−0.814 − (−2.024)) ≈ 335% ≥ 85% → “pounce”.\n"
+        "Details / Watch out\n"
+        "• The same rule for both Scoring methods; lower it to accept more near misses, raise "
+        "it to accept only what your audio clearly supports.",
+        "Nó là gì\n"
+        "• Đáp án phải có khả năng tới mức nào, so với những gì nghe được, để Kiểm tra âm học "
+        "ghi đáp án thay vào.\n"
+        "Dùng để làm gì\n"
+        "• Một từ nói đúng nhưng bị chép thành từ phổ biến hơn (“pounce” nghe thành "
+        "“Pounds.”) vẫn được tính, còn từ nói sai thì không.\n"
+        "Công thức\n"
+        "• tỉ lệ = P(đáp án)/P(nghe được) = e^(điểm(đáp án) − điểm(nghe được)), trong đó điểm "
+        "là log xác suất của Model chấm điểm (Whisper teacher-forced khi Theo từ, trung bình "
+        "theo âm khi Theo âm).\n"
+        "• Đáp án thay cho những gì nghe được khi tỉ lệ ≥ mức này: ở 85%, từ nghe được chỉ được "
+        "giữ khi nó có khả năng cao hơn 1,18 lần.\n"
+        "Ví dụ\n"
+        "• Theo từ, “pounce” nghe thành “Pounds.”: e^(−2,623 − (−0,797)) = e^(−1,826) ≈ 16% "
+        "< 85% → giữ “Pounds.”.\n"
+        "• Theo âm, cùng lần nói đó: e^(−0,814 − (−2,024)) ≈ 335% ≥ 85% → “pounce”.\n"
+        "Chi tiết / Lưu ý\n"
+        "• Cùng một quy tắc cho cả hai Cách chấm điểm; giảm xuống để chấp nhận nhiều trường "
+        "hợp gần đúng hơn, tăng lên để chỉ chấp nhận những gì âm thanh của bạn ủng hộ rõ.",
+    ),
+)
+SCORING_METHOD = Field(
+    BY_WORDS,
+    per_note_type=True,
+    title=Text("Scoring method", "Cách chấm điểm"),
+    choices=SCORING_METHODS,
+    choice_labels=SCORING_METHOD_LABELS,
+    section=LISTENING,
+    guide=f"voice-answer/README.md#{WHICH_MODELS_ANCHOR}",
+    guide_label=WHICH_MODELS,
+    description=Text(
+        "What it is\n"
+        "• How the Scoring model weighs your audio for the Acoustic check and the "
+        "Pronunciation check's Fit to the answer; the Scoring model just below lists that "
+        "method's models.\n"
+        "What it's for\n"
+        "• By words (the default): a speech model that scores, Whisper on omnia-infer (1.3 or "
+        "newer). It weighs words, so it shares Whisper's guesses: a rare word said alone may "
+        "still score low.\n"
+        "• By sounds: a phoneme model, wav2vec2 on omnia-infer (1.4 or newer). It weighs only "
+        "the sounds of each answer and says which sounds it heard.\n"
+        "Example\n"
+        "• A learner's “pounce” that every Whisper model wrote as “Pounds” fits “pounce” 3.4 "
+        "times as well as “pounds” by its sounds.\n"
+        "Details / Watch out\n"
+        "• Both methods use the same rule, “Accept when the answer is at least”; the Acoustic "
+        "check fixes what was written and the graders then grade it as usual.",
+        "Nó là gì\n"
+        "• Model chấm điểm so âm thanh của bạn theo cách nào, cho Kiểm tra âm học và phần Khớp "
+        "với đáp án của Kiểm tra phát âm; Model chấm điểm ngay dưới liệt kê các model của cách "
+        "đó.\n"
+        "Dùng để làm gì\n"
+        "• Theo từ (mặc định): một model giọng nói chấm điểm được, Whisper trên omnia-infer (1.3 "
+        "trở lên). Nó so theo từ, nên mang cả cách đoán của Whisper: một từ hiếm nói riêng lẻ "
+        "vẫn có thể bị chấm thấp.\n"
+        "• Theo âm: một model nghe âm, wav2vec2 trên omnia-infer (1.4 trở lên). Nó chỉ so các "
+        "âm của từng đáp án và cho biết nó nghe được những âm nào.\n"
+        "Ví dụ\n"
+        "• Một lần nói “pounce” mà mọi model Whisper đều chép thành “Pounds” khớp với “pounce” "
+        "gấp 3,4 lần so với “pounds” theo các âm.\n"
+        "Chi tiết / Lưu ý\n"
+        "• Cả hai cách dùng cùng một quy tắc, “Chấp nhận khi đáp án có khả năng ít nhất”; Kiểm "
+        "tra âm học sửa lại những gì được chép rồi các bộ chấm chấm nó như thường.",
     ),
 )
 SCORING_MODEL = Field(
@@ -154,20 +247,42 @@ SCORING_MODEL = Field(
     provider_key="scoring_provider",
     mode_key="scoring_mode",
     section=LISTENING,
-    requires=_ACOUSTIC,
+    requires=_BY_WORDS,
     description=Text(
-        "The model the acoustic check weighs your audio with: one of your endpoints and one of "
-        "its models that can score, which only omnia-infer's Whisper models can (1.3 or newer). "
-        "It may differ from the speech model, for example a cloud model transcribes and Whisper "
-        "on this computer scores. Used by every note type that does not pick its own (Note "
+        "The speech model that weighs your audio by words: one of your endpoints and one of its "
+        "models that can score, which only omnia-infer's Whisper models can (1.3 or newer). It "
+        "may differ from the speech model, for example a cloud model transcribes and Whisper on "
+        "this computer scores. Used by every note type that does not pick its own (Note types / "
+        "cards).",
+        "Model giọng nói so âm thanh của bạn theo từ: một endpoint của bạn và một model chấm "
+        "điểm được của nó, chỉ các model Whisper của omnia-infer làm được (1.3 trở lên). Nó có "
+        "thể khác model giọng nói, ví dụ một model trên mây chép lời còn Whisper trên máy này "
+        "chấm điểm. Dùng cho mọi note type không tự chọn model riêng (Note type / thẻ).",
+    ),
+)
+SOUNDS_SCORING_MODEL = Field(
+    "",
+    title=Text("Scoring model", "Model chấm điểm"),
+    renders_as="model_source",
+    model_kind="phonemes",
+    provider_key="sounds_scoring_provider",
+    mode_key="sounds_scoring_mode",
+    section=LISTENING,
+    requires=_BY_SOUNDS,
+    description=Text(
+        "The phoneme model that weighs your audio by sounds: wav2vec2-phonemes-large on one of "
+        "your omnia-infer endpoints (1.4 or newer). It hears sounds, not words, so it never "
+        "guesses a commoner word. Used by every note type that does not pick its own (Note "
         "types / cards).",
-        "Model mà kiểm tra âm học dùng để so âm thanh của bạn: một endpoint của bạn và một "
-        "model chấm điểm được của nó, chỉ các model Whisper của omnia-infer làm được (1.3 trở "
-        "lên). Nó có thể khác model giọng nói, ví dụ một model trên mây chép lời còn Whisper "
-        "trên máy này chấm điểm. Dùng cho mọi note type không tự chọn model riêng (Note type / "
+        "Model nghe âm so âm thanh của bạn theo âm: wav2vec2-phonemes-large trên một endpoint "
+        "omnia-infer của bạn (1.4 trở lên). Nó nghe âm chứ không nghe từ, nên không bao giờ đoán "
+        "thành một từ phổ biến hơn. Dùng cho mọi note type không tự chọn model riêng (Note type / "
         "thẻ).",
     ),
 )
+#: The other halves of the phoneme model choice above.
+SOUNDS_SCORING_PROVIDER = Field("")
+SOUNDS_SCORING_MODE = Field("")
 #: The other halves of the model choice above (its endpoint, and where it runs it).
 SCORING_PROVIDER = Field("")
 SCORING_MODE = Field("")
@@ -213,21 +328,46 @@ OWN_SCORING_MODEL = Field(
     mode_key="own_scoring_mode",
     offers_default=True,
     section=LISTENING,
-    requires=_ACOUSTIC,
+    requires=_BY_WORDS,
     description=Text(
-        "The model the acoustic check and Fit to the answer weigh your audio with on this note "
-        "type (or card). “Same as every note type” uses Voice Answer's Scoring model.\n"
+        "The speech model the Acoustic check and Fit to the answer weigh your audio with, by "
+        "words, on this note type (or card). “Same as every note type” uses Voice Answer's Scoring model.\n"
         "• A model other than the one every note type uses may make omnia-infer swap models "
         "between cards of different note types (a few seconds each time, when it keeps one "
         "model loaded).",
-        "Model mà kiểm tra âm học và Khớp với đáp án dùng để so âm thanh của bạn ở note type "
-        "(hoặc thẻ) này. “Như mọi note type” dùng Model chấm điểm của Voice Answer.\n"
+        "Model giọng nói mà Kiểm tra âm học và Khớp với đáp án dùng để so âm thanh của bạn, theo "
+        "từ, ở note type (hoặc thẻ) này. “Như mọi note type” dùng Model chấm điểm của Voice Answer.\n"
         "• Một model khác với model mọi note type dùng có thể khiến omnia-infer đổi model giữa "
         "các thẻ của những note type khác nhau (vài giây mỗi lần, khi nó chỉ giữ một model).",
     ),
 )
 OWN_SCORING_PROVIDER = Field("", per_note_type=True, scoped_only=True)
 OWN_SCORING_MODE = Field("", per_note_type=True, scoped_only=True)
+#: This note type's or card's own phoneme model, in place of the By sounds Scoring model row.
+OWN_SOUNDS_SCORING_MODEL = Field(
+    "",
+    per_note_type=True,
+    scoped_only=True,
+    stands_in_for="sounds_scoring_model",
+    title=Text("Scoring model", "Model chấm điểm"),
+    renders_as="model_source",
+    model_kind="phonemes",
+    provider_key="own_sounds_scoring_provider",
+    mode_key="own_sounds_scoring_mode",
+    offers_default=True,
+    section=LISTENING,
+    requires=_BY_SOUNDS,
+    description=Text(
+        "The phoneme model the Acoustic check and Fit to the answer weigh your audio with, by "
+        "sounds, on this note type (or card). “Same as every note type” uses "
+        "Voice Answer's.",
+        "Model nghe âm mà Kiểm tra âm học và Khớp với đáp án dùng để so âm thanh của bạn, theo "
+        "âm, ở note type (hoặc thẻ) này. “Như mọi note type” dùng model của "
+        "Voice Answer.",
+    ),
+)
+OWN_SOUNDS_SCORING_PROVIDER = Field("", per_note_type=True, scoped_only=True)
+OWN_SOUNDS_SCORING_MODE = Field("", per_note_type=True, scoped_only=True)
 CONTEXT_FIELDS = Field(
     "",
     per_note_type=True,

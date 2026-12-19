@@ -26,6 +26,10 @@ from omnia.plugins.reviewing.voice_answer.feedback.fit.scoring import (
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     TranscriptScoring,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition.fields import (
+    BY_WORDS,
+    SCORING_METHOD_LABELS,
+)
 
 logger = get_logger("voice_answer")
 
@@ -72,8 +76,16 @@ class CheckCard:
         return cards.aids(card).scorer
 
     def fit(self, card: Any, audio: bytes) -> FitScoring:
-        """A take's fit, weighed by ``card``'s Scoring model."""
-        return FitScoring(self.scorer(card), self._run_async, audio)
+        """A take's fit, weighed by ``card``'s Scoring model, its Scoring method named."""
+        return FitScoring(self.scorer(card), self._run_async, audio, self.method(card))
+
+    def method(self, card: Any) -> str:
+        """``card``'s Scoring method as the block names it (``""``: no card to read)."""
+        cards = self._cards()
+        if cards is None or card is None:
+            return ""
+        method = cards.scoring_method(card)
+        return SCORING_METHOD_LABELS.get(method, SCORING_METHOD_LABELS[BY_WORDS])
 
     def levels(
         self, card: Any, audio: bytes, language: str, picked: str = ""

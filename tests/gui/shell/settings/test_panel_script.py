@@ -331,11 +331,12 @@ class TestTheShippedPanel:
             "done_sensitivity",
             "done_idle_minutes",
             # Hint strength is Full: the other levels' rows wait under it.
-            "scoring_model",
             "acoustic_ratio",
             "context_fields",
             "lead_in_fields",
             "neighbours",
+            # Scoring method is By words: By sounds' phoneme model waits.
+            "sounds_scoring_model",
             "semantic_threshold",
             "self_correction_penalty",
             "good_from",
@@ -613,7 +614,7 @@ class TestTheShippedPanel:
             # whichever side is shown, so it is no tab's row; its own rows are its children.
             assert drawn[keys.index("mode")]["child"] is False
             assert drawn[keys.index("hint_strength")]["child"] is False
-            assert drawn[keys.index("scoring_model")]["child"] is True
+            assert drawn[keys.index("acoustic_ratio")]["child"] is True
 
     def test_hint_strength_is_six_segments_a_greyed_one_saying_why(
         self, run_in_page, voice_payload
@@ -717,7 +718,7 @@ class TestTwoNumbersOnOneRow:
             0.0,
         )
 
-    def test_hesitation_is_one_row_of_a_cost_and_a_most(
+    def test_hesitation_is_one_row_of_a_cost_a_most_and_a_long_pause(
         self, run_in_page, voice_payload
     ):
         keys = [field["key"] for field in voice_payload["fields"]]
@@ -731,15 +732,25 @@ class TestTwoNumbersOnOneRow:
             "walk(fields.children, '', function (row) { all.push(row); });"
             f"const row = all[{index}];"
             "const boxes = row.querySelectorAll('.omnia-stepper-num');"
-            "out.push({count: boxes.length, shown: [boxes[0].value, boxes[1].value],"
-            "  joiner: row.querySelector('.omnia-inline-joiner').textContent});"
-            "boxes[0].value = '0'; fire(boxes[0], 'input'); fire(boxes[0], 'change');"
+            "const joiners = row.querySelectorAll('.omnia-inline-joiner');"
+            "out.push({count: boxes.length,"
+            "  shown: [boxes[0].value, boxes[1].value, boxes[2].value],"
+            "  joiners: [joiners[0].textContent, joiners[1].textContent]});"
+            "boxes[2].value = '2'; fire(boxes[2], 'input'); fire(boxes[2], 'change');"
             "saveNow(); out.push(saves()[0]);",
         )
         values = json.loads(sent[len("omnia:") :])["data"]["values"]
 
-        assert drawn == {"count": 2, "shown": ["5", "15"], "joiner": "each, at most"}
-        assert (values["hesitation_cost"], values["hesitation_cap"]) == (0.0, 0.15)
+        assert drawn == {
+            "count": 3,
+            "shown": ["5", "15", "1.2"],
+            "joiners": ["per hesitation, at most", ", a pause over"],
+        }
+        assert (
+            values["hesitation_cost"],
+            values["hesitation_cap"],
+            values["hesitation_long_pause_seconds"],
+        ) == (0.05, 0.15, 2.0)
 
 
 #: A page built on a pane, as a language switch or a reopened window builds it, with Anki's

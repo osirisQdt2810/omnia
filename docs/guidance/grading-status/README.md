@@ -35,14 +35,12 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    state and a one-line reason. On a late typed card, Overdue Guard reads *keeps measured Good*:
    a typed answer is one of its [trusted answers](../glossary/README.md#trusted-answers). After a click on a choice it reads
    *Hard: 31 days → 12 days* (*a choice or quiz is not a trusted answer*). A dimmed feature is not
-   acting on this card: hover it to read so. On the answer side the panel ends with *Graded by
-   Answer Grading (a typed answer)*, or *Graded by your press*. Under it, each grader's score and
-   what it paid, and each rule's change: *Voice Answer: 100% − self-correction 25% = 75% · Hard*,
-   *Overdue Guard: Good → Hard*. When the question changed the score (a hint's
-   [help deduction](../glossary/README.md#help-deduction), a
-   [Level 2 reward](../glossary/README.md#level-2-reward)), they come first, grouped by kind, then
-   the grader's final score: *penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) →
-   Voice Answer: 90.6% · Good*. Hover a grader to read its score bands (*Again < 50% ≤ Hard < 80% ≤
+   acting on this card: hover it to read so. On the answer side each grader's row keeps its own
+   line, and the panel ends with one line after the last row: the grade, who decided it and its
+   score, *→ Hard by Voice Answer: 75%* (a rule shows no score: *→ Hard by Overdue Guard*). When
+   the question changed the score (a hint's [help deduction](../glossary/README.md#help-deduction),
+   a [Level 2 reward](../glossary/README.md#level-2-reward)), they come first, grouped by kind:
+   *penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) → Good by Voice Answer: 90.6%*. Hover a grader to read its score bands (*Again < 50% ≤ Hard < 80% ≤
    Good < 95% ≤ Easy*).
    - Click again, press `Esc` or click the card to close it.
 
@@ -80,9 +78,9 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
   Two rules settle every case:
 
   - **The last measured grade wins.** A grader lower in the order that measured the answer
-    replaces the grade above it; one that measured nothing leaves it as it is. The panel marks a
-    replaced score *replaced by Voice Answer*. By default a spoken answer typed into the box is
-    decided by Voice Answer.
+    replaces the grade above it; one that measured nothing leaves it as it is. The panel's last
+    line names who decided. By default a spoken answer typed into the box is decided by
+    Voice Answer.
   - **A [measured grade](../glossary/README.md#measured-grade) from a [trusted answer](../glossary/README.md#trusted-answers) stands** on an overdue card (typed and
     spoken by default). From any other answer, Overdue Guard lowers Good or Easy to Hard, never to
     Again.

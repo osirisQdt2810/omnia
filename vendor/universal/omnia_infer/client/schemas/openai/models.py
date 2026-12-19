@@ -27,8 +27,8 @@ class ModelObject:
     #: What a request to it can use (1.2): ``prompt`` (a transcription's ``prompt`` biases what
     #: it hears), ``word_timestamps``, ``phonemes`` (it hears sounds and takes a
     #: ``reference_text``), ``score`` (1.3: ``POST /v1/audio/score`` scores candidate
-    #: transcripts against a clip). Empty for a hand-configured model, and from a server older
-    #: than 1.2.
+    #: transcripts against a clip; a phoneme model by their phonemes, 1.4). Empty for a
+    #: hand-configured model, and from a server older than 1.2.
     capabilities: tuple[str, ...] = ()
     object: str = "model"
     owned_by: str = "omnia-infer"

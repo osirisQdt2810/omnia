@@ -149,8 +149,9 @@ class _Cards:
     """Voice Answer's CardReader as the check reads it: the card's level, its hints over the
     expected answer, its own speech model and its Scoring model."""
 
-    def __init__(self, scorer=None, level="off", pin=None) -> None:
+    def __init__(self, scorer=None, level="off", pin=None, method="words") -> None:
         self.scorer, self._level, self.pin = scorer, level, dict(pin or {})
+        self.method = method
         #: Each level a hint was built for, in order.
         self.hinted: list[str] = []
 
@@ -169,6 +170,9 @@ class _Cards:
 
     def aids(self, card):
         return HintAids(scorer=self.scorer)
+
+    def scoring_method(self, card):
+        return self.method
 
 
 class _Env:
@@ -1102,7 +1106,7 @@ class TestFitToTheAnswer:
     def test_without_a_scoring_model_one_line_says_where(self, env):
         env.check.open()
         fit = env.payload()["heard"]["fit"]
-        assert fit["meters"] == [] and "Acoustic check" in fit["hint"]
+        assert fit["meters"] == [] and "Scoring model" in fit["hint"]
 
     def test_each_recheck_is_a_card_of_its_own_newest_first(self, tmp_path):
         environment = _Env(tmp_path, scorer=_Scorer())

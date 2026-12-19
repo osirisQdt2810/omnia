@@ -71,7 +71,7 @@ best, measured on a 16 GB Mac:
 |---|---|---|
 | Voice Answer (short answers) | `whisper-small.en` on the **GPU** | it hears a single word best once Omnia tells it the expected answer, in under half a second |
 | Answers in whole sentences, or in a European language | `parakeet-tdt-0.6b-v3` on the **CPU** | every sentence right, and very fast; it does not use the expected answer |
-| The Pronunciation check's **Sounds** mode | `wav2vec2-phonemes-large` on the **CPU** | it hears sounds instead of words: download it from the card's **Speech model** list (it is never the speech model), then pick it as **Sounds model** in the check |
+| The Pronunciation check's **Sounds** mode, and Voice Answer's **Scoring method** By sounds | `wav2vec2-phonemes-large` on the **CPU** | it hears sounds instead of words: download it from the card's **Speech model** list (it is never the speech model), then pick it as **Sounds model** in the check, or as Voice Answer's **Scoring model** with **Scoring method** By sounds (omnia-infer 1.4 or newer) |
 | A Mac with 8 GB | `distil-whisper-small.en` on the **CPU** | less than 1 GB |
 
 All of them fit beside each other on a 16 GB Mac. Only the Whisper models (and

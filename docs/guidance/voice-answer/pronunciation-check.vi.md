@@ -37,7 +37,8 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
 
    Dòng dưới thanh gọi tên từ kia: *Âm thanh của bạn khớp với "pounce" bằng 63% so với
    "pounds"*. Với một câu có cụm từ khóa, mỗi cụm từ khóa có thanh riêng. Ở chế độ **Âm**, âm bị
-   nghe khác hiện cạnh con số (*/s/*); trỏ vào nó để xem khác chỗ nào.
+   nghe khác hiện cạnh con số (*/s/*); trỏ vào nó để xem khác chỗ nào. Tiêu đề ghi **Cách chấm
+   điểm**; các dải chỉ để tham khảo.
 
    **Thử một mức gợi ý khác.** Dưới **Khớp với đáp án**, **Mức gợi ý** bắt đầu ở mức của note
    type: **Tắt**, **Kiểm tra âm học**, **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
@@ -96,6 +97,8 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    - *không có âm mẫu* đánh dấu một từ không có âm đã biết (tên riêng, con số): nó được bỏ qua.
    - **Do tôi hay do model?** cũng gửi giọng đọc tổng hợp cho model nghe âm: nếu nó vẫn nghe ra khác
      biệt với giọng tổng hợp, thì model nghe âm là chỗ yếu với từ đó.
+   - Với đáp án một từ, phần âm hiện trước trong kết quả, trước những từ nghe được: một từ nói
+     riêng lẻ là lúc model giọng nói đoán nhiều nhất, nên các âm của nó là kết luận công bằng hơn.
 
    Model nghe âm là model nghe âm chứ không nghe từ, cài trên một server của riêng bạn (xem
    [Server cục bộ](../local-server/README.vi.md#nên-cài-model-giọng-nói-nào)). Chưa có: liên kết dưới ô

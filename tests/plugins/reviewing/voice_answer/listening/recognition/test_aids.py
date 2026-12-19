@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from omnia.core.intelligence.providers.infer.hearing import ScoreSheet
 from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
@@ -21,7 +22,11 @@ class _Hub:
 
     def transcript_scorer(self, provider, model, mode):
         self.calls.append(("scorer", provider, model, mode))
-        return SimpleNamespace(score=lambda audio, cands, language: [-1.0] * len(cands))
+        return SimpleNamespace(
+            weigh=lambda audio, cands, language: ScoreSheet(
+                (-1.0,) * len(cands), ((),) * len(cands), ("p",), "espeak-ipa"
+            )
+        )
 
     def _log(self, *call):
         self.calls.append(call)
@@ -46,9 +51,21 @@ def test_sound_alikes_and_the_scoring_model_go_through_the_hub():
     ]
 
 
+def test_the_sheet_carries_what_a_sounds_model_heard():
+    hub = _Hub()
+    aids = HintAids.of(
+        lambda: hub,
+        VoiceAnswerSettings(scoring_provider="custom:home", scoring_model="wav2vec2"),
+    )
+
+    sheet = aids.sheet(b"wav", ["pounce"], "en")
+
+    assert sheet.by_sounds and sheet.heard == ("p",) and sheet.scores == (-1.0,)
+
+
 def test_no_scoring_model_chosen_is_no_scorer():
     aids = HintAids.of(lambda: _Hub(), VoiceAnswerSettings())
-    assert aids.scorer is None and aids.sound_alikes is not None
+    assert aids.scorer is None and aids.sheet is None and aids.sound_alikes is not None
 
 
 class TestScoringWith:

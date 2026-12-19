@@ -30,7 +30,8 @@
  *     ({text, rows, score, ok}), heard ({model, meta, words, fit?}), verdicts, recheck (the
  *     picker), rechecks ([{model, meta, words, rows, score, ok, fit?}], newest first), probe,
  *     can_probe, hint_note, sounds (Sounds mode: title, error, heard, rows of {word, expected,
- *     heard, known, diffs[{op, line}]}, score, ok), retake ({label, title, recording}: ↻ Try
+ *     heard, known, diffs[{op, line}]}, score, ok), sounds_first (a one-word answer: the
+ *     take's card draws its sounds first), retake ({label, title, recording}: ↻ Try
  *     again), rerun ({label, title}: ↺ Re-run on this audio) and, from a page whose check has
  *     picks of its own, options ({labels, hint,
  *     listens_to, locked, modes[{id, label, help}], sounds: the sounds picker's {sources,
@@ -281,6 +282,11 @@ function omniaPronunciationPanel(payload, act) {
         add(meta, "span", "omnia-pron-facts", card.meta);
       }
     }
+    // A one-word answer: the sounds' verdict first (a word model guesses a rare word alone).
+    var soundsFirst = !!(sounds && payload.sounds_first);
+    if (soundsFirst) {
+      soundsSection(box, sounds);
+    }
     if (card.words) {
       var label = add(box, "div", "omnia-pron-label", labels.heard);
       label.appendChild(omniaSpeechLegend(payload.legend, labels));
@@ -298,7 +304,7 @@ function omniaPronunciationPanel(payload, act) {
       pill(line, card.score, card.ok);
       box.appendChild(omniaSpeechAlignment(card.rows, labels, onSay, labels.say));
     }
-    if (sounds) {
+    if (sounds && !soundsFirst) {
       soundsSection(box, sounds);
     }
   }

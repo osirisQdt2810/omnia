@@ -17,6 +17,7 @@ from omnia.core.language.i18n import Text, t, tr
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS, BOTTOM_BAR, ButtonLook
 from omnia.core.reviewer.ease_pipeline import (
     EASE_NAMES,
+    AdjustedScore,
     EaseDecision,
     GraderStatus,
     GradeSource,
@@ -44,10 +45,6 @@ _LAST_CARD_FROM = Text(
     "Last card: {grade} by {name}, from {source}",
     "Thẻ trước: {grade} do {name}, từ {source}",
 )
-_GRADED_BY = Text("Graded by {name} ({source})", "Chấm bởi {name} ({source})")
-_GRADED_BY_PRESS = Text("Graded by your press", "Chấm theo nút bạn nhấn")
-#: A grader's row whose measurement a grader lower in the order replaced (ADR-104).
-_REPLACED = Text("replaced by {name}", "bị {name} thay thế")
 _BANDS = Text("Bands: {bands}", "Các dải: {bands}")
 
 
@@ -119,10 +116,9 @@ class GradingReport:
                 }
                 for s in self.statuses
             ],
-            "scores": self.score_lines(),
+            "score": self.score_line(),
             "note": "" if self.statuses else tr(_NO_GRADERS),
             "last": self.last_line(),
-            "graded": self.graded_line(),
             "orderWarning": (
                 {"after": self.order_warning_after, "text": tr(self.order_warning)}
                 if self.order_warning
@@ -164,46 +160,26 @@ class GradingReport:
             return tr(_VERDICT.format(grade=grade, name=presser.name))
         return f"→ {tr(_NOTHING_APPLIES)}"
 
-    def graded_line(self) -> str:
-        """Answer side: whose measurement stood (``"Graded by Voice Answer (a spoken
-        answer)"``: the last grader that measured, ADR-104), or the press; ``""`` on the
-        question side."""
-        if self.side != ANSWER or self.preview is None:
-            return ""
-        graded = self.preview.graded
-        if graded is None or graded.source is None:
-            return tr(_GRADED_BY_PRESS)
-        return tr(
-            _GRADED_BY.format(
-                name=self._name(graded.plugin_id), source=graded.source.label
-            )
-        )
-
-    def score_lines(self) -> list[str]:
-        """Answer side: each grader's score and each rule's change on the way to the grade.
-
-        ``"Voice Answer: 100% − self-correction 25% = 75% · Hard"``, ``"Overdue Guard: Good →
-        Hard"``, in fold order, from the preview's own record (the graders say nothing else).
-        A score the showing adjusted lists the adjustments first, then the grader's final
-        score: ``"penalty (cue hint −5%) · reward (Memory Stages Level 2 +50%) → Voice
-        Answer: 91% · Good"`` (ADR-112). A measurement a later grader replaced says so:
-        ``"Answer Grading: 100% · Easy (replaced by Voice Answer)"``.
+    def score_line(self) -> str:
+        """Answer side: ONE line under the last grader's row, the grade and who decided it:
+        ``"→ Easy by Answer Grading: 100%"`` (a measured grade with its score), after the
+        showing's adjustments when there are any: ``"penalty (cue hint −5%) · reward (Memory
+        Stages Level 2 +50%) → Hard by Voice Answer: 71%"`` (ADR-112); a rule's grade without
+        a score, ``"→ Hard by Overdue Guard"``; ``"→ your press stands"`` when nobody changed
+        it. ``""`` on the question side. The rows above already say every grader's verdict.
         """
         if self.side != ANSWER or self.preview is None:
-            return []
-        lines = []
-        for step in self.preview.steps:
-            words = step.words()
-            if not words:
-                continue
-            later = self.preview.replaced_by(step)
-            if later is not None:
-                replaced = _REPLACED.format(name=self._name(later.plugin_id))
-                words = f"{words} ({tr(replaced)})"
-            line = f"{self._name(step.plugin_id)}: {words}"
-            adjustments = step.adjustment_words()
-            lines.append(f"{adjustments} → {line}" if adjustments else line)
-        return lines
+            return ""
+        step = self.preview.decided_by
+        if step is None:
+            return self.verdict()
+        grade = EASE_NAMES.get(self.preview.final, str(self.preview.final))
+        line = tr(_VERDICT.format(grade=grade, name=self._name(step.plugin_id)))
+        if step.score is None:
+            return line
+        line = f"{line}: {AdjustedScore.percent(step.score)}"
+        adjustments = step.adjustment_words()
+        return f"{adjustments} {line}" if adjustments else line
 
     def presser(self) -> Optional[GraderStatus]:
         """The active grader that presses a button for the learner (Auto Flip), if any."""

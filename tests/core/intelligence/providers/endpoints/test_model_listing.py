@@ -736,6 +736,16 @@ class TestSoundsModels:
         stt = _lister(_Http(answers)).fetch("custom:gpu", "stt", refresh=True)
         assert "whisper-base" in [value for value, _ in stt.models]
 
+    def test_a_sounds_model_that_scores_is_a_phonemes_model_not_a_score_one(self):
+        answers = self._answers()
+        for model in answers["/admin/models"]["models"]:
+            if model["id"] == "wav2vec2-phonemes-large":
+                model["capabilities"] = ["phonemes", "score"]
+
+        assert _lister(_Http(answers)).fetch("custom:gpu", "score").models == ()
+        found = _lister(_Http(answers)).fetch("custom:gpu", "phonemes", refresh=True)
+        assert [value for value, _ in found.models] == ["wav2vec2-phonemes-large"]
+
     def test_a_server_with_no_scoring_model_says_so(self):
         found = _lister(_Http(self._answers())).fetch("custom:gpu", "score")
         assert found.models == () and "scoring" in str(found.error)

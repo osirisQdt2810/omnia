@@ -31,6 +31,35 @@ class TestInlineNumbers:
         assert (row["inline"]["key"], row["inline"]["value"]) == ("extra", 0.5)
         assert (row["inline"]["control"], row["inline"]["joiner"]) == ("number", "+")
 
+    def test_a_joined_number_may_join_a_third_one_row_of_numbers(self):
+        fields = [
+            _number("cost", inline_with="cap", inline_joiner="each, at most"),
+            _number("cap", inline_with="pause", inline_joiner=", a pause over"),
+            _number("pause"),
+        ]
+
+        (row,) = field_payloads(fields, {"cap": 0.15, "pause": 1.2})
+
+        assert (
+            row["inline"]["key"] == "cap" and row["inline"]["joiner"] == "each, at most"
+        )
+        third = row["inline"]["inline"]
+        assert (third["key"], third["value"], third["joiner"]) == (
+            "pause",
+            1.2,
+            ", a pause over",
+        )
+
+    def test_a_chain_that_comes_back_stops_at_the_row_s_own_number(self):
+        fields = [
+            _number("a", inline_with="b", inline_joiner="+"),
+            _number("b", inline_with="a", inline_joiner="+"),
+        ]
+
+        rows = field_payloads(fields, {})
+
+        assert all("inline" not in row.get("inline", {}) for row in rows)
+
     def test_an_unknown_or_non_number_partner_keeps_both_rows(self):
         flag = ConfigField("flag", "Flag", "bool", False)
         for fields in (

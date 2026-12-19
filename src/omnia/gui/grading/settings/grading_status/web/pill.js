@@ -61,8 +61,9 @@
 
   var panel = el("div", "omnia-gs__panel");
   panel.appendChild(el("div", "omnia-gs__title", payload.title));
-  if (payload.compact || bar) {
-    // The pill shows only the icon, or the bar cuts it short: the panel says it in full.
+  if ((payload.compact || bar) && payload.side !== "answer") {
+    // The pill shows only the icon, or the bar cuts it short: the panel says it in full. On
+    // the answer side the last line, under the graders, says the grade instead.
     panel.appendChild(el("div", "omnia-gs__name", payload.headline));
   }
   payload.graders.forEach(function (grader) {
@@ -83,14 +84,10 @@
       panel.appendChild(el("div", "omnia-gs__warn", payload.orderWarning.text));
     }
   });
-  // Answer side: what measured the answer, and each score (with its adjustments) and rule on
-  // the way.
-  if (payload.graded) {
-    panel.appendChild(el("div", "omnia-gs__graded", payload.graded));
+  // Answer side: one line after the last grader, the grade and who decided it.
+  if (payload.score) {
+    panel.appendChild(el("div", "omnia-gs__graded", payload.score));
   }
-  (payload.scores || []).forEach(function (line) {
-    panel.appendChild(el("div", "omnia-gs__graded", line));
-  });
   if (payload.note) {
     panel.appendChild(el("div", "omnia-gs__note", payload.note));
   }

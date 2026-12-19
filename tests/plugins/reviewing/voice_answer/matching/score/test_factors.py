@@ -216,7 +216,7 @@ class TestHesitation:
         ],
     )
     def test_it_counts_fillers_pauses_and_stretched_sounds(self, transcript, count):
-        assert HesitationFactor.count(transcript) == count
+        assert HesitationFactor().count(transcript) == count
 
     def test_word_timings_decide_the_pauses_when_given(self):
         words = (
@@ -225,7 +225,13 @@ class TestHesitation:
             TimedWord("evocation", 3.0, 3.5),  # 1.6 s: long
         )
 
-        assert HesitationFactor.count("um… evoke… evocation", words) == 2
+        assert HesitationFactor().count("um… evoke… evocation", words) == 2
+
+    def test_the_long_pause_is_a_setting(self):
+        words = (TimedWord("evoke", 0.0, 0.4), TimedWord("evocation", 1.1, 1.5))
+
+        assert HesitationFactor(long_pause_s=0.5).count("evoke evocation", words) == 1
+        assert HesitationFactor().count("evoke evocation", words) == 0
 
     @pytest.mark.parametrize(
         ("hesitations", "phrases", "penalty"),

@@ -94,6 +94,8 @@ lặp:
   dưới điểm. Khi bật **Chấm câu trả lời nói**, điểm của nó bị trừ **Mức trừ khi tự sửa** (mặc định
   25%) rồi rơi vào Các dải điểm: câu trả lời đủ sau một lần thử sai được 100% × (1 − 0,25) = 75%, tức
   Hard. 0%: chấm như câu trả lời trôi chảy.
+- **Tự sửa** ở một cụm từ: nói lại từ đầu (*"shopping, shopping cart"*; một chữ *the* thì không),
+  chen từ gần giống từ kế tiếp (*"the cat sap sat"*), hoặc *sorry*/*no* sau lần thử sai.
 - **Nằm giữa rất nhiều lần thử:** nhiều hơn **Số lần thử** (3), hoặc nhiều hơn **Số từ thừa trên
   mỗi từ của đáp án** (3), bị tính là đoán: Again.
 
@@ -252,14 +254,14 @@ cho *rain* với 0,90, một dạng khác của từ.
 - **Tốc độ:** trong **Ân hạn** (2 giây, + 0,5 giây cho mỗi cụm từ khóa sau cụm đầu tiên) là 1,00;
   sau đó giảm đều tới **Điểm khi chậm** (0,75) ở mốc **Chờ bạn bắt đầu nói** (6 giây). Bắt đầu sau
   4 giây, một cụm từ khóa: 1 − 0,25 × 2 ÷ 4 = **0,88**.
-- **Ngập ngừng:** mỗi cụm từ khóa được miễn một lần; mỗi lần thêm bị trừ **Ngập ngừng** (5% mỗi
-  lần), tối đa 15%. Đặt là 0 để không tính ngập ngừng.
-- **Tự sửa:** câu trả lời tự sửa bị trừ **Mức trừ khi tự sửa** (25%), một lần, hoặc một lần cho mỗi
-  lần thử sai với **Theo mỗi lần thử thêm**; khi có nhiều cụm từ khóa, chỉ phần của cụm được sửa bị
-  trừ (ba cụm từ khóa: 25% ÷ 3).
+- **Ngập ngừng:** mỗi cụm từ khóa được miễn một lần; mỗi lần thêm bị trừ 5%, tối đa 15%; khoảng
+  ngừng trên 1,2 giây được tính. 0% thì không tính.
+- **Tự sửa:** **Mức trừ khi tự sửa** (25%), một lần, hoặc theo mỗi lần thử sai với **Theo mỗi lần
+  thử thêm**. Nó được phát hiện một lần trên cả câu trả lời, nên nhiều cụm từ khóa chỉ chia đều mức
+  trừ (ba cụm: 25% ÷ 3).
 
-Ba dòng (**Ân hạn**, **Điểm khi chậm**, **Ngập ngừng**) nằm trong **Điểm câu trả lời nói ›**, gập
-lại bên trong Chấm điểm; nút ⓘ của nó cho thấy công thức kèm ví dụ.
+**Ân hạn** và **Điểm khi chậm** nằm trong **Điểm câu trả lời nói ›** (nút ⓘ của nó cho thấy công
+thức); **Ngập ngừng** là một hàng trong Chấm điểm, cạnh **Mức trừ khi tự sửa**.
 
 #### 7. Mức điểm
 
@@ -361,30 +363,28 @@ về đáp án, kể cả khi bạn nói sai. Mỗi câu trả lời một mức
 | Mức | Model được cho biết | Ví dụ, với *pounce* |
 |---|---|---|
 | **Tắt** | Không gì cả. | nghe thành *Pounds.*, chấm như vậy |
-| **Kiểm tra âm học** | Không gì cả; sau đó một **Model chấm điểm** so âm thanh của bạn với những gì nghe được và với đáp án. | nghe thành *Pounds.*; âm thanh của bạn khớp với *Pounce.* bằng 63% mức đó, nên với **Chấp nhận khi đáp án có khả năng ít nhất** 50%, *Pounce* được chấm, kèm dòng *được chấp nhận nhờ kiểm tra âm học* |
+| **Kiểm tra âm học** | Không gì cả; sau đó **Model chấm điểm** so âm thanh của bạn với những gì nghe được và với đáp án. | nghe thành *Pounds.*; theo âm thì khớp *pounce* hơn hẳn, nên *pounce* được chấm, kèm *→ theo âm* |
 | **Nhẹ** | Ngữ cảnh của thẻ, với đáp án và các dạng của nó được che đi. | *To jump forward suddenly to attack someone, after waiting. The cat … on the mouse.* |
 | **Câu dẫn** | Một câu ví dụ của thẻ, cắt ngay trước đáp án. | *The cat was hiding in the bushes, ready to* |
 | **Từ nghe giống** | Đáp án đặt giữa các từ nghe giống nó. | *bounce, pounds, pounce, pounced.* |
 | **Đầy đủ** (mặc định) | Chính đáp án. | *pounce.* |
 
+**Cách chấm điểm** (dưới **Mức gợi ý**) chọn cách Kiểm tra âm học và **Khớp với đáp án** so âm
+thanh của bạn, và **Model chấm điểm** bên dưới liệt kê các model của cách đó trên các
+[endpoint](../glossary/README.vi.md#endpoint) của bạn: **Theo từ** (mặc định), một model Whisper
+trên [omnia-infer](../glossary/README.vi.md#omnia-infer) 1.3+, mang cả cách đoán của Whisper; **Theo
+âm**, bộ nhận dạng âm *wav2vec2-phonemes-large* (omnia-infer 1.4+), chỉ so các âm. Một note type có
+thể có cách và model riêng.
+
 Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
 
 - **Kiểm tra âm học**
-  1. **Model chấm điểm**: chọn một [endpoint](../glossary/README.vi.md#endpoint) và một model
-     chấm điểm được của nó. Chỉ các model Whisper của
-     [omnia-infer](../glossary/README.vi.md#omnia-infer) làm được (phiên bản 1.3 trở lên), nên
-     danh sách chỉ có các model đó. Nó có thể khác model giọng nói: một model trên mây chép lời,
-     còn Whisper trên máy này chấm điểm. Mọi note type dùng nó, trừ khi một note type chọn model
-     riêng ([Model riêng cho từng note type](#model-riêng-cho-từng-note-type)).
-  2. **Chấp nhận khi đáp án có khả năng ít nhất**: đáp án phải có khả năng tới mức nào so với
-     những gì nghe được (mặc định 50%). Giảm xuống để chấp nhận nhiều trường hợp gần đúng hơn;
-     tăng lên để chỉ chấp nhận những gì âm thanh của bạn ủng hộ rõ.
-  3. Trả lời. Khi đáp án được chấp nhận, kết quả và **Kiểm tra phát âm** ghi *Được chấp nhận nhờ
-     kiểm tra âm học: nghe thành “Pounds.”, nhưng âm thanh của bạn khớp với “Pounce.” bằng 63%
-     mức đó.* Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai
-     có thể được tính mà không cần cả câu.
-  4. Model chấm điểm của thẻ vẽ **Khớp với đáp án** trong
-     [Kiểm tra phát âm](pronunciation-check.md), dù đang ở mức nào.
+  1. **Chấp nhận khi đáp án có khả năng ít nhất** (85%, cả hai cách): đáp án thay cho những gì nghe
+     được khi P(đáp án) ÷ P(nghe được) đạt mức này (từ nghe được chỉ được giữ khi có khả năng cao
+     hơn 1,18 lần). *pounce* nghe thành *Pounds.*: theo từ ≈ 16%, giữ nguyên; theo âm ≈ 335%, nên
+     kết quả ghi *Nghe thành “Pounds.” → “pounce” theo âm*, rồi được chấm như thường.
+  2. Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai có thể được
+     tính mà không cần cả câu.
 
   ![Mức gợi ý ở Kiểm tra âm học: Model chấm điểm và Chấp nhận khi đáp án có khả năng ít nhất, thụt vào bên dưới](images/09-hint-acoustic.vi.png)
 - **Nhẹ**: **Field ngữ cảnh**, ở trang của một note type hoặc thẻ (**Note type / thẻ**): các
@@ -426,15 +426,16 @@ trong Kiểm tra phát âm dẫn tới đây (**Những model nào? →**).
 
 | Model giọng nói | Đọc lời gợi ý (Nhẹ, Câu dẫn, Từ nghe giống, Đầy đủ) | Chấm điểm được (Kiểm tra âm học, Khớp với đáp án) |
 |---|---|---|
-| Whisper trên [omnia-infer](../glossary/README.vi.md#omnia-infer), mọi cỡ (*tiny* tới *large-v3*, và các bản *.en*) | Có | Có (omnia-infer 1.3 trở lên) |
+| Whisper trên [omnia-infer](../glossary/README.vi.md#omnia-infer), mọi cỡ (*tiny* tới *large-v3*, và các bản *.en*) | Có | Theo từ (omnia-infer 1.3 trở lên) |
 | Distil-Whisper *small.en* trên omnia-infer | Có | Có |
 | Distil-Whisper *medium.en* và *large-v3* trên omnia-infer | Không | Có |
 | Parakeet và Moonshine trên omnia-infer | Không | Không |
-| Bộ nhận dạng âm (wav2vec2) | Không bao giờ được gợi ý: nó nghe âm | Không |
+| Bộ nhận dạng âm (wav2vec2) | Không bao giờ được gợi ý: nó nghe âm | Theo âm (omnia-infer 1.4 trở lên) |
 | Model trên mây (OpenAI, Groq) | Omnia gửi lời gợi ý, nhưng không biết được model có đọc nó không | Không |
 
-- Chỉ model chấm điểm được mới có trong danh sách **Model chấm điểm**. Nó có thể khác model giọng
-  nói: một model trên mây chép lời, còn Whisper trên omnia-infer chấm điểm.
+- Danh sách **Model chấm điểm** chỉ có các model của **Cách chấm điểm** đã chọn. Nó có thể khác
+  model giọng nói: một model trên mây chép lời, còn Whisper hoặc bộ nhận dạng âm trên omnia-infer
+  chấm điểm.
 - Trên omnia-infer của bạn, thẻ của model trong **🔑 Key** liệt kê những gì nó làm được.
 
 ### Model riêng cho từng note type
@@ -443,9 +444,8 @@ Một note type, hoặc một thẻ của nó, có thể dùng **Model giọng n
 model nhỏ, nhanh cho thẻ từ ngắn, model lớn hơn cho câu trả lời dài.
 
 1. Nhấn **Note type / thẻ** cạnh **Hướng dẫn**, chọn note type (hoặc thẻ), rồi **Tùy chỉnh**.
-2. **Model giọng nói** (trong **Nghe & nhận dạng**) và, khi **Mức gợi ý** của nó là **Kiểm tra âm
-   học**, **Model chấm điểm** ghi *Như mọi note type — …*: model mà trang đang dùng. Chọn model
-   khác ở mục nào bạn muốn.
+2. **Model giọng nói** và **Model chấm điểm** (trong **Nghe & nhận dạng**) ghi *Như mọi note type —
+   …*: model mà trang đang dùng. Chọn model khác ở mục nào bạn muốn.
 
    ![Trang của một note type: Model chấm điểm và Model giọng nói ghi "Như mọi note type — …"](images/11-note-type-models.vi.png)
 3. **Lưu cho note type này**. Câu trả lời của nó giờ được nghe (và chấm) bằng model đó; các note
@@ -573,7 +573,7 @@ Nó nghe thế nào:
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Mức gợi ý** (Kiểm tra âm học, Câu dẫn, Từ nghe giống hoặc Đầy đủ). |
 | Một mức của **Mức gợi ý** bị làm mờ | Đọc dòng bên dưới nó: chọn một model Whisper làm model giọng nói, hoặc thêm [omnia-infer](../glossary/README.vi.md#omnia-infer) trong **🔑 Key**. |
-| Danh sách **Model chấm điểm** trống | Cài một model Whisper trên thẻ của omnia-infer trong **🔑 Key** (omnia-infer 1.3 trở lên). |
+| Danh sách **Model chấm điểm** trống | Theo từ: cài một model Whisper (omnia-infer 1.3 trở lên); theo âm: bộ nhận dạng âm (1.4 trở lên), trên thẻ của omnia-infer trong **🔑 Key**. |
 | Một note type được nghe bằng model sai | Mở **Note type / thẻ**, chọn nó: **Model giọng nói** của nó ghi *Như mọi note type* hoặc model nó dùng. |
 | Câu trả lời đầu tiên sau khi đổi note type rất lâu | omnia-infer đang nạp model riêng của note type đó. Dùng một model cho cả hai, hoặc chờ: các câu sau chỉ mất vài giây. |
 | *"… nên nó được nghe không có gợi ý"* | Thẻ không dùng được mức của nó (không có ngữ cảnh cho Nhẹ, nhiều từ cho Từ nghe giống). Chọn **Field ngữ cảnh** của nó, hoặc một mức khác cho note type của nó. |

@@ -22,8 +22,8 @@ You study a vocabulary card that asks you to type the word:
 
    ![The question side: "fasinate" typed in Anki's typing box](images/02-typing.png)
 3. **Read the grade.** The answer side shows Anki's comparison. The label after **Edit** reads
-   *→ Good by Answer Grading*; its panel says *89% typed correctly* and *Graded by Answer Grading
-   (a typed answer)*.
+   *→ Good by Answer Grading*; its panel says *89% typed correctly* and ends with *→ Good by
+   Answer Grading: 89%*.
    - Press any answer button: Good is recorded.
 
    ![The answer side: Anki's comparison, and the panel "measured: Good, 89% typed correctly"](images/03-graded.png)

@@ -6,6 +6,8 @@
 - ``note_type_fields``: The card settings (whether it is answered by voice, its answer and key
   phrases fields, stemming, the Advanced group) and the choice tables the settings share.
 - ``score_setup``: The words of the spoken score's settings, and their fields.
+- ``scoring_form``: What the form says of the Scoring method on one page
+  (:class:`ScoringFormNotes`: the method in use).
 - ``sections``: The groups the settings are drawn in, in the order a take flows, each with its
   one line.
 

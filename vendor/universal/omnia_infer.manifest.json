@@ -1,12 +1,12 @@
 {
   "files": {
-    "__init__.py": "02caa02319db9b272891acdcaca55c53c0cef9a17e2c5ef97dd8ea9814fb44fd",
+    "__init__.py": "2a7087c6b49bc4541360abac7edf7dee77b1b152d74bc86274ac6e1af495d742",
     "client/__init__.py": "a30f4a5a2b86969c35794fdd9e7e1936950b3cad5fff24dcc6a9becbca9e2d85",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
     "client/api_paths.py": "0fba61140f12f48147255259790799b4aa6395bd03ce84f6ed1bdc98fae259ef",
     "client/codec.py": "5413f0c4a8e7839c67ec81bf860f8896ecfca3c284796a2c115519e155952373",
     "client/errors.py": "0108015276cbc6ec36314a5110f58b6b235f899294842a9758a198fa82773fd7",
-    "client/inference.py": "feb95780a8e13f4e436c467b9a943bdb4fad3cac9a1a7eca5883e6ea2063d50a",
+    "client/inference.py": "f2f0be864a7dd6a8afb6b62d2b5c25c65b80c22b693cf7399de11d14ddc94d71",
     "client/schemas/__init__.py": "096cfee3bb8cc07d68eece913876b1c9f9b0d8326032cfd076fd65f6dc631308",
     "client/schemas/admin/__init__.py": "a795d7bf2e9fc07dd938b9c157315d55afcbd4cb4d0936e8447d293d365badac",
     "client/schemas/admin/engines.py": "302c0e417a8d2c308c7142856c32e980a4d78b2f5163d6c2ab51690e73816715",
@@ -20,12 +20,12 @@
     "client/schemas/openai/completions.py": "e92a4a58c8d01971701a5523079a755975ade6b078234c3be3dce5df791b12ec",
     "client/schemas/openai/embeddings.py": "0bd77814c9ba3a3e84f82e671ead040290ca20c6fac039ba891c801bef721bed",
     "client/schemas/openai/images.py": "97aa1e58eb1a85832d5f84baacdde2ac658f6e828caff60e22cfc13efd8bc349",
-    "client/schemas/openai/models.py": "818d179392fa3d27d188a1d17ee2dcae847d25367bb81352a56a512895bf753a",
+    "client/schemas/openai/models.py": "9f5a83299380b17074352bf3906c3910d19bd810d6454c366e81887b2490738d",
     "client/schemas/openai/speech.py": "8a4ae4c7c29e7ba9c9d8dfec96458799fc93311290b66fa95693dbf2ced6ed84",
-    "client/schemas/openai/transcription.py": "990050dfb66dee4424d7fc83fc3aa3cfceedbeb442fe9d5fc395ab679dfcef2f",
+    "client/schemas/openai/transcription.py": "f2162dd8baed8561aca35fca9aa825687002576a1c123816689683635ec4c0de",
     "client/schemas/values.py": "e87f99486eb16e30d357acfe18a04ab7db5c1d3cab31717a371633af3ea9a285",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "970341697457582980c70531b4bbfe26898e583b1f8ae56441fead0c28d07cd3",
-  "version": "1.3.0"
+  "sha256": "bc1295fb21f7dbeaa55ecd2be6e96c6105f57041a0de974c5f67579aa5272c92",
+  "version": "1.4.0"
 }

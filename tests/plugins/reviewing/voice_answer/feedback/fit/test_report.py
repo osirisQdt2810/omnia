@@ -97,18 +97,30 @@ class TestTheBlock:
         assert (block["hint"], block["status"], block["error"]) == ("", "", "")
 
     def test_no_scoring_model_is_one_line_saying_where_to_choose_one(self):
-        block = FitReport.no_scorer()
+        block = FitReport().no_scorer()
         assert (
-            block["meters"] == [] and "Hint strength → Acoustic check" in block["hint"]
+            block["meters"] == []
+            and "Listening & recognition → Scoring model" in block["hint"]
         )
 
     def test_on_its_way_and_failed_say_so(self):
         assert (
-            FitReport.weighing()["status"] == "Weighing your audio against the answer…"
+            FitReport().weighing()["status"]
+            == "Weighing your audio against the answer…"
         )
-        assert FitReport.failed("server down")["error"] == (
+        assert FitReport().failed("server down")["error"] == (
             "Fit to the answer could not be weighed: server down"
         )
+
+    def test_the_title_names_the_scoring_method_in_use(self):
+        from omnia.core.language.i18n import Text
+
+        report = FitReport(Text("By sounds (phoneme model)", "Theo âm (model nghe âm)"))
+
+        assert (
+            report.block([])["title"] == "Fit to the answer · By sounds (phoneme model)"
+        )
+        assert report.no_scorer()["title"] == report.block([])["title"]
 
 
 class TestMarks:
