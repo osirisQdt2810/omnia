@@ -344,7 +344,7 @@ class TestTheResultCard:
 
 
 _LEVELS = {
-    "label": "Hint strength",
+    "label": "Bias recognition",
     "help": "Hear this take again at another level.",
     "levels": [
         {"id": "off", "label": "Off", "missing": ""},
@@ -390,7 +390,7 @@ def _levels(run_in_page, levels: dict, *checks: str) -> list:
 
 
 class TestFitLevels:
-    """Fit to the answer's Hint strength picker, its red line and its warning (TODO 24c/d)."""
+    """Fit to the answer's Bias recognition picker, its red line and its warning (TODO 24c/d)."""
 
     def test_the_levels_are_one_segmented_control_on_the_picked_one(self, run_in_page):
         (drawn,) = _levels(

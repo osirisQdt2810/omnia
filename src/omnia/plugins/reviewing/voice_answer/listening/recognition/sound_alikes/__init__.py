@@ -1,4 +1,4 @@
-"""Hint strength Sound-alikes: a one-word answer among words that sound like it (pure).
+"""Bias recognition Sound-alikes: a one-word answer among words that sound like it (pure).
 
 Pure: no ``aqt``/``anki`` imports.
 """

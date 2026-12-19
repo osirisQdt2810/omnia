@@ -324,13 +324,16 @@ class TestTheShippedPanel:
             "voice_strictness",
             "vad_model",
             "speech_threshold",
+            # Bias recognition is not Acoustic check: the scoring rows wait under it.
+            "scoring_method",
+            "scoring_model",
             # "Say “done” to move on" is off: its rows wait under it.
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
-            # Hint strength is Full: the other levels' rows wait under it.
+            # Bias recognition is Full: the other levels' rows wait under it.
             "acoustic_ratio",
             "context_fields",
             "lead_in_fields",
@@ -610,7 +613,7 @@ class TestTheShippedPanel:
         for drawn in (question, answer):
             children = [drawn[keys.index(key)]["child"] for key in tab_rows]
             assert children == [True] * len(tab_rows)
-            # The Mode row is the parent; Hint strength is the spoken answer's hint,
+            # The Mode row is the parent; Bias recognition is the spoken answer's hint,
             # whichever side is shown, so it is no tab's row; its own rows are its children.
             assert drawn[keys.index("mode")]["child"] is False
             assert drawn[keys.index("hint_strength")]["child"] is False
@@ -2135,7 +2138,7 @@ class TestTheInfoMarkersGuideLink:
             "const link = fields.querySelector('.omnia-im-link');"
             "out.push(link ? link.textContent : null);",
         )
-        # Hint strength's link answers one question, in its own words.
+        # Bias recognition's link answers one question, in its own words.
         assert sent == "Which models? →"
 
         (asked,) = run_in_page(
@@ -2146,7 +2149,7 @@ class TestTheInfoMarkersGuideLink:
             "out.push(calls.filter(function (m) { return m.indexOf('\"guide-link\"') >= 0; })"
             ".map(function (m) { return JSON.parse(m.slice('omnia:'.length)).data; }));",
         )
-        # The pane's first ⓘ with a guide is Hint strength's.
+        # The pane's first ⓘ with a guide is Bias recognition's.
         assert asked == [
             {
                 "path": "voice-answer/README.md",

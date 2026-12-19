@@ -9,7 +9,10 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
 _FIELDS = [
     ConfigField(
-        "hint_strength", "Hint strength", "choice", help=Text("How much.", "Bao nhiêu.")
+        "hint_strength",
+        "Bias recognition",
+        "choice",
+        help=Text("How much.", "Bao nhiêu."),
     ),
     ConfigField("neighbours", "Neighbours", "int", 3),
 ]

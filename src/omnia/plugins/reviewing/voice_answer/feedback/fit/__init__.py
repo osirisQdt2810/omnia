@@ -12,7 +12,7 @@ the speech model heard, weighed by Voice Answer's Scoring model (omnia-infer's `
   (:class:`FitAnswer`: what the take is weighed against).
 - ``retake``: :class:`Retake`, ↻ Try again: a new take recorded in the panel.
 - ``levels``: :class:`FitLevels`, the take's card's level picker: the same take heard at each
-  Hint strength from the card's settings as they read now (:class:`CardLevels`: what they are
+  Bias recognition from the card's settings as they read now (:class:`CardLevels`: what they are
   read through).
 - ``card``: :class:`CheckCard`, the card's own speech and Scoring models (ADR-115) and its
   level picker, as the check uses them.

@@ -19,7 +19,7 @@
  * card per hearing (the take's, then, under the collapsible "Re-check with", each re-check's,
  * newest first): the model and its line of facts, what was heard with its doubt marks (a
  * tooltip above the word, never over what follows), Fit to the answer (on the take's card with
- * its Hint strength picker, a red line naming what the picked level lacks, and the warning
+ * its Bias recognition picker, a red line naming what the picked level lacks, and the warning
  * that prompts and scoring work only with some models), the answer word by word in a grid and
  * a ✓ / ✗ status pill. A meter grows once, when it first appears (never with reduced motion).
  */
@@ -37,13 +37,13 @@
  *     listens_to, locked, modes[{id, label, help}], sounds: the sounds picker's {sources,
  *     labels, selected, empty} in Sounds mode, else null}). A card's ``fit`` is {title,
  *     meters[{target, parts[{text, mark}], percent, band, band_label, line, sound?{ipa, line}}],
- *     status, error, hint, levels?}; the take's ``levels`` is its Hint strength picker
+ *     status, error, hint, levels?}; the take's ``levels`` is its Bias recognition picker
  *     ({label, help, levels[{id, label, missing}], selected, missing, warning, link, heard,
  *     note, status, error}).
  * @param {!Object} act What the page does, each optional: close(), replay(), say(text),
  *     rerun(), retake(), recheck({provider, model}), probe(), options({hint?, listens_to?,
  *     sounds?}), openKeys() (AI settings → Keys, where a sounds model is downloaded),
- *     fitLevel(id) (hear the take at that Hint strength), openGuide() (the guide's list of the
+ *     fitLevel(id) (hear the take at that Bias recognition), openGuide() (the guide's list of the
  *     models that read a prompt and score).
  * @return {!Element}
  */
@@ -392,7 +392,7 @@ function omniaPronunciationPanel(payload, act) {
   }
 
   /**
-   * The take's Hint strength picker: one segmented control (a level that lacks something is
+   * The take's Bias recognition picker: one segmented control (a level that lacks something is
    * marked, its tooltip says what), the red line naming what the picked level lacks, the
    * warning that prompts and scoring work only with some models with its "Which models?" link,
    * then what the level heard and what it said of the take. A pick is sent at once.

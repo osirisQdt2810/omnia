@@ -1,4 +1,4 @@
-"""``feedback/fit/levels``: the same take heard at each Hint strength, once, from the card's
+"""``feedback/fit/levels``: the same take heard at each Bias recognition, once, from the card's
 settings; a level that lacks something names it and is not heard."""
 
 from __future__ import annotations

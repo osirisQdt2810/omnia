@@ -3,7 +3,7 @@
 Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
 them in the settings' own order while their words live beside the hints they configure
-(:mod:`.hint` and its levels). Hint strength's own rows sit under it, each shown only with its
+(:mod:`.hint` and its levels). Bias recognition's own rows sit under it, each shown only with its
 level: Acoustic check's acceptance, Light's Context fields, Lead-in's Lead-in fields,
 Sound-alikes' Neighbours. **Scoring method** (By words | By sounds) is always shown, and under it
 the Scoring model of that method (a speech model that scores, or a phoneme model): the Acoustic
@@ -54,7 +54,7 @@ TIDY = Field(
 )
 #: The guide heading that lists which models read a prompt and which can score.
 WHICH_MODELS_ANCHOR = "which-models-can-hint-and-score"
-#: The link to it, at the foot of Hint strength's ⓘ and in the Pronunciation check.
+#: The link to it, at the foot of Bias recognition's ⓘ and in the Pronunciation check.
 WHICH_MODELS = Text("Which models? →", "Những model nào? →")
 _ACOUSTIC = f"hint_strength={ACOUSTIC}"
 #: How the Scoring model weighs a take: by words (a speech model that scores, Whisper) or by
@@ -75,7 +75,10 @@ _SOUND_ALIKES = f"hint_strength={SOUND_ALIKES}"
 HINT_STRENGTH = Field(
     FULL,
     per_note_type=True,
-    title=Text("Hint strength", "Mức gợi ý"),
+    title=Text(
+        "Bias recognition toward the expected answer",
+        "Nghiêng phần nhận dạng về phía đáp án",
+    ),
     choices=STRENGTHS,
     choice_labels=LABELS,
     segmented=True,
@@ -202,6 +205,7 @@ SCORING_METHOD = Field(
     choices=SCORING_METHODS,
     choice_labels=SCORING_METHOD_LABELS,
     section=LISTENING,
+    requires=_ACOUSTIC,
     guide=f"voice-answer/README.md#{WHICH_MODELS_ANCHOR}",
     guide_label=WHICH_MODELS,
     description=Text(

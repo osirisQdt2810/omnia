@@ -167,7 +167,7 @@
 
 /* -- Fit to the answer: a meter per target ------------------------------------------------- */
 .omnia-pron-panel .omnia-pron-fit { display: flex; flex-direction: column; gap: var(--s2); }
-/* Fit to the answer's Hint strength picker: five levels, wrapping on a narrow panel. */
+/* Fit to the answer's Bias recognition picker: five levels, wrapping on a narrow panel. */
 .omnia-pron-panel .omnia-pron-levels-seg { flex-wrap: wrap; max-width: 100%; }
 .omnia-pron-panel .omnia-pron-levels-seg .omnia-pron-seg-btn { padding: 0 7px; font-size: var(--t-help); }
 /* A level that lacks a setting: a small dot after its name (its tooltip says what). */

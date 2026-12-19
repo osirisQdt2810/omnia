@@ -111,7 +111,7 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: (``reference_text`` in, ``phonemes``/``reference_phonemes``/``phoneme_inventory`` out).
 #: **1.3.0** scores candidate transcripts against a clip (``POST /v1/audio/score``, the
 #: ``score`` capability) and lists a word's sound-alikes (``GET /v1/audio/neighbours``); the
-#: client gains ``score`` and ``neighbours`` (Voice Answer's Hint strength, ADR-113).
+#: client gains ``score`` and ``neighbours`` (Voice Answer's Bias recognition, ADR-113).
 #: **1.4.0** lets the sounds recogniser score candidates by their phonemes (the ``score``
 #: capability on ``wav2vec2-phonemes-large``); the client's scores gain ``phonemes``, ``heard``
 #: and ``phoneme_inventory`` (Voice Answer's sounds Scoring model, ADR-118).

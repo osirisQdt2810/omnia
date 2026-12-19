@@ -76,3 +76,19 @@ class TestTheFieldsPayload:
 
         # Applied generically, not per plugin: fields of several features carry one.
         assert {"delay_question_seconds", "ratio", "llm_feedback"} <= set(marked)
+
+
+class TestASectionedHelp:
+    def test_its_row_line_is_the_first_bullet_not_the_section_title(self):
+        help_ = HelpText(
+            "What it is\n• How the Scoring model weighs your audio. More here.\n"
+            "What it's for\n• Fewer misheard words."
+        )
+
+        assert help_.line == "How the Scoring model weighs your audio."
+        assert help_.info.startswith("What it is")
+
+    def test_a_vietnamese_section_title_counts_too(self):
+        help_ = HelpText("Là gì\n• Cách mô hình chấm âm thanh.\nVí dụ\n• pounce.")
+
+        assert help_.line == "Cách mô hình chấm âm thanh."

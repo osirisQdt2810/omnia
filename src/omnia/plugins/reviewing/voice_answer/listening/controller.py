@@ -4,7 +4,7 @@ One toggle drives it, from the shortcut or the 🎤 button:
 
 1. **idle → recording**: Anki's own recorder opens the microphone.
 2. **recording → transcribing**: the recording is handed to the configured speech provider off
-   the main thread, hinted as the card's "Hint strength" says (:class:`~.recognition.hint.
+   the main thread, hinted as the card's "Bias recognition" says (:class:`~.recognition.hint.
    RecognitionHint`: no prompt, its context, its sound-alikes or its answer; or, for the Acoustic
    check, no prompt and the take scored against the answer after). The first use of a local model
    downloads it, under a progress dialog that says so; later ones show only "Transcribing…".

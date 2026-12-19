@@ -1,4 +1,4 @@
-"""Hint strength Light: the card's context, with the answer masked, is the prompt (pure).
+"""Bias recognition Light: the card's context, with the answer masked, is the prompt (pure).
 
 - ``context_prompt``: :class:`ContextHint`, the level.
 - ``context_fields``: :class:`ContextFields`, the card's Context fields as plain text (chosen,

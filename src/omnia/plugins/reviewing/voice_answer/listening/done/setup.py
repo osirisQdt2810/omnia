@@ -4,7 +4,7 @@
 listener acts on: whether it listens at all ("Say “done” to move on", on a card answered by
 voice), by itself or from a press, how long after the back's audio, each take's timings, when
 it gives up for lack of speech, and the prompt the speech model is sent (the word "done", while
-the scope's Hint strength sends a prompt at all: Light, Lead-in, Sound-alikes or Full).
+the scope's Bias recognition sends a prompt at all: Light, Lead-in, Sound-alikes or Full).
 
 Two timings are not settings: a take lasts :data:`TAKE_MS` at most (a "done" is one word), and a
 listen that hears nothing for :data:`REARM_MS` simply starts again (the listener keeps listening
@@ -52,7 +52,7 @@ class DoneSetup:
         settle_ms: How long after that audio it starts listening.
         endpointing: Each take's timings and sensitivity.
         idle_ms: No speech for this long: listening pauses until a press.
-        biased: The speech model is told to expect "done" (the scope's Hint strength prompts).
+        biased: The speech model is told to expect "done" (the scope's Bias recognition prompts).
     """
 
     enabled: bool = False

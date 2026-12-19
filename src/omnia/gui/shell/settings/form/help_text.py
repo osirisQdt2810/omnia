@@ -21,6 +21,32 @@ from omnia.core.language.i18n import ShortcutLabel
 #: opening quote or bracket — so "e.g. a hidden player" and "0.6" do not end one.
 _SENTENCE_END = re.compile(r"[.!?](?=\s+(\S))")
 _OPENS_A_SENTENCE = re.compile(r"[0-9“\"(]")
+#: A bullet of a sectioned help.
+_BULLET = "•"
+#: The section titles of a sectioned help, in both interface languages (casefolded).
+_HEADINGS = frozenset(
+    title.casefold()
+    for title in (
+        "What it is",
+        "What it's for",
+        "Formula",
+        "Example",
+        "Examples",
+        "Details",
+        "Watch out",
+        "Là gì",
+        "Để làm gì",
+        "Công thức",
+        "Ví dụ",
+        "Chi tiết",
+        "Lưu ý",
+    )
+)
+
+
+def _is_heading(line: str) -> bool:
+    """Whether ``line`` is one of a sectioned help's section titles ("What it is")."""
+    return line.strip().replace("’", "'").casefold() in _HEADINGS
 
 
 @dataclass(frozen=True)
@@ -53,6 +79,13 @@ class HelpText:
     def _split(self) -> tuple[str, str]:
         text = self.text.strip()
         line, _, after = text.partition("\n")
+        # A sectioned help ("What it is" then "• …" bullets): its row line is the first
+        # bullet, never the section title.
+        if _is_heading(line) and after.lstrip().startswith(_BULLET):
+            bullet, _, more = after.lstrip().partition("\n")
+            line, after = bullet[len(_BULLET) :].strip(), text
+            first, rest = HelpText(line)._split()
+            return first, after if (rest or more) else ""
         for found in _SENTENCE_END.finditer(line):
             following = found.group(1)
             if following != following.lower() or _OPENS_A_SENTENCE.match(following):

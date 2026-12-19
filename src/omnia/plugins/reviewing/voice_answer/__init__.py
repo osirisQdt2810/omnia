@@ -161,7 +161,7 @@ _MICROPHONE_ANCHOR = "pick-the-microphone-and-the-noise-handling"
 _PRIORITY = 105
 #: Settings kept on the model but never offered on the form: the speech settings from before
 #: presets (read as the first speech-to-text choice, :meth:`VoiceAnswerPlugin.legacy_ai_choices`),
-#: the switch Hint strength replaced (read as its level),
+#: the switch Bias recognition replaced (read as its level),
 #: and the Pronunciation check's own picks: its
 #: width (set by dragging it), its last re-check model, its hint, what it listens to and its
 #: sounds model (each made in its window; a check-only setting lives there, never here).
@@ -371,7 +371,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         return notes.apply(self._greyed(fields, HintAvailability.read(repo, self.id)))
 
     def scope_schema(self, repo: Any, values: Mapping[str, Any]) -> list[ConfigField]:
-        """A note type's or card's form: Hint strength's levels greyed by its own speech model
+        """A note type's or card's form: Bias recognition's levels greyed by its own speech model
         when it has one (``values``, ADR-115), else by Voice Answer's; its Scoring method
         named."""
         notes = ScoringFormNotes.read(lambda: values)
@@ -390,7 +390,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     def _greyed(
         fields: list[ConfigField], availability: HintAvailability
     ) -> list[ConfigField]:
-        """``fields`` with Hint strength's levels ``availability`` rules out greyed with why."""
+        """``fields`` with Bias recognition's levels ``availability`` rules out greyed with why."""
         reasons = availability.reasons()
         return [
             (

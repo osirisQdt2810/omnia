@@ -30,9 +30,9 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
 
 #: Said in the panel when the card gave no context.
 NO_CONTEXT = Text(
-    "Hint strength Light: this card has no context to hint with (pick its Context fields), "
+    "Bias recognition Light: this card has no context to hint with (pick its Context fields), "
     "so it was heard without a hint.",
-    "Mức gợi ý Nhẹ: thẻ này không có ngữ cảnh để gợi ý (hãy chọn Field ngữ cảnh của nó), nên "
+    "Nghiêng nhận dạng Nhẹ: thẻ này không có ngữ cảnh để gợi ý (hãy chọn Field ngữ cảnh của nó), nên "
     "nó được nghe không có gợi ý.",
 )
 

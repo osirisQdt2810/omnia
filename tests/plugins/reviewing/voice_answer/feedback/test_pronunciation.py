@@ -1244,7 +1244,7 @@ class TestTheCardsOwnModels:
 
 
 class TestFitLevelsInTheCheck:
-    """Fit to the answer's Hint strength picker on the take's card (TODO 24c)."""
+    """Fit to the answer's Bias recognition picker on the take's card (TODO 24c)."""
 
     def _env(self, tmp_path, level="off"):
         environment = _Env(tmp_path, scorer=_Scorer())

@@ -1,4 +1,4 @@
-"""Hint strength Lead-in: an example sentence cut right before the answer is the prompt (pure).
+"""Bias recognition Lead-in: an example sentence cut right before the answer is the prompt (pure).
 
 - ``lead_in_prompt``: :class:`LeadInHint`, the level.
 - ``lead_in_fields``: :class:`LeadInFields`, the card's Lead-in fields as plain text (chosen, or

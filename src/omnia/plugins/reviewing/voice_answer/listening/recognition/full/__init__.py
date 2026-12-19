@@ -1,4 +1,4 @@
-"""Hint strength Full: the expected answer itself is the prompt (pure).
+"""Bias recognition Full: the expected answer itself is the prompt (pure).
 
 Pure: no ``aqt``/``anki`` imports.
 """

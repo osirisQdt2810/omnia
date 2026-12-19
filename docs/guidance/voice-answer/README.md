@@ -145,8 +145,8 @@ of** (1.2 s) ends the answer. A pressed recording is not timed.
 
 #### 2. Speech to text
 
-The speech model writes down what you said. **Hint strength** decides how much it is told first,
-so *pounce* is not heard as *pounds* ([Hint strength](#hint-strength)); **Ignore capitalisation
+The speech model writes down what you said. **Bias recognition** decides how much it is told first,
+so *pounce* is not heard as *pounds* ([Bias recognition](#bias-recognition)); **Ignore capitalisation
 and end punctuation from speech** drops the capitals and the final full stop it adds.
 
 #### 3. Clean
@@ -354,10 +354,10 @@ Both are under **Listening & recognition**, just above **Mode**.
     decide, with its **Voice-activity model** and **Speech threshold**. It is greyed until
     [omnia-infer](../glossary/README.md#omnia-infer) offers such a model.
 
-### Hint strength
+### Bias recognition
 
 A word said on its own has no context, so the speech model guesses a commoner word: a clean
-*pounce* comes back as *Pounds.* **Hint strength**, under **Listening & recognition**, decides
+*pounce* comes back as *Pounds.* **Bias recognition**, under **Listening & recognition**, decides
 how much the model is told before it hears you. The more it is told, the more it leans toward
 the answer, even when you said it wrong. One level per answer, from the least hint to the most:
 
@@ -370,7 +370,7 @@ the answer, even when you said it wrong. One level per answer, from the least hi
 | **Sound-alikes** | The answer among words that sound like it. | *bounce, pounds, pounce, pounced.* |
 | **Full** (the default) | The answer itself. | *pounce.* |
 
-**Scoring method** (under **Hint strength**) picks how the Acoustic check and **Fit to the
+**Scoring method** (under **Bias recognition**) picks how the Acoustic check and **Fit to the
 answer** weigh your audio, and the **Scoring model** under it lists that method's models on your
 [endpoints](../glossary/README.md#endpoint): **By words** (the default), a Whisper model on
 [omnia-infer](../glossary/README.md#omnia-infer) 1.3+, which shares Whisper's guesses; **By
@@ -390,7 +390,7 @@ Each level shows its own rows just under it:
      the same way, in place, never adding words you left out: the answer *felt yes zebra then*,
      said *felt yes then* and heard *fell yes then*, can count as *felt yes then*.
 
-  ![Hint strength on Acoustic check: Scoring model and Accept when the answer is at least, indented under it](images/09-hint-acoustic.png)
+  ![Bias recognition on Acoustic check: Scoring model and Accept when the answer is at least, indented under it](images/09-hint-acoustic.png)
 - **Light**: **Context fields**, on a note type's or a card's page (**Note types / cards**):
   the fields whose text hints, in order. Left blank, the fields named like *Definition*, then
   *Meaning*, then *Example*. Pick fields in the language you answer in: on an English vocabulary
@@ -412,7 +412,7 @@ Each level shows its own rows just under it:
 - **Sound-alikes**: **Neighbours** (3): how many sound-alikes the answer is put among. They come
   from omnia-infer (1.3 or newer), English words only, for an answer of one word.
 
-  ![Hint strength on Sound-alikes: its Neighbours row, indented under it](images/10-hint-sound-alikes.png)
+  ![Bias recognition on Sound-alikes: its Neighbours row, indented under it](images/10-hint-sound-alikes.png)
 - **Full**: if the hinted result comes back empty or under 15% sure, your answer is heard again
   without the hint and the better one is kept.
 
@@ -425,7 +425,7 @@ cards**).
 
 ### Which models can hint and score
 
-Hints and scoring work only with some models. **Hint strength**'s ⓘ and **Fit to the
+Hints and scoring work only with some models. **Bias recognition**'s ⓘ and **Fit to the
 answer** in the Pronunciation check link here (**Which models? →**).
 
 | Speech model | Reads a hint (Light, Lead-in, Sound-alikes, Full) | Can score (Acoustic check, Fit to the answer) |
@@ -456,7 +456,7 @@ fast model for short word cards, a bigger one for long answers.
 3. **Save for this note type**. Its answers are now heard (and scored) by that model; other note
    types keep the page's. The same model also hears its cards in Conversation View's spoken
    practice and Step-through, **Re-check with** in the Pronunciation check starts on it, and
-   **Hint strength** on the note type's page greys the levels that model cannot use.
+   **Bias recognition** on the note type's page greys the levels that model cannot use.
 
 Left on *Same as every note type*, a note type follows the page's model whenever you change it.
 The list of providers and [endpoints](../glossary/README.md#endpoint) is the same for every note
@@ -535,7 +535,7 @@ How it listens:
   still works. The 🗣 is in the bar only while the 🎤 is.
 - **Recognising a word said on its own:** use the computer's built-in microphone rather than a
   Bluetooth headset's. A headset microphone sends low-quality sound that blurs sounds like *s*
-  and *f*, so "surf" can come out as another word. Then pick a [Hint strength](#hint-strength):
+  and *f*, so "surf" can come out as another word. Then pick a [Bias recognition](#bias-recognition):
   the more the model is told, the more it leans toward the answer even when you said it wrong.
   The Pronunciation check has its own **Hint the expected answer**, in its window.
 - **Capitals and end marks from speech:** with **Ignore capitalisation and end punctuation from
@@ -552,7 +552,7 @@ How it listens:
   settings under **Mode**) is hidden while that switch is off,
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
 - **“done” on the back** listens in English whatever the card's **Language**, and tells the
-  speech model to expect “done” only while **Hint strength** is **Light**, **Lead-in**,
+  speech model to expect “done” only while **Bias recognition** is **Light**, **Lead-in**,
   **Sound-alikes** or **Full**. Its rows (**On the answer**) are separate from the question's.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
@@ -580,14 +580,14 @@ How it listens:
 | A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
-| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Hint strength** (Acoustic check, Lead-in, Sound-alikes or Full). |
-| A level of **Hint strength** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
+| A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Bias recognition** (Acoustic check, Lead-in, Sound-alikes or Full). |
+| A level of **Bias recognition** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
 | The **Scoring model** list is empty | By words: install a Whisper model (omnia-infer 1.3 or newer); by sounds: the sound recogniser (1.4 or newer), on omnia-infer's card in **🔑 Keys**. |
 | A note type is heard by the wrong model | Open **Note types / cards**, pick it: its **Speech model** reads *Same as every note type* or the model it uses. |
 | The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |
 | *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields**, or another level for its note type. |
 | *"… so it was heard at Light"* | No **Lead-in field** of the card has a sentence with words before the answer. Pick its **Lead-in fields**, or add an example sentence to the note. |
-| A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Hint strength** to *Off*. |
+| A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Bias recognition** to *Off*. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed** or **Extra words per answer word**. |

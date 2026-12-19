@@ -156,7 +156,7 @@ class TestDeclaredAnswers:
 
 
 class TestTheHint:
-    """Each card is hinted by its own Hint strength, over its answer, key phrases and context."""
+    """Each card is hinted by its own Bias recognition, over its answer, key phrases and context."""
 
     _NOTE = {
         "Word": "pounce",

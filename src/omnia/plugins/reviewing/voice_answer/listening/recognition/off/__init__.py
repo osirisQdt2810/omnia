@@ -1,4 +1,4 @@
-"""Hint strength Off: the speech model is told nothing (pure).
+"""Bias recognition Off: the speech model is told nothing (pure).
 
 Pure: no ``aqt``/``anki`` imports.
 """

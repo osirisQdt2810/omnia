@@ -63,7 +63,7 @@ class TestWhichControl:
         assert control_for(_field(kind="choice", choices=choices)) == "dropdown"
 
     def test_an_ordered_scale_asks_to_stay_segmented(self):
-        # Voice Answer's Hint strength: five levels read left to right, by increasing hint.
+        # Voice Answer's Bias recognition: five levels read left to right, by increasing hint.
         choices = tuple(str(i) for i in range(SEGMENTED_MAX + 2))
         field = _field(kind="choice", choices=choices, segmented=True)
         assert control_for(field) == "segmented"

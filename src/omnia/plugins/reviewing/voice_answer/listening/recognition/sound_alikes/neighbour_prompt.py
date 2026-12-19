@@ -30,24 +30,24 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
 )
 
 NOT_ONE_WORD = Text(
-    "Hint strength Sound-alikes: this answer is not one word, so it was heard without a hint.",
-    "Mức gợi ý Từ nghe giống: đáp án này không phải một từ, nên nó được nghe không có gợi ý.",
+    "Bias recognition Sound-alikes: this answer is not one word, so it was heard without a hint.",
+    "Nghiêng nhận dạng Từ nghe giống: đáp án này không phải một từ, nên nó được nghe không có gợi ý.",
 )
 NOT_ENGLISH = Text(
-    "Hint strength Sound-alikes: sound-alikes are English words only, so this answer was heard "
+    "Bias recognition Sound-alikes: sound-alikes are English words only, so this answer was heard "
     "without a hint.",
-    "Mức gợi ý Từ nghe giống: chỉ có từ nghe giống cho tiếng Anh, nên đáp án này được nghe "
+    "Nghiêng nhận dạng Từ nghe giống: chỉ có từ nghe giống cho tiếng Anh, nên đáp án này được nghe "
     "không có gợi ý.",
 )
 NONE_KNOWN = Text(
-    "Hint strength Sound-alikes: no sound-alikes are known for “{word}”, so it was heard "
+    "Bias recognition Sound-alikes: no sound-alikes are known for “{word}”, so it was heard "
     "without a hint.",
-    "Mức gợi ý Từ nghe giống: chưa biết từ nghe giống nào của “{word}”, nên nó được nghe "
+    "Nghiêng nhận dạng Từ nghe giống: chưa biết từ nghe giống nào của “{word}”, nên nó được nghe "
     "không có gợi ý.",
 )
 NO_SOURCE = Text(
-    "Hint strength Sound-alikes: {reason} It was heard without a hint.",
-    "Mức gợi ý Từ nghe giống: {reason} Nó được nghe không có gợi ý.",
+    "Bias recognition Sound-alikes: {reason} It was heard without a hint.",
+    "Nghiêng nhận dạng Từ nghe giống: {reason} Nó được nghe không có gợi ý.",
 )
 _NO_INFER = Text(
     "no omnia-infer endpoint is set up to ask.",
