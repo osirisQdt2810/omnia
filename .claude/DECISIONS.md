@@ -5610,3 +5610,6 @@ ADR-090 kept model choices out of the per-note-type mechanism: a model was read 
 ### Alternatives considered
 - **Flagging `scoring_model` itself per note type**: rejected; the full-copy completion would freeze today's shared model into every stored scope, a migration in effect, and a later change of the shared model would not reach them.
 - **Two rows on a note type's page** (the shared one read-only and the scope's own): rejected; the stand-in shows one row saying what the note type uses.
+
+### Follow-up (2026-12-19, PR #448)
+The gaps listed under Consequences are closed: the card's own speech model now also judges the Hint strength levels greyed on its note type's page (`Component.scope_schema`), hears Conversation View practice and is where the Pronunciation check's "Re-check with" starts; Step-through already used it.
