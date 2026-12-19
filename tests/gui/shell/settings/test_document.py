@@ -1746,4 +1746,4 @@ console.log(JSON.stringify({{extra: Object.keys(built.extra).sort(), read: built
         # The row's one line: the help's first sentence; the whole explanation is behind the
         # ⓘ after its name.
         assert track["help"] and track["help"] in out["text"]
-        assert track["info"].startswith(track["help"])
+        assert track["help"] in track["info"] and track["info"] != track["help"]

@@ -44,34 +44,6 @@ function omniaInfoMarker(name, text, link) {
   pop.id = "omnia-im-" + omniaInfoMarker.count;
   pop.setAttribute("role", "tooltip");
   pop.hidden = true;
-  var sections = omniaInfoSections(text);
-  if (sections) {
-    sections.forEach(function (section) {
-      var block = document.createElement("span");
-      block.className = "omnia-im-sec";
-      var title = document.createElement("span");
-      title.className = "omnia-im-title";
-      title.textContent = section.title;
-      block.appendChild(title);
-      var list = document.createElement("ul");
-      list.className = "omnia-im-list";
-      section.bullets.forEach(function (bullet) {
-        var item = document.createElement("li");
-        omniaInfoInline(item, bullet);
-        list.appendChild(item);
-      });
-      block.appendChild(list);
-      pop.appendChild(block);
-    });
-  } else {
-    String(text || "").split(/\n\s*\n/).forEach(function (paragraph) {
-      if (!paragraph.trim()) { return; }
-      var block = document.createElement("span");
-      block.className = "omnia-im-para";
-      omniaInfoInline(block, paragraph.trim());
-      pop.appendChild(block);
-    });
-  }
   if (link && link.label && link.open) {
     var more = document.createElement("button");
     more.type = "button";
@@ -88,6 +60,43 @@ function omniaInfoMarker(name, text, link) {
   button.setAttribute("aria-controls", pop.id);
   wrap.appendChild(button);
   wrap.appendChild(pop);
+
+  var filled = false;
+
+  /** Draw the explanation on first opening: a form holds many markers, most never opened. */
+  function fill() {
+    if (filled) { return; }
+    filled = true;
+    var foot = pop.firstChild;  // the link, when the page added one
+    var sections = omniaInfoSections(text);
+    if (sections) {
+      sections.forEach(function (section) {
+        var block = document.createElement("span");
+        block.className = "omnia-im-sec";
+        var title = document.createElement("span");
+        title.className = "omnia-im-title";
+        title.textContent = section.title;
+        block.appendChild(title);
+        var list = document.createElement("ul");
+        list.className = "omnia-im-list";
+        section.bullets.forEach(function (bullet) {
+          var item = document.createElement("li");
+          omniaInfoInline(item, bullet);
+          list.appendChild(item);
+        });
+        block.appendChild(list);
+        pop.insertBefore(block, foot);
+      });
+    } else {
+      String(text || "").split(/\n\s*\n/).forEach(function (paragraph) {
+        if (!paragraph.trim()) { return; }
+        var block = document.createElement("span");
+        block.className = "omnia-im-para";
+        omniaInfoInline(block, paragraph.trim());
+        pop.insertBefore(block, foot);
+      });
+    }
+  }
 
   var state = {hover: false, focus: false, pinned: false};
   // Kept clear of the clipping area's edges, and the gap between the marker and its tooltip
@@ -140,6 +149,7 @@ function omniaInfoMarker(name, text, link) {
       document.removeEventListener("keydown", escape, true);
     }
     if (open === !pop.hidden) { return; }
+    if (open) { fill(); }
     if (open && window.__omniaInfoOpen && window.__omniaInfoOpen !== close) {
       window.__omniaInfoOpen();  // one at a time
     }

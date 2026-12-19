@@ -22,6 +22,8 @@ function row(name, text) {
   make(label, "span", {class: "omnia-field-name"}, name);
   const marker = omniaInfoMarker(name, text);
   label.appendChild(marker);
+  // Its explanation is drawn on first opening: hover it once so the tests can read it.
+  fire(marker, "mouseenter"); fire(marker, "mouseleave");
   return {row: node, marker: marker, button: marker.querySelector(".omnia-im-btn"),
           pop: marker.querySelector(".omnia-im-pop")};
 }
@@ -284,6 +286,7 @@ class TestAStaticPagesTitledRows:
             "make(plain, 'b', {}, 'No title');"
             "omniaInfoFromTitles(modal, '.sn-opt-row[title]');"
             "const marker = words.querySelector('.omnia-im');"
+            "fire(marker, 'mouseenter');"
             "out.push({title: r.getAttribute('title'),"
             " after: words.children[1] === marker,"
             " label: marker.querySelector('.omnia-im-btn').getAttribute('aria-label'),"
@@ -380,6 +383,21 @@ class TestASectionedExplanation:
             " paragraphs: m.pop.querySelectorAll('.omnia-im-para').length});",
         )
         assert drawn == {"titles": 0, "paragraphs": 1}
+
+    def test_it_is_drawn_only_when_first_opened(self, run_in_page):
+        (counts,) = _run(
+            run_in_page,
+            f"const m = omniaInfoMarker('Question shown for', {json.dumps(self._TEXT)});"
+            "document.body.appendChild(m);"
+            "const pop = m.querySelector('.omnia-im-pop');"
+            "const before = pop.querySelectorAll('.omnia-im-title').length;"
+            "fire(m, 'mouseenter'); fire(m, 'mouseleave'); fire(m, 'mouseenter');"
+            "out.push([before, pop.querySelectorAll('.omnia-im-title').length]);",
+        )
+        assert counts == [
+            0,
+            3,
+        ]  # a form's many markers stay light; drawn once, not twice
 
     def test_the_titles_are_bold_and_a_little_larger_never_uppercase(self):
         import omnia.gui.shell.kit.assets as assets

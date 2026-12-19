@@ -495,6 +495,7 @@ class TestWhatTheRowSays:
             "out.push(row().querySelectorAll('.sn-oinf-line')"
             ".map(function (l) { return l.textContent; })"
             ".filter(function (x) { return x.indexOf('Add it in') === 0; })[0]);"
+            "fire(row().querySelector('.omnia-im'), 'mouseenter');"
             "out.push(row().querySelector('.omnia-im-pop').textContent);"
             "out.push(calls.map(function (m) { return JSON.parse(m.slice(6)).op; }));",
         )
