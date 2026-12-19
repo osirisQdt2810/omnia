@@ -11,8 +11,19 @@
   "summaries": {
     "vi": "Chuẩn bị phỏng vấn xin việc qua ba bước lần lượt mở ra: thẻ Learning Quiz dạy một chủ đề, thẻ Interview Speaking luyện nói về nó, và một thẻ Mock có giờ kiểm tra bạn đã sẵn sàng chưa. Cài và cập nhật cả hai note type cùng lúc, và Study Path của nó mở từng bước khi bước trước đã vững, kèm bản đồ cho biết bạn đang ở đâu."
   },
-  "version": "1.3.0",
+  "version": "1.4.0",
   "changes": [
+    {
+      "version": "1.4.0",
+      "en": [
+        "Interview Speaking 1.14.0 and Learning Quiz 1.4.0: a note tagged bar::hire or bar::strong-hire shows a Hire bar or Strong-hire bar chip on its cards, also without Omnia; 💬 shows it on each step.",
+        "A Mock card's back shows its rubric's levels as coloured rows: Strong hire, Hire, and No hire with its pitfalls."
+      ],
+      "vi": [
+        "Interview Speaking 1.14.0 và Learning Quiz 1.4.0: note có tag bar::hire hoặc bar::strong-hire hiện chip Hire bar hoặc Strong-hire bar trên các thẻ của nó, kể cả khi không có Omnia; 💬 hiện nó ở mỗi lượt.",
+        "Mặt sau thẻ Mock hiện các mức của rubric thành các hàng có màu: Strong hire, Hire, và No hire kèm các lỗi hay gặp."
+      ]
+    },
     {
       "version": "1.3.0",
       "en": [

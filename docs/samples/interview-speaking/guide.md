@@ -112,7 +112,8 @@ Guard comes last (Grading Status' **Grading order**):
 - **Grade yourself strictly** where nothing measures you (Shadow, Run, a whole answer): Again if
   you froze or read, Hard with long pauses or a missing phrase, Easy only when fluent.
 - **The stage chip** on a card (*stage 1*, *stage 2*…) is the deck's own step, from its **Stage**
-  field: it is not a Memory Stages stage.
+  field: it is not a Memory Stages stage. The **Hire bar** or **Strong-hire bar** chip comes from a
+  `bar::hire` or `bar::strong-hire` tag (also on each step in 💬); a Mock's back shows its levels as coloured rows.
 - **Notes made before 1.6.0** fill one of **AskCard**, **OrderCard**, **ShadowCard** or
   **RunCard** and keep making that one card, as before: nothing merges them for you. A note with
   none of those fields makes its cards from its content. Updating to 1.6.0 adds the Parts field,

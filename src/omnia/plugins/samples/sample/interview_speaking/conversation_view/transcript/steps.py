@@ -13,6 +13,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.bar import (
+    HiringBar,
+)
+
 
 @dataclass(frozen=True)
 class Answer:
@@ -42,6 +46,7 @@ class Step:
         tag: Its step number in the thread (``thread-step::3``), or None for a question only a
             FollowUps field lists.
         mock: One of its notes is a mock interview.
+        bar: The strongest hiring bar of its notes, or None.
     """
 
     questions: tuple[str, ...]
@@ -50,6 +55,7 @@ class Step:
     key_phrases: tuple[str, ...] = ()
     tag: Optional[int] = None
     mock: bool = False
+    bar: Optional[HiringBar] = None
 
     @property
     def answered(self) -> bool:

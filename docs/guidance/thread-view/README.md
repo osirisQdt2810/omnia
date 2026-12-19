@@ -24,7 +24,8 @@ sample's [note type](../glossary/README.md#note-type).
 3. **Click 💬.** The panel lists every step, questions and answers, to the end. This card's step
    is highlighted, and on the question side its own answer waits behind **Show the rest**. Each
    step shows a dot (grey **new**, amber **learning**, green **secure**) and its **R**, how well
-   you recall it now. A question no note answers yet says *No model answer yet*.
+   you recall it now, and the **Hire bar** or **Strong-hire bar** its note is tagged with
+   (`bar::hire`, `bar::strong-hire`). A question no note answers yet says *No model answer yet*.
 
    ![The conversation: three steps, the second highlighted, its answer behind Show the rest](images/03-panel.png)
 4. **Follow a topic.** With **Interview Prep**'s Study Path on, each step shows its topic chips;

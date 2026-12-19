@@ -42,6 +42,7 @@ class FollowUpsSource(ConversationSource):
             note_ids=(current.note_id,),
             key_phrases=current.key_phrases,
             mock=current.mock,
+            bar=current.bar,
         )
         listed = ListedFollowUps((current.question,))
         return Conversation((first, *listed.after((current,))))

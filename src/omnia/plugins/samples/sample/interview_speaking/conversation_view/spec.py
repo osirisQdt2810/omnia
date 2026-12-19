@@ -12,6 +12,7 @@ A step whose notes carry part tags lists only those (a note of it without one is
 variant: a "say the whole answer" card); a step without part tags lists every note of it. A note
 may also list the questions that follow it (its FollowUps field, ``a || b``), the key phrases of
 its answer (KeyPhrases) and, for a mock interview, its time box (MockCard) and rubric (Back).
+Its ``bar::`` tag says the hiring bar its answer meets (:class:`~.bar.HiringBar`).
 A long answer written in one note with its Parts (``a || b``) is shown part by part, ①, ②….
 
 The panel asks for a conversation with a ``load`` message, validated here too:
@@ -28,6 +29,9 @@ from typing import Any, Optional
 
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.reviewer.side import normalize_side
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.bar import (
+    HiringBar,
+)
 
 DEFAULT_THREAD_PREFIX = "thread::"
 DEFAULT_STEP_PREFIX = "thread-step::"
@@ -94,6 +98,7 @@ class ThreadNote:
         mock: It is a mock interview (its mock field is filled).
         rubric: A mock's rubric, one item per point to tick (empty for any other note).
         parts: Its answer's parts, when its Parts field holds two or more.
+        bar: The hiring bar its tags give it, or None.
     """
 
     note_id: int
@@ -107,6 +112,7 @@ class ThreadNote:
     mock: bool = False
     rubric: tuple[str, ...] = ()
     parts: tuple[str, ...] = ()
+    bar: Optional[HiringBar] = None
 
     @property
     def paragraphs(self) -> tuple[str, ...]:
@@ -207,6 +213,7 @@ class ThreadSpec:
                 items(strip_markup(fields.get(self.rubric_field, ""))) if mock else ()
             ),
             parts=_parts(fields.get(self.parts_field, "")),
+            bar=HiringBar.of_tags(tags),
         )
 
     def lists_follow_ups(self, fields: Mapping[str, str]) -> bool:

@@ -164,6 +164,18 @@
   line-height: 18px;
 }
 #omnia-thread-view .omnia-tv__learn { margin-left: 6px; }
+/* A step's hiring bar (bar::hire / bar::strong-hire): the card templates' colours, AA in both
+ * modes. */
+#omnia-thread-view .omnia-tv__bar {
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  color: #0b5e8a;
+  background: #e1f1fb;
+}
+#omnia-thread-view .omnia-tv__bar--strong-hire { color: #6b2bb8; background: #f1e9fe; }
 /* A step Study Path still holds: dimmed, with why; its answer still shown. */
 #omnia-thread-view .omnia-tv__turn--locked { opacity: 0.6; }
 #omnia-thread-view .omnia-tv__reason { margin: 0 0 4px; font-size: 12px; color: #6b7280; }
@@ -300,6 +312,18 @@
 .night-mode #omnia-thread-view .omnia-tv__status,
 .night-mode #omnia-thread-view .omnia-tv__reason {
   color: #9ca3af;
+}
+.nightMode #omnia-thread-view .omnia-tv__bar,
+.night_mode #omnia-thread-view .omnia-tv__bar,
+.night-mode #omnia-thread-view .omnia-tv__bar {
+  color: #8fd0f5;
+  background: #15303f;
+}
+.nightMode #omnia-thread-view .omnia-tv__bar--strong-hire,
+.night_mode #omnia-thread-view .omnia-tv__bar--strong-hire,
+.night-mode #omnia-thread-view .omnia-tv__bar--strong-hire {
+  color: #d2b8ff;
+  background: #2f2350;
 }
 .nightMode #omnia-thread-view .omnia-tv__missed,
 .night_mode #omnia-thread-view .omnia-tv__missed,

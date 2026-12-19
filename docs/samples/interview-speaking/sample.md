@@ -11,8 +11,21 @@
   "summaries": {
     "vi": "Note type luyện nói cho phỏng vấn xin việc, do Memory Stages dẫn dắt: thẻ Ask là câu trắc nghiệm khi câu trả lời còn yếu, thành gợi ý kèm một ô để trả lời khi bạn nhớ chắc hơn, và thành cả câu trả lời trong ô đó, gõ hoặc nói, khi đã vững; rồi, trên cùng note đó, các thẻ Order, Shadow và Run lần lượt mở. Hãy thêm câu hỏi và câu trả lời của riêng bạn, hoặc nhập một deck."
   },
-  "version": "1.13.0",
+  "version": "1.14.0",
   "changes": [
+    {
+      "version": "1.14.0",
+      "en": [
+        "A note tagged bar::hire or bar::strong-hire shows a Hire bar or Strong-hire bar chip in the top right corner of every card, front and back; it works without Omnia too.",
+        "A Mock card's back shows its rubric's levels as coloured rows, Strong hire, Hire and No hire, with the pitfalls under No hire; they are read from Cue (\"Strong hire: … Hire: … No hire: … Pitfalls: …\").",
+        "💬 shows each step's hiring bar beside its title."
+      ],
+      "vi": [
+        "Note có tag bar::hire hoặc bar::strong-hire hiện một chip Hire bar hoặc Strong-hire bar ở góc trên bên phải của mọi thẻ, cả mặt trước lẫn mặt sau; nó chạy được cả khi không có Omnia.",
+        "Mặt sau thẻ Mock hiện các mức của rubric thành các hàng có màu, Strong hire, Hire và No hire, với các lỗi hay gặp nằm dưới No hire; chúng được đọc từ Cue (\"Strong hire: … Hire: … No hire: … Pitfalls: …\").",
+        "💬 hiện mức tuyển dụng (hiring bar) của mỗi lượt cạnh tiêu đề của nó."
+      ]
+    },
     {
       "version": "1.13.0",
       "en": [
@@ -335,7 +348,7 @@
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
     {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
-    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="omnia-slot" data-omnia="thread_view"></span>
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span>
   </div>
 
   {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
@@ -360,7 +373,7 @@
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>{{#Stage}}<span class="chip stage">stage {{Stage}}</span>{{/Stage}}
     {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
-    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="omnia-slot" data-omnia="thread_view"></span>
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span>
   </div>
 
   {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
@@ -752,6 +765,16 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   if (window.omniaStep && window.omniaCard) take(window.omniaStep);
 })();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
@@ -760,7 +783,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   <div class="iv-top">
     <span class="chip">{{Section}}</span><span class="chip fmt" id="iv-fmt" data-fmt="{{Format}}">{{Format}}</span>
     {{#Beat}}<span class="chip beat">beat {{Beat}}{{#StoryID}} · {{StoryID}}{{/StoryID}}</span>{{/Beat}}
-    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="omnia-slot" data-omnia="thread_view"></span>
+    <span class="iv-spacer"></span><span id="iv-verify" class="chip verify hidden">verify</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span>
   </div>
 
   {{#Beat}}<div class="iv-seq hidden" id="iv-seq" data-beat="{{Beat}}"></div>{{/Beat}}
@@ -977,6 +1000,16 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   if (window.omniaStep && window.omniaStep.side === "answer") take(window.omniaStep);
 })();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
@@ -987,7 +1020,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
      marker that has a Prompt and Parts (second copy). Keep the two copies the same. -->
 {{#OrderCard}}<template>{{OrderCard}}</template>
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="focus">{{Prompt}}</div>
   <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>tap the beats in the order you would say them · or say their letters in order</span></div>
   <div class="opts" id="iv-opts"></div>
@@ -997,7 +1030,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 <div id="iv-raw-opts" class="hidden">{{#OrderCard}}{{Options}}{{/OrderCard}}{{^OrderCard}}{{#Parts}}{{Parts}}{{/Parts}}{{/OrderCard}}</div>
 {{/OrderCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#Parts}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span><span class="chip stage">stage 1</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="focus">{{Prompt}}</div>
   <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>tap the beats in the order you would say them · or say their letters in order</span></div>
   <div class="opts" id="iv-opts"></div>
@@ -1049,12 +1082,22 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
     if(!window.ivVoiceListening){window.ivVoiceListening=true;document.addEventListener('omnia-voice',function(ev){if(window.ivVoice)window.ivVoice(ev.detail||{});});}}
 })();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
 ```html back
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">order the beats</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Q</b> · {{Prompt}}</div>
   <div class="label">Correct order</div>
   <ol class="cues" id="iv-cues"></ol>
@@ -1067,6 +1110,16 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 <script>
 (function(){var ol=document.getElementById('iv-cues');document.getElementById('iv-raw-opts').textContent.split('||').map(function(x){return x.trim();}).filter(Boolean).forEach(function(x){var li=document.createElement('li');li.textContent=x;ol.appendChild(li);});window.__ivSeq=null;})();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
@@ -1077,7 +1130,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
      marker that has a Prompt and Answer audio (second copy). Keep the two copies the same. -->
 {{#ShadowCard}}<template>{{ShadowCard}}</template>
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
 
   <div class="label">Listen, then repeat with the same rhythm</div>
@@ -1091,7 +1144,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 {{#Parts audio}}<div id="iv-parts-audio" class="hidden">{{Parts audio}}</div>{{/Parts audio}}
 {{/ShadowCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#Answer audio}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip stage">stage 1</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
 
   <div class="label">Listen, then repeat with the same rhythm</div>
@@ -1128,12 +1181,22 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
   if(!window.ivShadowListening){window.ivShadowListening=true;document.addEventListener('keydown',function(e){if(window.ivShadowNext)window.ivShadowNext(e);});}
 })();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
 ```html back
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">shadow</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Context</b> · {{Prompt}}</div>
   <div class="label">Text</div>
   <div class="focus answer">{{#ShadowCard}}{{Back}}{{/ShadowCard}}{{^ShadowCard}}{{Answer}}{{/ShadowCard}}</div>
@@ -1146,6 +1209,16 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 <script>
 (function(){var k=document.getElementById('iv-keys');if(k){document.getElementById('iv-raw-keys').textContent.split('||').map(function(x){return x.trim();}).filter(Boolean).forEach(function(x){var s=document.createElement('span');s.className='key';s.textContent=x;k.appendChild(s);});}})();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
@@ -1156,7 +1229,7 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
      marker that has a Prompt and RunCues (second copy). Keep the two copies the same. -->
 {{#RunCard}}<template>{{RunCard}}</template>
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
 
   <div class="focus">{{Prompt}}</div>
   <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>interviewer</span></div>
@@ -1170,7 +1243,7 @@ b.onclick=function(){on=!on;IV.set('shadowText',on);paint();};paint();})();
 <div id="iv-raw-cues" class="hidden">{{RunCues}}</div>
 {{/RunCard}}{{^AskCard}}{{^OrderCard}}{{^ShadowCard}}{{^RunCard}}{{^MockCard}}{{#Prompt}}{{#RunCues}}
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span><span class="chip stage">stage 3</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">0:00</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
 
   <div class="focus">{{Prompt}}</div>
   <div class="audio-row">{{#Prompt audio}}{{Prompt audio}}{{/Prompt audio}}<span>interviewer</span></div>
@@ -1202,12 +1275,22 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   window.__ivTimer=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);el.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);el.className='timer'+(s>=red?' red':s>=amber?' amber':'');},CFG.TIMER_TICK_MS);
 })();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
 ```html back
 <div class="iv">
-  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">done</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip">{{Section}}</span><span class="chip fmt">full run</span>{{#StoryID}}<span class="chip beat">{{StoryID}}</span>{{/StoryID}}<span class="iv-spacer"></span><span class="timer" id="iv-timer">done</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Q</b> · {{Prompt}}</div>
 
   <div class="label">Did you hit every beat?</div>
@@ -1245,6 +1328,16 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
     b.appendChild(tip);b.addEventListener('click',function(e){if(e&&e.stopPropagation)e.stopPropagation();b.classList.toggle('open');});host.appendChild(b);}
 })();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 ```
 
@@ -1255,7 +1348,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
      that is not a number means the default below). Such a note makes this card only. -->
 {{#MockCard}}<template>{{MockCard}}</template>
 <div class="iv mock">
-  <div class="iv-top"><span class="chip mock-chip">mock</span><span class="chip">{{Section}}</span><span class="iv-spacer"></span><span class="mock-clock" id="mock-clock"><svg class="mock-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="mock-ring-track" cx="18" cy="18" r="15.5"></circle><circle class="mock-ring-value" id="mock-ring" cx="18" cy="18" r="15.5"></circle></svg><span class="mock-time" id="mock-time">0:00</span></span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip mock-chip">mock</span><span class="chip">{{Section}}</span><span class="iv-spacer"></span><span class="mock-clock" id="mock-clock"><svg class="mock-ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="mock-ring-track" cx="18" cy="18" r="15.5"></circle><circle class="mock-ring-value" id="mock-ring" cx="18" cy="18" r="15.5"></circle></svg><span class="mock-time" id="mock-time">0:00</span></span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
 
   <div class="label">The scenario</div>
   <div class="focus" id="mock-brief">{{Prompt}}</div>
@@ -1291,6 +1384,16 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   draw();window.__mockTimer=setInterval(draw,CFG.TICK_MS);
 })();
 </script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
+</script>
 
 
 ```
@@ -1298,25 +1401,67 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
 ```html back
 {{#MockCard}}
 <div class="iv mock">
-  <div class="iv-top"><span class="chip mock-chip">mock</span><span class="chip">{{Section}}</span><span class="iv-spacer"></span><span class="mock-clock done">done</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
+  <div class="iv-top"><span class="chip mock-chip">mock</span><span class="chip">{{Section}}</span><span class="iv-spacer"></span><span class="mock-clock done">done</span><span class="chip bar hidden" data-iv-bar="1">{{Tags}}</span><span class="omnia-slot" data-omnia="thread_view"></span></div>
   <div class="sec"><b>Scenario</b> · {{Prompt}}</div>
 
-  {{#Back}}<div class="label">Rubric · <span id="mock-score"></span></div><ul class="mock-rubric" id="mock-rubric"></ul>{{/Back}}
+  {{#Back}}<div class="label" id="mock-rubric-label">Rubric · <span id="mock-score"></span></div><ul class="mock-rubric" id="mock-rubric"></ul>{{/Back}}
+  <div class="mock-levels hidden" id="mock-levels"><div class="label">Hiring bar</div></div>
   {{#Figure}}<div class="iv-figure" onclick="this.classList.toggle('zoom')">{{Figure}}</div>{{/Figure}}
   {{#FollowUps}}<div class="label">Now answer one follow-up aloud</div><ul class="fu" id="mock-fu"></ul>
   <div class="row"><button class="btn" id="mock-more-btn" type="button">more follow-ups</button></div><ul class="fu hidden" id="mock-more"></ul>{{/FollowUps}}
 
   <div class="foot"><span>Again = most of the rubric missed · Hard = about half · Good = most, in time · Easy = all, in time</span><span class="src">{{ID}}</span></div>
 </div>
-<div id="mock-raw-rubric" class="hidden">{{Back}}</div><div id="mock-raw-fu" class="hidden">{{FollowUps}}</div>
+<div id="mock-raw-rubric" class="hidden">{{Back}}</div><div id="mock-raw-fu" class="hidden">{{FollowUps}}</div><div id="mock-raw-cue" class="hidden">{{Cue}}</div>
 {{/MockCard}}
 <script>
 window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionStorage.getItem('iv.'+k);return v===null?(k in mem?mem[k]:d):v==='1';}catch(e){return k in mem?mem[k]:d;}}function set(k,v){mem[k]=v;try{sessionStorage.setItem('iv.'+k,v?'1':'0');}catch(e){}}function split(s){return (s||'').split('||').map(function(x){return x.trim();}).filter(Boolean);}function toggle(btn,target,key,on1,off1){var on=get(key,true);function paint(){target.classList.toggle('hidden',!on);btn.classList.toggle('on',on);btn.textContent=on?on1:off1;}btn.onclick=function(){on=!on;set(key,on);paint();};paint();}function showAnswer(){try{if(typeof pycmd==='function')pycmd('ans');}catch(e){}}function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}return{get:get,set:set,split:split,toggle:toggle,showAnswer:showAnswer,shuffle:shuffle};})();
 (function(){
   if(window.__mockTimer)clearInterval(window.__mockTimer);
+  // The rubric's hiring levels as coloured rows: Strong hire, Hire, No hire (its pitfalls under
+  // it). They are written as one text, "… Strong hire: … Hire: … No hire: … Pitfalls: a; b", in
+  // Cue, else in a Figure without a picture, else as rubric items that start so. What comes before
+  // the first level, and after the last level's first sentence, is shown as a note.
+  var LEVEL=/\b(strong[\s-]hire|no[\s-]hire|hire|pitfalls?)\s*:/gi,ROWS=['strong','hire','no'];
+  var NAMES={strong:'Strong hire',hire:'Hire',no:'No hire'};
+  function norm(t){return (t||'').replace(/\s+/g,' ').trim();}
+  function kind(w){w=w.toLowerCase().replace(/[\s-]+/,' ');return w==='strong hire'?'strong':w==='no hire'?'no':w==='hire'?'hire':'pitfalls';}
+  function levels(text){text=norm(text);var marks=[],m,kinds={};LEVEL.lastIndex=0;
+    while((m=LEVEL.exec(text))){marks.push({kind:kind(m[1]),at:m.index,end:m.index+m[0].length});}
+    marks.forEach(function(k){if(k.kind!=='pitfalls')kinds[k.kind]=1;});
+    if(Object.keys(kinds).length<2)return null;
+    var bar={before:text.slice(0,marks[0].at).trim(),rows:[],pitfalls:[],after:''};
+    marks.forEach(function(k,i){var seg=text.slice(k.end,i+1<marks.length?marks[i+1].at:text.length).trim();
+      if(k.kind==='pitfalls'){seg=seg.replace(/[\s.;,]+$/,'');bar.pitfalls=bar.pitfalls.concat(seg.split(seg.indexOf(';')>=0?/\s*;\s*/:/\s*,\s*/).filter(Boolean));}
+      else if(seg)bar.rows.push({kind:k.kind,text:seg});});
+    if(!bar.rows.length)return null;
+    var last=bar.rows[bar.rows.length-1],s=/^(.*?[.!?])\s+([A-Z].*)$/.exec(last.text);   // a closing tip after the last level
+    if(s){last.text=s[1];bar.after=s[2];}
+    bar.rows.sort(function(a,b){return ROWS.indexOf(a.kind)-ROWS.indexOf(b.kind);});
+    return bar;}
+  function isLevel(item){LEVEL.lastIndex=0;var m=LEVEL.exec(item);return !!m&&m.index===0;}
+  var items=IV.split((document.getElementById('mock-raw-rubric')||{}).textContent),fig=document.querySelector('.iv-figure');
+  var figText=fig&&!fig.querySelector('img')?norm(fig.textContent):'';
+  var fromBack=levels(items.filter(isLevel).join(' '));
+  if(fromBack)items=items.filter(function(x){return !isLevel(x);});
+  var bar=levels((document.getElementById('mock-raw-cue')||{}).textContent)||levels(figText)||fromBack;
+  var host=document.getElementById('mock-levels');
+  function add(parent,tag,cls,text){var n=document.createElement(tag);n.className=cls;if(text)n.textContent=text;parent.appendChild(n);return n;}
+  if(bar&&host){
+    if(bar.before)add(host,'div','mock-note',bar.before);
+    var rows=add(host,'div','mock-level-list',''),home=null;
+    bar.rows.forEach(function(r,n){var row=add(rows,'div','mock-level '+r.kind,'');row.style.animationDelay=(n*70)+'ms';
+      add(row,'span','mock-level-name',NAMES[r.kind]);add(row,'span','mock-level-text',r.text);if(r.kind==='no'||!home)home=row;});
+    if(bar.pitfalls.length){var pit=add(home,'div','mock-pitfalls','');add(pit,'span','mock-pitfalls-name','Pitfalls');
+      var ul=add(pit,'ul','mock-pitfall-list','');bar.pitfalls.forEach(function(x){add(ul,'li','',x);});}
+    if(bar.after)add(host,'div','mock-note',bar.after);
+    host.classList.remove('hidden');
+    // a Figure that only repeated these words (no picture) is not shown twice
+    if(figText&&bar.rows.length&&figText.indexOf(bar.rows[0].text)>=0)fig.classList.add('hidden');}
   // The rubric: tap what you covered; the count is for you (nothing is graded from it).
   var list=document.getElementById('mock-rubric');
-  if(list){var items=IV.split(document.getElementById('mock-raw-rubric').textContent),hit=0,score=document.getElementById('mock-score');
+  if(list&&!items.length){list.classList.add('hidden');document.getElementById('mock-rubric-label').classList.add('hidden');list=null;}
+  if(list){var hit=0,score=document.getElementById('mock-score');
     function say(){score.textContent=hit+' of '+items.length+' hit';}
     items.forEach(function(text){var li=document.createElement('li');li.className='mock-item';li.setAttribute('role','checkbox');li.setAttribute('aria-checked','false');li.tabIndex=0;li.textContent=text;
       function flip(){var on=!li.classList.contains('on');li.classList.toggle('on',on);li.setAttribute('aria-checked',on?'true':'false');hit+=on?1:-1;say();}
@@ -1335,6 +1480,16 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   if(arr.length<2){btn.classList.add('hidden');return;}
   btn.onclick=function(){open=!open;more.classList.toggle('hidden',!open);btn.classList.toggle('on',open);btn.textContent=open?'fewer follow-ups':'more follow-ups';};
 })();
+</script>
+<script>
+/* Hiring bar: the note's bar::hire or bar::strong-hire tag as a chip in the top row (the
+   stronger when it has both; none, no chip). It reads the note's tags, so it works in any Anki. */
+(function(){var ORDER=['hire','strong-hire'],LABEL={'hire':'Hire bar','strong-hire':'Strong-hire bar'};
+  var chips=document.querySelectorAll('[data-iv-bar]');
+  for(var i=0;i<chips.length;i++){var c=chips[i],best=-1;c.removeAttribute('data-iv-bar');
+    (c.textContent||'').split(/\s+/).forEach(function(t){var m=/^bar::(strong-hire|hire)(?:::|$)/i.exec(t);if(m)best=Math.max(best,ORDER.indexOf(m[1].toLowerCase()));});
+    c.textContent='';if(best<0)continue;
+    c.textContent=LABEL[ORDER[best]];c.className='chip bar bar-'+ORDER[best];}})();
 </script>
 
 
@@ -1355,6 +1510,8 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   --iv-ok-ink: #17703f; --iv-warn-ink: #8a5300; --iv-bad-ink: #b3261e;
   --iv-glass: rgba(255, 255, 255, .76); --iv-glass-line: rgba(255, 255, 255, .7); --iv-ring: rgba(47, 111, 237, .16);
   --iv-dur: 140ms; --iv-ease: cubic-bezier(.2, .7, .3, 1);
+  /* the hiring bars (bar:: tags, the Mock card's levels): text on its tint, AA in both modes */
+  --iv-bar-hire: #0b5e8a; --iv-bar-hire-bg: #e1f1fb; --iv-bar-strong: #6b2bb8; --iv-bar-strong-bg: #f1e9fe;
 }
 .card.night_mode, .card.nightMode, .night_mode .card, .nightMode .card {
   --iv-bg: #121419; --iv-card: #1b1e26; --iv-ink: #eceff5; --iv-ink-2: #aab0bf; --iv-ink-3: #7c8291;
@@ -1363,6 +1520,7 @@ window.IV=window.IV||(function(){var mem={};function get(k,d){try{var v=sessionS
   --iv-vi: #b79bff; --iv-vi-bg: #2a2440; --iv-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .4);
   --iv-ok-ink: #5ad893; --iv-warn-ink: #f5c060; --iv-bad-ink: #ff9a9a;
   --iv-glass: rgba(27, 30, 38, .74); --iv-glass-line: rgba(255, 255, 255, .07); --iv-ring: rgba(111, 155, 255, .22);
+  --iv-bar-hire: #8fd0f5; --iv-bar-hire-bg: #15303f; --iv-bar-strong: #d2b8ff; --iv-bar-strong-bg: #2f2350;
 }
 .card { font-family: var(--iv-font); font-size: 18px; line-height: 1.45; color: var(--iv-ink); background: var(--iv-bg); margin: 0; padding: 14px 10px; text-align: left; }
 .iv { max-width: 680px; margin: 0 auto; background: var(--iv-card); border-radius: var(--iv-radius); box-shadow: var(--iv-shadow); padding: 20px 20px 16px; }
@@ -1468,6 +1626,33 @@ code#typeans { font-size: 18px; display: block; padding: 10px 12px; border-radiu
 .mock-item.on { border-color: var(--iv-ok); background: var(--iv-ok-bg); }
 .mock-item.on::before { border-color: var(--iv-ok); background: var(--iv-ok); box-shadow: inset 0 0 0 2px var(--iv-ok-bg); }
 @media (prefers-reduced-motion: reduce) { .mock-ring-value { transition: none; } }
+
+/* the hiring bar: a chip in the top row from the note's bar:: tag, beside the section chips */
+.chip.bar { display: inline-flex; align-items: center; gap: 6px; color: var(--iv-bar-hire); background: var(--iv-bar-hire-bg); animation: iv-bar-in 220ms var(--iv-ease) both; }
+.chip.bar::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.bar.bar-strong-hire { color: var(--iv-bar-strong); background: var(--iv-bar-strong-bg); }
+.chip.bar.bar-strong-hire::before { box-shadow: 0 0 0 2px var(--iv-bar-strong-bg), 0 0 0 3px currentColor; }
+/* in the top right corner, just before Conversation View's 💬 */
+.iv-top .chip.bar { margin-left: auto; }
+.iv-top .chip.bar:not(.hidden) ~ .omnia-slot { margin-left: 0; }
+@keyframes iv-bar-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+/* the Mock card's levels: Strong hire, Hire, No hire as coloured rows, the pitfalls under No hire */
+.mock-levels { margin: 4px 0 8px; }
+.mock-level-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.mock-level { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--iv-line); border-left: 4px solid var(--iv-ink-3); background: var(--iv-card); font-size: 15.5px; line-height: 1.45; animation: ivs-in var(--iv-dur) var(--iv-ease) both; }
+.mock-level-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.mock-level.strong { border-left-color: var(--iv-bar-strong); background: var(--iv-bar-strong-bg); }
+.mock-level.strong .mock-level-name { color: var(--iv-bar-strong); }
+.mock-level.hire { border-left-color: var(--iv-bar-hire); background: var(--iv-bar-hire-bg); }
+.mock-level.hire .mock-level-name { color: var(--iv-bar-hire); }
+.mock-level.no { border-left-color: var(--iv-bad); background: var(--iv-bad-bg); }
+.mock-level.no .mock-level-name, .mock-pitfalls-name { color: var(--iv-bad-ink); }
+.mock-pitfalls { grid-column: 2; margin-top: 4px; }
+.mock-pitfalls-name { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.mock-pitfall-list { margin: 2px 0 0; padding-left: 18px; font-size: 14.5px; color: var(--iv-ink-2); }
+.mock-note { font-size: 14px; color: var(--iv-ink-2); margin: 4px 0; }
+@media (max-width: 480px) { .mock-level { grid-template-columns: minmax(0, 1fr); } .mock-pitfalls { grid-column: 1; } }
+@media (prefers-reduced-motion: reduce) { .chip.bar, .mock-level { animation: none; } }
 
 /* ---- a richer surface: the card as frosted glass where the webview can blur (a solid card
    elsewhere: AnkiDroid's older webviews, AnkiWeb) ---- */

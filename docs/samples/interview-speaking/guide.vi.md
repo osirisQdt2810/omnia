@@ -113,7 +113,8 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 - **Tự chấm nghiêm khắc** khi không gì đo bạn (Shadow, Run, cả câu trả lời): Again nếu bạn bí hoặc
   phải đọc, Hard khi ngập ngừng lâu hoặc thiếu cụm từ, Easy chỉ khi trôi chảy.
 - **Ô stage** trên thẻ (*stage 1*, *stage 2*…) là bước riêng của deck, lấy từ field **Stage**:
-  nó không phải giai đoạn của Memory Stages.
+  nó không phải giai đoạn của Memory Stages. Chip **Hire bar** hoặc **Strong-hire bar** đến từ tag
+  `bar::hire` hoặc `bar::strong-hire` (cũng hiện ở mỗi lượt trong 💬); mặt sau thẻ Mock tô màu các mức của nó.
 - **Note tạo trước 1.6.0** điền một trong các field **AskCard**, **OrderCard**, **ShadowCard** hoặc
   **RunCard** và vẫn tạo đúng một thẻ đó như trước: không có gì tự gộp chúng. Note không điền
   field nào trong số đó thì tạo thẻ theo nội dung của nó. Cập nhật lên 1.6.0 thêm field Parts, nên

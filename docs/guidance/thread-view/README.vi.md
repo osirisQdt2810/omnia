@@ -23,8 +23,9 @@ cuối. Nó đi kèm mẫu **Interview Speaking**, và đang bật cho
    ![Một thẻ Interview Speaking với nút 💬 ở cuối hàng trên cùng](images/02-button.vi.png)
 3. **Bấm 💬.** Bảng liệt kê mọi lượt, câu hỏi và câu trả lời, đến hết. Lượt của thẻ này được tô
    sáng, và ở mặt câu hỏi, câu trả lời của chính nó nằm sau **Xem phần còn lại**. Mỗi lượt có một
-   chấm (xám **mới**, vàng **đang học**, xanh **vững**) và **R**, mức bạn nhớ nó lúc này. Câu hỏi
-   chưa note nào trả lời ghi *Chưa có câu trả lời mẫu*.
+   chấm (xám **mới**, vàng **đang học**, xanh **vững**) và **R**, mức bạn nhớ nó lúc này, cùng
+   **Mức Hire** hoặc **Mức Strong hire** theo tag của note (`bar::hire`, `bar::strong-hire`). Câu
+   hỏi chưa note nào trả lời ghi *Chưa có câu trả lời mẫu*.
 
    ![Cuộc hội thoại: ba lượt, lượt hai được tô sáng, câu trả lời của nó nằm sau Xem phần còn lại](images/03-panel.vi.png)
 4. **Theo một chủ đề.** Khi Study Path của **Interview Prep** đang bật, mỗi lượt hiện các chip
