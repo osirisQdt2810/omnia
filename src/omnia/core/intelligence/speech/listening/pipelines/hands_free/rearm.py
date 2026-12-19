@@ -32,6 +32,11 @@ class Rearm:
         self._count = 0
         self._since = clock()
 
+    @property
+    def count(self) -> int:
+        """How many times it has opened again since the last :meth:`reset`."""
+        return self._count
+
     def reset(self) -> None:
         """A fresh start (a new question): the count is cleared and the wait starts again."""
         self._count = 0

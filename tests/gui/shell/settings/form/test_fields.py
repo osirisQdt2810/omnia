@@ -156,3 +156,42 @@ class TestChoicesReadFromTheMachine:
 
         assert row["control"] == "segmented"
         assert row["choiceUnavailable"] == ["", "", "Not served yet."]
+
+
+class TestAButtonUnderTheControl:
+    def test_the_row_carries_its_words(self):
+        field = ConfigField(
+            "microphone", "Microphone", "text", "", action_label="Check"
+        )
+
+        (row,) = field_payloads([field], {"microphone": ""})
+
+        assert row["action"] == "Check"
+
+    def test_a_row_without_one_has_none(self):
+        (row,) = field_payloads([ConfigField("name", "Name", "text", "")], {})
+
+        assert "action" not in row
+
+
+class TestANumberThatSwitchesOff:
+    def test_it_is_drawn_as_a_number_with_its_switch_even_in_a_short_range(self):
+        field = ConfigField(
+            "again",
+            "Again after",
+            "float",
+            3.0,
+            minimum=0.0,
+            maximum=10.0,
+            step=0.5,
+            off_label="Stop",
+            on_value=3.0,
+        )
+
+        (row,) = field_payloads([field], {"again": 0.0})
+
+        assert (row["control"], row["offLabel"], row["onValue"]) == (
+            "number",
+            "Stop",
+            3.0,
+        )

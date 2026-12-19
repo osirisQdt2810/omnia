@@ -9,6 +9,8 @@ the main thread's clock as well as the audio's own, because a stream can stall o
   (:attr:`TurnHooks.on_end`), nothing said in time (:attr:`TurnHooks.on_nothing`);
 * the listener losing the stream (ADR-099): during speech the turn simply ends; before it, the
   stream cannot tell a turn (:attr:`TurnHooks.on_lost`), and the surface falls back;
+* a live meter (:attr:`TurnHooks.on_meter`, optional): what the listen hears, a few times a
+  second, while no speech has started;
 * by the clock: no audio at all by :data:`~...endpointing.NO_AUDIO_MS` (when ``check_input``);
   still undecided past the start timeout plus :data:`LISTEN_GRACE_MS` (nothing said, or, with
   ``deaf_is_lost``, a stream that measured no audio); past the start timeout and the maximum
@@ -23,7 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.listening.endpointing import (
@@ -37,6 +39,9 @@ from omnia.core.intelligence.speech.listening.turn import (
     TURN_ENDED,
     TurnEvent,
 )
+
+if TYPE_CHECKING:
+    from omnia.core.intelligence.speech.listening.runtime import MeterReading
 
 logger = get_logger("speech_input")
 
@@ -59,13 +64,16 @@ class TurnHooks:
             during speech. The surface stops and keeps what was said.
         on_nothing: Nothing was said in time.
         on_lost: Before any speech, the stream cannot tell a turn (it stopped, sends only
-            digital silence or no audio at all); called with why.
+            digital silence or no audio at all); called with why (an exception, or a line).
+        on_meter: What the listen hears now, every ``METER_MS`` of audio while no speech has
+            started (None: no meter).
     """
 
     on_speech: Callable[[TurnEvent], None]
     on_end: Callable[[], None]
     on_nothing: Callable[[], None]
     on_lost: Callable[[object], None]
+    on_meter: Optional[Callable[[MeterReading], None]] = None
 
 
 class HandsFreePipeline(ListenPipeline):
@@ -114,10 +122,17 @@ class HandsFreePipeline(ListenPipeline):
         """
         take = self._next_take()
         self._phase = IDLE
+        # Only asked for when drawn: a listener without a meter is started as it always was.
+        meter = (
+            {"on_meter": lambda reading: self._metered(take, reading)}
+            if hooks.on_meter is not None
+            else {}
+        )
         self._listener.start(
             endpointing,
             lambda event: self._heard(take, event),
             lambda exc: self._failed(take, exc),
+            **meter,
         )
         self._phase = LISTENING
         self._hooks = hooks
@@ -150,6 +165,11 @@ class HandsFreePipeline(ListenPipeline):
             self._hooks.on_end()
         elif event.kind == NO_SPEECH and self._phase == LISTENING:
             self._hooks.on_nothing()
+
+    def _metered(self, take: int, reading: MeterReading) -> None:
+        live = take == self._take and self._phase == LISTENING
+        if live and self._hooks is not None and self._hooks.on_meter is not None:
+            self._hooks.on_meter(reading)
 
     def _failed(self, take: int, exc: Exception) -> None:
         """The live stream failed or was lost: keep what was said, or fall back."""

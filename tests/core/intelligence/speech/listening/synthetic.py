@@ -99,3 +99,43 @@ def hum(ms: int, db: float, *, pcm: PcmFormat = MONO_16K, hz: float = 50.0) -> b
         )
         values.extend([value] * pcm.channels)
     return _encode(values, pcm)
+
+
+def fan(ms: int, db: float, *, pcm: PcmFormat = MONO_16K, seed: int = 3) -> bytes:
+    """``ms`` of a small fan at about ``db`` dBFS RMS: broadband noise with a low rumble, its
+    level steady (white noise plus the same noise low-passed)."""
+    rng = random.Random(seed)
+    count = pcm.sample_rate * ms // 1000
+    raw, rumble = [], 0.0
+    for _ in range(count):
+        white = rng.gauss(0.0, 1.0)
+        rumble = 0.8 * rumble + 0.2 * white
+        raw.append(white + rumble)
+    rms = math.sqrt(sum(v * v for v in raw) / max(1, len(raw))) or 1.0
+    scale = 10 ** (db / 20) / rms
+    values: list[float] = []
+    for value in raw:
+        values.extend([value * scale] * pcm.channels)
+    return _encode(values, pcm)
+
+
+def mixed(*parts: tuple[int, bytes], pcm: PcmFormat = MONO_16K) -> bytes:
+    """Sounds played together: each ``(start_ms, audio)`` added in from ``start_ms`` (16-bit)."""
+    decoded = [(start, array("h", audio)) for start, audio in parts]
+    length = max(
+        pcm.sample_rate * start // 1000 * pcm.channels + len(samples)
+        for start, samples in decoded
+    )
+    total = [0] * length
+    for start, samples in decoded:
+        offset = pcm.sample_rate * start // 1000 * pcm.channels
+        for at, value in enumerate(samples):
+            total[offset + at] += value
+    return array("h", (max(-_FULL, min(_FULL, v)) for v in total)).tobytes()
+
+
+def syllables(count: int, *, on_ms: int, gap_ms: int, db: float) -> bytes:
+    """``count`` voiced syllables of ``on_ms`` with ``gap_ms`` of exact digital silence between
+    them: a headset whose noise gate shuts between syllables."""
+    beat = voice(on_ms, db) + silence(gap_ms)
+    return beat * count

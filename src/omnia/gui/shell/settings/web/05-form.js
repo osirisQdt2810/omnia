@@ -288,6 +288,16 @@
     // A second number on this row (`inline_with`): the joiner, then its own input, saved under
     // its own key through `extra` like any control that owns more than one setting.
     const extra = Object.assign({}, control.extra || {});
+    // A button under the control (`action_label`): the feature acts on the value on screen,
+    // unsaved (a microphone's level check opens its own window).
+    if (field.action) {
+      const action = el("button", "omnia-btn omnia-field-action", field.action);
+      action.type = "button";
+      action.addEventListener("click", function () {
+        send("field-action", {key: field.key, value: control.read ? control.read() : null}, null);
+      });
+      holder.appendChild(action);
+    }
     if (field.inline) {
       const second = numberControl(field.inline);
       second.node.classList.add("omnia-ctl", "omnia-ctl--number");

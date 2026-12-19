@@ -352,6 +352,15 @@ class Component:
         """
         return {}
 
+    def field_action(self, key: str, value: Any, parent: Any = None) -> None:
+        """The button under one of its fields was pressed (``Field(action_label=...)``).
+
+        Called on the main thread, from the settings window (``parent``), with the field's
+        value on screen, unsaved; it may open a window of its own (Voice Answer's microphone
+        check). Nothing by default.
+        """
+        del key, value, parent
+
     def model_places(self, repo: ConfigRepository) -> list[ModelPlace]:
         """Every model this component's own settings name, for removing a model (🔑 Keys → 🗑).
 

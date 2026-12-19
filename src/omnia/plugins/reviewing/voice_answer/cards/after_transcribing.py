@@ -6,7 +6,7 @@ card of it may have its own of (Note types / cards):
 * **Show the answer after transcribing** (``submit_after_transcribing``, on by default): the
   card flips once the answer is written down (on a typing card, after the answer goes into the
   box); off, the transcript waits for Enter;
-* **When nothing is heard** (``on_silence``), shown only while its parent is on, because when
+* **When still nothing is heard** (``on_silence``), shown only while its parent is on, because when
   the parent is off nothing flips anyway: **Show the answer anyway** (the default: an empty
   answer flips like any other) or **Stay on the question** (a hands-free take that heard
   nothing — no speech before the start timeout, or no words in it — leaves the card on its
@@ -45,12 +45,14 @@ SHOW_HELP = Text(
     "bạn đã nói hiện cạnh đáp án mẫu.\n"
     "• Tắt: bản chép lời chờ sẵn; bạn tự nhấn Enter (hoặc Show Answer).",
 )
-SILENCE_TITLE = Text("When nothing is heard", "Khi không nghe thấy gì")
+SILENCE_TITLE = Text("When still nothing is heard", "Khi vẫn không nghe thấy gì")
 SILENCE_HELP = Text(
-    "Hands-free, when you say nothing in time (not when the answer is wrong: that still "
-    "shows the answer and is graded).\n• Stay on the question: press to answer again.",
-    "Ở chế độ rảnh tay, khi bạn không nói gì kịp lúc (không phải khi trả lời sai: lúc đó "
-    "đáp án vẫn hiện và vẫn được chấm).\n• Ở lại câu hỏi: nhấn để trả lời lại.",
+    "Hands-free, when you say nothing in time, once its listening again is over (not when "
+    "the answer is wrong: that still shows the answer and is graded).\n• Stay on the "
+    "question: press to answer again.",
+    "Ở chế độ rảnh tay, khi bạn không nói gì kịp lúc, sau khi các lần nghe lại đã hết "
+    "(không phải khi trả lời sai: lúc đó đáp án vẫn hiện và vẫn được chấm).\n• Ở lại câu "
+    "hỏi: nhấn để trả lời lại.",
 )
 
 

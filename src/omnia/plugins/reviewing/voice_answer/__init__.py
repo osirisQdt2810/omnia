@@ -78,6 +78,7 @@ from omnia.core.components.config.note_types import (
 )
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
+from omnia.core.intelligence.speech.audio.devices import Microphones
 from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
 from omnia.core.intelligence.speech.audio.recorder import MicRecorder
 from omnia.core.intelligence.speech.listening import TurnListener
@@ -150,6 +151,9 @@ from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
 )
 
 logger = get_logger("voice_answer")
+
+#: The guide's section on picking the microphone, where "sends no sound" is explained.
+_MICROPHONE_ANCHOR = "pick-the-microphone-and-the-noise-handling"
 
 #: Its place in the grading order (ADR-094), after Answer Grading (100) and before Overdue Guard
 #: (200), which weighs the grade by its source; the learner may move it in Grading Status.
@@ -327,6 +331,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
+        # This computer's microphone, read at each recording and listen: switching it from the
+        # "sends no sound" notice applies to the next take.
+        self._microphone = ""
+        self._config: Any = None
+        # The two microphone windows, kept so Qt does not collect them while open.
+        self._notice: Any = None
+        self._level_check: Any = None
 
     @classmethod
     def legacy_ai_choices(
@@ -457,8 +468,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # One microphone, one recorder, one 🎤: the question's take, the answer's "done" and the
         # check's ↻ Try again never run at once. Each opens this computer's chosen microphone
         # ("Microphone").
-        microphone = settings.microphone
-        recorder = MicRecorder(device=lambda: microphone)
+        self._microphone = settings.microphone
+        self._config = getattr(ctx, "config", None)
+        recorder = MicRecorder(device=lambda: self._microphone)
         hint_aids = HintAids.of(lambda: ctx.providers, settings)
         self._check = PronunciationCheck(
             settings,
@@ -486,7 +498,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             recording=self._recording,
         )
         listener = TurnListener(
-            LiveMicInput(device=lambda: microphone), post=self._bridge.run_on_main
+            LiveMicInput(device=lambda: self._microphone), post=self._bridge.run_on_main
         )
         button = self._record_button(ctx, settings)
         checker = AnswerChecker(
@@ -510,6 +522,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             button=button,
             listener=listener,
             gate=self._gate,
+            on_silent_mic=self._silent_microphone,
             voice_input=ctx.voice,
             on_take=self._check.keep,
             scoped=self._scoped,
@@ -843,6 +856,60 @@ class VoiceAnswerPlugin(FeaturePlugin):
             )
 
         self._bridge.single_shot(0, show)
+
+    # --- the microphone: it sends no sound, and its level check ------------------------
+    def _silent_microphone(self, device: str) -> None:
+        """The microphone sent only digital silence: say so, offering another one and the
+        guide. Deferred by a 0 ms timer, as :meth:`_open_keys` is."""
+        from omnia.gui.reviewing.voice_answer.silent_notice import (
+            SilentMicrophoneNotice,
+        )
+
+        if self._notice is None:
+            self._notice = SilentMicrophoneNotice(anki_compat.main_window())
+        notice = self._notice
+        self._bridge.single_shot(
+            0,
+            lambda: notice.show(
+                device,
+                Microphones.instead_of(device or Microphones.default_name()),
+                use=self._use_microphone,
+                guide=self._open_microphone_guide,
+            ),
+        )
+
+    def _use_microphone(self, name: str) -> None:
+        """Make ``name`` this computer's Voice Answer microphone, from the next take on."""
+        if self._config is not None:
+            self._config.update_section(self.id, {"microphone": name})
+        self._microphone = name
+        self._bridge.tooltip(
+            i18n.t(
+                "Voice Answer now listens with {microphone}.",
+                "Voice Answer giờ nghe bằng {microphone}.",
+                microphone=name,
+            ),
+            4000,
+        )
+
+    def _open_microphone_guide(self) -> None:
+        """The guide's section on the microphone, in a guide window."""
+        from omnia.gui.shell.guides.dialog import open_guide_link
+
+        open_guide_link(
+            f"{self.guide}/README.md",
+            f"README.md#{_MICROPHONE_ANCHOR}",
+            anki_compat.main_window(),
+        )
+
+    def field_action(self, key: str, value: Any, parent: Any = None) -> None:
+        """The button under Microphone: its level check, on the microphone on screen."""
+        if key != "microphone":
+            return
+        from omnia.gui.reviewing.voice_answer.level_check import LevelCheckDialog
+
+        self._level_check = LevelCheckDialog(str(value or ""), parent)
+        self._level_check.open()
 
     @staticmethod
     def _from_reviewer(context: Any) -> bool:

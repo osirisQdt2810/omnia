@@ -7,7 +7,8 @@ them in that order while their words live beside the listening they configure.
 * **Microphone**: the input every recording and hands-free listen opens (a dropdown of the
   microphones connected now; ``""`` is the system default). It describes THIS computer
   (``per_machine=True``): stored in ``machine.toml``, never synced or shared, so the Mac's
-  built-in microphone is not asked for on the Windows PC; the same on every note type.
+  built-in microphone is not asked for on the Windows PC; the same on every note type. Its
+  **Check level…** button opens a level check of the microphone on screen (ADR-117).
 * **Noise handling**: how a voice is told from noise (``[ Standard | Robust | Neural ]``,
   :data:`~omnia.core.intelligence.speech.listening.NOISE_MODES`), with the rows of its tab below
   it: Robust's Voice strictness; Neural's voice-activity model and Speech threshold. Synced like
@@ -51,6 +52,7 @@ MICROPHONE = Field(
     title=Text("Microphone", "Micro"),
     choices_from=Microphones.choices,
     choice_labels={"": Text("System default", "Mặc định của hệ thống")},
+    action_label=Text("Check level…", "Kiểm tra mức âm…"),
     section=LISTENING,
     description=Text(
         "The microphone Voice Answer records and listens with, on this computer only (each "
@@ -61,7 +63,9 @@ MICROPHONE = Field(
         "headset then keeps playing in full quality instead of switching to call mode.\n"
         "• Anki's own recorder always uses the system default, so with another microphone "
         "picked Omnia records through Qt instead. One that is not connected is replaced by the "
-        "system default.",
+        "system default.\n"
+        "• Check level…: shows whether the microphone sends sound at all; a Bluetooth headset "
+        "another device holds sends none.",
         "Micro mà Voice Answer dùng để ghi âm và lắng nghe, chỉ trên máy tính này (mỗi máy giữ "
         "lựa chọn riêng), cho mọi note type; trang của một note type cũng đặt nó cho máy tính "
         "này.\n"
@@ -69,7 +73,9 @@ MICROPHONE = Field(
         "• Ví dụ: dùng tai nghe Bluetooth trên Mac, hãy chọn micro có sẵn của Mac; tai nghe sẽ "
         "giữ chất lượng âm thanh đầy đủ thay vì chuyển sang chế độ gọi.\n"
         "• Trình ghi âm của Anki luôn dùng micro mặc định, nên khi chọn micro khác Omnia sẽ ghi "
-        "âm qua Qt. Micro chưa được cắm sẽ được thay bằng micro mặc định.",
+        "âm qua Qt. Micro chưa được cắm sẽ được thay bằng micro mặc định.\n"
+        "• Kiểm tra mức âm…: cho biết micro có gửi âm thanh hay không; tai nghe Bluetooth "
+        "đang bị thiết bị khác giữ sẽ không gửi gì.",
     ),
 )
 NOISE_HANDLING = Field(

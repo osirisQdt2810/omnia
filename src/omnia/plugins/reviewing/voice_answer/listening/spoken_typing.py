@@ -78,13 +78,17 @@ _END_MARKS = (".", "!", "?", "…", "。")
 #: Sentence-final dots only (a full stop, an ellipsis, a CJK full stop). ``?`` and ``!`` stay:
 #: an answer that is a question ("How are you?") is typed with its mark.
 _TRAILING_STOPS = ".…。"
+#: What a speech model puts before a word it barely heard ("…. mat", "... slipper"): dots and
+#: ellipses, with the spaces between them; never the point of a number (".5") (ADR-117).
+_LEADING_DOTS = re.compile(r"^(?:[\s…]|\.(?!\d))+")
 
 
 class TranscriptCleaner:
     """Trivial normalisation of a transcript before it is used as a typed answer."""
 
     def clean(self, text: str) -> str:
-        """Collapse whitespace and drop sentence-final full stops.
+        """Collapse whitespace, and drop leading dots and ellipses and sentence-final full
+        stops: "…. mat" is "mat", both where it is matched and where "Heard" shows it.
 
         Args:
             text: The raw transcript.
@@ -92,5 +96,5 @@ class TranscriptCleaner:
         Returns:
             The cleaned text; ``""`` for silence.
         """
-        collapsed = _SPACES.sub(" ", text or "").strip()
+        collapsed = _LEADING_DOTS.sub("", _SPACES.sub(" ", text or "").strip())
         return collapsed.rstrip(_TRAILING_STOPS).rstrip()

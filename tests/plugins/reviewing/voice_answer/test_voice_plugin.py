@@ -946,7 +946,7 @@ class TestHandsFreeWiring:
         from omnia.core.intelligence.speech.listening.turn import NO_SPEECH
         from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
-        env.enable(mode="auto")
+        env.enable(mode="auto", listen_again_seconds=0)
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         env.bridge.fire_timers(SETTLE_MS)
 
@@ -1062,10 +1062,17 @@ class TestGradingPerNoteType:
 class TestGradingAnEmptyAnswer:
     def _say_nothing(self, env):
         from omnia.core.intelligence.speech.listening.turn import NO_SPEECH
+        from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
+            MAX_SILENT_RETRIES,
+        )
         from tests.plugins.reviewing.voice_answer.voice_fakes import SETTLE_MS
 
         env.hooks.reviewer_did_show_question.fire(env.bridge.card)
         env.bridge.fire_timers(SETTLE_MS)
+        # Silent through every listen again (3 s apart, by default), then the empty answer.
+        for _ in range(MAX_SILENT_RETRIES):
+            env.listener.emit(NO_SPEECH, 6000)
+            env.bridge.fire_timers(3000)
         env.listener.emit(NO_SPEECH, 6000)
 
     def test_with_coverage_grading_it_is_again(self, env):
@@ -1423,3 +1430,74 @@ class TestSayingDoneWiring:
         assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
         assert env.hooks.reviewer_did_answer_card.count() == 0
         assert plugin._done is None
+
+
+class TestAMicrophoneThatSendsNoSound:
+    """ADR-117: the notice offers another microphone, one click away; and the level check."""
+
+    def test_the_notice_names_it_and_offers_the_computers_own(self, env, monkeypatch):
+        from tests.gui.aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.reviewing.voice_answer import silent_notice
+
+        shown: list = []
+
+        class _Notice:
+            def __init__(self, _parent=None) -> None:
+                pass
+
+            def show(self, device, instead, *, use, guide) -> None:
+                shown.append((device, instead, use, guide))
+
+        monkeypatch.setattr(silent_notice, "SilentMicrophoneNotice", _Notice)
+        monkeypatch.setattr(
+            "omnia.plugins.reviewing.voice_answer.Microphones.names",
+            staticmethod(lambda: ("BT Headset", "MacBook Air Microphone")),
+        )
+        plugin = env.enable(mode="auto")
+
+        plugin._silent_microphone("BT Headset")
+        env.bridge.fire_timers(0)
+
+        ((device, instead, _use, _guide),) = shown
+        assert (device, instead) == ("BT Headset", "MacBook Air Microphone")
+
+    def test_use_switches_this_computers_microphone_for_the_next_take(self, env):
+        plugin = env.enable(mode="auto")
+        written: list = []
+        env.ctx.config.update_section = lambda section, values: written.append(
+            (section, values)
+        )
+        plugin._config = env.ctx.config
+
+        plugin._use_microphone("MacBook Air Microphone")
+
+        assert written == [("voice_answer", {"microphone": "MacBook Air Microphone"})]
+        assert plugin._microphone == "MacBook Air Microphone"
+        assert env.bridge.tooltips[-1] == (
+            "Voice Answer now listens with MacBook Air Microphone."
+        )
+
+    def test_the_microphones_button_opens_its_level_check(self, env, monkeypatch):
+        from tests.gui.aqt_stubs import install_gui_stubs
+
+        install_gui_stubs()
+        from omnia.gui.reviewing.voice_answer import level_check
+
+        opened: list = []
+
+        class _Dialog:
+            def __init__(self, microphone, parent=None) -> None:
+                opened.append((microphone, parent))
+
+            def open(self) -> None:
+                opened.append("open")
+
+        monkeypatch.setattr(level_check, "LevelCheckDialog", _Dialog)
+        plugin = env.enable()
+
+        plugin.field_action("microphone", "USB Mic", "settings")
+        plugin.field_action("language", "en", "settings")
+
+        assert opened == [("USB Mic", "settings"), "open"]

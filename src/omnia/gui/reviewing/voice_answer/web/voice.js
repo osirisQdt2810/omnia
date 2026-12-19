@@ -203,6 +203,7 @@
   // card another way (pressing one of its buttons or boxes, typing into a box) takes over from
   // it. Python acts on these only while a hands-free take is open. The 🎤 button's own presses
   // are the button's, never a takeover, and so are those in the Pronunciation check's box.
+  // While it waits to listen again after a silence (RETRY), any key and any click stop it.
   // Installed once per page; REMOVE takes it away.
   if (window.__omniaVoiceWatch) {
     return;
@@ -229,6 +230,16 @@
     return false;
   }
 
+  // Anywhere on the card but the 🎤 and the Pronunciation check's box.
+  function mine(node) {
+    for (; node && node !== document.body; node = node.parentNode) {
+      if (node.id === "omnia-voice-btn" || node.id === "omnia-pron") {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function typing(node) {
     return !!node && (node.tagName === "INPUT" || node.tagName === "TEXTAREA" ||
       node.isContentEditable === true);
@@ -238,6 +249,8 @@
     key: function (event) {
       if (event.key === "Escape") {
         send("cancel");
+      } else if (window.__omniaVoiceRetry) {
+        send("interact");
       } else if (typing(event.target) && !event.target.__omniaVoiceTyped) {
         // Once per box: the first key says the learner is typing, the rest say nothing new.
         event.target.__omniaVoiceTyped = true;
@@ -245,7 +258,7 @@
       }
     },
     press: function (event) {
-      if (answers(event.target)) {
+      if (answers(event.target) || (window.__omniaVoiceRetry && mine(event.target))) {
         send("interact");
       }
     },
@@ -253,6 +266,10 @@
   document.addEventListener("keydown", watch.key, true);
   document.addEventListener("pointerdown", watch.press, true);
 })();
+
+// ===RETRY===
+// Whether hands-free listening waits to listen again after a silence (WATCH reads it).
+window.__omniaVoiceRetry = __ARMED__;
 
 // ===REMOVE===
 (function () {
@@ -263,6 +280,7 @@
     }
   });
   delete window.omniaVoice;
+  delete window.__omniaVoiceRetry;
   var watch = window.__omniaVoiceWatch;
   if (watch) {
     document.removeEventListener("keydown", watch.key, true);

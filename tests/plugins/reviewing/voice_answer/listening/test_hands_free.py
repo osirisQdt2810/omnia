@@ -40,7 +40,9 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
     scoped_section,
 )
 
-AUTO = VoiceAnswerSettings(mode="auto")
+#: Hands-free, stopping at the first silence: what most tests here follow is one turn.
+#: Listening again after a silence (the default) has its own tests, :class:`TestListeningAgain`.
+AUTO = VoiceAnswerSettings(mode="auto", listen_again_seconds=0)
 #: The listen watchdog and the turn's own backstop, at the default timings.
 WATCHDOG_MS = 6000 + LISTEN_GRACE_MS
 BACKSTOP_MS = 6000 + 60_000 + LISTEN_GRACE_MS
@@ -290,6 +292,15 @@ class TestATurn:
         assert rig.bridge.answers_shown == 1
         assert rig.states() == [WAITING, LISTENING, RECORDING, TRANSCRIBING, IDLE]
 
+    def test_a_leading_ellipsis_is_neither_matched_nor_shown(self):
+        rig = _Rig(stt=FakeSTT(text="…. It will pay off."))
+
+        rig.speak()
+
+        result = rig.controller.result_for(rig.bridge.card)
+        assert result.transcript == "It will pay off"
+        assert result.payload()["transcript"] == "It will pay off"
+
     def test_the_answer_keeps_when_its_speech_began(self):
         rig = _Rig()
 
@@ -383,7 +394,12 @@ class TestNoAnswer:
 
     def test_an_empty_answer_runs_no_slower_check(self):
         rig = _Rig(
-            VoiceAnswerSettings(mode="auto", semantic_check=True, llm_feedback=True)
+            VoiceAnswerSettings(
+                mode="auto",
+                listen_again_seconds=0,
+                semantic_check=True,
+                llm_feedback=True,
+            )
         )
         rig.listen()
 
@@ -617,28 +633,49 @@ class TestALiveStreamItCannotTrust:
         session.queue.put(turn_listener._STOP)
         listener._work(session)
 
-    def test_digital_silence_is_not_an_empty_answer(self):
+    def test_digital_silence_stops_and_says_the_microphone_sends_no_sound(self):
         from tests.core.intelligence.speech.listening.synthetic import silence
 
+        silent: list[str] = []
         rig = _Rig()
+        rig.controller._on_silent_mic = silent.append
         mic, listener = self._real_listener(rig)
+        mic.device_name = "BT Headset"
         rig.listen()
 
-        # Exact zeros past the start timeout: what a CoreAudio input that cannot serve the
-        # format delivers. Before ADR-099 this was an empty "No answer", graded Again.
+        # Exact zeros past the start timeout: a headset whose microphone sends nothing to
+        # this computer. Before ADR-099 this was an empty "No answer", graded Again; before
+        # ADR-117 a silent fall-back to press-to-stop that seemed to hang on "Recording…".
         mic.send(silence(7000))
         self._run_worker(listener)
 
         assert rig.controller.result_for(rig.bridge.card) is None  # no "No answer"
-        assert rig.phase == RECORDING and rig.recorder.recording
+        assert rig.phase == IDLE and not rig.recorder.recording
         assert mic.active is False
-
-        rig.controller.toggle()
-
-        assert len(rig.stt.calls) == 1
-        assert rig.controller.result_for(rig.bridge.card).transcript.startswith(
-            "It will pay off"
+        assert silent == ["BT Headset"]
+        assert any(
+            "BT Headset sends no sound to this computer" in text
+            for text in rig.bridge.tooltips
         )
+        assert rig.stt.calls == []
+
+    def test_a_bluetooth_switch_of_about_a_second_of_zeros_is_not_silent(self):
+        from tests.core.intelligence.speech.listening.synthetic import (
+            noise,
+            silence,
+            tone,
+        )
+
+        rig = _Rig()
+        rig.controller._on_silent_mic = lambda _device: None
+        mic, listener = self._real_listener(rig)
+        rig.listen()
+
+        # A headset switching to its call profile: ~1.2 s of zeros, then the room and a voice.
+        mic.send(silence(1200) + noise(500, -60.0) + tone(800, -22.0))
+        self._run_worker(listener)
+
+        assert rig.phase == RECORDING  # speech started: not lost, not press-to-stop
 
     def test_no_audio_by_no_audio_ms_becomes_press_to_stop(self):
         from omnia.core.intelligence.speech.listening.endpointing import NO_AUDIO_MS
@@ -747,11 +784,12 @@ def _when_nothing_heard(choice: str = "", **card) -> VoiceAnswerSettings:
     """Advanced › "When nothing is heard" set to ``choice`` (the default when blank), and
     ``card``'s other settings, hands-free."""
     setup = {**({"on_silence": choice} if choice else {}), **card}
-    return VoiceAnswerSettings(mode="auto", **setup)
+    return VoiceAnswerSettings(mode="auto", listen_again_seconds=0, **setup)
 
 
 class TestWhenNothingIsHeard:
-    """ "When nothing is heard", the child of a card's "Show the answer after transcribing"."""
+    """ "When still nothing is heard", the child of a card's "Show the answer after
+    transcribing"."""
 
     def test_a_note_type_with_no_setup_shows_the_answer_anyway(self):
         rig = _Rig(_when_nothing_heard())
@@ -850,3 +888,180 @@ class TestACardsOwnTimings:
 
         assert rig.listener.endpointing.start_timeout_ms == 10000
         assert 10000 + LISTEN_GRACE_MS in [ms for ms, _ in rig.bridge.timers]
+
+
+#: Hands-free with the default "When nothing is heard, listen again after" (3 s).
+LISTENS_AGAIN = VoiceAnswerSettings(mode="auto")
+RETRY_MS = 3000
+
+
+def _armed(rig) -> list[bool]:
+    """What the page was told, in order: whether a key or a click stops a wait."""
+    return [
+        "= true;" in js for js in rig.bridge.evals if "window.__omniaVoiceRetry =" in js
+    ]
+
+
+class TestListeningAgain:
+    """ADR-117: a listen that hears nothing listens again by itself, a few times."""
+
+    def test_by_default_it_waits_three_seconds_then_listens_again(self):
+        rig = _Rig(LISTENS_AGAIN)
+        rig.listen()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert rig.phase == WAITING and rig.listener.starts == 1
+        assert rig.controller.result_for(rig.bridge.card) is None
+        assert rig.bridge.answers_shown == 0
+        assert rig.states()[-1] == WAITING
+        rig.bridge.fire_timers(RETRY_MS)
+        assert rig.phase == LISTENING and rig.listener.starts == 2
+
+    def test_after_three_tries_it_stops_as_the_card_says(self):
+        from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
+            MAX_SILENT_RETRIES,
+        )
+
+        rig = _Rig(LISTENS_AGAIN)
+        rig.listen()
+        for _ in range(MAX_SILENT_RETRIES):
+            rig.listener.emit(NO_SPEECH, 6000)
+            rig.bridge.fire_timers(RETRY_MS)
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert MAX_SILENT_RETRIES == 3
+        assert rig.listener.starts == 1 + MAX_SILENT_RETRIES
+        assert rig.controller.result_for(rig.bridge.card).transcript == ""
+        assert rig.states()[-1] == NO_ANSWER
+
+    def test_a_take_with_no_words_listens_again_too(self):
+        rig = _Rig(LISTENS_AGAIN, stt=FakeSTT(text="  "))
+
+        rig.speak()
+
+        assert rig.phase == WAITING
+        rig.bridge.fire_timers(RETRY_MS)
+        assert rig.phase == LISTENING
+
+    def test_the_wait_follows_the_setting(self):
+        rig = _Rig(VoiceAnswerSettings(mode="auto", listen_again_seconds=1.5))
+        rig.listen()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+        rig.bridge.fire_timers(RETRY_MS)
+        assert rig.phase == WAITING
+        rig.bridge.fire_timers(1500)
+        assert rig.phase == LISTENING
+
+    def test_stop_gives_the_empty_answer_at_once(self):
+        rig = _Rig(VoiceAnswerSettings(mode="auto", listen_again_seconds=0))
+        rig.listen()
+
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        assert rig.controller.result_for(rig.bridge.card).transcript == ""
+
+    def test_any_key_or_click_while_it_waits_stops_it(self):
+        rig = _Rig(LISTENS_AGAIN)
+        rig.listen()
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        rig.controller.take_over()  # the card's script: a key or a click while armed
+        rig.bridge.fire_timers(RETRY_MS)
+
+        assert rig.phase == IDLE and rig.listener.starts == 1
+        assert _armed(rig) == [True, False]
+
+    def test_showing_the_answer_while_it_waits_stops_it(self):
+        rig = _Rig(LISTENS_AGAIN)
+        rig.listen()
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        rig.controller.on_answer_shown()
+        rig.bridge.fire_timers(RETRY_MS)
+
+        assert rig.phase == IDLE and rig.listener.starts == 1
+
+    def test_esc_while_it_waits_cancels(self):
+        rig = _Rig(LISTENS_AGAIN)
+        rig.listen()
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        rig.controller.cancel()
+        rig.bridge.fire_timers(RETRY_MS)
+
+        assert rig.phase == IDLE and rig.listener.starts == 1
+
+    def test_listening_again_tells_the_page_keys_no_longer_stop_it(self):
+        rig = _Rig(LISTENS_AGAIN)
+        rig.listen()
+        rig.listener.emit(NO_SPEECH, 6000)
+
+        rig.bridge.fire_timers(RETRY_MS)
+
+        assert _armed(rig) == [True, False]
+
+    def test_a_new_question_has_its_three_tries_again(self):
+        rig = _Rig(LISTENS_AGAIN)
+        for _ in range(2):
+            rig.listen()
+            for _ in range(3):
+                rig.listener.emit(NO_SPEECH, 6000)
+                rig.bridge.fire_timers(RETRY_MS)
+
+        assert rig.listener.starts == 8 and rig.phase == LISTENING
+
+    def test_a_microphone_that_sends_no_sound_is_not_listened_to_again(self):
+        from omnia.core.intelligence.speech.listening import SilentInput
+
+        silent: list[str] = []
+        rig = _Rig(LISTENS_AGAIN)
+        rig.controller._on_silent_mic = silent.append
+        rig.listen()
+
+        rig.listener.fail(SilentInput("BT Headset"))
+        rig.bridge.fire_timers(RETRY_MS)
+
+        assert rig.phase == IDLE and rig.listener.starts == 1
+        assert silent == ["BT Headset"]
+
+
+class TestTheLiveMeter:
+    """ADR-117: while it listens, the chip shows what it hears and why it has not started."""
+
+    @staticmethod
+    def _reading(level, *, voiced=False):
+        from omnia.core.intelligence.speech.listening import MeterReading
+
+        return MeterReading(level, -60.0, -51.0, voiced)
+
+    def test_the_chip_shows_a_meter_and_why_it_waits(self):
+        rig = _Rig()
+        rig.listen()
+
+        rig.listener.meter(self._reading(-56.0))
+
+        # The snippet carries its state as JSON, non-ASCII escaped.
+        state = rig.bridge.evals[-1].encode().decode("unicode_escape")
+        assert "Listening… ●●○○○" in state
+        assert "Too quiet to start" in state
+
+    def test_loud_but_not_voice_like_says_so(self):
+        rig = _Rig()
+        rig.listen()
+
+        rig.listener.meter(self._reading(-40.0))
+
+        assert "not voice-like" in rig.bridge.evals[-1]
+
+    def test_no_meter_once_speech_started(self):
+        rig = _Rig()
+        rig.listen()
+        rig.listener.emit(SPEECH_STARTED, 500)
+        drawn = len(rig.bridge.evals)
+
+        rig.listener.meter(self._reading(-30.0, voiced=True))
+
+        assert len(rig.bridge.evals) == drawn

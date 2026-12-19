@@ -310,6 +310,13 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 2. **Just speak.** The 🎤 reads **Listening…** with a dashed outline. In a noisy room, set
    **Sensitivity** to *Low*.
    - On a quiz card, say the option's number, its letter or its words.
+   - While it waits for you, five dots after **Listening…** show how loud it hears you
+     (●●●○○); they fill up as you get close to the level an answer starts at. Hover the 🎤 to
+     read why it has not started: *Too quiet*, *Loud enough, but not voice-like*, or *No sound
+     comes from the microphone*.
+3. **Say nothing, and it listens again.** **When nothing is heard, listen again after** (3 s)
+   shows *Nothing heard*, waits, then listens once more, up to 3 times on a card. Any key, a
+   click on the card or showing the answer stops the waiting; *Stop* turns it off.
 
    ![The 🎤 button reads "Listening…" with a dashed red outline](images/08-listening.png)
 
@@ -323,6 +330,14 @@ Both are under **Listening & recognition**, just above **Mode**.
   playing in full quality. It belongs to this computer only: each computer you review on keeps
   its own, and every note type uses it. A note type's page shows it too, marked *This computer,
   every note type*; changing it there changes it for this computer.
+  - **Check level…**, under it, listens to the microphone picked on screen and shows its level:
+    *Sound arrives*, *very quietly* (raise its input level), or *sends no sound to this
+    computer*.
+  - When the microphone sends no sound at all, Voice Answer stops and says *"… sends no sound to
+    this computer"*, with **Use** *(your computer's own microphone)* to switch in one click and
+    **How to fix**. Check its input meter in your system's sound settings. A Bluetooth headset
+    that is also connected to your phone (multipoint), or has Speak-to-Chat on, can send nothing:
+    disconnect it from the phone, or turn those off.
 - **Noise handling**: **Standard | Robust | Neural**, *Standard* by default. It travels with
   your settings like the others, and a note type or a card may have its own (Robust on a deck
   you review on the bus, say).
@@ -330,7 +345,9 @@ Both are under **Listening & recognition**, just above **Mode**.
   - *Robust* also checks that the sound is voice-like and keeps changing, so a fan, an air
     conditioner or a constant hiss cannot keep a listen open. **Voice strictness** (*Low*,
     *Medium*, *High*) sets how voice-like a sound must be: *Low* for a soft voice in a quiet
-    room, *High* next to a loud fan.
+    room, *High* next to a loud fan. It judges your voice against the room it hears: a voice a
+    little louder than a fan still counts, the fan alone does not. Far from the microphone, pick
+    *Medium* or *Low*.
   - *Neural* lets a voice-activity model on your [endpoint](../glossary/README.md#endpoint)
     decide, with its **Voice-activity model** and **Speech threshold**. It is greyed until
     [omnia-infer](../glossary/README.md#omnia-infer) offers such a model.
@@ -481,6 +498,12 @@ How it listens:
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
   telephone quality for as long as Voice Answer listens or records. Pick the computer's
   built-in microphone in **Microphone** to keep the headset for listening only.
+- **A Bluetooth headset connected to two devices** (multipoint, a phone and this computer) or
+  with Speak-to-Chat on may send no sound at all: Voice Answer then says so and offers your
+  computer's own microphone. **Check level…** under **Microphone** tells you before you review.
+- **Far from the microphone,** with **Noise handling** on *Robust*, set **Voice strictness** to
+  *Medium* or *Low*: *High* can take a quiet, far voice over a fan for noise. The dots after
+  **Listening…** show whether it hears you.
 - **A constant noise can keep a listen open:** with *Standard*, a fan or hiss as loud as your
   voice sounds like you are still speaking, so the answer only ends at **Longest answer**. Set
   **Noise handling** to *Robust*.
@@ -517,10 +540,10 @@ How it listens:
   needle." is not counted wrong against "knitting needle". Typed answers are never changed.
 - **After transcribing:** under **After answering**, **Show the answer after transcribing** (on
   by default) turns the card
-  once your words are written down. **When nothing is heard**, shown only while it is on,
-  decides what Auto mode does when you say nothing: **Show the answer anyway** (the default), or
-  **Stay on the question** until you press to answer again. A wrong answer still shows the
-  answer and is graded. Customise them for one note type or card with **Note types / cards**.
+  once your words are written down. **When still nothing is heard**, shown only while it is on,
+  decides what Auto mode does when you say nothing, once listening again is over: **Show the
+  answer anyway** (the default), or **Stay on the question** until you press to answer again.
+  A wrong answer still shows the answer and is graded. Customise them for one note type or card with **Note types / cards**.
 - **Settings appear with their switch:** a setting that only acts under another (the Auto
   settings under **Mode**) is hidden while that switch is off,
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
@@ -540,10 +563,12 @@ How it listens:
 | *"No sentence-embedding model is chosen"* | Pick one in **Sentence embedding model**, just below **Also check meaning** on Voice Answer's page. It lists none? Install one on your [omnia-infer](../glossary/README.md#omnia-infer) [endpoint](../glossary/README.md#endpoint)'s card in **🔑 Keys**. Or turn the meaning check off. |
 | *"Could not open the microphone"* | Check the system's microphone permission for Anki, and that a microphone is connected. |
 | *"Nothing was heard"* | The recording was silent or too quiet. Move closer to the microphone. |
+| *"… sends no sound to this computer"* | The microphone delivers nothing. Click **Use** *(your computer's own microphone)*, or check its input meter in the system's sound settings; a Bluetooth headset: disconnect it from your phone, or turn off multipoint and Speak-to-Chat. |
+| *Nothing heard*, then it listens again | You said nothing in time; it listens again after **When nothing is heard, listen again after**. Press any key to stop it, or set it to *Stop*. |
 | No 🎤 after **Edit** | The window is too narrow, the bar is hidden, or **Show the 🎤 button** is off. Widen the window, or turn the button on. The shortcut works either way. |
 | The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Record shortcut**. |
 | The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **Mode** to *Auto (hands-free)*. |
-| *No answer* although you spoke | It did not hear you start. Set **Sensitivity** to *High*, or raise **Wait for you to speak**. |
+| *No answer* although you spoke | It did not hear you start. Watch the dots after **Listening…**: few dots, set **Sensitivity** to *High* or move closer; full dots with *not voice-like*, lower **Voice strictness**. Or raise **Wait for you to speak**. |
 | The answer does not end while a fan or hiss goes on | The noise sounds like speech to *Standard*. Set **Noise handling** to *Robust*, and raise **Voice strictness** if it still waits. |
 | Your headset sounds like a phone call while it listens | Its microphone opened in call mode. Pick the computer's built-in microphone in **Microphone**. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |

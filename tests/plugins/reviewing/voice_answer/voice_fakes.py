@@ -308,14 +308,16 @@ class FakeListener:
         self.endpointing: Any = None
         self._on_event: Any = None
         self._on_error: Any = None
+        self._on_meter: Any = None
 
-    def start(self, endpointing, on_event, on_error) -> None:
+    def start(self, endpointing, on_event, on_error, on_meter=None) -> None:
         if self.fail_start is not None:
             raise self.fail_start
         self.starts += 1
         self.listening = True
         self.endpointing = endpointing
         self._on_event, self._on_error = on_event, on_error
+        self._on_meter = on_meter
 
     def stop(self) -> None:
         if self.listening:
@@ -330,6 +332,10 @@ class FakeListener:
 
     def fail(self, error: Exception) -> None:
         self._on_error(error)
+
+    def meter(self, reading: Any) -> None:
+        """Post a meter reading, as the worker does every ``METER_MS``."""
+        self._on_meter(reading)
 
     def summary(self) -> dict:
         return {"heard_ms": self.heard_ms}
@@ -367,6 +373,8 @@ class FakeLiveInput:
         self.starts = 0
         self.stops = 0
         self.fail_start: Optional[Exception] = None
+        #: The opened microphone's name, as the live input reports it.
+        self.device_name = ""
         self._on_chunk: Any = None
         self._on_stopped: Any = None
 

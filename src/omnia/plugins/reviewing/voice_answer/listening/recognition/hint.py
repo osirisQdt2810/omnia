@@ -13,7 +13,9 @@ itself on this card (it then runs as Off: no context to give, an answer of sever
 Sound-alikes; Lead-in with no sentence holding the answer runs as Light) or when a check changed
 what was heard. A prompted result that is empty or less
 sure than :data:`CONFIDENCE_FLOOR` is heard again without the prompt and the better one kept: a
-prompt can lead Whisper astray, down to an empty transcript. Every prompt stays within
+prompt can lead Whisper astray, down to an empty transcript. One that repeats its prompt
+(:class:`~.echo.PromptEcho`) is thrown away and the take heard again without it. Every prompt
+stays within
 :data:`MAX_PROMPT_CHARS`, inside the window Whisper reads, cut at a word.
 
 The Pronunciation check is sent the expected answer as its prompt while its own "Hint the
@@ -34,6 +36,7 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.listening.recognition.aids import HintAids
+from omnia.plugins.reviewing.voice_answer.listening.recognition.echo import PromptEcho
 from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
     NEEDS_PROMPT,
     OFF,
@@ -204,7 +207,8 @@ class RecognitionHint(ABC):
 
         A prompted transcript that is empty, or less sure than :data:`CONFIDENCE_FLOOR`, is
         heard once more without the prompt, and the one that scores higher (words first, then
-        confidence; a tie keeps the prompted one) is kept.
+        confidence; a tie keeps the prompted one) is kept. One that repeats the prompt is
+        heard once more without it, and only that one is kept.
         """
         built = self.prompt()
         if built.note is not None:
@@ -217,6 +221,13 @@ class RecognitionHint(ABC):
         prompted = stt.with_prompt(built.text).transcribe(
             audio, mime="audio/wav", language=language
         )
+        if PromptEcho(built.text, self.card.answers).repeats(prompted.text):
+            logger.info(
+                "voice_answer: the prompted transcript repeated its prompt; heard again "
+                "without it"
+            )
+            plain = stt.transcribe(audio, mime="audio/wav", language=language)
+            return Hearing(plain, built.text, built.note)
         if _score(prompted) >= (True, CONFIDENCE_FLOOR):
             return Hearing(prompted, built.text, built.note)
         plain = stt.transcribe(audio, mime="audio/wav", language=language)

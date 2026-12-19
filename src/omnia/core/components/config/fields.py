@@ -322,6 +322,9 @@ class ConfigField:
         segmented: For a choice of more than three: drawn as one segmented control anyway (an
             ordered scale read left to right, Voice Answer's Hint strength), each option
             greyed with its reason when it cannot be picked. ``False``: a dropdown past three.
+        action_label: A button drawn under the control (a ``Text`` pair, "Check level…"):
+            pressing it asks the feature's :meth:`~omnia.core.plugin.Component.field_action`
+            with the value on screen (Voice Answer's microphone check). ``""``: none.
     """
 
     key: str
@@ -368,6 +371,7 @@ class ConfigField:
     choice_unavailable: Optional[Mapping[str, str]] = None
     listed: bool = False
     segmented: bool = False
+    action_label: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

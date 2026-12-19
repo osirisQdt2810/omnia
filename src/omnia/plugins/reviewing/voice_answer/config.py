@@ -229,6 +229,36 @@ class VoiceAnswerSettings(PersistedModel):
             "Không nói gì trong khoảng này thì câu trả lời là trống: “Không có câu trả lời”.",
         ),
     )
+    # A new key (ADR-117): an older build ignores it and stops at the first silence. 0 = Stop.
+    listen_again_seconds: float = Field(
+        3.0,
+        per_note_type=True,
+        ge=0.0,
+        le=10.0,
+        step=0.5,
+        title=Text(
+            "When nothing is heard, listen again after",
+            "Khi không nghe thấy gì, nghe lại sau",
+        ),
+        unit=_SECONDS,
+        off_label=Text("Stop", "Dừng"),
+        on_value=3.0,
+        section=_LISTENING,
+        requires=_IN_AUTO,
+        view=_ON_THE_QUESTION,
+        description=Text(
+            "When a listen ends with nothing heard, it listens again by itself after this "
+            "wait, up to 3 times on a card; then it stops as below (When still nothing is "
+            "heard).\n"
+            "• Any key, a click on the card or showing the answer stops the waiting.\n"
+            "• Stop: it stops at the first silence.",
+            "Khi một lượt nghe kết thúc mà không nghe thấy gì, nó tự nghe lại sau khoảng chờ "
+            "này, tối đa 3 lần trên một thẻ; sau đó nó dừng như bên dưới (Khi vẫn không nghe "
+            "thấy gì).\n"
+            "• Nhấn phím bất kỳ, bấm vào thẻ hoặc hiện đáp án sẽ dừng việc chờ.\n"
+            "• Dừng: nó dừng ngay lần im lặng đầu tiên.",
+        ),
+    )
     # At most 30 s of waiting and 90 s of answer: a take stays within the two minutes a manual
     # recording is capped at (and so under the cloud transcription APIs' 25 MB upload limit).
     # Its clock backstop, for a stream that stalls, adds a 2 s grace (122 s at the most).

@@ -130,6 +130,21 @@ class ConfigOps:
         plugin = self._window._plugin(str(data.get("id", "")))
         return Previews.answer(plugin, data) if plugin is not None else {}
 
+    def on_field_action(self, data: dict[str, Any]) -> None:
+        """The button under a field of the open pane: its feature acts on the value on screen.
+
+        Deferred like every window opened from this page, so a window the feature opens
+        composites; nothing is saved here.
+        """
+        key = str(data.get("key", ""))
+        plugin = self._window._plugin(self._window._pane)
+        if not key or plugin is None:
+            return
+        value = data.get("value")
+        from aqt.qt import QTimer
+
+        QTimer.singleShot(0, lambda: plugin.field_action(key, value, self._window))
+
     def on_capture_shortcut(self, data: dict[str, Any]) -> None:
         """Record a new key combination for one shortcut field of the open panel.
 

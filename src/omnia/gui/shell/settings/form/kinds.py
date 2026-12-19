@@ -75,7 +75,9 @@ def control_for(field: ConfigField) -> str:
             return "dropdown"
         return "segmented"
     if kind in ("int", "float"):
-        if not is_draggable(field):
+        # A number whose 0 means "off" (``off_label``) is drawn with its switch, which only the
+        # number control has.
+        if not is_draggable(field) or field.off_label:
             return "number"
         # Several cutoffs on one axis are one decision. Drawn as one track, the bands between
         # them — which is the whole content of the setting — are visible without reading any

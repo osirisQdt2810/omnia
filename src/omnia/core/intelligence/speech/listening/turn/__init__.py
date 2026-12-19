@@ -19,6 +19,7 @@ from omnia.core.intelligence.speech.listening.turn.detector import (
     TurnDetector,
 )
 from omnia.core.intelligence.speech.listening.turn.events import (
+    LOUD_AT_TIMEOUT,
     MAX_DURATION,
     NO_SPEECH,
     SILENCE,
@@ -31,6 +32,7 @@ __all__ = [
     "CALIBRATING",
     "DONE",
     "LISTENING",
+    "LOUD_AT_TIMEOUT",
     "MAX_DURATION",
     "NO_SPEECH",
     "ONSET",
