@@ -11,7 +11,7 @@ mất.
 
 Bạn học một thẻ từ vựng bắt gõ từ:
 
-1. **Bật tính năng.** Trang của nó có **Các dải điểm** trong phần **Gõ**: một thanh trượt với ba
+1. **Bật tính năng.** Trang của nó có **Các dải điểm khi gõ** trong phần **Gõ**: một thanh trượt với ba
    mốc, **Again khi dưới**, **Mốc đạt** và **Easy từ**. Mặc định, điểm dưới `0.70` là Hard, còn lại
    là Good.
    - Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên. Giá trị của mốc hiện phía trên nó.
@@ -47,7 +47,7 @@ Bạn học một thẻ từ vựng bắt gõ từ:
    khi chọn** đổi tỉ lệ đúng thành điểm: từ `0.80` là Good, từ `0.50` là Hard, thấp hơn là Again.
    Không bao giờ Easy: chọn đúng cho thấy bạn nhận ra đáp án, chưa phải tự nhớ ra nó.
 6. **Để ý thời gian.** Câu trả lời chậm hơn **Chậm hơn** (mặc định 10 giây mỗi câu)<!-- setting: answer_grading.choice_slow_seconds -->
-   bị **Trừ điểm khi chậm** (mặc định 25%)<!-- setting: answer_grading.choice_slow_penalty -->: tỉ lệ đúng × 0.75.
+   bị **Trừ điểm khi trả lời chậm** (mặc định 25%)<!-- setting: answer_grading.choice_slow_penalty -->: tỉ lệ đúng × 0.75.
 
    | Bạn trả lời | Tỉ lệ | Điểm số | Điểm ôn |
    |---|---|---|---|
@@ -91,7 +91,7 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
 - **Các tính năng chấm điểm khác:** khi hai bộ chấm cùng đo một câu trả lời, bộ chấm đứng thấp hơn
   trong [thứ tự chấm điểm](../glossary/README.vi.md#thứ-tự-chấm-điểm) của Grading Status thay điểm của bộ kia (mặc định là Voice Answer). Trên
   thẻ quá hạn, Overdue Guard giữ điểm gõ (một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin)); Good hay Easy
-  của một lựa chọn thành Hard trừ khi bạn tick **Lựa chọn và bài kiểm tra** ở đó.
+  của một lựa chọn thành Hard trừ khi bạn tick **Lựa chọn và bài kiểm tra giữ điểm** ở đó.
 - **Chỉ ô gõ của chính Anki được tính.** [Ô gõ](../glossary/README.vi.md#ô-gõ) riêng của template không
   được thấy. Ô gõ mà Memory Stages thêm vào là ô của Anki. Ô mà Memory Stages điền bằng cú bấm của
   bạn không được chấm như câu gõ.
@@ -120,7 +120,7 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
 
 - *Tools → Omnia* → **Answer Grading**, trong mục **Chấm điểm**: công tắc, **Gõ** và **Chọn**.
 - **Note type / thẻ** cạnh **Hướng dẫn** trên trang đó: các dải điểm và giới hạn chậm [riêng của một note type hay một thẻ](../glossary/README.vi.md#cài-đặt-theo-note-type).
-- **Hiện thống kê** thêm bảng Answer Grading vào màn hình *Statistics* của Anki: thẻ **Gõ** và thẻ
+- **Hiện bảng thống kê** thêm bảng Answer Grading vào màn hình *Statistics* của Anki: thẻ **Gõ** và thẻ
   **Chọn** (bạn chọn đúng thường tới đâu, thời gian trung vị, theo note type).
 - *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** → tab **Grading Status** → **Thứ tự chấm**:
   bộ chấm nào quyết định.

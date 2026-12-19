@@ -21,7 +21,7 @@ Bạn đọc thấy *I am agree with you* trên một trang web và muốn viế
 
    ![Các nút của clipper dưới phần bôi đen: thêm, tra cứu và cây đũa thần màu xanh lá](../clippers/images/pill.png)
 
-3. **Nhấn cây đũa thần.** Khung **Correction** mở ra theo **Kiểm tra theo** (văn viết hay văn nói).
+3. **Nhấn cây đũa thần.** Khung **Correction** mở ra theo **Kiểm tra cụm từ theo** (văn viết hay văn nói).
    - Mỗi chỗ sửa là một thẻ: chữ trước → sau. **Why?** hiện lý do.
    - **Writing** / **Speaking** ở trên cùng kiểm tra theo kiểu còn lại.
    - Khung liệt kê tối đa số chỗ sửa ở **Hiện tối đa**, quan trọng nhất trước.
@@ -70,7 +70,7 @@ Note type *Sentence practice* của bạn giữ một câu bạn viết trong fi
 
 5. **Để Smart Notes làm việc này.** Bật **Dùng làm công cụ của Smart Notes** trên trang Phrase Check.
    Trong [Smart Notes](../smart-notes/README.vi.md), mở **Tools** của field **Sentence (fixed)** rồi
-   chọn **Sửa câu**: quy tắc của bạn điền sẵn **Field nguồn** và cách ghi. Từ đó Smart Notes sửa câu
+   chọn **Sửa câu**: quy tắc của bạn điền sẵn **Field cần kiểm tra** và cách ghi. Từ đó Smart Notes sửa câu
    khi một note được thêm hoặc tạo lại.
 
    ![Công tắc Dùng làm công cụ của Smart Notes trên trang Phrase Check](images/07-tool.vi.png)

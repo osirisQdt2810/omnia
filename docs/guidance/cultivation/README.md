@@ -13,7 +13,7 @@ You study your English decks for a week and want to see the effect.
 2. **Study as usual, then press Refresh.** **Today** shows what today's reviews added.
    **Streak**, **Lifetime** and the history chart fill in day by day.
    ![Cultivation, Overview: Today, Retention 30d, Streak, Lifetime, Words and Overdue](images/02-today.png)
-3. **Open How it counts.** **Counting since** is your start day: move it back to count older
+3. **Open How it counts.** **Count words reviewed since** is your start day: move it back to count older
    reviews too. **Count suspended and buried cards** is on at first. **Start over from today**
    forgets the recorded days.
    ![Cultivation, How it counts: the start day, suspended cards, Start over, and what raises the level](images/03-how-it-counts.png)
@@ -44,7 +44,7 @@ The levels, by words you can recall now:
   The page warns when cards have no [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) memory state.
 - **Nothing before the start day counts** until you review it again.
 - **It only reads.** Cultivation never changes a card, a note or a deck.
-- **Off, you can still set it up.** Its page opens on **How it counts**: set **Counting since**
+- **Off, you can still set it up.** Its page opens on **How it counts**: set **Count words reviewed since**
   first if you like. Your level shows once it is on.
 
 ## When something looks wrong
@@ -55,7 +55,7 @@ The levels, by words you can recall now:
 | The level moves when you study a non-English deck | Expected: every deck counts |
 | *…cards have no FSRS memory state…* | Deck options → [FSRS](../glossary/README.md#fsrs-stability-and-retrievability) → switch it on, then Optimize |
 | **Today** shows a dash | The first recorded day. It fills in tomorrow |
-| **Counting since** jumps back to the old day | You picked a day after today. Pick today or earlier |
+| **Count words reviewed since** jumps back to the old day | You picked a day after today. Pick today or earlier |
 | The page shows "undefined" after an update | Restart Anki |
 
 ## Where

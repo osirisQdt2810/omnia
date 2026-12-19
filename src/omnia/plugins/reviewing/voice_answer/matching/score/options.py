@@ -1,7 +1,7 @@
 """The spoken score's knobs, for one card (pure).
 
 Every factor always counts; a hesitation cost of 0 leaves hesitation out. The knobs are the
-Spoken score group's (inside Grading), which a note type or one card of it may have its own of;
+Spoken score group's (right before Grading), which a note type or one card of it may have its own of;
 the speed factor's end is the Recording setting "Wait for you to speak", and the word-match
 threshold is Answer matching's.
 

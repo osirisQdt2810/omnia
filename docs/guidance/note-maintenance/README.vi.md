@@ -44,7 +44,7 @@ field**. Chọn một tác vụ để xem tùy chọn của nó; rê chuột lê
 - **Sau đó Smart Notes coi các field này là của bạn.** Khi **Khi ghi đè, thay thế** là "Chỉ thứ
   Omnia đã tạo", lần tạo lại sẽ không đụng tới chúng.
 - **Note bạn sửa trong lúc đang xem trước** sẽ bị bỏ qua.
-- **Thay chữ trong mọi field** chưa được chọn cho tới khi bạn chọn. **Tìm** khớp chính xác, phân
+- **Thay chữ trong mọi field** chưa được chọn cho tới khi bạn chọn. **Đoạn chữ cần tìm** khớp chính xác, phân
   biệt chữ hoa chữ thường.
 
 ## Khi có gì đó không đúng
@@ -57,7 +57,7 @@ field**. Chọn một tác vụ để xem tùy chọn của nó; rê chuột lê
 | *Omnia: các note đang chọn không cần dọn dẹp.* | Các tác vụ đã chọn không tìm thấy gì để đổi |
 | Không có **🧹 Omnia · Dọn dẹp note…** trong menu | Note Maintenance đang tắt, hoặc bạn chuột phải vào thanh bên |
 | *…note đã thay đổi từ lúc xem trước — để nguyên.* | Bạn đã sửa chúng lúc xem trước. Chạy lại |
-| **Thay chữ trong mọi field** không làm gì | Nó chưa được chọn, **Tìm** đang trống, hoặc chữ hoa khác nhau |
+| **Thay chữ trong mọi field** không làm gì | Nó chưa được chọn, **Đoạn chữ cần tìm** đang trống, hoặc chữ hoa khác nhau |
 | Một ghi chú ở đầu trang ghi *Chưa lưu* | Thay đổi vừa rồi chưa được giữ. Đổi lại lần nữa, hoặc xem lại field nó nêu |
 
 ## Ở đâu

@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from omnia.core.language.i18n import t
+from omnia.core.language.i18n import Help, t
 from omnia.core.reviewer.ease_pipeline import EASE_NAMES, GradeSource
 from omnia.plugins.grading.overdue_guard.config import OverdueGuardSettings
 from omnia.plugins.grading.overdue_guard.detection.rule import (
@@ -312,45 +312,63 @@ class GradePath:
         """
         card = self._card
         interval, late = _plain(card.interval), _plain(card.late)
-        return "\n\n".join(
-            (
+        return Help.written(
+            what=[
                 t(
                     "This page has no real card, so the days are estimated with Anki's default "
                     "SM-2 deck options: Starting ease 2.5, Hard interval 1.2, Easy bonus 1.3.",
                     "Trang này không có thẻ thật, nên số ngày được ước lượng theo tuỳ chọn deck "
                     "SM-2 mặc định của Anki: Starting ease 2.5, Hard interval 1.2, Easy bonus 1.3.",
-                ),
+                )
+            ],
+            why=[
                 t(
-                    "• Good: (interval + half the days late) × 2.5 = ({interval} + {late} / 2) × "
-                    "2.5 ≈ {good}. Remembering a late card earns half the delay.\n"
-                    "• Hard: interval × 1.2, at least one day more = {hard}. Days late do not "
-                    "count.\n"
-                    "• Easy: (interval + days late) × 2.5 × 1.3 = ({interval} + {late}) × 2.5 × "
-                    "1.3 ≈ {easy}.",
-                    "• Good: (interval + một nửa số ngày trễ) × 2.5 = ({interval} + {late} / 2) × "
-                    "2.5 ≈ {good}. Nhớ được một thẻ trễ thì được cộng một nửa số ngày trễ.\n"
-                    "• Hard: interval × 1.2, ít nhất thêm một ngày = {hard}. Ngày trễ không được "
-                    "tính.\n"
-                    "• Easy: (interval + số ngày trễ) × 2.5 × 1.3 = ({interval} + {late}) × 2.5 × "
-                    "1.3 ≈ {easy}.",
+                    "You can check every “about” this example shows.",
+                    "Bạn có thể tự kiểm tra mọi con số “khoảng” mà ví dụ này hiện.",
+                )
+            ],
+            formula=[
+                t(
+                    "Good: (interval + half the days late) × 2.5 = ({interval} + {late} / 2) × "
+                    "2.5 ≈ {good}. Remembering a late card earns half the delay.",
+                    "Good: (interval + một nửa số ngày trễ) × 2.5 = ({interval} + {late} / 2) × "
+                    "2.5 ≈ {good}. Nhớ được một thẻ trễ thì được cộng một nửa số ngày trễ.",
                     interval=interval,
                     late=late,
                     good=day_count(round(card.days_after(3))),
+                ),
+                t(
+                    "Hard: interval × 1.2, at least one day more = {hard}. Days late do not "
+                    "count.",
+                    "Hard: interval × 1.2, ít nhất thêm một ngày = {hard}. Ngày trễ không được "
+                    "tính.",
                     hard=day_count(round(card.hard_days())),
+                ),
+                t(
+                    "Easy: (interval + days late) × 2.5 × 1.3 = ({interval} + {late}) × 2.5 × "
+                    "1.3 ≈ {easy}.",
+                    "Easy: (interval + số ngày trễ) × 2.5 × 1.3 = ({interval} + {late}) × 2.5 × "
+                    "1.3 ≈ {easy}.",
+                    interval=interval,
+                    late=late,
                     easy=day_count(round(card.days_after(_EASE_EASY))),
                 ),
                 self._cap_sum(interval),
+            ],
+            watch_out=[
                 t(
                     "Other deck options, or FSRS, give other days. With FSRS a late Hard can "
-                    "wait much longer than this: that is when the cap shortens it. Whether the "
-                    "card is overdue, whether Hard would wait too long, and the cap follow the "
-                    "real rule.",
+                    "wait much longer than this: that is when the cap shortens it.",
                     "Tuỳ chọn deck khác, hoặc FSRS, sẽ cho số ngày khác. Với FSRS, Hard khi trễ "
-                    "có thể chờ lâu hơn thế này nhiều: đó là lúc giới hạn rút ngắn nó. Việc thẻ có "
-                    "bị coi là quá hạn không, Hard có chờ quá lâu không, và giới hạn vẫn theo "
-                    "đúng quy tắc thật.",
+                    "có thể chờ lâu hơn thế này nhiều: đó là lúc giới hạn rút ngắn nó.",
                 ),
-            )
+                t(
+                    "Whether the card is overdue, whether Hard would wait too long, and the cap "
+                    "follow the real rule.",
+                    "Việc thẻ có bị coi là quá hạn không, Hard có chờ quá lâu không, và giới hạn "
+                    "vẫn theo đúng quy tắc thật.",
+                ),
+            ],
         )
 
     def _cap_sum(self, interval: str) -> str:
@@ -359,9 +377,9 @@ class GradePath:
         cap = day_count(self._cap.limit(self._card.interval))
         if self._settings.hard_cap_days > 0:
             return t(
-                "• Late Hard waits at most: {interval} × {factor}, at most {days} days and "
+                "Late Hard waits at most: {interval} × {factor}, at most {days} days and "
                 "at least one day more than the interval = {cap}.",
-                "• Hard khi trễ chờ tối đa: {interval} × {factor}, tối đa {days} ngày và ít "
+                "Hard khi trễ chờ tối đa: {interval} × {factor}, tối đa {days} ngày và ít "
                 "nhất thêm một ngày so với interval = {cap}.",
                 interval=interval,
                 factor=factor,
@@ -369,9 +387,9 @@ class GradePath:
                 cap=cap,
             )
         return t(
-            "• Late Hard waits at most: {interval} × {factor}, at least one day more than "
+            "Late Hard waits at most: {interval} × {factor}, at least one day more than "
             "the interval = {cap}.",
-            "• Hard khi trễ chờ tối đa: {interval} × {factor}, ít nhất thêm một ngày so với "
+            "Hard khi trễ chờ tối đa: {interval} × {factor}, ít nhất thêm một ngày so với "
             "interval = {cap}.",
             interval=interval,
             factor=factor,

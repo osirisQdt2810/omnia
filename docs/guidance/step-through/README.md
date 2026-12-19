@@ -52,8 +52,8 @@ They are on **Features → Step-through**, each with an ⓘ:
 - **Word that moves on** (next): said at the end of a part, it reveals it. “done” always works.
 - **Remember weak parts** (off): each part's last score is kept on the card, and the weakest part
   is asked one form easier next time (a box becomes a cue, a cue a choice).
-- Per note type: **Step through long answers** (on for Interview Speaking), **Parts field**
-  (Parts), **Answer field** (Answer), **Key phrases field** (KeyPhrases).
+- Per note type: **Step through long answers** (on for Interview Speaking), **Field with the answer's parts**
+  (Parts), **Field with the whole answer** (Answer), **Key phrases field** (KeyPhrases).
 
 ![Features, Step-through: Interview Speaking with its fields](images/05-features.png)
 

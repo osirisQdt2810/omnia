@@ -109,7 +109,7 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
   ý không làm nó giảm.
 - **Lựa chọn hoặc các cú chạm** ([điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo)): tỉ lệ
   đúng, từ 80 % là Good, từ 50 % là Hard, ít hơn là Again; chậm hơn **Chậm hơn** (mặc định 10 giây
-  mỗi phần)<!-- setting: answer_grading.choice_slow_seconds --> thì bị **Trừ điểm khi chậm**. Không bao giờ Easy.
+  mỗi phần)<!-- setting: answer_grading.choice_slow_seconds --> thì bị **Trừ điểm khi trả lời chậm**. Không bao giờ Easy.
 - **Tự chấm nghiêm khắc** khi không gì đo bạn (Shadow, Run, cả câu trả lời): Again nếu bạn bí hoặc
   phải đọc, Hard khi ngập ngừng lâu hoặc thiếu cụm từ, Easy chỉ khi trôi chảy.
 - **Ô stage** trên thẻ (*stage 1*, *stage 2*…) là bước riêng của deck, lấy từ field **Stage**:
@@ -135,7 +135,7 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 | Thẻ có gợi ý lật trước khi bạn nói | Auto Flip đang ở *Tự động*. Chuyển sang *Bán tự động*, hoặc tạm dừng bằng Ctrl+J. |
 | Thẻ Order lật trước khi bạn chạm xong | Ở *Tự động*, khoảng chờ mặt hỏi vẫn chạy trong lúc bạn chạm. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
-| Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và điểm của nó đến từ lựa chọn hoặc các cú chạm, loại mà Overdue Guard mặc định không tin: tick **Lựa chọn và bài kiểm tra** trong **Câu trả lời đáng tin** của nó (mặc định tắt)<!-- setting: overdue_guard.trust_choice -->, hoặc giữ Hard. |
+| Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và điểm của nó đến từ lựa chọn hoặc các cú chạm, loại mà Overdue Guard mặc định không tin: tick **Lựa chọn và bài kiểm tra giữ điểm** trong **Câu trả lời đáng tin** của nó (mặc định tắt)<!-- setting: overdue_guard.trust_choice -->, hoặc giữ Hard. |
 | Thẻ Order, Shadow hoặc Run không bao giờ đến | Chúng chờ thẻ đứng trước trong cùng note: học thẻ Ask tới khi nó vững. **Mở sau** của Memory Stages đặt thứ tự này. |
 | Một note cũ chỉ tạo một thẻ | Nó điền một field đánh dấu (**AskCard**, **OrderCard**…): note như vậy giữ đúng một thẻ của nó. |
 | Anki hỏi tải lên hay tải xuống toàn bộ | Bản cập nhật đã thêm một field (Parts, Parts audio). Chọn **Upload** trên máy bạn đã cập nhật. |
@@ -147,5 +147,5 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 - *Tools → Omnia* → **Samples** → **Interview Prep**: cài và cập nhật (cùng Learning Quiz).
 - Khung riêng của **Interview Speaking** (tìm nó trong Samples): Conversation View, Step-through.
 - *Tools → Omnia* → **Memory Stages**: các field, ngưỡng và **Mở sau** của note type này.
-- *Tools → Omnia* → **Auto Flip**: **Chế độ**; **Voice Answer**: **Chấm câu trả lời nói**.
+- *Tools → Omnia* → **Auto Flip**: **Cách lật thẻ**; **Voice Answer**: **Chấm câu trả lời nói**.
 - *Tools → Create Filtered Deck*: deck ▶ Mock interview.

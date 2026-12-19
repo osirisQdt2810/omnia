@@ -35,7 +35,7 @@ from omnia.core.intelligence.providers.presets import (
     AIConsumer,
     AINeed,
 )
-from omnia.core.language.i18n import Text, t, tr
+from omnia.core.language.i18n import Help, Text, t, tr
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -80,6 +80,11 @@ ROW_LABELS = {
         "Sentence embedding model", "Model nhúng câu (sentence embedding)"
     ),
 }
+#: What a model row is, the first section of its ⓘ (what the feature does with it follows).
+ROW_WHAT = Text(
+    "The model this feature uses for this work, from your endpoints.",
+    "Model mà tính năng này dùng cho việc này, chọn từ các endpoint của bạn.",
+)
 #: The rest of a model row's help, after what the feature does with it (behind its ⓘ).
 ROW_NOTE = Text(
     "“Omnia’s default” follows AI → Settings. Saved with your collection, so it follows you "
@@ -234,15 +239,25 @@ class FeatureModels:
             # The row's line says what the feature does with the model; its ⓘ says that and
             # where Omnia's default comes from.
             "help": tr(need.purpose),
-            "info": "\n".join(
-                part for part in (tr(need.purpose), tr(ROW_NOTE)) if part
-            ),
+            "info": tr(self._info(need)),
             "section": "",
             "owner": self.owner,
             "value": dict(value),
             "sources": models.preset_sources(need.kind, choice).payload(),
             "labels": ModelSources.labels(),
         }
+
+    @staticmethod
+    def _info(need: Any) -> Text:
+        """A model row's ⓘ: what it is, what the feature does with it, where Omnia's default
+        comes from."""
+        purpose = need.purpose
+        if not str(purpose).strip():
+            return Help(what=ROW_WHAT, why=ROW_NOTE)
+        if not (isinstance(purpose, Text) and purpose.vi):
+            # A plain str purpose has no Vietnamese to give: it reads the same in both.
+            purpose = Text(str(purpose), str(purpose))  # i18n: keep
+        return Help(what=ROW_WHAT, why=purpose, details=ROW_NOTE)
 
     def save(self, repo: ConfigRepository, data: Mapping[str, Any]) -> dict[str, Any]:
         """Store the one choice the section sent, and answer with the section as stored now.

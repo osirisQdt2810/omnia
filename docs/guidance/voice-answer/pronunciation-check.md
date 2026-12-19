@@ -47,8 +47,10 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    **Try another hint level.** Under **Fit to the answer**, **Bias recognition** starts on your
    note type's level: **Off**, **Acoustic check**, **Light**, **Lead-in**, **Sound-alikes** or
    **Full**. Pick another to hear the same recording at that level, as grading would, with the
-   note type's settings as they are now (its Context fields, Lead-in fields, Neighbours,
-   acceptance and models): nothing is set in the panel. *Heard at Light: "…"* says what that level heard, and the bars weigh it.
+   note type's settings as they are now (its Context fields, Lead-in fields, Sound-alikes to mix
+   in, acceptance and models): nothing is set in the panel. *Heard at Light: "…"* says what that
+   level heard. Only the **Acoustic check** has bars; a level that hints also shows the words, the
+   answer's own in green; a level being heard shows a spinner.
    - A level that cannot run on this card is marked with a red dot, and picking it shows a red
      line right under the picker naming what is missing: *Missing: a Scoring model…*, *Missing:
      Context fields…*, *Missing: Lead-in fields…*, *Missing: a one-word answer…*, or a speech

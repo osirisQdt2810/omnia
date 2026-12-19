@@ -100,9 +100,9 @@ grades from your answer.
 
 - **Quiz grades** come from Answer Grading's **Choice** section: right within **Slower than**
   (10 s a question by default)<!-- setting: answer_grading.choice_slow_seconds --> is Good; slower loses the
-  **Slow deduction** (25 %), which makes it Hard; wrong or *I don't know* is Again. Never Easy.
+  **Deduction for a slow answer** (25 %), which makes it Hard; wrong or *I don't know* is Again. Never Easy.
 - **Self grades:** the share of points you kept ticked: 80 % or more is Good, from 50 % Hard, less
-  Again (the **Choice bands**). Slower than 10 s a point loses the Slow deduction. Untick
+  Again (the **Grade bands for choices**). Slower than 10 s a point loses the deduction for a slow answer. Untick
   strictly: a point you only half said is a point you missed.
 - **A list left untouched, or a Quiz card turned over unanswered** (Show Answer or Space): nothing
   is measured, and your button grades the card.
@@ -142,7 +142,7 @@ grades from your answer.
 
 - *Tools → Omnia* → **Samples** → **Interview Prep**: install or update the note type (with
   Interview Speaking).
-- *Tools → Omnia* → **Answer Grading** → **Choice**: **Choice bands**, **Slower than**, **Slow
+- *Tools → Omnia* → **Answer Grading** → **Choice**: **Grade bands for choices**, **Slower than**, **Slow
   deduction**.
-- *Tools → Omnia* → **Overdue Guard** → **Trusted answers**: **Choices and quizzes**.
+- *Tools → Omnia* → **Overdue Guard** → **Trusted answers**: **Choices and quizzes keep their grade**.
 - The deck list → a deck's gear → **Omnia: Auto-Flip…**: Auto Flip off for that deck.

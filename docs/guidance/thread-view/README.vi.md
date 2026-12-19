@@ -57,10 +57,10 @@ Chúng nằm ở **Tính năng → Conversation View**, mỗi cài đặt có m�
   nằm sau **Xem phần còn lại**.
 - **Ẩn câu trả lời của các lượt tôi chưa tới** (tắt): câu trả lời của các lượt bạn chưa học (còn
   mới, hoặc Study Path đang giữ) nằm sau **Xem phần còn lại**; câu hỏi vẫn hiện.
-- **Vị trí**: trong thẻ (chỗ cuối hàng trên cùng), hoặc một góc.
-- Theo từng note type: **Field câu hỏi** (Prompt), **Field câu trả lời** (Answer), **Field câu
-  hỏi tiếp theo** (FollowUps), **Field cụm từ khóa** (KeyPhrases), **Field Mock** (MockCard) và
-  **Field rubric** (Back).
+- **Nút 💬 nằm ở đâu**: trong thẻ (chỗ cuối hàng trên cùng), hoặc một góc.
+- Theo từng note type: **Field chứa câu hỏi** (Prompt), **Field chứa câu trả lời của bạn**
+  (Answer), **Field chứa câu hỏi tiếp theo** (FollowUps), **Field cụm từ khóa** (KeyPhrases),
+  **Field đánh dấu buổi phỏng vấn thử** (MockCard) và **Field chứa rubric** (Back).
 
 ![Tính năng, Conversation View: Interview Speaking trong danh sách, cùng các field của nó](images/01-features.vi.png)
 

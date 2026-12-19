@@ -189,7 +189,9 @@ class _Env:
         self.options: list = []
         if "scorer" in extra:
             # A Scoring model is the card's: read through what the card's settings say.
-            self.cards = _Cards(extra.pop("scorer"))
+            self.cards = _Cards(
+                extra.pop("scorer"), level=extra.pop("level", "acoustic")
+            )
             extra["cards"] = lambda: self.cards
         self.check = PronunciationCheck(
             settings or VoiceAnswerSettings(),
@@ -1077,13 +1079,12 @@ class TestFitToTheAnswer:
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
 
-        assert scorer.calls == [
-            (
-                b"RIFF-take",
-                ["I taught it was a beautiful day", "I thought it was a beautiful day"],
-                "en",
-            )
-        ]
+        # The Acoustic check weighs the take as it hears it, then the fit weighs what it heard.
+        assert scorer.calls[-1] == (
+            b"RIFF-take",
+            ["I taught it was a beautiful day", "I thought it was a beautiful day"],
+            "en",
+        )
         (meter,) = environment.payload()["heard"]["fit"]["meters"]
         assert (meter["percent"], meter["band"]) == (42, "else")
         assert meter["band_label"] == "Sounds like something else"
@@ -1247,20 +1248,56 @@ class TestFitLevelsInTheCheck:
     """Fit to the answer's Bias recognition picker on the take's card (TODO 24c)."""
 
     def _env(self, tmp_path, level="off"):
-        environment = _Env(tmp_path, scorer=_Scorer())
-        environment.cards._level = level
+        environment = _Env(tmp_path, scorer=_Scorer(), level=level)
         environment.check.keep(7, b"RIFF-take", "en")
         environment.check.open()
         return environment
 
-    def test_it_starts_on_the_card_s_level_and_weighs_what_it_heard(self, tmp_path):
+    def test_it_starts_on_the_card_s_level_and_off_shows_only_its_transcript(
+        self, tmp_path
+    ):
         environment = self._env(tmp_path)
         fit = environment.payload()["heard"]["fit"]
         assert fit["levels"]["selected"] == "off"
         assert (
             fit["levels"]["heard"] == "Heard at Off: “I taught it was a beautiful day”"
         )
-        assert fit["meters"][0]["percent"] == 42
+        assert fit["meters"] == [] and fit["levels"]["words"] == []
+
+    def test_the_acoustic_check_weighs_what_it_heard(self, tmp_path):
+        environment = self._env(tmp_path, level="acoustic")
+        fit = environment.payload()["heard"]["fit"]
+        assert fit["levels"]["selected"] == "acoustic"
+        assert fit["meters"] and fit["levels"]["heard"].startswith(
+            "Heard at Acoustic check"
+        )
+
+    def test_switching_acoustic_off_light_leaves_no_meter_behind(self, tmp_path):
+        """TODO 41: each level renders only its own result."""
+        environment = self._env(tmp_path, level="acoustic")
+        assert environment.payload()["heard"]["fit"]["meters"]
+
+        environment.check.fit_level("off")
+        fit = environment.payload()["heard"]["fit"]
+        assert fit["meters"] == []
+        assert fit["levels"]["heard"].startswith("Heard at Off")
+
+        environment.check.fit_level("light")
+        fit = environment.payload()["heard"]["fit"]
+        assert fit["meters"] == [] and fit["levels"]["missing"]
+        assert fit["levels"]["heard"] == "" and fit["levels"]["words"] == []
+
+    def test_a_prompting_level_shows_its_words_as_chips_and_no_meter(self, tmp_path):
+        environment = self._env(tmp_path)
+        environment.check.fit_level("full")
+        fit = environment.payload()["heard"]["fit"]
+        words = fit["levels"]["words"]
+        assert fit["meters"] == [] and fit["levels"]["heard"].startswith(
+            "Heard at Full"
+        )
+        assert [w["text"] for w in words][:2] == ["I", "taught"]
+        assert {w["text"]: w["match"] for w in words}["taught"] is False
+        assert {w["text"]: w["match"] for w in words}["beautiful"] is True
 
     def test_another_level_is_heard_with_the_card_s_settings(self, tmp_path):
         environment = self._env(tmp_path)
@@ -1300,8 +1337,9 @@ class TestRerunOnThisAudio:
         assert payload["rerun"]["label"] == "↺ Re-run on this audio"
         assert payload["rechecks"] == []
         assert environment.hub.grading.calls[calls][0] == b"RIFF-take"
-        # Weighed again: a new fit, the same candidates asked once more.
-        assert len(scorer.calls) == 2 and scorer.calls[0] == scorer.calls[1]
+        # Weighed again: a new hearing and a new fit, the same candidates asked once more.
+        half = len(scorer.calls) // 2
+        assert half and scorer.calls[:half] == scorer.calls[half:]
 
     def test_it_waits_while_a_step_runs(self, tmp_path):
         environment = _Env(tmp_path, scorer=_Scorer())

@@ -163,8 +163,8 @@
     const line = oinfLine(t("Add it in 🔑 Keys as an endpoint to use it",
       "Thêm nó làm endpoint trong 🔑 Key để dùng"));
     line.appendChild(omniaInfoMarker(t("Add it in 🔑 Keys", "Thêm trong 🔑 Key"), t(
-      "In 🔑 Keys, name an endpoint and press Add endpoint. Paste this Address as its Base URL and this API key as its API key, then Save.\n\nPrepare models in the list below first; then, on that card, pick a model marked ⬇ Download on CPU or GPU and press Save to install it, and choose the endpoint wherever you pick a model.",
-      "Trong 🔑 Key, đặt tên cho một endpoint rồi bấm Thêm endpoint. Dán Địa chỉ này vào Base URL và API key này vào API key, rồi bấm Lưu.\n\nHãy chuẩn bị model trong danh sách bên dưới trước; sau đó, trên thẻ đó, chọn một model có ⬇ Tải về trên CPU hay GPU rồi bấm Lưu để cài nó, và chọn endpoint này ở bất cứ đâu bạn chọn model.")));
+      "What it is\n• In 🔑 Keys, name an endpoint and press Add endpoint.\n• Paste this Address as its Base URL and this API key as its API key, then Save.\nWhat it's for\n• Features can then pick this server's models.\nDetails\n• Prepare models in the list below first; then, on that card, pick a model marked ⬇ Download on CPU or GPU and press Save to install it.\n• Choose the endpoint wherever you pick a model.",
+      "Là gì\n• Trong 🔑 Key, đặt tên cho một endpoint rồi bấm Thêm endpoint.\n• Dán Địa chỉ này vào Base URL và API key này vào API key, rồi bấm Lưu.\nĐể làm gì\n• Sau đó các tính năng chọn được model của server này.\nChi tiết\n• Hãy chuẩn bị model trong danh sách bên dưới trước; sau đó, trên thẻ đó, chọn một model có ⬇ Tải về trên CPU hay GPU rồi bấm Lưu để cài nó.\n• Chọn endpoint này ở bất cứ đâu bạn chọn model.")));
     return line;
   }
 

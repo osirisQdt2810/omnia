@@ -131,7 +131,7 @@ class TestItsSettings:
             "date",
             "2026-11-01",
         )
-        assert start["label"] == "Counting since" and start["help"]
+        assert start["label"] == "Count words reviewed since" and start["help"]
         assert (suspended["control"], suspended["value"]) == ("switch", True)
         assert suspended["label"] == "Count suspended and buried cards"
 

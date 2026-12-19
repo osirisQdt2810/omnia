@@ -13,7 +13,7 @@ import re
 
 from pydantic import Field
 
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
 from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
@@ -33,18 +33,29 @@ class StripIpaConfig(TaskConfigBase):
         20,
         title="Run order",
         description=(
-            "Runs AFTER reformat_synonyms (10), which is what turns a collapsed list into the "
+            "Runs AFTER reformat_synonyms (10), which is what turns a collapsed list "
+            "into the "
             "paired one this task understands."
         ),
     )
     fields: dict[str, str] = Field(
         default_factory=lambda: {"Synonyms": "SynonymsNoIPA"},
         title=Text("Fields to strip", "Field cần bỏ IPA"),
-        description=Text(
-            "Pairs of a source field and a target field. The stripped list is written to the target "
-            "field; an EMPTY target strips the source field in place.",
-            "Từng cặp field nguồn và field đích. Danh sách đã bỏ IPA được ghi vào field đích; để "
-            "TRỐNG field đích thì bỏ ngay trong field nguồn.",
+        description=Help(
+            what=Text(
+                "Pairs of a source field and a target field; the stripped list is "
+                "written to the target field.",
+                "Từng cặp field nguồn và field đích; danh sách đã bỏ IPA được ghi vào "
+                "field đích.",
+            ),
+            why=Text(
+                "The same list, without its IPA, in a field of its own.",
+                "Cùng danh sách đó, không có IPA, trong một field riêng.",
+            ),
+            watch_out=Text(
+                "An EMPTY target strips the source field in place.",
+                "Để TRỐNG field đích thì bỏ ngay trong field nguồn.",
+            ),
         ),
         renders_as=OptionKind.FIELD_MAP,
     )

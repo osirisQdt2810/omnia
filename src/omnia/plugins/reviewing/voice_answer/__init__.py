@@ -111,6 +111,7 @@ from omnia.plugins.reviewing.voice_answer.feedback.practice import (
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
 )
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import VerdictAnnouncer
 from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
     QuestionAudioGate,
 )
@@ -584,7 +585,19 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 measures=frozenset({GradeSource.SPOKEN}),
                 describer=self._status,
             )
-        self._hooks = [
+        self._hooks = []
+        if any(scope.say_verdict for scope in every):
+            # First, so the audio gate below already sees the verdict clip (TODO 42).
+            verdict = VerdictAnnouncer.bundled(
+                controller.result_for,
+                controller.card.settings,
+                ctx.paths.user_files_dir,
+                anki_compat.sound_tag,
+            )
+            self._hooks.append(
+                ("reviewer_will_play_answer_sounds", verdict.answer_sounds)
+            )
+        self._hooks += [
             ("reviewer_did_show_question", self._on_question),
             ("reviewer_did_show_answer", self._on_answer),
             ("reviewer_will_end", self._on_review_end),

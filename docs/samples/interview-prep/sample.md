@@ -82,8 +82,8 @@
         "vi": "Học"
       },
       "help": {
-        "en": "Lessons that teach a topic, studied in order and never held back. For example, a few quiz cards that explain how DNS names are looked up.",
-        "vi": "Các bài học dạy một chủ đề, học theo thứ tự và không bao giờ bị giữ lại. Ví dụ: vài thẻ quiz giải thích cách tra cứu tên DNS."
+        "en": "What it is\n• Lessons that teach a topic, studied in order.\nWhat it's for\n• They open the topic's interview practice once they are secure; they are never held back.\nExample\n• A few quiz cards that explain how DNS names are looked up.",
+        "vi": "Là gì\n• Các bài học dạy một chủ đề, học theo thứ tự.\nĐể làm gì\n• Chúng mở phần luyện phỏng vấn của chủ đề khi đã vững; không bao giờ bị giữ lại.\nVí dụ\n• Vài thẻ quiz giải thích cách tra cứu tên DNS."
       }
     },
     "interview-speaking": {
@@ -92,8 +92,8 @@
         "vi": "Luyện phỏng vấn"
       },
       "help": {
-        "en": "Interview questions you answer aloud; each opens once its topic's lessons are secure, and its Mock card once its practice is. For example, “How does a DNS lookup work?”, then a timed mock interview.",
-        "vi": "Các câu hỏi phỏng vấn bạn trả lời thành tiếng; mỗi câu mở khi bài học của chủ đề đã vững, và thẻ Mock mở khi phần luyện tập đã vững. Ví dụ: “Tra cứu DNS hoạt động thế nào?”, rồi một buổi phỏng vấn thử có giờ."
+        "en": "What it is\n• Interview questions you answer aloud.\nWhat it's for\n• Each opens once its topic's lessons are secure, and its Mock card once its practice is.\nExample\n• “How does a DNS lookup work?”, then a timed mock interview.",
+        "vi": "Là gì\n• Các câu hỏi phỏng vấn bạn trả lời thành tiếng.\nĐể làm gì\n• Mỗi câu mở khi bài học của chủ đề đã vững, và thẻ Mock mở khi phần luyện tập đã vững.\nVí dụ\n• “Tra cứu DNS hoạt động thế nào?”, rồi một buổi phỏng vấn thử có giờ."
       }
     }
   },

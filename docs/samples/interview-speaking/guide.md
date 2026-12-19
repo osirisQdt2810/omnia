@@ -108,7 +108,7 @@ Guard comes last (Grading Status' **Grading order**):
   hint does not lower it.
 - **A pick or taps** ([measured grade](../../guidance/glossary/README.md#measured-grade)): the share
   right, 80 % or more Good, from 50 % Hard, less Again; slower than **Slower than** (10 s a part by
-  default)<!-- setting: answer_grading.choice_slow_seconds --> loses the **Slow deduction**. Never Easy.
+  default)<!-- setting: answer_grading.choice_slow_seconds --> loses the **Deduction for a slow answer**. Never Easy.
 - **Grade yourself strictly** where nothing measures you (Shadow, Run, a whole answer): Again if
   you froze or read, Hard with long pauses or a missing phrase, Easy only when fluent.
 - **The stage chip** on a card (*stage 1*, *stage 2*…) is the deck's own step, from its **Stage**
@@ -134,7 +134,7 @@ Guard comes last (Grading Status' **Grading order**):
 | A hint card turned over before you spoke | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
 | An Order card turned over before you finished | In *Auto* mode, its question delay runs while you tap. |
 | The grade is not the button you pressed | A measured grade replaced it. **Grading Status** says who set it. |
-| A card you answered well got Hard | It was late, and its grade came from a pick or taps, which Overdue Guard does not trust by default: tick **Choices and quizzes** under its **Trusted answers** (off by default)<!-- setting: overdue_guard.trust_choice -->, or keep the Hard. |
+| A card you answered well got Hard | It was late, and its grade came from a pick or taps, which Overdue Guard does not trust by default: tick **Choices and quizzes keep their grade** under its **Trusted answers** (off by default)<!-- setting: overdue_guard.trust_choice -->, or keep the Hard. |
 | Order, Shadow or Run cards never come | They wait for the card before them in the same note: study its Ask card until it is secure. Memory Stages' **Opens after** sets the order. |
 | An old note makes only one card | It fills a marker field (**AskCard**, **OrderCard**…): such a note keeps its one card. |
 | Anki asks to upload or download everything | The update added a field (Parts, Parts audio). Choose **Upload** on the computer you updated. |
@@ -146,5 +146,5 @@ Guard comes last (Grading Status' **Grading order**):
 - *Tools → Omnia* → **Samples** → **Interview Prep**: install and update (with Learning Quiz).
 - **Interview Speaking**'s own pane (search for it in Samples): Conversation View, Step-through.
 - *Tools → Omnia* → **Memory Stages**: this note type's fields, thresholds and **Opens after**.
-- *Tools → Omnia* → **Auto Flip**: **Mode**; **Voice Answer**: **Grade spoken answers**.
+- *Tools → Omnia* → **Auto Flip**: **How cards are flipped**; **Voice Answer**: **Grade spoken answers**.
 - *Tools → Create Filtered Deck*: the ▶ Mock interview deck.

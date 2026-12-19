@@ -12,7 +12,10 @@
  *   and stays after a click until a second click, Esc, or a click elsewhere;
  * - it opens under the marker (above it near the window's foot, leftwards near its right edge)
  *   without moving anything around it, and only one is open at a time;
- * - ``code`` in the text is drawn as code, a blank line starts a paragraph;
+ * - a sectioned explanation (a title line — "What it is", "Là gì", … — then its "• " bullets,
+ *   as `core/language/i18n/help.py` writes it) is drawn as bold titles over their bullets;
+ *   any other is drawn as paragraphs, a blank line starting one;
+ * - ``code`` in the text is drawn as code;
  * - a page may add one link at its foot ("See how →"), which closes the tooltip and opens what
  *   the page names (a guide's heading).
  *
@@ -41,19 +44,34 @@ function omniaInfoMarker(name, text, link) {
   pop.id = "omnia-im-" + omniaInfoMarker.count;
   pop.setAttribute("role", "tooltip");
   pop.hidden = true;
-  String(text || "").split(/\n\s*\n/).forEach(function (paragraph) {
-    if (!paragraph.trim()) { return; }
-    var block = document.createElement("span");
-    block.className = "omnia-im-para";
-    // Odd parts are ``code``, even ones prose: built as nodes, never parsed as markup.
-    paragraph.trim().split(/``([^`]+)``/).forEach(function (part, index) {
-      if (!part) { return; }
-      var node = document.createElement(index % 2 ? "code" : "span");
-      node.textContent = part;
-      block.appendChild(node);
+  var sections = omniaInfoSections(text);
+  if (sections) {
+    sections.forEach(function (section) {
+      var block = document.createElement("span");
+      block.className = "omnia-im-sec";
+      var title = document.createElement("span");
+      title.className = "omnia-im-title";
+      title.textContent = section.title;
+      block.appendChild(title);
+      var list = document.createElement("ul");
+      list.className = "omnia-im-list";
+      section.bullets.forEach(function (bullet) {
+        var item = document.createElement("li");
+        omniaInfoInline(item, bullet);
+        list.appendChild(item);
+      });
+      block.appendChild(list);
+      pop.appendChild(block);
     });
-    pop.appendChild(block);
-  });
+  } else {
+    String(text || "").split(/\n\s*\n/).forEach(function (paragraph) {
+      if (!paragraph.trim()) { return; }
+      var block = document.createElement("span");
+      block.className = "omnia-im-para";
+      omniaInfoInline(block, paragraph.trim());
+      pop.appendChild(block);
+    });
+  }
   if (link && link.label && link.open) {
     var more = document.createElement("button");
     more.type = "button";
@@ -239,5 +257,59 @@ function omniaInfoFromTitles(root, selector) {
     if (!name) { return; }
     row.removeAttribute("title");
     name.parentNode.insertBefore(omniaInfoMarker(name.textContent, text), name.nextSibling);
+  });
+}
+
+/**
+ * The section titles of a sectioned explanation, in both languages (as
+ * `core/language/i18n/help.py`'s `Help.TITLES` writes them; a test keeps the two lists equal).
+ * @const {!Array<string>}
+ */
+var OMNIA_INFO_TITLES = [
+  "What it is", "What it's for", "Formula", "Example", "Details", "Watch out",  // i18n: keep
+  "Là gì", "Để làm gì", "Công thức", "Ví dụ", "Chi tiết", "Lưu ý",  // i18n: keep
+];
+
+/**
+ * Read a sectioned explanation: its first line a title, then only titles and "• " bullets,
+ * every title with a bullet. Any other text is not sectioned.
+ * @param {string} text The explanation.
+ * @return {?Array<{title: string, bullets: !Array<string>}>} Its sections, or null.
+ */
+function omniaInfoSections(text) {
+  var titles = {};
+  OMNIA_INFO_TITLES.forEach(function (title) { titles[title.toLowerCase()] = true; });
+  var isTitle = function (line) { return !!titles[line.replace(/\u2019/g, "'").toLowerCase()]; };
+  var lines = String(text || "").split("\n").map(function (line) { return line.trim(); })
+    .filter(function (line) { return !!line; });
+  if (!lines.length || !isTitle(lines[0])) { return null; }
+  var sections = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].charAt(0) === "\u2022") {
+      sections[sections.length - 1].bullets.push(lines[i].slice(1).trim());
+    } else if (isTitle(lines[i])) {
+      sections.push({title: lines[i], bullets: []});
+    } else {
+      return null;
+    }
+  }
+  for (var j = 0; j < sections.length; j++) {
+    if (!sections[j].bullets.length) { return null; }
+  }
+  return sections;
+}
+
+/**
+ * Put `text` into `parent`, ``code`` drawn as code: built as nodes, never parsed as markup.
+ * @param {!Element} parent Where it goes.
+ * @param {string} text One paragraph or bullet.
+ */
+function omniaInfoInline(parent, text) {
+  // Odd parts are ``code``, even ones prose.
+  String(text).split(/``([^`]+)``/).forEach(function (part, index) {
+    if (!part) { return; }
+    var node = document.createElement(index % 2 ? "code" : "span");
+    node.textContent = part;
+    parent.appendChild(node);
   });
 }

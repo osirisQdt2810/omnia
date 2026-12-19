@@ -9,7 +9,7 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 1. **Bật nó.** *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** (**Cài đặt: Chấm điểm**) → tab
    **Display Interval** → **Hiện interval**.
    - Bản xem trước hiện nhãn trên thanh trả lời sáng và tối của Anki, và cho biết nhãn có dễ đọc
-     không. Chọn **Màu chữ** khác nếu nó ghi *khó đọc*.
+     không. Chọn **Màu chữ của nhãn** khác nếu nó ghi *khó đọc*.
 
    ![Tab Display Interval: bản xem trước trên thanh sáng và tối của Anki, rồi Hiện interval và Màu chữ](images/01-tab.vi.png)
 2. **Hiện đáp án.** Ở góc dưới bên phải của thanh, nhãn ghi *interval: 11d*: thẻ quay lại sau 11
@@ -53,7 +53,7 @@ Bạn ôn như thường và muốn biết khi nào một thẻ quay lại:
 | Good và Easy hiện thời gian của Anki, nhưng nhãn sau nút **Edit** ghi *→ Hard do Overdue Guard* | Bình thường: nhấn chúng sẽ thành Hard trên thẻ trễ này, và thẻ quay lại sau thời gian ghi trên nút Hard. |
 | Thời gian trên nút Hard trở về như Anki ghi một lát sau khi đáp án hiện ra | Answer Grading, Voice Answer hay bài kiểm tra đã đo câu trả lời: mọi nút giờ cho điểm đó, và nhãn sau nút **Edit** cho biết Overdue Guard làm gì với nó. |
 | Nhãn đổi một lát sau khi đáp án hiện ra | Answer Grading hoặc Voice Answer đã chấm xong, và nhãn giờ hiện [interval](../glossary/README.vi.md#interval) của điểm đó. |
-| Khó đọc trên giao diện của bạn | Chọn **Màu chữ** khác: bản xem trước ghi *dễ đọc* cho giao diện nào đọc rõ. |
+| Khó đọc trên giao diện của bạn | Chọn **Màu chữ của nhãn** khác: bản xem trước ghi *dễ đọc* cho giao diện nào đọc rõ. |
 
 ## Ở đâu
 

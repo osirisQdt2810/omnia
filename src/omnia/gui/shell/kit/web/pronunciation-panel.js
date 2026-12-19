@@ -393,9 +393,11 @@ function omniaPronunciationPanel(payload, act) {
 
   /**
    * The take's Bias recognition picker: one segmented control (a level that lacks something is
-   * marked, its tooltip says what), the red line naming what the picked level lacks, the
-   * warning that prompts and scoring work only with some models with its "Which models?" link,
-   * then what the level heard and what it said of the take. A pick is sent at once.
+   * marked, its tooltip says what), the warning that prompts and scoring work only with some
+   * models with its "Which models?" link, then the picked level's own result and nothing else:
+   * the red line naming what it lacks; a spinner while it is heard; else what it heard, a
+   * prompting level's words as chips (the answer's marked) and what it said of the take. A
+   * pick is sent at once.
    * @param {!Element} parent The fit block.
    * @param {!Object} levels The block's ``levels``.
    */
@@ -435,14 +437,28 @@ function omniaPronunciationPanel(payload, act) {
         act.openGuide();
       });
     }
+    // Only the picked level's own result: a level that lacks a setting says only that, and
+    // one being heard shows a spinner where its result will be.
+    if (levels.missing) { return; }
+    if (levels.status) {
+      var busyLine = add(parent, "div", "omnia-pron-status omnia-pron-level-busy", "");
+      busyLine.setAttribute("role", "status");
+      add(busyLine, "span", "omnia-pron-spinner", "").setAttribute("aria-hidden", "true");
+      add(busyLine, "span", "", levels.status);
+      return;
+    }
     if (levels.heard) {
       add(parent, "div", "omnia-pron-level-heard", levels.heard);
     }
+    if (levels.words && levels.words.length) {
+      var chips = add(parent, "div", "omnia-pron-level-words", "");
+      levels.words.forEach(function (word) {
+        add(chips, "span", "omnia-pron-chip" + (word.match ? " omnia-pron-chip--match" : ""),
+          word.text);
+      });
+    }
     if (levels.note) {
       add(parent, "div", "omnia-pron-note", levels.note);
-    }
-    if (levels.status) {
-      add(parent, "div", "omnia-pron-status", levels.status).setAttribute("role", "status");
     }
     if (levels.error) {
       add(parent, "div", "omnia-pron-note omnia-pron-note--error", levels.error);

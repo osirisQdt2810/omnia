@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 
 if TYPE_CHECKING:
 
@@ -98,42 +98,83 @@ class ClozeParams(PersistedModel):
 
     sentence_field: str = Field(
         "",
-        title=Text("Sentence Field", "Field câu"),
-        description=Text(
-            "Field holding the sentence to cloze. Blank = the field's first prompt "
-            "reference, else the note type's base field.",
-            "Field chứa câu cần cloze. Để trống = field đầu tiên mà prompt của field này "
-            "tham chiếu, nếu không có thì là field gốc của note type.",
+        title=Text("Field with the sentence", "Field chứa câu"),
+        description=Help(
+            what=Text(
+                "Field holding the sentence to cloze.",
+                "Field chứa câu cần cloze.",
+            ),
+            why=Text(
+                "The word is hidden in this sentence.",
+                "Từ được ẩn trong câu này.",
+            ),
+            watch_out=Text(
+                "Blank = the field's first prompt reference, else the note type's "
+                "base field.",
+                "Để trống = field đầu tiên mà prompt của field này tham chiếu, nếu "
+                "không có thì là field gốc của note type.",
+            ),
         ),
     )
     word_field: str = Field(
         "",
-        title=Text("Word Field", "Field từ"),
-        description=Text(
-            "Field holding the word to hide. Blank = the note type's base field.",
-            "Field chứa từ cần ẩn. Để trống = field gốc của note type.",
+        title=Text("Field with the word", "Field chứa từ"),
+        description=Help(
+            what=Text(
+                "Field holding the word to hide.",
+                "Field chứa từ cần ẩn.",
+            ),
+            why=Text(
+                "Every place it appears in the sentence is hidden.",
+                "Mọi chỗ từ đó xuất hiện trong câu đều được ẩn.",
+            ),
+            watch_out=Text(
+                "Blank = the note type's base field.",
+                "Để trống = field gốc của note type.",
+            ),
         ),
     )
     separate_cards: bool = Field(
         False,
-        title=Text("Separate Cards", "Tách thẻ riêng"),
-        description=Text(
-            "Anki formats only: give each occurrence its own card (c1, c2, …) instead of "
-            "hiding them all on c1. The letter formats make text, not cards, so it does "
-            "nothing there.",
-            "Chỉ với định dạng của Anki: mỗi lần xuất hiện có một thẻ riêng (c1, c2, …) thay "
-            "vì ẩn hết trên c1. Các định dạng chữ cái tạo ra văn bản chứ không tạo thẻ, nên "
-            "tùy chọn này không có tác dụng ở đó.",
+        title=Text("One card per occurrence", "Mỗi lần xuất hiện một thẻ"),
+        description=Help(
+            what=Text(
+                "Anki formats only: give each occurrence its own card (c1, c2, …) "
+                "instead of hiding them all on c1.",
+                "Chỉ với định dạng của Anki: mỗi lần xuất hiện có một thẻ riêng (c1, "
+                "c2, …) thay vì ẩn hết trên c1.",
+            ),
+            why=Text(
+                "Each place the word appears is practised on its own.",
+                "Mỗi chỗ từ xuất hiện được luyện riêng.",
+            ),
+            watch_out=Text(
+                "The letter formats make text, not cards, so it does nothing there.",
+                "Các định dạng chữ cái tạo ra văn bản chứ không tạo thẻ, nên tùy chọn "
+                "này không có tác dụng ở đó.",
+            ),
         ),
     )
     mask: str = Field(
         FORMAT_DEFAULT,
-        title=Text("Format", "Định dạng"),
-        description=Text(
-            "Which ONE format the field gets: Anki's {{c1::…}} markup (optionally with a "
-            "letter hint), or the word itself replaced by a letter hint.",
-            "Field nhận MỘT định dạng nào: markup {{c1::…}} của Anki (có thể kèm gợi ý chữ "
-            "cái), hoặc chính từ đó được thay bằng gợi ý chữ cái.",
+        title=Text("How the word is hidden", "Cách ẩn từ"),
+        description=Help(
+            what=Text(
+                "Which ONE format the field gets: Anki's {{c1::…}} markup (optionally "
+                "with a letter hint), or the word itself replaced by a letter hint.",
+                "Field nhận MỘT định dạng nào: markup {{c1::…}} của Anki (có thể kèm "
+                "gợi ý chữ cái), hoặc chính từ đó được thay bằng gợi ý chữ cái.",
+            ),
+            why=Text(
+                "The letter hint needs no cloze template, so it works on the note "
+                "type you already have.",
+                "Gợi ý chữ cái không cần cloze template, nên dùng được trên note type "
+                "bạn đang có.",
+            ),
+            example=Text(
+                "Letters, first — w______; Anki cloze — {{c1::word}}.",
+                "Chữ cái đầu — w______; Cloze của Anki — {{c1::word}}.",
+            ),
         ),
         # Not a Literal: the runtime stays tolerant of a value a newer release added (see the
         # class docstring), while the picker still renders a dropdown from this schema enum.

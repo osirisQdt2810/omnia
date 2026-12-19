@@ -41,9 +41,9 @@ BANDS = {
 #: No Scoring model is chosen: the meter is not drawn, this line says where to choose one.
 NO_SCORER = Text(
     "Fit to the answer needs a Scoring model: pick one in Voice Answer → Listening & "
-    "recognition → Scoring model.",
+    "recognition → Scoring model by words or by sounds.",
     "Mục Khớp với đáp án cần một Model chấm điểm: hãy chọn trong Voice Answer → Nghe & nhận "
-    "dạng → Model chấm điểm.",
+    "dạng → Model chấm điểm theo từ hoặc theo âm.",
 )
 WEIGHING = Text(
     "Weighing your audio against the answer…",

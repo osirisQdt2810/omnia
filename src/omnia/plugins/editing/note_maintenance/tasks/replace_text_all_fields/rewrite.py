@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
 from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
@@ -30,7 +30,8 @@ class ReplaceTextAllFieldsConfig(TaskConfigBase):
         False,
         title="Run this task",
         description=(
-            "Ships OFF: this task touches EVERY field, so it stays out of a run until the "
+            "Ships OFF: this task touches EVERY field, so it stays out of a run until "
+            "the "
             "user has said what to replace."
         ),
     )
@@ -38,26 +39,50 @@ class ReplaceTextAllFieldsConfig(TaskConfigBase):
         90,
         title="Run order",
         description=(
-            "Runs last: a find-and-replace should see the text the other tasks have already "
+            "Runs last: a find-and-replace should see the text the other tasks have "
+            "already "
             "reshaped."
         ),
     )
     find: str = Field(
         "",
-        title=Text("Find", "Tìm"),
-        description=Text(
-            "The exact text to replace, in EVERY field. Matched literally (not a regular "
-            "expression) and case-sensitively. Empty = do nothing.",
-            "Đoạn chữ chính xác cần thay, trong MỌI field. Khớp nguyên văn (không phải "
-            "biểu thức chính quy) và phân biệt hoa thường. Trống = không làm gì.",
+        title=Text("Text to find", "Đoạn chữ cần tìm"),
+        description=Help(
+            what=Text(
+                "The exact text to replace, in EVERY field.",
+                "Đoạn chữ chính xác cần thay, trong MỌI field.",
+            ),
+            why=Text(
+                "Fix a typo or an old label across the whole note at once.",
+                "Sửa một lỗi gõ hay một nhãn cũ trên cả note cùng lúc.",
+            ),
+            details=Text(
+                "Matched literally (not a regular expression) and case-sensitively.",
+                "Khớp nguyên văn (không phải biểu thức chính quy) và phân biệt hoa "
+                "thường.",
+            ),
+            watch_out=Text(
+                "Empty = do nothing.",
+                "Trống = không làm gì.",
+            ),
         ),
     )
     replace: str = Field(
         "",
-        title=Text("Replace with", "Thay bằng"),
-        description=Text(
-            "What to put in its place. Empty = delete the matched text.",
-            "Thứ đặt vào chỗ đó. Trống = xóa phần chữ khớp.",
+        title=Text("Replace it with", "Thay nó bằng"),
+        description=Help(
+            what=Text(
+                "What to put in its place.",
+                "Thứ đặt vào chỗ đó.",
+            ),
+            why=Text(
+                "The found text becomes this in every field.",
+                "Đoạn chữ tìm được trở thành nội dung này trong mọi field.",
+            ),
+            watch_out=Text(
+                "Empty = delete the matched text.",
+                "Trống = xóa phần chữ khớp.",
+            ),
         ),
     )
 

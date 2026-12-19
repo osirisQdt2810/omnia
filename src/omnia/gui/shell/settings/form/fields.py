@@ -238,7 +238,8 @@ def bands_payload(
         {
             "key": key,
             "label": tr(members[key].label),
-            "help": tr(members[key].help),
+            # A handle's tooltip is plain text: the explanation's one line, not its sections.
+            "help": HelpText(tr(members[key].help)).line,
             "value": current(members[key]),
         }
         for key in spec.cutoffs

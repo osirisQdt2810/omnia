@@ -215,30 +215,23 @@ class TestTheShippedPanel:
         )
 
         # Folded until opened (remembered per viewer).
-        assert nested == [
-            ["Grading", "Spoken score", "false"],
-            ["After answering", "Advanced", "false"],
-        ]
+        assert nested == [["After answering", "Advanced", "false"]]
 
-    def test_the_grade_bands_come_back_to_grading_after_the_spoken_score(
+    def test_the_spoken_score_is_its_own_folded_group_right_before_grading(
         self, run_in_page, voice_payload
     ):
-        (after,) = run_in_page(
+        (order,) = run_in_page(
             _PAGE,
             _script(),
             _open(voice_payload),
-            "const grading = fields.children.filter(function (c) {"
-            "  return c.getAttribute('data-section') === 'Grading'; });"
-            "out.push([grading.length, grading[0].children.map(function (c) {"
-            "  return c.getAttribute('data-key') || c.getAttribute('data-section')"
-            "    || c.className; })]);",
+            "out.push(fields.children.map(function (c) {"
+            "  return [c.getAttribute('data-section'),"
+            "          c.classList.contains('omnia-section-collapsible')]; }));",
         )
 
-        count, children = after
-        assert (
-            count == 1
-        )  # one Grading section, not a second one after the nested group
-        assert children[children.index("Spoken score") + 1] == "good_from"
+        names = [name for name, _folds in order]
+        assert names[names.index("Spoken score") + 1] == "Grading"
+        assert dict(order)["Spoken score"] is True  # folded until opened (TODO 43)
 
     def test_each_group_says_its_role_and_spoken_score_explains_itself(
         self, run_in_page, voice_payload
@@ -257,8 +250,8 @@ class TestTheShippedPanel:
             "Word match",
             "Answer matching",
             "Key phrase matching",
-            "Grading",
             "Spoken score",
+            "Grading",
             "After answering",
             "Advanced",
         ]
@@ -345,6 +338,9 @@ class TestTheShippedPanel:
             "good_from",
             "penalty_per_try",
             "grace_seconds",
+            # "Say the verdict when the answer shows" is off: its two rows wait under it.
+            "verdict_pause_seconds",
+            "verdict_when_correct",
             "slow_floor",
             "hesitation_cost",
         }
@@ -755,6 +751,39 @@ class TestTwoNumbersOnOneRow:
             values["hesitation_long_pause_seconds"],
         ) == (0.05, 0.15, 2.0)
 
+    def test_each_joiner_and_its_number_stay_together_and_the_groups_wrap(
+        self, run_in_page, voice_payload
+    ):
+        """A narrow window wraps the groups instead of pushing them over the title (TODO 38)."""
+        keys = [field["key"] for field in voice_payload["fields"]]
+        index = keys.index("hesitation_cost")
+        (drawn,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(voice_payload),
+            "const all = [];"
+            "walk(fields.children, '', function (row) { all.push(row); });"
+            f"const row = all[{index}];"
+            "const groups = row.querySelectorAll('.omnia-inline-group');"
+            "out.push({inline: row.hasAttribute('data-inline'),"
+            "  groups: groups.map(function (g) {"
+            "    return [g.querySelectorAll('.omnia-inline-joiner').length,"
+            "            g.querySelectorAll('.omnia-stepper-num').length]; })});",
+        )
+
+        assert drawn == {"inline": True, "groups": [[0, 1], [1, 1], [1, 1]]}
+
+    def test_the_page_lets_the_groups_wrap_and_keeps_room_for_the_title(self):
+        css = read_asset(settings_html.__file__, "web", "page.css")
+        rule = css.split(".omnia-field-control--inline {", 1)[1].split("}", 1)[0]
+        assert "flex-wrap: wrap" in rule
+        group = css.split(".omnia-inline-group {", 1)[1].split("}", 1)[0]
+        assert "white-space: nowrap" in group
+        assert (
+            ".omnia-field[data-inline] { grid-template-columns: minmax(45%, 1fr)" in css
+        )
+
 
 #: A page built on a pane, as a language switch or a reopened window builds it, with Anki's
 #: bridge as it really arrives: Anki injects ``pycmd`` at DocumentReady and defines it once its
@@ -861,7 +890,7 @@ class TestTheShortcutControl:
         assert envelope["data"] == {
             "key": "reset_shortcut",
             "value": "Ctrl+]",
-            "label": "Reset shortcut",
+            "label": "Reset speed shortcut",
         }
 
     def test_a_change_elsewhere_saves_the_shortcuts_exactly_as_stored(
@@ -929,7 +958,7 @@ class TestTheShortcutControl:
             "out.push(shown('speed_up_shortcut').warning);",
         )
 
-        assert held == "Also used by Reset shortcut."
+        assert held == "Also used by Reset speed shortcut."
         assert freed == ""
 
     def test_clear_leaves_it_unbound(self, run_in_page, speed_payload):

@@ -510,3 +510,68 @@ class TestSoundsFirst:
         (drawn,) = _card(run_in_page, self._payload(False), self._ORDER)
 
         assert drawn["sounds"] > drawn["heard"] >= 0
+
+
+def _levels_panel(run_in_page, levels: dict, meters: list) -> dict:
+    """The take's card with a Fit to the answer block on ``levels``."""
+    import omnia.gui.shell.kit.assets as assets
+
+    payload = {
+        "labels": _LABELS,
+        "legend": [],
+        "heard": {
+            "model": "small.en",
+            "meta": "",
+            "words": None,
+            "fit": {"title": "Fit to the answer", "levels": levels, "meters": meters},
+        },
+    }
+    (drawn,) = run_in_page(
+        read_asset(assets.__file__, "web", "speech-words.js"),
+        read_asset(assets.__file__, "web", "pronunciation-panel.js"),
+        f"const panel = omniaPronunciationPanel({json.dumps(payload)}, {{}});"
+        "document.body.appendChild(panel);"
+        "const texts = sel => Array.from(panel.querySelectorAll(sel)).map(n => n.textContent);"
+        "out.push({meters: panel.querySelectorAll('.omnia-pron-meter').length,"
+        " heard: texts('.omnia-pron-level-heard'), chips: texts('.omnia-pron-chip'),"
+        " matched: texts('.omnia-pron-chip--match'), missing: texts('.omnia-pron-missing'),"
+        " spinners: panel.querySelectorAll('.omnia-pron-spinner').length});",
+    )
+    return drawn
+
+
+_ONE_LEVEL = {
+    "label": "Bias recognition",
+    "levels": [{"id": "off", "label": "Off", "missing": ""}],
+    "selected": "full",
+    "missing": "",
+    "warning": "Only some models",
+    "link": "",
+    "heard": "Heard at Full: “pounce”",
+    "words": [{"text": "pounce", "match": True}, {"text": "now", "match": False}],
+    "note": "",
+    "status": "",
+    "error": "",
+}
+
+
+def test_a_prompting_level_draws_its_words_as_chips(run_in_page):
+    drawn = _levels_panel(run_in_page, _ONE_LEVEL, [])
+    assert drawn["heard"] == ["Heard at Full: “pounce”"]
+    assert drawn["chips"] == ["pounce", "now"] and drawn["matched"] == ["pounce"]
+    assert drawn["meters"] == 0
+
+
+def test_a_level_being_heard_shows_only_a_spinner(run_in_page):
+    drawn = _levels_panel(
+        run_in_page, {**_ONE_LEVEL, "status": "Hearing your take at Full…"}, []
+    )
+    assert drawn["spinners"] == 1 and drawn["heard"] == [] and drawn["chips"] == []
+
+
+def test_a_level_that_lacks_a_setting_shows_only_its_red_line(run_in_page):
+    drawn = _levels_panel(
+        run_in_page, {**_ONE_LEVEL, "missing": "Missing: Context fields."}, []
+    )
+    assert drawn["missing"] == ["Missing: Context fields."]
+    assert drawn["heard"] == [] and drawn["chips"] == []

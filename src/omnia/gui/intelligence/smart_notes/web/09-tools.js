@@ -614,10 +614,14 @@
     if (required && toolsShowErrors && !paramFilled(entry, key)) {
       row.className += " sn-tool-param-missing";
     }
-    row.title = prop.description || "";
     const text = document.createElement("span");
     text.className = "sn-tool-param-label";
     text.textContent = (prop.title || key) + (required ? " *" : "");
+    // What the option means, behind the shared ⓘ (gui/shell/kit/web/info-marker.js), drawn in
+    // its sections like every setting's.
+    if (prop.description) {
+      text.appendChild(omniaInfoMarker(prop.title || key, prop.description));
+    }
 
     let input;
     if (prop.type === "boolean") {

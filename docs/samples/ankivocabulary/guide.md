@@ -99,14 +99,14 @@ The days follow your answers. An Again puts that card back on the first row unti
 
 - **mean2word without Answer Grading:** neither a typed word nor a click is measured, so your
   button decides.
-- **Auto Flip:** its **Mode** is one setting for every deck. Switch it as you change decks, or keep
+- **Auto Flip:** its **How cards are flipped** is one setting for every deck. Switch it as you change decks, or keep
   *Auto* and give the mean2word and wordweb decks longer delays (deck gear →
   **Omnia: Auto-Flip…**). In *Auto* with a short delay, wordweb flips before you finish.
 - **Answer shown for at 0 on mean2word:** Auto Flip grades before Answer Grading has measured.
 - **wordweb's grade:** it asks as a hint, so your button (or Auto Flip's Good) grades it. A
   template's own finished quiz is graded by Answer Grading's **Choice** section: the share right,
   80 % or more Good, from 50 % Hard, less Again; slower than **Slower than** (10 s a question by
-  default)<!-- setting: answer_grading.choice_slow_seconds --> loses the **Slow deduction**.
+  default)<!-- setting: answer_grading.choice_slow_seconds --> loses the **Deduction for a slow answer**.
 - **Who decides:** your button, or Auto Flip's Good, starts the grade. Answer Grading's
   [measured grade](../../guidance/glossary/README.md#measured-grade) replaces it, from your click on
   a choice or what you typed on mean2word. Overdue Guard comes last.

@@ -13,7 +13,7 @@ You study a [speaking card](terms.md#speaking-card):
 2. **Switch Voice Answer on.** **Speech model** stays on **[Omnia’s default](../glossary/README.md#omnias-default)** unless you
    give it its own under **Model**.
 
-   ![Voice Answer's page, Listening & recognition: Record shortcut, Language, Microphone, Noise handling and Mode](images/02-pane.png)
+   ![Voice Answer's page, Listening & recognition: Shortcut to record an answer, Language you answer in, Microphone, How noise is handled and How recording starts](images/02-pane.png)
 3. **Set up your cards.** Voice Answer runs on every card with the settings on its page (click a
    group's title to open it):
    - **The fields it reads** are a note type's own, so they are chosen only for a note type or
@@ -29,12 +29,12 @@ You study a [speaking card](terms.md#speaking-card):
    - **Reduce words to their stem** (right under **Word match**): on, *invested* counts for
      *invest* and *resilient* for *resilience*, in both Answer matching and Key phrase matching;
      off, only the word itself counts. Turn it off when the exact word is the answer.
-   - **Language** is under **Listening & recognition**.
+   - **Language you answer in** is under **Listening & recognition**.
    - **One note type or card its own way:** press **Note types / cards** beside **Guide**, then
      **Add a note type or card…**. Until you change it, a card uses its
      [note type](../glossary/README.md#note-type)'s settings, and a note type uses the page's (the banner says so); press
      **Customise**, change what differs, then **Save**. Every setting can differ this way, from
-     **Mode** to the **Spoken score**, and so can the **Speech model** and the **Scoring model**
+     **How recording starts** to the **Spoken score**, and so can the **Speech model** and the **Scoring model**
      ([A model per note type](#a-model-per-note-type)); the shortcuts and the 🎤 button are the
      same everywhere.
    - **Only one card of a note type by voice:** customise the note type with **Answer by voice**
@@ -53,12 +53,12 @@ You study a [speaking card](terms.md#speaking-card):
 6. **Stop and read the result.** Press the shortcut again. The card turns over: **You said:**,
    *3/4 key phrases (75%)*, and the missed phrase with ✗.
    - **How the score is made:** N of M [key phrases](../glossary/README.md#key-phrases). A phrase counts when you said at least
-     **Phrase match** (60%) of its words, in any order. 3 of 4 phrases is 75%.
+     **Share of a key phrase to say** (60%) of its words, in any order. 3 of 4 phrases is 75%.
    - **Also check meaning** (off by default) also counts a missed phrase you said in other words,
      *over time* for *in the long run*, when its Sentence embedding model finds it close enough
-     (**Meaning match**). The first check compares words and needs nothing; this one asks the
+     (**How close the meaning must be**). The first check compares words and needs nothing; this one asks the
      model. MiniLM reads English only; a multilingual model reads every language.
-   - With **Grade spoken answers** on, the **Grade bands** track turns the score into the grade,
+   - With **Grade spoken answers** on, the **Grade bands for spoken answers** track turns the score into the grade,
      not an AI model: Again below **Hard from** (50%), Hard from there, Good from **Good from**
      (80%), Easy from **Easy from** (95%). Drag a mark to move it. 75% is Hard: the label reads
      *→ Hard by Voice Answer*. Nothing else lowers it: a hint costs a spoken answer nothing.
@@ -92,12 +92,12 @@ Answer looks for it in what you said and ignores *uh*, *um*, *sorry*, *I mean* a
 
 - **Said at the first try:** graded as usual.
 - **Found after wrong tries or a restart:** right, but *self-corrected*. The back says so under
-  the score. With **Grade spoken answers** on, its score pays the **Self-correction penalty**
+  the score. With **Grade spoken answers** on, its score pays the **Penalty for self-correction**
   (25% by default) and then falls into the Grade bands: a full answer after one wrong try scores
   100% × (1 − 0.25) = 75%, which is Hard. 0% grades it as a fluent answer.
 - **A correction** in a phrase: a restart (*"shopping, shopping cart"*; a lone *the* is not one),
   a near miss of the next word put in (*"the cat sap sat"*), or *sorry*/*no* after a wrong try.
-- **Listed among many tries:** more than **Tries allowed** (3), or more than **Extra words per
+- **Listed among many tries:** more than **Tries allowed per word** (3), or more than **Extra words per
   answer word** (3), counts as a guess: Again.
 
 Example: a card asks for the word meaning *able to recover quickly*, with the key phrase
@@ -110,7 +110,7 @@ Again.
   card, typing cards included.
 - **Answer matching ›** (a group you open by its title) sets the rule: *Tolerant* (the default, as
   above) or *Exact*, where only the answer said exactly as written counts.
-- **Sentence match** (90%): how much of a phrase or sentence answer you must say, in its order.
+- **Share of a sentence to say** (90%): how much of a phrase or sentence answer you must say, in its order.
 - **Word match (spelling + sound)** (0.80, always shown): the score at which a word you said
   counts as the answer word (spelling, sound and word forms); below it the pair scores 0.
   *hacksaw* against *hackstar* scores 0.75: not counted at 0.80. *headstand* against *handstand*
@@ -133,7 +133,7 @@ a score from 0% to 100%:
 
 **score = correct × speed × (1 − hesitation) × (1 − self-correction)**
 
-The **Grade bands** then turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
+The **Grade bands for spoken answers** then turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
 Easy). Grading Status shows how the score was worked out, factor by factor.
 
 #### 1. Listen
@@ -171,7 +171,7 @@ said, **in order**, is tried, and the line-up with the highest total wins:
 - **skip an answer word**: −1.0;
 - words before and after the answer are free.
 
-Then **X** = paired answer words ÷ answer words. Below **Sentence match** (90%) the answer is not
+Then **X** = paired answer words ÷ answer words. Below **Share of a sentence to say** (90%) the answer is not
 said and *B* = 0; otherwise *B* = the paired scores, summed, ÷ answer words (an unpaired word adds
 0, so a missing word is paid for once). Numbers are compared as numbers: *2* is *two*.
 
@@ -205,7 +205,7 @@ Skip an answer word, or skip a word you said? Answer *a quiet place*:
 | *"a quite quiet place"* | *quite* skipped (−0.1), *quiet* with *quiet* (+1.00) | 100%, self-corrected |
 
 The same step gives the verdict: **fluent**; **self-corrected** (a wrong try or a restart before
-the answer); **not said** (under **Sentence match**); or a **guess** (more than **Tries allowed**,
+the answer); **not said** (under **Share of a sentence to say**); or a **guess** (more than **Tries allowed per word**,
 3, or more than **Extra words per answer word**, 3): Again. The words that paired are what goes
 into a typing box: *"Headstand… handstand"* types *handstand*.
 
@@ -215,7 +215,7 @@ For each key phrase (*A*). Its words pair with words you said, in the phrase's o
 may sit between them, and the phrases come in any order); a pair counts from **Word match**, an
 unpaired word adds 0; the phrase scores its pairs, summed, ÷ its words, and under 34% it scores 0.
 Then, with **Also check meaning** on, every key phrase of two or more words is checked by meaning:
-a phrase close enough (**Meaning match**, 0.60) scores 1.00.
+a phrase close enough (**How close the meaning must be**, 0.60) scores 1.00.
 
 A card with the key phrases **postpone the picnic** and **heavy rain**. You say: *"um, we put off
 the picnic because it rained a lot"*.
@@ -253,17 +253,19 @@ seven*:
 
 #### 6. Speed, hesitation, self-correction
 
-- **Speed:** within **Grace** (2 s, + 0.5 s for each key phrase after the first) it is 1.00; then
-  it falls in a straight line to **Slow score** (0.75) at **Wait for you to speak** (6 s). Started
+- **Speed:** within **Grace period before speed counts** (2 s, + 0.5 s for each key phrase after the first) it is 1.00; then
+  it falls in a straight line to **Score for a slow answer** (0.75) at **Wait for you to speak** (6 s). Started
   after 4 s, one key phrase: 1 − 0.25 × 2 ÷ 4 = **0.88**.
 - **Hesitation:** one per key phrase is free; each one more costs 5%, at most 15%; a pause over
   1.2 s counts. 0% leaves it out.
-- **Self-correction:** the **Self-correction penalty** (25%), once, or per wrong try with **Per
+- **Self-correction:** the **Penalty for self-correction** (25%), once, or per wrong try with **Per
   extra try**. It is found once on the whole answer, so several key phrases only spread its cost
   (three: 25% ÷ 3).
 
-**Grace** and **Slow score** are in **Spoken score ›** (its ⓘ shows the formula); **Hesitation**
-is one row in Grading, beside the **Self-correction penalty**.
+**Grace period before speed counts** and **Score for a slow answer** are in **Spoken score ›**, right above Grading (its ⓘ shows the formula); **Penalty for hesitating**
+is one row in Grading, beside the **Penalty for self-correction**. Its ⓘ gives the formula:
+
+![The ⓘ of Penalty for hesitating, open, in titled sections](images/13-info-sections.png)
 
 #### 7. The grade
 
@@ -276,7 +278,7 @@ self-correction stay in the score above; only these come from the question. Said
 2 with a fill-blanks hint (5%): 0.50 + 0.50 × 0.95 × 0.79 = 87.5%, Good; without the reward,
 75%, Hard. Even a guess or nothing said earns the reward: 50%, Hard.
 
-The **Grade bands** then turn the score into a grade. On a card more than one grader measures, Grading
+The **Grade bands for spoken answers** then turn the score into a grade. On a card more than one grader measures, Grading
 Status › **Grading order** decides: graders act top to bottom, and each one lower down that
 measured replaces the grade so far (it can be set per card type). Voice Answer measures on its
 own, typing box or not; a box only lets Answer Grading measure the spelling too.
@@ -308,9 +310,9 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
    **Start listening after** (1 s) has passed, and stops when you pause for **End after a pause
    of** (1.2 s).
 
-   ![Voice Answer's page with Mode set to Auto (hands-free)](images/07-mode-auto.png)
+   ![Voice Answer's page with How recording starts set to Auto (hands-free)](images/07-mode-auto.png)
 2. **Just speak.** The 🎤 reads **Listening…** with a dashed outline. In a noisy room, set
-   **Sensitivity** to *Low*.
+   **How loud you must speak** to *Low*.
    - On a quiz card, say the option's number, its letter or its words.
    - While it waits for you, five dots after **Listening…** show how loud it hears you
      (●●●○○); they fill up as you get close to the level an answer starts at. Hover the 🎤 to
@@ -324,7 +326,7 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 ### Pick the microphone and the noise handling
 
-Both are under **Listening & recognition**, just above **Mode**.
+Both are under **Listening & recognition**, just above **How recording starts**.
 
 - **Microphone**: *System default* (the one your system's sound settings pick), or one of the
   microphones connected now. Voice Answer records and listens with it, in both modes. Example:
@@ -340,18 +342,18 @@ Both are under **Listening & recognition**, just above **Mode**.
     **How to fix**. Check its input meter in your system's sound settings. A Bluetooth headset
     that is also connected to your phone (multipoint), or has Speak-to-Chat on, can send nothing:
     disconnect it from the phone, or turn those off.
-- **Noise handling**: **Standard | Robust | Neural**, *Standard* by default. It travels with
+- **How noise is handled**: **Standard | Robust | Neural**, *Standard* by default. It travels with
   your settings like the others, and a note type or a card may have its own (Robust on a deck
   you review on the bus, say).
-  - *Standard* listens for loudness alone; **Sensitivity** sets how loud.
+  - *Standard* listens for loudness alone; **How loud you must speak** sets how loud.
   - *Robust* also checks that the sound is voice-like and keeps changing, so a fan, an air
-    conditioner or a constant hiss cannot keep a listen open. **Voice strictness** (*Low*,
+    conditioner or a constant hiss cannot keep a listen open. **How strict the voice check is** (*Low*,
     *Medium*, *High*) sets how voice-like a sound must be: *Low* for a soft voice in a quiet
     room, *High* next to a loud fan. It judges your voice against the room it hears: a voice a
     little louder than a fan still counts, the fan alone does not. Far from the microphone, pick
     *Medium* or *Low*.
   - *Neural* lets a voice-activity model on your [endpoint](../glossary/README.md#endpoint)
-    decide, with its **Voice-activity model** and **Speech threshold**. It is greyed until
+    decide, with its **Model that detects speech** and **How sure speech must be**. It is greyed until
     [omnia-infer](../glossary/README.md#omnia-infer) offers such a model.
 
 ### Bias recognition
@@ -370,7 +372,7 @@ the answer, even when you said it wrong. One level per answer, from the least hi
 | **Sound-alikes** | The answer among words that sound like it. | *bounce, pounds, pounce, pounced.* |
 | **Full** (the default) | The answer itself. | *pounce.* |
 
-**Scoring method** (under **Bias recognition**) picks how the Acoustic check and **Fit to the
+**Scoring method: words or sounds** (under **Bias recognition**) picks how the Acoustic check and **Fit to the
 answer** weigh your audio, and the **Scoring model** under it lists that method's models on your
 [endpoints](../glossary/README.md#endpoint): **By words** (the default), a Whisper model on
 [omnia-infer](../glossary/README.md#omnia-infer) 1.3+, which shares Whisper's guesses; **By
@@ -391,12 +393,12 @@ Each level shows its own rows just under it:
      said *felt yes then* and heard *fell yes then*, can count as *felt yes then*.
 
   ![Bias recognition on Acoustic check: Scoring model and Accept when the answer is at least, indented under it](images/09-hint-acoustic.png)
-- **Light**: **Context fields**, on a note type's or a card's page (**Note types / cards**):
+- **Light**: **Context fields, in order**, on a note type's or a card's page (**Note types / cards**):
   the fields whose text hints, in order. Left blank, the fields named like *Definition*, then
   *Meaning*, then *Example*. Pick fields in the language you answer in: on an English vocabulary
   deck the English definition, not a Vietnamese meaning. On an interview deck, *Prompt* hints
   with the interviewer's question.
-- **Lead-in**: **Lead-in fields**, on a note type's or a card's page (**Note types / cards**):
+- **Lead-in**: **Lead-in fields, in order**, on a note type's or a card's page (**Note types / cards**):
   the fields tried in order for a sentence that holds the answer. Left blank, the fields named
   *Example*, *Example 1*, *Example 2*, *Sentence* or *Context*. The first sentence with the
   answer (or one of its word forms, *pounced* for *pounce*) is cut right before it: the model
@@ -409,10 +411,10 @@ Each level shows its own rows just under it:
   - When no field has a sentence with words before the answer, that answer is heard as
     **Light**, and the result says so: *no Lead-in field has a sentence with words before the
     answer, so it was heard at Light.*
-- **Sound-alikes**: **Neighbours** (3): how many sound-alikes the answer is put among. They come
+- **Sound-alikes**: **Sound-alikes to mix in** (3): how many sound-alikes the answer is put among. They come
   from omnia-infer (1.3 or newer), English words only, for an answer of one word.
 
-  ![Bias recognition on Sound-alikes: its Neighbours row, indented under it](images/10-hint-sound-alikes.png)
+  ![Bias recognition on Sound-alikes: its Sound-alikes to mix in row, indented under it](images/10-hint-sound-alikes.png)
 - **Full**: if the hinted result comes back empty or under 15% sure, your answer is heard again
   without the hint and the better one is kept.
 
@@ -469,7 +471,7 @@ it is graded **Good**. If your spoken answer on the front was measured (**Grade 
 answers**), that grade replaces Good, as the [grading order](../glossary/README.md#grading-order)
 decides. Saying “done” is never graded itself.
 
-1. **Switch it on.** On Voice Answer's page, under **Listening & recognition**, the **Mode** row
+1. **Switch it on.** On Voice Answer's page, under **Listening & recognition**, the **How recording starts** row
    has a switch at its right: **On the question | On the answer**. Pick **On the answer**, then
    turn on **Say “done” to move on**. Like every Voice Answer setting, a note type or a card can
    have its own (**Note types / cards**).
@@ -497,6 +499,35 @@ How it listens:
   checked; a piece without “done” is followed straight away by the next; the piece with
   “done” → the next card.
 
+### Hear the verdict when the answer shows
+
+With a headset you can review without looking: as the back of the card shows, a voice says
+whether your spoken answer was right, then the card's own answer audio plays.
+
+1. **Switch it on.** On Voice Answer's page, under **After answering**, turn on **Say the verdict
+   when the answer shows**. Like every Voice Answer setting, a note type or a card can have its
+   own (**Note types / cards**).
+2. **Set the pause.** **Pause before the answer audio** (1.0 s by default, 0.3 to 3 s)<!-- setting: voice_answer.verdict_pause_seconds --> is the
+   silence between the verdict and the card's audio.
+3. **Choose what is said.** Off by default, **Also say when correct** keeps right answers quiet:
+   only a wrong or a missing answer is said. Turn it on to hear right answers too.
+
+   ![After answering: Say the verdict when the answer shows on, with Pause before the answer audio and Also say when correct under it](images/12-verdict.png)
+
+What you hear:
+
+- **Wrong:** *Incorrect*, *Wrong*, *Not quite*, *That's not it*, *Nope* or *Missed it*.
+- **Right** (with **Also say when correct**): *Correct*, *Right*, *That's right*, *Exactly*,
+  *Yes* or *Well done*.
+- **Nothing heard:** *No answer* or *I didn't hear an answer*.
+
+The words change at random each time and never repeat twice in a row. An answer is right when
+every key phrase reached **Share of a key phrase to say**; a short answer when what was heard
+(after the Acoustic check) is the answer word for word, case and punctuation aside: *pounced* for
+*pounce* is not right. A long answer without key phrases, and a card not answered by voice, say
+nothing. It plays even on a deck that does not play audio by itself, on every note type, and
+never changes your card templates.
+
 ## Watch out
 
 - **A Bluetooth headset switches to call mode when its microphone opens:** its sound drops to
@@ -505,19 +536,19 @@ How it listens:
 - **A Bluetooth headset connected to two devices** (multipoint, a phone and this computer) or
   with Speak-to-Chat on may send no sound at all: Voice Answer then says so and offers your
   computer's own microphone. **Check level…** under **Microphone** tells you before you review.
-- **Far from the microphone,** with **Noise handling** on *Robust*, set **Voice strictness** to
+- **Far from the microphone,** with **How noise is handled** on *Robust*, set **How strict the voice check is** to
   *Medium* or *Low*: *High* can take a quiet, far voice over a fan for noise. The dots after
   **Listening…** show whether it hears you.
 - **A constant noise can keep a listen open:** with *Standard*, a fan or hiss as loud as your
-  voice sounds like you are still speaking, so the answer only ends at **Longest answer**. Set
-  **Noise handling** to *Robust*.
+  voice sounds like you are still speaking, so the answer only ends at **Longest answer it records**. Set
+  **How noise is handled** to *Robust*.
 - **A microphone picked on another computer** is not carried over: **Microphone** is set on each
   computer, and one that is not connected now is replaced by the system default.
 - **Auto Flip:** in *Manual* mode its timer keeps running while you record. Pause it with
   `Ctrl+J`, or use *Auto (hands-free)*, which holds Auto Flip until you have answered.
 - **Typing cards** are measured twice: by Answer Grading (the box) and by Voice Answer (the key
   phrases). Only the one lower in the [grading order](../glossary/README.md#grading-order) counts.
-- **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers** is ticked
+- **Overdue Guard** keeps a [coverage](terms.md#coverage) grade on an overdue card while **Spoken answers keep their grade** is ticked
   among its [trusted answers](../glossary/README.md#trusted-answers). [Grading order](../glossary/README.md#grading-order): see [Grading Status](../grading-status/README.md).
 - **Without key phrases** a card is graded by how closely you said its answer, when that answer
   is short (up to 15 words); a longer one is not graded. Japanese, Chinese or Thai answers get no
@@ -549,9 +580,9 @@ How it listens:
   answer anyway** (the default), or **Stay on the question** until you press to answer again.
   A wrong answer still shows the answer and is graded. Customise them for one note type or card with **Note types / cards**.
 - **Settings appear with their switch:** a setting that only acts under another (the Auto
-  settings under **Mode**) is hidden while that switch is off,
+  settings under **How recording starts**) is hidden while that switch is off,
   and keeps its value. **Start listening after** goes from 0 s in steps of 0.25 s.
-- **“done” on the back** listens in English whatever the card's **Language**, and tells the
+- **“done” on the back** listens in English whatever the card's **Language you answer in**, and tells the
   speech model to expect “done” only while **Bias recognition** is **Light**, **Lead-in**,
   **Sound-alikes** or **Full**. Its rows (**On the answer**) are separate from the question's.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
@@ -570,10 +601,10 @@ How it listens:
 | *"… sends no sound to this computer"* | The microphone delivers nothing. Click **Use** *(your computer's own microphone)*, or check its input meter in the system's sound settings; a Bluetooth headset: disconnect it from your phone, or turn off multipoint and Speak-to-Chat. |
 | *Nothing heard*, then it listens again | You said nothing in time; it listens again after **When nothing is heard, listen again after**. Press any key to stop it, or set it to *Stop*. |
 | No 🎤 after **Edit** | The window is too narrow, the bar is hidden, or **Show the 🎤 button** is off. Widen the window, or turn the button on. The shortcut works either way. |
-| The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Record shortcut**. |
-| The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **Mode** to *Auto (hands-free)*. |
-| *No answer* although you spoke | It did not hear you start. Watch the dots after **Listening…**: few dots, set **Sensitivity** to *High* or move closer; full dots with *not voice-like*, lower **Voice strictness**. Or raise **Wait for you to speak**. |
-| The answer does not end while a fan or hiss goes on | The noise sounds like speech to *Standard*. Set **Noise handling** to *Robust*, and raise **Voice strictness** if it still waits. |
+| The shortcut does nothing | Another key already uses it; Omnia named it when you started reviewing. Pick another **Shortcut to record an answer**. |
+| The card flipped by itself while you spoke | Auto Flip is timing it in *Manual* mode. Pause it (`Ctrl+J`) or switch **How recording starts** to *Auto (hands-free)*. |
+| *No answer* although you spoke | It did not hear you start. Watch the dots after **Listening…**: few dots, set **How loud you must speak** to *High* or move closer; full dots with *not voice-like*, lower **How strict the voice check is**. Or raise **Wait for you to speak**. |
+| The answer does not end while a fan or hiss goes on | The noise sounds like speech to *Standard*. Set **How noise is handled** to *Robust*, and raise **How strict the voice check is** if it still waits. |
 | Your headset sounds like a phone call while it listens | Its microphone opened in call mode. Pick the computer's built-in microphone in **Microphone**. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
 | *"Voice Answer is not set up for this card"* | **Answer by voice** is off for this card or its note type. Open **Note types / cards**, pick the card, **Customise**, and turn it on. |
@@ -585,12 +616,12 @@ How it listens:
 | The **Scoring model** list is empty | By words: install a Whisper model (omnia-infer 1.3 or newer); by sounds: the sound recogniser (1.4 or newer), on omnia-infer's card in **🔑 Keys**. |
 | A note type is heard by the wrong model | Open **Note types / cards**, pick it: its **Speech model** reads *Same as every note type* or the model it uses. |
 | The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |
-| *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields**, or another level for its note type. |
-| *"… so it was heard at Light"* | No **Lead-in field** of the card has a sentence with words before the answer. Pick its **Lead-in fields**, or add an example sentence to the note. |
+| *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields, in order**, or another level for its note type. |
+| *"… so it was heard at Light"* | No **Lead-in field** of the card has a sentence with words before the answer. Pick its **Lead-in fields, in order**, or add an example sentence to the note. |
 | A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Bias recognition** to *Off*. |
-| A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
-| *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **Answer matching** to *Exact*. |
-| Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed** or **Extra words per answer word**. |
+| A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Share of a key phrase to say** a little. |
+| *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **How a short answer is matched** to *Exact*. |
+| Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed per word** or **Extra words per answer word**. |
 | Saying “done” does nothing | **Say “done” to move on** is off for this card (Mode → **On the answer**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 
@@ -598,7 +629,7 @@ How it listens:
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings, top to
   bottom in the order an answer flows: **Listening & recognition**, **Word match**, **Answer
-  matching ›**, **Key phrase matching ›**, **Grading** (with **Spoken score ›**) and **After
+  matching ›**, **Key phrase matching ›**, **Spoken score ›**, **Grading** and **After
   answering** (with **Advanced ›**: AI feedback). A group with › opens by its title and stays as
   you left it.
 - **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings,

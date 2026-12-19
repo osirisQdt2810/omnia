@@ -68,13 +68,13 @@ class TestTheForm:
     def test_the_fields_are_grouped_in_order(self):
         sections = [row["section"] for row in _rows().values()]
 
-        # In the order a take flows; Spoken score and Advanced fold inside the one before.
+        # In the order a take flows; Spoken score right before Grading (TODO 43), Advanced
+        # folded inside the one before.
         assert [name for name, _ in groupby(sections)] == [
             "Listening & recognition",
             "Word match",
             "Answer matching",
             "Key phrase matching",
-            "Grading",
             "Spoken score",
             "Grading",
             "After answering",
@@ -144,6 +144,9 @@ class TestTheForm:
         assert of("After answering") == [
             "submit_after_transcribing",
             "on_silence",
+            "say_verdict",
+            "verdict_pause_seconds",
+            "verdict_when_correct",
             "check_shortcut",
         ]
         assert of("Advanced") == ["llm_feedback"]
@@ -235,6 +238,8 @@ class TestTheForm:
             "good_from": ("grade_from_coverage", ""),
             "penalty_per_try": ("self_correction_penalty", ""),
             "on_silence": ("submit_after_transcribing", ""),
+            "verdict_pause_seconds": ("say_verdict", ""),
+            "verdict_when_correct": ("say_verdict", ""),
             "grace_seconds": ("grade_from_coverage", ""),
             "slow_floor": ("grade_from_coverage", ""),
             "hesitation_cost": ("grade_from_coverage", ""),
@@ -279,7 +284,7 @@ class TestTheCardSettings:
         assert (
             rows["key_phrases_field"]["options"][0]["label"] == "Detect from the card"
         )
-        assert rows["language"]["label"] == "Language"
+        assert rows["language"]["label"] == "Language you answer in"
 
     def test_the_field_settings_have_no_global_value(self):
         # Every note type: no field to pick, a line pointing to Note types / cards instead.
@@ -387,15 +392,15 @@ class TestEverythingPerCardIsScopable:
 
 
 class TestTheSpokenScore:
-    """Two rows, folded inside Grading; hesitation's sit beside self-correction."""
+    """Two rows, folded, right before Grading; hesitation's sit beside self-correction."""
 
-    def test_it_is_two_rows_folded_inside_grading(self):
+    def test_it_is_two_rows_folded_right_before_grading(self):
         rows = _rows()
         spoken = [key for key, row in rows.items() if row["section"] == "Spoken score"]
 
         assert spoken == ["grace_seconds", "slow_floor"]
         assert all(rows[key]["collapsible"] for key in spoken)
-        assert all(rows[key]["within"] == "Grading" for key in spoken)
+        assert all(not rows[key].get("within") for key in spoken)
 
     def test_its_info_gives_the_formula_with_an_example(self):
         row = _rows()["grace_seconds"]
@@ -703,7 +708,10 @@ class TestTheGradeBands:
         track = rows["good_from"]
 
         assert not {"hard_from", "easy_from"} & set(rows)
-        assert (track["control"], track["label"]) == ("bands", "Grade bands")
+        assert (track["control"], track["label"]) == (
+            "bands",
+            "Grade bands for spoken answers",
+        )
         assert [c["key"] for c in track["cutoffs"]] == [
             "hard_from",
             "good_from",
@@ -738,7 +746,7 @@ class TestTheGradeBands:
 
         track = _rows()["good_from"]
 
-        assert track["label"] == "Các dải điểm"
+        assert track["label"] == "Các dải điểm cho câu trả lời nói"
         assert [c["label"] for c in track["cutoffs"]] == [
             "Hard từ",
             "Good từ",
@@ -774,7 +782,10 @@ class TestTheMatchingSettings:
     def test_the_self_correction_penalty_is_under_grading(self):
         row = _rows()["self_correction_penalty"]
 
-        assert (row["section"], row["label"]) == ("Grading", "Self-correction penalty")
+        assert (row["section"], row["label"]) == (
+            "Grading",
+            "Penalty for self-correction",
+        )
         assert "100% × (1 − 0.25) = 75% → Hard" in row["info"]
 
     @pytest.mark.parametrize("strategy", ["tolerant", "exact"])
@@ -791,7 +802,7 @@ class TestTheMatchingSettings:
         # One row of its own, above both matchings that use it.
         assert keys.index("word_match") < keys.index("match_strategy")
         assert keys.index("word_match") < keys.index("phrase_threshold")
-        assert "both groups below" in row["info"]
+        assert "both answer matchings" in row["info"]
         assert "“hacksaw” vs “hackstar” = 0.75" in row["info"] and "0.80" in row["info"]
 
     def test_the_word_match_example_is_what_the_scorer_says(self):
@@ -828,7 +839,7 @@ class TestTheMatchingSettings:
     def test_the_labels_follow_the_language(self):
         i18n.set_language("vi")
 
-        assert _rows()["max_attempts"]["label"] == "Số lần thử"
+        assert _rows()["max_attempts"]["label"] == "Lần thử tối đa cho mỗi từ"
 
 
 class TestFieldsDeclaredInOtherModules:

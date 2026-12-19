@@ -8,6 +8,8 @@ their explanation to an ⓘ instead of a pointer-only title.
 
 from __future__ import annotations
 
+import json
+
 from omnia.gui.shell.kit.assets import info_marker, read_asset
 
 _PAGE = """
@@ -329,3 +331,60 @@ class TestThePagesThatUseIt:
         for page in (cultivation, maintenance):
             assert "function omniaInfoMarker(" in page
             assert ".omnia-im-pop" in page
+
+
+class TestASectionedExplanation:
+    """TODO 38: a setting's help in titled sections is drawn as bold titles over bullets."""
+
+    _TEXT = (
+        "What it is\n• The pause before it flips.\nWhat it's for\n• Time to read.\n"
+        "Example\n• ``3`` s.\n• 0 flips at once."
+    )
+
+    def test_each_section_is_a_title_over_its_bullets(self, run_in_page):
+        (drawn,) = _run(
+            run_in_page,
+            f"const m = row('Question shown for', {json.dumps(self._TEXT)});"
+            "out.push({titles: m.pop.querySelectorAll('.omnia-im-title')"
+            ".map(function (t) { return t.textContent; }),"
+            " lists: m.pop.querySelectorAll('.omnia-im-list').map(function (l) {"
+            "   return l.children.map(function (li) { return li.textContent; }); }),"
+            " code: m.pop.querySelector('code').textContent,"
+            " paragraphs: m.pop.querySelectorAll('.omnia-im-para').length});",
+        )
+        assert drawn == {
+            "titles": ["What it is", "What it's for", "Example"],
+            "lists": [
+                ["The pause before it flips."],
+                ["Time to read."],
+                ["3 s.", "0 flips at once."],
+            ],
+            "code": "3",
+            "paragraphs": 0,
+        }
+
+    def test_vietnamese_titles_are_known_too(self, run_in_page):
+        (titles,) = _run(
+            run_in_page,
+            "const m = row('Câu hỏi', 'Là gì\\n• Một.\\nĐể làm gì\\n• Hai.\\nLưu ý\\n• Ba.');"
+            "out.push(m.pop.querySelectorAll('.omnia-im-title')"
+            ".map(function (t) { return t.textContent; }));",
+        )
+        assert titles == ["Là gì", "Để làm gì", "Lưu ý"]
+
+    def test_a_text_that_is_not_sectioned_stays_paragraphs(self, run_in_page):
+        (drawn,) = _run(
+            run_in_page,
+            "const m = row('Name', 'Then it flips.\\n• Off: it waits.');"
+            "out.push({titles: m.pop.querySelectorAll('.omnia-im-title').length,"
+            " paragraphs: m.pop.querySelectorAll('.omnia-im-para').length});",
+        )
+        assert drawn == {"titles": 0, "paragraphs": 1}
+
+    def test_the_titles_are_bold_and_a_little_larger_never_uppercase(self):
+        import omnia.gui.shell.kit.assets as assets
+
+        css = read_asset(assets.__file__, "web", "info-marker.css")
+        rule = css.split(".omnia-im-title {", 1)[1].split("}", 1)[0]
+        assert "font-weight: 650" in rule and "font-size: 1.08em" in rule
+        assert "uppercase" not in rule

@@ -60,6 +60,28 @@
         {"do": "freeze_countdown", "seconds": 5.0}
       ]
     },
-    {"id": "06-deck-dialog", "surface": "dialog", "dialog": "auto_flip_deck"}
+    {"id": "06-deck-dialog", "surface": "dialog", "dialog": "auto_flip_deck"},
+    {
+      "id": "07-info-sections",
+      "surface": "settings",
+      "pane": "auto_flip",
+      "steps": [
+        {
+          "do": "js",
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"delay_question_seconds\"]');r.scrollIntoView({block:'start'});r.querySelector('.omnia-im-btn').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"delay_question_seconds\"]');var p=r.querySelector('.omnia-im-pop');var a=r.getBoundingClientRect(),b=p.getBoundingClientRect();var l=Math.min(a.left,b.left)-4,t=a.top-4,rt=Math.max(a.right,b.right)+4,bt=b.bottom+8;var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+l+'px;top:'+t+'px;width:'+(rt-l)+'px;height:'+(bt-t)+'px';document.body.appendChild(d);"
+        }
+      ],
+      "crop": {
+        "selector": "#shot-box"
+      }
+    }
   ]
 }

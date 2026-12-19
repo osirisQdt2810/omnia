@@ -10,10 +10,14 @@ You review a listening deck hands-free:
 
 1. **Set the two delays.** Switch Auto Flip on. On its page, set **Question shown for** and
    **Answer shown for** (3 seconds each by default). The timeline at the top follows your settings.
-   - **Mode** *Semi-auto* leaves the question to you: you flip it with `Enter` or `Space`, and only
-     the answer is timed.
+   - With **How cards are flipped** on *Semi-auto*, you flip the question yourself with `Enter` or
+     `Space`, and only the answer is timed.
+   - The ⓘ after a setting's name says what it is, what it is for, an example and what to watch
+     out for.
 
-   ![Auto Flip's page: the timeline of one card, then Mode and the two delays](images/01-pane.png)
+   ![Auto Flip's page: the timeline of one card, then How cards are flipped and the two delays](images/01-pane.png)
+
+   ![The ⓘ of Question shown for, open: What it is, What it's for, Example, Details and Watch out](images/07-info-sections.png)
 2. **Start it.** Start reviewing and press `Ctrl+J` (`Cmd+J` on macOS). Auto Flip starts paused
    every time Anki opens. A ring in the corner counts down the question.
    - With **Wait for the card's audio** on, the count starts only after the audio ends.
@@ -55,7 +59,7 @@ You review a listening deck hands-free:
 - **Pronunciation check:** while its panel is open, the answer is not graded by the timer.
 - **A deck changes only its delays.** A deck's gear menu changes its delays, or switches Auto Flip
   off there; a [note type, or one card of it](../glossary/README.md#note-type-settings), can have
-  its own **Mode** and delays (**Note types / cards**). A deck's own delays win over a card's, a card's over
+  its own **How cards are flipped** and delays (**Note types / cards**). A deck's own delays win over a card's, a card's over
   its note type's, and a note type's over the default. A card in a filtered deck uses its home
   deck's delays.
 
@@ -67,7 +71,7 @@ You review a listening deck hands-free:
 | It works in every deck but one | That deck's gear menu → **Omnia: Auto-Flip…** has **Auto-flip in this deck** unticked. |
 | The delays are not the ones you set | The deck has its own delays (its gear menu → **Omnia: Auto-Flip…**). |
 | The card turns over in the middle of the audio | **Wait for the card's audio** is off. |
-| The question never turns over | **Mode** is *Semi-auto*, or the card asks you something first (Memory Stages' panel), which Auto Flip waits for. |
+| The question never turns over | **How cards are flipped** is *Semi-auto*, or the card asks you something first (Memory Stages' panel), which Auto Flip waits for. |
 | The card was graded Hard or Again, not Good | Another grader changed it. The label after **Edit** says which. |
 | The card turned over while you answered by voice | Voice Answer is in *Manual* mode. Pause with `Ctrl+J`, give the deck longer delays, or use Voice Answer's *Auto (hands-free)* mode. |
 

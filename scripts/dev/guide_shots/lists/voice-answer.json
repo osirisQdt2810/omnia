@@ -468,6 +468,60 @@
         {"do": "wait", "ms": 800}
       ],
       "crop": {"selector": "#sn-stt-test", "in": "frame", "pad": 8}
+    },
+    {
+      "id": "12-verdict",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "config": {
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "say_verdict": true,
+          "verdict_when_correct": true
+        }
+      },
+      "steps": [
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"say_verdict\"]');var e=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"check_shortcut\"]');r.scrollIntoView({block:'center'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.top-a.top+6)+'px';document.body.appendChild(d);"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": "#shot-box"
+      }
+    },
+    {
+      "id": "13-info-sections",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "steps": [
+        {
+          "do": "js",
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"hesitation_cost\"]');r.scrollIntoView({block:'start'});r.querySelector('.omnia-im-btn').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"hesitation_cost\"]');var p=r.querySelector('.omnia-im-pop');var a=r.getBoundingClientRect(),b=p.getBoundingClientRect();var l=Math.min(a.left,b.left)-4,t=a.top-4,rt=Math.max(a.right,b.right)+4,bt=b.bottom+8;var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+l+'px;top:'+t+'px;width:'+(rt-l)+'px;height:'+(bt-t)+'px';document.body.appendChild(d);"
+        }
+      ],
+      "crop": {
+        "selector": "#shot-box"
+      }
     }
   ]
 }

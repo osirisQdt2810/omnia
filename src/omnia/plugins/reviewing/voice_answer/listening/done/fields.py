@@ -24,7 +24,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     MEDIUM,
     SENSITIVITIES,
 )
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import MODE_LABELS
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
@@ -57,19 +57,37 @@ ENABLED = Field(
     title=Text("Say “done” to move on", "Nói “done” để qua thẻ"),
     section=LISTENING,
     view=_ON_THE_ANSWER,
-    description=Text(
-        "On the back of a card, saying “done” moves on exactly as Enter does: Good, unless a "
-        "grade measured from your spoken answer replaces it (Grading Status › Grading order).\n"
-        "• Only the word “done” counts, and nothing is graded from it.\n"
-        "• Another word: a tooltip says what was heard, and it listens again until it hears "
-        "“done” or you move on.\n"
-        "• A key press works as always.",
-        "Ở mặt sau của thẻ, nói “done” sẽ qua thẻ y như nhấn Enter: Good, trừ khi một mức "
-        "điểm đã đo từ câu trả lời nói của bạn thay thế nó (Grading Status › Thứ tự chấm).\n"
-        "• Chỉ từ “done” được tính, và không có gì được chấm từ nó.\n"
-        "• Từ khác: một tooltip cho biết đã nghe gì, và nó nghe tiếp tới khi nghe thấy “done” "
-        "hoặc bạn qua thẻ.\n"
-        "• Nhấn phím vẫn hoạt động như thường.",
+    description=Help(
+        what=Text(
+            "On the back of a card, saying “done” moves on exactly as Enter does.",
+            "Ở mặt sau của thẻ, nói “done” sẽ qua thẻ y như nhấn Enter.",
+        ),
+        why=Text(
+            "Review hands-free: move on without touching the keyboard.",
+            "Ôn rảnh tay: qua thẻ mà không chạm bàn phím.",
+        ),
+        details=(
+            Text(
+                "Good, unless a grade measured from your spoken answer replaces it "
+                "(Grading Status › Grading order).",
+                "Good, trừ khi một mức điểm đã đo từ câu trả lời nói của bạn thay thế "
+                "nó (Grading Status › Thứ tự chấm).",
+            ),
+            Text(
+                "Another word: a tooltip says what was heard, and it listens again "
+                "until it hears “done” or you move on.",
+                "Từ khác: một tooltip cho biết đã nghe gì, và nó nghe tiếp tới khi "
+                "nghe thấy “done” hoặc bạn qua thẻ.",
+            ),
+            Text(
+                "A key press works as always.",
+                "Nhấn phím vẫn hoạt động như thường.",
+            ),
+        ),
+        watch_out=Text(
+            "Only the word “done” counts, and nothing is graded from it.",
+            "Chỉ từ “done” được tính, và không có gì được chấm từ nó.",
+        ),
     ),
 )
 MODE = Field(
@@ -80,31 +98,46 @@ MODE = Field(
     choice_labels=MODE_LABELS,
     choice_help={
         MANUAL: Text(
-            "On the back, press the record shortcut or the 🎤 once; then it listens until "
+            "On the back, press the record shortcut or the 🎤 once; then it listens "
+            "until "
             "it hears “done”",
-            "Ở mặt sau, nhấn phím ghi âm hoặc nút 🎤 một lần; sau đó nó nghe tới khi nghe "
+            "Ở mặt sau, nhấn phím ghi âm hoặc nút 🎤 một lần; sau đó nó nghe tới khi "
+            "nghe "
             "thấy “done”",
         ),
         AUTO: Text(
-            "Listens once the back's audio ends and Start listening after has passed, until "
+            "Listens once the back's audio ends and Start listening after has passed, "
+            "until "
             "it hears “done”",
-            "Tự nghe khi audio của mặt sau phát xong và qua Bắt đầu nghe sau, tới khi nghe "
+            "Tự nghe khi audio của mặt sau phát xong và qua Bắt đầu nghe sau, tới khi "
+            "nghe "
             "thấy “done”",
         ),
     },
     section=LISTENING,
     view=_ON_THE_ANSWER,
     requires=_ON,
-    description=Text(
-        "How a “done” is listened for on the back of the card.\n"
-        "• Auto waits for all of the back's own audio to end; a “done” said while it still "
-        "plays does not count.\n"
-        "• While the Pronunciation check is open, it does not listen; closing it listens "
-        "again.",
-        "“done” được nghe ở mặt sau của thẻ thế nào.\n"
-        "• Tự động chờ toàn bộ audio của mặt sau phát xong; nói “done” khi audio còn phát thì "
-        "không được tính.\n"
-        "• Khi Kiểm tra phát âm đang mở, nó không nghe; đóng lại thì nó nghe tiếp.",
+    description=Help(
+        what=Text(
+            "How a “done” is listened for on the back of the card.",
+            "“done” được nghe ở mặt sau của thẻ thế nào.",
+        ),
+        why=Text(
+            "Auto listens by itself; Manual waits for one press of the 🎤 or the "
+            "record shortcut.",
+            "Tự động tự nghe; Thủ công chờ một lần nhấn nút 🎤 hoặc phím ghi âm.",
+        ),
+        details=Text(
+            "While the Pronunciation check is open, it does not listen; closing it "
+            "listens again.",
+            "Khi Kiểm tra phát âm đang mở, nó không nghe; đóng lại thì nó nghe tiếp.",
+        ),
+        watch_out=Text(
+            "Auto waits for all of the back's own audio to end; a “done” said while "
+            "it still plays does not count.",
+            "Tự động chờ toàn bộ audio của mặt sau phát xong; nói “done” khi audio "
+            "còn phát thì không được tính.",
+        ),
     ),
 )
 LISTEN_AFTER = Field(
@@ -118,11 +151,21 @@ LISTEN_AFTER = Field(
     section=LISTENING,
     view=_ON_THE_ANSWER,
     requires=_IN_AUTO,
-    description=Text(
-        "The wait between the end of all the back's own audio (or the back appearing, when "
-        "it has none) and listening for “done”.",
-        "Khoảng chờ từ khi toàn bộ audio của mặt sau phát xong (hoặc khi mặt sau hiện ra, nếu "
-        "không có audio) tới khi bắt đầu nghe “done”.",
+    description=Help(
+        what=Text(
+            "The wait between the end of all the back's own audio (or the back "
+            "appearing, when it has none) and listening for “done”.",
+            "Khoảng chờ từ khi toàn bộ audio của mặt sau phát xong (hoặc khi mặt sau "
+            "hiện ra, nếu không có audio) tới khi bắt đầu nghe “done”.",
+        ),
+        why=Text(
+            "Time to read the answer before it listens.",
+            "Thời gian để đọc đáp án trước khi nó bắt đầu nghe.",
+        ),
+        example=Text(
+            "1 s: it listens one second after the back's audio ends.",
+            "1 giây: nó bắt đầu nghe một giây sau khi audio mặt sau phát xong.",
+        ),
     ),
 )
 END_SILENCE = Field(
@@ -135,17 +178,27 @@ END_SILENCE = Field(
     section=LISTENING,
     view=_ON_THE_ANSWER,
     requires=_ON,
-    description=Text(
-        "A pause this long after you speak ends the take, and it is checked for “done” (a "
-        "take lasts 3 s at most).",
-        "Ngừng nói lâu bằng khoảng này thì lượt nói kết thúc, và được kiểm tra xem có “done” "
-        "không (mỗi lượt dài tối đa 3 giây).",
+    description=Help(
+        what=Text(
+            "A pause this long after you speak ends the take, and it is checked for "
+            "“done”.",
+            "Ngừng nói lâu bằng khoảng này thì lượt nói kết thúc, và được kiểm tra "
+            "xem có “done” không.",
+        ),
+        why=Text(
+            "Short enough to move on quickly, long enough not to cut you off.",
+            "Đủ ngắn để qua thẻ nhanh, đủ dài để không cắt ngang bạn.",
+        ),
+        watch_out=Text(
+            "A take lasts 3 s at most.",
+            "Mỗi lượt dài tối đa 3 giây.",
+        ),
     ),
 )
 SENSITIVITY = Field(
     MEDIUM,
     per_note_type=True,
-    title=Text("Sensitivity", "Độ nhạy"),
+    title=Text("How loud “done” must be", "Độ to cần để nghe “done”"),
     choices=SENSITIVITIES,
     choice_labels={
         LOW: Text("Low", "Thấp"),
@@ -155,11 +208,19 @@ SENSITIVITY = Field(
     section=LISTENING,
     view=_ON_THE_ANSWER,
     requires=_ON,
-    description=Text(
-        "How loud you must speak for a “done” to be heard. Low: a noisy room; High: a quiet "
-        "voice in a quiet room.",
-        "Bạn phải nói to tới mức nào thì “done” mới được nghe. Thấp: phòng ồn; Cao: giọng nhỏ "
-        "trong phòng yên tĩnh.",
+    description=Help(
+        what=Text(
+            "How loud you must speak for a “done” to be heard.",
+            "Bạn phải nói to tới mức nào thì “done” mới được nghe.",
+        ),
+        why=Text(
+            "Match it to the room, so noise is not taken for speech.",
+            "Chỉnh theo phòng, để tiếng ồn không bị coi là lời nói.",
+        ),
+        example=Text(
+            "Low: a noisy room; High: a quiet voice in a quiet room.",
+            "Thấp: phòng ồn; Cao: giọng nhỏ trong phòng yên tĩnh.",
+        ),
     ),
 )
 IDLE_MINUTES = Field(
@@ -172,10 +233,18 @@ IDLE_MINUTES = Field(
     section=LISTENING,
     view=_ON_THE_ANSWER,
     requires=_ON,
-    description=Text(
-        "Nothing said at all for this long (you walked away): listening pauses until you "
-        "press the 🎤 or the record shortcut.",
-        "Không nói gì trong suốt khoảng này (bạn đã rời đi): việc nghe tạm dừng tới khi bạn "
-        "nhấn nút 🎤 hoặc phím ghi âm.",
+    description=Help(
+        what=Text(
+            "Nothing said at all for this long (you walked away): listening pauses.",
+            "Không nói gì trong suốt khoảng này (bạn đã rời đi): việc nghe tạm dừng.",
+        ),
+        why=Text(
+            "The microphone does not stay open while nobody is there.",
+            "Micro không mở mãi khi không có ai ở đó.",
+        ),
+        details=Text(
+            "It listens again once you press the 🎤 or the record shortcut.",
+            "Nó nghe lại khi bạn nhấn nút 🎤 hoặc phím ghi âm.",
+        ),
     ),
 )

@@ -17,4 +17,7 @@ Modules:
   (:class:`TakeFeedback`).
 - ``tiers``: The answer check's slow tiers — meaning and AI feedback — merged into a result as
   they land.
+
+Subpackages: ``fit`` (the Pronunciation check's Fit to the answer) and ``verdict`` (the verdict
+said out loud when the answer shows).
 """

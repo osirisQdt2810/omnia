@@ -658,7 +658,7 @@ class TestTheTargetLanguageSetting:
         assert target.label == "Correct into (language)"
         assert "any language" in target.help
         assert explain.label == "Explain in (language)"
-        assert explain.help.startswith("Only sets the language the reasons")
+        assert "• Only sets the language the reasons" in explain.help
         assert "always corrected as English" not in explain.help
 
     def test_the_setting_reaches_the_prompt(self):
