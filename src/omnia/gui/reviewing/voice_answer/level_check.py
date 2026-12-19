@@ -31,6 +31,10 @@ from omnia.gui.shell.kit.widgets import localize_buttons
 METER_FLOOR_DB = -80.0
 
 
+#: The dialog's narrowest width (px): a verdict such as "Sound arrives (loudest −34 dB)" fits.
+MIN_WIDTH = 420
+
+
 class LevelCheckDialog(QDialog):
     """Listens to one microphone and says whether it sends sound.
 
@@ -45,7 +49,10 @@ class LevelCheckDialog(QDialog):
         self._check = InputCheck()
         self._levels: Any = None
         self.setWindowTitle(t("Microphone level", "Mức âm của micro"))
+        # Wide enough for the longest verdict on two lines; it grows with a longer one.
+        self.setMinimumWidth(MIN_WIDTH)
         layout = QVBoxLayout(self)
+        layout.setSpacing(10)
         self._name = QLabel(microphone or t("System default", "Mặc định của hệ thống"))
         layout.addWidget(self._name)
         self._meter = QProgressBar()
@@ -54,6 +61,7 @@ class LevelCheckDialog(QDialog):
         layout.addWidget(self._meter)
         self._verdict = QLabel(t("Say something…", "Hãy nói gì đó…"))
         self._verdict.setWordWrap(True)
+        self._verdict.setMinimumHeight(self._verdict.fontMetrics().lineSpacing() * 3)
         layout.addWidget(self._verdict)
         buttons = localize_buttons(
             QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
