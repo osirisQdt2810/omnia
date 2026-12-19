@@ -113,6 +113,7 @@ class TestTheForm:
             "scoring_model",
             "acoustic_ratio",
             "context_fields",
+            "lead_in_fields",
             "neighbours",
             "ignore_speech_case",
         ]
@@ -218,6 +219,7 @@ class TestTheForm:
             "scoring_model": ("hint_strength", "acoustic"),
             "acoustic_ratio": ("hint_strength", "acoustic"),
             "context_fields": ("hint_strength", "light"),
+            "lead_in_fields": ("hint_strength", "lead_in"),
             "neighbours": ("hint_strength", "sound_alikes"),
             "semantic_threshold": ("semantic_check", ""),
             "max_attempts": ("match_strategy", "tolerant"),
@@ -865,13 +867,20 @@ class TestTheCheckWindowsOwnPicks:
 
 
 class TestHintStrength:
-    """Hint strength replaces the bias switch: five levels by increasing hint, one segmented
+    """Hint strength replaces the bias switch: six levels by increasing hint, one segmented
     row, the levels the chosen models cannot use greyed with why."""
 
-    def test_it_is_one_segmented_row_of_five_levels(self):
+    def test_it_is_one_segmented_row_of_six_levels(self):
         row = _rows()["hint_strength"]
         assert row["control"] == "segmented"
-        assert row["choices"] == ["off", "acoustic", "light", "sound_alikes", "full"]
+        assert row["choices"] == [
+            "off",
+            "acoustic",
+            "light",
+            "lead_in",
+            "sound_alikes",
+            "full",
+        ]
 
     def test_a_stored_note_type_is_completed_at_its_own_level(self):
         from omnia.core.components.config.note_types.completion import (
@@ -914,6 +923,7 @@ class TestHintStrength:
         assert set(field.choice_unavailable) == {
             "acoustic",
             "light",
+            "lead_in",
             "sound_alikes",
             "full",
         }
@@ -946,7 +956,12 @@ class TestHintStrength:
             "own_speech_provider": "custom:home",
             "own_speech_model": "parakeet-tdt-0.6b-v2",
         }
-        assert self._greyed_on_scope(own) == {"light", "sound_alikes", "full"}
+        assert self._greyed_on_scope(own) == {
+            "light",
+            "lead_in",
+            "sound_alikes",
+            "full",
+        }
 
     def test_a_scope_without_its_own_reads_the_shared_model(self):
         assert self._greyed_on_scope({}) == set()

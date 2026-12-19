@@ -33,6 +33,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintCard,
     HintStrength,
+    LeadInFields,
     RecognitionHint,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.off import NoHint
@@ -174,22 +175,26 @@ class CardReader:
     def hint(self, card: Any, strength: Optional[str] = None) -> RecognitionHint:
         """How the speech model is hinted before it hears an answer to ``card``: its Hint
         strength (or ``strength``, a level tried on the same take), over its expected answer,
-        key phrases and context (no hint when the note cannot be read)."""
+        key phrases, context and lead-ins (no hint when the note cannot be read)."""
         if card is None:
             return NoHint(HintCard())
         try:
             settings = self.settings(card)
             view = self._bridge.card_view(card)
+            read = HintCard(
+                expected=self.expected(card),
+                language=self.language(card),
+                key_phrases=self.model_answer(card).key_phrases,
+                context=ContextFields(settings.context_fields).text(view.fields),
+                neighbours=int(settings.neighbours),
+                accept_ratio=float(settings.acoustic_ratio),
+            )
+            lead_ins = LeadInFields(settings.lead_in_fields).texts(
+                view.fields, sentence=read.sentence
+            )
             return HINTS.build(
                 settings.hint_strength if strength is None else strength,
-                HintCard(
-                    expected=self.expected(card),
-                    language=self.language(card),
-                    key_phrases=self.model_answer(card).key_phrases,
-                    context=ContextFields(settings.context_fields).text(view.fields),
-                    neighbours=int(settings.neighbours),
-                    accept_ratio=float(settings.acoustic_ratio),
-                ),
+                replace(read, lead_ins=lead_ins),
                 self.aids(card),
             )
         # Boundary: a note that cannot be read is transcribed without a hint.

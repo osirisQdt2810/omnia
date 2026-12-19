@@ -26,6 +26,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-19 — Voice Answer: Hint strength Lead-in (ADR-116)
+
+**What:** A sixth Hint strength level, **Lead-in**, between Light and Sound-alikes: the prompt is an example sentence from the card's **Lead-in fields** (child row; blank = Example / Example N / Sentence / Context by name, Prompt / Question for a sentence answer) cut right before the answer's first occurrence (word forms, case-insensitive, HTML stripped), no "…". No sentence holding the answer → heard as Light, and the result says why. It appears in Fit to the answer's picker (red line when no Lead-in field has text), the Hint strength ⓘ and the "Which models?" table; the < 15 % retry-without-prompt applies.
+**Why:** TODO 32: whisper-large-v3 heard a learner's "pounce" as "Pounds" at every level and as "pounce." after "The cat was hiding in the bushes, ready to".
+**Files:** `src/omnia/plugins/reviewing/voice_answer/listening/recognition/{lead_in/,strength.py,hint.py,fields.py,light/masking.py}`, `src/omnia/plugins/reviewing/voice_answer/{config.py,listening/card_reader.py}`, `docs/guidance/voice-answer/{README,pronunciation-check}{,.vi}.md`.
+**How to verify:** `pytest tests/plugins/reviewing/voice_answer tests/gui -q`; in Anki: a vocabulary note type → Hint strength Lead-in, answer a card by voice, open 🗣 and pick Lead-in under Fit to the answer.
+**Notes / rollback:** New key only, no migration (an older build reads `lead_in` as Full). Revert the PR to undo.
+
 ## 2026-12-19 — The card's own speech model everywhere: greyed Hint strength levels, Conversation View practice, Re-check with (ADR-115 follow-up)
 
 **What:** A note type's or card's own speech model now also greys Hint strength's levels on its own page (`Component.scope_schema(repo, values)`, a new hook whose default is `config_schema`; Voice Answer judges `HintAvailability` against the scope's `speech_choice()`), hears Conversation View's spoken practice (`SpokenPractice.of(pin=…)`: the card on screen's `speech_pin`), and is where **Re-check with** starts before any pick (`RecheckChoice.stored(heard_with=…)`). Step-through's parts were already heard by it (they are the controller's takes); a test now pins that. Guide: cloud models "send the prompt, but cannot tell whether the model reads it".

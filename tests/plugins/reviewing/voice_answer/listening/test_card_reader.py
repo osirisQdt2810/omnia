@@ -181,6 +181,37 @@ class TestTheHint:
             "mouse."
         )
 
+    def test_lead_in_cuts_the_card_s_example_by_name_before_the_answer(self):
+        card = FakeCard(fields=self._NOTE)
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(card),
+            scoped(
+                scoped_section({"hint_strength": "lead_in", "answer_fields": "Back"})
+            ),
+        )
+
+        hint = reader.hint(card)
+
+        assert hint.strength == "lead_in"
+        assert hint.prompt().text == "The cat"
+
+    def test_lead_in_reads_a_sentence_answer_s_question_by_name(self):
+        note = {
+            "Prompt": "Tell me about a time you fixed a slow query.",
+            "Back": "I added an index on the join column.",
+        }
+        card = FakeCard(fields=note)
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(card),
+            scoped(
+                scoped_section({"hint_strength": "lead_in", "answer_fields": "Back"})
+            ),
+        )
+
+        assert reader.hint(card).prompt().text == note["Prompt"]
+
     def test_a_card_reads_its_own_level_count_and_ratio(self):
         card = FakeCard(fields=self._NOTE)
         reader = CardReader(

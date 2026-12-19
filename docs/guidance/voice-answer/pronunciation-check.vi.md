@@ -40,13 +40,14 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    nghe khác hiện cạnh con số (*/s/*); trỏ vào nó để xem khác chỗ nào.
 
    **Thử một mức gợi ý khác.** Dưới **Khớp với đáp án**, **Mức gợi ý** bắt đầu ở mức của note
-   type: **Tắt**, **Kiểm tra âm học**, **Nhẹ**, **Từ nghe giống** hoặc **Đầy đủ**. Chọn mức khác
-   để nghe lại chính bản ghi đó ở mức ấy, như khi chấm điểm, với cài đặt hiện tại của note type
-   (Field ngữ cảnh, Số từ lân cận, mức chấp nhận và các model): không có gì được đặt trong bảng.
+   type: **Tắt**, **Kiểm tra âm học**, **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
+   **Đầy đủ**. Chọn mức khác để nghe lại chính bản ghi đó ở mức ấy, như khi chấm điểm, với cài
+   đặt hiện tại của note type (Field ngữ cảnh, Field câu dẫn, Số từ lân cận, mức chấp nhận và
+   các model): không có gì được đặt trong bảng.
    *Nghe ở mức Nhẹ: "…"* cho biết mức đó nghe được gì, và các thanh so nó.
    - Mức không chạy được ở thẻ này có một chấm đỏ, và khi chọn nó, một dòng đỏ ngay dưới bộ chọn
-     nói thiếu gì: *Thiếu: Model chấm điểm…*, *Thiếu: Field ngữ cảnh…*, *Thiếu: đáp án một
-     từ…*, hoặc một model giọng nói không đọc lời gợi ý.
+     nói thiếu gì: *Thiếu: Model chấm điểm…*, *Thiếu: Field ngữ cảnh…*, *Thiếu: Field câu
+     dẫn…*, *Thiếu: đáp án một từ…*, hoặc một model giọng nói không đọc lời gợi ý.
    - Dòng bên dưới cảnh báo rằng lời gợi ý và việc chấm điểm chỉ chạy với một số model; **Những
      model nào? →** mở [danh sách](README.vi.md#những-model-nào-gợi-ý-và-chấm-điểm-được).
 

@@ -1,4 +1,4 @@
-"""How strongly the speech model is hinted toward a card's answer: the five levels (pure).
+"""How strongly the speech model is hinted toward a card's answer: the six levels (pure).
 
 "Hint strength" is one choice, ordered by how much the speech model is told before it hears an
 answer, one level per listen, never two combined:
@@ -9,6 +9,8 @@ answer, one level per listen, never two combined:
   likely as the setting asks.
 * **Light**: the card's context (its Context fields: a definition, an example sentence, an
   interviewer's question) with the answer and its word forms masked as "…".
+* **Lead-in**: an example sentence cut right before the answer ("The cat was hiding in the
+  bushes, ready to"), or a sentence answer's question whole; Light when no sentence holds it.
 * **Sound-alikes**: a one-word answer among words that sound like it, shuffled
   ("bounce, pounds, pounce, pounced.").
 * **Full**: the expected answer itself, as written.
@@ -43,16 +45,18 @@ logger = get_logger("voice_answer")
 OFF = "off"
 ACOUSTIC = "acoustic"
 LIGHT = "light"
+LEAD_IN = "lead_in"
 SOUND_ALIKES = "sound_alikes"
 FULL = "full"
 #: The levels, by increasing hint: the order the setting draws them in.
-STRENGTHS = (OFF, ACOUSTIC, LIGHT, SOUND_ALIKES, FULL)
+STRENGTHS = (OFF, ACOUSTIC, LIGHT, LEAD_IN, SOUND_ALIKES, FULL)
 #: The levels that send the speech model a prompt.
-PROMPTED = frozenset({LIGHT, SOUND_ALIKES, FULL})
+PROMPTED = frozenset({LIGHT, LEAD_IN, SOUND_ALIKES, FULL})
 LABELS = {
     OFF: Text("Off", "Tắt"),
     ACOUSTIC: Text("Acoustic check", "Kiểm tra âm học"),
     LIGHT: Text("Light", "Nhẹ"),
+    LEAD_IN: Text("Lead-in", "Câu dẫn"),
     SOUND_ALIKES: Text("Sound-alikes", "Từ nghe giống"),
     FULL: Text("Full", "Đầy đủ"),
 }

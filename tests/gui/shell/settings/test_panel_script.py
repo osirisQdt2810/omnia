@@ -316,6 +316,7 @@ class TestTheShippedPanel:
             "scoring_model",
             "acoustic_ratio",
             "context_fields",
+            "lead_in_fields",
             "neighbours",
             "semantic_threshold",
             "self_correction_penalty",
@@ -595,15 +596,15 @@ class TestTheShippedPanel:
             assert drawn[keys.index("hint_strength")]["child"] is False
             assert drawn[keys.index("scoring_model")]["child"] is True
 
-    def test_hint_strength_is_five_segments_a_greyed_one_saying_why(
+    def test_hint_strength_is_six_segments_a_greyed_one_saying_why(
         self, run_in_page, voice_payload
     ):
         row = next(f for f in voice_payload["fields"] if f["key"] == "hint_strength")
-        row["choiceUnavailable"] = ["", "No scoring model available", "", "", ""]
+        row["choiceUnavailable"] = ["", "No scoring model available", "", "", "", ""]
         probe = (
             "const seg = [].concat(fields.querySelectorAll('.omnia-seg'))"
             ".map(function (g) { return g.querySelectorAll('.omnia-seg-btn'); })"
-            ".filter(function (b) { return b.length === 5; })[0];\n"
+            ".filter(function (b) { return b.length === 6; })[0];\n"
             "out.push({labels: seg.map(function (b) { return b.textContent; }),"
             " disabled: seg.map(function (b) { return !!b.disabled; }),"
             " notes: fields.querySelectorAll('.omnia-seg-note')"
@@ -616,10 +617,11 @@ class TestTheShippedPanel:
             "Off",
             "Acoustic check",
             "Light",
+            "Lead-in",
             "Sound-alikes",
             "Full",
         ]
-        assert drawn["disabled"] == [False, True, False, False, False]
+        assert drawn["disabled"] == [False, True, False, False, False, False]
         assert "Acoustic check: No scoring model available" in drawn["notes"]
 
     def test_the_child_style_is_drawn_from_the_child_mark(self):

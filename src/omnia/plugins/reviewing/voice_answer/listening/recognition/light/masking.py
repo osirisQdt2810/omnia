@@ -4,7 +4,7 @@ A Light prompt must recall the answer without naming it: "The cat pounced on the
 "pounce" masked is "The cat … on the mouse.". A word is masked when it shares a base form with a
 word of a masked term (the shared de-inflector: "pounced" and "pounce" meet at "pounce"); a term
 of several words is masked where all of its words follow one another. A run of masked words is
-one "…".
+one "…". Lead-in finds where the answer first occurs the same way (:meth:`AnswerMask.first`).
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -12,7 +12,8 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
+from typing import Optional
 
 from omnia.core.language.notes import word_variants
 
@@ -42,12 +43,7 @@ class AnswerMask:
     def mask(self, text: str) -> str:
         """``text`` with every term's occurrence replaced by "…" (one per run of words)."""
         tokens = list(_WORD.finditer(text))
-        forms = [_forms(token.group()) for token in tokens]
-        hidden = [False] * len(tokens)
-        for term in self._terms:
-            for start in range(len(tokens) - len(term) + 1):
-                if all(term[i] & forms[start + i] for i in range(len(term))):
-                    hidden[start : start + len(term)] = [True] * len(term)
+        hidden = self._hidden(tokens)
         out: list[str] = []
         at = 0
         index = 0
@@ -64,6 +60,25 @@ class AnswerMask:
             index = end + 1
         out.append(text[at:])
         return "".join(out)
+
+    def first(self, text: str) -> Optional[int]:
+        """Where the first occurrence of a term starts in ``text`` (None: none occurs)."""
+        tokens = list(_WORD.finditer(text))
+        hidden = self._hidden(tokens)
+        return next(
+            (token.start() for token, hide in zip(tokens, hidden, strict=True) if hide),
+            None,
+        )
+
+    def _hidden(self, tokens: Sequence[re.Match[str]]) -> list[bool]:
+        """Whether each word of ``tokens`` belongs to an occurrence of a term."""
+        forms = [_forms(token.group()) for token in tokens]
+        hidden = [False] * len(tokens)
+        for term in self._terms:
+            for start in range(len(tokens) - len(term) + 1):
+                if all(term[i] & forms[start + i] for i in range(len(term))):
+                    hidden[start : start + len(term)] = [True] * len(term)
+        return hidden
 
     def hides_all(self, text: str) -> bool:
         """Whether nothing but "…" and punctuation is left of ``text`` once masked."""

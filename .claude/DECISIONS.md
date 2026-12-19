@@ -5613,3 +5613,20 @@ ADR-090 kept model choices out of the per-note-type mechanism: a model was read 
 
 ### Follow-up (2026-12-19, PR #448)
 The gaps listed under Consequences are closed: the card's own speech model now also judges the Hint strength levels greyed on its note type's page (`Component.scope_schema`), hears Conversation View practice and is where the Pronunciation check's "Re-check with" starts; Step-through already used it.
+
+## ADR-116: Hint strength gains Lead-in, a sixth level between Light and Sound-alikes (amends ADR-113)
+**Date:** 2026-12-19
+**Status:** Accepted
+
+### Context
+Whisper reads a prompt as the text spoken just before the audio. Measured with whisper-large-v3 on a learner's take of "pounce": no prompt and every level gave "Pounds"; the prompt "The cat was hiding in the bushes, ready to" gave "pounce.". A sentence that ends where the answer starts primes the model without containing the answer, which Light (context with the answer masked) does not do.
+
+### Decision
+- **A new level `lead_in`** in `STRENGTHS` (between `light` and `sound_alikes`) and `PROMPTED`, one subpackage like the others (`listening/recognition/lead_in/`: `LeadInHint`, `LeadInFields`, `LeadInCut`). The prompt is the first **Lead-in field** whose text holds the answer (any accepted answer, any word form, case-insensitive, HTML stripped; `AnswerMask.first`), cut right before it, its end kept inside `MAX_PROMPT_CHARS`, no "…". A sentence answer (more than `MAX_WORD_ANSWER_WORDS` words) follows its question, so a candidate without it is the lead-in whole.
+- **Lead-in fields** (`lead_in_fields`): `scoped_only`, `per_note_type`, `note_fields`, shown under Hint strength = Lead-in. Blank: fields named Example / Example N / Sentence / Context (whole-name match, note order); for a sentence answer, Prompt / Question.
+- **Fallback**: no candidate gives a lead-in → the take is heard as Light (`AS_LIGHT` note); no Light context either → Off. `RecognitionHint.transcribe` now keeps a level's note on a prompted hearing too, so the reason reaches the panel. `missing()` names the Lead-in fields only when the card has none with text (Fit to the answer's red line).
+- **No migration**: a new key; an older build reads `lead_in` as Full (ADR-010).
+
+### Consequences
+- (+) A one-word answer with an example sentence is primed by its own context, without the answer in the prompt.
+- (−) A note with no example sentence holding the answer gets Light's prompt, not a lead-in.

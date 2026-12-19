@@ -12,6 +12,7 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
     ACOUSTIC,
     FULL,
+    LEAD_IN,
     LIGHT,
     OFF,
     PROMPTED,
@@ -24,8 +25,8 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
 
 class TestTheLevels:
     def test_they_run_by_increasing_hint(self):
-        assert STRENGTHS == (OFF, ACOUSTIC, LIGHT, SOUND_ALIKES, FULL)
-        assert {LIGHT, SOUND_ALIKES, FULL} == PROMPTED
+        assert STRENGTHS == (OFF, ACOUSTIC, LIGHT, LEAD_IN, SOUND_ALIKES, FULL)
+        assert {LIGHT, LEAD_IN, SOUND_ALIKES, FULL} == PROMPTED
 
     @pytest.mark.parametrize("stored", ["", "loud", None])
     def test_a_level_this_build_does_not_know_reads_as_full(self, stored):

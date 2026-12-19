@@ -136,7 +136,7 @@ class TestWhatALevelLacks:
         assert "no expected answer" in self._missing("full", HintCard())
 
     def test_a_prompted_level_needs_a_model_that_reads_one(self):
-        for level in ("light", "sound_alikes", "full"):
+        for level in ("light", "lead_in", "sound_alikes", "full"):
             line = self._missing(level, model="parakeet-tdt-0.6b-v2")
             assert line.startswith("parakeet-tdt-0.6b-v2 reads no prompt"), level
         # The acoustic check sends none: the model does not matter to it.

@@ -4,8 +4,8 @@ Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
 them in the settings' own order while their words live beside the hints they configure
 (:mod:`.hint` and its levels). Hint strength's own rows sit under it, each shown only with its
-level: Acoustic check's Scoring model and acceptance, Light's Context fields, Sound-alikes'
-Neighbours. The rest may differ per note type and card. The prompts themselves, the retry and
+level: Acoustic check's Scoring model and acceptance, Light's Context fields, Lead-in's Lead-in
+fields, Sound-alikes' Neighbours. The rest may differ per note type and card. The prompts themselves, the retry and
 the cap are fixed in the levels, not settings.
 
 The speech model and the Scoring model are chosen for every note type (Voice Answer's Speech
@@ -26,6 +26,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
     ACOUSTIC,
     FULL,
     LABELS,
+    LEAD_IN,
     LIGHT,
     SOUND_ALIKES,
     STRENGTHS,
@@ -54,6 +55,7 @@ WHICH_MODELS_ANCHOR = "which-models-can-hint-and-score"
 WHICH_MODELS = Text("Which models? →", "Những model nào? →")
 _ACOUSTIC = f"hint_strength={ACOUSTIC}"
 _LIGHT = f"hint_strength={LIGHT}"
+_LEAD_IN = f"hint_strength={LEAD_IN}"
 _SOUND_ALIKES = f"hint_strength={SOUND_ALIKES}"
 
 HINT_STRENGTH = Field(
@@ -78,12 +80,16 @@ HINT_STRENGTH = Field(
         "or newer) as the Scoring model; it may differ from the speech model.\n"
         "• Light: the card's context (its Context fields: a definition, an example, a question) "
         "with the answer and its word forms hidden as “…”.\n"
+        "• Lead-in: an example sentence (its Lead-in fields) cut right before the answer, “The "
+        "cat was hiding in the bushes, ready to”; for a sentence answer, the question before "
+        "it. With no sentence holding the answer it is heard as Light, and the result says why.\n"
         "• Sound-alikes: a one-word answer among words that sound like it (“bounce, pounds, "
         "pounce, pounced.”), from omnia-infer. Not for a phrase or a sentence.\n"
         "• Full: the expected answer itself. A result that comes back empty or under 15% sure "
         "is heard again without it, and the better one kept.\n"
-        "• Prompts and scoring work only with some models. Light, Sound-alikes and Full need a "
-        "speech model that reads a prompt: every Whisper model and Distil-Whisper small.en; "
+        "• Prompts and scoring work only with some models. Light, Lead-in, Sound-alikes and Full "
+        "need a speech model that reads a prompt: every Whisper model and Distil-Whisper "
+        "small.en; "
         "Parakeet, Moonshine and the larger Distil-Whisper models read none. The Acoustic "
         "check needs a Whisper model on omnia-infer to score; no cloud model can.\n"
         "• A level a card cannot use (no context, an answer of several words) is heard as Off, "
@@ -99,12 +105,16 @@ HINT_STRENGTH = Field(
         "omnia-infer (1.3 trở lên) làm Model chấm điểm; nó có thể khác model giọng nói.\n"
         "• Nhẹ: ngữ cảnh của thẻ (các Field ngữ cảnh: định nghĩa, ví dụ, câu hỏi) với đáp án "
         "và các dạng của nó được che thành “…”.\n"
+        "• Câu dẫn: một câu ví dụ (các Field câu dẫn) cắt ngay trước đáp án, “The cat was "
+        "hiding in the bushes, ready to”; với đáp án là câu, đó là câu hỏi đứng trước nó. Không "
+        "câu nào chứa đáp án thì nó được nghe ở mức Nhẹ, và kết quả nói lý do.\n"
         "• Từ nghe giống: một đáp án một từ đặt giữa các từ nghe giống nó (“bounce, pounds, "
         "pounce, pounced.”), lấy từ omnia-infer. Không dùng cho cụm từ hay câu.\n"
         "• Đầy đủ: chính đáp án. Kết quả trống hoặc chắc chắn dưới 15% được nghe lại không có "
         "gợi ý, và kết quả tốt hơn được giữ.\n"
-        "• Lời gợi ý và việc chấm điểm chỉ chạy với một số model. Nhẹ, Từ nghe giống và Đầy đủ "
-        "cần model giọng nói đọc được lời gợi ý: mọi model Whisper và Distil-Whisper small.en; "
+        "• Lời gợi ý và việc chấm điểm chỉ chạy với một số model. Nhẹ, Câu dẫn, Từ nghe giống và "
+        "Đầy đủ cần model giọng nói đọc được lời gợi ý: mọi model Whisper và Distil-Whisper "
+        "small.en; "
         "Parakeet, Moonshine và các model Distil-Whisper lớn hơn thì không. Kiểm tra âm học cần "
         "một model Whisper trên omnia-infer để chấm điểm; không model trên mây nào làm được.\n"
         "• Mức mà một thẻ không dùng được (không có ngữ cảnh, đáp án nhiều từ) được nghe như "
@@ -245,6 +255,37 @@ CONTEXT_FIELDS = Field(
         "tiếng Anh, không phải nghĩa tiếng Việt.\n"
         "• Theo tên: các field có tên như Definition, rồi Meaning, rồi Example.\n"
         "• Ví dụ: Prompt ở deck phỏng vấn gợi ý bằng câu hỏi của người phỏng vấn.",
+    ),
+)
+LEAD_IN_FIELDS = Field(
+    "",
+    per_note_type=True,
+    scoped_only=True,
+    title=Text("Lead-in fields", "Field câu dẫn"),
+    renders_as="note_fields",
+    blank_label=Text(
+        "Example, Sentence, Context (by name)",
+        "Example, Sentence, Context (theo tên)",
+    ),
+    section=LISTENING,
+    requires=_LEAD_IN,
+    description=Text(
+        "The fields of this note type tried in order for the Lead-in hint: the first with a "
+        "sentence that holds the answer is cut right before it. Chosen per note type or card "
+        "under Note types / cards.\n"
+        "• Example: “The cat was hiding in the bushes, ready to pounce.” hints “pounce” with "
+        "“The cat was hiding in the bushes, ready to”.\n"
+        "• By name: the fields named Example, Example 1, Example 2, Sentence or Context; for a "
+        "sentence answer, Prompt or Question, whose question is the hint whole.\n"
+        "• No sentence holds the answer: the card is heard as Light.",
+        "Các field của note type này được thử theo thứ tự cho lời gợi ý Câu dẫn: field đầu tiên "
+        "có câu chứa đáp án được cắt ngay trước đáp án. Chọn cho từng note type hoặc thẻ ở Note "
+        "type / thẻ.\n"
+        "• Ví dụ: “The cat was hiding in the bushes, ready to pounce.” gợi ý “pounce” bằng “The "
+        "cat was hiding in the bushes, ready to”.\n"
+        "• Theo tên: các field tên Example, Example 1, Example 2, Sentence hoặc Context; với đáp "
+        "án là câu, Prompt hoặc Question, câu hỏi trong đó là lời gợi ý nguyên vẹn.\n"
+        "• Không câu nào chứa đáp án: thẻ được nghe ở mức Nhẹ.",
     ),
 )
 NEIGHBOURS = Field(
