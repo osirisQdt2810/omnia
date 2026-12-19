@@ -139,6 +139,20 @@ class TestBySounds:
         assert self._hear(scores, ratio=0.85).transcript.text == "Pounce."
         assert self._hear(scores, ratio=0.95).transcript.text == "Pounds."
 
+    def test_a_transcript_that_says_the_answer_asks_the_phoneme_model_nothing(self):
+        calls = []
+        hint = AcousticCheck(
+            HintCard(expected="pounce", language="en", by_sounds=True),
+            HintAids(sheet=self._sheet({"Pounce.": 0.0}, calls=calls)),
+        )
+        stt = PromptedStt(Transcript("Pounce.", 0.9, "en"), Transcript("never", 1.0))
+
+        hearing = hint.transcribe(stt, b"wav", language="en")
+
+        # The same gate as by words (``AcousticCandidates.needed``): case and end mark folded.
+        assert hearing.transcript.text == "Pounce." and hearing.note is None
+        assert calls == []
+
     def test_an_older_server_or_no_model_says_why(self):
         old = self._hear({"Pounce.": 0.0}, inventory="")
         assert old.transcript.text == "Pounds." and "1.4 or newer" in old.note
