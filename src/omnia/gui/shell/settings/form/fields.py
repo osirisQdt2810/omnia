@@ -103,7 +103,7 @@ def field_payload(
     if field.guide and payload["info"]:
         path, _, anchor = field.guide.partition("#")
         payload["guideLink"] = {
-            "label": tr(_SEE_HOW),
+            "label": tr(field.guide_label or _SEE_HOW),
             "path": path,
             "href": f"{path.rsplit('/', 1)[-1]}#{anchor}" if anchor else path,
         }

@@ -26,11 +26,13 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   on_value=7)`` -> what a number counts, how it reads, what its 0 reads as when 0 means
   "never", and what it becomes when switched on from 0,
 * ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
-* ``Field(..., guide="<guide>/README.md#<anchor>")`` -> a "See how →" link in the field's ⓘ,
+* ``Field(..., guide="<guide>/README.md#<anchor>")`` -> a "See how →" link in the field's ⓘ
+  (``guide_label=Text(...)``: the link's own words),
 * ``Field(..., requires=…)`` -> hidden while its switch is off (shown again with it), or, with
   ``dim_when_off=True``, greyed with the reason instead,
 * ``Field(..., per_note_type=True)`` -> a value a note type may have its own of (ADR-090),
-  (``scoped_only=True``: only a note type or card has one; no feature-wide value),
+  (``scoped_only=True``: only a note type or card has one; no feature-wide value;
+  ``stands_in_for="<key>"``: on a note type's form, in place of that feature-wide row),
 * ``Field(..., per_machine=True)`` -> this computer's own value (``machine.toml``), the same on
   every note type and settable from a note type's page,
 * ``Field(..., inline_with="<number key>", inline_joiner=Text(...))`` on a number -> that other
@@ -196,6 +198,16 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         required=field_info.extra.get("required") is True,
         dim_when_off=field_info.extra.get("dim_when_off") is True,
         guide=guide if isinstance(guide := field_info.extra.get("guide"), str) else "",
+        guide_label=(
+            words
+            if isinstance(words := field_info.extra.get("guide_label"), str)
+            else ""
+        ),
+        stands_in_for=(
+            stand_in
+            if isinstance(stand_in := field_info.extra.get("stands_in_for"), str)
+            else ""
+        ),
         # Presentation only: a wrong shape costs the shared row, never either field.
         inline_with=(
             inline

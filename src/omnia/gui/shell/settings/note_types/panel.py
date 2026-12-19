@@ -7,6 +7,11 @@ default is marked ●, computed when it is drawn. A save keeps a full copy: ever
 type may have its own of, as on screen (ADR-098). Every other row shows the feature's value, and
 the page keeps it read-only (ADR-090).
 
+A model choice a note type may have its own of (ADR-115) is one row that keeps three values: the
+model, its provider and where it runs (the control's other halves), stored and reset together.
+Such a row stands in for the feature-wide one (``stands_in_for``): it is drawn in that row's
+place, and its blank choice says what every note type uses now.
+
 Pure: no ``aqt``/``anki`` import.
 """
 
@@ -17,8 +22,18 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Optional
 
 from omnia.core.components.config.fields import ConfigField
+from omnia.core.language.i18n import Text, tr
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.gui.shell.settings.form.values import as_json
+
+#: A stand-in model row's blank choice: what every note type uses now (``{choice}``).
+SAME_AS_EVERY = Text(
+    "Same as every note type — {choice}", "Như mọi note type — {choice}"
+)
+#: The same, when the feature-wide row has nothing chosen.
+SAME_AS_EVERY_NONE = Text(
+    "Same as every note type (none chosen)", "Như mọi note type (chưa chọn)"
+)
 
 
 class NoteTypePanel:
@@ -43,6 +58,14 @@ class NoteTypePanel:
         self._by_key = {
             field.key: field for field in self._fields if field.per_note_type
         }
+        # A model choice's provider and mode: its other halves, kept with it, never rows.
+        self._halves = {
+            half: field
+            for field in self._by_key.values()
+            if field.kind == "model_source"
+            for half in (field.provider_key, field.mode_key)
+            if half
+        }
         # A scoped-only field has no feature value: its default is the field's own.
         self._defaults = {
             key: as_json(
@@ -55,11 +78,24 @@ class NoteTypePanel:
             )
             for key, field in self._by_key.items()
         }
+        self._defaults.update(
+            {
+                half: "" if field.scoped_only else str(defaults.get(half) or "")
+                for half, field in self._halves.items()
+            }
+        )
         self._override = {
             key: as_json(value, self._by_key[key])
             for key, value in override.items()
             if key in self._by_key
         }
+        self._override.update(
+            {
+                half: str(value or "")
+                for half, value in override.items()
+                if half in self._halves
+            }
+        )
 
     def owned_keys(self) -> dict[str, list[str]]:
         """Each overridable row's key, and every setting it writes (a track: its cutoffs, bands)."""
@@ -85,6 +121,9 @@ class NoteTypePanel:
             for key in self._by_key
             if key in owned or key not in claimed
         }
+        for half, field in self._halves.items():
+            if field.key in rows:
+                rows[field.key].append(half)
         return rows
 
     def values(self) -> dict[str, Any]:
@@ -139,8 +178,41 @@ class NoteTypePanel:
         """
         shown = self.values()
         return {
-            key: posted[key] if key in posted else shown[key] for key in self._by_key
+            key: posted[key] if key in posted else shown[key]
+            for key in (*self._by_key, *self._halves)
         }
+
+    def stand_in(self, rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        """``rows`` with each stand-in row in the place of the feature-wide row it replaces
+        (``ConfigField.stands_in_for``), in that row's group, its blank choice saying what
+        that row has chosen now. A replaced row the form does not draw leaves the stand-in
+        where it was declared."""
+        result = [dict(row) for row in rows]
+        for field in self._fields:
+            if not field.stands_in_for:
+                continue
+            at = _index(result, field.key)
+            if at is None or _index(result, field.stands_in_for) is None:
+                continue
+            row = result.pop(at)
+            target = _index(result, field.stands_in_for)
+            assert (
+                target is not None
+            )  # found above, and only the stand-in was taken out
+            replaced = result[target]
+            row["section"] = replaced.get("section", row.get("section", ""))
+            sources = dict(row.get("sources") or {})
+            chosen = _chosen(replaced)
+            sources["inherit"] = {
+                "label": tr(
+                    SAME_AS_EVERY.format(choice=chosen)
+                    if chosen
+                    else SAME_AS_EVERY_NONE
+                )
+            }
+            row["sources"] = sources
+            result[target] = row
+        return result
 
     def changed_rows(self, values: Optional[Mapping[str, Any]] = None) -> list[str]:
         """The rows whose values differ from the feature's default (``values``: as shown)."""
@@ -150,6 +222,45 @@ class NoteTypePanel:
             for row, keys in self.owned_keys().items()
             if any(not _same(current[key], self._defaults[key]) for key in keys)
         ]
+
+
+def _index(rows: Sequence[Mapping[str, Any]], key: str) -> Optional[int]:
+    """Where row ``key`` is among ``rows`` (None: not drawn)."""
+    return next((i for i, row in enumerate(rows) if row.get("key") == key), None)
+
+
+def _chosen(row: Mapping[str, Any]) -> str:
+    """What a model row has chosen, in words ("my-mac · whisper-base · CPU"); a blank choice
+    as its own "Omnia's default — …" line says it; ``""`` for nothing chosen.
+
+    Provider labels and model ids are names, never translated: joined as they are.
+    """
+    sources = row.get("sources") or {}
+    if row.get("control") == "ai_model":
+        value = row.get("value") or {}
+        provider, model = str(value.get("provider") or ""), str(
+            value.get("model") or ""
+        )
+        mode = str(value.get("mode") or "")
+    else:
+        provider, model = str(row.get("provider") or ""), str(row.get("value") or "")
+        mode = str(row.get("mode") or "")
+    if not provider:
+        inherit = sources.get("inherit") or {}
+        return (
+            str(inherit.get("label") or "") if row.get("control") == "ai_model" else ""
+        )
+    label = next(
+        (
+            str(entry.get("label") or provider)
+            for entry in sources.get("providers") or ()
+            if entry.get("id") == provider
+        ),
+        provider,
+    )
+    return " · ".join(
+        part for part in (label, model, mode.upper() if model else "") if part
+    )
 
 
 def _same(left: Any, right: Any) -> bool:

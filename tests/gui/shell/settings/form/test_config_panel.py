@@ -278,6 +278,9 @@ class TestAgainstTheRealPlugins:
                 if "inline" in rendered:
                     reachable.add(rendered["inline"]["key"])
 
+            # A stand-in (``stands_in_for``) is drawn on a note type's form only, in the place
+            # of the shared row it replaces (``NoteTypePanel.stand_in``).
+            reachable.update(f.key for f in fields if f.stands_in_for)
             assert {f.key for f in fields} == reachable, plugin.id
 
     def test_each_one_serialises(self, plugins):
@@ -383,6 +386,8 @@ class TestAgainstTheRealPlugins:
                 (plugin.id, field.key, field.requires)
                 for field in fields
                 if field.requires
+                # A stand-in is not on this page (a note type's form draws it).
+                and not field.stands_in_for
                 and sent.get(row_of.get(field.key, field.key)) != field.requires
             ]
 
