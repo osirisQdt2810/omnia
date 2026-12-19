@@ -168,7 +168,7 @@ class AnswerChecker:
                 settings.extra_token_cap,
                 settings.word_match,
             ),
-            heard.repairs,
+            heard.cues,
         )
         scorer = FuzzyPhoneticScorer(
             language, forms=answer.stem, accept=request.settings.word_match

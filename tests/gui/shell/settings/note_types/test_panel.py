@@ -164,6 +164,9 @@ class TestAModelOfItsOwn:
             "own_scoring_model": "",
             "own_scoring_provider": "",
             "own_scoring_mode": "",
+            "own_sounds_scoring_model": "",
+            "own_sounds_scoring_provider": "",
+            "own_sounds_scoring_mode": "",
         }
         posted = {"own_scoring_provider": "custom:gpu", "own_scoring_model": "large-v3"}
         full = self._voice().full(posted)

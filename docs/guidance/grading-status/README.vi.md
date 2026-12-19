@@ -37,13 +37,13 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    gõ là một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) của nó. Sau một cú bấm vào lựa chọn, nó ghi
    *Hard: 31 ngày → 12 ngày* (*một lựa chọn hoặc bài kiểm tra không thuộc loại câu trả lời đáng tin*). Một
    tính năng bị làm mờ là không tác động lên thẻ này: rê chuột lên nó để xem. Ở mặt đáp án, bảng
-   kết thúc bằng *Chấm bởi Answer Grading (câu trả lời gõ)*, hoặc *Chấm theo nút bạn nhấn*. Bên dưới
-   là điểm của từng bộ chấm và phần bị trừ, cùng thay đổi của từng quy tắc: *Voice Answer: 100% − tự
-   sửa 25% = 75% · Hard*, *Overdue Guard: Good → Hard*. Khi câu hỏi làm đổi điểm (một
+   giữ dòng riêng của từng bộ chấm, và kết thúc bằng một dòng sau hàng cuối: mức, ai quyết định và
+   điểm, *→ Hard do Voice Answer: 75%* (quy tắc thì không có điểm: *→ Hard do Overdue Guard*). Khi câu
+   hỏi làm đổi điểm (một
    [trừ điểm trợ giúp](../glossary/README.vi.md#trừ-điểm-trợ-giúp) của gợi ý, một
-   [thưởng Level 2](../glossary/README.vi.md#thưởng-level-2)), chúng được ghi trước, gom theo loại,
-   rồi tới điểm cuối của bộ chấm: *phạt (gợi ý cue −5%) · thưởng (Memory Stages Level 2 +50%) →
-   Voice Answer: 90.6% · Good*. Rê chuột lên một bộ chấm để xem các dải điểm của nó (*Again < 50% ≤
+   [thưởng Level 2](../glossary/README.vi.md#thưởng-level-2)), chúng được ghi trước, gom theo loại:
+   *phạt (gợi ý cue −5%) · thưởng (Memory Stages Level 2 +50%) → Good do Voice Answer: 90.6%*. Rê
+   chuột lên một bộ chấm để xem các dải điểm của nó (*Again < 50% ≤
    Hard < 80% ≤ Good < 95% ≤ Easy*).
    - Nhấn lần nữa, nhấn `Esc` hoặc nhấn vào thẻ để đóng.
 
@@ -81,8 +81,8 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
   Hai quy tắc giải quyết mọi trường hợp:
 
   - **Điểm đo sau cùng thắng.** Bộ chấm đứng thấp hơn trong thứ tự đã đo câu trả lời sẽ thay điểm
-    của bộ phía trên; bộ không đo được gì giữ nguyên điểm. Bảng chi tiết ghi điểm bị thay là *bị
-    Voice Answer thay thế*. Mặc định, một câu trả lời nói được gõ vào ô do Voice Answer quyết định.
+    của bộ phía trên; bộ không đo được gì giữ nguyên điểm. Dòng cuối của bảng chi tiết ghi ai đã
+    quyết định. Mặc định, một câu trả lời nói được gõ vào ô do Voice Answer quyết định.
   - **[Điểm đã đo](../glossary/README.vi.md#điểm-đã-đo) từ một [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) được giữ** trên thẻ quá hạn (mặc định là câu gõ
     và câu nói). Từ câu trả lời khác, Overdue Guard hạ Good hay Easy xuống Hard, không bao giờ xuống
     Again.

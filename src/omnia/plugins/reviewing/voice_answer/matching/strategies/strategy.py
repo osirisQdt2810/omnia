@@ -80,7 +80,8 @@ class MatchRequest:
         competitors: Other answers the card offers, each as tokens; one of them said as well
             makes the answer :data:`AMBIGUOUS`.
         settings: The tolerance.
-        repairs: How many repair cues the cleaner took out of the transcript.
+        cues: Where the cleaner took a repair cue out of the transcript: the index of the
+            token after each (:attr:`~..tokens.CleanedTranscript.cues`).
     """
 
     target: tuple[str, ...]
@@ -88,7 +89,7 @@ class MatchRequest:
     transcript_tokens: tuple[str, ...]
     competitors: tuple[tuple[str, ...], ...] = ()
     settings: MatchLimits = MatchLimits()
-    repairs: int = 0
+    cues: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)

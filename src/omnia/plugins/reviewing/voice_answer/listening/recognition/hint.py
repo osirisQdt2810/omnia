@@ -56,6 +56,11 @@ MAX_PROMPT_CHARS = 450
 #: The most words an answer may have to be logged as itself (a longer one is a sentence).
 MAX_WORD_ANSWER_WORDS = 3
 
+#: How an answer was accepted over what was heard (:attr:`Acceptance.by`): the Acoustic
+#: check's word scores, or its phoneme scores (Scoring method By sounds).
+ACOUSTIC_CHECK = "acoustic"
+SOUNDS = "sounds"
+
 #: What a level lacks when the card has no expected answer to hint with or weigh.
 NO_ANSWER = Text(
     "Missing: this card has no expected answer.",
@@ -78,6 +83,8 @@ class HintCard:
         lead_ins: Lead-in's candidates: the card's Lead-in fields as plain text, in order.
         neighbours: Sound-alikes: how many words the answer is put among.
         accept_ratio: Acoustic check: how likely the answer must be next to what was heard.
+        by_sounds: Acoustic check: the Scoring method is By sounds (a phoneme model's scores,
+            under the same :attr:`accept_ratio`).
     """
 
     expected: str = ""
@@ -86,7 +93,8 @@ class HintCard:
     context: str = ""
     lead_ins: tuple[str, ...] = ()
     neighbours: int = 3
-    accept_ratio: float = 0.5
+    accept_ratio: float = 0.85
+    by_sounds: bool = False
 
     @property
     def answers(self) -> tuple[str, ...]:
@@ -116,18 +124,22 @@ class Acceptance:
         ratio: How likely the accepted text is next to what was heard (1.0: as likely).
         phrases: The key phrases accepted inside a longer answer; empty when the whole answer
             was.
+        by: How: :data:`ACOUSTIC_CHECK` (word scores) or :data:`SOUNDS` (phoneme scores).
     """
 
     heard: str
     ratio: float
     phrases: tuple[str, ...] = ()
+    by: str = ACOUSTIC_CHECK
 
     def payload(self) -> dict[str, object]:
-        """``window.omniaVoice.acoustic``: what was heard, how likely, which phrases."""
+        """``window.omniaVoice.acoustic``: what was heard, how likely, which phrases, and which
+        check accepted it."""
         return {
             "heard": self.heard,
             "ratio": round(self.ratio, 3),
             "phrases": list(self.phrases),
+            "by": self.by,
         }
 
 

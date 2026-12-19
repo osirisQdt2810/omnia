@@ -42,8 +42,10 @@ PICKER_HELP = Text(
     "bạn giữ nguyên.",
 )
 WARNING = Text(
-    "Prompts and scoring work only with some models: Whisper on omnia-infer.",
-    "Lời gợi ý và việc chấm điểm chỉ chạy với một số model: Whisper trên omnia-infer.",
+    "Prompts and scoring work only with some models: Whisper on omnia-infer (scoring: also "
+    "the sounds model).",
+    "Lời gợi ý và việc chấm điểm chỉ chạy với một số model: Whisper trên omnia-infer (chấm "
+    "điểm: cả model nghe âm).",
 )
 
 
@@ -61,6 +63,9 @@ class CardLevels(Protocol):
 
     def aids(self, card: Any) -> HintAids:
         """What the card's hints may ask: sound-alikes, its Scoring model."""
+
+    def scoring_method(self, card: Any) -> str:
+        """The card's Scoring method (``words`` or ``sounds``)."""
 
 
 @dataclass

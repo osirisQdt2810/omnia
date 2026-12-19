@@ -232,7 +232,9 @@ class CheckReport:
         The take's card is ``heard`` (the model, its line of facts, the words) with ``expected``
         (the answer's ``text``, its ``rows`` word by word, the ``score`` and whether it is
         ``ok``: every word heard right); each re-check's card in ``rechecks`` carries all of
-        them itself.
+        them itself. ``sounds_first``: the answer is one word and the take has a Sounds section,
+        so the card shows the sounds' verdict first (a word model guesses a rare word alone;
+        its sounds are the fairer verdict).
         """
         take = state.take
         words = SpeechPayload(state.spoken_language)
@@ -250,11 +252,13 @@ class CheckReport:
             "rechecks": [self._card(heard, words) for heard in state.rechecks],
             "probe": None,
             "sounds": None,
+            "sounds_first": False,
         }
         if take is None:
             return payload
         if take.sounds is not None:
             payload["sounds"] = self.sounds(take.sounds)
+            payload["sounds_first"] = len(state.expected.split()) == 1
         if show_heard:
             payload["heard"] = self._heard(take, words, state.model)
         expected = payload["expected"]

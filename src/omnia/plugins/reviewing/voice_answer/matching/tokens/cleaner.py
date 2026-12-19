@@ -8,15 +8,19 @@ that could be an answer:
    spelled out (``don't`` -> ``do not``, so the model's "do not" matches a card's "don't") and
    number words become digits (``twenty one`` -> ``21``, so "21" and "twenty-one" agree);
 2. **fillers dropped**: ``uh``, ``um``, ``er``, ``erm``, ``hmm`` … carry nothing;
-3. **repair cues dropped and counted**: ``sorry``, ``I mean``, ``no wait``, ``let me try
-   again`` … announce a correction; each one found is a repair the strategies weigh;
+3. **repair cues dropped and noted**: ``sorry``, ``I mean``, ``no wait``, ``let me try
+   again`` … announce a correction, and so does a bare ``no``, ``not`` or ``nope`` right before
+   a word of the target ("trolley, no, shopping cart"); each one's place among the tokens left
+   is kept (:attr:`CleanedTranscript.cues`), and the strategies decide whether it follows a
+   wrong or partial try (only then is it a repair);
 4. **immediate repeats collapsed**: ``the the cat`` -> ``the cat`` (a stutter, not a try).
    Only within the same sentence: ``Hackstar. Hackstar. Hackstar.`` keeps all three — each
    full stop marks a separate attempt, not one word said twice in the same breath — so a
-   matching strategy still counts every wrong try. Nor a word said twice as one: written with
-   a hyphen (``pom-pom``), said twice in a row by the target itself, or making one of the
-   target's words when written together (``pom pom`` for "pompom") is the answer, not a
-   stutter.
+   matching strategy still counts every wrong try; for a target of several words, a comma or
+   an ellipsis between the two keeps them as well ("shopping, shopping cart" is a restart).
+   Nor a word said twice as one: written with a hyphen (``pom-pom``), said twice in a row by
+   the target itself, or making one of the target's words when written together (``pom pom``
+   for "pompom") is the answer, not a stutter.
 
 A cue or a filler that is itself part of the target (a card whose answer is "I'm sorry") is
 kept: the target's own words are ``protect``-ed.
@@ -40,6 +44,8 @@ _WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 _HYPHEN_REPEAT = re.compile(r"(?<![^\W_])([^\W_]+)-\1(?![^\W_])")
 #: A sentence boundary: the repeat collapse never reaches across one (step 4 of the docstring).
 _SENTENCE_END = re.compile(r"[.!?]+")
+#: A pause inside a sentence: for a target of several words, a repeat across one is a restart.
+_CLAUSE_END = re.compile(r"[,;…]+")
 
 #: Hesitations, in English and Vietnamese.
 FILLERS = frozenset(
@@ -58,6 +64,9 @@ REPAIR_CUES: tuple[tuple[str, ...], ...] = (
     ("sorry",),
     ("wait",),
 )
+#: Words that announce a correction only when alone right before a word of the target
+#: ("trolley, no, shopping cart"); anywhere else they are words of the answer.
+BARE_CUES = frozenset({"no", "not", "nope"})
 #: English contractions spelled out. ``'s`` is only a verb after these words; elsewhere it is a
 #: possessive, and only its apostrophe goes ("john's" -> "johns").
 _IS_AFTER = frozenset(
@@ -114,11 +123,17 @@ class CleanedTranscript:
 
     Attributes:
         tokens: The words left, in the order said.
-        repairs: How many repair cues ("sorry", "I mean" …) were taken out.
+        cues: Where each repair cue ("sorry", "I mean", a bare "no" before a target word …)
+            stood: the index of the token after it (``len(tokens)`` at the end).
     """
 
     tokens: tuple[str, ...] = ()
-    repairs: int = 0
+    cues: tuple[int, ...] = ()
+
+    @property
+    def repairs(self) -> int:
+        """How many repair cues were taken out."""
+        return len(self.cues)
 
 
 class TokenCleaner(ABC):
@@ -150,22 +165,34 @@ class DisfluencyCleaner(TokenCleaner):
         listed = list(protect) if isinstance(protect, (list, tuple)) else []
         doubled = {word for word, after in pairwise(listed) if word == after}
         doubled |= set(_HYPHEN_REPEAT.findall((text or "").casefold()))
+        # Each word with where it was said: its sentence, and (for a target of several words)
+        # its clause, across which a repeat is a restart, not a stutter.
+        several = len(listed) > 1
         tagged = [
-            (word, sentence)
+            (word, (sentence, clause if several else 0))
             for sentence, chunk in enumerate(_SENTENCE_END.split(text or ""))
-            for word in self.words(chunk)
+            for clause, part in enumerate(_CLAUSE_END.split(chunk))
+            for word in self.words(part)
         ]
         tagged = [pair for pair in tagged if pair[0] not in FILLERS or pair[0] in kept]
-        tagged, repairs = self._drop_cues(tagged, kept)
-        collapsed = [
-            word
-            for at, (word, _) in enumerate(tagged)
-            if at == 0
-            or tagged[at] != tagged[at - 1]
-            or word in doubled
-            or word + word in kept
-        ]
-        return CleanedTranscript(tuple(collapsed), repairs)
+        marked = self._mark_cues(tagged, kept)
+        tokens: list[str] = []
+        cues: list[int] = []
+        previous: tuple[str, tuple[int, int]] | None = None
+        for item in marked:
+            if item is None:
+                cues.append(len(tokens))
+                continue
+            word = item[0]
+            if (
+                previous is None
+                or item != previous
+                or word in doubled
+                or word + word in kept
+            ):
+                tokens.append(word)
+            previous = item
+        return CleanedTranscript(tuple(tokens), tuple(cues))
 
     def words(self, text: str) -> list[str]:
         """``text`` normalised into words (step 1 only)."""
@@ -202,12 +229,13 @@ class DisfluencyCleaner(TokenCleaner):
         return out
 
     @staticmethod
-    def _drop_cues(
-        tagged: list[tuple[str, int]], kept: frozenset[str]
-    ) -> tuple[list[tuple[str, int]], int]:
+    def _mark_cues(
+        tagged: list[tuple[str, tuple[int, int]]], kept: frozenset[str]
+    ) -> list[tuple[str, tuple[int, int]] | None]:
+        """``tagged`` with each repair cue replaced by one ``None`` (a cue of the target's own
+        words is kept as words)."""
         words = [word for word, _ in tagged]
-        out: list[tuple[str, int]] = []
-        repairs = 0
+        out: list[tuple[str, tuple[int, int]] | None] = []
         at = 0
         while at < len(tagged):
             cue = next(
@@ -219,13 +247,27 @@ class DisfluencyCleaner(TokenCleaner):
                 ),
                 None,
             )
+            if cue is None and DisfluencyCleaner._bare_cue(words, at, kept):
+                cue = (words[at],)
             if cue is None:
                 out.append(tagged[at])
                 at += 1
             else:
-                repairs += 1
+                out.append(None)
                 at += len(cue)
-        return out, repairs
+        return out
+
+    @staticmethod
+    def _bare_cue(words: list[str], at: int, kept: frozenset[str]) -> bool:
+        """Whether ``words[at]`` is a bare "no" / "not" / "nope" announcing a correction: not
+        a word of the target, after a word, and right before one of the target's words.
+        """
+        return (
+            words[at] in BARE_CUES
+            and words[at] not in kept
+            and 0 < at < len(words) - 1
+            and words[at + 1] in kept
+        )
 
 
 #: The digits a tens word becomes ("20" … "90"), which a following unit may join.

@@ -3,13 +3,14 @@
 Three kinds of hesitation are counted in one answer:
 
 * **fillers**: "um", "uh", "er", "hmm" … (:data:`~..tokens.cleaner.FILLERS`);
-* **long pauses** between words: over :data:`LONG_PAUSE_S` between one word's end and the next
-  one's start when the engine gives word timings, else each ``…`` (or ``...``) the speech model
-  wrote between two words (Whisper writes one for a long pause);
+* **long pauses** between words: over ``long_pause_s`` (:data:`LONG_PAUSE_S`, 1.2 s) between
+  one word's end and the next one's start when the engine gives word timings, else each ``…``
+  (or ``...``) the speech model wrote between two words (Whisper writes one for a long pause);
 * **stretched sounds**: a word with one letter held three times or more ("sooo", "ummm").
 
 One hesitation per key phrase is free. Each one beyond costs ``cost`` (5%), at most ``cap``
-(15%): "um… evoke" (a filler and a pause, one phrase) pays 5%.
+(15%): ``min(cap, max(0, hesitations − key phrases) × cost)``; "um… evoke" (a filler and a
+pause, one phrase) pays 5%. Every knob may differ per note type and card.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -40,15 +41,18 @@ class HesitationFactor:
     Args:
         cost: What each hesitation beyond the allowance costs, 0..1.
         cap: The most hesitation can cost, 0..1.
+        long_pause_s: A pause between two timed words longer than this is a hesitation.
     """
 
-    def __init__(self, cost: float = COST, cap: float = CAP) -> None:
+    def __init__(
+        self, cost: float = COST, cap: float = CAP, long_pause_s: float = LONG_PAUSE_S
+    ) -> None:
         self._cost = max(0.0, cost)
         self._cap = max(0.0, min(1.0, cap))
+        self._long_pause_s = max(0.0, long_pause_s)
 
-    @staticmethod
     def count(
-        transcript: str, words: Sequence[TimedWord] = (), language: str = ""
+        self, transcript: str, words: Sequence[TimedWord] = (), language: str = ""
     ) -> int:
         """The hesitations in ``transcript`` (pauses from ``words``' timings when given)."""
         said = DisfluencyCleaner(language).words(transcript)
@@ -56,16 +60,15 @@ class HesitationFactor:
         stretched = sum(
             1 for word in said if word not in FILLERS and _STRETCHED.search(word)
         )
-        return fillers + stretched + HesitationFactor._pauses(transcript, words)
+        return fillers + stretched + self._pauses(transcript, words)
 
-    @staticmethod
-    def _pauses(transcript: str, words: Sequence[TimedWord]) -> int:
+    def _pauses(self, transcript: str, words: Sequence[TimedWord]) -> int:
         timed = [w for w in words if w.start is not None and w.end is not None]
         if len(timed) >= 2 and len(timed) == len(words):
             return sum(
                 1
                 for before, after in pairwise(timed)
-                if (after.start or 0.0) - (before.end or 0.0) > LONG_PAUSE_S
+                if (after.start or 0.0) - (before.end or 0.0) > self._long_pause_s
             )
         return len(_PAUSE.findall(transcript))
 

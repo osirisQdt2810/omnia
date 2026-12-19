@@ -41,7 +41,7 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    The line under the bar names the other word: *Your audio fits "pounce" 63% as well as
    "pounds"*. For a sentence with key phrases, each key phrase has its own bar. In **Sounds**
    mode, the sound heard otherwise is shown beside the share (*/s/*); point at it for the
-   difference.
+   difference. The title names the **Scoring method**; the bands are only a display.
 
    **Try another hint level.** Under **Fit to the answer**, **Hint strength** starts on your
    note type's level: **Off**, **Acoustic check**, **Light**, **Lead-in**, **Sound-alikes** or
@@ -100,6 +100,8 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    - *no reference sounds* marks a word with no known sounds (a name, a number): it is skipped.
    - **Is it me or the model?** also sends the synthetic voice to the sounds model: if it hears a
      difference on the synthetic voice too, the sounds model is the weak link for that word.
+   - For an answer of one word, the sounds come first in the result, before the words heard: a
+     word said alone is where a speech model guesses most, so its sounds are the fairer verdict.
 
    The sounds model is one that hears sounds rather than words, installed on a server of your own
    (see [Local server](../local-server/README.md#which-speech-models-to-install)). None yet: the

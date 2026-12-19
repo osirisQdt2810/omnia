@@ -151,6 +151,11 @@ class CardReader:
         """``card``'s Hint strength (one this build does not know reads as Full)."""
         return HintStrength.of(self.settings(card).hint_strength)
 
+    def scoring_method(self, card: Any) -> str:
+        """``card``'s Scoring method: ``words`` (a speech model that scores) or ``sounds`` (a
+        phoneme model)."""
+        return str(self.settings(card).scoring_method)
+
     def speech_pin(self, card: Any) -> dict[str, str]:
         """The speech model ``card`` is heard with, as the provider hub's pin: its note type's
         or card's own (``{provider, model, mode}``), else ``{}`` (Voice Answer's own choice).
@@ -188,6 +193,7 @@ class CardReader:
                 context=ContextFields(settings.context_fields).text(view.fields),
                 neighbours=int(settings.neighbours),
                 accept_ratio=float(settings.acoustic_ratio),
+                by_sounds=settings.by_sounds,
             )
             lead_ins = LeadInFields(settings.lead_in_fields).texts(
                 view.fields, sentence=read.sentence

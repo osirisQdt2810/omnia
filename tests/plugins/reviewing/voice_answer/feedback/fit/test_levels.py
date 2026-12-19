@@ -57,6 +57,9 @@ class _Cards:
     def aids(self, card):
         return self._aids
 
+    def scoring_method(self, card):
+        return "words"
+
 
 def _levels(cards=None, selected="", run=None) -> FitLevels:
     return FitLevels.read(

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from omnia.core.intelligence.providers.errors import ProviderError
+from omnia.core.intelligence.providers.infer.hearing import ScoreSheet
 from omnia.core.intelligence.providers.stt.provider import Transcript
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     AcousticCheck,
@@ -85,3 +86,63 @@ def test_without_a_scoring_model_it_lacks_one():
     )
     scored = AcousticCheck(card, HintAids(scorer=lambda a, c, lang: [0.0]))
     assert scored.missing("whisper-base") is None
+
+
+class TestBySounds:
+    """Scoring method By sounds: the phoneme model's scores, under the same ratio rule."""
+
+    @staticmethod
+    def _sheet(scores, heard=("p", "aʊ", "n", "s"), inventory="espeak-ipa", calls=None):
+        def sheet(audio, candidates, language):
+            if calls is not None:
+                calls.append(list(candidates))
+            return ScoreSheet(
+                tuple(scores.get(c, -9.0) for c in candidates),
+                tuple(() for _ in candidates),
+                heard if inventory else (),
+                inventory,
+            )
+
+        return sheet
+
+    def _hear(self, scores, ratio=0.85, **sheet):
+        hint = AcousticCheck(
+            HintCard(
+                expected="pounce", language="en", accept_ratio=ratio, by_sounds=True
+            ),
+            HintAids(sheet=self._sheet(scores, **sheet)),
+        )
+        stt = PromptedStt(Transcript("Pounds.", 0.38, "en"), Transcript("never", 1.0))
+        return hint.transcribe(stt, b"wav", language="en")
+
+    def test_an_answer_likely_enough_replaces_what_was_heard(self):
+        calls = []
+        hearing = self._hear({"Pounds.": -2.02, "Pounce.": -0.81}, calls=calls)
+
+        assert hearing.transcript.text == "Pounce."
+        assert calls == [["Pounds.", "Pounce."]]
+        assert (
+            hearing.acceptance.by == "sounds" and hearing.acceptance.heard == "Pounds."
+        )
+        assert "→ “Pounce.” by sounds" in hearing.note and "/p aʊ n s/" in hearing.note
+        assert "100% as well" in hearing.note
+
+    def test_what_was_heard_stays_when_it_is_more_than_1_over_r_as_likely(self):
+        hearing = self._hear({"Pounds.": -0.28, "Pounce.": -1.08})
+
+        assert hearing.transcript.text == "Pounds."
+        assert hearing.acceptance is None and hearing.note is None
+
+    def test_the_ratio_decides_as_by_words(self):
+        # e^(-1.0 - -0.9) ≈ 0.905: accepted at 85%, kept at 95%.
+        scores = {"Pounds.": -0.9, "Pounce.": -1.0}
+        assert self._hear(scores, ratio=0.85).transcript.text == "Pounce."
+        assert self._hear(scores, ratio=0.95).transcript.text == "Pounds."
+
+    def test_an_older_server_or_no_model_says_why(self):
+        old = self._hear({"Pounce.": 0.0}, inventory="")
+        assert old.transcript.text == "Pounds." and "1.4 or newer" in old.note
+
+        hint = AcousticCheck(HintCard(expected="pounce", by_sounds=True), HintAids())
+        stt = PromptedStt(Transcript("Pounds.", 0.38), Transcript("", 0))
+        assert "no Scoring model" in hint.transcribe(stt, b"wav").note

@@ -206,6 +206,23 @@ class TestSounds:
         assert section["sounds"]["error"] == "no sounds model"
         assert section["sounds"]["rows"] == []
 
+    def test_a_one_word_answer_shows_its_sounds_first(self):
+        from omnia.core.intelligence.speech.pronunciation.check import HeardSounds
+
+        sounds = HeardSounds(error="x")
+        one = CheckReport().payload(self._state(sounds))
+        heard = Heard(_transcript("stove"), None, "small.en", sounds)
+        several = CheckReport().payload(
+            CheckState(
+                language="en",
+                expected="serve it",
+                take=heard.against("serve it", "en"),
+            )
+        )
+
+        assert one["sounds_first"] is True and several["sounds_first"] is False
+        assert CheckReport().payload(self._state(None))["sounds_first"] is False
+
     def test_words_mode_has_no_sounds_section_and_the_labels_say_sounds(self):
         assert CheckReport().payload(self._state(None))["sounds"] is None
         assert {"sounds_expected", "sounds_heard", "sounds_unknown"} <= set(

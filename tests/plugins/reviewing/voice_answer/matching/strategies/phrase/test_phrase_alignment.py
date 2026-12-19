@@ -23,13 +23,13 @@ _SENTENCE = "the cat sat on the mat"
 _TEN = "she always walks her small brown dog before every class"
 
 
-def _align(heard: str, target: str = _SENTENCE, repairs: int = 0, **limits: float):
+def _align(heard: str, target: str = _SENTENCE, cues: tuple = (), **limits: float):
     request = MatchRequest(
         tuple(target.split()),
         PHRASE,
         tuple(heard.split()),
         settings=MatchLimits(**limits),
-        repairs=repairs,
+        cues=cues,
     )
     return PhraseAlignment(FuzzyPhoneticScorer(), "tolerant").match(request)
 
@@ -56,11 +56,26 @@ class TestPhraseAlignment:
             (2, 8),
         )
 
-    def test_a_word_slipped_in_is_self_corrected(self):
-        assert _align("the cat sat down on the mat").verdict == SELF_CORRECTED
+    def test_a_word_put_in_is_a_variant_not_a_correction(self):
+        assert _align("the cat sat down on the mat").verdict == FLUENT
+        assert _align("the big cat sat", target="the cat sat").verdict == FLUENT
 
-    def test_a_repair_cue_is_self_corrected(self):
-        assert _align(_SENTENCE, repairs=1).verdict == SELF_CORRECTED
+    def test_a_near_miss_put_in_before_its_word_is_a_wrong_try(self):
+        assert _align("the cat sap sat on the mat").verdict == SELF_CORRECTED
+
+    def test_a_repair_cue_after_a_try_is_self_corrected(self):
+        # "trolley, sorry, shopping cart": the cue stood before "shopping".
+        heard = "trolley shopping cart"
+        assert _align(heard, "shopping cart", cues=(1,)).verdict == SELF_CORRECTED
+
+    def test_a_cue_with_no_try_before_it_or_after_the_answer_is_not(self):
+        assert _align(_SENTENCE, cues=(0,)).verdict == FLUENT
+        assert _align(f"{_SENTENCE} {_SENTENCE}", cues=(6,)).verdict == FLUENT
+
+    def test_a_lone_the_before_the_answer_is_no_restart(self):
+        result = _align("the weather is the cat sat", target="the cat sat")
+
+        assert (result.verdict, result.attempts) == (FLUENT, 1)
 
     def test_a_near_miss_word_still_aligns(self):
         result = _align("we receive it today", target="we recieve it today")
@@ -96,7 +111,7 @@ class TestPhraseAlignment:
         assert (result.verdict, result.reason) == (AMBIGUOUS, "too_long")
 
     def test_too_many_restarts_is_a_guess(self):
-        result = _align(f"the the dog the bird {_SENTENCE}", max_attempts=2)
+        result = _align(f"the cat the cat {_SENTENCE}", max_attempts=2)
 
         assert (result.verdict, result.reason) == (AMBIGUOUS, "too_many_attempts")
 

@@ -312,17 +312,25 @@ class VoiceAnswerSettings(PersistedModel):
     # then its levels' own rows (Acoustic check's model and acceptance, Light's fields,
     # Lead-in's fields, Sound-alikes' count). It replaced ``bias_recognition`` (read once, ``_read_former_bias``).
     hint_strength: str = recognition_fields.HINT_STRENGTH
+    # How the take is weighed (by words or by sounds), and that method's Scoring model.
+    scoring_method: str = recognition_fields.SCORING_METHOD
     scoring_model: str = recognition_fields.SCORING_MODEL
     scoring_provider: str = recognition_fields.SCORING_PROVIDER
     scoring_mode: str = recognition_fields.SCORING_MODE
+    sounds_scoring_model: str = recognition_fields.SOUNDS_SCORING_MODEL
+    sounds_scoring_provider: str = recognition_fields.SOUNDS_SCORING_PROVIDER
+    sounds_scoring_mode: str = recognition_fields.SOUNDS_SCORING_MODE
     acoustic_ratio: float = recognition_fields.ACCEPT_RATIO
     context_fields: str = recognition_fields.CONTEXT_FIELDS
     lead_in_fields: str = recognition_fields.LEAD_IN_FIELDS
     neighbours: int = recognition_fields.NEIGHBOURS
-    # A note type's or card's own Scoring model (blank: the one above), ADR-115.
+    # A note type's or card's own Scoring model of each method (blank: the one above), ADR-115.
     own_scoring_model: str = recognition_fields.OWN_SCORING_MODEL
     own_scoring_provider: str = recognition_fields.OWN_SCORING_PROVIDER
     own_scoring_mode: str = recognition_fields.OWN_SCORING_MODE
+    own_sounds_scoring_model: str = recognition_fields.OWN_SOUNDS_SCORING_MODEL
+    own_sounds_scoring_provider: str = recognition_fields.OWN_SOUNDS_SCORING_PROVIDER
+    own_sounds_scoring_mode: str = recognition_fields.OWN_SOUNDS_SCORING_MODE
     # Off the form (``_OFF_FORM_FIELDS``): the switch Hint strength replaced, kept only so a
     # note type or card stored with it reads its own level (on: Full, off: Off). A plain bool
     # with its old default: a stored scope is a full copy (ADR-098), and TOML stores no None.
@@ -462,12 +470,14 @@ class VoiceAnswerSettings(PersistedModel):
     )
     self_correction_penalty: float = match_fields.PENALTY
     penalty_per_try: bool = match_fields.PER_TRY
-    # The Spoken score group, folded inside Grading (``matching.score``): three rows.
+    # Hesitation, beside self-correction (``matching.score.hesitation``).
+    hesitation_cost: float = score_setup.HESITATION_COST
+    hesitation_cap: float = score_setup.HESITATION_CAP
+    hesitation_long_pause_seconds: float = score_setup.LONG_PAUSE
+    # The Spoken score group, folded inside Grading (``matching.score``): two rows.
     grace_seconds: float = score_setup.GRACE_SECONDS
     grace_per_extra_phrase_seconds: float = score_setup.GRACE_PER_PHRASE
     slow_floor: float = score_setup.SLOW_SCORE
-    hesitation_cost: float = score_setup.HESITATION_COST
-    hesitation_cap: float = score_setup.HESITATION_CAP
     # Three cutoffs, ONE track (the grader's ``BANDS``, on ``good_from``). ``hard_from`` and
     # ``good_from`` keep the two sliders' keys; ``easy_from`` is new (ADR-010).
     hard_from: float = Field(
@@ -611,13 +621,38 @@ class VoiceAnswerSettings(PersistedModel):
         )
 
     def scoring_choice(self) -> AIChoice:
-        """The Scoring model these settings name: a note type's or card's own, else the one
-        every note type shares (blank: none chosen)."""
+        """The Scoring model of these settings' Scoring method: :meth:`sounds_choice` by
+        sounds, :meth:`words_choice` by words."""
+        return self.sounds_choice() if self.by_sounds else self.words_choice()
+
+    def words_choice(self) -> AIChoice:
+        """The By words Scoring model (a speech model that scores): a note type's or card's
+        own, else the one every note type shares (blank: none chosen)."""
         if self.own_scoring_provider and self.own_scoring_model:
             return AIChoice(
                 self.own_scoring_provider, self.own_scoring_model, self.own_scoring_mode
             )
         return AIChoice(self.scoring_provider, self.scoring_model, self.scoring_mode)
+
+    def sounds_choice(self) -> AIChoice:
+        """The By sounds Scoring model (a phoneme model): a note type's or card's own, else
+        the one every note type shares (blank: none chosen)."""
+        if self.own_sounds_scoring_provider and self.own_sounds_scoring_model:
+            return AIChoice(
+                self.own_sounds_scoring_provider,
+                self.own_sounds_scoring_model,
+                self.own_sounds_scoring_mode,
+            )
+        return AIChoice(
+            self.sounds_scoring_provider,
+            self.sounds_scoring_model,
+            self.sounds_scoring_mode,
+        )
+
+    @property
+    def by_sounds(self) -> bool:
+        """Whether the Scoring method is By sounds (a phoneme model); else By words."""
+        return self.scoring_method == recognition_fields.BY_SOUNDS
 
     # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
     @root_validator(pre=True)  # type: ignore[misc]

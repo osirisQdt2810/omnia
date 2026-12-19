@@ -97,6 +97,7 @@ from omnia.core.reviewer.ease_pipeline import (
 from omnia.core.reviewer.media_watch import MEDIA_BUSY, MEDIA_IDLE, MediaWatch
 from omnia.core.reviewer.web_injector import WebAsset
 from omnia.core.system import anki_compat
+from omnia.plugins.reviewing.voice_answer.cards.scoring_form import ScoringFormNotes
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
     StoredCheckOptions,
@@ -361,24 +362,21 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def config_schema(self, repo: Any = None) -> list[ConfigField]:
         """The declared fields, without the older ones the form no longer offers; Hint
-        strength's levels the chosen models cannot use greyed with why (read from ``repo``).
-        """
+        strength's levels the chosen models cannot use greyed with why, and the Scoring method
+        in use named (read from ``repo``)."""
         fields = self._form_fields(repo)
         if repo is None:
             return fields
-        return self._greyed(fields, HintAvailability.read(repo, self.id))
+        notes = ScoringFormNotes.read(lambda: repo.raw_section(self.id))
+        return notes.apply(self._greyed(fields, HintAvailability.read(repo, self.id)))
 
     def scope_schema(self, repo: Any, values: Mapping[str, Any]) -> list[ConfigField]:
         """A note type's or card's form: Hint strength's levels greyed by its own speech model
-        when it has one (``values``, ADR-115), else by Voice Answer's."""
-        try:
-            own = VoiceAnswerSettings.parse_obj(dict(values)).speech_choice()
-        # Boundary: values on screen the model refuses are judged by the shared model.
-        except ValueError:
-            own = AIChoice()
-        return self._greyed(
-            self._form_fields(repo), HintAvailability.read(repo, self.id, own)
-        )
+        when it has one (``values``, ADR-115), else by Voice Answer's; its Scoring method
+        named."""
+        notes = ScoringFormNotes.read(lambda: values)
+        own = HintAvailability.read(repo, self.id, notes.speech_choice())
+        return notes.apply(self._greyed(self._form_fields(repo), own))
 
     def _form_fields(self, repo: Any) -> list[ConfigField]:
         """The declared fields, without the older ones the form no longer offers."""

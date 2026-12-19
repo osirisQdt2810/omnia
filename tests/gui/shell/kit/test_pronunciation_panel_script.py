@@ -478,3 +478,35 @@ class TestRerun:
         labels, sent = drawn
         assert labels[1:] == ["↺ Re-run on this audio", "↻ Try again"]
         assert sent == [["rerun"]]
+
+
+class TestSoundsFirst:
+    """A one-word answer (``sounds_first``): the take's card draws its sounds before the
+    words heard."""
+
+    _ORDER = (
+        "const panel = draw(payload);"
+        "const card = panel.querySelector('.omnia-pron-card');"
+        "const kids = Array.from(card.children).map(n => n.className);"
+        "out.push({sounds: kids.indexOf('omnia-pron-sounds-box'),"
+        " heard: kids.findIndex(c => c === 'omnia-pron-label')});"
+    )
+
+    def _payload(self, first: bool) -> dict:
+        return {
+            "labels": {**_LABELS, "heard": "Heard"},
+            "legend": [],
+            "heard": _HEARD,
+            "sounds": _SOUNDS,
+            "sounds_first": first,
+        }
+
+    def test_the_sounds_come_before_the_words_heard(self, run_in_page):
+        (drawn,) = _card(run_in_page, self._payload(True), self._ORDER)
+
+        assert 0 <= drawn["sounds"] < drawn["heard"]
+
+    def test_otherwise_they_follow(self, run_in_page):
+        (drawn,) = _card(run_in_page, self._payload(False), self._ORDER)
+
+        assert drawn["sounds"] > drawn["heard"] >= 0

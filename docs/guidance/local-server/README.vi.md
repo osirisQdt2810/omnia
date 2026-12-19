@@ -71,7 +71,7 @@ Lựa chọn tốt nhất, đo trên một máy Mac 16 GB:
 |---|---|---|
 | Voice Answer (câu trả lời ngắn) | `whisper-small.en` trên **GPU** | nghe một từ đơn lẻ tốt nhất khi Omnia cho nó biết đáp án, trong chưa tới nửa giây |
 | Trả lời bằng cả câu, hoặc bằng một ngôn ngữ châu Âu | `parakeet-tdt-0.6b-v3` trên **CPU** | đúng mọi câu, rất nhanh; nó không dùng đáp án |
-| Chế độ **Âm** của Kiểm tra phát âm | `wav2vec2-phonemes-large` trên **CPU** | nghe âm thay vì nghe từ: tải nó về từ danh sách **Model giọng nói** trên thẻ (nó không bao giờ là model giọng nói), rồi chọn nó làm **Model nghe âm** trong phần kiểm tra |
+| Chế độ **Âm** của Kiểm tra phát âm, và **Cách chấm điểm** Theo âm của Voice Answer | `wav2vec2-phonemes-large` trên **CPU** | nghe âm thay vì nghe từ: tải nó về từ danh sách **Model giọng nói** trên thẻ (nó không bao giờ là model giọng nói), rồi chọn nó làm **Model nghe âm** trong phần kiểm tra, hoặc làm **Model chấm điểm** của Voice Answer với **Cách chấm điểm** Theo âm (omnia-infer 1.4 trở lên) |
 | Máy Mac 8 GB | `distil-whisper-small.en` trên **CPU** | chưa tới 1 GB |
 
 Tất cả đều chạy cùng lúc được trên máy Mac 16 GB. Chỉ các model Whisper (và

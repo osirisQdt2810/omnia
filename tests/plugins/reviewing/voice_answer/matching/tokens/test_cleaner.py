@@ -60,12 +60,36 @@ class TestDisfluencies:
     def test_repair_cues_are_dropped_and_counted(self):
         cleaned = DisfluencyCleaner().clean("cat, sorry, no wait, I mean dog")
 
-        assert cleaned == CleanedTranscript(("cat", "dog"), 3)
+        assert cleaned == CleanedTranscript(("cat", "dog"), (1, 1, 1))
+        assert cleaned.repairs == 3
 
     def test_the_longest_cue_wins(self):
         cleaned = DisfluencyCleaner().clean("cat let me try again dog")
 
-        assert cleaned == CleanedTranscript(("cat", "dog"), 1)
+        assert cleaned == CleanedTranscript(("cat", "dog"), (1,))
+
+    def test_a_bare_no_before_a_target_word_is_a_cue(self):
+        cleaned = DisfluencyCleaner().clean(
+            "trolley, no, shopping cart", protect=("shopping", "cart")
+        )
+
+        assert cleaned == CleanedTranscript(("trolley", "shopping", "cart"), (1,))
+
+    def test_a_no_that_is_not_before_a_target_word_is_a_word(self):
+        protect = ("shopping", "cart")
+        assert DisfluencyCleaner().clean("no trolley", protect=protect).cues == ()
+        assert DisfluencyCleaner().clean("trolley no", protect=protect).cues == ()
+        assert DisfluencyCleaner().clean(
+            "no means no", protect=("no", "means", "no")
+        ).tokens == ("no", "means", "no")
+
+    def test_a_comma_keeps_a_restart_of_a_phrase_but_not_of_a_word(self):
+        assert _tokens("shopping, shopping cart", protect=("shopping", "cart")) == (
+            "shopping",
+            "shopping",
+            "cart",
+        )
+        assert _tokens("Hackstar, Hackstar", protect=("hackstar",)) == ("hackstar",)
 
     def test_immediate_repeats_collapse(self):
         assert _tokens("the the the cat sat sat") == ("the", "cat", "sat")
@@ -97,7 +121,7 @@ class TestDisfluencies:
     def test_the_targets_own_words_are_never_dropped(self):
         cleaned = DisfluencyCleaner().clean("I am sorry", protect=("i", "am", "sorry"))
 
-        assert cleaned == CleanedTranscript(("i", "am", "sorry"), 0)
+        assert cleaned == CleanedTranscript(("i", "am", "sorry"), ())
 
     def test_silence_is_no_tokens(self):
         assert DisfluencyCleaner().clean("") == CleanedTranscript()

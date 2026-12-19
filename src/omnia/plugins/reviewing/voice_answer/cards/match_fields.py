@@ -67,18 +67,37 @@ WORD_MATCH_HELP = Text(
 )
 PENALTY_TITLE = Text("Self-correction penalty", "Mức trừ khi tự sửa")
 PENALTY_HELP = Text(
-    "What an answer found after wrong tries or a restart (“headstand… handstand”) loses from "
-    "its score, which then falls into the Grade bands like any score. Penalty 25%: a full "
-    "answer after one wrong try scores 100% × (1 − 0.25) = 75% → Hard (bands: Again < 50% ≤ "
-    "Hard < 80% ≤ Good < 95% ≤ Easy). 0%: graded as a fluent answer.\n"
-    "• With several key phrases only the corrected phrase's share pays: three key phrases, "
-    "one corrected at 25% → −8% (25% ÷ 3).",
-    "Phần điểm bị trừ khi câu trả lời được tìm thấy sau vài lần thử sai hoặc nói lại "
-    "(“headstand… handstand”); điểm còn lại rơi vào Các dải điểm như mọi điểm khác. Trừ 25%: "
-    "câu trả lời đủ sau một lần thử sai được 100% × (1 − 0,25) = 75% → Hard (các dải: Again "
-    "< 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy). 0%: chấm như câu trả lời trôi chảy.\n"
-    "• Khi có nhiều cụm từ khóa, chỉ phần của cụm được sửa bị trừ: ba cụm từ khóa, một cụm "
-    "tự sửa với 25% → −8% (25% ÷ 3).",
+    "What it is\n"
+    "• What an answer found after wrong tries or a restart (“headstand… handstand”) loses "
+    "from its score.\n"
+    "What it's for\n"
+    "• A right answer reached by correcting yourself counts, but less than one said at once.\n"
+    "Formula\n"
+    "• score × (1 − penalty), then the Grade bands like any score; with several key phrases, "
+    "penalty ÷ key phrases.\n"
+    "Example\n"
+    "• 25%: a full answer after one wrong try scores 100% × (1 − 0.25) = 75% → Hard (bands: "
+    "Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy). Three key phrases at 25% → −8% (25% ÷ "
+    "3).\n"
+    "Details / Watch out\n"
+    "• The correction is found once, on the whole short answer (at most 15 words): which key "
+    "phrase was corrected is not known, so dividing by the key phrases only spreads its cost.\n"
+    "• 0%: graded as a fluent answer.",
+    "Nó là gì\n"
+    "• Phần điểm bị trừ khi câu trả lời được tìm thấy sau vài lần thử sai hoặc nói lại "
+    "(“headstand… handstand”).\n"
+    "Dùng để làm gì\n"
+    "• Đáp án đúng nhờ tự sửa vẫn được tính, nhưng ít hơn đáp án nói đúng ngay.\n"
+    "Công thức\n"
+    "• điểm × (1 − mức trừ), rồi vào Các dải điểm như mọi điểm khác; khi có nhiều cụm từ khóa, "
+    "mức trừ ÷ số cụm từ khóa.\n"
+    "Ví dụ\n"
+    "• 25%: câu trả lời đủ sau một lần thử sai được 100% × (1 − 0,25) = 75% → Hard (các dải: "
+    "Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤ Easy). Ba cụm từ khóa với 25% → −8% (25% ÷ 3).\n"
+    "Chi tiết / Lưu ý\n"
+    "• Việc tự sửa được phát hiện một lần, trên cả câu trả lời ngắn (tối đa 15 từ): không biết "
+    "cụm từ khóa nào được sửa, nên việc chia cho số cụm từ khóa chỉ là chia đều mức trừ.\n"
+    "• 0%: chấm như câu trả lời trôi chảy.",
 )
 PER_TRY_TITLE = Text("Per extra try", "Theo mỗi lần thử thêm")
 PER_TRY_HELP = Text(

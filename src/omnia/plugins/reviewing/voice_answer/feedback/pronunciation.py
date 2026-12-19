@@ -92,7 +92,6 @@ from omnia.plugins.reviewing.voice_answer.feedback.fit import (
     CheckCard,
     FitAnswer,
     FitLevels,
-    FitReport,
     FitScoring,
     Retake,
 )
@@ -952,7 +951,7 @@ class PronunciationCheck:
                 text = levels.text() if levels.lacking is None else ""
                 block = fit.block(answer, text, sounds) if text else None
                 heard["fit"] = {
-                    **(block or FitReport.note()),
+                    **(block or fit.empty()),
                     "levels": levels.payload(),
                 }
         for card, result in zip(payload["rechecks"], check.rechecks, strict=True):

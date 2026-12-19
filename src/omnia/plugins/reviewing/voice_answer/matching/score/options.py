@@ -13,7 +13,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from omnia.plugins.reviewing.voice_answer.matching.score.hesitation import CAP, COST
+from omnia.plugins.reviewing.voice_answer.matching.score.hesitation import (
+    CAP,
+    COST,
+    LONG_PAUSE_S,
+)
 from omnia.plugins.reviewing.voice_answer.matching.score.speed import (
     GRACE_PER_EXTRA_PHRASE_S,
     GRACE_S,
@@ -31,6 +35,7 @@ class ScoreOptions:
         word_match: The similarity at which a heard word counts.
         grace_s / grace_per_extra_phrase_s / slow_floor / wait_s: The speed factor's curve.
         hesitation_cost / hesitation_cap: What each extra hesitation costs, and the most.
+        hesitation_long_pause_s: A pause longer than this (seconds) is a hesitation.
     """
 
     word_match: float = ACCEPT
@@ -40,6 +45,7 @@ class ScoreOptions:
     wait_s: float = WAIT_S
     hesitation_cost: float = COST
     hesitation_cap: float = CAP
+    hesitation_long_pause_s: float = LONG_PAUSE_S
 
     @classmethod
     def from_settings(cls, settings: Any) -> ScoreOptions:
@@ -52,4 +58,5 @@ class ScoreOptions:
             wait_s=float(settings.start_timeout_seconds),
             hesitation_cost=float(settings.hesitation_cost),
             hesitation_cap=float(settings.hesitation_cap),
+            hesitation_long_pause_s=float(settings.hesitation_long_pause_seconds),
         )

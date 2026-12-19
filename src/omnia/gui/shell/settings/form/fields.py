@@ -392,14 +392,10 @@ def field_payloads(
             )
         else:
             payload = bands_payload(field, group, values)
-        joined = inline.get(field.key)
-        if joined is not None:
+        inlined = _inline_payload(field, inline, values)
+        if inlined is not None:
             payload["control"] = "number"
-            payload["inline"] = {
-                **field_payload(joined, values.get(joined.key, joined.default)),
-                "control": "number",
-                "joiner": tr(field.inline_joiner),
-            }
+            payload["inline"] = inlined
         required = _required_switch(field, by_key, owned)
         if required is not None:
             switch, wanted = required
@@ -451,13 +447,38 @@ def _view_of(
     return lead.key, wanted
 
 
+def _inline_payload(
+    field: ConfigField,
+    inline: dict[str, ConfigField],
+    values: dict[str, Any],
+    seen: Optional[set[str]] = None,
+) -> Optional[dict[str, Any]]:
+    """The payload of the number ``field`` draws after its own input (its joiner with it), and
+    of the one that number draws after its own, and so on; None when it draws none. A chain
+    that comes back to a number already on the row stops there."""
+    seen = (seen or set()) | {field.key}
+    joined = inline.get(field.key)
+    if joined is None or joined.key in seen:
+        return None
+    payload = {
+        **field_payload(joined, values.get(joined.key, joined.default)),
+        "control": "number",
+        "joiner": tr(field.inline_joiner),
+    }
+    further = _inline_payload(joined, inline, values, seen)
+    if further is not None:
+        payload["inline"] = further
+    return payload
+
+
 def _inline_member(
     field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
 ) -> Optional[ConfigField]:
     """The number ``field`` draws on its own row (``inline_with``), or None.
 
     Both must be plain numbers of the same form, neither on a track, and not the same field;
-    anything else does not resolve and each keeps its own row.
+    anything else does not resolve and each keeps its own row. The joined number may join a
+    third the same way (one row of numbers, :func:`_inline_payload`).
     """
     joined = by_key.get(field.inline_with) if field.inline_with else None
     numbers = ("int", "float")
@@ -468,7 +489,6 @@ def _inline_member(
         or joined.kind not in numbers
         or field.bands is not None
         or joined.bands is not None
-        or joined.inline_with
         or {field.key, joined.key} & owned
     ):
         return None

@@ -85,3 +85,40 @@ def test_fewer_scores_than_candidates_is_an_error(fake_transport):
     reply = {**_REPLY, "scores": _REPLY["scores"][:1]}
     with pytest.raises(ProviderError, match="fewer scores"):
         _scorer(fake_transport([(200, reply)])).score(b"RIFF", ["a", "b"])
+
+
+_SOUNDS_REPLY = {
+    "model": "wav2vec2-phonemes-large",
+    "language": "en",
+    "duration": 0.7,
+    "phoneme_inventory": "espeak-ipa",
+    "heard": "p aʊ n s",
+    "scores": [
+        {
+            "text": "pounce",
+            "logprob": -0.81,
+            "tokens": 4,
+            "phonemes": ["p", "aʊ", "n", "s"],
+        },
+        {"text": "Xyzzy", "logprob": -23.0, "tokens": 0, "phonemes": []},
+    ],
+}
+
+
+def test_a_sounds_model_s_sheet_says_what_it_heard_and_read(fake_transport):
+    transport = fake_transport([(200, _SOUNDS_REPLY)])
+    config = {**_CONFIG, "model": "wav2vec2-phonemes-large"}
+
+    sheet = _scorer(transport, config).weigh(b"RIFF", ["pounce", "Xyzzy"])
+
+    assert sheet.by_sounds and sheet.inventory == "espeak-ipa"
+    assert sheet.heard == ("p", "aʊ", "n", "s")
+    assert sheet.phonemes == (("p", "aʊ", "n", "s"), ())
+    assert sheet.scores == (-0.81, -23.0)
+
+
+def test_a_whisper_sheet_has_only_the_numbers(fake_transport):
+    sheet = _scorer(fake_transport([(200, _REPLY)])).weigh(b"RIFF", ["a", "b"])
+
+    assert not sheet.by_sounds
+    assert (sheet.phonemes, sheet.heard) == ((), ())

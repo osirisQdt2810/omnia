@@ -298,13 +298,14 @@
       });
       holder.appendChild(action);
     }
-    if (field.inline) {
-      const second = numberControl(field.inline);
-      second.node.classList.add("omnia-ctl", "omnia-ctl--number");
+    // A joined number may join a third the same way: one row of numbers.
+    for (let member = field.inline; member; member = member.inline) {
+      const next = numberControl(member);
+      next.node.classList.add("omnia-ctl", "omnia-ctl--number");
       holder.classList.add("omnia-field-control--inline");
-      holder.appendChild(el("span", "omnia-inline-joiner", field.inline.joiner || ""));
-      holder.appendChild(second.node);
-      extra[field.inline.key] = second.read;
+      holder.appendChild(el("span", "omnia-inline-joiner", member.joiner || ""));
+      holder.appendChild(next.node);
+      extra[member.key] = next.read;
     }
     // A switch and a colour chip are small enough to sit on the label's line; a control that
     // needs the row's width goes under the label and its line of help; the rest sit to the

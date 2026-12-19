@@ -17,10 +17,20 @@ transcript, global on the target) of the target's words over the transcript's:
 From the best alignment come the **coverage** (target words matched ÷ target words) and the
 **extra-token ratio** (transcript words not matched ÷ target words). The phrase is said when
 coverage >= ``min_coverage``; then extras above ``extra_token_cap`` make it
-:data:`~..strategy.AMBIGUOUS`, a repair (a word skipped inside the alignment, a word of the
-target said before it — "the cat… the cat sat" — or a repair cue) makes it
-:data:`~..strategy.SELF_CORRECTED`, and otherwise it is :data:`~..strategy.FLUENT`. Restarts
-count as tries: more than ``max_attempts`` is :data:`~..strategy.AMBIGUOUS` too.
+:data:`~..strategy.AMBIGUOUS`, a repair makes it :data:`~..strategy.SELF_CORRECTED`, and
+otherwise it is :data:`~..strategy.FLUENT`. A repair is one of:
+
+* a **restart** right before the alignment: a run that opens the target again — at least two
+  of its words in order, or its words up to its first content word ("shopping" for "shopping
+  cart", never a lone "the") — perhaps trailing off in near misses of the words after ("cat
+  sa… cat sat"); runs back to back count one each, anything else before them does not;
+* a **wrong try inside** it: a skipped word that is a near miss of the target word after it
+  ("the cat sap sat", :data:`NEAR_MISS`) or says an earlier target word again; any other word
+  put in ("the big cat sat") is a variant, not a correction;
+* a **repair cue** between a try and the alignment ("trolley, no, shopping cart"); one after a
+  correct answer ("the cat sat, sorry, the cat sat") or with no try before it is not.
+
+Restarts count as tries: more than ``max_attempts`` is :data:`~..strategy.AMBIGUOUS` too.
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -29,6 +39,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from omnia.plugins.reviewing.voice_answer.matching.coverage import STOPWORDS
 from omnia.plugins.reviewing.voice_answer.matching.strategies.strategy import (
     AMBIGUOUS,
     FAIL,
@@ -51,6 +62,9 @@ from omnia.plugins.reviewing.voice_answer.matching.tokens import (
 INSERTION = 0.1
 #: What a target word not said costs.
 DELETION = 1.0
+#: How alike a word must be to a target word to be a try at it gone wrong ("sap" for "sat",
+#: 0.67), never another word ("down" for "on", 0.5).
+NEAR_MISS = 0.6
 _NONE = float("-inf")
 #: How an alignment cell was reached when no pair was made there.
 _DELETED = "deleted"
@@ -130,7 +144,11 @@ class PhraseAlignment(TargetMatcher):
         attempts = 1 + restarts
         kept = alignment.used()
         extra = (len(heard) - len(kept)) / len(target)
-        repaired = restarts or alignment.inserted() or request.repairs
+        repaired = (
+            restarts
+            or self._wrong_try_inside(alignment, target, heard, accept)
+            or self._cued(request.cues, heard, alignment.span[0])
+        )
         verdict, reason = (SELF_CORRECTED if repaired else FLUENT), REASON_SAID
         if attempts > limits.max_attempts:
             verdict, reason = AMBIGUOUS, REASON_TOO_MANY_ATTEMPTS
@@ -157,16 +175,86 @@ class PhraseAlignment(TargetMatcher):
     def _restarts(
         self, target: tuple[str, ...], heard: tuple[str, ...], start: int, accept: float
     ) -> int:
-        """False starts before the alignment: words there that open the target again.
-
-        Each run of words before ``start`` that begins with the target's first word is one
-        restart ("the cat… the cat sat": one).
-        """
+        """Restarts right before the alignment (``heard[:start]``), back to back: each a run
+        that opens the target (:meth:`_opens`) and may trail off in near misses of the words
+        after ("the cat… the cat sat": one; "cat sa… cat sat": one)."""
         restarts = 0
-        for at in range(start):
-            if self._scorer.score(target[0], heard[at]) >= accept:
-                restarts += 1
+        end = start
+        while end > 0:
+            begin = next(
+                (
+                    k
+                    for k in range(end - 1, -1, -1)
+                    if self._try_at(target, heard[k:end], accept)
+                ),
+                None,
+            )
+            if begin is None:
+                break
+            restarts += 1
+            end = begin
         return restarts
+
+    def _try_at(
+        self, target: tuple[str, ...], run: tuple[str, ...], accept: float
+    ) -> bool:
+        """Whether ``run`` is one try at the target: it opens it, then each word after is
+        the next target word or a near miss of it."""
+        opened = self._opens(target, run, accept)
+        if not opened:
+            return False
+        rest = run[opened:]
+        if len(rest) > len(target) - opened:
+            return False
+        return all(
+            self._scorer.score(target[opened + i], word) >= NEAR_MISS
+            for i, word in enumerate(rest)
+        )
+
+    def _opens(
+        self, target: tuple[str, ...], run: tuple[str, ...], accept: float
+    ) -> int:
+        """How many of ``run``'s first words say the target's first words, when that many
+        open it again (at least two, or up to its first content word); else 0."""
+        said = 0
+        while (
+            said < min(len(run), len(target))
+            and self._scorer.score(target[said], run[said]) >= accept
+        ):
+            said += 1
+        content = next(
+            (i + 1 for i, word in enumerate(target) if word not in STOPWORDS),
+            len(target),
+        )
+        return said if said >= min(2, len(target)) or said >= content else 0
+
+    def _wrong_try_inside(
+        self,
+        alignment: _Alignment,
+        target: tuple[str, ...],
+        heard: tuple[str, ...],
+        accept: float,
+    ) -> bool:
+        """Whether a word skipped inside the alignment is a try gone wrong: a near miss of the
+        target word after it, or an earlier target word said again."""
+        for before, after in zip(alignment.pairs, alignment.pairs[1:], strict=False):
+            following = target[after.target]
+            earlier = target[: after.target]
+            for word in heard[before.heard_end : after.heard]:
+                if self._scorer.score(following, word) >= NEAR_MISS or any(
+                    self._scorer.score(said, word) >= accept for said in earlier
+                ):
+                    return True
+        return False
+
+    @staticmethod
+    def _cued(cues: tuple[int, ...], heard: tuple[str, ...], start: int) -> bool:
+        """Whether a repair cue stands between a try and the alignment: at or before its
+        start, with a word before it that is no stopword."""
+        return any(
+            0 < cue <= start and any(word not in STOPWORDS for word in heard[:cue])
+            for cue in cues
+        )
 
     def _align(
         self, target: tuple[str, ...], heard: tuple[str, ...], accept: float

@@ -95,6 +95,8 @@ Answer looks for it in what you said and ignores *uh*, *um*, *sorry*, *I mean* a
   the score. With **Grade spoken answers** on, its score pays the **Self-correction penalty**
   (25% by default) and then falls into the Grade bands: a full answer after one wrong try scores
   100% × (1 − 0.25) = 75%, which is Hard. 0% grades it as a fluent answer.
+- **A correction** in a phrase: a restart (*"shopping, shopping cart"*; a lone *the* is not one),
+  a near miss of the next word put in (*"the cat sap sat"*), or *sorry*/*no* after a wrong try.
 - **Listed among many tries:** more than **Tries allowed** (3), or more than **Extra words per
   answer word** (3), counts as a guess: Again.
 
@@ -254,14 +256,14 @@ seven*:
 - **Speed:** within **Grace** (2 s, + 0.5 s for each key phrase after the first) it is 1.00; then
   it falls in a straight line to **Slow score** (0.75) at **Wait for you to speak** (6 s). Started
   after 4 s, one key phrase: 1 − 0.25 × 2 ÷ 4 = **0.88**.
-- **Hesitation:** one per key phrase is free; each one more costs **Hesitation** (5% each), at most
-  15%. Set it to 0 to leave hesitation out.
-- **Self-correction:** a self-corrected answer pays the **Self-correction penalty** (25%), once, or
-  once per wrong try with **Per extra try**; with several key phrases only the corrected phrase's
-  share pays (three key phrases: 25% ÷ 3).
+- **Hesitation:** one per key phrase is free; each one more costs 5%, at most 15%; a pause over
+  1.2 s counts. 0% leaves it out.
+- **Self-correction:** the **Self-correction penalty** (25%), once, or per wrong try with **Per
+  extra try**. It is found once on the whole answer, so several key phrases only spread its cost
+  (three: 25% ÷ 3).
 
-The three rows (**Grace**, **Slow score**, **Hesitation**) are in **Spoken score ›**, folded
-inside Grading; its ⓘ shows the formula with an example.
+**Grace** and **Slow score** are in **Spoken score ›** (its ⓘ shows the formula); **Hesitation**
+is one row in Grading, beside the **Self-correction penalty**.
 
 #### 7. The grade
 
@@ -362,29 +364,28 @@ the answer, even when you said it wrong. One level per answer, from the least hi
 | Level | What the model is told | Example, for *pounce* |
 |---|---|---|
 | **Off** | Nothing. | heard as *Pounds.*, graded so |
-| **Acoustic check** | Nothing; then a **Scoring model** weighs your audio against what was heard and against the answer. | heard as *Pounds.*; your audio fits *Pounce.* 63% as well, so with **Accept when the answer is at least** 50% *Pounce* is graded, marked *accepted by acoustic check* |
+| **Acoustic check** | Nothing; then the **Scoring model** weighs your audio against what was heard and against the answer. | heard as *Pounds.*; by sounds it fits *pounce* far better, so *pounce* is graded, marked *→ by sounds* |
 | **Light** | The card's context, with the answer and its word forms hidden. | *To jump forward suddenly to attack someone, after waiting. The cat … on the mouse.* |
 | **Lead-in** | An example sentence of the card, cut right before the answer. | *The cat was hiding in the bushes, ready to* |
 | **Sound-alikes** | The answer among words that sound like it. | *bounce, pounds, pounce, pounced.* |
 | **Full** (the default) | The answer itself. | *pounce.* |
 
+**Scoring method** (under **Hint strength**) picks how the Acoustic check and **Fit to the
+answer** weigh your audio, and the **Scoring model** under it lists that method's models on your
+[endpoints](../glossary/README.md#endpoint): **By words** (the default), a Whisper model on
+[omnia-infer](../glossary/README.md#omnia-infer) 1.3+, which shares Whisper's guesses; **By
+sounds**, the sound recogniser *wav2vec2-phonemes-large* (omnia-infer 1.4+), which weighs only the
+sounds. A note type can have its own of each.
+
 Each level shows its own rows just under it:
 
 - **Acoustic check**
-  1. **Scoring model**: pick an [endpoint](../glossary/README.md#endpoint) and one of its models
-     that can score. Only [omnia-infer](../glossary/README.md#omnia-infer)'s Whisper models can
-     (version 1.3 or newer), so the list shows only those. It may differ from the speech model:
-     a cloud model can write your answer while Whisper on this computer scores it. Every note
-     type uses it, unless one picks its own ([A model per note type](#a-model-per-note-type)).
-  2. **Accept when the answer is at least**: how likely the answer must be, next to what was
-     heard (50% by default). Lower it to accept more near misses; raise it to accept only what
-     your audio clearly supports.
-  3. Answer. When the answer is accepted, the result and the **Pronunciation check** say
-     *Accepted by acoustic check: heard “Pounds.”, but your audio fits “Pounce.” 63% as well.*
-     For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
+  1. **Accept when the answer is at least** (85%, both methods): the answer replaces what was
+     heard when P(answer) ÷ P(heard) reaches it (the heard word is kept only if over 1.18× as
+     likely). *pounce* heard as *Pounds.*: by words ≈ 16%, kept; by sounds ≈ 335%, so the result
+     says *Heard “Pounds.” → “pounce” by sounds*, and it is then graded as usual.
+  2. For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
-  4. The card's Scoring model draws **Fit to the answer** in the
-     [Pronunciation check](pronunciation-check.md), whatever the level.
 
   ![Hint strength on Acoustic check: Scoring model and Accept when the answer is at least, indented under it](images/09-hint-acoustic.png)
 - **Light**: **Context fields**, on a note type's or a card's page (**Note types / cards**):
@@ -426,15 +427,16 @@ answer** in the Pronunciation check link here (**Which models? →**).
 
 | Speech model | Reads a hint (Light, Lead-in, Sound-alikes, Full) | Can score (Acoustic check, Fit to the answer) |
 |---|---|---|
-| Whisper on [omnia-infer](../glossary/README.md#omnia-infer), any size (*tiny* to *large-v3*, and the *.en* ones) | Yes | Yes (omnia-infer 1.3 or newer) |
+| Whisper on [omnia-infer](../glossary/README.md#omnia-infer), any size (*tiny* to *large-v3*, and the *.en* ones) | Yes | By words (omnia-infer 1.3 or newer) |
 | Distil-Whisper *small.en* on omnia-infer | Yes | Yes |
 | Distil-Whisper *medium.en* and *large-v3* on omnia-infer | No | Yes |
 | Parakeet and Moonshine on omnia-infer | No | No |
-| The sound recogniser (wav2vec2) | Never sent a hint: it hears sounds | No |
+| The sound recogniser (wav2vec2) | Never sent a hint: it hears sounds | By sounds (omnia-infer 1.4 or newer) |
 | Cloud models (OpenAI, Groq) | Omnia sends the prompt, but cannot tell whether the model reads it | No |
 
-- Only a model that can score appears in the **Scoring model** list. It may differ from the speech
-  model: a cloud model can write your answer while Whisper on omnia-infer scores it.
+- The **Scoring model** list shows only the models of the chosen **Scoring method**. It may
+  differ from the speech model: a cloud model can write your answer while Whisper or the sound
+  recogniser on omnia-infer scores it.
 - On your own omnia-infer, the model's card in **🔑 Keys** lists what it can do.
 
 ### A model per note type
@@ -444,9 +446,8 @@ fast model for short word cards, a bigger one for long answers.
 
 1. Press **Note types / cards** beside **Guide**, pick the note type (or card), then
    **Customise**.
-2. **Speech model** (under **Listening & recognition**) and, while its **Hint strength** is
-   **Acoustic check**, **Scoring model** read *Same as every note type — …*: what the page uses.
-   Pick another model in either.
+2. **Speech model** and **Scoring model** (under **Listening & recognition**) read *Same as every
+   note type — …*: what the page uses. Pick another model in either.
 
    ![A note type's page: Scoring model and Speech model read "Same as every note type — …"](images/11-note-type-models.png)
 3. **Save for this note type**. Its answers are now heard (and scored) by that model; other note
@@ -578,7 +579,7 @@ How it listens:
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Hint strength** (Acoustic check, Lead-in, Sound-alikes or Full). |
 | A level of **Hint strength** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
-| The **Scoring model** list is empty | Install a Whisper model on omnia-infer's card in **🔑 Keys** (omnia-infer 1.3 or newer). |
+| The **Scoring model** list is empty | By words: install a Whisper model (omnia-infer 1.3 or newer); by sounds: the sound recogniser (1.4 or newer), on omnia-infer's card in **🔑 Keys**. |
 | A note type is heard by the wrong model | Open **Note types / cards**, pick it: its **Speech model** reads *Same as every note type* or the model it uses. |
 | The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |
 | *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields**, or another level for its note type. |

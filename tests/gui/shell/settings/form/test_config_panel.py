@@ -274,9 +274,11 @@ class TestAgainstTheRealPlugins:
                 reachable.update(
                     b["key"] for b in rendered.get("bands", []) if not b["fixed"]
                 )
-                # A number drawn on another's row (``inline_with``).
-                if "inline" in rendered:
-                    reachable.add(rendered["inline"]["key"])
+                # Each number drawn on another's row (``inline_with``, chained).
+                member = rendered.get("inline")
+                while member:
+                    reachable.add(member["key"])
+                    member = member.get("inline")
 
             # A stand-in (``stands_in_for``) is drawn on a note type's form only, in the place
             # of the shared row it replaces (``NoteTypePanel.stand_in``).
@@ -375,13 +377,11 @@ class TestAgainstTheRealPlugins:
                 for row in payload["fields"]
                 for cutoff in row.get("cutoffs", [])
             }
-            row_of.update(
-                {
-                    row["inline"]["key"]: row["key"]
-                    for row in payload["fields"]
-                    if "inline" in row
-                }
-            )
+            for row in payload["fields"]:
+                member = row.get("inline")
+                while member:
+                    row_of[member["key"]] = row["key"]
+                    member = member.get("inline")
             unresolved += [
                 (plugin.id, field.key, field.requires)
                 for field in fields
