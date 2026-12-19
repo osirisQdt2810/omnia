@@ -14,9 +14,10 @@ guide), ``open-ai-settings``, ``share-setup`` ("Use my collection"), ``include-c
 ("Let the Assistant read my cards"), ``browse-deck`` (a deck an answer's collection facts or
 deck sources describe, in Anki's Browse window), ``browse-note`` (a note an answer cites, in
 Browse), ``manual-link`` (a link in an answer: only Anki's manual opens), ``mic`` and
-``mic-cancel`` (a spoken question), ``models`` and ``save-ai-choice`` (its Model section: which
-text model answers and which speech recognition the microphone uses, ADR-048), ``model-chip``
-(the name the composer's Model chip shows). Only loaded inside Anki; Qt is touched only through the host and lazily.
+``mic-cancel`` (a spoken question; ``mic-stop``, Esc, ends a live one keeping its words),
+``models`` and ``save-ai-choice`` (its Model section: which text model answers and which speech
+recognition the microphone uses, ADR-048, and its "Live transcription" switch, ADR-120:
+``live-transcription``), ``model-chip`` (the name the composer's Model chip shows). Only loaded inside Anki; Qt is touched only through the host and lazily.
 """
 
 from __future__ import annotations
@@ -32,10 +33,10 @@ from omnia.core.language import i18n
 from omnia.core.language.guides import GuideCatalog
 from omnia.core.language.i18n import t
 from omnia.core.registry import get_registered
-from omnia.gui.shell.assistant.composer_mic import ComposerMic
 from omnia.gui.shell.assistant.document import AssistantDocument
 from omnia.gui.shell.assistant.session import AssistantSession
 from omnia.gui.shell.assistant.source_reader import SourceReader
+from omnia.gui.shell.assistant.voice import ComposerMic, LiveTranscription
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
 
@@ -74,12 +75,21 @@ class AssistantPage(EmbeddedPage):
         self._reader = SourceReader(self._catalog, services.lookup, get_registered())
         # Kept: a bound method is a new object at every access, and detach compares.
         self._listener = self._push
-        self._mic = ComposerMic(self._transcriber, self._listener)
+        self._live = LiveTranscription(
+            lambda: session.settings.live_transcription(), session.live_speech
+        )
+        self._mic = ComposerMic(
+            self._transcriber,
+            self._listener,
+            live=self._live,
+            streamer=session.live_speech,
+        )
         # Its Model section: the Assistant's own choices, stored as a consumer's (ADR-048).
         self._repo = repo
         self._models = FeatureModels.of(CONSUMER)
         session.attach(self._listener)
         session.warm()
+        self._live.refresh()
 
     def html(self) -> str:
         """The page, on the thread as the session has it, its Model chip named."""
@@ -110,6 +120,8 @@ class AssistantPage(EmbeddedPage):
             "manual-link": self._on_manual_link,
             "mic": lambda _data: self._mic.press(),
             "mic-cancel": lambda _data: self._mic.cancel(),
+            "mic-stop": lambda _data: self._mic.stop(),
+            "live-transcription": self._on_live_transcription,
             "models": self._on_models,
             "model-chip": self._on_model_chip,
             "save-ai-choice": self._on_save_ai_choice,
@@ -173,8 +185,16 @@ class AssistantPage(EmbeddedPage):
             self._host.open_pane(*_AI_SETTINGS)
 
     def _on_models(self, _data: dict[str, Any]) -> dict[str, Any]:
-        """Its Model section, read afresh: Omnia's default may have changed in AI settings."""
-        return self._models.payload(self._repo) if self._models is not None else {}
+        """Its Model section, read afresh: Omnia's default may have changed in AI settings;
+        with the "Live transcription" switch and what it decides now."""
+        if self._models is None:
+            return {}
+        return {**self._models.payload(self._repo), "live": self._live.payload()}
+
+    def _on_live_transcription(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Turn "Live transcription" on or off; answer with the switch as it is now."""
+        self._session.settings.set_live_transcription(data.get("on") is True)
+        return self._live.payload()
 
     def _on_model_chip(self, _data: dict[str, Any]) -> dict[str, str]:
         """The Model chip: the model the next question goes to, by name, and its tooltip."""
@@ -210,8 +230,14 @@ class AssistantPage(EmbeddedPage):
         return ModelListRequest(self._repo.llm_settings, self._host.eval_js)(data)
 
     def _on_save_ai_choice(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Store one of its model choices; answer with the section as stored now."""
-        return self._models.save(self._repo, data) if self._models is not None else {}
+        """Store one of its model choices; answer with the section as stored now. A new speech
+        model is asked, off the Qt thread, whether it transcribes live."""
+        if self._models is None:
+            return {}
+        saved = self._models.save(self._repo, data)
+        if data.get("kind") == "stt":
+            self._live.refresh()
+        return {**saved, "live": self._live.payload()}
 
     def _on_share_setup(self, data: dict[str, Any]) -> None:
         self._session.settings.set_share_setup(bool(data.get("on")))

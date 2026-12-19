@@ -89,9 +89,20 @@ You ask how two features work together, then about one of your decks.
 ### Ask by voice
 
 1. **Press the microphone** beside the box, and ask your question.
-2. **Pause.** It stops by itself after a moment of silence (or press it again).
-3. **Check the words** that appear in the box, fix a misheard one, and press **Enter**.
+2. **Watch the words appear** in the box while you speak, in grey: that is **Live
+   transcription**, with a speech model marked *live in the Assistant*.
+3. **Pause.** It stops by itself after a moment of silence (or press the microphone again, or
+   **Esc**). The grey words are corrected once more and turn black.
+4. **Check the words**, fix a misheard one, and press **Enter**.
 
+- **Live transcription** is a switch in the **Model** section (the **Model** chip), under the
+  speech model. On by default. The line beside it says whether your next question is live, and
+  why not.
+- A live speech model is one of your omnia-infer's: **Parakeet TDT 0.6B v2** on a Mac (GPU mode),
+  **Nemotron Speech Streaming** on a Linux server with an NVIDIA GPU. The **Model** section marks
+  each one *live in the Assistant*.
+- Without one, or with the switch off, the words come once you stop, as a whole. The label
+  above the box says so while it listens.
 - The microphone only writes your words. The Assistant never reads its answer aloud.
 
 ## Watch out
@@ -111,6 +122,11 @@ You ask how two features work together, then about one of your decks.
 - **Never sent:** media files, review history beyond counts, keys, [endpoint](../glossary/README.md#endpoint) addresses.
 - **A deck name that reads like an instruction** is not sent: it shows as
   *[withheld: reads like an instruction]*.
+- **Live transcription follows the language Omnia is shown in.** With Omnia in Vietnamese, no live
+  model follows it yet: a Vietnamese question is transcribed when you stop, by your speech model
+  (Whisper hears Vietnamese).
+- **Esc keeps a live question, and drops one transcribed whole.** On a live question, Esc stops
+  listening and keeps the words; otherwise it drops the spoken question.
 - **Each Omnia window opens on a new conversation.** Earlier ones are under **History**.
 - **A long conversation is read from its newest part.** When it no longer fits the model, the oldest
   questions are left out. Start a **New conversation** for a new topic.
@@ -132,6 +148,9 @@ You ask how two features work together, then about one of your decks.
 | The first answer from omnia-infer is slow | It loads its model on the first question. Later answers come faster. |
 | The microphone cannot open | Let Anki use the microphone in the system's privacy settings. |
 | A spoken question comes out wrong | Speak closer to the microphone, and fix the words before sending. |
+| No words appear while you speak | Open the **Model** section: the line beside **Live transcription** says why (switch off, a speech model that is not live, Omnia in Vietnamese). Pick a speech model marked *live in the Assistant*. |
+| *Live transcription stopped …* while you speak | The live model failed (a busy or older server). Keep talking: the question is transcribed when you stop. Update omnia-infer to 1.5 or newer. |
+| *The microphone cannot be heard live …* | Press the microphone again: the question is recorded and transcribed when you stop, until the pane opens again. A Bluetooth headset's microphone is the usual cause: pick the computer's own microphone. |
 | A follow-up is answered about the wrong thing | Name the feature in it, or start a **New conversation** for a new topic. |
 | A conversation you want is not in History | Only the newest 50 are kept. **Bookmark** the ones you want to keep, and look under **Bookmarked**. |
 | **Bookmark** cannot be pressed | Ask your first question: a conversation is kept from its first answer. |

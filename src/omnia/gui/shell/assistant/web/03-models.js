@@ -12,6 +12,41 @@
   const modelBox = byId("as-model-box");
   const modelName = byId("as-model-name");
   let modelSection = null;
+  let liveRow = null;
+
+  /**
+   * The "Live transcription" switch under the Model section (ADR-120): its label, ⓘ and what it
+   * decides now (live with which model, or why not); a change is saved at once.
+   * @param {?Object} live {on, live, label, help, status}
+   */
+  function drawLive(live) {
+    if (!live) {
+      return;
+    }
+    if (!liveRow) {
+      liveRow = el("div", "as-live-row");
+      const label = el("label", "as-toggle as-live-toggle");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.setAttribute("role", "switch");
+      box.addEventListener("change", function () {
+        send("live-transcription", {on: !!box.checked}, drawLive);
+      });
+      label.appendChild(box);
+      label.appendChild(el("span", "as-live-label", ""));
+      liveRow.appendChild(label);
+      liveRow.appendChild(el("span", "as-live-status", ""));
+      modelBox.appendChild(liveRow);
+    }
+    const box = liveRow.querySelector("input");
+    box.checked = !!live.on;
+    box.setAttribute("aria-label", live.label || "");
+    liveRow.querySelector(".as-live-label").textContent = live.label || "";
+    liveRow.querySelector(".as-live-toggle").setAttribute("title", live.help || "");
+    const status = liveRow.querySelector(".as-live-status");
+    status.textContent = live.status || "";
+    status.setAttribute("data-live", live.live ? "true" : "false");
+  }
 
   /**
    * Name the model the next question goes to on the chip, and say it in its tooltip.
@@ -45,6 +80,7 @@
       }
       if (modelSection) {
         modelSection.update(payload);
+        drawLive(payload.live);
         return;
       }
       modelSection = omniaFeatureModels(payload, function (choice, done) {
@@ -52,10 +88,12 @@
           if (done) {
             done(saved);
           }
+          drawLive(saved && saved.live);
           refreshModelChip();
         });
       });
       modelBox.appendChild(modelSection.element);
+      drawLive(payload.live);
     });
   }
 

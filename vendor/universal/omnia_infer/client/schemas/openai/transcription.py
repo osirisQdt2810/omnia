@@ -4,7 +4,9 @@ plain text, for ``response_format=text``).
 Holds ``TranscriptionForm``, ``TranscriptionWord``, ``TranscriptionSegment``,
 ``TranscriptionPhoneme``, ``ReferencePhonemes``, ``Transcription``, ``VerboseTranscription``;
 and two Omnia extensions that serve a transcription (1.3): ``TranscriptScore`` and
-``TranscriptScores`` (``POST /v1/audio/score``), ``SoundAlikes`` (``GET /v1/audio/neighbours``).
+``TranscriptScores`` (``POST /v1/audio/score``), ``SoundAlikes`` (``GET /v1/audio/neighbours``);
+and a live transcription's messages (1.5, D50): ``StreamStart`` and ``StreamEvent`` (with
+``StreamEventType``), ``WebSocket /v1/audio/stream``.
 
 ``POST /v1/audio/score`` (capability ``score``: a Whisper model, or a phoneme model, 1.4) takes
 the same form's ``file``, ``model`` and ``language`` with one ``candidates`` field per candidate
@@ -21,6 +23,18 @@ A phoneme model (capability ``phonemes``, 1.2, D46) answers its heard IPA as ``t
 between phonemes), names its alphabet in ``phoneme_inventory`` and, for a ``reference_text``,
 gives that text's phonemes word by word in ``reference_phonemes`` (``reference_inventory`` when
 their alphabet differs); ``verbose_json`` adds each phoneme with its time in ``phonemes``.
+
+``WebSocket /v1/audio/stream`` (capability ``stream``, 1.5, D50) transcribes while the speaker
+talks: the client opens the socket (the token in ``Authorization``, a mode in ``X-Omnia-Mode``),
+sends one text frame, a :class:`StreamStart`, then binary frames of 16-bit little-endian mono
+PCM at its ``sample_rate``, and at the end a ``{"type": "finish"}`` text frame (or ``cancel``).
+The server answers text frames, each a :class:`StreamEvent`: ``ready`` once the model listens,
+``partial`` (the whole text heard so far, tentative) as the audio arrives, ``endpoint`` once
+after the speaker stops (a pause of ``endpoint_ms`` after words), and after ``finish`` one
+``final`` (the whole utterance decoded again, with the model's full context or the start's
+``final_model``), then it closes. A refusal is one ``error`` event (its ``error`` the body every
+route answers with), then the close; a language the model cannot stream is
+``language_unsupported``.
 """
 
 from __future__ import annotations
@@ -153,3 +167,53 @@ class SoundAlikes:
     word: str
     neighbours: tuple[str, ...] = ()
     language: str = "en"
+
+
+class StreamEventType:
+    """What a :class:`StreamEvent` says (its ``type``)."""
+
+    READY = "ready"
+    PARTIAL = "partial"
+    ENDPOINT = "endpoint"
+    FINAL = "final"
+    ERROR = "error"
+
+
+@dataclasses.dataclass(frozen=True)
+class StreamStart:
+    """A live transcription's first text frame (1.5): what to listen with, and to what."""
+
+    #: A model with the ``stream`` capability ("": the kind's first installed one).
+    model: str = ""
+    #: The spoken language ("": the model's own default); one it cannot stream is refused.
+    language: str = ""
+    #: The binary frames' rate, in Hz (16-bit mono PCM); resampled to the model's own.
+    sample_rate: int = 16000
+    #: The model that decodes the whole utterance after ``finish`` ("": the streaming model
+    #: itself, with its full context).
+    final_model: str = ""
+    #: The pause after words, in milliseconds, that sends ``endpoint`` (0: the server's, 1200).
+    endpoint_ms: int = 0
+    type: str = "start"
+
+
+@dataclasses.dataclass(frozen=True)
+class StreamEvent:
+    """One server text frame of a live transcription (1.5)."""
+
+    #: A :class:`StreamEventType` value.
+    type: str
+    #: ``partial``: everything heard so far (tentative); ``final``: the whole utterance.
+    text: str = ""
+    model: str = ""
+    #: ``final``: the language decoded in ("" when the model names none).
+    language: str = ""
+    #: Seconds of audio received when it was sent.
+    audio_seconds: float = 0.0
+    #: ``ready``: the languages the model streams.
+    languages: tuple[str, ...] = ()
+    #: ``final``: the model that decoded it (the streaming model's own id for a full-context
+    #: pass).
+    final_model: str = ""
+    #: ``error``: the error body's ``error`` object (``message``, ``code``, ...).
+    error: Optional[dict] = None

@@ -746,6 +746,18 @@ class TestSoundsModels:
         found = _lister(_Http(answers)).fetch("custom:gpu", "phonemes", refresh=True)
         assert [value for value, _ in found.models] == ["wav2vec2-phonemes-large"]
 
+    def test_a_live_speech_model_is_marked_live_in_the_assistant(self):
+        answers = self._answers()
+        for model in answers["/admin/models"]["models"]:
+            if model["id"] == "parakeet-tdt-0.6b-v2":
+                model["capabilities"] = ["word_timestamps", "stream"]
+
+        found = _lister(_Http(answers)).fetch("custom:gpu", "stt")
+
+        (label,) = [label for _, label in found.models]
+        assert "live in the Assistant" in label
+        assert "live in the Assistant" in found.payload()["models"][0]["note"]
+
     def test_a_server_with_no_scoring_model_says_so(self):
         found = _lister(_Http(self._answers())).fetch("custom:gpu", "score")
         assert found.models == () and "scoring" in str(found.error)

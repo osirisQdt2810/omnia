@@ -115,9 +115,12 @@ from omnia.core.system.native_runtimes.venvs import VenvSpec
 #: **1.4.0** lets the sounds recogniser score candidates by their phonemes (the ``score``
 #: capability on ``wav2vec2-phonemes-large``); the client's scores gain ``phonemes``, ``heard``
 #: and ``phoneme_inventory`` (Voice Answer's sounds Scoring model, ADR-118).
-VERSION = "1.4.0"
+#: **1.5.0** transcribes live (``WebSocket /v1/audio/stream``, the ``stream`` capability with
+#: ``stream_languages``, ``language_unsupported``); the client gains ``stream_transcription``,
+#: ``TranscriptStream`` and a stdlib WebSocket (the Assistant's live transcription, ADR-120).
+VERSION = "1.5.0"
 _ARCHIVE = f"https://github.com/osirisQdt2810/omnia-infer/archive/v{VERSION}.zip"
-_SHA256 = "bc1295fb21f7dbeaa55ecd2be6e96c6105f57041a0de974c5f67579aa5272c92"
+_SHA256 = "0cb7239d9045626edf1ed61f2cbf5a624f642060ced1b603039b78f431ed7e45"
 #: The pip requirement: the tagged source archive, checked against its digest by pip itself.
 #: One package, no extra and no separate client distribution (0.7 carries its client inside):
 #: an engine's requirements install into its own environment, built by omnia-infer itself

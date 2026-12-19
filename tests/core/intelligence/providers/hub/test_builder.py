@@ -956,3 +956,30 @@ class TestHearingAids:
             "http://home.example/v1",
             "http://box.example/v1",
         ]
+
+
+class TestTheLiveSpeechProvider:
+    """``streaming_stt`` (ADR-120): the speech choice's endpoint model over omnia-infer's live
+    transcription; none for a cloud service."""
+
+    def test_an_endpoint_choice_streams_with_its_model_and_mode(self, config_repo):
+        from omnia.core.intelligence.providers.infer.streaming import InferStreamingSTT
+
+        provider = _named_endpoint(config_repo, "box")
+        config_repo.set_ai_choice(
+            "assistant", "stt", AIChoice(provider, "parakeet-tdt-0.6b-v2", "gpu")
+        )
+        view = ProviderHub(config=config_repo).for_plugin("assistant")
+
+        live = view.streaming_stt()
+
+        assert isinstance(live, InferStreamingSTT)
+        assert live.model == "parakeet-tdt-0.6b-v2" and live.base_url
+
+    def test_a_cloud_choice_has_no_live_provider(self, config_repo):
+        config_repo.set_active_stt("openai", model="whisper-1")
+        assert ProviderHub(config=config_repo).streaming_stt() is None
+
+    def test_no_choice_at_all_is_the_same_error_as_stt(self):
+        with pytest.raises(ProviderError):
+            ProviderHub().streaming_stt()

@@ -91,9 +91,19 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 ### Hỏi bằng giọng nói
 
 1. **Bấm micro** cạnh ô nhập, rồi nói câu hỏi.
-2. **Ngừng nói.** Nó tự dừng sau một lúc im lặng (hoặc bấm micro lần nữa).
-3. **Kiểm tra chữ** hiện trong ô, sửa từ bị nghe nhầm, rồi bấm **Enter**.
+2. **Xem chữ hiện ra** trong ô khi bạn nói, màu xám: đó là **Chép lời trực tiếp**, với một model
+   giọng nói có dấu *trực tiếp trong Trợ lý*.
+3. **Ngừng nói.** Nó tự dừng sau một lúc im lặng (hoặc bấm micro lần nữa, hoặc **Esc**). Chữ xám
+   được sửa lại một lần nữa và chuyển sang màu đen.
+4. **Kiểm tra chữ**, sửa chữ bị nghe nhầm, rồi bấm **Enter**.
 
+- **Chép lời trực tiếp** là một công tắc trong phần **Model** (nút **Model**), dưới model giọng
+  nói. Mặc định bật. Dòng bên cạnh cho biết câu hỏi tới có được chép trực tiếp không, và vì sao.
+- Model giọng nói trực tiếp là một model của omnia-infer: **Parakeet TDT 0.6B v2** trên Mac (chế độ
+  GPU), **Nemotron Speech Streaming** trên server Linux có GPU NVIDIA. Phần **Model** đánh dấu mỗi
+  model đó là *trực tiếp trong Trợ lý*.
+- Không có model đó, hoặc công tắc tắt, chữ hiện ra một lần khi bạn nói xong. Dòng trên ô nhập
+  cho biết điều đó khi đang nghe.
 - Micro chỉ chép lời bạn nói. Trợ lý không bao giờ đọc câu trả lời thành tiếng.
 
 ## Lưu ý
@@ -113,6 +123,11 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 - **Không bao giờ gửi:** file media, lịch sử ôn ngoài các con số tổng, key, địa chỉ [endpoint](../glossary/README.vi.md#endpoint).
 - **Tên deck đọc như một mệnh lệnh** thì không được gửi: nó hiện là
   *[withheld: reads like an instruction]*.
+- **Chép lời trực tiếp theo ngôn ngữ Omnia đang hiển thị.** Khi Omnia hiển thị tiếng Việt, chưa có
+  model trực tiếp nào nghe được tiếng Việt: câu hỏi tiếng Việt được chép lời khi bạn nói xong, bằng
+  model giọng nói của bạn (Whisper nghe được tiếng Việt).
+- **Esc giữ câu hỏi trực tiếp, và bỏ câu hỏi chép một lần.** Với câu hỏi trực tiếp, Esc dừng nghe và
+  giữ chữ; nếu không, Esc bỏ câu hỏi đang nói.
 - **Mỗi cửa sổ Omnia mở ra với một cuộc hội thoại mới.** Các cuộc trước nằm trong **Lịch sử**.
 - **Cuộc hội thoại dài được đọc từ phần mới nhất.** Khi nó không còn vừa với model, các câu hỏi cũ nhất
   bị bỏ ra. Hãy bắt đầu **Cuộc hội thoại mới** cho một chủ đề mới.
@@ -134,6 +149,9 @@ Bạn hỏi hai tính năng chạy cùng nhau thế nào, rồi hỏi về một
 | Câu trả lời đầu từ omnia-infer bị chậm | Nó nạp model ở câu hỏi đầu tiên. Các câu sau nhanh hơn. |
 | Micro không mở được | Cho Anki dùng micro trong phần quyền riêng tư của hệ thống. |
 | Câu hỏi nói ra bị chép sai | Nói gần micro hơn, và sửa chữ trước khi gửi. |
+| Không có chữ nào hiện ra khi bạn nói | Mở phần **Model**: dòng cạnh **Chép lời trực tiếp** cho biết vì sao (công tắc tắt, model giọng nói không trực tiếp, Omnia đang hiển thị tiếng Việt). Chọn một model giọng nói có dấu *trực tiếp trong Trợ lý*. |
+| *Chép lời trực tiếp đã dừng …* khi bạn đang nói | Model trực tiếp gặp lỗi (server bận hoặc cũ). Cứ nói tiếp: câu hỏi được chép lời khi bạn dừng. Cập nhật omnia-infer lên 1.5 trở lên. |
+| *Không nghe được micro trực tiếp …* | Bấm micro lần nữa: câu hỏi được ghi âm và chép lời khi bạn dừng, cho tới khi mở lại khung. Thường do micro của tai nghe Bluetooth: hãy chọn micro của máy tính. |
 | Câu hỏi tiếp được trả lời về chuyện khác | Gọi tên tính năng trong câu hỏi, hoặc bắt đầu **Cuộc hội thoại mới** cho chủ đề mới. |
 | Một cuộc hội thoại bạn cần không còn trong Lịch sử | Chỉ 50 cuộc mới nhất được giữ. Hãy **Đánh dấu** những cuộc bạn muốn giữ, và tìm chúng trong **Đã đánh dấu**. |
 | Không bấm được **Đánh dấu** | Hãy hỏi câu đầu tiên: cuộc hội thoại được lưu từ câu trả lời đầu tiên. |

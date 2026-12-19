@@ -28,8 +28,12 @@ class _Session:
         self.bookmarks: list[bool] = []
         # What model_pick answers (a ModelPick), or the error it raises.
         self.pick = None
+        self.live: list[bool] = []
         self.settings = SimpleNamespace(
-            set_share_setup=self.shared.append, set_include_cards=self.cards.append
+            set_share_setup=self.shared.append,
+            set_include_cards=self.cards.append,
+            set_live_transcription=self.live.append,
+            live_transcription=lambda: not self.live or self.live[-1],
         )
         self.service = SimpleNamespace(
             allows_link=lambda url: url.startswith("https://docs.ankiweb.net/")
@@ -91,6 +95,9 @@ class _Session:
 
     def speech(self):
         return "stt"
+
+    def live_speech(self):
+        return None
 
 
 class _AutoFlip:
@@ -214,6 +221,19 @@ class TestOps:
 
         assert rig.session.cards == [False]
 
+    def test_the_live_transcription_switch_is_stored_and_answered(self, rig):
+        answer = rig.ops["live-transcription"]({"on": False})
+
+        assert rig.session.live == [False]
+        assert answer["on"] is False and answer["live"] is False
+        assert answer["label"] == "Live transcription" and "is off" in answer["status"]
+
+    def test_esc_on_the_microphone_reaches_it_as_a_stop(self, rig, monkeypatch):
+        stopped: list[bool] = []
+        monkeypatch.setattr(rig.page._mic, "stop", lambda: stopped.append(True))
+        rig.ops["mic-stop"]({})
+        assert stopped == [True]
+
     def test_browse_asks_the_session_which_checks_the_deck(self, rig):
         rig.ops["browse-deck"]({"deck": "Spanish Verbs"})
 
@@ -244,13 +264,15 @@ class TestItsModelSection:
         assert models["owner"] == "assistant"
         assert [need["kind"] for need in models["needs"]] == ["text", "stt"]
         assert models["needs"][0]["value"] == {"provider": "", "model": ""}
+        # The "Live transcription" switch comes with it (ADR-120): on, not live with no endpoint.
+        assert models["live"]["on"] is True and models["live"]["live"] is False
 
     def test_a_choice_is_stored_under_its_consumer_id(self, rig):
         answer = rig.ops["save-ai-choice"](
             {"kind": "stt", "provider": "openai", "model": "whisper-1"}
         )
 
-        assert "error" not in answer
+        assert "error" not in answer and "live" in answer
         assert rig.repo.raw_section("ai_presets") == {
             "assistant": {"stt": {"provider": "openai", "model": "whisper-1"}}
         }

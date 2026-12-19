@@ -41,6 +41,7 @@ from omnia.core.intelligence.speech.listening.turn import (
 )
 
 if TYPE_CHECKING:
+    from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
     from omnia.core.intelligence.speech.listening.runtime import MeterReading
 
 logger = get_logger("speech_input")
@@ -107,6 +108,7 @@ class HandsFreePipeline(ListenPipeline):
         *,
         check_input: bool = True,
         deaf_is_lost: bool = True,
+        on_audio: Optional[Callable[[bytes, PcmFormat], None]] = None,
     ) -> None:
         """Open the live input and listen for one turn (a listen still open is dropped).
 
@@ -116,6 +118,8 @@ class HandsFreePipeline(ListenPipeline):
             check_input: Fall back early when no audio at all arrives by ``NO_AUDIO_MS``.
             deaf_is_lost: At the start timeout, a stream that measured no audio is lost
                 (:attr:`TurnHooks.on_lost`) rather than a silence (:attr:`TurnHooks.on_nothing`).
+            on_audio: Each chunk and its format, ON THE LISTENER'S WORKER THREAD (live
+                speech-to-text, ADR-120); None: the audio is only measured.
 
         Raises:
             Exception: Whatever opening the live input raises; nothing is left open then.
@@ -123,11 +127,13 @@ class HandsFreePipeline(ListenPipeline):
         take = self._next_take()
         self._phase = IDLE
         # Only asked for when drawn: a listener without a meter is started as it always was.
-        meter = (
+        meter: dict[str, Any] = (
             {"on_meter": lambda reading: self._metered(take, reading)}
             if hooks.on_meter is not None
             else {}
         )
+        if on_audio is not None:
+            meter["on_audio"] = on_audio
         self._listener.start(
             endpointing,
             lambda event: self._heard(take, event),

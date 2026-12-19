@@ -18,7 +18,9 @@ take the learner stops by hand, or say the microphone sends no sound (ADR-117).
 diagnostic log line (never audio).
 
 While it listens, a :class:`~.meter.MeterReading` is posted every
-:data:`~.meter.METER_MS` of audio to whoever asked for one, for a live meter.
+:data:`~.meter.METER_MS` of audio to whoever asked for one, for a live meter; and whoever asked
+for the audio itself (live speech-to-text, ADR-120) gets each chunk with its format, on the
+worker thread, before it is measured.
 
 Each :meth:`TurnListener.start` is a session with its own queue: a worker still finishing an
 earlier session never sees the next one's audio, and an event it posts late carries the
@@ -34,6 +36,7 @@ from functools import partial
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
 from omnia.core.intelligence.speech.listening.endpointing import (
     DEAD_INPUT_MS,
     Endpointing,
@@ -84,6 +87,7 @@ class _Session:
         on_event: Callable[[TurnEvent], None],
         on_error: Callable[[Exception], None],
         on_meter: Optional[Callable[[MeterReading], None]] = None,
+        on_audio: Optional[Callable[[bytes, PcmFormat], None]] = None,
     ) -> None:
         self.queue: queue.SimpleQueue[Any] = queue.SimpleQueue()
         self.detector = TurnDetector(endpointing)
@@ -91,6 +95,8 @@ class _Session:
         self.on_event = on_event
         self.on_error = on_error
         self.on_meter = on_meter
+        self.on_audio = on_audio
+        self.pcm: Optional[PcmFormat] = None
         self.meter = LevelMeter()
         # Health and diagnostics, written by the worker, read for one log line.
         self.device = ""
@@ -151,6 +157,7 @@ class TurnListener:
         on_event: Callable[[TurnEvent], None],
         on_error: Callable[[Exception], None],
         on_meter: Optional[Callable[[MeterReading], None]] = None,
+        on_audio: Optional[Callable[[bytes, PcmFormat], None]] = None,
     ) -> None:
         """Open the microphone and listen for one turn (an open listen is closed first).
 
@@ -160,13 +167,16 @@ class TurnListener:
             on_error: Called on the main thread when the stream fails or is lost.
             on_meter: Called on the main thread with a reading every ``METER_MS`` (None:
                 no meter).
+            on_audio: Called ON THE WORKER THREAD with each chunk and its format, before it
+                is measured (None: the audio goes nowhere else). It must not block.
 
         Raises:
             Exception: Whatever opening the microphone raises; nothing is left open then.
         """
         self.stop()
-        session = _Session(endpointing, on_event, on_error, on_meter)
+        session = _Session(endpointing, on_event, on_error, on_meter, on_audio)
         pcm = self._mic.start(session.queue.put, partial(self._mic_stopped, session))
+        session.pcm = pcm
         session.device = str(getattr(self._mic, "device_name", "") or "")
         activity = session.detector.activity
         session.frames = FrameReader(
@@ -215,6 +225,8 @@ class TurnListener:
                 if chunk is _STOP or session.frames is None:
                     return
                 session.chunks += 1
+                if session.on_audio is not None and session.pcm is not None:
+                    session.on_audio(chunk, session.pcm)
                 frames = session.frames.feed(chunk)
                 frame_ms = session.frames.frame_ms
                 for frame in frames:

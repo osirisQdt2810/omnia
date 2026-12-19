@@ -342,3 +342,23 @@ class TestTheMeter:
         rig.run_worker()
 
         assert len(rig.posted) == 2  # the two events only
+
+
+class TestTheAudio:
+    """ADR-120: whoever asks gets each chunk with its format, on the worker thread."""
+
+    def test_each_chunk_reaches_on_audio_with_the_microphone_s_format(self):
+        rig = _Rig()
+        chunks: list = []
+        rig.listener.start(
+            Endpointing(),
+            rig.events.append,
+            rig.errors.append,
+            on_audio=lambda chunk, pcm: chunks.append((len(chunk), pcm)),
+        )
+        rig.say(TURN)
+
+        rig.run_worker()
+
+        assert len(chunks) == len(TURN)
+        assert chunks[0][1] == rig.mic.pcm and chunks[0][0] == len(TURN[0])

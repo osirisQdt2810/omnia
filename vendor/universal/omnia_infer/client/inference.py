@@ -15,11 +15,13 @@ from omnia_infer.client.schemas.openai.models import ModelList, ModelObject
 from omnia_infer.client.schemas.openai.speech import SpeechRequest, VoiceList
 from omnia_infer.client.schemas.openai.transcription import (
     SoundAlikes,
+    StreamStart,
     Transcription,
     TranscriptScores,
     VerboseTranscription,
 )
 from omnia_infer.client.schemas.values import MODE_HEADER, Health
+from omnia_infer.client.streaming import TranscriptStream
 from omnia_infer.client.transport import JsonExchange, Transport, UrllibTransport
 
 
@@ -80,6 +82,21 @@ class InferClient:
         response = self._http.raw_post(ApiPaths.AUDIO_SCORE, head + audio + tail,
                                        f"multipart/form-data; boundary={boundary}")
         return Codec.decode(TranscriptScores, self._http.read_json(response))
+
+    def stream_transcription(self, start: StreamStart,
+                             timeout: float = 30.0) -> TranscriptStream:
+        """``WebSocket /v1/audio/stream`` (1.5): a live transcription, opened and started.
+
+        Its own socket, never the injected :class:`Transport` (a WebSocket is no request): the
+        same base URL, token and mode header, ``timeout`` for the connection and handshake.
+
+        Raises:
+            ~omnia_infer.client.errors.InferError: the server refused it.
+            OSError: the server could not be reached.
+        """
+        headers = {k: v for k, v in self._http.headers().items() if k != "Content-Type"}
+        return TranscriptStream.open(self._http.base_url + ApiPaths.AUDIO_STREAM, headers,
+                                     start, timeout)
 
     def neighbours(self, word: str, limit: int = 3, language: str = "en") -> SoundAlikes:
         """``GET /v1/audio/neighbours`` (1.3): at most ``limit`` words that sound like

@@ -14,6 +14,8 @@ remote; Omnia only calls providers over HTTP, through the vendored ``omnia_infer
   said plainly, :class:`ServerTooOldError`).
 - ``hearing``: :class:`InferScorer` (candidate transcripts scored against a clip) and
   :class:`InferSoundAlikes` (the words that sound like a word), omnia-infer 1.3.
+- ``streaming``: :class:`InferStreamingSTT`, an endpoint's live speech model (omnia-infer 1.5's
+  ``WebSocket /v1/audio/stream``, ADR-120).
 - ``client``: the vendored client's classes, imported from one place (the client's package
   is named nowhere else, so a move of it is one edit).
 - ``legacy_choices``: :class:`LegacyChoiceTranslator`, a stored choice naming a deleted 0.5
@@ -37,6 +39,7 @@ from omnia.core.intelligence.providers.infer.hearing import (
 from omnia.core.intelligence.providers.infer.legacy_choices import (
     LegacyChoiceTranslator,
 )
+from omnia.core.intelligence.providers.infer.streaming import InferStreamingSTT
 from omnia.core.intelligence.providers.infer.transport import OmniaHttpTransport
 from omnia.core.intelligence.providers.infer.tts import InferTTSProvider
 from omnia.core.intelligence.providers.infer.voices import InferVoiceCatalog
@@ -48,6 +51,7 @@ __all__ = [
     "InferRefusedError",
     "InferScorer",
     "InferSoundAlikes",
+    "InferStreamingSTT",
     "InferTTSProvider",
     "InferVoiceCatalog",
     "LegacyChoiceTranslator",

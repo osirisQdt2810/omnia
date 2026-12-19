@@ -53,6 +53,7 @@ from omnia.core.intelligence.speech.listening.pipelines import (
     HandsFreePipeline,
     ListenPipeline,
     Rearm,
+    StreamingDictationPipeline,
     TurnHooks,
     TurnUpdate,
 )
@@ -101,6 +102,7 @@ __all__ = [
     "Rearm",
     "Sensitivity",
     "SilentInput",
+    "StreamingDictationPipeline",
     "TurnDetector",
     "TurnEvent",
     "TurnHooks",

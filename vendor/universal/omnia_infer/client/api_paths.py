@@ -18,6 +18,8 @@ class ApiPaths:
     AUDIO_VOICES = "/v1/audio/voices"
     AUDIO_SCORE = "/v1/audio/score"
     AUDIO_NEIGHBOURS = "/v1/audio/neighbours"
+    #: A WebSocket (1.5): live transcription.
+    AUDIO_STREAM = "/v1/audio/stream"
     IMAGES_GENERATIONS = "/v1/images/generations"
     MODELS = "/v1/models"
 
