@@ -68,14 +68,35 @@ class TestSuccess:
 
         assert json.loads(response.body)["state"] == "cancelled"
 
-    def test_a_non_json_post_is_refused_cleanly(self):
+    def test_a_multipart_post_is_sent_as_encoded(self):
+        http = FakeHttpClient(data=b'{"scores": []}')
+        transport = OmniaHttpTransport(http)
+
+        response = transport.request(
+            "POST",
+            "http://x/v1/audio/score",
+            headers={"Content-Type": "multipart/form-data; boundary=x", "X-K": "v"},
+            body=b"--x--",
+            timeout=1,
+        )
+
+        assert response.status == 200 and json.loads(response.body) == {"scores": []}
+        name, url, content_type, headers = http.calls[0]
+        assert (name, url, content_type) == (
+            "post_bytes",
+            "http://x/v1/audio/score",
+            "multipart/form-data; boundary=x",
+        )
+        assert headers == {"X-K": "v"}
+
+    def test_a_non_json_put_is_refused_cleanly(self):
         http = FakeHttpClient()
         transport = OmniaHttpTransport(http)
         with pytest.raises(ProviderError):
             transport.request(
-                "POST",
-                "http://x/v1/audio/transcriptions",
-                headers={"Content-Type": "multipart/form-data; boundary=x"},
+                "PUT",
+                "http://x/v1/x",
+                headers={"Content-Type": "text/plain"},
                 body=b"...",
                 timeout=1,
             )

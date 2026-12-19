@@ -456,6 +456,12 @@ class FakeHttpClient:
             return self._responder("post_json_for_bytes", url, payload, headers)
         return self._data
 
+    def post_bytes(self, url, body, content_type, *, headers=None):
+        self.calls.append(("post_bytes", url, content_type, headers))
+        if self._responder:
+            return self._responder("post_bytes", url, body, headers)
+        return self._data
+
     def get_bytes(self, url, *, params=None, headers=None):
         self.calls.append(("get_bytes", url, params, headers))
         if self._responder:
