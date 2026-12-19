@@ -54,8 +54,11 @@ class _Providers:
         self._stt = stt
         self.stt_calls: list[dict] = []
 
-    def stt(self, *, provider: str = "", model: str = ""):
-        self.stt_calls.append({"provider": provider, "model": model})
+    def stt(self, *, provider: str = "", model: str = "", mode: str = ""):
+        call = {"provider": provider, "model": model}
+        if mode:
+            call["mode"] = mode
+        self.stt_calls.append(call)
         return self._stt
 
     def embedder(self):
@@ -212,6 +215,21 @@ class TestLifecycle:
         assert isinstance(services.lookup(CAPABILITY), SpokenPractice)
         plugin.on_disable(env.ctx)
         assert services.lookup(CAPABILITY) is None
+
+    def test_its_spoken_practice_hears_with_the_card_s_own_speech_model(self, env):
+        from omnia.core.components import services
+        from omnia.plugins.reviewing.voice_answer.feedback.practice import CAPABILITY
+
+        own = {"own_speech_provider": "custom:home", "own_speech_model": "tiny"}
+        plugin = env.enable(section=scoped_section(own))
+        turn = services.lookup(CAPABILITY)._dictation()
+
+        turn._transcription._transcriber()
+
+        assert env.ctx.providers.stt_calls == [
+            {"provider": "custom:home", "model": "tiny"}
+        ]
+        plugin.on_disable(env.ctx)
 
 
 class TestPlacement:

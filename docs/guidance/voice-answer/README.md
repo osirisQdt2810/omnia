@@ -400,7 +400,7 @@ answer** in the Pronunciation check link here (**Which models? →**).
 | Distil-Whisper *medium.en* and *large-v3* on omnia-infer | No | Yes |
 | Parakeet and Moonshine on omnia-infer | No | No |
 | The sound recogniser (wav2vec2) | Never sent a hint: it hears sounds | No |
-| Cloud models (OpenAI, Groq) | Sent the hint; Omnia cannot check that it is read | No |
+| Cloud models (OpenAI, Groq) | Omnia sends the prompt, but cannot tell whether the model reads it | No |
 
 - Only a model that can score appears in the **Scoring model** list. It may differ from the speech
   model: a cloud model can write your answer while Whisper on omnia-infer scores it.
@@ -419,7 +419,9 @@ fast model for short word cards, a bigger one for long answers.
 
    ![A note type's page: Scoring model and Speech model read "Same as every note type — …"](images/11-note-type-models.png)
 3. **Save for this note type**. Its answers are now heard (and scored) by that model; other note
-   types keep the page's.
+   types keep the page's. The same model also hears its cards in Conversation View's spoken
+   practice and Step-through, **Re-check with** in the Pronunciation check starts on it, and
+   **Hint strength** on the note type's page greys the levels that model cannot use.
 
 Left on *Same as every note type*, a note type follows the page's model whenever you change it.
 The list of providers and [endpoints](../glossary/README.md#endpoint) is the same for every note

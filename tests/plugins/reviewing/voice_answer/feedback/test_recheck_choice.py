@@ -53,6 +53,16 @@ class TestFallingBackToVoiceAnswersOwnChoice:
 
         assert RecheckChoice.stored("", "", _Broken()) == RecheckChoice("", "")
 
+    def test_the_card_s_own_speech_model_comes_before_voice_answers(self):
+        own = {"provider": "custom:home", "model": "base.en", "mode": "gpu"}
+        hub = _Hub("openai", "whisper-1")
+        assert RecheckChoice.stored("", "", hub, heard_with=own) == RecheckChoice(
+            "custom:home", "base.en", "gpu"
+        )
+        assert RecheckChoice.stored("custom:infer", "m", hub, heard_with=own) == (
+            RecheckChoice("custom:infer", "m")
+        )
+
 
 class TestTheMode:
     def test_an_explicit_choice_keeps_its_stored_mode(self):

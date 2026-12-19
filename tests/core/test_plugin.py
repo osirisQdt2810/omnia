@@ -147,3 +147,11 @@ class TestWithoutModel:
             section["heard_model"],
             section["heard_mode"],
         ) == ("", "", "")
+
+
+class TestScopeSchema:
+    def test_a_scope_s_form_draws_the_feature_s_rows_by_default(self, config_repo):
+        plugin = _Speaker()
+        assert plugin.scope_schema(config_repo, {"other": 2}) == plugin.config_schema(
+            config_repo
+        )

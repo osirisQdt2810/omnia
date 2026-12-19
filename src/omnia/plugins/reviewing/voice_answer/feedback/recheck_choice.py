@@ -2,16 +2,19 @@
 
 The choice is made in the Pronunciation check's own picker (the shared two-source control) and
 remembered as the last pick, ``check_provider`` + ``check_model`` (+ ``check_mode``, where an
-endpoint runs it), which the picker starts on next time. Before the first pick, Voice Answer's
-own speech-to-text choice (the model that transcribed the take) stands in, read without
-building a provider (:meth:`~omnia.core.intelligence.providers.hub.ProviderHub.preset_choice`).
+endpoint runs it), which the picker starts on next time. Before the first pick, the model that
+transcribed the take stands in: the card's own speech model (its note type's or card's,
+ADR-115), else Voice Answer's own speech-to-text choice, read without building a provider
+(:meth:`~omnia.core.intelligence.providers.hub.ProviderHub.preset_choice`).
 
 Pure: no ``aqt``/``anki`` imports.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any
 
 from omnia.core.components.logs import get_logger
@@ -51,13 +54,28 @@ class RecheckChoice:
 
     @classmethod
     def stored(
-        cls, provider: str, model: str, hub: Any, mode: str = ""
+        cls,
+        provider: str,
+        model: str,
+        hub: Any,
+        mode: str = "",
+        heard_with: Mapping[str, str] = MappingProxyType({}),
     ) -> RecheckChoice:
-        """:meth:`of`, falling back to Voice Answer's own speech-to-text choice (its mode
-        included: the model that transcribed the take) when no pick was made yet.
+        """:meth:`of`, falling back to the model that transcribed the take when no pick was
+        made yet: ``heard_with``, the card's own speech model as the hub's pin
+        (``{provider, model, mode}``), else Voice Answer's own speech-to-text choice (its mode
+        included).
         """
         choice = cls.of(provider, model, mode)
-        return choice if choice.provider else cls.of(*cls._default_choice(hub))
+        if choice.provider:
+            return choice
+        if heard_with.get("provider"):
+            return cls.of(
+                heard_with["provider"],
+                heard_with.get("model", ""),
+                heard_with.get("mode", ""),
+            )
+        return cls.of(*cls._default_choice(hub))
 
     @staticmethod
     def _default_choice(hub: Any) -> tuple[str, str, str]:

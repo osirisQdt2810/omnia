@@ -4,7 +4,8 @@ import).
 The shared model control: it offers the cloud speech-to-text providers set up on this computer
 and the learner's own endpoints with the speech model each serves; it starts on the learner's
 last pick in it, remembered with the settings (:class:`~.recheck_choice.RecheckChoice`), and
-before any pick on the model that transcribed the take. (The sounds picker is the shared
+before any pick on the model that transcribed the take: the card's own speech model, else Voice
+Answer's (ADR-115). (The sounds picker is the shared
 :class:`~omnia.core.intelligence.speech.pronunciation.check.SoundsPicker`.) Anything the
 provider hub cannot say leaves the picker working with less, never failing the panel.
 """
@@ -30,6 +31,8 @@ class RecheckPicker:
         settings: Voice Answer's settings (the last pick, as it was stored).
         providers: Returns the plugin's provider hub.
         remember: Stores a pick, for the next panel and the next session.
+        heard_with: The card's own speech model as the hub's pin (``{}``: Voice Answer's),
+            where the picker starts before any pick.
     """
 
     def __init__(
@@ -37,10 +40,12 @@ class RecheckPicker:
         settings: VoiceAnswerSettings,
         providers: Callable[[], Any],
         remember: Callable[[RecheckChoice], None] = lambda _choice: None,
+        heard_with: Callable[[], Mapping[str, str]] = dict,
     ) -> None:
         self._settings = settings
         self._providers = providers
         self._remember = remember
+        self._heard_with = heard_with
         # A pick made since the settings were read (they are a snapshot).
         self._last: Optional[RecheckChoice] = None
 
@@ -76,6 +81,7 @@ class RecheckPicker:
             settings.check_model,
             self._providers(),
             settings.check_mode,
+            self._heard_with(),
         )
 
     def picked(self, choice: RecheckChoice) -> None:

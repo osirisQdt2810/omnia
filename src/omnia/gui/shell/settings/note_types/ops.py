@@ -233,7 +233,8 @@ class NoteTypeOps:
     def _panel(self, plugin: Component, own: dict[str, Any]) -> NoteTypePanel:
         repo = self._window._manager.config
         return NoteTypePanel(
-            plugin.config_schema(repo),
+            # The scope's rows: an option may follow its own values (its own model).
+            plugin.scope_schema(repo, own),
             self._window._config_ops.form_values(plugin),
             own,
         )

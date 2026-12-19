@@ -80,8 +80,8 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    top), with its own **Fit to the answer**. If the other one hears you right, the first was the
    weak link.
    - **Re-check with** starts on the model you last re-checked with here; the first time, on the
-     model that heard your recording. An engine you have not set up yet errors until you add its
-     key or [endpoint](../glossary/README.md#endpoint).
+     model that heard your recording (the note type's own, when it has one). An engine you have
+     not set up yet errors until you add its key or [endpoint](../glossary/README.md#endpoint).
    - A long name in a list ends in *…*: point at the list to read it whole.
    - **Hint the expected answer** (beside **Mode**, on by default) tells the speech model the
      answer the card expects before it hears your recording, as grading does. Untick it to hear

@@ -1208,6 +1208,36 @@ class TestTheCardsOwnModels:
         environment.check.probe()
         assert set(environment.hub.stt_calls) == {("custom:home", "base.en")}
 
+    def _own(self, tmp_path, settings=None):
+        cards = _Cards(
+            pin={"provider": "custom:home", "model": "base.en", "mode": "cpu"}
+        )
+        environment = _Env(tmp_path, settings=settings, cards=lambda: cards)
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        return environment
+
+    def test_re_check_with_starts_on_the_card_s_speech_model(self, tmp_path):
+        environment = self._own(tmp_path)
+        assert environment.payload()["recheck"]["selected"] == {
+            "provider": "custom:home",
+            "model": "base.en",
+            "mode": "cpu",
+        }
+        environment.check.recheck("", "")
+        assert environment.hub.stt_calls[-1] == ("custom:home", "base.en")
+
+    def test_a_last_pick_still_wins_over_the_card_s_model(self, tmp_path):
+        environment = self._own(
+            tmp_path,
+            VoiceAnswerSettings(
+                check_provider="custom:infer", check_model="whisper-large-v3"
+            ),
+        )
+        assert environment.payload()["recheck"]["selected"]["model"] == (
+            "whisper-large-v3"
+        )
+
 
 class TestFitLevelsInTheCheck:
     """Fit to the answer's Hint strength picker on the take's card (TODO 24c)."""
