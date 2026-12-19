@@ -401,3 +401,18 @@ class TestCapacityIsExact:
         _drive(client, capacity * 3)
 
         assert inner.peak == capacity
+
+
+def test_the_throttled_client_passes_an_encoded_post_through():
+    from omnia.core.system.network.transport.throttled.limited_client import (
+        ThrottledHttpClient,
+    )
+    from tests.conftest import FakeHttpClient
+
+    inner = FakeHttpClient(data=b"ok")
+    client = ThrottledHttpClient(inner, ProviderLimiter(1))
+
+    assert (
+        client.post_bytes("http://x", b"b", "multipart/form-data; boundary=x") == b"ok"
+    )
+    assert inner.calls[0][0] == "post_bytes"

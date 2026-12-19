@@ -103,6 +103,19 @@ class UrllibHttpClient(HttpClient):
     ) -> bytes:
         return self._request(self._build_post(url, payload, headers))
 
+    def post_bytes(
+        self,
+        url: str,
+        body: bytes,
+        content_type: str,
+        *,
+        headers: Optional[dict[str, str]] = None,
+    ) -> bytes:
+        all_headers = {"Content-Type": content_type, **(headers or {})}
+        return self._request(
+            urllib.request.Request(url, data=body, headers=all_headers, method="POST")
+        )
+
     def get_bytes(
         self,
         url: str,

@@ -98,6 +98,17 @@ class ThrottledHttpClient(HttpClient):
         with self._limiter.permit():
             return self._inner.post_json_for_bytes(url, payload, headers=headers)
 
+    def post_bytes(
+        self,
+        url: str,
+        body: bytes,
+        content_type: str,
+        *,
+        headers: Optional[dict[str, str]] = None,
+    ) -> bytes:
+        with self._limiter.permit():
+            return self._inner.post_bytes(url, body, content_type, headers=headers)
+
     def get_bytes(
         self,
         url: str,

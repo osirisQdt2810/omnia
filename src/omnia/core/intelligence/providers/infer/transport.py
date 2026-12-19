@@ -107,8 +107,14 @@ class OmniaHttpTransport:
             (v for k, v in headers.items() if k.lower() == "content-type"), ""
         )
         if not content_type.startswith(_JSON_CONTENT_TYPE):
-            raise ProviderError(  # i18n: keep (a wiring bug, for the log; see the ponytail above)
-                f"OmniaHttpTransport: a non-JSON {method} body has no Omnia caller yet "
+            if method == "POST":
+                # An upload the client encoded itself (the audio of /v1/audio/score).
+                others = {
+                    k: v for k, v in headers.items() if k.lower() != "content-type"
+                }
+                return http.post_bytes(url, body or b"", content_type, headers=others)
+            raise ProviderError(  # i18n: keep (a wiring bug, for the log)
+                f"OmniaHttpTransport: a non-JSON {method} body is not supported "
                 f"(content-type {content_type!r})"
             )
         payload = json.loads(body or b"{}")

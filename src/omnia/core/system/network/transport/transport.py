@@ -89,6 +89,24 @@ class HttpClient(ABC):
     ) -> bytes:
         """POST ``payload`` as JSON; return the raw response bytes (e.g. audio)."""
 
+    def post_bytes(
+        self,
+        url: str,
+        body: bytes,
+        content_type: str,
+        *,
+        headers: Optional[dict[str, str]] = None,
+    ) -> bytes:
+        """POST an already-encoded ``body`` of ``content_type``; return the raw response bytes.
+
+        For a caller that encodes its own body (omnia-infer's client builds its
+        ``multipart/form-data`` audio uploads itself). Not abstract: a client that cannot send
+        one says so plainly.
+        """
+        raise NotImplementedError(
+            f"{type(self).__name__} cannot POST a {content_type} body"
+        )
+
     @abstractmethod
     def get_bytes(
         self,
