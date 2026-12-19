@@ -460,3 +460,15 @@ def test_a_model_that_scores_transcripts_says_so():
         "parakeet-tdt-0.6b-v2", kind="stt", capabilities=("word_timestamps",)
     )
     assert (whisper.scores, parakeet.scores) == (True, False)
+
+
+def test_a_model_that_transcribes_live_says_so():
+    from omnia.core.system.native_runtimes.omnia_infer.report.capabilities import (
+        CatalogModel,
+    )
+
+    live = CatalogModel(
+        "parakeet-tdt-0.6b-v2", kind="stt", capabilities=("word_timestamps", "stream")
+    )
+    whole = CatalogModel("whisper-base", kind="stt", capabilities=("prompt",))
+    assert (live.streams, whole.streams) == (True, False)

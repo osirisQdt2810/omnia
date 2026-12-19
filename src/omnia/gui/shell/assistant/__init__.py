@@ -7,11 +7,12 @@ The logic is ``core/intelligence/assistant``; this is the glue (ADR-047):
 * :mod:`.answer_worker` — :class:`AnswerWorker`, one answer on a thread of its own;
 * :mod:`.answer_view` — :class:`AnswerView`, a reply drawn for the page;
 * :mod:`.source_reader` — :class:`SourceReader`, a cited section opened in the reader;
-* :mod:`.composer_mic` — :class:`ComposerMic`, one spoken question into the box (STT only);
 * :mod:`.document` — :class:`AssistantDocument`, the page's document;
-* :mod:`.history` — :class:`~.history.HistoryListing`, the History popover's rows.
+* :mod:`.history` — :class:`~.history.HistoryListing`, the History popover's rows;
+* :mod:`.voice` — :class:`~.voice.ComposerMic`, one spoken question into the box (STT only),
+  live where it can be (:class:`~.voice.LiveTranscription`, ADR-120).
 
-Seven modules: at the package limit (what joins goes in a subpackage, as ``history`` did).
+Six modules; what joins goes in a subpackage, as ``history`` and ``voice`` did.
 
 Modules:
 
@@ -19,8 +20,6 @@ Modules:
   word to show.
 - ``answer_worker``: One answer on a thread of its own, its events posted back to the main
   thread in batches.
-- ``composer_mic``: The composer's microphone: one spoken question → the question box, to edit
-  and send.
 - ``document``: The Assistant's page: its document, assembled from ``web/`` (pure, tests headless).
 - ``page``: The Assistant's pane: thin glue between its page and its session.
 - ``session``: The Assistant's conversation for one Omnia window: it outlives its page, not its
@@ -33,11 +32,11 @@ from __future__ import annotations
 
 from omnia.gui.shell.assistant.answer_view import AnswerView
 from omnia.gui.shell.assistant.answer_worker import AnswerWorker
-from omnia.gui.shell.assistant.composer_mic import ComposerMic
 from omnia.gui.shell.assistant.document import AssistantDocument
 from omnia.gui.shell.assistant.page import AssistantPage
 from omnia.gui.shell.assistant.session import AssistantSession
 from omnia.gui.shell.assistant.source_reader import SourceReader
+from omnia.gui.shell.assistant.voice import ComposerMic, LiveTranscription
 
 __all__ = [
     "AnswerView",
@@ -46,5 +45,6 @@ __all__ = [
     "AssistantPage",
     "AssistantSession",
     "ComposerMic",
+    "LiveTranscription",
     "SourceReader",
 ]

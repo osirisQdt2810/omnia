@@ -5704,3 +5704,23 @@ A long answer without key phrases had one candidate, the whole answer, and it al
 ### Consequences
 - (+) One misheard word in a long answer without key phrases can be accepted without the words the learner left out.
 - (−) A run longer than four misheard words is split into separate candidates.
+
+## ADR-120: The Assistant's microphone transcribes live (a StreamingSTTProvider and a StreamingDictationPipeline) where its speech model streams; omnia-infer 1.5 decides the engines by measurement (amends ADR-045, ADR-048)
+**Date:** 2026-12-20
+**Status:** Accepted
+
+### Context
+The Assistant's composer recorded a whole spoken question and transcribed it once it ended, so the learner waited with an empty box. omnia-infer 1.5 adds `WebSocket /v1/audio/stream`: a live transcription with tentative partials and a final pass over the whole utterance, decoded by the fastest engine its bench measured at the same quality (Parakeet TDT v2 re-decoded every 320 ms on a Mac, 134 ms a feed at 2.7 % WER; Nemotron Speech Streaming cache-aware on CUDA, 35 ms a 160 ms chunk at 0.9 %). Voice Answer stays offline: a card's answer is graded on the whole take.
+
+### Decision
+- **A second speech shape beside `STTProvider`:** `providers/stt/streaming.py` holds `StreamingSTTProvider` (`start(sample_rate, language, StreamListener)`, `feed(pcm16)`, `finish()`, `cancel()`, `languages()`, `known_languages()`) and `StreamListener` (`on_partial`, `on_final`, `on_error`, `on_endpoint`, `on_ready`). None of the calls blocks but `languages()`; every callback comes from a provider thread.
+- **omnia-infer's implementation** is `providers/infer/streaming/`: `InferStreamingSTT` (built by `ProviderHub.streaming_stt()` from the same choice as `stt()`, for an `openai_compatible` server of the learner's own; none for a cloud service), `LiveUtterance` (a sender thread that wakes the runtime and opens the stream, keeping audio fed before it opened; a reader thread turning events into callbacks; one error, in the learner's words) and `StreamSupport` (the model's `stream` capability and `stream_languages`, asked once per endpoint and model). The vendored client gains `InferClient.stream_transcription` over a stdlib WebSocket (omnia-infer 1.5).
+- **`listening/pipelines/streaming_dictation/`** holds `StreamingDictationPipeline`, the sibling of `DictationPipeline` on the same seams (the hands-free listen, `Endpointing`, `TurnUpdate`, `Transcription`): the live listener hands each chunk (`TurnListener.start(on_audio=…)`, on its worker thread) to `LiveCapture`, which downmixes it to 16-bit mono at the device's rate (`speech/audio/downmix.Downmix`), keeps it and feeds the provider; partials are reported as tentative `TurnUpdate`s; the turn ends on the pause, a second press, Esc, the maximum or the server's endpoint, then the final pass. A live utterance that fails is transcribed whole from the kept audio with the offline provider when the turn ends (a final that never comes too, after `FINAL_WATCHDOG_MS`); a live input unusable before speech ends the turn with `live_lost`, and the composer takes the next questions whole.
+- **The composer** (`gui/shell/assistant/voice/`): `LiveTranscription` decides at each press, never blocking: live only with `[assistant] live_transcription` on (new key, default on), an endpoint's model whose `stream_languages` hold the spoken language — the interface language — and that answer already known (asked off the Qt thread when the pane opens and after a speech choice). `ComposerMic` takes a live or a whole turn, its label saying which and why not; Esc ends a live turn keeping its words and still drops a whole one. The Model section gains the "Live transcription" switch with what it decides now; every speech model picker marks a live model "live in the Assistant".
+- **Vietnamese** is transcribed whole: no live model follows it (omnia-infer 1.5's bench: Parakeet v2 101 %, v3 99 % WER; whisper-large-v3 1.2 %).
+
+### Consequences
+- (+) The first words appear about 0.4 s after the learner starts speaking on a Mac; the corrected text about 0.15 s after the turn ends.
+- (+) No question is lost when live fails: the turn falls back to the whole recording.
+- (−) The spoken language is guessed from the interface language: an English question asked with Omnia in Vietnamese is taken whole.
+- (−) The live stream bypasses Omnia's HTTP client (its own socket), so its proxies and retries do not apply to it.

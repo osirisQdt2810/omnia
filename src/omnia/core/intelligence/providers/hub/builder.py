@@ -28,7 +28,11 @@ from omnia.core.intelligence.providers.hub.usage import (
 )
 from omnia.core.intelligence.providers.llm import LLMProvider, create_llm_provider
 from omnia.core.intelligence.providers.presets import AUTO_VOICES, AIChoice, AIPreset
-from omnia.core.intelligence.providers.stt import STTProvider, create_stt_provider
+from omnia.core.intelligence.providers.stt import (
+    StreamingSTTProvider,
+    STTProvider,
+    create_stt_provider,
+)
 from omnia.core.intelligence.providers.tts import TTSProvider, create_tts_provider
 from omnia.core.intelligence.providers.tts import speed as tts_speed_module
 from omnia.core.intelligence.providers.tts.speed import NORMAL as TTS_NORMAL_SPEED
@@ -343,6 +347,40 @@ class ProviderHub:
         Raises:
             ProviderError: If the provider name is unknown or its config cannot build it.
         """
+        config = self._speech_config(provider, model, mode, sounds)
+        built = create_stt_provider(config, self._http)
+        waker = self._waker(config)
+        return built if waker is None else RuntimeWakingSTTProvider(built, waker)
+
+    def streaming_stt(self) -> Optional[StreamingSTTProvider]:
+        """The live counterpart of :meth:`stt` (ADR-120): the same choice's model, over
+        omnia-infer's ``WebSocket /v1/audio/stream``.
+
+        None for a provider that is no server of the learner's own (a cloud service has no
+        live transcription here). Whether the server's model streams at all, and in which
+        languages, is the provider's :meth:`~StreamingSTTProvider.languages` to say (blocking:
+        a server that is no omnia-infer 1.5 lists no live model). Built per call, like
+        :meth:`stt`; the runtime is woken by its first utterance, off the Qt thread.
+
+        Raises:
+            ProviderError: As :meth:`stt`: no speech provider or model is chosen.
+        """
+        from omnia.core.intelligence.providers.infer.streaming import InferStreamingSTT
+
+        config = self._speech_config("", "", "", False)
+        if config.get("provider") != "openai_compatible" or not config.get("base_url"):
+            return None
+        return InferStreamingSTT(config, http=self._http)
+
+    def _speech_config(
+        self, provider: str, model: str, mode: str, sounds: bool
+    ) -> dict[str, Any]:
+        """The flattened config of the speech provider :meth:`stt` builds (and
+        :meth:`streaming_stt` streams with).
+
+        Raises:
+            ProviderError: No speech provider is chosen, or its endpoint names no model.
+        """
         choice = self._translate_legacy_stt(self._request("stt", provider, model, mode))
         config = self._configs.stt_config(choice.provider)
         if not config.get("provider"):
@@ -365,9 +403,7 @@ class ProviderHub:
             config["mode"] = preset.mode
         if not sounds:
             config = self._words_only(config)
-        built = create_stt_provider(config, self._http)
-        waker = self._waker(config)
-        return built if waker is None else RuntimeWakingSTTProvider(built, waker)
+        return config
 
     def _words_only(self, config: dict[str, Any]) -> dict[str, Any]:
         """``config``, or the configured ``[stt]`` provider's when it names a model that hears

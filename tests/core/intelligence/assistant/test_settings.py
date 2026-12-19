@@ -69,3 +69,27 @@ class TestReadMyCards:
         repo.update_section("assistant", {"include_cards": "yes"})
 
         assert AssistantSettings(repo).include_cards() is True
+
+
+class TestLiveTranscription:
+    """ "Live transcription" (ADR-120): on unless turned off, beside the other switches."""
+
+    def test_on_by_default(self, repo):
+        assert AssistantSettings(repo).live_transcription() is True
+
+    def test_turned_off_and_on_beside_the_others(self, repo):
+        settings = AssistantSettings(repo)
+        settings.set_share_setup(False)
+        settings.set_live_transcription(False)
+
+        assert settings.live_transcription() is False
+        assert repo.raw_section("assistant") == {
+            "share_setup": False,
+            "live_transcription": False,
+        }
+        settings.set_live_transcription(True)
+        assert settings.live_transcription() is True
+
+    def test_a_value_that_is_not_a_bool_reads_as_on(self, repo):
+        repo.update_section("assistant", {"live_transcription": "no"})
+        assert AssistantSettings(repo).live_transcription() is True

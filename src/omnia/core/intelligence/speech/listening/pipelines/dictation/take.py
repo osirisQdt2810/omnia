@@ -76,10 +76,15 @@ class TurnUpdate:
 
     Attributes:
         phase: :data:`IDLE`, :data:`LISTENING`, :data:`RECORDING` or :data:`TRANSCRIBING`.
-        text: The transcript, once the turn is over (``""``: nothing was said).
+        text: The transcript, once the turn is over (``""``: nothing was said); while a live
+            turn runs, everything heard so far (``tentative``).
         done: True on the update that ends the turn with ``text``.
         error: Why the turn failed, in the current language (``""``: it did not).
         note: A line about the phase (a first-use download), in the current language.
+        tentative: ``text`` is a live turn's words so far, which the final pass replaces
+            (ADR-120).
+        live_lost: A live turn could not hear the microphone live: the next turn is better
+            taken from a whole recording.
     """
 
     phase: str
@@ -87,6 +92,8 @@ class TurnUpdate:
     done: bool = False
     error: str = ""
     note: str = ""
+    tentative: bool = False
+    live_lost: bool = False
 
 
 class DictationPipeline(ListenPipeline):

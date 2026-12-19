@@ -177,10 +177,29 @@ class _MeteredListener(_Listener):
     def __init__(self) -> None:
         super().__init__()
         self.on_meter: Any = None
+        self.on_audio: Any = None
 
-    def start(self, _endpointing, on_event, on_error, on_meter=None) -> None:
+    def start(
+        self, _endpointing, on_event, on_error, on_meter=None, on_audio=None
+    ) -> None:
         super().start(_endpointing, on_event, on_error)
         self.on_meter = on_meter
+        self.on_audio = on_audio
+
+
+def test_the_audio_goes_straight_to_whoever_asked_for_it():
+    """ADR-120: live speech-to-text gets the listener's chunks, untouched by the take."""
+    listener = _MeteredListener()
+    pipeline = HandsFreePipeline(listener, lambda _ms, _cb: None)
+    hooks = TurnHooks(lambda _e: None, lambda: None, lambda: None, lambda _w: None)
+    heard: list = []
+
+    pipeline.listen(
+        Endpointing(), hooks, on_audio=lambda chunk, pcm: heard.append(chunk)
+    )
+    listener.on_audio(b"\x00\x01", "pcm")
+
+    assert heard == [b"\x00\x01"] and listener.on_meter is None
 
 
 class TestTheMeter:

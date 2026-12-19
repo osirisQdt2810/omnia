@@ -12,6 +12,11 @@
   a question is about. Off: no note-content tool is offered and no note is indexed. A learner
   who turned the old switch off keeps it off: only an unset key reads as on.
 
+* ``live_transcription`` — "Live transcription" (ADR-120). On by default: with a speech model that
+  transcribes live (omnia-infer's ``stream`` capability) the microphone shows the question's
+  words while it is spoken, and a final pass corrects them. Off: the question is transcribed
+  once it is finished, as before.
+
 Raw reads, merged writes (ADR-010/027): a key a newer build adds survives, and an unreadable
 value reads as the default.
 """
@@ -36,6 +41,7 @@ class AssistantSettings:
     #: Persisted key names (ADR-010: never renamed).
     SHARE_SETUP: ClassVar[str] = "share_setup"
     INCLUDE_CARDS: ClassVar[str] = "include_cards"
+    LIVE_TRANSCRIPTION: ClassVar[str] = "live_transcription"
 
     def __init__(self, repo: Any) -> None:
         self._repo = repo
@@ -55,6 +61,15 @@ class AssistantSettings:
     def set_include_cards(self, on: bool) -> None:
         """Remember the learner's choice (one merged write)."""
         self._repo.update_section(self.SECTION, {self.INCLUDE_CARDS: bool(on)})
+
+    def live_transcription(self) -> bool:
+        """Whether a spoken question is transcribed live where its model can (on unless turned
+        off)."""
+        return self._flag(self.LIVE_TRANSCRIPTION, True)
+
+    def set_live_transcription(self, on: bool) -> None:
+        """Remember the learner's choice (one merged write)."""
+        self._repo.update_section(self.SECTION, {self.LIVE_TRANSCRIPTION: bool(on)})
 
     def _flag(self, key: str, default: bool) -> bool:
         try:

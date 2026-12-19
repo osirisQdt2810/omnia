@@ -143,6 +143,11 @@ _REFUSALS: dict[str, Text] = {
         "This endpoint has not installed this model: install it in AI settings → 🔑 Keys.",
         "Endpoint này chưa cài model này: hãy cài nó trong Cài đặt AI → 🔑 Key.",
     ),
+    "language_unsupported": Text(
+        "This model does not transcribe this language live; the question is transcribed when "
+        "it is finished.",
+        "Model này không chép lời trực tiếp ngôn ngữ này; câu hỏi được chép lời khi nói xong.",
+    ),
     "cancelled": Text(
         "Cancelled; nothing was changed.", "Đã hủy; chưa có gì thay đổi."
     ),

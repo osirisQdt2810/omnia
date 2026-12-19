@@ -27,9 +27,13 @@ class ModelObject:
     #: What a request to it can use (1.2): ``prompt`` (a transcription's ``prompt`` biases what
     #: it hears), ``word_timestamps``, ``phonemes`` (it hears sounds and takes a
     #: ``reference_text``), ``score`` (1.3: ``POST /v1/audio/score`` scores candidate
-    #: transcripts against a clip; a phoneme model by their phonemes, 1.4). Empty for a
-    #: hand-configured model, and from a server older than 1.2.
+    #: transcripts against a clip; a phoneme model by their phonemes, 1.4), ``stream`` (1.5:
+    #: ``WebSocket /v1/audio/stream`` transcribes it live). Empty for a hand-configured model,
+    #: and from a server older than 1.2.
     capabilities: tuple[str, ...] = ()
+    #: The spoken languages a ``stream`` model transcribes live (1.5; ISO 639-1); empty for a
+    #: model without the capability.
+    stream_languages: tuple[str, ...] = ()
     object: str = "model"
     owned_by: str = "omnia-infer"
 

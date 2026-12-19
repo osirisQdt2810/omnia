@@ -190,6 +190,12 @@ class AssistantSession:
         """
         return self._manager.provider_view("assistant").stt()
 
+    def live_speech(self) -> Any:
+        """The live counterpart of :meth:`speech` (ADR-120): the same choice's model over
+        omnia-infer's live transcription, or None when the choice is no endpoint of the
+        learner's own. Built per question; cheap (no network)."""
+        return self._manager.provider_view("assistant").streaming_stt()
+
     def model_pick(self) -> ModelPick:
         """The model the next question would be answered by (the composer's Model chip):
         read afresh, so a choice made in AI settings shows at once."""

@@ -28,7 +28,13 @@ from omnia_infer.client.schemas.admin.settings import IdlePolicy, ServerSettings
 from omnia_infer.client.schemas.admin.status import StopRequest
 from omnia_infer.client.schemas.openai.embeddings import EmbeddingRequest
 from omnia_infer.client.schemas.openai.speech import SpeechRequest
+from omnia_infer.client.schemas.openai.transcription import (
+    StreamEvent,
+    StreamEventType,
+    StreamStart,
+)
 from omnia_infer.client.schemas.values import MODE_HEADER, Health
+from omnia_infer.client.streaming import TranscriptStream
 from omnia_infer.client.transport import StreamResponse, Transport, TransportResponse
 
 __all__ = [
@@ -49,7 +55,11 @@ __all__ = [
     "ServerSettings",
     "SpeechRequest",
     "StopRequest",
+    "StreamEvent",
+    "StreamEventType",
     "StreamResponse",
+    "StreamStart",
+    "TranscriptStream",
     "Transport",
     "TransportResponse",
 ]

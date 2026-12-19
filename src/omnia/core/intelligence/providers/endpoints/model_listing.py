@@ -18,8 +18,10 @@ endpoint** lists the models that endpoint has for the picker's kind (``text``, `
 A sounds model (capability ``phonemes``, omnia-infer 1.2, ADR-101) is a speech model that hears
 sounds: the kind ``phonemes`` lists only those, and ``stt`` never does. A scoring model (capability
 ``score``, omnia-infer 1.3: a Whisper model scoring candidate transcripts) is a speech model the
-kind ``score`` lists, and only those. Only omnia-infer's catalog says which they are; an OpenAI
-listing has none.
+kind ``score`` lists, and only those. A live speech model (capability ``stream``, omnia-infer
+1.5, ADR-120) is a speech model marked "live in the Assistant": its microphone transcribes with
+it while the learner speaks. Only omnia-infer's catalog says which they are; an OpenAI listing
+has none.
 
 An endpoint that cannot be reached, or lists nothing of the kind, gives a reason instead (and,
 for an omnia-infer, where to install one: its card for a key that may, its admin otherwise). Answers are kept per endpoint
@@ -111,6 +113,8 @@ _START_IT = Text(
     "Nếu nó chạy trên máy tính này, hãy mở lại danh sách để khởi động nó.",
 )
 _LOADED = Text("Loaded now", "Đã nạp")
+#: A speech model that transcribes live (omnia-infer 1.5's ``stream``, ADR-120).
+_LIVE = Text("live in the Assistant", "trực tiếp trong Trợ lý")
 _RECOMMENDED = Text("recommended", "khuyên dùng")
 _SLOW_ON_CPU = Text(
     "not recommended on CPU (slow)", "không khuyên dùng trên CPU (chậm)"
@@ -369,6 +373,8 @@ class EndpointModelLister:
                 notes: list[Text] = [Text(size, size)]  # i18n: keep (a size)
                 if model.loaded:
                     notes.append(_LOADED)
+                if kind == "stt" and model.streams:
+                    notes.append(_LIVE)
                 warn = _NONE
                 if model.recommended:
                     notes.append(_RECOMMENDED)

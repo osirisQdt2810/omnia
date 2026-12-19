@@ -61,6 +61,10 @@ html, body { height: 100%; }
 .as-model-box { margin: var(--s2) 0 0; max-height: 45vh; overflow-y: auto; }
 .as-model-box[hidden] { display: none; }
 .as-model-box .omnia-fm { margin-top: 0; }
+.as-live-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 0; }
+.as-live-status { font-size: var(--t-help); color: var(--fg-muted); }
+.as-live-status[data-live="true"] { color: var(--fg); }
+#as-input.as-tentative { color: var(--fg-muted); font-style: italic; }
 
 .as-thread {
   flex: 1; min-height: 0; overflow-y: auto; padding: var(--s2) 2px;

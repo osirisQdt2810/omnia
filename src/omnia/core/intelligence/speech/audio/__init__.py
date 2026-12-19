@@ -8,6 +8,7 @@ headless.
 Modules:
 
 - ``devices``: This computer's microphones, by name, through Qt's media devices.
+- ``downmix``: A live stream's chunks as 16-bit mono PCM, at the device's own rate.
 - ``live_input``: A microphone as a live stream of raw PCM chunks, through Qt's audio input.
 - ``pcm_format``: The shape of raw PCM audio as a capture device delivers it (pure, stdlib
   only).
@@ -17,6 +18,7 @@ Modules:
 
 from __future__ import annotations
 
+from omnia.core.intelligence.speech.audio.downmix import Downmix
 from omnia.core.intelligence.speech.audio.pcm_format import PcmFormat
 from omnia.core.intelligence.speech.audio.wav import (
     SAMPLE_WIDTH,
@@ -26,6 +28,7 @@ from omnia.core.intelligence.speech.audio.wav import (
 
 __all__ = [
     "SAMPLE_WIDTH",
+    "Downmix",
     "PcmFormat",
     "WavClip",
     "WavFormatError",
