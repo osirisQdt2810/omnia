@@ -53,7 +53,7 @@ class FitAnswer:
     def targets(self, heard: str) -> FitTargets:
         """The targets of a transcript, over each accepted answer on its line."""
         answers = HintCard(expected=self.expected).answers
-        return FitTargets(heard, answers, self.key_phrases)
+        return FitTargets(heard, answers, self.key_phrases, language=self.language)
 
 
 @dataclass

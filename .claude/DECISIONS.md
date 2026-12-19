@@ -5687,3 +5687,20 @@ A learner's "pounce" was written "Pounds" by every Whisper model (large-v3, turb
 - **"Accept by sounds", a threshold on the phoneme match share that accepted an answer**: built, then dropped by the maintainer. Phoneme scoring fixes the transcript; grading stays the graders' job.
 - **A plain argmax by sounds**: replaced by the maintainer with the ratio rule both methods share.
 - **A separate free-hesitations-per-key-phrase setting**: rejected by the maintainer; one free per key phrase stays.
+
+## ADR-119: Acoustic-check candidates come from CandidateSources; a long answer without key phrases is weighed by its aligned stretches (amends ADR-118)
+**Date:** 2026-12-19
+**Status:** Accepted
+
+### Context
+A long answer without key phrases had one candidate, the whole answer, and it almost always lost: it also put in the words the learner never said (answer "X Y Z T", said "X Y T", heard "X' Y T").
+
+### Decision
+- `listening/candidate_sources/` holds the `CandidateSource` interface (`source.py`, with `MIN_LIKENESS`), what its sources share (`weighed.Candidate`, `take.HeardTake`) and one subpackage per source: `whole/` (`WholeAnswerSource`), `key_phrase/` (`KeyPhraseSource`), `aligned_stretch/` (`AlignedStretchSource`). `recognition/acoustic/candidates.AcousticCandidates` composes them and keeps its public API (`texts`, `candidates`, `needed`, `says`, `rated`, `judge`, `long`). The sources sit beside `recognition/` because `acoustic/` is already at the deepest level allowed (R5) and `recognition/` already holds six subpackages (R4).
+- On a long answer the key phrases are scored when the card has any. Only a card without key phrases has its aligned stretches scored.
+- `AlignedStretchSource` aligns each answer with the transcript using the matcher's own aligner. `PhraseAlignment.pairs` (new, public) returns the alignment's `AlignedPair`s, with words paired at ≥ `MIN_LIKENESS` by the card language's `FuzzyPhoneticScorer`. Each back-to-back run of pairs heard otherwise becomes one candidate, at most `MAX_STRETCH` = 4 answer words, with the answer's words put in place. An answer word left out of the alignment is never inserted, and words said beyond the answer are kept. A stretch that rebuilds a whole answer is left to the whole answer. The stretches are ordered by likeness, and `MAX_CANDIDATES` caps the list.
+- The verdict is the same as for key phrases (`ACCEPT_RATIO`, non-overlapping spans, the likeliest first), under both Scoring methods. Fit to the answer draws one more meter per aligned stretch (`Candidate.aligned`).
+
+### Consequences
+- (+) One misheard word in a long answer without key phrases can be accepted without the words the learner left out.
+- (−) A run longer than four misheard words is split into separate candidates.

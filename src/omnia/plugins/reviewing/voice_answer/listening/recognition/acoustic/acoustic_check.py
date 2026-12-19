@@ -107,7 +107,10 @@ class AcousticCheck(RecognitionHint):
     ) -> Hearing:
         heard = stt.transcribe(audio, mime="audio/wav", language=language)
         candidates = AcousticCandidates(
-            heard.text, self.card.answers, self.card.key_phrases
+            heard.text,
+            self.card.answers,
+            self.card.key_phrases,
+            language=self.card.language,
         )
         if not heard.text.strip() or not candidates.needed:
             return Hearing(heard)

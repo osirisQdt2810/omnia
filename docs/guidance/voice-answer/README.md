@@ -386,6 +386,9 @@ Each level shows its own rows just under it:
      says *Heard “Pounds.” → “pounce” by sounds*, and it is then graded as usual.
   2. For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
+     A long answer without key phrases has each misheard stretch (up to four words) weighed
+     the same way, in place, never adding words you left out: the answer *felt yes zebra then*,
+     said *felt yes then* and heard *fell yes then*, can count as *felt yes then*.
 
   ![Hint strength on Acoustic check: Scoring model and Accept when the answer is at least, indented under it](images/09-hint-acoustic.png)
 - **Light**: **Context fields**, on a note type's or a card's page (**Note types / cards**):

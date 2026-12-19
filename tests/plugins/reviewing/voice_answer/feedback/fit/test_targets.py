@@ -83,3 +83,14 @@ class TestASentenceAnswer:
         (meter,) = targets.meters(_scores(targets, {"have breakfast": 0.3}))
         assert meter.target == self.ANSWER[0] and not meter.phrase
         assert round(meter.ratio, 2) == 0.3
+
+    def test_without_key_phrases_each_aligned_stretch_is_a_meter_too(self):
+        targets = FitTargets(
+            "I wake up at seven, have breakfest.", self.ANSWER, language="en"
+        )
+        whole, stretch = targets.meters(
+            _scores(targets, {"seven and have": 0.2, "seven, have breakfast.": 0.9})
+        )
+        assert whole.target == self.ANSWER[0] and not whole.phrase
+        assert (stretch.target, stretch.heard) == ("breakfast", "breakfest.")
+        assert stretch.phrase and round(stretch.ratio, 2) == 0.9

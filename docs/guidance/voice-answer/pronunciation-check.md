@@ -39,7 +39,8 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    | under 50%, red | **Sounds like something else** | Your recording fits the other word better: practise the word. |
 
    The line under the bar names the other word: *Your audio fits "pounce" 63% as well as
-   "pounds"*. For a sentence with key phrases, each key phrase has its own bar. In **Sounds**
+   "pounds"*. For a sentence with key phrases, each key phrase has its own bar. Without key phrases, a
+   long answer has its own bar, then one per stretch heard otherwise (*felt* for *fell*). In **Sounds**
    mode, the sound heard otherwise is shown beside the share (*/s/*); point at it for the
    difference. The title names the **Scoring method**; the bands are only a display.
 

@@ -72,7 +72,7 @@ _INSERTED = "inserted"
 
 
 @dataclass(frozen=True)
-class _Pair:
+class AlignedPair:
     """Target words ``[target, target_end)`` said as transcript words ``[heard, heard_end)``:
     one to one, or a run of either side written as one word."""
 
@@ -92,7 +92,7 @@ class _Pair:
 class _Alignment:
     """The best alignment: which transcript words each matched target word paired with."""
 
-    pairs: tuple[_Pair, ...]
+    pairs: tuple[AlignedPair, ...]
 
     @property
     def span(self) -> tuple[int, int]:
@@ -157,6 +157,15 @@ class PhraseAlignment(TargetMatcher):
         return self._result(
             verdict, reason, score, coverage, attempts, alignment.span, kept
         )
+
+    def pairs(
+        self, target: tuple[str, ...], heard: tuple[str, ...], accept: float
+    ) -> tuple[AlignedPair, ...]:
+        """The best alignment of ``target`` over ``heard`` pairing words that score ``accept``
+        or more, its pairs in order (none when no word pairs); the Acoustic check reads its
+        aligned stretches from them."""
+        alignment = self._align(target, heard, accept)
+        return alignment.pairs if alignment is not None else ()
 
     def _result(
         self,
@@ -267,7 +276,9 @@ class PhraseAlignment(TargetMatcher):
         # it got there in step[i][j] (a pair, or None for a word skipped). A row 0 of zeros
         # lets the alignment start anywhere in the transcript at no cost.
         best = [[0.0] * (m + 1)] + [[_NONE] * (m + 1) for _ in range(n)]
-        step: list[list[_Pair | str | None]] = [[None] * (m + 1) for _ in range(n + 1)]
+        step: list[list[AlignedPair | str | None]] = [
+            [None] * (m + 1) for _ in range(n + 1)
+        ]
         for i in range(1, n + 1):
             best[i][0] = -DELETION * i
             step[i][0] = _DELETED
@@ -281,23 +292,25 @@ class PhraseAlignment(TargetMatcher):
                         continue
                     pair = self._spans.score(target[i - words : i], heard[j - said : j])
                     earned = best[i - words][j - said] + pair * words
-                    paired = isinstance(step[i][j], _Pair)
+                    paired = isinstance(step[i][j], AlignedPair)
                     if pair >= accept and (
                         earned > best[i][j] or (earned == best[i][j] and not paired)
                     ):
                         best[i][j] = earned
-                        step[i][j] = _Pair(i - words, i, j - said, j, pair)
+                        step[i][j] = AlignedPair(i - words, i, j - said, j, pair)
         end = max(range(m + 1), key=lambda j: best[n][j])
         pairs = self._trace(step, n, end)
         return _Alignment(tuple(reversed(pairs))) if pairs else None
 
     @staticmethod
-    def _trace(step: list[list[_Pair | str | None]], i: int, j: int) -> list[_Pair]:
+    def _trace(
+        step: list[list[AlignedPair | str | None]], i: int, j: int
+    ) -> list[AlignedPair]:
         """Walk back from ``step[i][j]``, collecting the pairs (last first)."""
-        pairs: list[_Pair] = []
+        pairs: list[AlignedPair] = []
         while i > 0 and j > 0:
             move = step[i][j]
-            if isinstance(move, _Pair):
+            if isinstance(move, AlignedPair):
                 pairs.append(move)
                 i, j = move.target, move.heard
             elif move == _INSERTED:
