@@ -77,8 +77,9 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    nhất ở trên), với **Khớp với đáp án** của riêng nó. Nếu engine kia nghe đúng, engine đầu tiên là
    chỗ yếu.
    - **Kiểm tra lại bằng** bắt đầu bằng model bạn đã dùng để kiểm tra lại gần nhất ở đây; lần đầu
-     là model đã nghe bản ghi của bạn. Một engine bạn chưa thiết lập sẽ báo lỗi tới khi bạn thêm key
-     hoặc [endpoint](../glossary/README.vi.md#endpoint) cho nó.
+     là model đã nghe bản ghi của bạn (model riêng của note type, nếu có). Một engine bạn chưa
+     thiết lập sẽ báo lỗi tới khi bạn thêm key hoặc [endpoint](../glossary/README.vi.md#endpoint)
+     cho nó.
    - Tên dài trong một danh sách kết thúc bằng *…*: trỏ vào danh sách để đọc đủ.
    - **Gợi ý đáp án** (cạnh **Chế độ**, bật sẵn) cho model nhận dạng biết đáp án thẻ đang chờ
      trước khi nghe bản ghi của bạn, như phần chấm điểm. Bỏ tick để nghe model hiểu bản ghi của bạn

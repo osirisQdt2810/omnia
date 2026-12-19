@@ -31,6 +31,8 @@ from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeRecorder,
     FakeSTT,
     FakeVoiceInput,
+    scoped,
+    scoped_section,
 )
 
 OPTIONS = ("Paris", "Rome", "Madrid")
@@ -257,6 +259,32 @@ class TestAnAnswerSaidOverSeveralTakes:
 
         assert voice.published[-1] == (7, "that is it, next", "en")
         assert controller.phase == LISTENING and listener.starts == 2
+
+    def test_a_part_is_heard_by_the_note_type_s_own_speech_model(self):
+        # Step-through's parts are takes of the card on screen: its own model hears them.
+        pins: list[dict] = []
+        voice = FakeVoiceInput()
+        settings = VoiceAnswerSettings()
+        controller = VoiceController(
+            settings,
+            bridge=FakeBridge(),
+            recorder=FakeRecorder(),
+            transcriber=lambda **pin: pins.append(pin) or FakeSTT(text="we cache"),
+            checker=AnswerChecker(settings, embedder=lambda: None, llm=lambda: None),
+            voice_input=voice,
+            scoped=scoped(
+                scoped_section(
+                    {"own_speech_provider": "custom:home", "own_speech_model": "tiny"}
+                )
+            ),
+        )
+        voice.expect(7, self.UNTIL)
+
+        controller.toggle()
+        controller.toggle()
+
+        assert pins == [{"provider": "custom:home", "model": "tiny", "mode": ""}]
+        assert voice.published == [(7, "we cache", "en")]
 
     def test_silence_is_listened_to_only_a_few_times(self):
         controller, _bridge, voice, listener = _hands_free()

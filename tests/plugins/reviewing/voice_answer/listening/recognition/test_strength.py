@@ -136,3 +136,21 @@ class TestReadingTheModels:
 
     def test_settings_that_cannot_be_read_grey_nothing(self):
         assert HintAvailability.read(object(), "voice_answer").reasons() == {}
+
+    def test_a_scope_s_own_speech_model_wins_over_the_feature_s(self):
+        repo = _Repo(
+            AIChoice("custom:home", "whisper-small.en"), custom=["custom:home"]
+        )
+        own = AIChoice("custom:home", "parakeet-tdt-0.6b-v2")
+
+        availability = HintAvailability.read(repo, "voice_answer", own)
+
+        assert availability == HintAvailability("parakeet-tdt-0.6b-v2", True)
+        assert set(availability.reasons()) == PROMPTED
+
+    def test_a_blank_own_choice_reads_the_feature_s(self):
+        repo = _Repo(AIChoice("custom:home", "moonshine-base"))
+        assert (
+            HintAvailability.read(repo, "voice_answer", AIChoice()).speech_model
+            == "moonshine-base"
+        )

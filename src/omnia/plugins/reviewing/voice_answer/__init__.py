@@ -352,14 +352,37 @@ class VoiceAnswerPlugin(FeaturePlugin):
         """The declared fields, without the older ones the form no longer offers; Hint
         strength's levels the chosen models cannot use greyed with why (read from ``repo``).
         """
-        fields = [
+        fields = self._form_fields(repo)
+        if repo is None:
+            return fields
+        return self._greyed(fields, HintAvailability.read(repo, self.id))
+
+    def scope_schema(self, repo: Any, values: Mapping[str, Any]) -> list[ConfigField]:
+        """A note type's or card's form: Hint strength's levels greyed by its own speech model
+        when it has one (``values``, ADR-115), else by Voice Answer's."""
+        try:
+            own = VoiceAnswerSettings.parse_obj(dict(values)).speech_choice()
+        # Boundary: values on screen the model refuses are judged by the shared model.
+        except ValueError:
+            own = AIChoice()
+        return self._greyed(
+            self._form_fields(repo), HintAvailability.read(repo, self.id, own)
+        )
+
+    def _form_fields(self, repo: Any) -> list[ConfigField]:
+        """The declared fields, without the older ones the form no longer offers."""
+        return [
             field
             for field in super().config_schema(repo)
             if field.key not in _OFF_FORM_FIELDS
         ]
-        if repo is None:
-            return fields
-        reasons = HintAvailability.read(repo, self.id).reasons()
+
+    @staticmethod
+    def _greyed(
+        fields: list[ConfigField], availability: HintAvailability
+    ) -> list[ConfigField]:
+        """``fields`` with Hint strength's levels ``availability`` rules out greyed with why."""
+        reasons = availability.reasons()
         return [
             (
                 replace(
@@ -505,15 +528,17 @@ class VoiceAnswerPlugin(FeaturePlugin):
             busy=lambda: controller.phase != IDLE,
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the
-        # same microphone, speech model and key-phrase check while Voice Answer is on.
+        # same microphone, speech model and key-phrase check while Voice Answer is on: the
+        # speech model of the card on screen, as its own take would be heard (ADR-115).
         self._practice = SpokenPractice.of(
             settings,
             recorder=recorder,
             listener=listener,
-            transcriber=lambda: ctx.providers.stt(),
+            transcriber=lambda **pin: ctx.providers.stt(**pin),
             check=checker.first,
             before=controller.cancel,
             model=CoverageGrader.from_settings(settings).model(),
+            pin=lambda: controller.card.speech_pin(self._bridge.current_card()),
         )
         services.provide(PRACTICE, self._practice)
         # Any note type or card that listens hands-free (its own mode, or the global one), on

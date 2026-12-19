@@ -96,6 +96,26 @@ class TestSpokenPractice:
             settings.end_silence_seconds * 1000
         )
 
+    def test_a_turn_is_heard_by_the_speech_model_of_the_card_on_screen(self):
+        pins: list[dict] = []
+        on_screen = [{"provider": "custom:home", "model": "tiny", "mode": ""}]
+        practice = SpokenPractice.of(
+            VoiceAnswerSettings(),
+            recorder=object(),
+            listener=object(),
+            transcriber=lambda **pin: pins.append(pin) or "stt",
+            check=lambda *_a: None,
+            before=lambda: None,
+            pin=lambda: on_screen[0],
+        )
+        turn = practice._dictation()
+
+        assert turn._transcription._transcriber() == "stt"
+        # Read per turn: the next card's own model (here none: Voice Answer's).
+        on_screen[0] = {}
+        turn._transcription._transcriber()
+        assert pins == [{"provider": "custom:home", "model": "tiny", "mode": ""}, {}]
+
 
 class TestScoringWhatAnotherFeatureHeard:
     """``score``: Voice Answer's spoken score of a text, lent to the step-through."""

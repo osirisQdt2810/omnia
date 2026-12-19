@@ -220,7 +220,9 @@ class PronunciationCheck:
         self._open_keys = open_keys
         self._bridge = bridge
         self._providers = providers
-        self._picker = RecheckPicker(settings, providers, remember_choice)
+        self._picker = RecheckPicker(
+            settings, providers, remember_choice, self._card.pin_of(bridge.current_card)
+        )
         self._sounds_picker = SoundsPicker(providers)
         self._expected = expected
         self._play_file = play_file

@@ -400,7 +400,7 @@ trong Kiểm tra phát âm dẫn tới đây (**Những model nào? →**).
 | Distil-Whisper *medium.en* và *large-v3* trên omnia-infer | Không | Có |
 | Parakeet và Moonshine trên omnia-infer | Không | Không |
 | Bộ nhận dạng âm (wav2vec2) | Không bao giờ được gợi ý: nó nghe âm | Không |
-| Model trên mây (OpenAI, Groq) | Được gửi lời gợi ý; Omnia không kiểm tra được nó có đọc không | Không |
+| Model trên mây (OpenAI, Groq) | Omnia gửi lời gợi ý, nhưng không biết được model có đọc nó không | Không |
 
 - Chỉ model chấm điểm được mới có trong danh sách **Model chấm điểm**. Nó có thể khác model giọng
   nói: một model trên mây chép lời, còn Whisper trên omnia-infer chấm điểm.
@@ -418,7 +418,9 @@ model nhỏ, nhanh cho thẻ từ ngắn, model lớn hơn cho câu trả lời 
 
    ![Trang của một note type: Model chấm điểm và Model giọng nói ghi "Như mọi note type — …"](images/11-note-type-models.vi.png)
 3. **Lưu cho note type này**. Câu trả lời của nó giờ được nghe (và chấm) bằng model đó; các note
-   type khác giữ model của trang.
+   type khác giữ model của trang. Cũng model đó nghe các thẻ của nó khi luyện nói trong
+   Conversation View và Step-through, **Kiểm tra lại bằng** trong Kiểm tra phát âm bắt đầu bằng
+   nó, và **Mức gợi ý** trên trang của note type làm mờ những mức model đó không dùng được.
 
 Để ở *Như mọi note type* thì note type đi theo model của trang mỗi khi bạn đổi. Danh sách nhà cung
 cấp và [endpoint](../glossary/README.vi.md#endpoint) giống nhau cho mọi note type: thêm ở **🔑

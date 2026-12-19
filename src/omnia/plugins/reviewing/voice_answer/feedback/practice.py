@@ -4,7 +4,8 @@ Conversation View's "Practise the whole conversation" asks a whole interview alo
 after another, outside any card's own answer. It needs what Voice Answer already has: this
 computer's chosen microphone, the learner's speech model and endpointing, and the key-phrase
 check. So Voice Answer publishes them, while it is on, under :data:`CAPABILITY` (ADR-019): the
-other feature finds them by name, and finds nothing once Voice Answer is off.
+other feature finds them by name, and finds nothing once Voice Answer is off. A turn is heard by
+the speech model of the card on screen (its note type's or card's own, ADR-115).
 
 It also SCORES what another feature heard (:meth:`SpokenPractice.score`): the spoken score's
 formula (correctness × speed × (1 − hesitation) × (1 − self-correction), ADR-103/105) on a
@@ -22,7 +23,7 @@ No ``aqt`` import: the parts that touch Anki are handed in, or reached through
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any, Optional
 
@@ -85,15 +86,18 @@ class SpokenPractice:
         *,
         recorder: Any,
         listener: Any,
-        transcriber: Callable[[], Any],
+        transcriber: Callable[..., Any],
         check: Callable[[str, ModelAnswer, str], Any],
         before: Callable[[], None],
         model: Optional[ScoreModel] = None,
+        pin: Callable[[], Mapping[str, str]] = dict,
     ) -> SpokenPractice:
         """Voice Answer's practice, on its own recorder and live input (its microphone).
 
         The endpointing is the learner's (pause, sensitivity, noise handling), with room
         for an interview answer: :data:`_START_MS` to start, :data:`_SPEAK_MS` to speak.
+        Each turn is heard by ``transcriber(**pin())``: the speech model of the card on
+        screen, its note type's or card's own (ADR-115), else ``{}`` (Voice Answer's).
         """
         timings = Endpointing.from_settings(settings)
         endpointing = replace(
@@ -116,7 +120,7 @@ class SpokenPractice:
             lambda: DictationPipeline(
                 recorder=recorder,
                 listener=listener,
-                transcriber=transcriber,
+                transcriber=lambda: transcriber(**pin()),
                 background=background,
                 timer=anki_compat.single_shot,
                 language=lambda: language,

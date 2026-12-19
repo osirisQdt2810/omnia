@@ -32,9 +32,10 @@ from __future__ import annotations
 import re
 from collections.abc import MutableMapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language.i18n import Text
 
 logger = get_logger("voice_answer")
@@ -129,12 +130,19 @@ class HintAvailability:
         return found
 
     @classmethod
-    def read(cls, repo: Any, plugin_id: str) -> HintAvailability:
-        """What ``repo`` says now: ``plugin_id``'s speech choice (else Omnia's default) and the
-        learner's endpoints. Never raises: settings that cannot be read grey nothing."""
+    def read(
+        cls, repo: Any, plugin_id: str, own: Optional[AIChoice] = None
+    ) -> HintAvailability:
+        """What ``repo`` says now: ``own``, a note type's or card's own speech model (ADR-115),
+        else ``plugin_id``'s speech choice (else Omnia's default), and the learner's endpoints.
+        Never raises: settings that cannot be read grey nothing."""
         try:
             llm, stt = repo.llm_settings(), repo.stt_settings()
-            choice = repo.ai_preset(plugin_id).choice("stt")
+            choice = (
+                own
+                if own is not None and own.provider
+                else repo.ai_preset(plugin_id).choice("stt")
+            )
             provider = choice.provider or str(stt.provider or "")
             model = choice.model
             if not model and provider == stt.provider:

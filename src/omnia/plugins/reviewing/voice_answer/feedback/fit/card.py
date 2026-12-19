@@ -49,12 +49,20 @@ class CheckCard:
         self._providers = providers
         self._run_async = run_async
 
+    def speech_pin(self, card: Any) -> dict[str, str]:
+        """``card``'s own speech model as the provider hub's pin (``{}``: Voice Answer's)."""
+        cards = self._cards()
+        return cards.speech_pin(card) if cards is not None and card is not None else {}
+
+    def pin_of(self, current: Callable[[], Any]) -> Callable[[], dict[str, str]]:
+        """The pin of the card ``current`` returns, read each time (the re-check picker starts
+        on the model that heard the take)."""
+        return lambda: self.speech_pin(current())
+
     def speech(self, card: Any) -> Any:
         """The speech model ``card`` is heard with: its own, else Voice Answer's (raises what
         building it raises)."""
-        cards = self._cards()
-        pin = cards.speech_pin(card) if cards is not None and card is not None else {}
-        return self._providers().stt(**pin)
+        return self._providers().stt(**self.speech_pin(card))
 
     def scorer(self, card: Any) -> Optional[TranscriptScoring]:
         """``card``'s Scoring model: its own, else the shared one (None: none chosen)."""

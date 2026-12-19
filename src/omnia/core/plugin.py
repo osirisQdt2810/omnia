@@ -203,6 +203,19 @@ class Component:
 
         return schema_from_model(self.config_model)
 
+    def scope_schema(self, repo: Any, values: Mapping[str, Any]) -> list[ConfigField]:
+        """The options a note type's or card's form draws (ADR-090, ADR-098).
+
+        The default is :meth:`config_schema`: the same rows as the feature's own page. A
+        plugin whose options depend on a value a scope may have its own of (a note type's own
+        model, ADR-115) reads it from ``values``.
+
+        Args:
+            repo: The :class:`~omnia.core.components.config.repository.ConfigRepository`.
+            values: The scope's own values as the form holds them (stored, or on screen).
+        """
+        return self.config_schema(repo)
+
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
         """How this feature acts on one deck or note type, in one line, for the Assistant.
 

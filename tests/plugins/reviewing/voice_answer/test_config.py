@@ -919,6 +919,41 @@ class TestHintStrength:
         }
         assert "moonshine-base" in field.choice_unavailable["full"]
 
+    @staticmethod
+    def _greyed_on_scope(values):
+        """Hint strength's greyed levels on a scope's form whose shared model is Whisper."""
+        from types import SimpleNamespace
+
+        repo = SimpleNamespace(
+            llm_settings=lambda: SimpleNamespace(
+                custom_providers=lambda: ["custom:home"],
+                endpoint_models=lambda p, k: [],
+            ),
+            stt_settings=lambda: SimpleNamespace(provider="", endpoint_model=""),
+            ai_preset=lambda pid: SimpleNamespace(
+                choice=lambda kind: AIChoice("custom:home", "whisper-small.en")
+            ),
+        )
+        field = next(
+            f
+            for f in VoiceAnswerPlugin().scope_schema(repo, values)
+            if f.key == "hint_strength"
+        )
+        return set(field.choice_unavailable or {})
+
+    def test_a_scope_s_own_speech_model_greys_its_levels(self):
+        own = {
+            "own_speech_provider": "custom:home",
+            "own_speech_model": "parakeet-tdt-0.6b-v2",
+        }
+        assert self._greyed_on_scope(own) == {"light", "sound_alikes", "full"}
+
+    def test_a_scope_without_its_own_reads_the_shared_model(self):
+        assert self._greyed_on_scope({}) == set()
+
+    def test_values_the_model_refuses_read_the_shared_model(self):
+        assert self._greyed_on_scope({"neighbours": "many"}) == set()
+
 
 class TestTheModelsAScopeReads:
     """A note type's or card's own speech and Scoring models (ADR-115); blank: the shared."""

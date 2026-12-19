@@ -172,6 +172,31 @@ class TestVoiceAnswersFieldPickers:
         assert rows["key_phrases_field"]["overridable"] is True
         assert rows["shortcut"]["overridable"] is False
 
+    def test_hint_strength_is_greyed_by_the_scope_s_own_speech_model(self, window):
+        window._manager._plugin = get_registered()["voice_answer"]()
+
+        def unavailable(values):
+            page = window._on_note_type(
+                {
+                    "id": "voice_answer",
+                    "action": "render",
+                    "noteType": "7",
+                    "values": values,
+                }
+            )
+            row = next(r for r in page["fields"] if r["key"] == "hint_strength")
+            why = row.get("choiceUnavailable") or [""] * len(row["choices"])
+            return dict(zip(row["choices"], why, strict=True))
+
+        own = unavailable(
+            {
+                "own_speech_provider": "custom:home",
+                "own_speech_model": "parakeet-tdt-0.6b-v2",
+            }
+        )
+        assert "parakeet-tdt-0.6b-v2" in own["full"]
+        assert not unavailable({}).get("full")
+
 
 class TestSave:
     def test_a_full_copy_is_stored_and_the_feature_reloads(self, window):
