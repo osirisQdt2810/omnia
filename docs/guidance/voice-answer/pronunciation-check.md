@@ -12,8 +12,10 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    - Drag its left edge to make it wider or narrower; it keeps that width next time. **✕** or
      `Esc` closes it.
    - The row at the top: **▶ Replay mine** plays your own recording, **🔊 Hear the answer** says
-     the answer in your default voice, **↻ Try again** records you again (step 2), and **Listen
-     to** switches between **Words** and **Sounds** (step 5).
+     the answer in your default voice, **↺ Re-run on this audio** hears and weighs the same
+     recording again from the start (after a model finished downloading, or omnia-infer came
+     back), **↻ Try again** records you again (step 2), and **Listen to** switches between
+     **Words** and **Sounds** (step 5).
    - The card under it is what the model heard. Its first line names the model, how sure it was
      overall and how long your recording is. Under **Heard** is the text it wrote: a dotted
      underline marks a word it was unsure of; a wavy one and **?** mean it nearly guessed. Point at
@@ -41,13 +43,27 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    mode, the sound heard otherwise is shown beside the share (*/s/*); point at it for the
    difference.
 
+   **Try another hint level.** Under **Fit to the answer**, **Hint strength** starts on your
+   note type's level: **Off**, **Acoustic check**, **Light**, **Sound-alikes** or **Full**. Pick
+   another to hear the same recording at that level, as grading would, with the note type's
+   settings as they are now (its Context fields, Neighbours, acceptance and models): nothing is
+   set in the panel. *Heard at Light: "…"* says what that level heard, and the bars weigh it.
+   - A level that cannot run on this card is marked with a red dot, and picking it shows a red
+     line right under the picker naming what is missing: *Missing: a Scoring model…*, *Missing:
+     Context fields…*, *Missing: a one-word answer…*, or a speech model that reads no hint.
+   - The line under it warns that hints and scoring work only with some models; **Which
+     models? →** opens [the list](README.md#which-models-can-hint-and-score).
+
+   ![Hint strength under Fit to the answer on Light: a red line names the missing Context fields, then the warning with Which models?](images/p06-levels.png)
+
    Then listen and say it again without leaving the panel: **▶ Replay mine**, **🔊 Hear the
    answer**, then **↻ Try again**. Speak, and press **■ Stop**. Your new recording is heard and
    weighed the same way, and the bars update. The card keeps the grade of your first answer.
 
    **Fit to the answer** needs a **Scoring model** (*Voice Answer* → **Hint strength** →
-   **Acoustic check**, see [Hint strength](README.md#hint-strength)). Without one, the card shows a
-   line saying where to choose it.
+   **Acoustic check**, see [Hint strength](README.md#hint-strength)), or the note type's own
+   ([A model per note type](README.md#a-model-per-note-type)). Without one, the card shows a line
+   saying where to choose it.
 
    ![Fit to the answer on a word card: pounce heard as Pounds, 63%, the letters "ce" highlighted](images/p05-fit.png)
 3. **Ask "Is it me or the model?"** It appears only when a word was missed. A synthetic voice reads
@@ -95,14 +111,16 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
    model turns it into words (for example *Stove*), and Voice Answer grades those words against
    the answer (*surf*). The sounds model plays no part in grading. On the back, the 🗣 or the
    shortcut opens the check, where **Listen to** offers **Words** or **Sounds**.
-2. **Words.** A speech model (the one that heard your recording, or the one picked in
-   **Re-check with**) returns words, each with how sure it was. Each word of the answer is
-   compared, and a wrong one is shown in red: *surf → heard "Stove"*. You learn which word was
-   wrong, not which sound.
-3. **Sounds.** Your recording and the answer's text go to the sounds model (wav2vec2, on the
-   CPU). It hears your recording as sounds, */s t ɑː f/*, without guessing words, and turns
-   the answer into its standard sounds, */s ɜː f/*, from a pronunciation dictionary. The two
-   are lined up:
+2. **Words.** The speech model's words are compared with the answer. A speech model (your note
+   type's, or the one picked in **Re-check with**) returns words, each with how sure it was. Each
+   word of the answer is compared, and a wrong one is shown in red: *surf → heard "Stove"*. You
+   learn which word was wrong, not which sound.
+3. **Sounds.** A phoneme model hears you sound by sound. Your recording and the answer's text go
+   to the sounds model: wav2vec2 trained to write sounds rather than words (a phoneme CTC
+   model), run as ONNX by omnia-infer on the CPU. It hears your recording as sounds, */s t ɑː
+   f/*, without guessing words, and turns the answer into its expected sounds, */s ɜː f/*, from
+   a pronunciation dictionary. The answer only gives the sounds to compare with: it never
+   steers what the model hears, so a sounds model is never hinted. The two are lined up:
 
    ```
    standard: s – ɜː f
@@ -118,6 +136,7 @@ You answered a [speaking card](terms.md#speaking-card) by voice, and a word you 
 | Used for grading | yes | no |
 | Where | Voice Answer, and **Words** here | **Sounds** here only |
 | Answers | "Which word did you say?" | "How did you pronounce each sound?" |
+| Hinted with the answer | while **Hint the expected answer** is ticked | never |
 
 **Diagnostic only:** Sounds never changes the card's grade, and picking a sounds model never
 replaces Voice Answer's speech model.
@@ -151,7 +170,9 @@ replaces Voice Answer's speech model.
 | **🔊** or *Is it me or the model?* shows a voice error | Set a default voice in *AI settings* → **Sound**, and press **Run test** there. |
 | **Re-check** takes long the first time | That model size is downloading; a progress window says so. |
 | No bar under **Fit to the answer**, only a line | No **Scoring model** is chosen. Pick one in *Voice Answer* → **Hint strength** → **Acoustic check** (a Whisper model on omnia-infer 1.3 or newer). |
-| *"Fit to the answer could not be weighed: …"* | The Scoring model could not run; the message says why. Start or update omnia-infer, or pick another Scoring model. |
+| *"Fit to the answer could not be weighed: …"* | The Scoring model could not run; the message says why. Start or update omnia-infer, or pick another Scoring model, then press **↺ Re-run on this audio**. |
+| A red *Missing: …* line under **Hint strength** | That level cannot run on this card: do what the line names (choose a Scoring model, the note type's Context fields, a speech model that reads a hint), or pick another level. |
+| *"Hearing your take at …"* for long | The model is loading or downloading. Wait, or press **↺ Re-run on this audio** once it is ready. |
 | **↻ Try again** says Voice Answer is using the microphone | Wait until the answer is transcribed, then press it again. |
 | *"Re-check failed: …"* | The model picked in **Re-check with** could not run; the message says why. Pick another, or set it up in *AI settings*. |
 | *"Choose a Sounds model…"* in the Sounds section | Pick one in **Sounds model**. None listed: press **Download a sounds model in AI settings → Keys**, then **⬇ Download** the sound recogniser in your server's **Speech model** list. |
@@ -163,9 +184,10 @@ replaces Voice Answer's speech model.
 
 - On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
   or `Ctrl+Shift+K`.
-- In the panel itself: **▶ Replay mine**, **🔊 Hear the answer**, **↻ Try again** and **Listen
-  to** (Words or Sounds) at the top; **Fit to the answer** in each card; **Re-check with** and
+- In the panel itself: **▶ Replay mine**, **🔊 Hear the answer**, **↺ Re-run on this audio**,
+  **↻ Try again** and **Listen to** (Words or Sounds) at the top; **Fit to the answer** in each
+  card, with **Hint strength** on your recording's card; **Re-check with** and
   **Hint the expected answer**, **Sounds model** and its link to *AI settings* → 🔑 **Keys**.
 - The Scoring model for **Fit to the answer**: *Voice Answer* → **Hint strength** → **Acoustic
-  check** → **Scoring model**.
+  check** → **Scoring model**, or a note type's own under **Note types / cards**.
 - *AI settings* → **Speech** → **Test playground**: the same panel, under a transcribed take.

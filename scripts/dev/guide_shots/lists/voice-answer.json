@@ -190,6 +190,40 @@
       ]
     },
     {
+      "id": "11-note-type-models",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu",
+          "hint_strength": "acoustic"
+        }
+      },
+      "steps": [
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"voice_answer\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Speaking (demo)'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-pane[data-nt=\"edit\"] .omnia-nt-fields [data-key=\"own_speech_model\"]')"},
+        {"do": "js", "code": "document.querySelector('.omnia-nt-fields [data-key=\"acoustic_ratio\"]').scrollIntoView({block:'center'})"},
+        {"do": "wait", "ms": 600}
+      ]
+    },
+    {
       "id": "p01-panel",
       "surface": "reviewer",
       "cards": ["pron"],
@@ -338,6 +372,44 @@
           "scoring_provider": "custom:omnia-infer (local)",
           "scoring_model": "whisper-small",
           "scoring_mode": "cpu"
+        }
+      },
+      "steps": [
+        {
+          "do": "speak",
+          "transcript": "Pounds.",
+          "words": [["Pounds.", 0.34]],
+          "fit": {"pounce": 0.63}
+        },
+        {"do": "pronunciation"}
+      ],
+      "crop": "card"
+    },
+    {
+      "id": "p06-levels",
+      "surface": "reviewer",
+      "cards": ["word"],
+      "fakes": {"omnia_infer": "running"},
+      "config": {
+        "llm": {
+          "custom": {
+            "omnia-infer (local)": {
+              "base_url": "http://localhost:8765/v1",
+              "api_key": "omnia-guide-shots-key",
+              "stt_model": "whisper-small",
+              "stt_mode": "cpu"
+            }
+          }
+        },
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "scoring_provider": "custom:omnia-infer (local)",
+          "scoring_model": "whisper-small",
+          "scoring_mode": "cpu",
+          "hint_strength": "light"
         }
       },
       "steps": [

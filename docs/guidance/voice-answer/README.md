@@ -34,7 +34,9 @@ You study a [speaking card](terms.md#speaking-card):
      **Add a note type or card…**. Until you change it, a card uses its
      [note type](../glossary/README.md#note-type)'s settings, and a note type uses the page's (the banner says so); press
      **Customise**, change what differs, then **Save**. Every setting can differ this way, from
-     **Mode** to the **Spoken score**; the shortcuts and the 🎤 button are the same everywhere.
+     **Mode** to the **Spoken score**, and so can the **Speech model** and the **Scoring model**
+     ([A model per note type](#a-model-per-note-type)); the shortcuts and the 🎤 button are the
+     same everywhere.
    - **Only one card of a note type by voice:** customise the note type with **Answer by voice**
      off, then its card (for example *mean2word*) with it on.
 4. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
@@ -354,8 +356,8 @@ Each level shows its own rows just under it:
   1. **Scoring model**: pick an [endpoint](../glossary/README.md#endpoint) and one of its models
      that can score. Only [omnia-infer](../glossary/README.md#omnia-infer)'s Whisper models can
      (version 1.3 or newer), so the list shows only those. It may differ from the speech model:
-     a cloud model can write your answer while Whisper on this computer scores it. It is one
-     choice for every note type.
+     a cloud model can write your answer while Whisper on this computer scores it. Every note
+     type uses it, unless one picks its own ([A model per note type](#a-model-per-note-type)).
   2. **Accept when the answer is at least**: how likely the answer must be, next to what was
      heard (50% by default). Lower it to accept more near misses; raise it to accept only what
      your audio clearly supports.
@@ -363,7 +365,7 @@ Each level shows its own rows just under it:
      *Accepted by acoustic check: heard “Pounds.”, but your audio fits “Pounce.” 63% as well.*
      For a long answer, each missed key phrase is weighed on its own too, so one misheard phrase
      can count without the whole sentence.
-  4. The same Scoring model draws **Fit to the answer** in the
+  4. The card's Scoring model draws **Fit to the answer** in the
      [Pronunciation check](pronunciation-check.md), whatever the level.
 
   ![Hint strength on Acoustic check: Scoring model and Accept when the answer is at least, indented under it](images/09-hint-acoustic.png)
@@ -381,10 +383,47 @@ Each level shows its own rows just under it:
 
 A level the card cannot use is heard as **Off**, and the result says why: Light on a card with no
 context, Sound-alikes on an answer of several words. A level your models cannot use is greyed
-with the reason: Light, Sound-alikes and Full need a speech model that reads a hint (every
-Whisper model and Distil-Whisper small.en; not Parakeet, Moonshine or the larger Distil-Whisper
-models), and the Acoustic check needs omnia-infer on one of your endpoints. Like every Voice
-Answer setting, a note type or a card can have its own level (**Note types / cards**).
+with the reason: Light, Sound-alikes and Full need a speech model that reads a hint, and the
+Acoustic check a model that can score ([Which models can hint and score](#which-models-can-hint-and-score)).
+Like every Voice Answer setting, a note type or a card can have its own level (**Note types /
+cards**).
+
+### Which models can hint and score
+
+Hints and scoring work only with some models. **Hint strength**'s ⓘ and **Fit to the
+answer** in the Pronunciation check link here (**Which models? →**).
+
+| Speech model | Reads a hint (Light, Sound-alikes, Full) | Can score (Acoustic check, Fit to the answer) |
+|---|---|---|
+| Whisper on [omnia-infer](../glossary/README.md#omnia-infer), any size (*tiny* to *large-v3*, and the *.en* ones) | Yes | Yes (omnia-infer 1.3 or newer) |
+| Distil-Whisper *small.en* on omnia-infer | Yes | Yes |
+| Distil-Whisper *medium.en* and *large-v3* on omnia-infer | No | Yes |
+| Parakeet and Moonshine on omnia-infer | No | No |
+| The sound recogniser (wav2vec2) | Never sent a hint: it hears sounds | No |
+| Cloud models (OpenAI, Groq) | Sent the hint; Omnia cannot check that it is read | No |
+
+- Only a model that can score appears in the **Scoring model** list. It may differ from the speech
+  model: a cloud model can write your answer while Whisper on omnia-infer scores it.
+- On your own omnia-infer, the model's card in **🔑 Keys** lists what it can do.
+
+### A model per note type
+
+A note type, or one card of it, can use its own **Speech model** and **Scoring model**: a small,
+fast model for short word cards, a bigger one for long answers.
+
+1. Press **Note types / cards** beside **Guide**, pick the note type (or card), then
+   **Customise**.
+2. **Speech model** (under **Listening & recognition**) and, while its **Hint strength** is
+   **Acoustic check**, **Scoring model** read *Same as every note type — …*: what the page uses.
+   Pick another model in either.
+
+   ![A note type's page: Scoring model and Speech model read "Same as every note type — …"](images/11-note-type-models.png)
+3. **Save for this note type**. Its answers are now heard (and scored) by that model; other note
+   types keep the page's.
+
+Left on *Same as every note type*, a note type follows the page's model whenever you change it.
+The list of providers and [endpoints](../glossary/README.md#endpoint) is the same for every note
+type: add one in **🔑 Keys**.
 
 ### Say “done” to move on
 
@@ -446,6 +485,9 @@ How it listens:
   one in **Sentence embedding model** just below it ([Omnia’s default](../glossary/README.md#omnias-default) until you do). It lists the
   models installed on your [endpoints](../glossary/README.md#endpoint): install one on the endpoint's card in **🔑 Keys** first.
 - **Endpoints and keys are per computer.** Add them on each computer you review on.
+- **A model per note type can make omnia-infer swap models:** when two note types you review in
+  one session use different models on the same omnia-infer, it may unload one to load the other,
+  a few seconds each time it changes. Keep one model where speed matters.
 - **A narrow window** or Anki's **Hide bottom bar during review** hides the 🎤: the shortcut
   still works. The 🗣 is in the bar only while the 🎤 is.
 - **Recognising a word said on its own:** use the computer's built-in microphone rather than a
@@ -496,6 +538,8 @@ How it listens:
 | A word you said clearly comes out as another word | Speak into the built-in microphone, not a Bluetooth headset's, and raise **Hint strength** (Acoustic check, Sound-alikes or Full). |
 | A level of **Hint strength** is greyed | Read the line under it: pick a Whisper model as the speech model, or add [omnia-infer](../glossary/README.md#omnia-infer) in **🔑 Keys**. |
 | The **Scoring model** list is empty | Install a Whisper model on omnia-infer's card in **🔑 Keys** (omnia-infer 1.3 or newer). |
+| A note type is heard by the wrong model | Open **Note types / cards**, pick it: its **Speech model** reads *Same as every note type* or the model it uses. |
+| The first answer after changing note type takes long | omnia-infer is loading that note type's own model. Use one model for both, or wait: later answers take seconds. |
 | *"… so it was heard without a hint"* | The card cannot use its level (no context for Light, several words for Sound-alikes). Pick its **Context fields**, or another level for its note type. |
 | A wrong answer was *accepted by acoustic check* | Raise **Accept when the answer is at least**, or set **Hint strength** to *Off*. |
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Phrase match** a little. |
@@ -511,7 +555,8 @@ How it listens:
   matching ›**, **Key phrase matching ›**, **Grading** (with **Spoken score ›**) and **After
   answering** (with **Advanced ›**: AI feedback). A group with › opens by its title and stays as
   you left it.
-- **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings.
+- **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings,
+  its own **Speech model** and **Scoring model** included.
 - Grading Status › **Grading order**: whether Answer Grading or Voice Answer decides.
 - *Tools → Omnia* → ⚙ **AI settings** → **Speech**: [Omnia's default](../glossary/README.md#omnias-default) speech model; **🔑 Keys**: your [endpoints](../glossary/README.md#endpoint) and their models.
 - In the reviewer: `Ctrl+Shift+R`, or the 🎤 after **Edit**.
