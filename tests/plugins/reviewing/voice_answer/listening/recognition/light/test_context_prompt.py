@@ -44,3 +44,13 @@ def test_no_context_runs_as_off_and_says_so():
     for context in ("", "Pounce."):
         built = ContextHint(HintCard(expected="pounce", context=context)).prompt()
         assert built.text == "" and "no context" in built.note
+
+
+class TestWhatItLacks:
+    def test_no_context_names_the_context_fields(self):
+        bare = ContextHint(HintCard(expected="pounce", language="en"))
+        assert bare.missing("whisper-base").startswith("Missing: Context fields.")
+        told = ContextHint(
+            HintCard(expected="pounce", language="en", context="The cat … waits.")
+        )
+        assert told.missing("whisper-base") is None

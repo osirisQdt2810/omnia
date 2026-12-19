@@ -1107,6 +1107,9 @@ class TestPronunciationCheckWiring:
         "pron_width",
         "pron_options",
         "pron_keys",
+        "pron_rerun",
+        "pron_fit_level",
+        "pron_guide",
     )
 
     def _speak(self, env) -> None:
@@ -1290,6 +1293,22 @@ class TestPronunciationCheckWiring:
         # The grading transcription ran once, with no expected answer handed to it.
         (_audio, options), *_detailed = env.stt.calls
         assert options == {"mime": "audio/wav", "language": "en"}
+
+    def test_the_take_s_fit_starts_on_the_card_s_level_and_a_pick_moves_it(self, env):
+        env.enable(hint_strength="off", bridge=FakeBridge(side="answer"))
+        self._speak(env)
+        router = env.ctx.web._router
+        router.dispatch("omnia:voice_answer:pron_open", env.reviewer)
+        levels = env.plugin._check._check.levels
+        assert levels is not None and levels.selected == "off"
+
+        router.dispatch(
+            'omnia:{"plugin": "voice_answer", "op": "pron_fit_level", '
+            '"data": {"level": "full"}}',
+            env.reviewer,
+        )
+
+        assert levels.selected == "full"
 
     def test_the_record_key_stops_a_new_take_in_the_panel(self, env):
         env.enable(bridge=FakeBridge(side="answer"))

@@ -11,12 +11,22 @@ the speech model heard, weighed by Voice Answer's Scoring model (omnia-infer's `
 - ``scoring``: :class:`FitScoring`, each transcript of one take weighed once, off the Qt thread
   (:class:`FitAnswer`: what the take is weighed against).
 - ``retake``: :class:`Retake`, ↻ Try again: a new take recorded in the panel.
+- ``levels``: :class:`FitLevels`, the take's card's level picker: the same take heard at each
+  Hint strength from the card's settings as they read now (:class:`CardLevels`: what they are
+  read through).
+- ``card``: :class:`CheckCard`, the card's own speech and Scoring models (ADR-115) and its
+  level picker, as the check uses them.
 
 Pure: no ``aqt``/``anki`` imports.
 """
 
 from __future__ import annotations
 
+from omnia.plugins.reviewing.voice_answer.feedback.fit.card import CheckCard
+from omnia.plugins.reviewing.voice_answer.feedback.fit.levels import (
+    CardLevels,
+    FitLevels,
+)
 from omnia.plugins.reviewing.voice_answer.feedback.fit.report import FitReport
 from omnia.plugins.reviewing.voice_answer.feedback.fit.retake import Retake
 from omnia.plugins.reviewing.voice_answer.feedback.fit.scoring import (
@@ -28,4 +38,14 @@ from omnia.plugins.reviewing.voice_answer.feedback.fit.targets import (
     FitTargets,
 )
 
-__all__ = ["FitAnswer", "FitMeter", "FitReport", "FitScoring", "FitTargets", "Retake"]
+__all__ = [
+    "CardLevels",
+    "CheckCard",
+    "FitAnswer",
+    "FitLevels",
+    "FitMeter",
+    "FitReport",
+    "FitScoring",
+    "FitTargets",
+    "Retake",
+]

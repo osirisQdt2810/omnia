@@ -4,9 +4,11 @@
 read on that card (card > note type > global, :class:`NoteTypeSettings`): the model answer and
 key phrases it is compared with, the text its typing box expects, whether Voice Answer runs on
 it and in which language, whether it listens hands-free, what it does once an answer is written
-down (and when nothing is heard), whether Voice Answer grades it, and how the speech model is
-hinted before it hears an answer (its Hint strength, :meth:`CardReader.hint`). The controller and its hands-free extension ask it;
-the plugin asks it through the controller (:attr:`~.controller.VoiceController.card`).
+down (and when nothing is heard), whether Voice Answer grades it, how the speech model is
+hinted before it hears an answer (its Hint strength, :meth:`CardReader.hint`), and which speech
+and Scoring models hear it (a note type's or card's own, else the shared ones, ADR-115). The
+controller and its hands-free extension ask it; the plugin asks it through the controller
+(:attr:`~.controller.VoiceController.card`).
 
 When the question on screen declared the answers its box accepts (core's
 :class:`~omnia.core.reviewer.answer_events.AcceptedAnswers`: Memory Stages' Level 2 accepts any
@@ -30,6 +32,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     ContextFields,
     HintAids,
     HintCard,
+    HintStrength,
     RecognitionHint,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.off import NoHint
@@ -143,17 +146,42 @@ class CardReader:
             answer.key_phrases or target_words(answer.text, self.language(card))
         )
 
-    def hint(self, card: Any) -> RecognitionHint:
+    def level(self, card: Any) -> str:
+        """``card``'s Hint strength (one this build does not know reads as Full)."""
+        return HintStrength.of(self.settings(card).hint_strength)
+
+    def speech_pin(self, card: Any) -> dict[str, str]:
+        """The speech model ``card`` is heard with, as the provider hub's pin: its note type's
+        or card's own (``{provider, model, mode}``), else ``{}`` (Voice Answer's own choice).
+        """
+        if card is None:
+            return {}
+        choice = self.settings(card).speech_choice()
+        if choice.inherits:
+            return {}
+        return {"provider": choice.provider, "model": choice.model, "mode": choice.mode}
+
+    def aids(self, card: Any) -> HintAids:
+        """What a hint on ``card`` may ask beyond the speech model, with its Scoring model (its
+        note type's or card's own, else the shared one), built once per scope."""
+        if card is None:
+            return self._aids
+        return self._scoped.derived(card, self._aids_of)
+
+    def _aids_of(self, settings: VoiceAnswerSettings) -> HintAids:
+        return self._aids.scoring_with(settings.scoring_choice())
+
+    def hint(self, card: Any, strength: Optional[str] = None) -> RecognitionHint:
         """How the speech model is hinted before it hears an answer to ``card``: its Hint
-        strength, over its expected answer, key phrases and context (no hint when the note
-        cannot be read)."""
+        strength (or ``strength``, a level tried on the same take), over its expected answer,
+        key phrases and context (no hint when the note cannot be read)."""
         if card is None:
             return NoHint(HintCard())
         try:
             settings = self.settings(card)
             view = self._bridge.card_view(card)
             return HINTS.build(
-                settings.hint_strength,
+                settings.hint_strength if strength is None else strength,
                 HintCard(
                     expected=self.expected(card),
                     language=self.language(card),
@@ -162,7 +190,7 @@ class CardReader:
                     neighbours=int(settings.neighbours),
                     accept_ratio=float(settings.acoustic_ratio),
                 ),
-                self._aids,
+                self.aids(card),
             )
         # Boundary: a note that cannot be read is transcribed without a hint.
         except Exception:

@@ -32,6 +32,17 @@ BUSY = Text(
 )
 NOTHING = Text("Nothing was recorded.", "Không ghi âm được gì.")
 NOT_SAVED = Text("The recording could not be saved.", "Không lưu được bản ghi âm.")
+#: The button's words: its label, its label while a new take records, its tooltip.
+WORDS = {
+    "label": Text("↻ Try again", "↻ Thử lại"),
+    "stop": Text("■ Stop", "■ Dừng"),
+    "title": Text(
+        "Say it again without leaving the panel: the new take is heard and weighed the same "
+        "way. The card's grade stays.",
+        "Nói lại mà không rời bảng: bản ghi mới được nghe và so như lần đầu. Điểm của thẻ "
+        "giữ nguyên.",
+    ),
+}
 
 
 class Retake:
@@ -64,6 +75,15 @@ class Retake:
     def recording(self) -> bool:
         """Whether a new take is being recorded (or handed over)."""
         return self._recording or self._stopping
+
+    def payload(self) -> dict[str, Any]:
+        """The button as the panel draws it: its words, and whether a new take records."""
+        recording = self.recording
+        return {
+            "label": tr(WORDS["stop" if recording else "label"]),
+            "title": tr(WORDS["title"]),
+            "recording": recording,
+        }
 
     def start(
         self, on_take: Callable[[bytes], None], on_error: Callable[[str], None]

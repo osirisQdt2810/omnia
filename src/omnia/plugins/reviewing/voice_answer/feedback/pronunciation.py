@@ -24,11 +24,17 @@ in the collection, never synced:
   against the answer's (:class:`~omnia.core.intelligence.speech.pronunciation.modes.SoundsMode`);
   the voice's reading goes through it as well, as a check on the sounds model itself;
 * **Fit to the answer** (:mod:`.fit`), on every result card: how well the take fits the answer
-  (or each key phrase of a long one) next to what that model heard, weighed by Voice Answer's
-  Scoring model; with none chosen, one line saying where to choose one;
+  (or each key phrase of a long one) next to what that model heard, weighed by the card's
+  Scoring model; with none chosen, one line saying where to choose one. On the take's card, a
+  level picker hears the take at each Hint strength from the card's settings
+  (:class:`~.fit.FitLevels`) and links to the guide's list of models (``open_guide``);
+* **↺ Re-run on this audio**: the same take heard and weighed again from the start;
 * **↻ Try again**: a new take recorded in the panel (:class:`~.fit.Retake`), heard and weighed
   as the first was, so listen → say → see the fit is one row. The card's answer and grade stay
   the first take's.
+
+The card's own speech and Scoring models hear and weigh the take
+(ADR-115, :class:`~.fit.CheckCard`).
 
 What it listens to, the sounds model and whether the take is sent the card's recognition prompt
 ("Hint the expected answer") are the window's own picks (the shared
@@ -82,15 +88,16 @@ from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
     StoredCheckOptions,
 )
 from omnia.plugins.reviewing.voice_answer.feedback.fit import (
+    CardLevels,
+    CheckCard,
     FitAnswer,
+    FitLevels,
+    FitReport,
     FitScoring,
     Retake,
 )
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_choice import RecheckChoice
 from omnia.plugins.reviewing.voice_answer.feedback.recheck_picker import RecheckPicker
-from omnia.plugins.reviewing.voice_answer.listening.recognition import (
-    TranscriptScoring,
-)
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     PronunciationView,
 )
@@ -111,15 +118,14 @@ _STEP_FAILED = {
         "Không chạy được Do tôi hay do model?: {error}",
     ),
 }
-#: ↻ Try again's words: the button, the button while a new take records, its tooltip.
-_RETAKE = {
-    "label": Text("↻ Try again", "↻ Thử lại"),
-    "stop": Text("■ Stop", "■ Dừng"),
+#: ↺ Re-run on this audio's words: the button and its tooltip.
+_RERUN = {
+    "label": Text("↺ Re-run on this audio", "↺ Chạy lại trên bản ghi này"),
     "title": Text(
-        "Say it again without leaving the panel: the new take is heard and weighed the same "
-        "way. The card's grade stays.",
-        "Nói lại mà không rời bảng: bản ghi mới được nghe và so như lần đầu. Điểm của thẻ "
-        "giữ nguyên.",
+        "Hear and weigh this same take again from the start, with the models and settings as "
+        "they are now. ↻ Try again records a new take instead.",
+        "Nghe và so lại chính bản ghi này từ đầu, với model và cài đặt hiện tại. ↻ Thử lại thì "
+        "ghi một bản mới.",
     ),
 }
 
@@ -143,6 +149,8 @@ class _Check(CheckState):
     key_phrases: tuple[str, ...] = ()
     # Each transcript of the take weighed against the answer, kept for as long as the take is.
     fit: Optional[FitScoring] = None
+    # The take heard at each Hint strength (the take's card's level picker).
+    levels: Optional[FitLevels] = None
 
 
 class PronunciationCheck:
@@ -165,7 +173,10 @@ class PronunciationCheck:
         open_keys: Opens AI settings on 🔑 Keys (where a sounds model is downloaded).
         on_panel: Told whether the panel is open: True each time it is drawn open, False
             once when it closes (the answer side's "done" listening pauses meanwhile).
-        scorer: Voice Answer's Scoring model, for Fit to the answer (None: none is chosen).
+        cards: What the card's own settings say (its level, hints, speech and Scoring
+            models; Voice Answer's ``CardReader``), or None: the shared speech model, no
+            Scoring model and no level picker.
+        open_guide: Opens the guide's list of the models that read a prompt and score.
         key_phrases: The key phrases of a card.
         recorder: Voice Answer's microphone, for ↻ Try again (None: no Try again).
         recording: Whether Voice Answer is recording or transcribing an answer now.
@@ -188,13 +199,15 @@ class PronunciationCheck:
         remember_options: Callable[[CheckOptions], None] = lambda _options: None,
         open_keys: Callable[[], None] = lambda: None,
         on_panel: Callable[[bool], None] = lambda _open: None,
-        scorer: Optional[TranscriptScoring] = None,
+        cards: Callable[[], Optional[CardLevels]] = lambda: None,
+        open_guide: Callable[[], None] = lambda: None,
         key_phrases: Callable[[Any], Sequence[str]] = lambda _card: (),
         recorder: Any = None,
         recording: Callable[[], bool] = lambda: False,
     ) -> None:
         self._settings = settings
-        self._scorer = scorer
+        self._card = CheckCard(cards, providers, self._run_async)
+        self._open_guide = open_guide
         self._key_phrases = key_phrases
         self._retake = (
             Retake(recorder, bridge.single_shot, recording)
@@ -260,7 +273,7 @@ class PronunciationCheck:
             note=note,
             voice=CheckVoice(self._providers),
             listener=TakeListener(self._run_async),
-            fit=FitScoring(self._scorer, self._run_async, audio),
+            fit=self._card.fit(self._bridge.current_card(), audio),
         )
         logger.info(
             "voice_answer: kept the take of card %s for the Pronunciation check "
@@ -376,8 +389,11 @@ class PronunciationCheck:
         check.expected = self._expected(card)
         check.key_phrases = tuple(self._key_phrases(card))
         self._hold(check)
+        if check.levels is None:
+            check.levels = self._card.levels(card, self._take.audio, check.language)
         if check.take is None and not check.busy:
             self._listen_take(check)
+        self._hear_level(check)
         self._render(check)
 
     def close(self) -> None:
@@ -521,12 +537,33 @@ class PronunciationCheck:
             check.card_id,
             len(audio),
         )
+        check.note = None
+        self._restart(check)
+
+    def rerun(self) -> None:
+        """↺ Re-run on this audio: the kept take heard and weighed again from the start, with
+        the models and settings as they are now (its re-checks and probe start over)."""
+        check = self._live()
+        if check is None or not check.open or check.busy:
+            return
+        logger.info("voice_answer: re-running the check of card %s", check.card_id)
+        self._restart(check)
+
+    def _restart(self, check: _Check) -> None:
+        """Hear the kept take afresh: its words, its fit and its level (the one picked stays),
+        with no re-check or probe."""
         check.take = check.probe = check.stronger = None
-        check.earlier, check.note = [], None
-        check.fit = FitScoring(self._scorer, self._run_async, audio)
+        check.earlier = []
+        check.error = ""
+        card = self._bridge.current_card()
+        audio = self._take.audio
+        check.fit = self._card.fit(card, audio)
+        picked = check.levels.selected if check.levels is not None else ""
+        check.levels = self._card.levels(card, audio, check.language, picked)
         if check.listener is not None:
             check.listener.reset()
         self._listen_take(check)
+        self._hear_level(check)
 
     def _retake_failed(self, check: _Check, error: str) -> None:
         if check is not self._check:
@@ -567,6 +604,20 @@ class PronunciationCheck:
         downloaded."""
         self._open_keys()
 
+    def open_guide(self) -> None:
+        """Fit to the answer's "Which models?": the guide's list of the models that read a
+        prompt and score."""
+        self._open_guide()
+
+    def fit_level(self, level: str) -> None:
+        """The learner picked a level in Fit to the answer: the take is heard at it (once),
+        and its fit shown."""
+        check = self._live()
+        if check is None or check.levels is None or not check.levels.pick(level):
+            return
+        self._hear_level(check)
+        self._render(check)
+
     def list_models(self, request: dict[str, Any]) -> None:
         """A picker asks an endpoint for its models of a kind (answered by push)."""
         from omnia.core.intelligence.providers.hub.views import ModelListRequest
@@ -579,7 +630,7 @@ class PronunciationCheck:
         if check is None or check.busy or not check.expected:
             return
         try:
-            stt = self._providers().stt()
+            stt = self._card.speech(self._bridge.current_card())
             pending = stt.pending_download()
         # Boundary: as for a re-check.
         except Exception as exc:
@@ -651,7 +702,7 @@ class PronunciationCheck:
         """How the take is heard with the window's picks (``mode``: another one's, for a
         prefetch). Built on the Qt thread: the take may be let go before the work starts.
         """
-        stt = self._providers().stt()
+        stt = self._card.speech(self._bridge.current_card())
         pending = stt.pending_download()
         mode = mode or self._options.listens_to
         sounds = self._options.sounds
@@ -687,7 +738,9 @@ class PronunciationCheck:
         if check.busy == OPENING:
             check.busy = check.status = ""
         self._render(check)
-        self._weigh(check, heard)
+        if check.levels is None:
+            # No level picker: the take's own card weighs what was heard here.
+            self._weigh(check, heard)
         self._prefetch(check)
 
     def _weigh(self, check: _Check, heard: Heard) -> None:
@@ -705,6 +758,24 @@ class PronunciationCheck:
     @staticmethod
     def _fit_answer(check: _Check) -> FitAnswer:
         return FitAnswer(check.expected, check.key_phrases, check.spoken_language)
+
+    def _hear_level(self, check: _Check) -> None:
+        """Hear the take at the picked level and weigh it, unless it was (off the Qt
+        thread)."""
+        if check.levels is None or not check.open:
+            return
+
+        def came() -> None:
+            if check is self._check:
+                self._render(check)
+
+        self._card.hear(
+            check.levels,
+            check.fit,
+            self._fit_answer(check),
+            self._bridge.current_card(),
+            came,
+        )
 
     def _prefetch(self, check: _Check) -> None:
         """Words shown and a sounds model picked: ask it now, so Sounds is quick."""
@@ -853,20 +924,13 @@ class PronunciationCheck:
             self._sounds_picker.payload(self._options.sounds),
             locked=check.busy in (RECHECKING, PROBING, RETAKING),
         )
-        payload["retake"] = self._retake_payload()
+        payload["retake"] = self._retake.payload() if self._retake is not None else None
+        payload["rerun"] = {
+            "label": tr(_RERUN["label"]),
+            "title": tr(_RERUN["title"]),
+        }
         self._fits(check, payload)
         return payload
-
-    def _retake_payload(self) -> Optional[dict[str, Any]]:
-        """↻ Try again's button: its words, and whether a new take is recording."""
-        if self._retake is None:
-            return None
-        recording = self._retake.recording
-        return {
-            "label": tr(_RETAKE["stop" if recording else "label"]),
-            "title": tr(_RETAKE["title"]),
-            "recording": recording,
-        }
 
     def _fits(self, check: _Check, payload: dict[str, Any]) -> None:
         """Each result card's Fit to the answer, under what its model heard."""
@@ -877,7 +941,18 @@ class PronunciationCheck:
         take, heard = check.take, payload.get("heard")
         if take is not None and heard is not None:
             sounds = take.sounds.check if take.sounds is not None else None
-            heard["fit"] = fit.block(answer, take.transcript.text, sounds)
+            levels = check.levels
+            if levels is None:
+                heard["fit"] = fit.block(answer, take.transcript.text, sounds)
+            else:
+                # What the picked level heard is weighed; a level that lacks something only
+                # says what.
+                text = levels.text() if levels.lacking is None else ""
+                block = fit.block(answer, text, sounds) if text else None
+                heard["fit"] = {
+                    **(block or FitReport.note()),
+                    "levels": levels.payload(),
+                }
         for card, result in zip(payload["rechecks"], check.rechecks, strict=True):
             card["fit"] = fit.block(answer, result.transcript.text)
 

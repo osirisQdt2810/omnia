@@ -167,6 +167,18 @@
 
 /* -- Fit to the answer: a meter per target ------------------------------------------------- */
 .omnia-pron-panel .omnia-pron-fit { display: flex; flex-direction: column; gap: var(--s2); }
+/* Fit to the answer's Hint strength picker: five levels, wrapping on a narrow panel. */
+.omnia-pron-panel .omnia-pron-levels-seg { flex-wrap: wrap; max-width: 100%; }
+.omnia-pron-panel .omnia-pron-levels-seg .omnia-pron-seg-btn { padding: 0 7px; font-size: var(--t-help); }
+/* A level that lacks a setting: a small dot after its name (its tooltip says what). */
+.omnia-pron-panel .omnia-pron-seg-btn--lacking::after {
+  content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 4px;
+  vertical-align: middle; border-radius: 50%; background: var(--danger);
+}
+/* What the picked level lacks: one small red line right under the picker. */
+.omnia-pron-panel .omnia-pron-missing { font-size: var(--t-help); color: var(--danger); }
+.omnia-pron-panel .omnia-pron-warn { font-size: var(--t-help); color: var(--warn); }
+.omnia-pron-panel .omnia-pron-level-heard { font-weight: 500; }
 .omnia-pron-panel .omnia-pron-meter { display: flex; flex-direction: column; gap: var(--s1); }
 .omnia-pron-panel .omnia-pron-meter-top {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2);

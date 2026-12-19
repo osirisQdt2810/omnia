@@ -13,6 +13,7 @@ import pytest
 from pydantic import ValidationError
 
 from omnia.core.components.config.note_types import OVERRIDES_KEY, NoteTypeSettings
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.language import i18n
 from omnia.gui.shell.settings.form import panel_payload
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
@@ -895,8 +896,6 @@ class TestHintStrength:
     def test_levels_the_models_cannot_use_are_greyed_with_why(self):
         from types import SimpleNamespace
 
-        from omnia.core.intelligence.providers.presets import AIChoice
-
         repo = SimpleNamespace(
             llm_settings=lambda: SimpleNamespace(
                 custom_providers=lambda: [], endpoint_models=lambda p, k: []
@@ -919,3 +918,30 @@ class TestHintStrength:
             "full",
         }
         assert "moonshine-base" in field.choice_unavailable["full"]
+
+
+class TestTheModelsAScopeReads:
+    """A note type's or card's own speech and Scoring models (ADR-115); blank: the shared."""
+
+    def test_blank_own_speech_model_is_voice_answers_choice(self):
+        assert VoiceAnswerSettings().speech_choice() == AIChoice()
+
+    def test_an_own_speech_model_is_its_pin(self):
+        settings = VoiceAnswerSettings(
+            own_speech_provider="custom:home",
+            own_speech_model="whisper-small",
+            own_speech_mode="cpu",
+        )
+        assert settings.speech_choice() == AIChoice(
+            "custom:home", "whisper-small", "cpu"
+        )
+
+    def test_the_scoring_model_is_the_scope_s_own_else_the_shared(self):
+        shared = {"scoring_provider": "custom:home", "scoring_model": "whisper-base"}
+        assert VoiceAnswerSettings(**shared).scoring_choice() == AIChoice(
+            "custom:home", "whisper-base"
+        )
+        own = VoiceAnswerSettings(
+            **shared, own_scoring_provider="custom:gpu", own_scoring_model="large-v3"
+        )
+        assert own.scoring_choice() == AIChoice("custom:gpu", "large-v3")

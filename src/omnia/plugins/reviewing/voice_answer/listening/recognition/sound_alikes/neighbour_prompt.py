@@ -14,6 +14,7 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 import random
+from typing import Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.language.i18n import Text
@@ -54,12 +55,37 @@ _NO_INFER = Text(
 )
 
 
+#: What Sound-alikes lacks, by what is missing.
+MISSING_ONE_WORD = Text(
+    "Missing: a one-word answer. Sound-alikes hints a single word, not a phrase or a sentence.",
+    "Thiếu: đáp án một từ. Từ nghe giống chỉ gợi ý một từ, không gợi ý cụm từ hay câu.",
+)
+MISSING_ENGLISH = Text(
+    "Missing: an English answer. Sound-alikes are English words only (Language).",
+    "Thiếu: đáp án tiếng Anh. Từ nghe giống chỉ có cho từ tiếng Anh (Ngôn ngữ).",
+)
+MISSING_INFER = Text(
+    "Missing: omnia-infer. Sound-alikes come from an omnia-infer endpoint (AI settings → 🔑 "
+    "Keys).",
+    "Thiếu: omnia-infer. Từ nghe giống được lấy từ một endpoint omnia-infer (Cài đặt AI → 🔑 "
+    "Key).",
+)
+
+
 @register_hint
 class SoundAlikeHint(RecognitionHint):
     """The speech model is told the answer among the words that sound like it."""
 
     strength = SOUND_ALIKES
     label = Text("Sound-alikes", "Từ nghe giống")
+
+    def lacks(self) -> Optional[Text]:
+        answers = self.card.answers
+        if len(answers) != 1 or len(answers[0].split()) != 1:
+            return MISSING_ONE_WORD
+        if not (self.card.language or "en").lower().startswith("en"):
+            return MISSING_ENGLISH
+        return MISSING_INFER if self.aids.sound_alikes is None else None
 
     def prompt(self) -> HintPrompt:
         answers = self.card.answers

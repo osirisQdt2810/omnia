@@ -75,6 +75,8 @@ class _Rig:
         self.clock = _Clock()
         self.button = _Button()
         self.busy = False
+        #: The speech model each take was pinned to (``{}``: Voice Answer's own).
+        self.pins: list[dict] = []
         reader = CardReader(
             settings,
             self.bridge,
@@ -87,7 +89,7 @@ class _Rig:
             recorder=self.recorder,
             listener=self.listener,
             gate=self.gate,
-            transcriber=lambda: self.stt,
+            transcriber=lambda **pin: self.pins.append(pin) or self.stt,
             button=self.button,
             busy=lambda: self.busy,
             clock=self.clock,
@@ -417,3 +419,24 @@ class TestEveryWayOut:
         assert rig.done.phase == IDLE and rig.listener.starts == 1
         assert rig.button.states[-1].phase == ERROR
         assert "offline" in rig.bridge.tooltips[-1]
+
+
+class TestTheCardsOwnSpeechModel:
+    def test_done_is_heard_by_the_card_s_own_speech_model(self):
+        """The model the question's take was heard with: no swap on the back (ADR-115)."""
+        rig = _Rig(
+            MANUAL,
+            section=scoped_section(
+                {
+                    "done_enabled": True,
+                    "done_mode": "manual",
+                    "own_speech_provider": "custom:home",
+                    "own_speech_model": "tiny",
+                    "own_speech_mode": "cpu",
+                }
+            ),
+        )
+        rig.show_answer()
+        rig.done.toggle()
+        rig.say("done")
+        assert rig.pins == [{"provider": "custom:home", "model": "tiny", "mode": "cpu"}]

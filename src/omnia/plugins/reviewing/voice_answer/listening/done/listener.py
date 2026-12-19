@@ -83,7 +83,8 @@ class DoneListener:
         recorder: Anki's recorder (shared with the question's controller).
         listener: Endpoints each take (shared with the question's controller).
         gate: Says when the side's own audio has ended (shared with the question's controller).
-        transcriber: Builds the configured speech provider, per take.
+        transcriber: Builds the configured speech provider, per take (pinned by keyword to the
+            card's own speech model, as the question's take is).
         button: The 🎤 button, which says what the take is doing.
         busy: Whether the question's controller holds the microphone (its take runs).
         clock: Seconds, monotonic, for the idle limit.
@@ -98,7 +99,7 @@ class DoneListener:
         recorder: Any,
         listener: Any,
         gate: Any,
-        transcriber: Callable[[], Any],
+        transcriber: Callable[..., Any],
         button: RecordButton,
         busy: Callable[[], bool] = lambda: False,
         clock: Callable[[], float] = time.monotonic,
@@ -334,7 +335,10 @@ class DoneListener:
             return
         hint = self._setup.hint
         try:
-            provider = self._transcriber()
+            # The card's own speech model: the one its question was heard with, never a swap.
+            provider = self._transcriber(
+                **self._card.speech_pin(self._bridge.current_card())
+            )
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
             self._failed(exc)

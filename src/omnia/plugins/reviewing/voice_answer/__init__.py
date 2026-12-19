@@ -121,6 +121,9 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintAvailability,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition.fields import (
+    WHICH_MODELS_ANCHOR,
+)
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     ModelAnswerResolver,
@@ -451,8 +454,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 self.id, StoredCheckOptions.values(o)
             ),
             open_keys=lambda: self._open_keys(ctx),
+            open_guide=self._open_models_guide,
             on_panel=self._on_check_panel,
-            scorer=hint_aids.scorer,
+            # The card's own settings (its level, hints, speech and Scoring models).
+            cards=lambda: self._controller.card if self._controller else None,
             key_phrases=self._key_phrases,
             recorder=recorder,
             recording=self._recording,
@@ -472,8 +477,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             bridge=self._bridge,
             recorder=recorder,
             # Resolved per recording rather than once at enable: Voice Answer's choice and this
-            # machine's [stt] are read fresh, so a change applies to the next answer.
-            transcriber=lambda: ctx.providers.stt(),
+            # machine's [stt] are read fresh, so a change applies to the next answer; pinned to
+            # a note type's or card's own speech model when it has one (ADR-115).
+            transcriber=lambda **pin: ctx.providers.stt(**pin),
             checker=checker,
             on_change=(
                 ctx.ease.announce_status_change if self._grading else lambda: None
@@ -494,7 +500,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             recorder=recorder,
             listener=listener,
             gate=self._gate,
-            transcriber=lambda: ctx.providers.stt(),
+            transcriber=lambda **pin: ctx.providers.stt(**pin),
             button=button,
             busy=lambda: controller.phase != IDLE,
         )
@@ -779,6 +785,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
             "pron_models": guarded(lambda check, data: check.list_models(data)),
             # The Sounds section's link: AI settings on 🔑 Keys.
             "pron_keys": guarded(lambda check, _data: check.open_keys()),
+            # ↺ Re-run on this audio: the same take heard and weighed again.
+            "pron_rerun": guarded(lambda check, _data: check.rerun()),
+            # Fit to the answer's level picker, and its "Which models?" link.
+            "pron_fit_level": guarded(
+                lambda check, data: check.fit_level(str(data.get("level", "")))
+            ),
+            "pron_guide": guarded(lambda check, _data: check.open_guide()),
         }
 
     def _open_keys(self, ctx: PluginContext) -> None:
@@ -791,6 +804,20 @@ class VoiceAnswerPlugin(FeaturePlugin):
             0,
             lambda: open_ai_settings(ctx.config, anki_compat.main_window(), tab="keys"),
         )
+
+    def _open_models_guide(self) -> None:
+        """The guide's list of the models that read a prompt and score, in a guide window.
+        Deferred by a 0 ms timer, as :meth:`_open_keys` is."""
+        from omnia.gui.shell.guides.dialog import open_guide_link
+
+        def show() -> None:
+            open_guide_link(
+                f"{self.guide}/README.md",
+                f"README.md#{WHICH_MODELS_ANCHOR}",
+                anki_compat.main_window(),
+            )
+
+        self._bridge.single_shot(0, show)
 
     @staticmethod
     def _from_reviewer(context: Any) -> bool:

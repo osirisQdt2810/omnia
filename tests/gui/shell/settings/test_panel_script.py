@@ -2093,7 +2093,7 @@ class TestTheModelRows:
 
 
 class TestTheInfoMarkersGuideLink:
-    def test_see_how_opens_the_guide_heading_in_the_pane(
+    def test_its_link_opens_the_guide_heading_in_the_pane(
         self, run_in_page, voice_payload
     ):
         (sent,) = run_in_page(
@@ -2103,7 +2103,8 @@ class TestTheInfoMarkersGuideLink:
             "const link = fields.querySelector('.omnia-im-link');"
             "out.push(link ? link.textContent : null);",
         )
-        assert sent == "See how →"
+        # Hint strength's link answers one question, in its own words.
+        assert sent == "Which models? →"
 
         (asked,) = run_in_page(
             _PAGE,
@@ -2117,6 +2118,6 @@ class TestTheInfoMarkersGuideLink:
         assert asked == [
             {
                 "path": "voice-answer/README.md",
-                "href": "README.md#hint-strength",
+                "href": "README.md#which-models-can-hint-and-score",
             }
         ]

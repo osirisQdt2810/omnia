@@ -65,7 +65,7 @@ _NO_PROMPT = re.compile(
     r"parakeet|moonshine|wav2vec2|phonemes|distil-whisper-(?:medium|large)"
 )
 
-_NEEDS_PROMPT = Text(
+NEEDS_PROMPT = Text(
     "{model} reads no prompt: pick a Whisper model as Voice Answer's speech model.",
     "{model} không đọc lời gợi ý: hãy chọn một model Whisper làm model giọng nói của "
     "Voice Answer.",
@@ -74,7 +74,7 @@ _NO_INFER = Text(
     "Needs omnia-infer: add it in AI settings → 🔑 Keys.",
     "Cần omnia-infer: hãy thêm trong Cài đặt AI → 🔑 Key.",
 )
-_NO_SCORING = Text(
+NO_SCORING = Text(
     "No scoring model available: install or enable a Whisper model on omnia-infer.",
     "Chưa có model chấm điểm: hãy cài hoặc bật một model Whisper trên omnia-infer.",
 )
@@ -121,11 +121,11 @@ class HintAvailability:
         """``{level: why}`` of the levels that cannot be picked now."""
         found: dict[str, Text] = {}
         if not HintStrength.reads_prompt(self.speech_model):
-            why = _NEEDS_PROMPT.format(model=self.speech_model)
+            why = NEEDS_PROMPT.format(model=self.speech_model)
             found.update({level: why for level in PROMPTED})
         if not self.endpoints:
             found.setdefault(SOUND_ALIKES, _NO_INFER)
-            found[ACOUSTIC] = _NO_SCORING
+            found[ACOUSTIC] = NO_SCORING
         return found
 
     @classmethod

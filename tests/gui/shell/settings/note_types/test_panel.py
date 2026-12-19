@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import omnia.plugins  # noqa: F401 — registers plugins so config_model resolves
 from omnia.core.components.config.schema import schema_from_model
+from omnia.gui.shell.settings.form import panel_payload
 from omnia.gui.shell.settings.note_types import NoteTypePanel
 from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
 from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
 
 def _typed(override=None) -> NoteTypePanel:
@@ -133,3 +136,84 @@ class TestChangedRows:
         assert _typed({"choice_slow_seconds": 3.0}).changed_rows() == [
             "choice_slow_seconds"
         ]
+
+
+class TestAModelOfItsOwn:
+    """A model choice a note type may have its own of (ADR-115): one row, three values, drawn
+    in the place of the shared row it stands in for."""
+
+    @staticmethod
+    def _voice(override=None) -> NoteTypePanel:
+        fields = schema_from_model(VoiceAnswerSettings)
+        return NoteTypePanel(fields, {"scoring_model": "whisper-base"}, override or {})
+
+    def test_the_row_owns_its_provider_and_mode(self):
+        owned = self._voice().owned_keys()
+        assert owned["own_scoring_model"] == [
+            "own_scoring_model",
+            "own_scoring_provider",
+            "own_scoring_mode",
+        ]
+
+    def test_a_full_copy_keeps_all_three_and_blank_follows_the_shared(self):
+        full = self._voice().full({})
+        assert {k: full[k] for k in full if k.startswith("own_s")} == {
+            "own_speech_model": "",
+            "own_speech_provider": "",
+            "own_speech_mode": "",
+            "own_scoring_model": "",
+            "own_scoring_provider": "",
+            "own_scoring_mode": "",
+        }
+        posted = {"own_scoring_provider": "custom:gpu", "own_scoring_model": "large-v3"}
+        full = self._voice().full(posted)
+        assert (full["own_scoring_provider"], full["own_scoring_model"]) == (
+            "custom:gpu",
+            "large-v3",
+        )
+
+    def test_a_scope_with_its_own_provider_differs_from_the_default(self):
+        panel = self._voice({"own_speech_provider": "custom:home"})
+        assert "own_speech_model" in panel.changed_rows()
+
+    def test_it_stands_in_for_the_shared_row_saying_what_that_uses(self):
+        rows = [
+            {"key": "ignore_speech_case", "section": "Listening"},
+            {
+                "key": "ai_presets.stt",
+                "control": "ai_model",
+                "section": "Listening",
+                "value": {"provider": "custom:home", "model": "whisper-base"},
+                "sources": {"providers": [{"id": "custom:home", "label": "My Mac"}]},
+            },
+            {"key": "scoring_model", "control": "model_source", "provider": ""},
+            {"key": "own_speech_model", "section": "", "sources": {}},
+            {"key": "own_scoring_model", "section": "", "sources": {"inherit": {}}},
+        ]
+        placed = self._voice().stand_in(rows)
+        assert [row["key"] for row in placed] == [
+            "ignore_speech_case",
+            "own_speech_model",
+            "own_scoring_model",
+        ]
+        assert placed[1]["section"] == "Listening"
+        assert placed[1]["sources"]["inherit"]["label"] == (
+            "Same as every note type — My Mac · whisper-base"
+        )
+        assert placed[2]["sources"]["inherit"]["label"] == (
+            "Same as every note type (none chosen)"
+        )
+
+
+def test_the_feature_s_own_page_draws_no_stand_in():
+    keys = [
+        row["key"]
+        for row in panel_payload(
+            plugin_id="voice_answer",
+            name="Voice Answer",
+            fields=VoiceAnswerPlugin().config_schema(),
+            values={},
+        )["fields"]
+    ]
+    assert "scoring_model" in keys
+    assert "own_scoring_model" not in keys and "own_speech_model" not in keys

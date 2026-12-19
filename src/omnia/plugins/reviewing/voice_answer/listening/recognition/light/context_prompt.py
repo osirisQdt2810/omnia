@@ -11,6 +11,8 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
+from typing import Optional
+
 from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     MAX_PROMPT_CHARS,
@@ -35,6 +37,15 @@ NO_CONTEXT = Text(
 )
 
 
+#: What Light lacks on a card with no context to hint with.
+MISSING_CONTEXT = Text(
+    "Missing: Context fields. This card has no Definition, Meaning or Example field with text "
+    "other than the answer; pick its Context fields under Note types / cards.",
+    "Thiếu: Field ngữ cảnh. Thẻ này không có field Definition, Meaning hay Example nào có nội "
+    "dung khác đáp án; hãy chọn Field ngữ cảnh của nó ở Note type / thẻ.",
+)
+
+
 @register_hint
 class ContextHint(RecognitionHint):
     """The speech model is told the card's context, never its answer."""
@@ -42,9 +53,17 @@ class ContextHint(RecognitionHint):
     strength = LIGHT
     label = Text("Light", "Nhẹ")
 
+    def lacks(self) -> Optional[Text]:
+        return MISSING_CONTEXT if self._empty() else None
+
     def prompt(self) -> HintPrompt:
+        if self._empty():
+            return HintPrompt(note=NO_CONTEXT)
+        mask = AnswerMask((*self.card.answers, *self.card.key_phrases))
+        return HintPrompt(fit(mask.mask(self.card.context), MAX_PROMPT_CHARS))
+
+    def _empty(self) -> bool:
+        """Whether no context is left once the answer and its key phrases are hidden."""
         mask = AnswerMask((*self.card.answers, *self.card.key_phrases))
         context = self.card.context
-        if not context.strip() or mask.hides_all(context):
-            return HintPrompt(note=NO_CONTEXT)
-        return HintPrompt(fit(mask.mask(context), MAX_PROMPT_CHARS))
+        return not context.strip() or mask.hides_all(context)
