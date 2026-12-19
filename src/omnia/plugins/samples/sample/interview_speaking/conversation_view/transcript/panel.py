@@ -1,8 +1,8 @@
 """What the panel shows of a conversation for the card on screen: :class:`PanelView`.
 
 The whole transcript by default, Q1 → A1 → Q2 → A2 …, every follow-up with it, each step with
-its status dot, its R and its topic chips; a step Study Path still holds is dimmed with a 🔒 and
-why, its answer still shown. Behind "Show the rest" wait only:
+its status dot, its R, its hiring bar and its topic chips; a step Study Path still holds is
+dimmed with a 🔒 and why, its answer still shown. Behind "Show the rest" wait only:
 
 * this card's own answer on the QUESTION side (its part of a split answer, or the whole step);
 * later parts of its split answer, and later steps, when "Show what comes after this card" is
@@ -109,6 +109,7 @@ class PanelView:
             "keyPhrases": list(step.key_phrases),
             "noteId": step.note_ids[0] if step.note_ids else 0,
             "progress": progress.payload() if step.note_ids else None,
+            "bar": step.bar.payload() if step.bar else None,
         }
 
     def _hides(

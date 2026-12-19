@@ -13,9 +13,9 @@
 // separate webview and cannot be covered. The panel is filled on click
 // (omnia:thread_view:load:<note id>:<side>), never while the card is drawn.
 //
-// The panel shows the whole conversation, step by step (status dot, R, topic chips; a step
-// Study Path holds is dimmed with its reason), or a mock interview's scenario, rubric and
-// pushbacks. "Practise the whole conversation" asks the steps in turn: Voice Answer listens to
+// The panel shows the whole conversation, step by step (hiring bar, status dot, R, topic
+// chips; a step Study Path holds is dimmed with its reason), or a mock interview's scenario,
+// rubric and pushbacks. "Practise the whole conversation" asks the steps in turn: Voice Answer listens to
 // each answer (pushed back through heard(update)) and Python checks it; with Voice Answer off,
 // the learner reveals the model answer and ticks the key phrases said. Nothing is graded.
 (function () {
@@ -174,6 +174,10 @@
     }
     var head = el("div", "omnia-tv__step-head");
     head.appendChild(el("div", "omnia-tv__step", step.title));
+    // The hiring bar its notes' bar:: tag gives it (bar::hire, bar::strong-hire).
+    if (step.bar) {
+      head.appendChild(el("span", "omnia-tv__bar omnia-tv__bar--" + step.bar.level, step.bar.label));
+    }
     if (progress) {
       head.appendChild(statusRow(progress, labels));
     }

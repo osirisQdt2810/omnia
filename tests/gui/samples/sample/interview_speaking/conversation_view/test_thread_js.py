@@ -455,6 +455,30 @@ class TestStepsCarryTheirProgress:
         )
         assert shown["seen"][-3:] == ["Why?", "You:", "No model answer yet."]
 
+    def test_a_step_shows_its_hiring_bar_beside_its_title(self, run_in_page):
+        notes = [
+            _SPEC.read(1, ["thread::a", "thread-step::1", "bar::strong-hire"], {"Prompt": "Why?", "Answer": "A"}),
+            _SPEC.read(2, ["thread::a", "thread-step::2"], {"Prompt": "How?", "Answer": "B"}),
+        ]  # fmt: skip
+        conversation = ThreadNotesSource().conversation(notes[0], notes)
+        steps = PanelView(conversation, notes[0], ANSWER, {}, PanelOptions()).steps()
+        reply = json.dumps(
+            {"ok": True, "kind": "conversation", "steps": steps, "practice": False}
+        )
+
+        shown, bars = _run(
+            run_in_page,
+            _render(ANSWER, note_id=1)
+            + _CLICK_BUTTON
+            + f"calls[0].cb({reply});"
+            + 'snap("x");'
+            + "out.push(root().querySelectorAll('.omnia-tv__bar')"
+            + ".map(function (b) { return b.className; }));",
+        )
+
+        assert shown["seen"][1:3] == ["Turn 1", "Strong-hire bar"]
+        assert bars == ["omnia-tv__bar omnia-tv__bar--strong-hire"]
+
 
 class TestAMockInterview:
     def test_its_scenario_rubric_to_tick_and_pushbacks(self, run_in_page):

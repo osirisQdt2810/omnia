@@ -14,6 +14,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Optional
 
+from omnia.plugins.samples.sample.interview_speaking.conversation_view.bar import (
+    HiringBar,
+)
 from omnia.plugins.samples.sample.interview_speaking.conversation_view.sources.listed import (
     ListedFollowUps,
 )
@@ -83,4 +86,5 @@ class ThreadNotesSource(ConversationSource):
             key_phrases=tuple(dict.fromkeys(p for n in notes for p in n.key_phrases)),
             tag=number,
             mock=any(n.mock for n in notes),
+            bar=HiringBar.strongest(n.bar for n in notes),
         )

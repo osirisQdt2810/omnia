@@ -5,9 +5,9 @@ whose note is part of such a conversation gets a small 💬 button: in the slot 
 keeps for it (``<span class="omnia-slot" data-omnia="thread_view">``), else in a corner of the
 card area. A click opens the whole transcript, Q1 → A1 → Q2 → A2 …, the card's own step
 highlighted and its own answer behind "Show the rest" on the question side; each step with its
-status dot, R and topic chips, and the steps Study Path still holds dimmed with why. From there
-the learner can practise the whole conversation aloud. A mock interview's card shows its
-scenario, its rubric to tick and its pushbacks instead.
+status dot, R, hiring bar and topic chips, and the steps Study Path still holds dimmed with
+why. From there the learner can practise the whole conversation aloud. A mock interview's card
+shows its scenario, its rubric to tick and its pushbacks instead.
 
 A conversation is written one of two ways (one interface, ``sources``): notes chained by a
 ``thread::`` tag in step order (the main path: each follow-up is its own answered note), or one
@@ -24,6 +24,7 @@ Modules and packages:
 
 - ``spec``: How a collection writes its conversations (:class:`ThreadSpec`), and the panel's
   ``load`` message, validated (pure).
+- ``bar``: The hiring bar a note's ``bar::`` tag gives its question (pure).
 - ``sources``: Where a conversation comes from: thread notes, or one note's follow-ups (pure).
 - ``transcript``: What the panel shows: steps, progress, a mock's view, a practice step (pure).
 - ``button``: The button of one card, with the panel's fixed words (pure).

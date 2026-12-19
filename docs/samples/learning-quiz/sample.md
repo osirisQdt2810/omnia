@@ -11,8 +11,17 @@
   "summaries": {
     "vi": "Note type dạng quiz để học một môn kỹ thuật từng bước nhỏ. Mỗi thẻ hỏi một điều theo một trong 13 dạng (đoán kết quả, cloze mã, tìm lỗi, sắp xếp thứ tự, ví dụ giải sẵn và ví dụ khuyết dần, ước lượng...) và tự chấm: chọn một phương án, gõ một giá trị, chạm các dòng theo thứ tự, hoặc đánh dấu danh sách ý chính. Answer Grading biến kết quả thành điểm của thẻ. Mỗi note một thẻ; thẻ là của bạn."
   },
-  "version": "1.3.1",
+  "version": "1.4.0",
   "changes": [
+    {
+      "version": "1.4.0",
+      "en": [
+        "A note tagged bar::hire or bar::strong-hire shows a Hire bar or Strong-hire bar chip in the top right corner of its card, front and back; it works without Omnia too."
+      ],
+      "vi": [
+        "Note có tag bar::hire hoặc bar::strong-hire hiện một chip Hire bar hoặc Strong-hire bar ở góc trên bên phải của thẻ, cả mặt trước lẫn mặt sau; nó chạy được cả khi không có Omnia."
+      ]
+    },
     {
       "version": "1.3.1",
       "en": [
@@ -188,7 +197,7 @@
     {{#Module}}<span class="lq-chip">{{Module}}</span>{{/Module}}
     {{#Seq}}<span class="lq-chip">{{Seq}}</span>{{/Seq}}
     <span class="lq-chip lq-fmt" id="lq-fmt"></span>
-    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span>
+    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span><span class="lq-chip lq-bar lq-hide" id="lq-bar"></span>
   </div>
   <div class="lq-prompt">{{Prompt}}</div>
   {{#Code}}<div class="lq-code">{{Code}}</div>{{/Code}}
@@ -373,7 +382,8 @@ window.LQ = (function () {
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
   }
-  /* The chip row: the format's name, and "verify" on a note tagged verify. */
+  /* The chip row: the format's name, "verify" on a note tagged verify, and its hiring bar from a
+     bar::hire or bar::strong-hire tag (the stronger when it has both). */
   L.chips = function () {
     var chip = document.getElementById("lq-fmt"), code = L.raw("format");
     if (chip) {
@@ -382,6 +392,16 @@ window.LQ = (function () {
     }
     var flag = document.getElementById("lq-verify");
     if (flag && /(^|\s)verify(\s|$)/i.test(L.raw("tags"))) flag.classList.remove("lq-hide");
+    var bar = document.getElementById("lq-bar"), level = "";
+    L.raw("tags").split(/\s+/).forEach(function (tag) {
+      var m = /^bar::(strong-hire|hire)(?:::|$)/i.exec(tag);
+      if (m && level !== "strong-hire") level = m[1].toLowerCase();
+    });
+    if (bar && level) {
+      bar.textContent = level === "strong-hire" ? "Strong-hire bar" : "Hire bar";
+      bar.classList.add("lq-bar-" + level);
+      bar.classList.remove("lq-hide");
+    }
   };
   /* Worked steps with their sub-goal labels; a blank step shows "?". */
   L.steps = function () {
@@ -727,7 +747,7 @@ window.LQ.chips();
     {{#Module}}<span class="lq-chip">{{Module}}</span>{{/Module}}
     {{#Seq}}<span class="lq-chip">{{Seq}}</span>{{/Seq}}
     <span class="lq-chip lq-fmt" id="lq-fmt"></span>
-    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span>
+    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span><span class="lq-chip lq-bar lq-hide" id="lq-bar"></span>
   </div>
   <div class="lq-prompt lq-small">{{Prompt}}</div>
   {{#Code}}<div class="lq-code lq-small">{{Code}}</div>{{/Code}}
@@ -913,7 +933,8 @@ window.LQ = (function () {
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
   }
-  /* The chip row: the format's name, and "verify" on a note tagged verify. */
+  /* The chip row: the format's name, "verify" on a note tagged verify, and its hiring bar from a
+     bar::hire or bar::strong-hire tag (the stronger when it has both). */
   L.chips = function () {
     var chip = document.getElementById("lq-fmt"), code = L.raw("format");
     if (chip) {
@@ -922,6 +943,16 @@ window.LQ = (function () {
     }
     var flag = document.getElementById("lq-verify");
     if (flag && /(^|\s)verify(\s|$)/i.test(L.raw("tags"))) flag.classList.remove("lq-hide");
+    var bar = document.getElementById("lq-bar"), level = "";
+    L.raw("tags").split(/\s+/).forEach(function (tag) {
+      var m = /^bar::(strong-hire|hire)(?:::|$)/i.exec(tag);
+      if (m && level !== "strong-hire") level = m[1].toLowerCase();
+    });
+    if (bar && level) {
+      bar.textContent = level === "strong-hire" ? "Strong-hire bar" : "Hire bar";
+      bar.classList.add("lq-bar-" + level);
+      bar.classList.remove("lq-hide");
+    }
   };
   /* Worked steps with their sub-goal labels; a blank step shows "?". */
   L.steps = function () {
@@ -1075,7 +1106,7 @@ window.LQ.chips();
     {{#Module}}<span class="lq-chip">{{Module}}</span>{{/Module}}
     {{#Seq}}<span class="lq-chip">{{Seq}}</span>{{/Seq}}
     <span class="lq-chip lq-fmt" id="lq-fmt"></span>
-    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span>
+    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span><span class="lq-chip lq-bar lq-hide" id="lq-bar"></span>
   </div>
   <div class="lq-prompt">{{Prompt}}</div>
   {{#Code}}<div class="lq-code">{{Code}}</div>{{/Code}}
@@ -1257,7 +1288,8 @@ window.LQ = (function () {
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
   }
-  /* The chip row: the format's name, and "verify" on a note tagged verify. */
+  /* The chip row: the format's name, "verify" on a note tagged verify, and its hiring bar from a
+     bar::hire or bar::strong-hire tag (the stronger when it has both). */
   L.chips = function () {
     var chip = document.getElementById("lq-fmt"), code = L.raw("format");
     if (chip) {
@@ -1266,6 +1298,16 @@ window.LQ = (function () {
     }
     var flag = document.getElementById("lq-verify");
     if (flag && /(^|\s)verify(\s|$)/i.test(L.raw("tags"))) flag.classList.remove("lq-hide");
+    var bar = document.getElementById("lq-bar"), level = "";
+    L.raw("tags").split(/\s+/).forEach(function (tag) {
+      var m = /^bar::(strong-hire|hire)(?:::|$)/i.exec(tag);
+      if (m && level !== "strong-hire") level = m[1].toLowerCase();
+    });
+    if (bar && level) {
+      bar.textContent = level === "strong-hire" ? "Strong-hire bar" : "Hire bar";
+      bar.classList.add("lq-bar-" + level);
+      bar.classList.remove("lq-hide");
+    }
   };
   /* Worked steps with their sub-goal labels; a blank step shows "?". */
   L.steps = function () {
@@ -1345,7 +1387,7 @@ window.LQ.chips();
     {{#Module}}<span class="lq-chip">{{Module}}</span>{{/Module}}
     {{#Seq}}<span class="lq-chip">{{Seq}}</span>{{/Seq}}
     <span class="lq-chip lq-fmt" id="lq-fmt"></span>
-    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span>
+    <span class="lq-spacer"></span><span class="lq-chip lq-verify lq-hide" id="lq-verify">verify</span><span class="lq-chip lq-bar lq-hide" id="lq-bar"></span>
   </div>
   <div class="lq-prompt lq-small">{{Prompt}}</div>
   {{#Code}}<div class="lq-code lq-small">{{Code}}</div>{{/Code}}
@@ -1528,7 +1570,8 @@ window.LQ = (function () {
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
   }
-  /* The chip row: the format's name, and "verify" on a note tagged verify. */
+  /* The chip row: the format's name, "verify" on a note tagged verify, and its hiring bar from a
+     bar::hire or bar::strong-hire tag (the stronger when it has both). */
   L.chips = function () {
     var chip = document.getElementById("lq-fmt"), code = L.raw("format");
     if (chip) {
@@ -1537,6 +1580,16 @@ window.LQ = (function () {
     }
     var flag = document.getElementById("lq-verify");
     if (flag && /(^|\s)verify(\s|$)/i.test(L.raw("tags"))) flag.classList.remove("lq-hide");
+    var bar = document.getElementById("lq-bar"), level = "";
+    L.raw("tags").split(/\s+/).forEach(function (tag) {
+      var m = /^bar::(strong-hire|hire)(?:::|$)/i.exec(tag);
+      if (m && level !== "strong-hire") level = m[1].toLowerCase();
+    });
+    if (bar && level) {
+      bar.textContent = level === "strong-hire" ? "Strong-hire bar" : "Hire bar";
+      bar.classList.add("lq-bar-" + level);
+      bar.classList.remove("lq-hide");
+    }
   };
   /* Worked steps with their sub-goal labels; a blank step shows "?". */
   L.steps = function () {
@@ -1654,6 +1707,7 @@ window.LQ.chips();
   --lq-line: #e3e6ee; --lq-accent: #2f6fed; --lq-accent-ink: #ffffff; --lq-chip: #eef1f7; --lq-soft: #f7f9ff;
   --lq-code-bg: #f6f8fa; --lq-ok: #1f8a4c; --lq-ok-bg: #e8f7ee; --lq-bad: #c93636; --lq-bad-bg: #fdecec;
   --lq-warn: #a86f00; --lq-warn-bg: #fff6e0;
+  --lq-bar-hire: #0b5e8a; --lq-bar-hire-bg: #e1f1fb; --lq-bar-strong: #6b2bb8; --lq-bar-strong-bg: #f1e9fe;
   --lq-shadow: 0 10px 30px rgba(20, 30, 60, .10), 0 1px 3px rgba(20, 30, 60, .06);
   --lq-k: #a626a4; --lq-nb: #0e7c86; --lq-nf: #3a5fcd; --lq-s: #3f8a3a; --lq-m: #b35c00; --lq-c: #8a8f99;
   --lq-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
@@ -1666,6 +1720,7 @@ window.LQ.chips();
   --lq-line: #2a2f3b; --lq-accent: #6f9bff; --lq-accent-ink: #0f1420; --lq-chip: #262b37; --lq-soft: #202534;
   --lq-code-bg: #161a22; --lq-ok: #4ccb84; --lq-ok-bg: #163322; --lq-bad: #ff7b7b; --lq-bad-bg: #3a1d1d;
   --lq-warn: #f2b84b; --lq-warn-bg: #3a2e12;
+  --lq-bar-hire: #8fd0f5; --lq-bar-hire-bg: #15303f; --lq-bar-strong: #d2b8ff; --lq-bar-strong-bg: #2f2350;
   --lq-shadow: 0 10px 30px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .4);
   --lq-k: #c678dd; --lq-nb: #56b6c2; --lq-nf: #61afef; --lq-s: #98c379; --lq-m: #d19a66; --lq-c: #7f848e;
 }
@@ -1679,6 +1734,13 @@ window.LQ.chips();
 .lq-fmt { color: var(--lq-accent); text-transform: uppercase; }
 .lq-verify { color: var(--lq-bad); background: var(--lq-bad-bg); }
 .lq-spacer { flex: 1; }
+/* the hiring bar, from a bar:: tag: text on its tint, AA in both modes */
+.lq-bar { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; color: var(--lq-bar-hire); background: var(--lq-bar-hire-bg); animation: lq-bar-in 220ms cubic-bezier(.2, .7, .3, 1) both; }
+.lq-bar::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.lq-bar.lq-bar-strong-hire { color: var(--lq-bar-strong); background: var(--lq-bar-strong-bg); }
+.lq-bar.lq-bar-strong-hire::before { box-shadow: 0 0 0 2px var(--lq-bar-strong-bg), 0 0 0 3px currentColor; }
+@keyframes lq-bar-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lq-bar { animation: none; } }
 
 /* question */
 .lq-prompt { font-size: 20px; font-weight: 500; line-height: 1.4; margin: 4px 0 12px; }
