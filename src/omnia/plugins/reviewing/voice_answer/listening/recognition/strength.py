@@ -1,6 +1,6 @@
 """How strongly the speech model is hinted toward a card's answer: the six levels (pure).
 
-"Hint strength" is one choice, ordered by how much the speech model is told before it hears an
+"Bias recognition" is one choice, ordered by how much the speech model is told before it hears an
 answer, one level per listen, never two combined:
 
 * **Off**: no prompt; the model writes what it hears.
@@ -15,7 +15,7 @@ answer, one level per listen, never two combined:
   ("bounce, pounds, pounce, pounced.").
 * **Full**: the expected answer itself, as written.
 
-A stored value this build does not know reads as Full (ADR-010). Before Hint strength there was
+A stored value this build does not know reads as Full (ADR-010). Before Bias recognition there was
 one switch, "Bias recognition toward the expected answer" (``bias_recognition``): on reads as
 Full, off as Off (:meth:`HintStrength.migrated`, run before the settings are parsed, so a note
 type stored with the switch reads its own level).
@@ -60,7 +60,7 @@ LABELS = {
     SOUND_ALIKES: Text("Sound-alikes", "Từ nghe giống"),
     FULL: Text("Full", "Đầy đủ"),
 }
-#: The switch Hint strength replaced, read once from what is stored.
+#: The switch Bias recognition replaced, read once from what is stored.
 _FORMER_KEY = "bias_recognition"
 _KEY = "hint_strength"
 
@@ -96,7 +96,7 @@ class HintStrength:
 
     @staticmethod
     def migrated(values: MutableMapping[str, Any]) -> MutableMapping[str, Any]:
-        """``values`` with Hint strength read from ``bias_recognition`` when it has none of
+        """``values`` with Bias recognition read from ``bias_recognition`` when it has none of
         its own: on is Full, off is Off. Changed in place, and returned."""
         if _KEY not in values and values.get(_FORMER_KEY) is not None:
             values[_KEY] = FULL if values[_FORMER_KEY] else OFF
@@ -157,6 +157,6 @@ class HintAvailability:
         # Boundary: the form still opens with every level offered.
         except Exception:
             logger.exception(
-                "voice_answer: could not read the models for Hint strength"
+                "voice_answer: could not read the models for Bias recognition"
             )
             return cls(endpoints=True)

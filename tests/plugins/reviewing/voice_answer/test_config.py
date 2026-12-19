@@ -223,6 +223,7 @@ class TestTheForm:
             "done_sensitivity": ("done_enabled", ""),
             "done_idle_minutes": ("done_enabled", ""),
             "acoustic_ratio": ("hint_strength", "acoustic"),
+            "scoring_method": ("hint_strength", "acoustic"),
             "context_fields": ("hint_strength", "light"),
             "lead_in_fields": ("hint_strength", "lead_in"),
             "neighbours": ("hint_strength", "sound_alikes"),
@@ -901,7 +902,7 @@ class TestTheCheckWindowsOwnPicks:
 
 
 class TestHintStrength:
-    """Hint strength replaces the bias switch: six levels by increasing hint, one segmented
+    """Bias recognition replaces the bias switch: six levels by increasing hint, one segmented
     row, the levels the chosen models cannot use greyed with why."""
 
     def test_it_is_one_segmented_row_of_six_levels(self):
@@ -965,7 +966,7 @@ class TestHintStrength:
 
     @staticmethod
     def _greyed_on_scope(values):
-        """Hint strength's greyed levels on a scope's form whose shared model is Whisper."""
+        """Bias recognition's greyed levels on a scope's form whose shared model is Whisper."""
         from types import SimpleNamespace
 
         repo = SimpleNamespace(

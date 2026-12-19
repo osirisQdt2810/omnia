@@ -1,4 +1,4 @@
-"""The card's own models and Hint strength, as the Pronunciation check uses them (no ``aqt``).
+"""The card's own models and Bias recognition, as the Pronunciation check uses them (no ``aqt``).
 
 A note type or a card may have its own speech and Scoring models (ADR-115), and its own Hint
 strength. :class:`CheckCard` reads them through what the card's settings say

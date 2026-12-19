@@ -1,4 +1,4 @@
-"""What the speech model is told before it hears an answer ("Hint strength"), and its settings.
+"""What the speech model is told before it hears an answer ("Bias recognition"), and its settings.
 
 Modules:
 

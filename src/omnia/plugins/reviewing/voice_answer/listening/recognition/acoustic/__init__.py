@@ -1,4 +1,4 @@
-"""Hint strength Acoustic check: no prompt; once heard, the take is scored against the answer.
+"""Bias recognition Acoustic check: no prompt; once heard, the take is scored against the answer.
 
 - ``acoustic_check``: :class:`AcousticCheck`, the level.
 - ``candidates``: :class:`AcousticCandidates`, what is scored (the transcript as heard, the

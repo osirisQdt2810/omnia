@@ -1,4 +1,4 @@
-"""Hint strength's levels: reading a stored one, the switch it replaced, and which the chosen
+"""Bias recognition's levels: reading a stored one, the switch it replaced, and which the chosen
 models cannot use."""
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 """What the form says of the Scoring method on one page (:class:`ScoringFormNotes`, pure).
 
 Drawn when the form is drawn, from the settings the page shows (Voice Answer's own, or a note
-type's or card's): Hint strength's ⓘ ends naming the Scoring method in use ("By sounds (phoneme
+type's or card's): Bias recognition's ⓘ ends naming the Scoring method in use ("By sounds (phoneme
 model)").
 
 Pure: no ``aqt``/``anki`` imports.
@@ -20,7 +20,7 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
 
-#: The last line of Hint strength's ⓘ: how the Scoring model weighs a take on this page.
+#: The last line of Bias recognition's ⓘ: how the Scoring model weighs a take on this page.
 METHOD_IN_USE = Text(
     "• Scoring method in use: {method}.", "• Cách chấm điểm đang dùng: {method}."
 )

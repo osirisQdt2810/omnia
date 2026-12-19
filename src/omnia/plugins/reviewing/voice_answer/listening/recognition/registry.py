@@ -1,4 +1,4 @@
-"""The Hint strength levels by the id the setting stores (pure).
+"""The Bias recognition levels by the id the setting stores (pure).
 
 Each level registers itself with ``@register_hint``; :meth:`HintRegistry.build` makes the one a
 card's settings name. An id this build does not know (a newer build's, synced from another
@@ -45,11 +45,11 @@ class HintRegistry(Mapping[str, type[RecognitionHint]]):
             ValueError: No ``strength``, or one already taken by another class.
         """
         if not cls.strength:
-            raise ValueError(f"{cls.__name__} declares no hint strength")
+            raise ValueError(f"{cls.__name__} declares no bias recognition")
         existing = self._classes.get(cls.strength)
         if existing is not None and existing is not cls:
             raise ValueError(
-                f"hint strength {cls.strength!r} already registered to {existing.__name__}"
+                f"bias recognition {cls.strength!r} already registered to {existing.__name__}"
             )
         self._classes[cls.strength] = cls
         return cls

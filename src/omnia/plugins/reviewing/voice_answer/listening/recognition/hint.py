@@ -1,9 +1,9 @@
-"""What the speech model is told before it hears an answer: the interface of every Hint strength
+"""What the speech model is told before it hears an answer: the interface of every Bias recognition
 (pure).
 
 A word said on its own has no context, so Whisper guesses a more common word: "pounce" comes
 back as "Pounds.". Whisper reads a prompt (``initial_prompt``) as the text spoken just before the
-audio, and leans toward the words in it. Each level of "Hint strength" (:mod:`.strength`) is one
+audio, and leans toward the words in it. Each level of "Bias recognition" (:mod:`.strength`) is one
 :class:`RecognitionHint`: it builds its prompt as plain preceding text, no frame and no labels,
 so it suits a word and a sentence on any note type, or sends none and checks after hearing.
 
@@ -175,7 +175,7 @@ class HintPrompt:
 
 
 class RecognitionHint(ABC):
-    """One level of Hint strength, for one card (see the module docstring).
+    """One level of Bias recognition, for one card (see the module docstring).
 
     Args:
         card: What the hint reads of the card.

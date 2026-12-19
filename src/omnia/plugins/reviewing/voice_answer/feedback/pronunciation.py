@@ -26,7 +26,7 @@ in the collection, never synced:
 * **Fit to the answer** (:mod:`.fit`), on every result card: how well the take fits the answer
   (or each key phrase of a long one) next to what that model heard, weighed by the card's
   Scoring model; with none chosen, one line saying where to choose one. On the take's card, a
-  level picker hears the take at each Hint strength from the card's settings
+  level picker hears the take at each Bias recognition from the card's settings
   (:class:`~.fit.FitLevels`) and links to the guide's list of models (``open_guide``);
 * **↺ Re-run on this audio**: the same take heard and weighed again from the start;
 * **↻ Try again**: a new take recorded in the panel (:class:`~.fit.Retake`), heard and weighed
@@ -148,7 +148,7 @@ class _Check(CheckState):
     key_phrases: tuple[str, ...] = ()
     # Each transcript of the take weighed against the answer, kept for as long as the take is.
     fit: Optional[FitScoring] = None
-    # The take heard at each Hint strength (the take's card's level picker).
+    # The take heard at each Bias recognition (the take's card's level picker).
     levels: Optional[FitLevels] = None
 
 

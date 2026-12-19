@@ -38,16 +38,16 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import 
 
 #: Said in the panel when no Lead-in field gave a lead-in, and Light ran instead.
 AS_LIGHT = Text(
-    "Hint strength Lead-in: no Lead-in field has a sentence with words before the answer, so "
+    "Bias recognition Lead-in: no Lead-in field has a sentence with words before the answer, so "
     "it was heard at Light.",
-    "Mức gợi ý Câu dẫn: không Field câu dẫn nào có câu chứa đáp án với chữ đứng trước nó, nên "
+    "Nghiêng nhận dạng Câu dẫn: không Field câu dẫn nào có câu chứa đáp án với chữ đứng trước nó, nên "
     "nó được nghe ở mức Nhẹ.",
 )
 #: Said in the panel when neither a lead-in nor Light's context could be given.
 AS_OFF = Text(
-    "Hint strength Lead-in: no Lead-in field has a sentence with words before the answer, and "
+    "Bias recognition Lead-in: no Lead-in field has a sentence with words before the answer, and "
     "the card has no context for Light, so it was heard without a hint.",
-    "Mức gợi ý Câu dẫn: không Field câu dẫn nào có câu chứa đáp án với chữ đứng trước nó, và "
+    "Nghiêng nhận dạng Câu dẫn: không Field câu dẫn nào có câu chứa đáp án với chữ đứng trước nó, và "
     "thẻ không có ngữ cảnh cho mức Nhẹ, nên nó được nghe không có gợi ý.",
 )
 #: What Lead-in lacks on a card with no Lead-in field to read.

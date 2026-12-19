@@ -5,7 +5,7 @@ read on that card (card > note type > global, :class:`NoteTypeSettings`): the mo
 key phrases it is compared with, the text its typing box expects, whether Voice Answer runs on
 it and in which language, whether it listens hands-free, what it does once an answer is written
 down (and when nothing is heard), whether Voice Answer grades it, how the speech model is
-hinted before it hears an answer (its Hint strength, :meth:`CardReader.hint`), and which speech
+hinted before it hears an answer (its Bias recognition, :meth:`CardReader.hint`), and which speech
 and Scoring models hear it (a note type's or card's own, else the shared ones, ADR-115). The
 controller and its hands-free extension ask it; the plugin asks it through the controller
 (:attr:`~.controller.VoiceController.card`).
@@ -148,7 +148,7 @@ class CardReader:
         )
 
     def level(self, card: Any) -> str:
-        """``card``'s Hint strength (one this build does not know reads as Full)."""
+        """``card``'s Bias recognition (one this build does not know reads as Full)."""
         return HintStrength.of(self.settings(card).hint_strength)
 
     def scoring_method(self, card: Any) -> str:

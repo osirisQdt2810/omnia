@@ -41,7 +41,7 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    nghe khác hiện cạnh con số (*/s/*); trỏ vào nó để xem khác chỗ nào. Tiêu đề ghi **Cách chấm
    điểm**; các dải chỉ để tham khảo.
 
-   **Thử một mức gợi ý khác.** Dưới **Khớp với đáp án**, **Mức gợi ý** bắt đầu ở mức của note
+   **Thử một nghiêng nhận dạng khác.** Dưới **Khớp với đáp án**, **Nghiêng nhận dạng** bắt đầu ở mức của note
    type: **Tắt**, **Kiểm tra âm học**, **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
    **Đầy đủ**. Chọn mức khác để nghe lại chính bản ghi đó ở mức ấy, như khi chấm điểm, với cài
    đặt hiện tại của note type (Field ngữ cảnh, Field câu dẫn, Số từ lân cận, mức chấp nhận và
@@ -53,14 +53,14 @@ Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một 
    - Dòng bên dưới cảnh báo rằng lời gợi ý và việc chấm điểm chỉ chạy với một số model; **Những
      model nào? →** mở [danh sách](README.vi.md#những-model-nào-gợi-ý-và-chấm-điểm-được).
 
-   ![Mức gợi ý dưới Khớp với đáp án ở mức Nhẹ: một dòng đỏ nói thiếu Field ngữ cảnh, rồi lời cảnh báo kèm Những model nào?](images/p06-levels.vi.png)
+   ![Nghiêng nhận dạng dưới Khớp với đáp án ở mức Nhẹ: một dòng đỏ nói thiếu Field ngữ cảnh, rồi lời cảnh báo kèm Những model nào?](images/p06-levels.vi.png)
 
    Sau đó nghe và nói lại mà không rời bảng: **▶ Nghe lại giọng tôi**, **🔊 Nghe đáp án**, rồi
    **↻ Thử lại**. Nói, rồi nhấn **■ Dừng**. Bản ghi mới được nghe và so như lần đầu, và các thanh
    cập nhật. Thẻ giữ điểm của câu trả lời đầu tiên.
 
-   **Khớp với đáp án** cần một **Model chấm điểm** (*Voice Answer* → **Mức gợi ý** → **Kiểm tra
-   âm học**, xem [Mức gợi ý](README.vi.md#mức-gợi-ý)), hoặc model riêng của note type
+   **Khớp với đáp án** cần một **Model chấm điểm** (*Voice Answer* → **Nghiêng nhận dạng** → **Kiểm tra
+   âm học**, xem [Nghiêng nhận dạng](README.vi.md#nghiêng-nhận-dạng)), hoặc model riêng của note type
    ([Model riêng cho từng note type](README.vi.md#model-riêng-cho-từng-note-type)). Chưa có, thẻ
    hiện một dòng chỉ chỗ chọn.
 
@@ -169,9 +169,9 @@ thay model nhận dạng của Voice Answer.
 | *"Không còn bản ghi của thẻ này"* | Bản ghi âm đã bị bỏ khi thẻ đổi. Trả lời lại thẻ bằng giọng nói. |
 | **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định ở *Cài đặt AI* → **Âm thanh**, rồi nhấn **Chạy thử** ở đó. |
 | **Kiểm tra lại** lâu ở lần đầu | Kích cỡ model đó đang được tải về; một cửa sổ tiến trình báo điều đó. |
-| Dưới **Khớp với đáp án** không có thanh, chỉ có một dòng | Chưa chọn **Model chấm điểm**. Chọn một model ở *Voice Answer* → **Mức gợi ý** → **Kiểm tra âm học** (một model Whisper trên omnia-infer 1.3 trở lên). |
+| Dưới **Khớp với đáp án** không có thanh, chỉ có một dòng | Chưa chọn **Model chấm điểm**. Chọn một model ở *Voice Answer* → **Nghiêng nhận dạng** → **Kiểm tra âm học** (một model Whisper trên omnia-infer 1.3 trở lên). |
 | *"Không tính được mức khớp với đáp án: …"* | Model chấm điểm không chạy được; thông báo cho biết lý do. Bật hoặc cập nhật omnia-infer, hoặc chọn Model chấm điểm khác, rồi nhấn **↺ Chạy lại trên bản ghi này**. |
-| Một dòng đỏ *Thiếu: …* dưới **Mức gợi ý** | Mức đó không chạy được ở thẻ này: làm theo điều dòng đó nói (chọn Model chấm điểm, Field ngữ cảnh của note type, một model giọng nói đọc được lời gợi ý), hoặc chọn mức khác. |
+| Một dòng đỏ *Thiếu: …* dưới **Nghiêng nhận dạng** | Mức đó không chạy được ở thẻ này: làm theo điều dòng đó nói (chọn Model chấm điểm, Field ngữ cảnh của note type, một model giọng nói đọc được lời gợi ý), hoặc chọn mức khác. |
 | *"Đang nghe bản ghi của bạn ở mức …"* rất lâu | Model đang được nạp hoặc tải về. Chờ, hoặc nhấn **↺ Chạy lại trên bản ghi này** khi nó sẵn sàng. |
 | **↻ Thử lại** báo Voice Answer đang dùng micro | Chờ tới khi câu trả lời được chép lời xong, rồi nhấn lại. |
 | *"Không kiểm tra lại được: …"* | Model chọn ở **Kiểm tra lại bằng** không chạy được; thông báo cho biết lý do. Chọn model khác, hoặc thiết lập nó trong *Cài đặt AI*. |
@@ -188,6 +188,6 @@ thay model nhận dạng của Voice Answer.
   **↻ Thử lại** và **Nghe** (Từ hay Âm) ở trên cùng; **Khớp với đáp án** trong mỗi thẻ, kèm **Mức
   gợi ý** ở thẻ bản ghi của bạn; **Kiểm tra lại bằng** và **Gợi ý đáp án**, **Model nghe âm** và
   liên kết tới *Cài đặt AI* → 🔑 **Key**.
-- Model chấm điểm cho **Khớp với đáp án**: *Voice Answer* → **Mức gợi ý** → **Kiểm tra âm học** →
+- Model chấm điểm cho **Khớp với đáp án**: *Voice Answer* → **Nghiêng nhận dạng** → **Kiểm tra âm học** →
   **Model chấm điểm**, hoặc model riêng của một note type trong **Note type / thẻ**.
 - *Cài đặt AI* → **Giọng nói** → **Khu chạy thử**: cùng bảng đó, dưới một bản ghi đã chép lời.

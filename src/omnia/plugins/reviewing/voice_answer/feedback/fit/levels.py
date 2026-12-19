@@ -1,4 +1,4 @@
-"""Fit to the answer's levels: the same take heard at each Hint strength (no ``aqt`` import).
+"""Fit to the answer's levels: the same take heard at each Bias recognition (no ``aqt`` import).
 
 The take's card in the Pronunciation check has a level picker over its fit, [Off · Acoustic check
 · Light · Lead-in · Sound-alikes · Full], starting on the card's own level. A level hears the
@@ -34,7 +34,7 @@ logger = get_logger("voice_answer")
 RunAsync = Callable[..., None]
 
 #: The picker's words, and the line under it on every card that has it.
-PICKER = Text("Hint strength", "Mức gợi ý")
+PICKER = Text("Bias recognition", "Nghiêng nhận dạng")
 PICKER_HELP = Text(
     "Hear this take again at another level, with this note type's settings as they are now. "
     "Your grade stays.",
@@ -53,7 +53,7 @@ class CardLevels(Protocol):
     """What the check reads of the card's own settings (Voice Answer's ``CardReader``)."""
 
     def level(self, card: Any) -> str:
-        """The card's Hint strength."""
+        """The card's Bias recognition."""
 
     def hint(self, card: Any, strength: Optional[str] = None) -> RecognitionHint:
         """The card's hint at ``strength`` (its own level when None)."""

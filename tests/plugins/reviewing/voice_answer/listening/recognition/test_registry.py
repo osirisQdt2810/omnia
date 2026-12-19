@@ -1,4 +1,4 @@
-"""The Hint strength levels by their stored id."""
+"""The Bias recognition levels by their stored id."""
 
 from __future__ import annotations
 

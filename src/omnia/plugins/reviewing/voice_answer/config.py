@@ -308,7 +308,7 @@ class VoiceAnswerSettings(PersistedModel):
     done_end_silence_seconds: float = done_fields.END_SILENCE
     done_sensitivity: str = done_fields.SENSITIVITY
     done_idle_minutes: int = done_fields.IDLE_MINUTES
-    # Declared beside the hints they configure (``listening.recognition``): Hint strength,
+    # Declared beside the hints they configure (``listening.recognition``): Bias recognition,
     # then its levels' own rows (Acoustic check's model and acceptance, Light's fields,
     # Lead-in's fields, Sound-alikes' count). It replaced ``bias_recognition`` (read once, ``_read_former_bias``).
     hint_strength: str = recognition_fields.HINT_STRENGTH
@@ -331,7 +331,7 @@ class VoiceAnswerSettings(PersistedModel):
     own_sounds_scoring_model: str = recognition_fields.OWN_SOUNDS_SCORING_MODEL
     own_sounds_scoring_provider: str = recognition_fields.OWN_SOUNDS_SCORING_PROVIDER
     own_sounds_scoring_mode: str = recognition_fields.OWN_SOUNDS_SCORING_MODE
-    # Off the form (``_OFF_FORM_FIELDS``): the switch Hint strength replaced, kept only so a
+    # Off the form (``_OFF_FORM_FIELDS``): the switch Bias recognition replaced, kept only so a
     # note type or card stored with it reads its own level (on: Full, off: Off). A plain bool
     # with its old default: a stored scope is a full copy (ADR-098), and TOML stores no None.
     bias_recognition: bool = Field(
@@ -658,7 +658,7 @@ class VoiceAnswerSettings(PersistedModel):
     @root_validator(pre=True)  # type: ignore[misc]
     @classmethod
     def _read_former_bias(cls, values: dict[str, Any]) -> dict[str, Any]:
-        """Hint strength from ``bias_recognition`` where none is stored yet: on is Full, off
+        """Bias recognition from ``bias_recognition`` where none is stored yet: on is Full, off
         is Off. Read before parsing, so each note type or card stored with the switch reads its
         own level (and the full-copy completion stores it, ADR-098)."""
         return dict(HintStrength.migrated(dict(values)))
