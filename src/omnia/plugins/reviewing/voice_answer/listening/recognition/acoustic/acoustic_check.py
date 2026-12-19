@@ -16,6 +16,7 @@ Pure: no ``aqt``/``anki`` imports.
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Optional
 
 from omnia.core.intelligence.providers.errors import ProviderError
 from omnia.core.intelligence.providers.stt.provider import STTProvider
@@ -60,12 +61,24 @@ ACCEPTED_PHRASES = Text(
 )
 
 
+#: What the Acoustic check lacks without a Scoring model.
+MISSING_SCORER = Text(
+    "Missing: a Scoring model. Choose one under Hint strength → Acoustic check, for every note "
+    "type or for this one (Note types / cards).",
+    "Thiếu: Model chấm điểm. Hãy chọn trong Mức gợi ý → Kiểm tra âm học, cho mọi note type hoặc "
+    "cho note type này (Note type / thẻ).",
+)
+
+
 @register_hint
 class AcousticCheck(RecognitionHint):
     """Hears the take untold, then accepts the answer when the audio fits it well enough."""
 
     strength = ACOUSTIC
     label = Text("Acoustic check", "Kiểm tra âm học")
+
+    def lacks(self) -> Optional[Text]:
+        return MISSING_SCORER if self.aids.scorer is None else None
 
     def prompt(self) -> HintPrompt:
         return HintPrompt()

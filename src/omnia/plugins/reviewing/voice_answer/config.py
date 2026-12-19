@@ -11,9 +11,11 @@ Every setting a card can use differently (its answer and key phrases fields, the
 the checks, the grading and the spoken score) may differ per note type and per card of it
 (``per_note_type=True``): the pane's Note types / cards button edits them (ADR-090, ADR-098),
 and the plugin reads them per card through ``NoteTypeSettings`` (card > note type > these).
-The two field settings have no value here (``scoped_only``): only a note type or card names
-its fields; blank detects them from the card.
-The shortcuts, the 🎤 button and the model choices are read once, for every card.
+The field settings have no value here (``scoped_only``): only a note type or card names
+its fields; blank detects them from the card. So do a note type's own speech and Scoring models
+(ADR-115): blank uses the choice every note type shares (:meth:`speech_choice`,
+:meth:`scoring_choice`).
+The shortcuts, the 🎤 button and the shared model choices are read once, for every card.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from typing import Any
 from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.intelligence.providers.stt import available_stt_providers
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
@@ -285,6 +288,10 @@ class VoiceAnswerSettings(PersistedModel):
     acoustic_ratio: float = recognition_fields.ACCEPT_RATIO
     context_fields: str = recognition_fields.CONTEXT_FIELDS
     neighbours: int = recognition_fields.NEIGHBOURS
+    # A note type's or card's own Scoring model (blank: the one above), ADR-115.
+    own_scoring_model: str = recognition_fields.OWN_SCORING_MODEL
+    own_scoring_provider: str = recognition_fields.OWN_SCORING_PROVIDER
+    own_scoring_mode: str = recognition_fields.OWN_SCORING_MODE
     # Off the form (``_OFF_FORM_FIELDS``): the switch Hint strength replaced, kept only so a
     # note type or card stored with it reads its own level (on: Full, off: Off). A plain bool
     # with its old default: a stored scope is a full copy (ADR-098), and TOML stores no None.
@@ -292,6 +299,10 @@ class VoiceAnswerSettings(PersistedModel):
         True, per_note_type=True, description=LEGACY_FIELD_NOTE
     )
     ignore_speech_case: bool = recognition_fields.TIDY
+    # A note type's or card's own speech model (blank: Voice Answer's Speech model), ADR-115.
+    own_speech_model: str = recognition_fields.OWN_SPEECH_MODEL
+    own_speech_provider: str = recognition_fields.OWN_SPEECH_PROVIDER
+    own_speech_mode: str = recognition_fields.OWN_SPEECH_MODE
 
     # --- Word match: one cut-off and stemming, for both matchings below.
     word_match: float = match_fields.WORD_MATCH
@@ -557,6 +568,25 @@ class VoiceAnswerSettings(PersistedModel):
         le=900,
         title=Text("Pronunciation check width", "Độ rộng Kiểm tra phát âm"),
     )
+
+    def speech_choice(self) -> AIChoice:
+        """The speech model these settings name: a note type's or card's own, else the blank
+        choice, which is Voice Answer's Speech model (its AI preset, then Omnia's default).
+        """
+        if not self.own_speech_provider:
+            return AIChoice()
+        return AIChoice(
+            self.own_speech_provider, self.own_speech_model, self.own_speech_mode
+        )
+
+    def scoring_choice(self) -> AIChoice:
+        """The Scoring model these settings name: a note type's or card's own, else the one
+        every note type shares (blank: none chosen)."""
+        if self.own_scoring_provider and self.own_scoring_model:
+            return AIChoice(
+                self.own_scoring_provider, self.own_scoring_model, self.own_scoring_mode
+            )
+        return AIChoice(self.scoring_provider, self.scoring_model, self.scoring_mode)
 
     # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
     @root_validator(pre=True)  # type: ignore[misc]

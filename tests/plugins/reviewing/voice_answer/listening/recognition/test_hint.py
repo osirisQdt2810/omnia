@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from omnia.core.intelligence.providers.stt.provider import Transcript
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    HINTS,
     AnswerHint,
     Hearing,
     HintCard,
@@ -117,3 +118,29 @@ class TestTranscribe:
 
         assert heard == Hearing(Transcript("Stove.", 0.43))
         assert stt.heard == [""]
+
+
+class TestWhatALevelLacks:
+    """``missing``: what a level lacks on a card, named in one line, without asking a server
+    (Fit to the answer's red line under its picker)."""
+
+    @staticmethod
+    def _missing(level, card=None, aids=None, model="whisper-base"):
+        card = card or HintCard(expected="pounce", language="en", context="To jump.")
+        return HINTS.build(level, card, aids).missing(model)
+
+    def test_off_never_lacks_anything(self):
+        assert self._missing("off", HintCard()) is None
+
+    def test_a_level_needs_an_answer(self):
+        assert "no expected answer" in self._missing("full", HintCard())
+
+    def test_a_prompted_level_needs_a_model_that_reads_one(self):
+        for level in ("light", "sound_alikes", "full"):
+            line = self._missing(level, model="parakeet-tdt-0.6b-v2")
+            assert line.startswith("parakeet-tdt-0.6b-v2 reads no prompt"), level
+        # The acoustic check sends none: the model does not matter to it.
+        assert "prompt" not in str(self._missing("acoustic", model="parakeet"))
+
+    def test_full_with_an_answer_and_a_whisper_model_lacks_nothing(self):
+        assert self._missing("full") is None

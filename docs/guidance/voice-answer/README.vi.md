@@ -34,7 +34,9 @@ Bạn học một thẻ luyện nói:
      rồi **Thêm note type hoặc thẻ…**. Tới khi bạn đổi, một thẻ dùng cài đặt của
      [note type](../glossary/README.vi.md#note-type) của nó, còn note type dùng cài đặt của trang (dải thông báo nói rõ); nhấn
      **Tùy chỉnh**, đổi những gì khác, rồi **Lưu**. Mọi cài đặt đều có thể khác theo cách này, từ
-     **Chế độ** tới **Điểm câu trả lời nói**; phím tắt và nút 🎤 giống nhau ở mọi nơi.
+     **Chế độ** tới **Điểm câu trả lời nói**, và cả **Model giọng nói** lẫn **Model chấm điểm**
+     ([Model riêng cho từng note type](#model-riêng-cho-từng-note-type)); phím tắt và nút 🎤
+     giống nhau ở mọi nơi.
    - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tùy chỉnh note type với **Trả lời bằng
      giọng nói** tắt, rồi tùy chỉnh thẻ của nó (ví dụ *mean2word*) với mục đó bật.
 4. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê bốn
@@ -354,7 +356,8 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
      chấm điểm được của nó. Chỉ các model Whisper của
      [omnia-infer](../glossary/README.vi.md#omnia-infer) làm được (phiên bản 1.3 trở lên), nên
      danh sách chỉ có các model đó. Nó có thể khác model giọng nói: một model trên mây chép lời,
-     còn Whisper trên máy này chấm điểm. Đây là một lựa chọn chung cho mọi note type.
+     còn Whisper trên máy này chấm điểm. Mọi note type dùng nó, trừ khi một note type chọn model
+     riêng ([Model riêng cho từng note type](#model-riêng-cho-từng-note-type)).
   2. **Chấp nhận khi đáp án có khả năng ít nhất**: đáp án phải có khả năng tới mức nào so với
      những gì nghe được (mặc định 50%). Giảm xuống để chấp nhận nhiều trường hợp gần đúng hơn;
      tăng lên để chỉ chấp nhận những gì âm thanh của bạn ủng hộ rõ.
@@ -362,7 +365,7 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
      kiểm tra âm học: nghe thành “Pounds.”, nhưng âm thanh của bạn khớp với “Pounce.” bằng 63%
      mức đó.* Với đáp án dài, từng cụm từ khóa bị sót cũng được so riêng, nên một cụm nghe sai
      có thể được tính mà không cần cả câu.
-  4. Chính Model chấm điểm này vẽ **Khớp với đáp án** trong
+  4. Model chấm điểm của thẻ vẽ **Khớp với đáp án** trong
      [Kiểm tra phát âm](pronunciation-check.md), dù đang ở mức nào.
 
   ![Mức gợi ý ở Kiểm tra âm học: Model chấm điểm và Chấp nhận khi đáp án có khả năng ít nhất, thụt vào bên dưới](images/09-hint-acoustic.vi.png)
@@ -380,10 +383,46 @@ Mỗi mức hiện các hàng riêng của nó ngay bên dưới:
 
 Mức mà thẻ không dùng được thì được nghe như **Tắt**, và kết quả nói lý do: Nhẹ ở thẻ không có
 ngữ cảnh, Từ nghe giống ở đáp án nhiều từ. Mức mà model của bạn không dùng được bị làm mờ kèm lý
-do: Nhẹ, Từ nghe giống và Đầy đủ cần model giọng nói đọc được lời gợi ý (mọi model Whisper và
-Distil-Whisper small.en; không phải Parakeet, Moonshine hay các model Distil-Whisper lớn hơn), còn
-Kiểm tra âm học cần omnia-infer trên một endpoint của bạn. Như mọi cài đặt của Voice Answer, một
-note type hoặc một thẻ có thể có mức riêng (**Note type / thẻ**).
+do: Nhẹ, Từ nghe giống và Đầy đủ cần model giọng nói đọc được lời gợi ý, còn Kiểm tra âm học cần
+một model chấm điểm được ([Những model nào gợi ý và chấm điểm được](#những-model-nào-gợi-ý-và-chấm-điểm-được)).
+Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có mức riêng (**Note type /
+thẻ**).
+
+### Những model nào gợi ý và chấm điểm được
+
+Lời gợi ý và việc chấm điểm chỉ chạy với một số model. ⓘ của **Mức gợi ý** và **Khớp với đáp án**
+trong Kiểm tra phát âm dẫn tới đây (**Những model nào? →**).
+
+| Model giọng nói | Đọc lời gợi ý (Nhẹ, Từ nghe giống, Đầy đủ) | Chấm điểm được (Kiểm tra âm học, Khớp với đáp án) |
+|---|---|---|
+| Whisper trên [omnia-infer](../glossary/README.vi.md#omnia-infer), mọi cỡ (*tiny* tới *large-v3*, và các bản *.en*) | Có | Có (omnia-infer 1.3 trở lên) |
+| Distil-Whisper *small.en* trên omnia-infer | Có | Có |
+| Distil-Whisper *medium.en* và *large-v3* trên omnia-infer | Không | Có |
+| Parakeet và Moonshine trên omnia-infer | Không | Không |
+| Bộ nhận dạng âm (wav2vec2) | Không bao giờ được gợi ý: nó nghe âm | Không |
+| Model trên mây (OpenAI, Groq) | Được gửi lời gợi ý; Omnia không kiểm tra được nó có đọc không | Không |
+
+- Chỉ model chấm điểm được mới có trong danh sách **Model chấm điểm**. Nó có thể khác model giọng
+  nói: một model trên mây chép lời, còn Whisper trên omnia-infer chấm điểm.
+- Trên omnia-infer của bạn, thẻ của model trong **🔑 Key** liệt kê những gì nó làm được.
+
+### Model riêng cho từng note type
+
+Một note type, hoặc một thẻ của nó, có thể dùng **Model giọng nói** và **Model chấm điểm** riêng:
+model nhỏ, nhanh cho thẻ từ ngắn, model lớn hơn cho câu trả lời dài.
+
+1. Nhấn **Note type / thẻ** cạnh **Hướng dẫn**, chọn note type (hoặc thẻ), rồi **Tùy chỉnh**.
+2. **Model giọng nói** (trong **Nghe & nhận dạng**) và, khi **Mức gợi ý** của nó là **Kiểm tra âm
+   học**, **Model chấm điểm** ghi *Như mọi note type — …*: model mà trang đang dùng. Chọn model
+   khác ở mục nào bạn muốn.
+
+   ![Trang của một note type: Model chấm điểm và Model giọng nói ghi "Như mọi note type — …"](images/11-note-type-models.vi.png)
+3. **Lưu cho note type này**. Câu trả lời của nó giờ được nghe (và chấm) bằng model đó; các note
+   type khác giữ model của trang.
+
+Để ở *Như mọi note type* thì note type đi theo model của trang mỗi khi bạn đổi. Danh sách nhà cung
+cấp và [endpoint](../glossary/README.vi.md#endpoint) giống nhau cho mọi note type: thêm ở **🔑
+Key**.
 
 ### Nói “done” để qua thẻ
 
@@ -441,6 +480,9 @@ Nó nghe thế nào:
   model ở **Model nhúng câu (sentence embedding)** ngay bên dưới ([mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia) cho tới khi bạn chọn). Danh
   sách gồm các model đã cài trên [endpoint](../glossary/README.vi.md#endpoint) của bạn: hãy cài một model trên thẻ của endpoint trong **🔑 Key** trước.
 - **Endpoint và key thuộc từng máy.** Thêm chúng trên mỗi máy bạn ôn bài.
+- **Model riêng cho từng note type có thể khiến omnia-infer đổi model:** khi hai note type bạn ôn
+  trong cùng một buổi dùng hai model khác nhau trên cùng một omnia-infer, nó có thể gỡ model này
+  để nạp model kia, vài giây mỗi lần đổi. Hãy dùng một model ở nơi cần nhanh.
 - **Cửa sổ hẹp** hoặc **Hide bottom bar during review** của Anki làm ẩn nút 🎤: phím tắt vẫn dùng
   được. Nút 🗣 chỉ nằm trên thanh khi nút 🎤 cũng ở đó.
 - **Nhận dạng một từ nói riêng lẻ:** hãy dùng micro có sẵn của máy tính thay vì micro của tai
@@ -490,6 +532,8 @@ Nó nghe thế nào:
 | Một từ bạn nói rõ lại thành một từ khác | Nói vào micro có sẵn của máy, không phải micro của tai nghe Bluetooth, và tăng **Mức gợi ý** (Kiểm tra âm học, Từ nghe giống hoặc Đầy đủ). |
 | Một mức của **Mức gợi ý** bị làm mờ | Đọc dòng bên dưới nó: chọn một model Whisper làm model giọng nói, hoặc thêm [omnia-infer](../glossary/README.vi.md#omnia-infer) trong **🔑 Key**. |
 | Danh sách **Model chấm điểm** trống | Cài một model Whisper trên thẻ của omnia-infer trong **🔑 Key** (omnia-infer 1.3 trở lên). |
+| Một note type được nghe bằng model sai | Mở **Note type / thẻ**, chọn nó: **Model giọng nói** của nó ghi *Như mọi note type* hoặc model nó dùng. |
+| Câu trả lời đầu tiên sau khi đổi note type rất lâu | omnia-infer đang nạp model riêng của note type đó. Dùng một model cho cả hai, hoặc chờ: các câu sau chỉ mất vài giây. |
 | *"… nên nó được nghe không có gợi ý"* | Thẻ không dùng được mức của nó (không có ngữ cảnh cho Nhẹ, nhiều từ cho Từ nghe giống). Chọn **Field ngữ cảnh** của nó, hoặc một mức khác cho note type của nó. |
 | Một câu trả lời sai lại *được chấp nhận nhờ kiểm tra âm học* | Tăng **Chấp nhận khi đáp án có khả năng ít nhất**, hoặc đặt **Mức gợi ý** về *Tắt*. |
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Khớp cụm từ** xuống một chút. |
@@ -505,7 +549,7 @@ Nó nghe thế nào:
   ›**, **So cụm từ khóa ›**, **Chấm điểm** (với **Điểm câu trả lời nói ›**) và **Sau khi trả
   lời** (với **Nâng cao ›**: nhận xét của AI). Nhóm có › mở bằng tiêu đề và giữ như bạn để lại.
 - **Note type / thẻ**, cạnh **Hướng dẫn** trên trang của nó: cài đặt riêng của một note type hoặc
-  một thẻ.
+  một thẻ, kể cả **Model giọng nói** và **Model chấm điểm** riêng.
 - Grading Status › **Thứ tự chấm**: Answer Grading hay Voice Answer quyết định.
 - *Tools → Omnia* → ⚙ **Cài đặt: AI** → **Giọng nói**: model giọng nói [mặc định của Omnia](../glossary/README.vi.md#mặc-định-của-omnia); **🔑 Key**: các [endpoint](../glossary/README.vi.md#endpoint) và model của chúng.
 - Trong màn hình ôn: `Ctrl+Shift+R`, hoặc nút 🎤 sau **Edit**.

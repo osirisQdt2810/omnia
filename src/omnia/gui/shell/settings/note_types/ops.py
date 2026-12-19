@@ -137,12 +137,13 @@ class NoteTypeOps:
                 choices.fields_of(listing.name_of(note_type_id)) if choices else ()
             ),
         )
-        # The model rows of the default page, where it draws them: shared by every note type.
+        # The model rows of the default page, where it draws them: shared by every note type,
+        # unless a row of the note type's own stands in for one.
+        rows = payload["fields"]
         section = FeatureModels.of(plugin.id)
         if section is not None:
-            payload["fields"] = panel.flagged(
-                section.place(payload["fields"], repo, models)
-            )
+            rows = section.place(rows, repo, models)
+        payload["fields"] = panel.flagged(panel.stand_in(rows))
         return payload
 
     def _save(

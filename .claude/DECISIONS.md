@@ -4965,7 +4965,7 @@ Phrase Check became usable on note types and was asked to appear as a Smart Note
 
 ## ADR-090: A feature's settings may differ per note type: an override map keyed by note type id, resolved per card; Memory Stages keeps its own page
 **Date:** 2026-12-10
-**Status:** Amended by ADR-098
+**Status:** Amended by ADR-098, ADR-115 (a model choice may be per note type, as a stand-in)
 
 ### Context
 Each feature had one section in the synced collection config (ADR-006), read once as `ctx.settings` at enable. A learner whose note types need different delays, speeds, grade bands or overdue rules had to choose one value for all of them. Some features already keep per-note-type data under their own keys (Voice Answer's name-keyed `note_types`, ADR-043; Memory Stages' `note_types`; sample features' `[F].note_types`), each with its own shape.
@@ -5528,7 +5528,7 @@ ADR-094 let a feature declare one number, a help penalty, for the card on screen
 
 ## ADR-113: Voice Answer's Hint strength: five levels, one per listen; the Acoustic check scores on omnia-infer; the Scoring model is one synced choice (supersedes `bias_recognition`; amends ADR-090's model-choice note)
 **Date:** 2026-12-18
-**Status:** Accepted
+**Status:** Accepted; amended by ADR-115 (the Scoring model may be a note type's own)
 
 ### Context
 Voice Answer had one switch, "Bias recognition toward the expected answer", which sent Whisper the frame `{Language} vocabulary practice. Expected answer: {answer}.`. A word said alone has no context, so the unhinted model guesses a commoner word (a TTS "pounce" came back "Pounds." from whisper-base), while the full hint leans toward the answer even when it was said wrong. Between nothing and everything there was no level, and the frame read oddly for sentences and for note types that are not vocabulary.
@@ -5585,3 +5585,28 @@ An interview answer of four points was asked as one block: four whole paragraphs
 - **Changing Memory Stages or Voice Answer to know parts**: rejected; the step-through is the sample's concern, and the graders stay whole-card.
 - **Separate notes per part** (`thread-part::n`): kept for conversations, rejected here; one note per question is how the sample is written, and the learner would study four cards for one answer.
 - **One TTS clip with time offsets per part**: rejected; offsets need alignment and break on re-generation, separate clips do not.
+
+## ADR-115: A note type or card may have its own speech and Scoring models, as stand-in rows whose blank follows the shared choice (supersedes ADR-090's "no model per note type" for these; amends ADR-098, ADR-113)
+**Date:** 2026-12-19
+**Status:** Accepted
+
+### Context
+ADR-090 kept model choices out of the per-note-type mechanism: a model was read once at enable, and copying one into every stored scope would freeze it there. ADR-113 followed it, so the Scoring model was one synced choice and Voice Answer's speech model one AI preset. Learners mix easy and hard note types in a session (short vocabulary words, long interview answers) and want a small, fast model for one and a bigger one for the other. The listen and score paths already build a provider per call, so a model id per card costs nothing there.
+
+### Decision
+- **A stand-in row.** A per-scope model choice is a `scoped_only`, `per_note_type` `model_source` field declaring `stands_in_for="<shared row key>"` (`ConfigField.stands_in_for`, new): Voice Answer's `own_speech_model` (+ `_provider`, `_mode`) stands in for its AI preset row `ai_presets.stt`, `own_scoring_model` (+ halves) for `scoring_model`. On the feature's own page the stand-in is not drawn; on a note type's or card's form (`NoteTypePanel.stand_in`) it takes the shared row's place and group, and its blank choice reads "Same as every note type — <what the shared row uses now>".
+- **Blank follows the shared choice; no migration.** Being `scoped_only`, a stand-in has no section value, so the startup completion (ADR-098) fills a stored scope with blank, which reads the shared choice; nothing is copied. A scope that picks one stores the model with its provider and mode (`NoteTypePanel` keeps a `model_source`'s halves with it: owned, reset, diffed and saved together). The provider and endpoint lists stay global (`[llm.custom.*]`, `providers.toml`).
+- **Runtime.** `VoiceAnswerSettings.speech_choice()` / `scoring_choice()` read a scope's own model, else the shared one. `CardReader.speech_pin(card)` pins `ctx.providers.stt(provider=, model=, mode=)` for the question's take, the answer side's "done" and the Pronunciation check; `CardReader.aids(card)` gives each scope its scorer (`HintAids.scoring_with`, built once per scope) for the Acoustic check and Fit to the answer.
+- **The architecture test** (`tests/architecture/test_per_note_type_fields.py`) allows a `model_source` per note type only in that shape: `scoped_only`, `stands_in_for`, `offers_default`, flagged whole with its provider and mode.
+- **The Pronunciation check** (TODO 24b–e, same PR): **↺ Re-run on this audio** hears and weighs the kept take again from the start; **Fit to the answer** on the take's card gains a Hint strength picker that hears the same take at each level from the card's current settings (`feedback/fit/levels.FitLevels`, `RecognitionHint.missing` naming what a level lacks in one red line), a warning that prompts and scoring work only with some models, and a "Which models?" link (`ConfigField.guide_label`, also on Hint strength's ⓘ) to the guide's list.
+
+### Consequences
+- (+) Easy and hard note types each use a fitting model; a note type that never picks one follows every later change of the shared choice.
+- (+) The stand-in shape is generic: another feature's model can become per note type with one field and its two halves.
+- (−) On omnia-infer with one model loaded at a time (`max_gpus=1`), two note types with different models make it swap models between their cards: a few seconds per change (said in the field's ⓘ and the guide's Watch out).
+- (−) Hint strength's greyed levels on a note type's page still read the shared speech model; the Pronunciation check's red line reads the card's.
+- (−) Spoken practice lent to another feature (Step-through, Conversation View) keeps the shared speech model: it has no card scope.
+
+### Alternatives considered
+- **Flagging `scoring_model` itself per note type**: rejected; the full-copy completion would freeze today's shared model into every stored scope, a migration in effect, and a later change of the shared model would not reach them.
+- **Two rows on a note type's page** (the shared one read-only and the scope's own): rejected; the stand-in shows one row saying what the note type uses.

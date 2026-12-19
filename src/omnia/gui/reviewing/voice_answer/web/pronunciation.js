@@ -90,11 +90,14 @@ function omniaPronBox() {
     close: function () { send("pron_close"); },
     replay: function () { send("pron_play"); },
     say: function (text) { send("pron_say", {text: text}); },
+    rerun: function () { send("pron_rerun"); },
     retake: function () { send("pron_retake"); },
     recheck: function (choice) { send("pron_recheck", choice); },
     probe: function () { send("pron_probe"); },
     options: function (picks) { send("pron_options", picks); },
     openKeys: function () { send("pron_keys"); },
+    fitLevel: function (level) { send("pron_fit_level", {level: level}); },
+    openGuide: function () { send("pron_guide"); },
   });
   panel.id = "omnia-pron-panel";
   // Redrawn whole, in place: the drawer keeps its width and its scroll.

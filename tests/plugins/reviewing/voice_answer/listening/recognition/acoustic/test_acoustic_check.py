@@ -74,3 +74,14 @@ def test_no_scoring_model_or_a_failing_one_keeps_what_was_heard_and_says_why():
 
     failed = _check(scorer=refuse)[0].transcribe(stt, b"wav")
     assert failed.transcript.text == "Pounds." and "cannot score" in failed.note
+
+
+def test_without_a_scoring_model_it_lacks_one():
+    card = HintCard(expected="pounce", language="en")
+    assert (
+        AcousticCheck(card)
+        .missing("whisper-base")
+        .startswith("Missing: a Scoring model.")
+    )
+    scored = AcousticCheck(card, HintAids(scorer=lambda a, c, lang: [0.0]))
+    assert scored.missing("whisper-base") is None

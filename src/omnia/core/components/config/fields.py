@@ -293,6 +293,13 @@ class ConfigField:
         guide: The guide heading the field's ⓘ links to ("See how →"), as
             ``<guide>/README.md#<anchor>`` (the English page; the reader's language follows);
             ``""``: none.
+        guide_label: The words of that link (a ``Text`` pair, "Which models? →"), for a link
+            that answers one question rather than explains the setting; ``""``: "See how →".
+        stands_in_for: For a :attr:`scoped_only` field: the key of the feature-wide row it takes
+            the place of on a note type's or card's form (``"scoring_model"``, or a feature's
+            own model row ``"ai_presets.stt"``), where that row would only be shown read-only.
+            Its blank value reads that row's, so a scope that never picks one follows the
+            feature-wide choice. The feature's own page does not draw it. ``""``: none.
         dim_when_off: For a field with :attr:`requires`: drawn greyed, with the reason, while
             its switch is off (or another value is chosen). By default such a field is HIDDEN
             then, and shown again with its switch; its value is kept either way. Opt-in, for a
@@ -352,6 +359,8 @@ class ConfigField:
     required: bool = False
     dim_when_off: bool = False
     guide: str = ""
+    guide_label: str = ""
+    stands_in_for: str = ""
     inline_with: str = ""
     inline_joiner: str = ""
     views: Optional[Views] = None
@@ -379,3 +388,6 @@ class ConfigField:
             raise ValueError(f"A config field's step must be above zero: {self.step!r}")
         if self.format and self.format not in NUMBER_FORMATS:
             raise ValueError(f"Unknown number format: {self.format!r}")
+        # A stand-in has no feature-wide value of its own: the row it replaces holds that one.
+        if self.stands_in_for and not self.scoped_only:
+            raise ValueError(f"A stand-in row must be scoped_only: {self.key!r}")

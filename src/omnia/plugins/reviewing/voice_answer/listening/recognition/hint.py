@@ -33,6 +33,12 @@ from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.stt.provider import STTProvider, Transcript
 from omnia.core.language.i18n import Text
 from omnia.plugins.reviewing.voice_answer.listening.recognition.aids import HintAids
+from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
+    NEEDS_PROMPT,
+    OFF,
+    PROMPTED,
+    HintStrength,
+)
 
 logger = get_logger("voice_answer")
 
@@ -45,6 +51,12 @@ CONFIDENCE_FLOOR = 0.15
 MAX_PROMPT_CHARS = 450
 #: The most words an answer may have to be logged as itself (a longer one is a sentence).
 MAX_WORD_ANSWER_WORDS = 3
+
+#: What a level lacks when the card has no expected answer to hint with or weigh.
+NO_ANSWER = Text(
+    "Missing: this card has no expected answer.",
+    "Thiếu: thẻ này không có đáp án.",
+)
 
 _SPACES = re.compile(r"\s+")
 _END = ".!?;:,…"
@@ -153,6 +165,22 @@ class RecognitionHint(ABC):
     def __init__(self, card: HintCard, aids: Optional[HintAids] = None) -> None:
         self.card = card
         self.aids = aids or HintAids()
+
+    def missing(self, speech_model: str) -> Optional[Text]:
+        """What this level lacks to run as itself on the card, with ``speech_model``
+        transcribing, named in one line (a model that reads no prompt, no Scoring model, no
+        context, an answer of several words…); None: nothing. Never blocks: no server is asked.
+        """
+        if self.strength != OFF and not self.card.answers:
+            return NO_ANSWER
+        if self.strength in PROMPTED and not HintStrength.reads_prompt(speech_model):
+            return NEEDS_PROMPT.format(model=speech_model)
+        return self.lacks()
+
+    def lacks(self) -> Optional[Text]:
+        """What the card or the aids lack for this level, beyond an answer and a speech model
+        that reads a prompt (None: nothing). A level that needs more says so."""
+        return None
 
     @abstractmethod
     def prompt(self) -> HintPrompt:

@@ -794,3 +794,36 @@ class TestTheAcousticCheck:
         assert any(
             "accepted by acoustic check" in str(js).lower() for js in bridge.evals
         )
+
+
+class TestTheCardsOwnSpeechModel:
+    """A note type's own speech model hears its answers (ADR-115); others keep Voice Answer's."""
+
+    def _controller(self, card):
+        pins: list[dict] = []
+        settings = VoiceAnswerSettings()
+        stt = FakeSTT("pounce")
+        controller = VoiceController(
+            settings,
+            bridge=FakeBridge(card, side="answer"),
+            recorder=FakeRecorder(b"RIFF-said"),
+            transcriber=lambda **pin: pins.append(pin) or stt,
+            checker=AnswerChecker(settings, embedder=_Vectors, llm=_LLM),
+            scoped=scoped(
+                scoped_section(
+                    {"own_speech_provider": "custom:home", "own_speech_model": "tiny"}
+                )
+            ),
+        )
+        return controller, pins
+
+    def test_its_own_model_is_pinned(self):
+        controller, pins = self._controller(FakeCard(42, {"Back": "pounce"}))
+        _speak(controller)
+        assert pins == [{"provider": "custom:home", "model": "tiny", "mode": ""}]
+
+    def test_another_note_type_uses_voice_answer_s_choice(self):
+        card = FakeCard(42, {"Back": "pounce"}, note_type_id=2002)
+        controller, pins = self._controller(card)
+        _speak(controller)
+        assert pins == [{}]

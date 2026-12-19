@@ -13,7 +13,7 @@ from typing import Literal, Optional
 import pytest
 from pydantic import BaseModel, Field
 
-from omnia.core.components.config.fields import Band, Bands, Group
+from omnia.core.components.config.fields import Band, Bands, ConfigField, Group
 from omnia.core.components.config.schema import schema_from_model
 
 
@@ -473,8 +473,6 @@ class TestUiHints:
 
 class TestAFormatOfOurOwnThatIsWrong:
     def test_a_hand_written_field_with_an_unknown_format_is_refused(self):
-        from omnia.core.components.config.fields import ConfigField
-
         with pytest.raises(ValueError, match="number format"):
             ConfigField("x", "X", "float", 1.0, format="fraction")
 
@@ -522,8 +520,6 @@ class TestAModelChoice:
             schema_from_model(_Half)
 
     def test_a_kind_the_control_cannot_offer_is_refused(self):
-        from omnia.core.components.config.fields import ConfigField
-
         with pytest.raises(ValueError, match="model_kind"):
             ConfigField("m", "M", "model_source", model_kind="video", provider_key="p")
 
@@ -561,3 +557,41 @@ def test_a_long_choice_asks_to_be_segmented_only_when_it_says_so():
     fields = {field.key: field for field in schema_from_model(_Scale)}
     assert fields["level"].segmented is True
     assert fields["other"].segmented is False
+
+
+class _StandIn(BaseModel):
+    model: str = Field(
+        "",
+        renders_as="model_source",
+        model_kind="score",
+        provider_key="provider",
+        guide="voice-answer/README.md#which-models",
+        guide_label="Which models? →",
+    )
+    provider: str = ""
+    own_model: str = Field(
+        "",
+        per_note_type=True,
+        scoped_only=True,
+        stands_in_for="model",
+        renders_as="model_source",
+        model_kind="score",
+        provider_key="own_provider",
+        offers_default=True,
+    )
+    own_provider: str = Field("", per_note_type=True, scoped_only=True)
+
+
+class TestAStandIn:
+    """A note type's own model row stands in for the shared one (ADR-115)."""
+
+    def test_its_shared_row_and_its_link_words_are_read(self):
+        fields = {field.key: field for field in schema_from_model(_StandIn)}
+        assert fields["own_model"].stands_in_for == "model"
+        assert fields["model"].guide_label == "Which models? →"
+        # The provider halves are the controls' own, never rows.
+        assert set(fields) == {"model", "own_model"}
+
+    def test_a_stand_in_with_a_feature_wide_value_is_refused(self):
+        with pytest.raises(ValueError, match="scoped_only"):
+            ConfigField(key="x", label="X", kind="text", stands_in_for="model")

@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.intelligence.providers.presets import AIChoice
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
 from omnia.plugins.reviewing.voice_answer.matching.score import ScoreOptions
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
@@ -209,3 +211,59 @@ class TestTheHint:
 
     def test_no_card_is_no_hint(self):
         assert _reader({}).hint(None).prompt().text == ""
+
+
+class TestTheModelsACardIsHeardWith:
+    """A note type's or card's own speech and Scoring models (ADR-115); blank: the shared."""
+
+    _OWN = scoped_section(
+        {
+            "own_speech_provider": "custom:home",
+            "own_speech_model": "whisper-small",
+            "own_speech_mode": "cpu",
+        },
+        {
+            "Card 2": {
+                "own_scoring_provider": "custom:gpu",
+                "own_scoring_model": "whisper-large-v3",
+            }
+        },
+        scoring_provider="custom:home",
+        scoring_model="whisper-base",
+    )
+
+    def test_a_note_type_s_own_speech_model_is_the_pin(self):
+        reader = _reader(self._OWN)
+        assert reader.speech_pin(_CARD_1) == {
+            "provider": "custom:home",
+            "model": "whisper-small",
+            "mode": "cpu",
+        }
+        # Another note type, and no card at all, follow Voice Answer's own choice.
+        assert reader.speech_pin(_OTHER) == {} and reader.speech_pin(None) == {}
+
+    def test_each_scope_hints_with_its_own_scoring_model(self):
+        built: list[AIChoice] = []
+
+        def scorers(choice):
+            built.append(choice)
+            return lambda audio, candidates, language: [0.0] * len(candidates)
+
+        reader = CardReader(
+            VoiceAnswerSettings(),
+            FakeBridge(),
+            scoped(self._OWN),
+            aids=HintAids(scorers=scorers),
+        )
+        reader.aids(_CARD_2), reader.aids(_CARD_1), reader.aids(_CARD_2)
+        # Built once per scope: the card's own, then its note type's (the shared one).
+        assert built == [
+            AIChoice("custom:gpu", "whisper-large-v3"),
+            AIChoice("custom:home", "whisper-base"),
+        ]
+
+    def test_the_level_and_a_hint_at_another_level(self):
+        reader = _reader(scoped_section({"hint_strength": "light"}))
+        assert reader.level(_CARD_1) == "light" and reader.level(_OTHER) == "full"
+        assert reader.hint(_CARD_1).strength == "light"
+        assert reader.hint(_CARD_1, "acoustic").strength == "acoustic"

@@ -51,7 +51,6 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     Hearing,
     HintAids,
     HintCard,
-    RecognitionHint,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition.off import NoHint
 from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
@@ -95,7 +94,8 @@ class VoiceController:
         bridge: The reviewer operations (glue over ``anki_compat``).
         recorder: An object with ``start()``, ``stop(on_done(bytes, error))``, ``recording``.
         transcriber: Builds the configured STT provider (called per recording, so a settings
-            change applies to the next answer).
+            change applies to the next answer), pinned by keyword to the card's own speech
+            model (``provider``, ``model``, ``mode``) when its note type or card has one.
         checker: The answer-check tiers.
         on_change: Called when what a grader would say about the card changed.
         button: Where the 🎤 button is drawn; by default a card corner, through the bridge.
@@ -122,7 +122,7 @@ class VoiceController:
         *,
         bridge: ReviewerBridge,
         recorder: Any,
-        transcriber: Callable[[], Any],
+        transcriber: Callable[..., Any],
         checker: AnswerChecker,
         on_change: Callable[[], None] = lambda: None,
         button: Optional[RecordButton] = None,
@@ -342,9 +342,11 @@ class VoiceController:
             self._fail(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
         self._recording = data
-        hint = self._take_hint()
+        card = self._take_card()
+        hint = self._card.hint(card) if card is not None else NoHint(HintCard())
         try:
-            provider = self._transcriber()
+            # The card's own speech model (its note type's or card's), else Voice Answer's.
+            provider = self._transcriber(**self._card.speech_pin(card))
             pending = provider.pending_download()
         # Boundary: an unknown provider or a config that cannot build it is a message.
         except Exception as exc:
@@ -376,12 +378,12 @@ class VoiceController:
             self._note, self._acceptance = hearing.note, hearing.acceptance
         self._on_transcribed(take, hearing.transcript)
 
-    def _take_hint(self) -> RecognitionHint:
-        """The hint for the card the take was recorded on (none once another is shown)."""
+    def _take_card(self) -> Any:
+        """The card the take was recorded on, while it is on screen (else None)."""
         card = self._bridge.current_card()
         if card is None or int(card.id) != self._card_id:
-            return NoHint(HintCard())
-        return self._card.hint(card)
+            return None
+        return card
 
     def _on_transcribe_failed(self, take: int, exc: Exception) -> None:
         self._busy = False

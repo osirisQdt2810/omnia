@@ -15,11 +15,13 @@
  * Its look is the settings kit's (`pronunciation-panel.css`, on Omnia's tokens: the playground's
  * page has them, the reviewer's side panel sets the same ones for Anki's light and night modes).
  * Top to bottom: the header (title, one line, ✕); the action bar (▶ Replay mine · 🔊 Hear the
- * answer · ↻ Try again, and Listen to [Words | Sounds]); one result card per hearing (the
- * take's, then, under the collapsible "Re-check with", each re-check's, newest first): the
- * model and its line of facts, what was heard with its doubt marks (a tooltip above the word,
- * never over what follows), Fit to the answer, the answer word by word in a grid and a ✓ / ✗
- * status pill. A meter grows once, when it first appears (never with reduced motion).
+ * answer · ↺ Re-run on this audio · ↻ Try again, and Listen to [Words | Sounds]); one result
+ * card per hearing (the take's, then, under the collapsible "Re-check with", each re-check's,
+ * newest first): the model and its line of facts, what was heard with its doubt marks (a
+ * tooltip above the word, never over what follows), Fit to the answer (on the take's card with
+ * its Hint strength picker, a red line naming what the picked level lacks, and the warning
+ * that prompts and scoring work only with some models), the answer word by word in a grid and
+ * a ✓ / ✗ status pill. A meter grows once, when it first appears (never with reduced motion).
  */
 
 /**
@@ -29,14 +31,19 @@
  *     picker), rechecks ([{model, meta, words, rows, score, ok, fit?}], newest first), probe,
  *     can_probe, hint_note, sounds (Sounds mode: title, error, heard, rows of {word, expected,
  *     heard, known, diffs[{op, line}]}, score, ok), retake ({label, title, recording}: ↻ Try
- *     again) and, from a page whose check has picks of its own, options ({labels, hint,
+ *     again), rerun ({label, title}: ↺ Re-run on this audio) and, from a page whose check has
+ *     picks of its own, options ({labels, hint,
  *     listens_to, locked, modes[{id, label, help}], sounds: the sounds picker's {sources,
  *     labels, selected, empty} in Sounds mode, else null}). A card's ``fit`` is {title,
  *     meters[{target, parts[{text, mark}], percent, band, band_label, line, sound?{ipa, line}}],
- *     status, error, hint}.
+ *     status, error, hint, levels?}; the take's ``levels`` is its Hint strength picker
+ *     ({label, help, levels[{id, label, missing}], selected, missing, warning, link, heard,
+ *     note, status, error}).
  * @param {!Object} act What the page does, each optional: close(), replay(), say(text),
- *     retake(), recheck({provider, model}), probe(), options({hint?, listens_to?, sounds?}),
- *     openKeys() (AI settings → Keys, where a sounds model is downloaded).
+ *     rerun(), retake(), recheck({provider, model}), probe(), options({hint?, listens_to?,
+ *     sounds?}), openKeys() (AI settings → Keys, where a sounds model is downloaded),
+ *     fitLevel(id) (hear the take at that Hint strength), openGuide() (the guide's list of the
+ *     models that read a prompt and score).
  * @return {!Element}
  */
 function omniaPronunciationPanel(payload, act) {
@@ -136,7 +143,10 @@ function omniaPronunciationPanel(payload, act) {
   });
   return panel;
 
-  /** ▶ Replay mine · 🔊 Hear the answer · ↻ Try again, then Listen to [Words | Sounds]. */
+  /**
+   * ▶ Replay mine · 🔊 Hear the answer · ↺ Re-run on this audio · ↻ Try again, then Listen to
+   * [Words | Sounds].
+   */
   function actionBar() {
     var bar = add(panel, "div", "omnia-pron-bar", "");
     var loop = add(bar, "div", "omnia-pron-loop", "");
@@ -147,6 +157,10 @@ function omniaPronunciationPanel(payload, act) {
       button(loop, labels.hear_expected, labels.hear_expected, function () {
         say(payload.expected.text);
       });
+    }
+    var rerun = payload.rerun;
+    if (rerun && act.rerun) {
+      button(loop, rerun.label, rerun.title, act.rerun, busy);
     }
     var retake = payload.retake;
     if (retake && act.retake) {
@@ -355,6 +369,9 @@ function omniaPronunciationPanel(payload, act) {
   function fitBlock(box, fit) {
     var wrap = add(box, "div", "omnia-pron-fit", "");
     add(wrap, "div", "omnia-pron-label", fit.title);
+    if (fit.levels) {
+      levelPicker(wrap, fit.levels);
+    }
     if (fit.hint) {
       add(wrap, "div", "omnia-pron-note", fit.hint);
       return;
@@ -366,6 +383,64 @@ function omniaPronunciationPanel(payload, act) {
       add(wrap, "div", "omnia-pron-note omnia-pron-note--error", fit.error);
     }
     (fit.meters || []).forEach(function (meter) { meterRow(wrap, meter); });
+  }
+
+  /**
+   * The take's Hint strength picker: one segmented control (a level that lacks something is
+   * marked, its tooltip says what), the red line naming what the picked level lacks, the
+   * warning that prompts and scoring work only with some models with its "Which models?" link,
+   * then what the level heard and what it said of the take. A pick is sent at once.
+   * @param {!Element} parent The fit block.
+   * @param {!Object} levels The block's ``levels``.
+   */
+  function levelPicker(parent, levels) {
+    var row = add(parent, "div", "omnia-pron-levels", "");
+    row.title = levels.help || "";
+    var seg = add(row, "div", "omnia-pron-seg omnia-pron-levels-seg", "");
+    seg.setAttribute("role", "radiogroup");
+    seg.setAttribute("aria-label", levels.label || "");
+    (levels.levels || []).forEach(function (level) {
+      var on = level.id === levels.selected;
+      var node = add(seg, "button", "omnia-pron-seg-btn" +
+        (level.missing ? " omnia-pron-seg-btn--lacking" : ""), level.label);
+      node.type = "button";
+      node.title = level.missing || "";
+      node.setAttribute("role", "radio");
+      node.setAttribute("aria-checked", String(on));
+      node.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        node.blur();
+        if (!on && act.fitLevel) { act.fitLevel(level.id); }
+      });
+    });
+    if (levels.missing) {
+      add(parent, "div", "omnia-pron-missing", levels.missing).setAttribute("role", "alert");
+    }
+    var warn = add(parent, "div", "omnia-pron-warn", "");
+    add(warn, "span", "", levels.warning);
+    if (act.openGuide && levels.link) {
+      warn.appendChild(document.createTextNode(" "));
+      var link = add(warn, "a", "omnia-pron-link", levels.link);
+      link.href = "#";
+      link.addEventListener("click", function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        act.openGuide();
+      });
+    }
+    if (levels.heard) {
+      add(parent, "div", "omnia-pron-level-heard", levels.heard);
+    }
+    if (levels.note) {
+      add(parent, "div", "omnia-pron-note", levels.note);
+    }
+    if (levels.status) {
+      add(parent, "div", "omnia-pron-status", levels.status).setAttribute("role", "status");
+    }
+    if (levels.error) {
+      add(parent, "div", "omnia-pron-note omnia-pron-note--error", levels.error);
+    }
   }
 
   /**

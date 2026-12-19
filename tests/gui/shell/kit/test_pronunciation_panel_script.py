@@ -341,3 +341,140 @@ class TestTheResultCard:
             " c.querySelector('.omnia-pron-model').textContent));",
         )
         assert drawn == ["small", "large-v3"]
+
+
+_LEVELS = {
+    "label": "Hint strength",
+    "help": "Hear this take again at another level.",
+    "levels": [
+        {"id": "off", "label": "Off", "missing": ""},
+        {"id": "acoustic", "label": "Acoustic check", "missing": ""},
+        {"id": "light", "label": "Light", "missing": "Missing: Context fields."},
+        {"id": "sound_alikes", "label": "Sound-alikes", "missing": ""},
+        {"id": "full", "label": "Full", "missing": ""},
+    ],
+    "selected": "light",
+    "missing": "Missing: Context fields.",
+    "warning": "Prompts and scoring work only with some models: Whisper on omnia-infer.",
+    "link": "Which models? →",
+    "heard": "",
+    "note": "",
+    "status": "",
+    "error": "",
+}
+
+
+def _levels(run_in_page, levels: dict, *checks: str) -> list:
+    import omnia.gui.shell.kit.assets as assets
+
+    payload = {
+        "labels": _LABELS,
+        "legend": [],
+        "heard": {**_HEARD, "fit": {**_FIT, "meters": [], "levels": levels}},
+        "rerun": {"label": "↺ Re-run on this audio", "title": "Hear it again"},
+        "retake": {"label": "↻ Try again", "title": "…", "recording": False},
+        "expected": {"text": "pounce"},
+    }
+    return run_in_page(
+        read_asset(assets.__file__, "web", "speech-words.js"),
+        read_asset(assets.__file__, "web", "pronunciation-panel.js"),
+        "const sent = [];"
+        "const act = {fitLevel: id => sent.push(['level', id]),"
+        " openGuide: () => sent.push(['guide']), rerun: () => sent.push(['rerun']),"
+        " retake: () => sent.push(['retake']), say: () => sent.push(['say'])};"
+        f"const panel = omniaPronunciationPanel({json.dumps(payload)}, act);"
+        "document.body.appendChild(panel);"
+        "const seg = () => Array.from(panel.querySelector('.omnia-pron-levels-seg').children);",
+        *checks,
+    )
+
+
+class TestFitLevels:
+    """Fit to the answer's Hint strength picker, its red line and its warning (TODO 24c/d)."""
+
+    def test_the_levels_are_one_segmented_control_on_the_picked_one(self, run_in_page):
+        (drawn,) = _levels(
+            run_in_page,
+            _LEVELS,
+            "out.push({labels: seg().map(b => b.textContent),"
+            " on: seg().filter(b => b.getAttribute('aria-checked') === 'true')"
+            ".map(b => b.textContent),"
+            " lacking: seg().filter(b => b.className.indexOf('lacking') >= 0)"
+            ".map(b => [b.textContent, b.title])});",
+        )
+        assert drawn == {
+            "labels": ["Off", "Acoustic check", "Light", "Sound-alikes", "Full"],
+            "on": ["Light"],
+            "lacking": [["Light", "Missing: Context fields."]],
+        }
+
+    def test_a_lacking_level_names_what_right_under_the_picker(self, run_in_page):
+        (drawn,) = _levels(
+            run_in_page,
+            _LEVELS,
+            "const missing = panel.querySelector('.omnia-pron-missing');"
+            "const picker = panel.querySelector('.omnia-pron-levels');"
+            "out.push([missing.textContent, missing.getAttribute('role'),"
+            " picker.nextSibling === missing]);",
+        )
+        assert drawn == ["Missing: Context fields.", "alert", True]
+
+    def test_picking_a_level_sends_it_and_the_picked_one_sends_nothing(
+        self, run_in_page
+    ):
+        (sent,) = _levels(
+            run_in_page,
+            _LEVELS,
+            "fire(seg()[2], 'click'); fire(seg()[4], 'click'); out.push(sent);",
+        )
+        assert sent == [["level", "full"]]
+
+    def test_the_warning_links_to_which_models(self, run_in_page):
+        (drawn,) = _levels(
+            run_in_page,
+            _LEVELS,
+            "const warn = panel.querySelector('.omnia-pron-warn');"
+            "fire(warn.querySelector('a'), 'click');"
+            "out.push([warn.textContent, sent]);",
+        )
+        assert drawn == [
+            "Prompts and scoring work only with some models: Whisper on omnia-infer. "
+            "Which models? →",
+            [["guide"]],
+        ]
+
+    def test_what_the_level_heard_and_said_follow(self, run_in_page):
+        levels = {
+            **_LEVELS,
+            "selected": "acoustic",
+            "missing": "",
+            "heard": "Heard at Acoustic check: “Pounds.”",
+            "note": "Accepted by acoustic check.",
+        }
+        (drawn,) = _levels(
+            run_in_page,
+            levels,
+            "out.push([panel.querySelector('.omnia-pron-level-heard').textContent,"
+            " panel.querySelectorAll('.omnia-pron-missing').length,"
+            " panel.querySelector('.omnia-pron-fit').querySelector('.omnia-pron-note')"
+            ".textContent]);",
+        )
+        assert drawn == [
+            "Heard at Acoustic check: “Pounds.”",
+            0,
+            "Accepted by acoustic check.",
+        ]
+
+
+class TestRerun:
+    def test_it_sits_between_hear_the_answer_and_try_again(self, run_in_page):
+        (drawn,) = _levels(
+            run_in_page,
+            _LEVELS,
+            "const loop = Array.from(panel.querySelector('.omnia-pron-loop').children);"
+            "fire(loop[1], 'click');"
+            "out.push([loop.map(b => b.textContent), sent]);",
+        )
+        labels, sent = drawn
+        assert labels[1:] == ["↺ Re-run on this audio", "↻ Try again"]
+        assert sent == [["rerun"]]

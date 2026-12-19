@@ -77,7 +77,8 @@ def panel_payload(
             one note type or card; every note type's, on a feature's own page.
         for_scope: Whether the form is edited for one note type or card. On a feature's own
             page (False) a ``scoped_only`` field, which has no feature-wide value, is drawn as
-            a line pointing to the Note types / cards editor (``scope_note``), saving nothing.
+            a line pointing to the Note types / cards editor (``scope_note``), saving nothing;
+            one that stands in for a feature-wide row (``stands_in_for``) is not drawn.
 
     Returns:
         A JSON-serializable dict.
@@ -87,6 +88,8 @@ def panel_payload(
     )
     if not for_scope:
         scoped_only = {field.key for field in fields if field.scoped_only}
+        # A stand-in's feature-wide row is on this page already: it is not drawn twice.
+        stand_ins = {field.key for field in fields if field.stands_in_for}
         rows = [
             (
                 {**row, "control": "scope_note", "note": tr(_PICK_A_SCOPE)}
@@ -94,5 +97,6 @@ def panel_payload(
                 else row
             )
             for row in rows
+            if row.get("key") not in stand_ins
         ]
     return {"id": plugin_id, "name": name, "fields": rows}

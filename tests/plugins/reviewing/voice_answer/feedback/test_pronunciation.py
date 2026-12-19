@@ -12,7 +12,11 @@ from pathlib import Path
 import pytest
 
 from omnia.core.intelligence.providers.errors import ProviderError
-from omnia.core.intelligence.providers.stt.provider import DetailedTranscript, TimedWord
+from omnia.core.intelligence.providers.stt.provider import (
+    DetailedTranscript,
+    TimedWord,
+    Transcript,
+)
 from omnia.core.intelligence.speech.pronunciation import TakeFile
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
@@ -20,6 +24,11 @@ from omnia.plugins.reviewing.voice_answer.feedback.check_options import (
 )
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
+)
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    HINTS,
+    HintAids,
+    HintCard,
 )
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     PronunciationView,
@@ -49,6 +58,11 @@ class _Stt:
 
     def pending_download(self) -> str:
         return ""
+
+    def transcribe(self, audio, *, mime="audio/wav", language=""):
+        """What grading's hint hears (a level in Fit to the answer)."""
+        self.calls.append((audio, mime, language))
+        return Transcript(self.hears.get(audio, ""), 0.8, "en")
 
     def transcribe_detailed(self, audio, *, mime="audio/wav", language=""):
         self.calls.append((audio, mime, language))
@@ -131,6 +145,32 @@ class _Hub:
         raise ProviderError("no voice")
 
 
+class _Cards:
+    """Voice Answer's CardReader as the check reads it: the card's level, its hints over the
+    expected answer, its own speech model and its Scoring model."""
+
+    def __init__(self, scorer=None, level="off", pin=None) -> None:
+        self.scorer, self._level, self.pin = scorer, level, dict(pin or {})
+        #: Each level a hint was built for, in order.
+        self.hinted: list[str] = []
+
+    def level(self, card):
+        return self._level
+
+    def hint(self, card, strength=None):
+        level = strength or self._level
+        self.hinted.append(level)
+        return HINTS.build(
+            level, HintCard(expected=EXPECTED, language="en"), self.aids(card)
+        )
+
+    def speech_pin(self, card):
+        return dict(self.pin)
+
+    def aids(self, card):
+        return HintAids(scorer=self.scorer)
+
+
 class _Env:
     def __init__(
         self, tmp_path: Path, *, settings=None, side="answer", hub=None, **extra
@@ -143,6 +183,10 @@ class _Env:
         self.available: list[bool] = []
         self.remembered: list = []
         self.options: list = []
+        if "scorer" in extra:
+            # A Scoring model is the card's: read through what the card's settings say.
+            self.cards = _Cards(extra.pop("scorer"))
+            extra["cards"] = lambda: self.cards
         self.check = PronunciationCheck(
             settings or VoiceAnswerSettings(),
             bridge=self.bridge,
@@ -1147,3 +1191,90 @@ class TestTryAgain:
     def test_without_a_microphone_there_is_no_button(self, env):
         env.check.open()
         assert env.payload()["retake"] is None
+
+
+class TestTheCardsOwnModels:
+    """A note type's or card's own speech model hears the take; its Scoring model weighs it
+    (ADR-115)."""
+
+    def test_the_take_and_the_probe_are_heard_by_the_card_s_speech_model(
+        self, tmp_path
+    ):
+        cards = _Cards(_Scorer(), pin={"provider": "custom:home", "model": "base.en"})
+        environment = _Env(tmp_path, cards=lambda: cards)
+        environment.hub.bigger["base.en"] = environment.hub.grading
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        environment.check.probe()
+        assert set(environment.hub.stt_calls) == {("custom:home", "base.en")}
+
+
+class TestFitLevelsInTheCheck:
+    """Fit to the answer's Hint strength picker on the take's card (TODO 24c)."""
+
+    def _env(self, tmp_path, level="off"):
+        environment = _Env(tmp_path, scorer=_Scorer())
+        environment.cards._level = level
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        return environment
+
+    def test_it_starts_on_the_card_s_level_and_weighs_what_it_heard(self, tmp_path):
+        environment = self._env(tmp_path)
+        fit = environment.payload()["heard"]["fit"]
+        assert fit["levels"]["selected"] == "off"
+        assert (
+            fit["levels"]["heard"] == "Heard at Off: “I taught it was a beautiful day”"
+        )
+        assert fit["meters"][0]["percent"] == 42
+
+    def test_another_level_is_heard_with_the_card_s_settings(self, tmp_path):
+        environment = self._env(tmp_path)
+        environment.check.fit_level("full")
+        fit = environment.payload()["heard"]["fit"]
+        assert fit["levels"]["selected"] == "full"
+        assert environment.cards.hinted[-1] == "full"
+        assert EXPECTED + "." in environment.hub.grading.prompts
+
+    def test_a_level_that_lacks_a_setting_shows_only_its_red_line(self, tmp_path):
+        environment = self._env(tmp_path)
+        heard = len(environment.hub.grading.calls)
+        environment.check.fit_level("light")
+        fit = environment.payload()["heard"]["fit"]
+        assert fit["levels"]["missing"].startswith("Missing: Context fields.")
+        assert fit["meters"] == [] and len(environment.hub.grading.calls) == heard
+
+    def test_the_which_models_link_opens_the_guide(self, tmp_path):
+        opened: list[bool] = []
+        environment = _Env(tmp_path, open_guide=lambda: opened.append(True))
+        environment.check.open_guide()
+        assert opened == [True]
+
+
+class TestRerunOnThisAudio:
+    def test_the_same_take_is_heard_and_weighed_again_from_the_start(self, tmp_path):
+        scorer = _Scorer()
+        environment = _Env(tmp_path, scorer=scorer)
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        environment.check.recheck("faster_whisper", "medium.en")
+        calls = len(environment.hub.grading.calls)
+
+        environment.check.rerun()
+
+        payload = environment.payload()
+        assert payload["rerun"]["label"] == "↺ Re-run on this audio"
+        assert payload["rechecks"] == []
+        assert environment.hub.grading.calls[calls][0] == b"RIFF-take"
+        # Weighed again: a new fit, the same candidates asked once more.
+        assert len(scorer.calls) == 2 and scorer.calls[0] == scorer.calls[1]
+
+    def test_it_waits_while_a_step_runs(self, tmp_path):
+        environment = _Env(tmp_path, scorer=_Scorer())
+        environment.check.keep(7, b"RIFF-take", "en")
+        environment.check.open()
+        environment.bridge.defer = True
+        environment.check.recheck("faster_whisper", "medium.en")
+        calls = len(environment.hub.grading.calls)
+        environment.check.rerun()
+        assert len(environment.hub.grading.calls) == calls

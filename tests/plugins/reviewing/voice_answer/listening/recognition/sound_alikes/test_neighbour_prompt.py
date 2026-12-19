@@ -66,3 +66,17 @@ def test_no_neighbours_or_no_omnia_infer_runs_as_off():
     failed = _hint(lookup=refuse)[0].prompt()
     assert failed.text == "" and "1.3 or newer" in failed.note
     assert "no omnia-infer" in SoundAlikeHint(HintCard(expected="pounce")).prompt().note
+
+
+class TestWhatItLacks:
+    @staticmethod
+    def _lacks(expected="pounce", language="en", lookup=True):
+        aids = HintAids(sound_alikes=(lambda w, n, lang: []) if lookup else None)
+        hint = SoundAlikeHint(HintCard(expected=expected, language=language), aids)
+        return hint.missing("whisper-base")
+
+    def test_each_missing_thing_is_named(self):
+        assert self._lacks("pay off").startswith("Missing: a one-word answer.")
+        assert self._lacks(language="vi").startswith("Missing: an English answer.")
+        assert self._lacks(lookup=False).startswith("Missing: omnia-infer.")
+        assert self._lacks() is None
