@@ -14,7 +14,7 @@ from typing import ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 
 
 class AutoFlipDeckOverride(PersistedModel):
@@ -52,7 +52,7 @@ class AutoFlipSettings(PersistedModel):
     mode: str = Field(
         AUTO,
         per_note_type=True,
-        title=Text("Mode", "Chế độ"),
+        title=Text("How cards are flipped", "Cách lật thẻ"),
         choices=(AUTO, SEMI_AUTO),
         choice_labels={
             AUTO: Text("Auto", "Tự động"),
@@ -68,11 +68,27 @@ class AutoFlipSettings(PersistedModel):
                 "Bạn tự lật bằng Enter hoặc Space; đáp án được chấm khi hết giờ",
             ),
         },
-        description=Text(
-            "Which sides Omnia turns over and grades for you.\n"
-            "In Semi-auto the question delay is not used.",
-            "Những mặt Omnia tự lật và chấm giúp bạn.\n"
-            "Ở chế độ Bán tự động, khoảng chờ ở câu hỏi không được dùng.",
+        description=Help(
+            what=Text(
+                "Which sides Omnia turns over and grades for you.",
+                "Những mặt Omnia tự lật và chấm giúp bạn.",
+            ),
+            why=Text(
+                "Auto runs the whole card hands-off; Semi-auto lets you flip the "
+                "question yourself.",
+                "Tự động chạy cả thẻ mà không cần tay; Bán tự động để bạn tự lật câu "
+                "hỏi.",
+            ),
+            example=Text(
+                "Semi-auto: press Enter or Space to flip, then the answer is graded "
+                "on its timer.",
+                "Bán tự động: nhấn Enter hoặc Space để lật, rồi đáp án được chấm khi "
+                "hết giờ.",
+            ),
+            watch_out=Text(
+                "In Semi-auto the question delay is not used.",
+                "Ở chế độ Bán tự động, khoảng chờ ở câu hỏi không được dùng.",
+            ),
         ),
     )
     delay_question_seconds: float = Field(
@@ -83,14 +99,28 @@ class AutoFlipSettings(PersistedModel):
         title=Text("Question shown for", "Câu hỏi hiện trong"),
         unit=_SECONDS,
         section=_TIMING,
-        description=Text(
-            "Then the card flips to the answer; 0 flips at once.\n"
-            "• A deck's own delays win (the deck's gear menu → Omnia: Auto-Flip…).\n"
-            "• Not used in Semi-auto mode, where you flip the question yourself.",
-            "Rồi thẻ lật sang đáp án; 0 là lật ngay.\n"
-            "• Khoảng chờ riêng của một deck được ưu tiên (menu bánh răng của deck → "
-            "Omnia: Auto-Flip…).\n"
-            "• Không dùng ở chế độ Bán tự động, khi bạn tự lật câu hỏi.",
+        description=Help(
+            what=Text(
+                "How long the question shows before the card flips to the answer.",
+                "Câu hỏi hiện bao lâu trước khi thẻ lật sang đáp án.",
+            ),
+            why=Text(
+                "Time to recall the answer before it is shown.",
+                "Thời gian để nhớ lại đáp án trước khi nó hiện ra.",
+            ),
+            example=Text(
+                "3 s: the answer shows three seconds later; 0 flips at once.",
+                "3 giây: đáp án hiện sau ba giây; 0 là lật ngay.",
+            ),
+            details=Text(
+                "A deck's own delays win (the deck's gear menu → Omnia: Auto-Flip…).",
+                "Khoảng chờ riêng của một deck được ưu tiên (menu bánh răng của deck "
+                "→ Omnia: Auto-Flip…).",
+            ),
+            watch_out=Text(
+                "Not used in Semi-auto mode, where you flip the question yourself.",
+                "Không dùng ở chế độ Bán tự động, khi bạn tự lật câu hỏi.",
+            ),
         ),
     )
     delay_answer_seconds: float = Field(
@@ -101,40 +131,69 @@ class AutoFlipSettings(PersistedModel):
         title=Text("Answer shown for", "Đáp án hiện trong"),
         unit=_SECONDS,
         section=_TIMING,
-        description=Text(
-            "Then the card is graded Good; 0 grades at once.\n"
-            "• Press Enter first to cancel the pending grade and grade it yourself.",
-            "Rồi thẻ được chấm Good; 0 là chấm ngay.\n"
-            "• Nhấn Enter trước để hủy lượt chấm đang chờ và tự chấm.",
+        description=Help(
+            what=Text(
+                "How long the answer shows before the card is graded Good.",
+                "Đáp án hiện bao lâu trước khi thẻ được chấm Good.",
+            ),
+            why=Text(
+                "Time to read the answer, then the next card comes by itself.",
+                "Thời gian để đọc đáp án, rồi thẻ tiếp theo tự đến.",
+            ),
+            example=Text(
+                "3 s: graded Good three seconds later; 0 grades at once.",
+                "3 giây: chấm Good sau ba giây; 0 là chấm ngay.",
+            ),
+            details=Text(
+                "Press Enter first to cancel the pending grade and grade it yourself.",
+                "Nhấn Enter trước để hủy lượt chấm đang chờ và tự chấm.",
+            ),
         ),
     )
     wait_for_audio: bool = Field(
         True,
         title=Text("Wait for the card's audio", "Chờ audio của thẻ"),
         section=_WAITING,
-        description=Text(
-            "The countdown starts once the side's sound has finished.\n"
-            "• Counts both Anki [sound:…] tags and audio the template plays itself via\n"
-            "  JS/HTML5 (e.g. a hidden <audio> player fed by play buttons or an autoplay\n"
-            "  script).\n"
-            "• Off: the countdown starts as soon as the side is shown.\n"
-            "• Keeps a card from flipping before you have heard it.",
-            "Đếm ngược chỉ bắt đầu khi âm thanh của mặt đó đã phát xong.\n"
-            "• Tính cả thẻ [sound:…] của Anki lẫn âm thanh template tự phát bằng JS/HTML5\n"
-            "  (ví dụ một trình phát <audio> ẩn chạy bằng nút bấm hoặc script tự phát).\n"
-            "• Tắt: đếm ngược bắt đầu ngay khi mặt đó hiện ra.\n"
-            "• Giúp thẻ không bị lật trước khi bạn kịp nghe.",
+        description=Help(
+            what=Text(
+                "The countdown starts once the side's sound has finished.",
+                "Đếm ngược chỉ bắt đầu khi âm thanh của mặt đó đã phát xong.",
+            ),
+            why=Text(
+                "Keeps a card from flipping before you have heard it.",
+                "Giúp thẻ không bị lật trước khi bạn kịp nghe.",
+            ),
+            details=Text(
+                "Counts Anki [sound:…] tags and audio the template plays itself via "
+                "JS/HTML5 (e.g. a hidden <audio> player fed by play buttons or an "
+                "autoplay script).",
+                "Tính cả thẻ [sound:…] của Anki lẫn âm thanh template tự phát bằng "
+                "JS/HTML5 (ví dụ một trình phát <audio> ẩn chạy bằng nút bấm hoặc "
+                "script tự phát).",
+            ),
+            watch_out=Text(
+                "Off: the countdown starts as soon as the side is shown.",
+                "Tắt: đếm ngược bắt đầu ngay khi mặt đó hiện ra.",
+            ),
         ),
     )
     show_timer: bool = Field(
         True,
         title=Text("Show the countdown ring", "Hiện vòng đếm ngược"),
         section=_WAITING,
-        description=Text(
-            "A ring in the corner counts down to the next step.\n"
-            "• Off: the timer still runs, just without the ring.",
-            "Một vòng tròn ở góc đếm ngược tới bước tiếp theo.\n"
-            "• Tắt: đồng hồ vẫn chạy, chỉ không hiện vòng.",
+        description=Help(
+            what=Text(
+                "A ring in the corner counts down to the next step.",
+                "Một vòng tròn ở góc đếm ngược tới bước tiếp theo.",
+            ),
+            why=Text(
+                "You see how long is left before the card flips or is graded.",
+                "Bạn thấy còn bao lâu trước khi thẻ lật hoặc được chấm.",
+            ),
+            watch_out=Text(
+                "Off: the timer still runs, just without the ring.",
+                "Tắt: đồng hồ vẫn chạy, chỉ không hiện vòng.",
+            ),
         ),
     )
     # deck id (as a string) -> override; empty means "use the global delays everywhere".

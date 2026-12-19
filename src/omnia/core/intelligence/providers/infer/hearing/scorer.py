@@ -27,9 +27,9 @@ from omnia.core.system.network.transport import HttpClient
 #: No Scoring model is chosen.
 NO_MODEL = Text(
     "No Scoring model is chosen: pick one in Voice Answer → Listening & recognition → Scoring "
-    "model.",
+    "model by words or by sounds.",
     "Chưa chọn Model chấm điểm: hãy chọn trong Voice Answer → Nghe & nhận dạng → Model chấm "
-    "điểm.",
+    "điểm theo từ hoặc theo âm.",
 )
 #: The server has no ``/v1/audio/score`` (older than 1.3).
 TOO_OLD = Text(

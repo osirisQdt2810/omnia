@@ -5,12 +5,18 @@ The take's card in the Pronunciation check has a level picker over its fit, [Off
 take as grading would at it (its prompt and retry, the Acoustic check's scoring), from the card's
 settings as they read now: its Context fields, Lead-in fields, Neighbours, acceptance, speech
 and Scoring models. The panel has no settings of its own. Each level is heard once per take, off the Qt thread, and
-its transcript is what Fit to the answer weighs. A level the card cannot use names what it lacks
+its transcript is what the picker shows. A level the card cannot use names what it lacks
 (:meth:`RecognitionHint.missing`) in one red line under the picker, and is not heard.
+
+Each level shows only its own result (TODO 41): the Acoustic check what it heard and Fit to the
+answer's meters (it is the level that weighs the take); Off the plain transcript; a level that
+prompts (Light, Lead-in, Sound-alikes, Full) what it heard and its words as chips, the answer's
+own words marked, and no meter; while a level is heard, a spinner and nothing older.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Optional, Protocol
@@ -26,9 +32,16 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
 from omnia.plugins.reviewing.voice_answer.listening.recognition.fields import (
     WHICH_MODELS,
 )
-from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import LABELS
+from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
+    ACOUSTIC,
+    LABELS,
+    PROMPTED,
+)
 
 logger = get_logger("voice_answer")
+
+#: A word of a transcript, for its chips (punctuation dropped, any script).
+_WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)?")
 
 #: Runs ``op`` off the Qt thread: ``(op, on_success, on_failure)``; the callbacks come back on it.
 RunAsync = Callable[..., None]
@@ -128,6 +141,12 @@ class FitLevels:
         return True
 
     @property
+    def weighs(self) -> bool:
+        """Whether the selected level is the one Fit to the answer weighs (the Acoustic check):
+        every other level shows what it heard, and no meter."""
+        return self.selected == ACOUSTIC
+
+    @property
     def lacking(self) -> Optional[Text]:
         """What the selected level lacks on the card (None: it can be heard)."""
         return self._missing.get(self.selected)
@@ -189,12 +208,15 @@ class FitLevels:
             lambda: built.transcribe(provider, audio, language=language), came, failed
         )
 
-    def payload(self) -> dict[str, Any]:
+    def payload(self, expected: str = "") -> dict[str, Any]:
         """The picker as the panel draws it, every word in the interface language.
 
         ``{label, help, levels: [{id, label, missing}], selected, missing, warning, link,
-        heard, note, status, error}``: ``missing`` is the selected level's red line, ``heard``
-        what it heard (``""``: nothing yet), ``note`` what it said of the take.
+        heard, words, note, status, error}``: ``missing`` is the selected level's red line (and
+        then nothing else is said), ``heard`` what it heard (``""``: nothing yet), ``words`` a
+        prompting level's words as chips (``{text, match}``, ``match``: a word of ``expected``),
+        ``note`` what it said of the take, ``status`` the line beside the spinner while it is
+        heard.
         """
         level = self.selected
         found = self._heard.get(level)
@@ -219,6 +241,7 @@ class FitLevels:
             "warning": tr(WARNING),
             "link": tr(WHICH_MODELS),
             "heard": self._heard_line(level, hearing),
+            "words": self._chips(expected) if level in PROMPTED else [],
             "note": tr(hearing.note) if hearing is not None and hearing.note else "",
             "status": (
                 t(
@@ -240,6 +263,14 @@ class FitLevels:
                 else ""
             ),
         }
+
+    def _chips(self, expected: str) -> list[dict[str, Any]]:
+        """What the selected level heard, word by word, each word of ``expected`` marked."""
+        wanted = {word.casefold() for word in _WORD.findall(expected)}
+        return [
+            {"text": word, "match": word.casefold() in wanted}
+            for word in _WORD.findall(self.text())
+        ]
 
     def _heard_line(self, level: str, hearing: Optional[Hearing]) -> str:
         if hearing is None:

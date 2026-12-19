@@ -298,13 +298,23 @@
       });
       holder.appendChild(action);
     }
-    // A joined number may join a third the same way: one row of numbers.
+    // A joined number may join a third the same way: one row of numbers. Each "joiner + input
+    // + unit" is one group that never breaks, and the groups wrap onto the next line when the
+    // row is narrow (page.css), rather than pushing over the row's title.
     for (let member = field.inline; member; member = member.inline) {
       const next = numberControl(member);
       next.node.classList.add("omnia-ctl", "omnia-ctl--number");
-      holder.classList.add("omnia-field-control--inline");
-      holder.appendChild(el("span", "omnia-inline-joiner", member.joiner || ""));
-      holder.appendChild(next.node);
+      if (!holder.classList.contains("omnia-field-control--inline")) {
+        holder.classList.add("omnia-field-control--inline");
+        row.setAttribute("data-inline", "");
+        const first = el("span", "omnia-inline-group");
+        first.appendChild(control.node);
+        holder.insertBefore(first, holder.firstChild);
+      }
+      const group = el("span", "omnia-inline-group");
+      group.appendChild(el("span", "omnia-inline-joiner", member.joiner || ""));
+      group.appendChild(next.node);
+      holder.appendChild(group);
       extra[member.key] = next.read;
     }
     // A switch and a colour chip are small enough to sit on the label's line; a control that

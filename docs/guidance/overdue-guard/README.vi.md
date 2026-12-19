@@ -20,6 +20,10 @@ Bạn quay lại một deck sau một thời gian nghỉ:
    | 1 ngày | 1 | Không: dưới **Và trễ ít nhất** |
 
    ![Trang của Overdue Guard: Đường đi của điểm đưa một thẻ ví dụ tới "Anki nhận", rồi các cài đặt](images/01-grade-path.vi.png)
+
+   Nút ⓘ sau **Trễ ít nhất** đưa ra quy tắc dưới dạng công thức, kèm ví dụ:
+
+   ![Nút ⓘ của Trễ ít nhất đang mở, chia thành các phần có tiêu đề in đậm](images/04-info-sections.vi.png)
 2. **Gặp một thẻ trễ.** Nhãn sau nút **Edit** có *Quá hạn*: nó sẽ tác động lên thẻ này.
 
    ![Thanh dưới cùng ở mặt câu hỏi: nhãn ghi "Quá hạn"](images/02-question.vi.png)
@@ -42,8 +46,8 @@ Bạn quay lại một deck sau một thời gian nghỉ:
    - [Giới hạn Hard](../glossary/README.vi.md#giới-hạn-hard) là [interval cũ](../glossary/README.vi.md#interval-cũ) × **Hard khi trễ chờ tối đa** (`1.2×`), và tối đa
      **…và tối đa** ngày khi bạn đặt mục đó. Nó chỉ rút ngắn: thẻ quay lại theo giới hạn hoặc theo
      Hard của chính Anki, cái nào sớm hơn. Điểm được ghi vẫn là Hard.
-   - Các [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) được tick trong **Câu trả lời đáng tin**: **Câu trả lời gõ**
-     và **Câu trả lời nói** bật, **Lựa chọn và bài kiểm tra** tắt. Chọn đúng cho thấy bạn nhận ra
+   - Các [câu trả lời đáng tin](../glossary/README.vi.md#câu-trả-lời-đáng-tin) được tick trong **Câu trả lời đáng tin**: **Câu trả lời gõ giữ điểm**
+     và **Câu trả lời nói giữ điểm** bật, **Lựa chọn và bài kiểm tra giữ điểm** tắt. Chọn đúng cho thấy bạn nhận ra
      đáp án, chưa chắc bằng tự nhớ ra.
 
 ### Ví dụ

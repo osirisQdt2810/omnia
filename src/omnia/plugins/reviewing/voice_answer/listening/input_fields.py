@@ -40,7 +40,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     SPEECH_THRESHOLD,
     STANDARD,
 )
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 
 _ROBUST = f"noise_handling={ROBUST}"
@@ -54,93 +54,157 @@ MICROPHONE = Field(
     choice_labels={"": Text("System default", "Mặc định của hệ thống")},
     action_label=Text("Check level…", "Kiểm tra mức âm…"),
     section=LISTENING,
-    description=Text(
-        "The microphone Voice Answer records and listens with, on this computer only (each "
-        "computer keeps its own), for every note type; a note type's page sets it for this "
-        "computer too.\n"
-        "• System default: the one your system's sound settings pick.\n"
-        "• Example: with a Bluetooth headset on a Mac, pick the Mac's built-in microphone; the "
-        "headset then keeps playing in full quality instead of switching to call mode.\n"
-        "• Anki's own recorder always uses the system default, so with another microphone "
-        "picked Omnia records through Qt instead. One that is not connected is replaced by the "
-        "system default.\n"
-        "• Check level…: shows whether the microphone sends sound at all; a Bluetooth headset "
-        "another device holds sends none.",
-        "Micro mà Voice Answer dùng để ghi âm và lắng nghe, chỉ trên máy tính này (mỗi máy giữ "
-        "lựa chọn riêng), cho mọi note type; trang của một note type cũng đặt nó cho máy tính "
-        "này.\n"
-        "• Mặc định của hệ thống: micro mà cài đặt âm thanh của hệ thống chọn.\n"
-        "• Ví dụ: dùng tai nghe Bluetooth trên Mac, hãy chọn micro có sẵn của Mac; tai nghe sẽ "
-        "giữ chất lượng âm thanh đầy đủ thay vì chuyển sang chế độ gọi.\n"
-        "• Trình ghi âm của Anki luôn dùng micro mặc định, nên khi chọn micro khác Omnia sẽ ghi "
-        "âm qua Qt. Micro chưa được cắm sẽ được thay bằng micro mặc định.\n"
-        "• Kiểm tra mức âm…: cho biết micro có gửi âm thanh hay không; tai nghe Bluetooth "
-        "đang bị thiết bị khác giữ sẽ không gửi gì.",
+    description=Help(
+        what=Text(
+            "The microphone Voice Answer records and listens with, on this computer "
+            "only (each computer keeps its own), for every note type.",
+            "Micro mà Voice Answer dùng để ghi âm và lắng nghe, chỉ trên máy tính này "
+            "(mỗi máy giữ lựa chọn riêng), cho mọi note type.",
+        ),
+        why=Text(
+            "Record with the microphone you want, not just the system's.",
+            "Ghi âm bằng micro bạn muốn, không chỉ micro của hệ thống.",
+        ),
+        example=Text(
+            "With a Bluetooth headset on a Mac, pick the Mac's built-in microphone; "
+            "the headset then keeps playing in full quality instead of switching to "
+            "call mode.",
+            "Dùng tai nghe Bluetooth trên Mac, hãy chọn micro có sẵn của Mac; tai "
+            "nghe sẽ giữ chất lượng âm thanh đầy đủ thay vì chuyển sang chế độ gọi.",
+        ),
+        details=(
+            Text(
+                "System default: the one your system's sound settings pick.",
+                "Mặc định của hệ thống: micro mà cài đặt âm thanh của hệ thống chọn.",
+            ),
+            Text(
+                "A note type's page sets it for this computer too.",
+                "Trang của một note type cũng đặt nó cho máy tính này.",
+            ),
+            Text(
+                "Check level…: shows whether the microphone sends sound at all; a "
+                "Bluetooth headset another device holds sends none.",
+                "Kiểm tra mức âm…: cho biết micro có gửi âm thanh hay không; tai nghe "
+                "Bluetooth đang bị thiết bị khác giữ sẽ không gửi gì.",
+            ),
+        ),
+        watch_out=Text(
+            "Anki's own recorder always uses the system default, so with another "
+            "microphone picked Omnia records through Qt instead. One that is not "
+            "connected is replaced by the system default.",
+            "Trình ghi âm của Anki luôn dùng micro mặc định, nên khi chọn micro khác "
+            "Omnia sẽ ghi âm qua Qt. Micro chưa được cắm sẽ được thay bằng micro mặc "
+            "định.",
+        ),
     ),
 )
 NOISE_HANDLING = Field(
     STANDARD,
     per_note_type=True,
-    title=Text("Noise handling", "Xử lý tiếng ồn"),
+    title=Text("How noise is handled", "Cách xử lý tiếng ồn"),
     choices=NOISE_MODES,
     choice_labels={mode: ACTIVITIES[mode].label for mode in NOISE_MODES},
     choice_unavailable=ACTIVITIES.unavailable,
     section=LISTENING,
-    description=Text(
-        "How a voice is told apart from background noise while it listens; it may differ per "
-        "note type.\n"
-        "• Standard: loudness alone, set by Sensitivity (as before).\n"
-        "• Robust: also checks that the sound is voice-like and changing, so a constant noise "
-        "cannot keep a listen open. Example: you answer, then a fan keeps humming; the answer "
-        "still ends after your pause.\n"
-        "• Neural: a voice-activity model on your endpoint decides (greyed until omnia-infer "
-        "offers one).",
-        "Cách phân biệt giọng nói với tiếng ồn xung quanh khi đang nghe; có thể khác nhau "
-        "theo từng note type.\n"
-        "• Tiêu chuẩn: chỉ dựa vào độ to, chỉnh bằng Độ nhạy (như trước).\n"
-        "• Chống ồn: kiểm tra thêm âm thanh có giống giọng nói và có thay đổi không, nên một "
-        "tiếng ồn đều đều không giữ cho việc nghe mãi mở. Ví dụ: bạn trả lời xong, quạt vẫn kêu "
-        "đều; câu trả lời vẫn kết thúc sau khi bạn ngừng nói.\n"
-        "• Mô hình AI: một model nhận biết giọng nói trên endpoint của bạn quyết định (bị làm "
-        "mờ cho tới khi omnia-infer có model đó).",
+    description=Help(
+        what=Text(
+            "How a voice is told apart from background noise while it listens; it may "
+            "differ per note type.",
+            "Cách phân biệt giọng nói với tiếng ồn xung quanh khi đang nghe; có thể "
+            "khác nhau theo từng note type.",
+        ),
+        why=Text(
+            "A noise must not keep a listen open after you stop.",
+            "Tiếng ồn không được giữ cho việc nghe mãi mở sau khi bạn ngừng nói.",
+        ),
+        example=Text(
+            "Robust: you answer, then a fan keeps humming; the answer still ends "
+            "after your pause.",
+            "Chống ồn: bạn trả lời xong, quạt vẫn kêu đều; câu trả lời vẫn kết thúc "
+            "sau khi bạn ngừng nói.",
+        ),
+        details=(
+            Text(
+                "Standard: loudness alone, set by Sensitivity (as before).",
+                "Tiêu chuẩn: chỉ dựa vào độ to, chỉnh bằng Độ nhạy (như trước).",
+            ),
+            Text(
+                "Robust: also checks that the sound is voice-like and changing, so a "
+                "constant noise cannot keep a listen open.",
+                "Chống ồn: kiểm tra thêm âm thanh có giống giọng nói và có thay đổi "
+                "không, nên một tiếng ồn đều đều không giữ cho việc nghe mãi mở.",
+            ),
+            Text(
+                "Neural: a voice-activity model on your endpoint decides (greyed "
+                "until omnia-infer offers one).",
+                "Mô hình AI: một model nhận biết giọng nói trên endpoint của bạn "
+                "quyết định (bị làm mờ cho tới khi omnia-infer có model đó).",
+            ),
+        ),
     ),
 )
 VOICE_STRICTNESS = Field(
     MEDIUM,
     per_note_type=True,
-    title=Text("Voice strictness", "Độ khắt khe với giọng nói"),
+    title=Text("How strict the voice check is", "Độ khắt khe với giọng nói"),
     choices=STRICTNESSES,
     choice_labels=STRICTNESS_LABELS,
     section=LISTENING,
     requires=_ROBUST,
-    description=Text(
-        "How voice-like a sound must be to count as your voice, with Robust.\n"
-        "• Low: a soft or flat voice still counts; only an obvious noise is ignored.\n"
-        "• High: for a noisy room; a long held “ummm” may end your answer.\n"
-        "• Example: a quiet office, Low; next to a loud fan or air conditioner, High.",
-        "Âm thanh phải giống giọng nói tới mức nào thì mới được tính là giọng của bạn, khi "
-        "dùng Chống ồn.\n"
-        "• Thấp: giọng nhỏ hoặc đều đều vẫn được tính; chỉ bỏ qua tiếng ồn rõ ràng.\n"
-        "• Cao: cho phòng ồn; một tiếng “ừmmm” kéo dài có thể làm kết thúc câu trả lời.\n"
-        "• Ví dụ: văn phòng yên tĩnh, chọn Thấp; cạnh quạt hoặc máy lạnh kêu to, chọn Cao.",
+    description=Help(
+        what=Text(
+            "How voice-like a sound must be to count as your voice, with Robust.",
+            "Âm thanh phải giống giọng nói tới mức nào thì mới được tính là giọng của "
+            "bạn, khi dùng Chống ồn.",
+        ),
+        why=Text(
+            "Match it to the room: strict in noise, gentle in quiet.",
+            "Chỉnh theo phòng: khắt khe khi ồn, nhẹ nhàng khi yên tĩnh.",
+        ),
+        example=Text(
+            "A quiet office, Low; next to a loud fan or air conditioner, High.",
+            "Văn phòng yên tĩnh, chọn Thấp; cạnh quạt hoặc máy lạnh kêu to, chọn Cao.",
+        ),
+        details=Text(
+            "Low: a soft or flat voice still counts; only an obvious noise is ignored.",
+            "Thấp: giọng nhỏ hoặc đều đều vẫn được tính; chỉ bỏ qua tiếng ồn rõ ràng.",
+        ),
+        watch_out=Text(
+            "High: for a noisy room; a long held “ummm” may end your answer.",
+            "Cao: cho phòng ồn; một tiếng “ừmmm” kéo dài có thể làm kết thúc câu trả "
+            "lời.",
+        ),
     ),
 )
 VAD_MODEL = Field(
     "",
-    title=Text("Voice-activity model", "Model nhận biết giọng nói"),
+    title=Text("Model that detects speech", "Model nhận biết giọng nói"),
     renders_as="model_source",
     model_kind="vad",
     provider_key="vad_provider",
     mode_key="vad_mode",
     section=LISTENING,
     requires=_NEURAL,
-    description=Text(
-        "The model that tells speech from noise, with Neural: one of your endpoints and one of "
-        "its voice-activity models, picked like the speech model. Example: omnia-infer on this "
-        "computer, then its voice-activity model.",
-        "Model phân biệt giọng nói với tiếng ồn, khi dùng Mô hình AI: một endpoint của bạn và "
-        "một model nhận biết giọng nói của nó, chọn giống như model giọng nói. Ví dụ: "
-        "omnia-infer trên máy tính này, rồi model nhận biết giọng nói của nó.",
+    description=Help(
+        what=Text(
+            "The model that tells speech from noise, with Neural: one of your "
+            "endpoints and one of its voice-activity models.",
+            "Model phân biệt giọng nói với tiếng ồn, khi dùng Mô hình AI: một "
+            "endpoint của bạn và một model nhận biết giọng nói của nó.",
+        ),
+        why=Text(
+            "A trained model tells a voice from noise better than loudness can.",
+            "Một model đã được huấn luyện phân biệt giọng nói với tiếng ồn tốt hơn "
+            "chỉ dựa vào độ to.",
+        ),
+        example=Text(
+            "omnia-infer on this computer, then its voice-activity model.",
+            "omnia-infer trên máy tính này, rồi model nhận biết giọng nói của nó.",
+        ),
+        details=Text(
+            "Picked like the speech model.",
+            "Chọn giống như model giọng nói.",
+        ),
     ),
 )
 #: The other halves of the model choice above (its endpoint, and where it runs it).
@@ -152,16 +216,24 @@ SPEECH_THRESHOLD_FIELD = Field(
     ge=0.1,
     le=0.9,
     step=0.05,
-    title=Text("Speech threshold", "Ngưỡng giọng nói"),
+    title=Text("How sure speech must be", "Ngưỡng nhận là giọng nói"),
     format="percent",
     section=LISTENING,
     requires=_NEURAL,
-    description=Text(
-        "How sure the model must be that a sound is speech before it counts. Raise it if a "
-        "noise keeps a listen open; lower it if quiet words are missed. Example: 50% to start "
-        "with, 70% in a noisy room.",
-        "Model phải chắc tới mức nào rằng một âm thanh là giọng nói thì mới tính. Tăng lên nếu "
-        "tiếng ồn giữ cho việc nghe mãi mở; giảm xuống nếu bị bỏ sót từ nói nhỏ. Ví dụ: 50% để "
-        "bắt đầu, 70% trong phòng ồn.",
+    description=Help(
+        what=Text(
+            "How sure the model must be that a sound is speech before it counts.",
+            "Model phải chắc tới mức nào rằng một âm thanh là giọng nói thì mới tính.",
+        ),
+        why=Text(
+            "Raise it if a noise keeps a listen open; lower it if quiet words are "
+            "missed.",
+            "Tăng lên nếu tiếng ồn giữ cho việc nghe mãi mở; giảm xuống nếu bị bỏ sót "
+            "từ nói nhỏ.",
+        ),
+        example=Text(
+            "50% to start with, 70% in a noisy room.",
+            "50% để bắt đầu, 70% trong phòng ồn.",
+        ),
     ),
 )

@@ -20,7 +20,7 @@ import re
 
 from pydantic import Field
 
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.core.language.notes.text import as_field_html
 from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
 from omnia.plugins.editing.note_maintenance.tasks.task import (
@@ -48,11 +48,21 @@ class ExtractAudioFileNameConfig(TaskConfigBase):
             "First Example Audio": "First Example AudioNoTag",
         },
         title=Text("Audio fields to read", "Field âm thanh cần đọc"),
-        description=Text(
-            "Pairs of an audio field and a filename field. The filename is written to the target field; "
-            "an EMPTY target replaces the sound tag in the source field itself.",
-            "Từng cặp field âm thanh và field tên file. Tên file được ghi vào field đích; để TRỐNG "
-            "field đích thì thay thẻ âm thanh ngay trong field nguồn.",
+        description=Help(
+            what=Text(
+                "Pairs of an audio field and a filename field; the filename is "
+                "written to the target field.",
+                "Từng cặp field âm thanh và field tên file; tên file được ghi vào "
+                "field đích.",
+            ),
+            why=Text(
+                "A template can play the file by name without the [sound:…] tag.",
+                "Template có thể phát file theo tên mà không cần thẻ [sound:…].",
+            ),
+            watch_out=Text(
+                "An EMPTY target replaces the sound tag in the source field itself.",
+                "Để TRỐNG field đích thì thay thẻ âm thanh ngay trong field nguồn.",
+            ),
         ),
         renders_as=OptionKind.FIELD_MAP,
     )

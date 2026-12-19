@@ -24,7 +24,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from omnia.core.intelligence.providers.tts import LANGUAGES
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import after_transcribing, sections
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MANUAL
 
@@ -51,16 +51,29 @@ ANSWER_BY_VOICE = Field(
     per_note_type=True,
     title=Text("Answer by voice", "Trả lời bằng giọng nói"),
     section=sections.LISTENING,
-    description=Text(
-        "Whether Voice Answer listens on these cards.\n"
-        "• To answer only one card of a note type by voice: Note types / cards → the note "
-        "type → turn this off; then its card (for example mean2word) → Customise → on.\n"
-        "• Off: the 🎤 and the shortcut say the card is not set up; nothing is heard or "
-        "graded.",
-        "Voice Answer có nghe trên các thẻ này hay không.\n"
-        "• Để chỉ trả lời một thẻ của note type bằng giọng nói: Note type / thẻ → note type "
-        "đó → tắt mục này; rồi thẻ của nó (ví dụ mean2word) → Tùy chỉnh → bật.\n"
-        "• Tắt: nút 🎤 và phím tắt báo thẻ chưa được thiết lập; không nghe và không chấm gì.",
+    description=Help(
+        what=Text(
+            "Whether Voice Answer listens on these cards.",
+            "Voice Answer có nghe trên các thẻ này hay không.",
+        ),
+        why=Text(
+            "Answer only the cards you want to say aloud by voice.",
+            "Chỉ trả lời bằng giọng nói những thẻ bạn muốn nói ra.",
+        ),
+        example=Text(
+            "To answer only one card of a note type by voice: Note types / cards → "
+            "the note type → turn this off; then its card (for example mean2word) → "
+            "Customise → switch it on.",
+            "Để chỉ trả lời một thẻ của note type bằng giọng nói: Note type / thẻ → "
+            "note type đó → tắt mục này; rồi thẻ của nó (ví dụ mean2word) → Tùy chỉnh "
+            "→ bật mục này.",
+        ),
+        watch_out=Text(
+            "Off: the 🎤 and the shortcut say the card is not set up; nothing is heard "
+            "or graded.",
+            "Tắt: nút 🎤 và phím tắt báo thẻ chưa được thiết lập; không nghe và không "
+            "chấm gì.",
+        ),
     ),
 )
 ANSWER_FIELDS = Field(
@@ -71,17 +84,35 @@ ANSWER_FIELDS = Field(
     renders_as="note_fields",
     blank_label=_DETECT,
     section=sections.MATCHING,
-    description=Text(
-        "The fields of this note type holding the model answer, in order; their text is "
-        "joined. Chosen per note type or card under Note types / cards.\n"
-        "• Detect from the card: on a cloze card, the hidden text; otherwise the first field "
-        "the back of the card shows that its front does not (Back on a Basic card).\n"
-        "• Example: Back, Say compares what you say with the Back field, then Say.",
-        "Các field của note type này chứa đáp án mẫu, theo thứ tự; nội dung của chúng được "
-        "nối lại. Chọn cho từng note type hoặc thẻ ở Note type / thẻ.\n"
-        "• Tự nhận ra từ thẻ: ở thẻ cloze là phần chữ bị che; ở thẻ khác là field đầu tiên mà "
-        "mặt sau hiện còn mặt trước thì không (Back ở thẻ Basic).\n"
-        "• Ví dụ: Back, Say so lời bạn nói với field Back, rồi Say.",
+    description=Help(
+        what=Text(
+            "The fields of this note type holding the model answer, in order; their "
+            "text is joined.",
+            "Các field của note type này chứa đáp án mẫu, theo thứ tự; nội dung của "
+            "chúng được nối lại.",
+        ),
+        why=Text(
+            "What you say is compared with this text.",
+            "Lời bạn nói được so với nội dung này.",
+        ),
+        example=Text(
+            "Back, Say compares what you say with the Back field, then Say.",
+            "Back, Say so lời bạn nói với field Back, rồi Say.",
+        ),
+        details=(
+            Text(
+                "Detect from the card: on a cloze card, the hidden text; otherwise "
+                "the first field the back of the card shows that its front does not "
+                "(Back on a Basic card).",
+                "Tự nhận ra từ thẻ: ở thẻ cloze là phần chữ bị che; ở thẻ khác là "
+                "field đầu tiên mà mặt sau hiện còn mặt trước thì không (Back ở thẻ "
+                "Basic).",
+            ),
+            Text(
+                "Chosen per note type or card under Note types / cards.",
+                "Chọn cho từng note type hoặc thẻ ở Note type / thẻ.",
+            ),
+        ),
     ),
 )
 KEY_PHRASES_FIELD = Field(
@@ -92,19 +123,35 @@ KEY_PHRASES_FIELD = Field(
     renders_as="note_field",
     blank_label=_DETECT,
     section=sections.KEY_PHRASES,
-    description=Text(
-        "The field of this note type listing the phrases a good answer uses (|| or one per "
-        "line), which a spoken answer is graded on; any field, such as Word. Chosen per note "
-        "type or card under Note types / cards.\n"
-        "• Example: “pay off || in the long run”; you say “it will pay off”: 1 of 2.\n"
-        "• Detect from the card: a field named like Key phrases (“KeyPhrases”, “Key "
-        "Phrases”), else none: what you say is shown, graded only as a short answer.",
-        "Field của note type này liệt kê các cụm từ của một câu trả lời tốt (|| hoặc mỗi "
-        "dòng một cụm), dùng để chấm câu trả lời nói; field nào cũng được, như Word. Chọn cho "
-        "từng note type hoặc thẻ ở Note type / thẻ.\n"
-        "• Ví dụ: “pay off || in the long run”; bạn nói “it will pay off”: 1 trên 2.\n"
-        "• Tự nhận ra từ thẻ: field có tên như Key phrases (“KeyPhrases”, “Key Phrases”), "
-        "nếu không có thì không dùng: lời bạn nói được hiển thị, chỉ chấm như đáp án ngắn.",
+    description=Help(
+        what=Text(
+            "The field of this note type listing the phrases a good answer uses (|| "
+            "or one per line); any field, such as Word.",
+            "Field của note type này liệt kê các cụm từ của một câu trả lời tốt (|| "
+            "hoặc mỗi dòng một cụm); field nào cũng được, như Word.",
+        ),
+        why=Text(
+            "A spoken answer is graded on these phrases.",
+            "Câu trả lời nói được chấm theo các cụm từ này.",
+        ),
+        example=Text(
+            "“pay off || in the long run”; you say “it will pay off”: 1 of 2.",
+            "“pay off || in the long run”; bạn nói “it will pay off”: 1 trên 2.",
+        ),
+        details=(
+            Text(
+                "Detect from the card: a field named like Key phrases (“KeyPhrases”, "
+                "“Key Phrases”), else none: what you say is shown, graded only as a "
+                "short answer.",
+                "Tự nhận ra từ thẻ: field có tên như Key phrases (“KeyPhrases”, “Key "
+                "Phrases”), nếu không có thì không dùng: lời bạn nói được hiển thị, "
+                "chỉ chấm như đáp án ngắn.",
+            ),
+            Text(
+                "Chosen per note type or card under Note types / cards.",
+                "Chọn cho từng note type hoặc thẻ ở Note type / thẻ.",
+            ),
+        ),
     ),
 )
 STEM = Field(
@@ -112,13 +159,23 @@ STEM = Field(
     per_note_type=True,
     title=Text("Reduce words to their stem", "Đưa về từ gốc"),
     section=sections.WORD_MATCH,
-    description=Text(
-        "On: word forms match (invest / invested / investing), in both matchings below. "
-        "Off: only the word itself counts, so “resilience” does not cover “resilient” "
-        "(English answers).",
-        "Bật: các dạng của từ đều khớp (invest / invested / investing), ở cả hai cách so bên "
-        "dưới. Tắt: chỉ đúng từ đó mới được tính, nên “resilience” không khớp “resilient” "
-        "(câu trả lời tiếng Anh).",
+    description=Help(
+        what=Text(
+            "On: word forms match (invest / invested / investing), in both matchings "
+            "below.",
+            "Bật: các dạng của từ đều khớp (invest / invested / investing), ở cả hai "
+            "cách so bên dưới.",
+        ),
+        why=Text(
+            "A spoken answer in another form of the word still counts.",
+            "Câu trả lời nói ở dạng khác của từ vẫn được tính.",
+        ),
+        watch_out=Text(
+            "Off: only the word itself counts, so “resilience” does not cover "
+            "“resilient” (English answers).",
+            "Tắt: chỉ đúng từ đó mới được tính, nên “resilience” không khớp "
+            "“resilient” (câu trả lời tiếng Anh).",
+        ),
     ),
 )
 SUBMIT_AFTER_TRANSCRIBING = Field(

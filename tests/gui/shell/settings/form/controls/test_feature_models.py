@@ -366,7 +366,8 @@ class TestPlacingTheRowsInAForm:
         # The row's line says what the feature does with it; its ⓘ, that and where Omnia's
         # default comes from.
         assert row["help"] == "Corrects."
-        assert row["info"].startswith("Corrects.\n")
+        assert row["info"].startswith("What it is\n")
+        assert "What it's for\n• Corrects." in row["info"]
         assert "AI → Settings" in row["info"]
         assert "inherit" in row["sources"]
         assert row["labels"]["inherit"] == "Omnia’s default"

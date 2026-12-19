@@ -7,8 +7,8 @@ speed.
 
 You review a listening deck whose example sentences are too fast:
 
-1. **Switch it on.** Its page shows the current **Rate** (front) and **Answer rate** (back). One
-   press moves a speed by **Step** (`0.1`), between **Min rate** and **Max rate**.
+1. **Switch it on.** Its page shows the current **Question side speed** and **Answer side speed**. One
+   press moves a speed by **Change per press** (`0.1`), between **Slowest the shortcuts go** and **Fastest the shortcuts go**.
 
    ![Audio Speed's page: Rate, Answer rate, Step, Min rate and Max rate](images/01-pane.png)
 2. **Slow the back down.** On the back of a card, press `Shift+[` twice. The tooltip reads
@@ -22,13 +22,13 @@ You review a listening deck whose example sentences are too fast:
    | `Ctrl+]` | put both sides back to `1×` |
 
    - On macOS, `Ctrl` is **Cmd** and `Alt` is **Option**.
-   - **Show tooltip** off hides the tooltip.
+   - **Show the new speed** off hides the tooltip.
 
    ![The back of a card, with the tooltip "Audio speed 0.8× (back)"](images/02-tooltip-back.png)
 3. **Nudge both sides.** Press `]` once. Both sides move one step and keep their difference: the
    tooltip reads *Audio speed — front 1.1×, back 0.9×*.
    - `Ctrl+]` puts both back to `1×`.
-   - With **Remember rate** on, the speeds are still there the next time you open Anki.
+   - With **Remember the chosen speed** on, the speeds are still there the next time you open Anki.
 
    ![The tooltip "Audio speed — front 1.1×, back 0.9×"](images/03-tooltip-both.png)
 
@@ -39,7 +39,7 @@ You review a listening deck whose example sentences are too fast:
   **Change…** beside the shortcut on Audio Speed's page.
 - **`[sound:]` clips** change speed only when Anki plays sound through mpv. Audio the [template](../glossary/README.md#card-template)
   plays itself always does.
-- **Remember rate** off: every Anki launch starts at the speeds set on Audio Speed's page (a note
+- **Remember the chosen speed** off: every Anki launch starts at the speeds set on Audio Speed's page (a note
   type with its own speeds starts at those); a shortcut changes them for that session only.
 - **Video on Windows** stays at `1×`: a separate program plays it.
 
@@ -52,7 +52,7 @@ You review a listening deck whose example sentences are too fast:
 | The tooltip adds *(HTML audio only — mpv is not the active player)* | Anki does not play sound through mpv here. [Template](../glossary/README.md#card-template) audio changes speed; `[sound:]` clips stay at `1×`. |
 | A video stays at `1×` on Windows | Expected: the speed does not reach the video player. Audio is not affected. |
 | A shortcut changed nothing you can hear | It moved the other side (the tooltip says *(front)* or *(back)*). You hear it after the card turns over. |
-| Back to the page's speeds after restarting Anki | **Remember rate** is off: turn it on to keep what the shortcuts set. |
+| Back to the page's speeds after restarting Anki | **Remember the chosen speed** is off: turn it on to keep what the shortcuts set. |
 
 ## Where
 

@@ -83,7 +83,9 @@ class CoverageGrader:
     #: Every band is fixed (no key): unlike Answer Grading's, none can be switched to "No", so
     #: each always grades. The tones follow Anki's answer buttons (Again red … Easy blue).
     BANDS: ClassVar[Bands] = Bands(
-        title=Text("Grade bands", "Các dải điểm"),
+        title=Text(
+            "Grade bands for spoken answers", "Các dải điểm cho câu trả lời nói"
+        ),
         cutoffs=("hard_from", "good_from", "easy_from"),
         bands=(
             Band("", "Again", tone="danger"),

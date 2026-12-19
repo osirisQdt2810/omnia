@@ -44,7 +44,7 @@ fields**. Select a task to see its options; hover ⓘ for what each one means.
 - **Smart Notes treats these fields as yours afterwards.** With **When overwriting, replace** set
   to "Only what Omnia generated", a regeneration leaves them alone.
 - **Notes you edit while the preview is open** are skipped.
-- **Replace text in all fields** stays unticked until you tick it. **Find** is exact and
+- **Replace text in all fields** stays unticked until you tick it. **Text to find** is exact and
   case-sensitive.
 
 ## When something looks wrong
@@ -57,7 +57,7 @@ fields**. Select a task to see its options; hover ⓘ for what each one means.
 | *Omnia: the selected notes need no maintenance.* | The ticked tasks found nothing to change |
 | No **🧹 Omnia · Maintain Notes…** in the menu | Note Maintenance is off, or you right-clicked the sidebar |
 | *…note(s) changed since the preview — left alone.* | You edited them during the preview. Run it again |
-| **Replace text in all fields** did nothing | It is unticked, **Find** is empty, or the capitals differ |
+| **Replace text in all fields** did nothing | It is unticked, **Text to find** is empty, or the capitals differ |
 | A note at the top of the page says *Not saved* | Your last change was not kept. Change it again, or check the field it names |
 
 ## Where

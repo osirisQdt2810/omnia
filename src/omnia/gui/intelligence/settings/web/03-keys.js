@@ -279,8 +279,8 @@
     const row = document.createElement("div");
     row.className = "sn-key-field sn-key-server";
     row.appendChild(keyLabel("GPU", t(  // i18n: keep (an acronym, the same in both)
-      "Frees the server's GPU now, or sets how many minutes an unused model keeps it before the server stops it. Only a server with remote control (omnia-infer) offers this.",
-      "Giải phóng GPU của server ngay, hoặc đặt số phút một model không dùng còn giữ GPU trước khi server dừng nó. Chỉ server có điều khiển từ xa (omnia-infer) mới có mục này.")));
+      "What it is\n• Frees the server's GPU now, or sets how many minutes an unused model keeps it before the server stops it.\nWhat it's for\n• The GPU is free for other work while no model is in use.\nWatch out\n• Only a server with remote control (omnia-infer) offers this.",
+      "Là gì\n• Giải phóng GPU của server ngay, hoặc đặt số phút một model không dùng còn giữ GPU trước khi server dừng nó.\nĐể làm gì\n• GPU rảnh cho việc khác khi không model nào đang được dùng.\nLưu ý\n• Chỉ server có điều khiển từ xa (omnia-infer) mới có mục này.")));
     const controls = document.createElement("div");
     controls.className = "sn-key-controls";
     const actions = document.createElement("span");

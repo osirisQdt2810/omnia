@@ -21,7 +21,7 @@ from typing import Optional
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.progress.cultivation.scoring.realms import (
     ENGLISH_LABELS,
     ENGLISH_THRESHOLDS,
@@ -74,14 +74,28 @@ class CultivationSettings(PersistedModel):
 
     start_date: str = Field(
         "",
-        title=Text("Counting since", "Tính từ ngày"),
-        description=Text(
-            "Only words reviewed from this day on count.\n"
-            "• Set to the day you switch Cultivation on; 'Start over from today' resets it.\n"
-            "• Move it back to count older history too.",
-            "Chỉ những từ được ôn từ ngày này trở đi mới được tính.\n"
-            "• Đặt là ngày bạn bật Cultivation; nút “Bắt đầu lại từ hôm nay” sẽ đặt lại nó.\n"
-            "• Lùi ngày về trước để tính cả lịch sử cũ hơn.",
+        title=Text("Count words reviewed since", "Tính từ được ôn kể từ ngày"),
+        description=Help(
+            what=Text(
+                "Only words reviewed from this day on count.",
+                "Chỉ những từ được ôn từ ngày này trở đi mới được tính.",
+            ),
+            why=Text(
+                "Your progress starts from the day you switched Cultivation on.",
+                "Tiến độ của bạn bắt đầu từ ngày bạn bật Cultivation.",
+            ),
+            details=(
+                Text(
+                    "Set to the day you switch Cultivation on; 'Start over from "
+                    "today' resets it.",
+                    "Đặt là ngày bạn bật Cultivation; nút “Bắt đầu lại từ hôm nay” sẽ "
+                    "đặt lại nó.",
+                ),
+                Text(
+                    "Move it back to count older history too.",
+                    "Lùi ngày về trước để tính cả lịch sử cũ hơn.",
+                ),
+            ),
         ),
     )
     include_suspended: bool = Field(
@@ -89,9 +103,16 @@ class CultivationSettings(PersistedModel):
         title=Text(
             "Count suspended and buried cards", "Tính cả thẻ bị tạm hoãn và bị ẩn"
         ),
-        description=Text(
-            "They still decay, so they still count — unless you untick this.",
-            "Chúng vẫn bị quên dần, nên vẫn được tính — trừ khi bạn bỏ chọn mục này.",
+        description=Help(
+            what=Text(
+                "Suspended and buried cards count toward your progress.",
+                "Thẻ bị tạm hoãn và bị ẩn được tính vào tiến độ của bạn.",
+            ),
+            why=Text(
+                "They still decay, so they still count — unless you untick this.",
+                "Chúng vẫn bị quên dần, nên vẫn được tính — trừ khi bạn bỏ chọn mục "
+                "này.",
+            ),
         ),
     )
     anki: AnkiTuning = Field(default_factory=AnkiTuning)

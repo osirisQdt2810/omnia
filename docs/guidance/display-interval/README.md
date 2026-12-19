@@ -9,7 +9,7 @@ You review as usual and want to know when a card returns:
 1. **Turn it on.** *Tools → Omnia* → the ⚙ at the left of **Grading** (**Grading settings**) →
    the **Display Interval** tab → **Show the interval**.
    - The preview shows the label on Anki's light and dark answer bars, and says whether it reads
-     well. Pick another **Text color** if it reads *hard to read*.
+     well. Pick another **Color of the label** if it reads *hard to read*.
 
    ![The Display Interval tab: the preview on Anki's light and dark bars, then Show the interval and Text color](images/01-tab.png)
 2. **Show the answer.** At the bottom right of the bar, the label reads *interval: 11d*: the
@@ -53,7 +53,7 @@ You review as usual and want to know when a card returns:
 | Good and Easy show Anki's times, but the label after **Edit** reads *→ Hard by Overdue Guard* | Expected: pressing them gives Hard on this late card, and the card comes back after the time on Hard. |
 | Hard's time goes back to Anki's own a moment after the answer appears | Answer Grading, Voice Answer or a quiz measured the answer: every button now gives that grade, and the label after **Edit** says what Overdue Guard does with it. |
 | The label changes a moment after the answer appears | Answer Grading or Voice Answer finished scoring, and the label now shows that grade's [interval](../glossary/README.md#interval). |
-| Hard to read on your theme | Pick another **Text color**: the preview says *readable* for each theme it reads well on. |
+| Hard to read on your theme | Pick another **Color of the label**: the preview says *readable* for each theme it reads well on. |
 
 ## Where
 

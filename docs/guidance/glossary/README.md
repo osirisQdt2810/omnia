@@ -391,7 +391,7 @@ becomes Hard (a measured Again stays Again).
 **Example**
 
 On Dec 31 you type the answer right: Good stands. You click the right option among four: Hard,
-until you tick **Choices and quizzes**.
+until you tick **Choices and quizzes keep their grade**.
 
 ### Help deduction
 

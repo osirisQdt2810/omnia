@@ -105,7 +105,10 @@ class TestTheControls:
 
         assert day == ["date", "2026-11-01", settings["today"]]
         assert switch == ["checkbox", True, "cv-switch"]
-        assert labels == ["Counting since", "Count suspended and buried cards"]
+        assert labels == [
+            "Count words reviewed since",
+            "Count suspended and buried cards",
+        ]
 
 
 class TestTheSuspendedCards:

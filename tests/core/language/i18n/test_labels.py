@@ -1,8 +1,8 @@
-"""Words several parts of Omnia say, defined once (``core/language/i18n/text.py``)."""
+"""Words several parts of Omnia say, defined once (``core/language/i18n/help.py``)."""
 
 from __future__ import annotations
 
-from omnia.core.language.i18n.text import LEGACY_FIELD_NOTE
+from omnia.core.language.i18n.help import LEGACY_FIELD_NOTE
 
 
 class TestSharedLabels:

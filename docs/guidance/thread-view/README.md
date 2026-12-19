@@ -57,10 +57,10 @@ They are on **Features → Conversation View**, each with an ⓘ:
   this card wait behind **Show the rest**.
 - **Hide answers of steps I haven't reached** (off): the answers of steps you have not studied
   yet (new, or held by Study Path) wait behind **Show the rest**; their questions stay.
-- **Position**: in the card (the slot at the end of its top row), or a corner.
-- Per note type: **Question field** (Prompt), **Answer field** (Answer), **Follow-ups field**
-  (FollowUps), **Key phrases field** (KeyPhrases), **Mock field** (MockCard) and **Rubric
-  field** (Back).
+- **Where the 💬 button sits**: in the card (the slot at the end of its top row), or a corner.
+- Per note type: **Field with the question** (Prompt), **Field with your answer** (Answer),
+  **Field with the follow-ups** (FollowUps), **Key phrases field** (KeyPhrases), **Field marking a
+  mock interview** (MockCard) and **Field with the rubric** (Back).
 
 ![Features, Conversation View: Interview Speaking listed, with its fields](images/01-features.png)
 

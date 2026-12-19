@@ -128,6 +128,7 @@ def env(monkeypatch, gui_hooks, tmp_path):
             config=types.SimpleNamespace(
                 raw_section=lambda _id: {**settings, **(section or {})}
             ),
+            paths=types.SimpleNamespace(user_files_dir=tmp_path / "user_files"),
         )
         plugin.on_enable(ctx)
         space.plugin, space.ctx, space.stt = plugin, ctx, stt
@@ -1430,6 +1431,42 @@ class TestSayingDoneWiring:
         assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
         assert env.hooks.reviewer_did_answer_card.count() == 0
         assert plugin._done is None
+
+
+class TestTheSpokenVerdictWiring:
+    """TODO 42: the verdict goes in front of the answer side's sounds, through Anki's hook."""
+
+    @staticmethod
+    def _back(env) -> list:
+        env.plugin._controller.toggle()  # "It will pay off": 1 of 2 key phrases
+        env.plugin._controller.toggle()
+        sounds = ["card.mp3"]
+        env.hooks.reviewer_will_play_answer_sounds.fire(env.bridge.card, sounds)
+        return sounds
+
+    def test_off_nothing_is_added(self, env):
+        env.enable()
+        assert self._back(env) == ["card.mp3"]
+        assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
+
+    def test_on_a_wrong_answer_is_said_then_the_pause_then_the_card(
+        self, env, monkeypatch
+    ):
+        monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
+        env.enable(say_verdict=True, verdict_pause_seconds=0.5)
+
+        verdict, pause, card = self._back(env)
+
+        assert verdict.endswith(".mp3") and verdict != "card.mp3"
+        assert pause.endswith("silence-500ms.wav") and card == "card.mp3"
+
+    def test_disable_takes_the_hook_away(self, env, monkeypatch):
+        monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
+        plugin = env.enable(say_verdict=True)
+
+        plugin.on_disable(env.ctx)
+
+        assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
 
 
 class TestAMicrophoneThatSendsNoSound:

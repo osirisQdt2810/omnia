@@ -388,7 +388,7 @@ thành Hard (Again đã đo vẫn là Again).
 **Ví dụ**
 
 Ngày 31/12 bạn gõ đúng đáp án: Good được giữ. Bạn bấm đúng một trong bốn lựa chọn: Hard, cho tới
-khi bạn tick **Lựa chọn và bài kiểm tra**.
+khi bạn tick **Lựa chọn và bài kiểm tra giữ điểm**.
 
 ### Trừ điểm trợ giúp
 

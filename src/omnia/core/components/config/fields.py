@@ -181,7 +181,7 @@ class Group:
     as a toggle header ("Advanced ›"): collapsed until clicked, its open state remembered by the
     page that draws it. Every field of the run names the same group. With ``within``, the group
     is drawn inside the section of that heading when it directly follows it (Voice Answer's
-    "Spoken score ›" inside Grading); otherwise it stands on its own. ``description`` is one line
+    "Advanced ›" inside After answering); otherwise it stands on its own. ``description`` is one line
     under the heading: the group's role on the page; ``info`` is the whole explanation behind an
     ⓘ at that line's end.
 

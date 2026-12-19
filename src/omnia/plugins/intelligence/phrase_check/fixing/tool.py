@@ -28,7 +28,7 @@ from typing import Any, ClassVar
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.core.language.notes.text import strip_markup
 from omnia.plugins.intelligence.phrase_check.fixing.policy import FixPolicy, field_key
 from omnia.plugins.intelligence.phrase_check.fixing.rules import (
@@ -56,21 +56,35 @@ class PhraseFixParams(PersistedModel):
 
     source_field: str = Field(
         "",
-        title=Text("Source field", "Field nguồn"),
-        description=Text(
-            "The field holding the sentence to check. The field this tool sits on receives "
-            "the fixed sentence.",
-            "Field chứa câu cần kiểm tra. Field mà công cụ này nằm trên sẽ nhận câu đã sửa.",
+        title=Text("Field to check", "Field cần kiểm tra"),
+        description=Help(
+            what=Text(
+                "The field holding the sentence to check.",
+                "Field chứa câu cần kiểm tra.",
+            ),
+            why=Text(
+                "The field this tool sits on receives the fixed sentence.",
+                "Field mà công cụ này nằm trên sẽ nhận câu đã sửa.",
+            ),
         ),
     )
     write: str = Field(
         WRITE_CORRECTED,
-        title=Text("Write", "Ghi"),
-        description=Text(
-            "The corrected text, or the corrected text with the changed words marked. A "
-            "sentence with no mistakes is copied as it is.",
-            "Câu đã sửa, hoặc câu đã sửa có đánh dấu những từ đã đổi. Câu không có lỗi được "
-            "chép nguyên văn.",
+        title=Text("What to write", "Ghi gì"),
+        description=Help(
+            what=Text(
+                "The corrected text, or the corrected text with the changed words "
+                "marked.",
+                "Câu đã sửa, hoặc câu đã sửa có đánh dấu những từ đã đổi.",
+            ),
+            why=Text(
+                "Marked words show at a glance what was wrong.",
+                "Từ được đánh dấu cho thấy ngay chỗ sai.",
+            ),
+            details=Text(
+                "A sentence with no mistakes is copied as it is.",
+                "Câu không có lỗi được chép nguyên văn.",
+            ),
         ),
         enum=list(WRITES),
         enum_labels=[WRITE_LABELS[value] for value in WRITES],
@@ -90,11 +104,15 @@ class PhraseFixTool:
     name: ClassVar[str] = TOOL_NAME
     label: ClassVar[str] = Text("Phrase fix", "Sửa câu")
     description: ClassVar[str] = Text(
-        "Check the sentence in the source field with Phrase Check and write the corrected "
-        "sentence here. A sentence with no mistakes is copied as it is. One model call per "
+        "Check the sentence in the source field with Phrase Check and write the "
+        "corrected "
+        "sentence here. A sentence with no mistakes is copied as it is. One model "
+        "call per "
         "note, on Phrase Check's own model.",
-        "Kiểm tra câu trong field nguồn bằng Phrase Check và ghi câu đã sửa vào đây. Câu "
-        "không có lỗi được chép nguyên văn. Mỗi note một lần gọi model, bằng model riêng của "
+        "Kiểm tra câu trong field nguồn bằng Phrase Check và ghi câu đã sửa vào đây. "
+        "Câu "
+        "không có lỗi được chép nguyên văn. Mỗi note một lần gọi model, bằng model "
+        "riêng của "
         "Phrase Check.",
     )
     kinds: ClassVar[frozenset[str]] = frozenset({"text"})

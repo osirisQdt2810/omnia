@@ -13,7 +13,7 @@ Bạn học các deck tiếng Anh trong một tuần và muốn thấy kết qu�
 2. **Học như thường lệ, rồi bấm Làm mới.** **Hôm nay** cho biết các lượt ôn hôm nay thêm được
    bao nhiêu. **Chuỗi ngày**, **Tích lũy** và biểu đồ lịch sử đầy dần theo ngày.
    ![Cultivation, Tổng quan: Hôm nay, Tỉ lệ nhớ 30 ngày, Chuỗi ngày, Tích lũy, Từ và Quá hạn](images/02-today.vi.png)
-3. **Mở Cách tính điểm.** **Tính từ ngày** là ngày bắt đầu: lùi về trước để tính cả các lượt ôn
+3. **Mở Cách tính điểm.** **Tính từ được ôn kể từ ngày** là ngày bắt đầu: lùi về trước để tính cả các lượt ôn
    cũ hơn. **Tính cả thẻ bị tạm hoãn và bị ẩn** ban đầu đang bật. **Bắt đầu lại từ hôm nay**
    quên các ngày đã ghi.
    ![Cultivation, Cách tính điểm: ngày bắt đầu, thẻ tạm hoãn, Bắt đầu lại, và điều gì làm cấp độ tăng](images/03-how-it-counts.vi.png)
@@ -45,7 +45,7 @@ Các cấp, theo số từ bạn nhớ được lúc này:
 - **Không gì trước ngày bắt đầu được tính** cho tới khi bạn ôn lại nó.
 - **Nó chỉ đọc.** Cultivation không bao giờ đổi thẻ, note hay deck nào.
 - **Đang tắt vẫn thiết lập được.** Trang của nó vẫn mở mục **Cách tính điểm**: bạn có thể đặt
-  **Tính từ ngày** trước nếu muốn. Cấp độ hiện ra khi nó được bật.
+  **Tính từ được ôn kể từ ngày** trước nếu muốn. Cấp độ hiện ra khi nó được bật.
 
 ## Khi có gì đó không đúng
 
@@ -55,7 +55,7 @@ Các cấp, theo số từ bạn nhớ được lúc này:
 | Cấp độ đổi khi bạn học một deck không phải tiếng Anh | Bình thường: deck nào cũng được tính |
 | *…thẻ đã ôn chưa có trạng thái trí nhớ FSRS…* | Deck options → [FSRS](../glossary/README.vi.md#fsrs-stability-và-retrievability) → bật lên, rồi bấm Optimize |
 | **Hôm nay** hiện một gạch ngang | Ngày đầu tiên được ghi. Ngày mai nó sẽ có số |
-| **Tính từ ngày** quay về ngày cũ | Bạn chọn một ngày sau hôm nay. Chọn hôm nay hoặc sớm hơn |
+| **Tính từ được ôn kể từ ngày** quay về ngày cũ | Bạn chọn một ngày sau hôm nay. Chọn hôm nay hoặc sớm hơn |
 | Trang hiện "undefined" sau khi cập nhật | Khởi động lại Anki |
 
 ## Ở đâu

@@ -142,6 +142,7 @@ class CheckCard:
         answer: FitAnswer,
         on_change: Callable[[], None],
     ) -> None:
-        """Weigh what the picked level heard, unless it was (or nothing was heard yet)."""
-        if fit is not None and levels.text():
+        """Weigh what the picked level heard, unless it was (or nothing was heard yet); only
+        the Acoustic check is weighed, every other level shows what it heard."""
+        if fit is not None and levels.weighs and levels.text():
             fit.weigh(answer, levels.text(), on_change)

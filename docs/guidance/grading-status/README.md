@@ -9,10 +9,10 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 
 1. **Find its settings.** The label is on by default. Its settings are in *Tools → Omnia* → the ⚙
    at the left of **Grading** (**Grading settings**) → the **Grading Status** tab.
-   - **Show the label** off removes it. **Icon only** keeps just the ⚖.
-   - **Position** moves it from **Bottom bar, after Edit** to a corner of the card.
+   - **Show the label** off removes it. **Show only the icon** keeps just the ⚖.
+   - **Where the label sits** moves it from **Bottom bar, after Edit** to a corner of the card.
 
-   ![The Grading Status tab: a preview of the label, then Show the label, Position and Icon only](images/01-tab.png)
+   ![The Grading Status tab: a preview of the label, then Show the label, Where the label sits and Show only the icon](images/01-tab.png)
 2. **Read the question side.** The label lists the features that will act on this card:
    *⚖ Auto-flip Good · Typing · Overdue*.
    - A feature that will not touch this card is left out. With none, it reads *your press stands*.
@@ -20,7 +20,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
    ![The bottom bar: "⚖ Auto-flip Good · Typing · Overdue"](images/02-question.png)
 3. **Read the answer side.** You type the word with one letter missing. The label now gives the
    coming grade: *→ Good by Answer Grading*.
-   - In a narrow window the bar cuts it short. **Position** can put it in a corner instead, as in
+   - In a narrow window the bar cuts it short. **Where the label sits** can put it in a corner instead, as in
      the picture.
 
    | The label reads | Meaning |
@@ -110,7 +110,7 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 | A feature you switched on is not listed | It will not act on this card. The panel lists it dimmed, with the reason. |
 | Typing reads *will not apply* | The card has no Anki [typing box](../glossary/README.md#typing-box). |
 | Auto Flip reads *paused (Ctrl+J)* | Auto Flip starts paused every session: press `Ctrl+J`. |
-| The label covers part of your card | Set **Position** to **Bottom bar, after Edit** or another corner, or switch on **Icon only**. |
+| The label covers part of your card | Set **Where the label sits** to **Bottom bar, after Edit** or another corner, or switch on **Show only the icon**. |
 | Only ⚖ after **Edit**, or nothing | The window is too narrow. Widen it, or pick a corner. |
 | A warning under Overdue Guard's row | It runs before a grader in **Grading order**: drag it back below, or press **Reset to defaults**. |
 | Memory Stages is not listed | It grades nothing. A click or a quiz is listed under Answer Grading. |
@@ -119,4 +119,4 @@ You review a typed card while Auto Flip runs and Overdue Guard is on:
 
 - *Tools → Omnia* → ⚙ at the left of **Grading** → the **Grading Status** tab, with **Grading
   order** under its settings.
-- In the reviewer: Anki's bottom bar, after **Edit**, or the corner **Position** names.
+- In the reviewer: Anki's bottom bar, after **Edit**, or the corner **Where the label sits** names.

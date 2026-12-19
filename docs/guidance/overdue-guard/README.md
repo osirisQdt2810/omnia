@@ -20,6 +20,10 @@ You come back to a deck after a break:
    | 1 day | 1 | No: under **And at least** |
 
    ![Overdue Guard's page: the grade path walks an example card to "Anki receives", then the settings](images/01-grade-path.png)
+
+   The ⓘ after **Late by at least** gives the rule as a formula, with examples:
+
+   ![The ⓘ of Late by at least, open: What it is, What it's for, Formula, Example and Details](images/04-info-sections.png)
 2. **Meet a late card.** The label after **Edit** lists *Overdue*: it will act on this card.
 
    ![The bottom bar on the question side: the label reads "Overdue"](images/02-question.png)
@@ -42,8 +46,8 @@ You come back to a deck after a break:
    - The [Hard cap](../glossary/README.md#hard-cap) is the [old interval](../glossary/README.md#old-interval) × **Late Hard waits at most** (`1.2×`), and at most
      **…and at most** days when you set it. It only shortens: the card comes back at the cap or
      at Anki's own Hard, whichever is sooner. The grade recorded stays Hard.
-   - The [trusted answers](../glossary/README.md#trusted-answers) are ticked under **Trusted answers**: **Typed answers** and
-     **Spoken answers** on, **Choices and quizzes** off. A choice shows you recognise the answer,
+   - The [trusted answers](../glossary/README.md#trusted-answers) are ticked under **Trusted answers**: **Typed answers keep their grade** and
+     **Spoken answers keep their grade** on, **Choices and quizzes keep their grade** off. A choice shows you recognise the answer,
      weaker proof than recalling it.
 
 ### Example

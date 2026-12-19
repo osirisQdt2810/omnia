@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from omnia.core.language.i18n import Text, tr
+from omnia.core.language.i18n import Help, Text, tr
 
 if TYPE_CHECKING:
     from omnia.core.components.config import LLMSettings, STTSettings, TTSSettings
@@ -326,57 +326,134 @@ KEY_CARD_SPECS: list[Row] = [
 #: What a card's field means, for the ⓘ after its name (``gui/shell/kit/web/info-marker.js``), by field
 #: key; a field whose name says it all (an API key) has none.
 FIELD_INFO: dict[str, Text] = {
-    "project": Text(
-        "The Google Cloud project Vertex AI bills. Left blank, it is read from the "
-        "service-account JSON.",
-        "Project Google Cloud mà Vertex AI tính phí. Để trống thì đọc từ tệp JSON của service "
-        "account.",
+    "project": Help(
+        what=Text(
+            "The Google Cloud project Vertex AI bills.",
+            "Project Google Cloud mà Vertex AI tính phí.",
+        ),
+        why=Text(
+            "Requests are charged to this project.",
+            "Các yêu cầu được tính phí vào project này.",
+        ),
+        watch_out=Text(
+            "Left blank, it is read from the service-account JSON.",
+            "Để trống thì đọc từ tệp JSON của service account.",
+        ),
     ),
-    "location": Text(
-        "The region Vertex AI runs your requests in, such as us-central1. Some models are "
-        "offered in some regions only.",
-        "Vùng Vertex AI chạy yêu cầu của bạn, chẳng hạn us-central1. Có model chỉ có ở một "
-        "số vùng.",
+    "location": Help(
+        what=Text(
+            "The region Vertex AI runs your requests in.",
+            "Vùng Vertex AI chạy yêu cầu của bạn.",
+        ),
+        why=Text(
+            "Your requests are run, and models offered, in this region.",
+            "Yêu cầu của bạn được chạy, và model được cung cấp, ở vùng này.",
+        ),
+        example=Text("us-central1", "us-central1"),  # i18n: keep (a region id)
+        watch_out=Text(
+            "Some models are offered in some regions only.",
+            "Có model chỉ có ở một số vùng.",
+        ),
     ),
-    "credentials_path": Text(
-        "The key file of a service account allowed to use Vertex AI, downloaded from the "
-        "Google Cloud Console. It stays on this computer.",
-        "Tệp key của một service account được phép dùng Vertex AI, tải từ Google Cloud "
-        "Console. Tệp này chỉ nằm trên máy tính này.",
+    "credentials_path": Help(
+        what=Text(
+            "The key file of a service account allowed to use Vertex AI, downloaded from "
+            "the Google Cloud Console.",
+            "Tệp key của một service account được phép dùng Vertex AI, tải từ Google Cloud "
+            "Console.",
+        ),
+        why=Text(
+            "It signs your requests, and keeps working without renewal.",
+            "Nó ký các yêu cầu của bạn, và dùng được mãi mà không phải gia hạn.",
+        ),
+        details=Text(
+            "It stays on this computer.",
+            "Tệp này chỉ nằm trên máy tính này.",
+        ),
     ),
-    "access_token": Text(
-        "A short-lived token used instead of the JSON file. It expires within an hour, so the "
-        "JSON file is the one to keep.",
-        "Một token ngắn hạn dùng thay cho tệp JSON. Nó hết hạn trong vòng một giờ, nên tệp "
-        "JSON mới là thứ nên giữ.",
+    "access_token": Help(
+        what=Text(
+            "A short-lived token used instead of the JSON file.",
+            "Một token ngắn hạn dùng thay cho tệp JSON.",
+        ),
+        why=Text(
+            "Use it when you have no key file at hand.",
+            "Dùng khi bạn chưa có sẵn tệp key.",
+        ),
+        watch_out=Text(
+            "It expires within an hour, so the JSON file is the one to keep.",
+            "Nó hết hạn trong vòng một giờ, nên tệp JSON mới là thứ nên giữ.",
+        ),
     ),
-    "base_url": Text(
-        "The address of the server's OpenAI-compatible API, usually ending in /v1.",
-        "Địa chỉ API tương thích OpenAI của server, thường kết thúc bằng /v1.",
+    "base_url": Help(
+        what=Text(
+            "The address of the server's OpenAI-compatible API.",
+            "Địa chỉ API tương thích OpenAI của server.",
+        ),
+        why=Text(
+            "Omnia sends this endpoint's requests there.",
+            "Omnia gửi các yêu cầu của endpoint này tới đó.",
+        ),
+        example=Text(
+            "An address usually ending in /v1.",
+            "Một địa chỉ thường kết thúc bằng /v1.",
+        ),
     ),
-    "text_model": Text(
-        "The model a feature writes text with through this endpoint, from the models the "
-        "server has; on an omnia-infer, CPU | GPU beside it, and a model not installed yet is "
-        "downloaded when you Save.",
-        "Model mà một tính năng dùng để viết văn bản qua endpoint này, chọn trong các model "
-        "server có; với omnia-infer, có CPU | GPU bên cạnh, và model chưa cài sẽ được tải về "
-        "khi bạn bấm Lưu.",
+    "text_model": Help(
+        what=Text(
+            "The model a feature writes text with through this endpoint, from the models "
+            "the server has.",
+            "Model mà một tính năng dùng để viết văn bản qua endpoint này, chọn trong các "
+            "model server có.",
+        ),
+        why=Text(
+            "Features that write text use it when they pick this endpoint.",
+            "Các tính năng viết văn bản dùng nó khi chọn endpoint này.",
+        ),
+        details=Text(
+            "On an omnia-infer, CPU | GPU beside it, and a model not installed yet is "
+            "downloaded when you Save.",
+            "Với omnia-infer, có CPU | GPU bên cạnh, và model chưa cài sẽ được tải về khi "
+            "bạn bấm Lưu.",
+        ),
     ),
-    "image_model": Text(
-        "The model a feature makes pictures with through this endpoint. Leave it unset if the "
-        "server has none.",
-        "Model mà một tính năng dùng để tạo ảnh qua endpoint này. Để trống nếu server không "
-        "có.",
+    "image_model": Help(
+        what=Text(
+            "The model a feature makes pictures with through this endpoint.",
+            "Model mà một tính năng dùng để tạo ảnh qua endpoint này.",
+        ),
+        why=Text(
+            "Features that make pictures use it when they pick this endpoint.",
+            "Các tính năng tạo ảnh dùng nó khi chọn endpoint này.",
+        ),
+        watch_out=Text(
+            "Leave it unset if the server has none.",
+            "Để trống nếu server không có.",
+        ),
     ),
-    "stt_model": Text(
-        "The speech-recognition model used through this endpoint (Voice Answer, the speech "
-        "playground). On an omnia-infer, CPU | GPU beside it says where it runs.",
-        "Model nhận dạng giọng nói dùng qua endpoint này (Voice Answer, khu chạy thử giọng "
-        "nói). Với omnia-infer, CPU | GPU bên cạnh cho biết nó chạy ở đâu.",
+    "stt_model": Help(
+        what=Text(
+            "The speech-recognition model used through this endpoint.",
+            "Model nhận dạng giọng nói dùng qua endpoint này.",
+        ),
+        why=Text(
+            "Voice Answer and the speech playground turn speech into text with it.",
+            "Voice Answer và khu chạy thử giọng nói chuyển giọng nói thành chữ bằng nó.",
+        ),
+        details=Text(
+            "On an omnia-infer, CPU | GPU beside it says where it runs.",
+            "Với omnia-infer, CPU | GPU bên cạnh cho biết nó chạy ở đâu.",
+        ),
     ),
-    "embedding_model": Text(
-        "Turns sentences into vectors: Voice Answer's meaning check, the Assistant's search.",
-        "Biến câu thành vector: kiểm tra ý nghĩa của Voice Answer, tìm kiếm của Assistant.",
+    "embedding_model": Help(
+        what=Text(
+            "Turns sentences into vectors.",
+            "Biến câu thành vector.",
+        ),
+        why=Text(
+            "Voice Answer's meaning check and the Assistant's search use it.",
+            "Kiểm tra ý nghĩa của Voice Answer và tìm kiếm của Assistant dùng nó.",
+        ),
     ),
 }
 

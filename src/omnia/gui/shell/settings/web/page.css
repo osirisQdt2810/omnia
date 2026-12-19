@@ -784,8 +784,16 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field[data-view-away] > .omnia-field-control,
 .omnia-field[data-view-away] > .omnia-field-help,
 .omnia-field[data-view-away] > .omnia-field-reason { display: none; }
-/* Two numbers on one row (`inline_with`): side by side, the joiner between them. */
-.omnia-field-control--inline { display: flex; align-items: center; gap: 6px; }
+/* Numbers on one row (`inline_with`): side by side, the joiner between them. Each "joiner +
+   input + unit" group stays whole, and the groups wrap within the room the row's title leaves
+   (at least 45% of the row is the title's), right-aligned like every control: a narrow window
+   stacks them instead of pushing them over the title. */
+.omnia-field[data-inline] { grid-template-columns: minmax(45%, 1fr) minmax(0, auto); }
+.omnia-field-control--inline {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px;
+  max-width: 100%;
+}
+.omnia-inline-group { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .omnia-inline-joiner { font-size: 12.5px; color: var(--fg-muted); white-space: nowrap; }
 /* A button under a control (`action_label`): a microphone's level check. */
 .omnia-field-action { display: block; margin: 6px 0 0 auto; }

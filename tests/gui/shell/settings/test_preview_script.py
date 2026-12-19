@@ -353,18 +353,30 @@ class TestOneLineOfHelp:
             " more: row.querySelectorAll('.omnia-field-why').length,"
             " marker: marker.getAttribute('aria-label'), hidden: pop.hidden});"
             "fire(marker, 'click');"
-            "out.push({hidden: pop.hidden, text: pop.textContent.slice(0, 51)});",
+            "out.push({hidden: pop.hidden,"
+            " titles: pop.querySelectorAll('.omnia-im-title').map(function (t) {"
+            "   return t.textContent; }),"
+            " first: pop.querySelector('.omnia-im-list').children[0].textContent});",
         )
 
+        line = "How long the question shows before the card flips to the answer."
         assert before == {
-            "line": ["Then the card flips to the answer; 0 flips at once."],
+            "line": [line],
             "more": 0,
             "marker": "About “Question shown for”",
             "hidden": True,
         }
+        # Drawn in its sections (TODO 38), its row's line the first bullet.
         assert after == {
             "hidden": False,
-            "text": "Then the card flips to the answer; 0 flips at once.",
+            "titles": [
+                "What it is",
+                "What it's for",
+                "Example",
+                "Details",
+                "Watch out",
+            ],
+            "first": line,
         }
 
 

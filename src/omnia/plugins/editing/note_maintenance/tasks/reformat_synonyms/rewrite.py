@@ -20,7 +20,7 @@ import re
 
 from pydantic import Field
 
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.editing.note_maintenance.tasks.registry import register_task
 from omnia.plugins.editing.note_maintenance.tasks.task import (
     MaintenanceTask,
@@ -40,28 +40,45 @@ class ReformatSynonymsConfig(TaskConfigBase):
         10,
         title="Run order",
         description=(
-            "Runs BEFORE strip_ipa (20): strip_ipa only understands an already paired list, "
+            "Runs BEFORE strip_ipa (20): strip_ipa only understands an already paired "
+            "list, "
             "so the other way round a collapsed list would need two runs to settle."
         ),
     )
     field: str = Field(
         "Synonyms",
-        title=Text("Field", "Field"),
-        description=Text(
-            "The field holding the synonym list (rewritten in place).",
-            "Field chứa danh sách từ đồng nghĩa (được viết lại tại chỗ).",
+        title=Text("Field with the synonyms", "Field chứa từ đồng nghĩa"),
+        description=Help(
+            what=Text(
+                "The field holding the synonym list (rewritten in place).",
+                "Field chứa danh sách từ đồng nghĩa (được viết lại tại chỗ).",
+            ),
+            why=Text(
+                "Each word gets paired with its own transcription.",
+                "Mỗi từ được ghép với phiên âm của chính nó.",
+            ),
         ),
         renders_as=OptionKind.NOTE_FIELD,
     )
     strict_count_match: bool = Field(
         True,
         title=Text("Only pair when the counts match", "Chỉ ghép khi số lượng khớp"),
-        description=Text(
-            "Require as many transcriptions as words. Off = pair as many as line up and keep "
-            "the leftovers unpaired (nothing is deleted), which can attach the WRONG "
-            "transcription to a word.",
-            "Cần số phiên âm bằng số từ. Tắt = ghép được bao nhiêu thì ghép, phần thừa để "
-            "nguyên không ghép (không xóa gì), nên có thể gắn SAI phiên âm cho một từ.",
+        description=Help(
+            what=Text(
+                "Require as many transcriptions as words.",
+                "Cần số phiên âm bằng số từ.",
+            ),
+            why=Text(
+                "A word never gets another word's transcription.",
+                "Một từ không bao giờ bị gắn phiên âm của từ khác.",
+            ),
+            watch_out=Text(
+                "Off = pair as many as line up and keep the leftovers unpaired "
+                "(nothing is deleted), which can attach the WRONG transcription to a "
+                "word.",
+                "Tắt = ghép được bao nhiêu thì ghép, phần thừa để nguyên không ghép "
+                "(không xóa gì), nên có thể gắn SAI phiên âm cho một từ.",
+            ),
         ),
     )
 

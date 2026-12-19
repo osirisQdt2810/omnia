@@ -12,7 +12,7 @@ from typing import Any
 from pydantic import Field
 
 from omnia.core.components.config.base import PersistedModel
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.core.reviewer.bottom_bar import BAR_PLACEMENTS
 from omnia.plugins.grading.settings.grading_status.pill.label import (
     DEFAULT_POSITION,
@@ -29,14 +29,27 @@ class GradingStatusSettings(PersistedModel):
     show_label: bool = Field(
         True,
         title=Text("Show the label", "Hiện nhãn"),
-        description=Text(
-            "Draw the label in the reviewer.\n"
-            "• Off: no label at all; the features it describes grade exactly as before.\n"
-            "• To keep it at hand but small, leave this on and turn on Icon only.",
-            "Vẽ nhãn trong màn hình ôn.\n"
-            "• Tắt: không có nhãn nào; các tính năng mà nhãn mô tả vẫn chấm điểm y như "
-            "trước.\n"
-            "• Muốn giữ nhãn trong tầm tay mà gọn, hãy để bật và bật Chỉ biểu tượng.",
+        description=Help(
+            what=Text(
+                "Draw the label in the reviewer.",
+                "Vẽ nhãn trong màn hình ôn.",
+            ),
+            why=Text(
+                "It says which features grade the card on screen.",
+                "Nhãn cho biết tính năng nào chấm thẻ đang hiện.",
+            ),
+            details=Text(
+                "To keep it at hand but small, leave this on and turn on Show only "
+                "the icon.",
+                "Muốn giữ nhãn trong tầm tay mà gọn, hãy để bật và bật Chỉ hiện biểu "
+                "tượng.",
+            ),
+            watch_out=Text(
+                "Off: no label at all; the features it describes grade exactly as "
+                "before.",
+                "Tắt: không có nhãn nào; các tính năng mà nhãn mô tả vẫn chấm điểm y "
+                "như trước.",
+            ),
         ),
     )
     # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a place added by a
@@ -44,39 +57,63 @@ class GradingStatusSettings(PersistedModel):
     # bottom bar (``logic.normalize_position``). A corner stored by an earlier build is kept.
     position: str = Field(
         DEFAULT_POSITION,
-        title=Text("Position", "Vị trí"),
+        title=Text("Where the label sits", "Nhãn nằm ở đâu"),
         choices=POSITIONS,
         choice_labels=BAR_PLACEMENTS.labels,
         requires="show_label",
-        description=Text(
-            "Where the label sits.\n"
-            "• Bottom bar, after Edit (default): in Anki's bottom bar, right after the Edit "
-            "button. Hover it for the details, which open above the bar; click it to keep "
-            "them open.\n"
-            "• Or a corner of the card area: top right, top left, bottom right or bottom left. "
-            "It floats over the card without moving it; the top corners sit below Anki's flag "
-            "and mark star, and bottom right leaves room for Auto Flip's countdown ring.",
-            "Nhãn nằm ở đâu.\n"
-            "• Thanh dưới cùng, sau nút Edit (mặc định): trong thanh dưới cùng của Anki, ngay "
-            "sau nút Edit. Rê chuột lên nhãn để xem chi tiết, hiện phía trên thanh; bấm vào "
-            "để giữ chi tiết mở.\n"
-            "• Hoặc một góc của vùng thẻ: trên bên phải, trên bên trái, dưới bên phải hoặc "
-            "dưới bên trái. Nhãn nổi trên thẻ mà không đẩy thẻ đi; hai góc trên nằm dưới cờ "
-            "và ngôi sao đánh dấu của Anki, còn dưới bên phải chừa chỗ cho vòng đếm ngược của "
-            "Auto Flip.",
+        description=Help(
+            what=Text(
+                "Where the label sits.",
+                "Nhãn nằm ở đâu.",
+            ),
+            why=Text(
+                "Keep it where you look, without covering your card.",
+                "Đặt nó ở chỗ bạn hay nhìn, mà không che thẻ.",
+            ),
+            details=(
+                Text(
+                    "Bottom bar, after Edit (default): in Anki's bottom bar, right "
+                    "after the Edit button. Hover it for the details, which open "
+                    "above the bar; click it to keep them open.",
+                    "Thanh dưới cùng, sau nút Edit (mặc định): trong thanh dưới cùng "
+                    "của Anki, ngay sau nút Edit. Rê chuột lên nhãn để xem chi tiết, "
+                    "hiện phía trên thanh; bấm vào để giữ chi tiết mở.",
+                ),
+                Text(
+                    "Or a corner of the card area: top right, top left, bottom right "
+                    "or bottom left. It floats over the card without moving it.",
+                    "Hoặc một góc của vùng thẻ: trên bên phải, trên bên trái, dưới "
+                    "bên phải hoặc dưới bên trái. Nhãn nổi trên thẻ mà không đẩy thẻ "
+                    "đi.",
+                ),
+            ),
+            watch_out=Text(
+                "The top corners sit below Anki's flag and mark star, and bottom "
+                "right leaves room for Auto Flip's countdown ring.",
+                "Hai góc trên nằm dưới cờ và ngôi sao đánh dấu của Anki, còn dưới bên "
+                "phải chừa chỗ cho vòng đếm ngược của Auto Flip.",
+            ),
         ),
     )
     compact: bool = Field(
         False,
-        title=Text("Icon only", "Chỉ biểu tượng"),
+        title=Text("Show only the icon", "Chỉ hiện biểu tượng"),
         requires="show_label",
-        description=Text(
-            "Hide the label's text and keep only its ⚖ icon.\n"
-            "• Hover over the icon, or click it, to see which features grade the card.\n"
-            "• To remove the label completely, turn off Show the label.",
-            "Ẩn chữ của nhãn, chỉ giữ biểu tượng ⚖.\n"
-            "• Rê chuột lên biểu tượng, hoặc bấm vào nó, để xem tính năng nào chấm thẻ.\n"
-            "• Muốn bỏ hẳn nhãn, hãy tắt Hiện nhãn.",
+        description=Help(
+            what=Text(
+                "Hide the label's text and keep only its ⚖ icon.",
+                "Ẩn chữ của nhãn, chỉ giữ biểu tượng ⚖.",
+            ),
+            why=Text(
+                "Hover over the icon, or click it, to see which features grade the "
+                "card.",
+                "Rê chuột lên biểu tượng, hoặc bấm vào nó, để xem tính năng nào chấm "
+                "thẻ.",
+            ),
+            watch_out=Text(
+                "To remove the label completely, turn off Show the label.",
+                "Muốn bỏ hẳn nhãn, hãy tắt Hiện nhãn.",
+            ),
         ),
     )
     # The learner's order of the graders and rules (ADR-094): ``{plugin id: priority}`` over the
@@ -88,13 +125,20 @@ class GradingStatusSettings(PersistedModel):
     grader_order: dict[str, Any] = Field(
         default_factory=dict,
         title=Text("Grading order", "Thứ tự chấm"),
-        description=Text(
-            "The order the graders run in, top to bottom (a lower grader that measured the "
-            "answer replaces the grade above it), and where Overdue Guard runs. Set on the "
-            "Grading order page below.",
-            "Thứ tự các bộ chấm chạy, từ trên xuống (bộ chấm đứng thấp hơn đã đo câu trả lời "
-            "sẽ thay điểm phía trên), và Overdue Guard chạy ở đâu. Đặt ở trang Thứ tự chấm "
-            "bên dưới.",
+        description=Help(
+            what=Text(
+                "The order the graders run in, top to bottom, and where Overdue Guard "
+                "runs.",
+                "Thứ tự các bộ chấm chạy, từ trên xuống, và Overdue Guard chạy ở đâu.",
+            ),
+            why=Text(
+                "A lower grader that measured the answer replaces the grade above it.",
+                "Bộ chấm đứng thấp hơn đã đo câu trả lời sẽ thay điểm phía trên.",
+            ),
+            details=Text(
+                "Set on the Grading order page below.",
+                "Đặt ở trang Thứ tự chấm bên dưới.",
+            ),
         ),
     )
     # A card template's own order (ADR-104): ``{note type id: {template name: {plugin id:
@@ -104,10 +148,20 @@ class GradingStatusSettings(PersistedModel):
     template_overrides: dict[str, Any] = Field(
         default_factory=dict,
         title=Text("Grading order per card type", "Thứ tự chấm theo loại thẻ"),
-        description=Text(
-            "A card type's own grading order, over its note type's. Set on the Grading "
-            "order page below.",
-            "Thứ tự chấm riêng của một loại thẻ, thay cho thứ tự của note type. Đặt ở trang "
-            "Thứ tự chấm bên dưới.",
+        description=Help(
+            what=Text(
+                "A card type's own grading order, over its note type's.",
+                "Thứ tự chấm riêng của một loại thẻ, thay cho thứ tự của note type.",
+            ),
+            why=Text(
+                "One card type can trust another grader than the rest of its note "
+                "type.",
+                "Một loại thẻ có thể tin một bộ chấm khác với phần còn lại của note "
+                "type.",
+            ),
+            details=Text(
+                "Set on the Grading order page below.",
+                "Đặt ở trang Thứ tự chấm bên dưới.",
+            ),
         ),
     )

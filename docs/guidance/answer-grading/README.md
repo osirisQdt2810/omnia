@@ -10,7 +10,7 @@ option you click, or a card's own quiz, by the share you got right and how long 
 
 You study a vocabulary card that asks you to type the word:
 
-1. **Switch it on.** Its page shows **Grade bands** under **Typing**: one track with three marks,
+1. **Switch it on.** Its page shows **Grade bands for typed answers** under **Typing**: one track with three marks,
    **Again below**, **Pass mark** and **Easy from**. Out of the box, a score under `0.70` is Hard
    and the rest is Good.
    - Drag a mark, or click it and use the arrow keys. Its value shows above it.
@@ -42,11 +42,11 @@ You study a vocabulary card that asks you to type the word:
 
 5. **Click an option, or answer a card's quiz.** A [Memory Stages](../memory-stages/README.md)
    choice, or a card template that runs its own quiz, tells Answer Grading how many items you got
-   right, out of how many, and how long it took. **Choice bands** turn the share right into a
+   right, out of how many, and how long it took. **Grade bands for choices** turn the share right into a
    grade: from `0.80` Good, from `0.50` Hard, below that Again. Never Easy: picking shows you
    recognise the answer, not that you can produce it.
 6. **Mind the time.** An answer slower than **Slower than** (10 s a question by default)<!-- setting: answer_grading.choice_slow_seconds -->
-   loses the **Slow deduction** (25% by default)<!-- setting: answer_grading.choice_slow_penalty -->: its share × 0.75.
+   loses the **Deduction for a slow answer** (25% by default)<!-- setting: answer_grading.choice_slow_penalty -->: its share × 0.75.
 
    | You answer | Share | Score | Grade |
    |---|---|---|---|
@@ -91,7 +91,7 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
 - **Other graders:** when two graders measured the same answer, the one lower in Grading Status'
   [grading order](../glossary/README.md#grading-order) replaces the other's grade (Voice Answer by default). On an overdue card, Overdue
   Guard keeps a typed grade (a [trusted answer](../glossary/README.md#trusted-answers)); a choice's Good or Easy becomes Hard
-  unless you tick **Choices and quizzes** there.
+  unless you tick **Choices and quizzes keep their grade** there.
 - **Only Anki's own typing box counts.** A template's own boxes are not seen. The box Memory
   Stages adds is Anki's own. A box Memory Stages fills with your click is not graded as typing.
 - **Auto Flip:** in *Auto* mode it turns the card over while you type. An **Answer shown for** of
@@ -119,7 +119,7 @@ Level 2 +50%) → Answer Grading: 93.7% · Good*.
 
 - *Tools → Omnia* → **Answer Grading**, under **Grading**: its switch, **Typing** and **Choice**.
 - **Note types / cards** beside **Guide** on that page: [a note type's or a card's own](../glossary/README.md#note-type-settings) bands and slow limit.
-- **Show stats** adds an Answer Grading panel to Anki's *Statistics* screen: a **Typing** tab and a
+- **Show the statistics panel** adds an Answer Grading panel to Anki's *Statistics* screen: a **Typing** tab and a
   **Choice** tab (how often you picked right, the median time, by note type).
 - *Tools → Omnia* → ⚙ at the left of **Grading** → the **Grading Status** tab → **Grading order**:
   which grader decides.

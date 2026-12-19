@@ -57,15 +57,13 @@ class TestTheModels:
 
 
 class TestHearingALevel:
-    def test_the_level_is_heard_then_weighed(self):
-        scorer = _Scorer(0.42)
-        cards = _Cards("off", scorer=scorer)
+    def _hear(self, level: str, scorer):
+        cards = _Cards(level, scorer=scorer)
         check_card, _hub = _check_card(cards)
         levels = check_card.levels(object(), b"RIFF-take", "en")
         assert isinstance(levels, FitLevels)
         fit = check_card.fit(object(), b"RIFF-take")
         changes: list[int] = []
-
         check_card.hear(
             levels,
             fit,
@@ -73,9 +71,22 @@ class TestHearingALevel:
             object(),
             lambda: changes.append(1),
         )
+        return levels, fit, changes
+
+    def test_the_acoustic_check_is_heard_then_weighed(self):
+        scorer = _Scorer(0.42)
+        levels, fit, changes = self._hear("acoustic", scorer)
 
         assert levels.text() == "Pounds."
-        assert scorer.calls == [(b"RIFF-take", ["Pounds.", "Pounce."], "en")]
+        assert (b"RIFF-take", ["Pounds.", "Pounce."], "en") in scorer.calls
         block = fit.block(FitAnswer("pounce", (), "en"), levels.text())
         assert block is not None and block["meters"][0]["percent"] == 42
         assert changes
+
+    def test_any_other_level_is_heard_and_not_weighed(self):
+        """Only the Acoustic check shows a meter (TODO 41)."""
+        scorer = _Scorer(0.42)
+        levels, _fit, changes = self._hear("off", scorer)
+
+        assert levels.text() == "Pounds." and changes
+        assert scorer.calls == []

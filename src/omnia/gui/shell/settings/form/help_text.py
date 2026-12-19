@@ -5,7 +5,8 @@ know more, and printing all of it under every row turns a form into an essay. So
 the label is the help's first sentence, and a setting whose help says more than that is a
 non-obvious one: its label gets an ⓘ (``gui/shell/kit/web/info-marker.js``) whose popover — on hover,
 focus or click — reads the whole explanation. A setting whose help is one sentence has nothing
-behind an ⓘ, and gets none.
+behind an ⓘ, and gets none. A sectioned help (:class:`~omnia.core.language.i18n.Help`) gives
+its first bullet as the line, and its whole text to the ⓘ, which draws its sections.
 
 Pure: no Qt, no ``aqt``; the words are already in the interface language.
 """
@@ -15,7 +16,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from omnia.core.language.i18n import ShortcutLabel
+from omnia.core.language.i18n import Help, ShortcutLabel
 
 #: A sentence ends at ``.``, ``!`` or ``?`` followed by a space and then a capital, a digit or an
 #: opening quote or bracket — so "e.g. a hidden player" and "0.6" do not end one.
@@ -23,30 +24,11 @@ _SENTENCE_END = re.compile(r"[.!?](?=\s+(\S))")
 _OPENS_A_SENTENCE = re.compile(r"[0-9“\"(]")
 #: A bullet of a sectioned help.
 _BULLET = "•"
-#: The section titles of a sectioned help, in both interface languages (casefolded).
-_HEADINGS = frozenset(
-    title.casefold()
-    for title in (
-        "What it is",
-        "What it's for",
-        "Formula",
-        "Example",
-        "Examples",
-        "Details",
-        "Watch out",
-        "Là gì",
-        "Để làm gì",
-        "Công thức",
-        "Ví dụ",
-        "Chi tiết",
-        "Lưu ý",
-    )
-)
 
 
 def _is_heading(line: str) -> bool:
     """Whether ``line`` is one of a sectioned help's section titles ("What it is")."""
-    return line.strip().replace("’", "'").casefold() in _HEADINGS
+    return Help.is_title(line)
 
 
 @dataclass(frozen=True)

@@ -5724,3 +5724,25 @@ The Assistant's composer recorded a whole spoken question and transcribed it onc
 - (+) No question is lost when live fails: the turn falls back to the whole recording.
 - (−) The spoken language is guessed from the interface language: an English question asked with Omnia in Vietnamese is taken whole.
 - (−) The live stream bypasses Omnia's HTTP client (its own socket), so its proxies and retries do not apply to it.
+
+## ADR-121: Every setting's ⓘ reads in titled sections (`Help`); setting titles say what they set; a spoken verdict is prepended to the answer side's sounds (amends ADR-118)
+**Date:** 2026-12-20
+**Status:** Accepted
+
+### Context
+A setting's explanation was a sentence, then a few loose bullets, written differently by every plugin; a learner had to read the whole of it to find the example or the catch. Titles of one or two words ("Grace", "Slow score", "Position") said nothing without the ⓘ. The Pronunciation check's level picker left the Acoustic check's meters on screen under another level. A learner reviewing with a headset had to look at the screen to know whether an answer counted.
+
+### Decision
+- **`core/language/i18n/help.Help`** is a `Text` built from bullet pairs: `what` and `why` (required), `formula`, `example`, `details`, `watch_out`. Both halves get the same sections, titled What it is / What it's for / Formula / Example / Details / Watch out (Là gì / Để làm gì / Công thức / Ví dụ / Chi tiết / Lưu ý), one line each, each bullet `• …`. `Help.sections` reads such a text back; `Help.written` builds one at run time from bullets already in the interface language (Overdue Guard's worked estimate). `LEGACY_FIELD_NOTE` moved beside it.
+- **One renderer:** `gui/shell/kit/web/info-marker.js` draws a sectioned explanation as bold titles, slightly larger than their bullets and never uppercase, over a bullet list (`info-marker.css`, both themes); any other text stays paragraphs. A row's line is the first bullet's first sentence (`HelpText`). Smart Notes' tool params now show their explanation behind the same ⓘ, not a `title`.
+- **Enforced:** `tests/architecture/test_field_help.py` fails on any interface Field description (or group ⓘ) of every persisted model that is not sectioned, opens other than What it is / What it's for, or whose Vietnamese has other sections or bullets. `tests/architecture/test_field_titles.py` fails on a shown title under three words, except an allow-list with reasons (Microphone; a note type's own Speech model, which keeps its row's name); group headings, grade-band handles and legacy fields are not titles.
+- **Inline number rows** (`inline_with`) wrap: each "joiner + input + unit" is one `omnia-inline-group`, the groups flex-wrap within the room the title leaves (`minmax(45%, 1fr)` for the title).
+- **Voice Answer's Spoken score** group stands on its own right before Grading (no longer `within` it).
+- **Pronunciation check levels:** only the Acoustic check is weighed (`FitLevels.weighs`); Off shows its transcript, a prompting level its words as chips (the answer's marked), a level being heard a spinner, a level that lacks a setting only its red line.
+- **Spoken verdict:** `say_verdict`, `verdict_pause_seconds` (1.0 s, 0.3–3) and `verdict_when_correct` (per note type and card, new keys). `feedback/verdict/`: `VerdictJudge` (correct: every key phrase reached; a short answer said word for word after the acoustic correction, no word forms; no answer: a take that heard nothing), `VerdictClips` (bundled EN clips in `gui/reviewing/voice_answer/web/verdict/`, made once with Omnia's Edge TTS, picked at random never twice in a row; the pause a silent WAV written once under `user_files`), `VerdictAnnouncer` subscribed to `reviewer_will_play_answer_sounds` before the audio gate, prepending the clip and the pause to the list Anki plays (it is handed even when the deck does not autoplay). No card template changes.
+
+### Consequences
+- (+) Every ⓘ in the forms reads the same way, in both languages, and a new one cannot land unsectioned.
+- (+) The verdict is heard on every note type, eyes-free, without touching a template.
+- (−) Explanations are longer to write: `what` and `why` are required even where the why is short.
+- (−) The AI settings' model rows and the Keys card's field labels keep their short names ("Text model", "Base url"): they name model kinds shared across the AI settings, and are not Fields of a form.

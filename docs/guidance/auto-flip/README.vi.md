@@ -10,10 +10,13 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 
 1. **Đặt hai khoảng chờ.** Bật Auto Flip. Trên trang của nó, đặt **Câu hỏi hiện trong** và
    **Đáp án hiện trong** (mặc định mỗi khoảng 3 giây). Dòng thời gian ở đầu trang đổi theo cài đặt.
-   - **Chế độ** *Bán tự động* để câu hỏi cho bạn: bạn tự lật bằng `Enter` hoặc `Space`, chỉ đáp
-     án được tính giờ.
+   - Khi **Cách lật thẻ** là *Bán tự động*, bạn tự lật câu hỏi bằng `Enter` hoặc `Space`, chỉ
+     đáp án được tính giờ.
+   - Nút ⓘ sau tên một cài đặt giải thích nó theo từng phần, kèm một ví dụ và điều cần chú ý.
 
-   ![Trang của Auto Flip: dòng thời gian của một thẻ, rồi Chế độ và hai khoảng chờ](images/01-pane.vi.png)
+   ![Trang của Auto Flip: dòng thời gian của một thẻ, rồi Cách lật thẻ và hai khoảng chờ](images/01-pane.vi.png)
+
+   ![Nút ⓘ của Câu hỏi hiện trong đang mở, chia thành các phần có tiêu đề in đậm](images/07-info-sections.vi.png)
 2. **Cho nó chạy.** Bắt đầu ôn và nhấn `Ctrl+J` (`Cmd+J` trên macOS). Mỗi lần mở Anki, Auto Flip
    bắt đầu ở trạng thái tạm dừng. Một vòng tròn ở góc đếm ngược thời gian của câu hỏi.
    - Khi **Chờ audio của thẻ** đang bật, vòng chỉ bắt đầu đếm khi audio phát xong.
@@ -54,7 +57,7 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 - **Pronunciation check:** khi bảng của nó đang mở, đáp án không bị đồng hồ chấm.
 - **Deck chỉ đổi khoảng chờ.** Menu bánh răng của deck đổi khoảng chờ của deck đó, hoặc tắt Auto
   Flip ở đó; một [note type, hoặc một thẻ của nó](../glossary/README.vi.md#cài-đặt-theo-note-type),
-  có thể có **Chế độ** và khoảng chờ riêng (**Note type / thẻ**). Khoảng chờ riêng của deck được ưu tiên
+  có thể có **Cách lật thẻ** và khoảng chờ riêng (**Note type / thẻ**). Khoảng chờ riêng của deck được ưu tiên
   hơn của thẻ, của thẻ hơn của note type, và của note type hơn mặc định. Thẻ trong filtered deck
   dùng khoảng chờ của deck gốc.
 
@@ -66,7 +69,7 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 | Chạy ở mọi deck trừ một deck | Trong menu bánh răng của deck đó → **Omnia: Auto-Flip…**, mục **Tự lật trong deck này** đang bỏ chọn. |
 | Khoảng chờ không như bạn đặt | Deck đó có khoảng chờ riêng (menu bánh răng của deck → **Omnia: Auto-Flip…**). |
 | Thẻ lật giữa chừng khi audio đang phát | **Chờ audio của thẻ** đang tắt. |
-| Câu hỏi không bao giờ tự lật | **Chế độ** là *Bán tự động*, hoặc thẻ đang hỏi bạn trước (bảng của Memory Stages), và Auto Flip chờ bạn. |
+| Câu hỏi không bao giờ tự lật | **Cách lật thẻ** là *Bán tự động*, hoặc thẻ đang hỏi bạn trước (bảng của Memory Stages), và Auto Flip chờ bạn. |
 | Thẻ bị chấm Hard hoặc Again, không phải Good | Một tính năng chấm điểm khác đã đổi điểm. Nhãn sau nút **Edit** cho biết tính năng nào. |
 | Thẻ tự lật khi bạn đang trả lời bằng giọng nói | Voice Answer đang ở chế độ *Thủ công*. Tạm dừng bằng `Ctrl+J`, đặt khoảng chờ dài hơn cho deck, hoặc dùng chế độ *Tự động (rảnh tay)* của Voice Answer. |
 

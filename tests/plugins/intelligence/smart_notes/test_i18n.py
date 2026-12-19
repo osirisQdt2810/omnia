@@ -49,8 +49,8 @@ class TestTheToolsCatalog:
     def test_its_params_read_in_vietnamese_and_keep_their_values(self, vietnamese):
         props = _catalog()["cloze"]["params_schema"]["properties"]
 
-        assert props["mask"]["title"] == "Định dạng"
-        assert props["word_field"]["title"] == "Field từ"
+        assert props["mask"]["title"] == "Cách ẩn từ"
+        assert props["word_field"]["title"] == "Field chứa từ"
         assert props["mask"]["enum_labels"][0] == "Cloze của Anki — {{c1::word}}"
         # The stored tokens are config, never words: they stay exactly what was saved.
         assert props["mask"]["enum"] == list(FORMATS)
@@ -59,7 +59,7 @@ class TestTheToolsCatalog:
         props = _catalog()["cloze"]["params_schema"]["properties"]
 
         assert _catalog()["cloze"]["label"] == "Cloze"
-        assert props["word_field"]["title"] == "Word Field"
+        assert props["word_field"]["title"] == "Field with the word"
         assert type(props["word_field"]["title"]) is str  # resolved, not a Text
 
     def test_the_schema_pydantic_caches_is_left_alone(self, vietnamese):
@@ -67,7 +67,10 @@ class TestTheToolsCatalog:
 
         _catalog()
 
-        assert ClozeParams.schema()["properties"]["mask"]["title"] == "Format"
+        assert (
+            ClozeParams.schema()["properties"]["mask"]["title"]
+            == "How the word is hidden"
+        )
 
 
 class TestWhatElsePythonWritesForThePage:

@@ -946,13 +946,14 @@ class PronunciationCheck:
             if levels is None:
                 heard["fit"] = fit.block(answer, take.transcript.text, sounds)
             else:
-                # What the picked level heard is weighed; a level that lacks something only
-                # says what.
-                text = levels.text() if levels.lacking is None else ""
+                # Each level shows only its own result: the Acoustic check's heard text is
+                # weighed (its meters); any other level says what it heard, and a level that
+                # lacks something only says what.
+                text = levels.text() if levels.lacking is None and levels.weighs else ""
                 block = fit.block(answer, text, sounds) if text else None
                 heard["fit"] = {
                     **(block or fit.empty()),
-                    "levels": levels.payload(),
+                    "levels": levels.payload(check.expected),
                 }
         for card, result in zip(payload["rechecks"], check.rechecks, strict=True):
             card["fit"] = fit.block(answer, result.transcript.text)

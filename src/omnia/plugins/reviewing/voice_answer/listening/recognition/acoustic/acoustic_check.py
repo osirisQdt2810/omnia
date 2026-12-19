@@ -83,9 +83,9 @@ ACCEPTED_PHRASES = Text(
 #: What the Acoustic check lacks without a Scoring model.
 MISSING_SCORER = Text(
     "Missing: a Scoring model. Choose one for every note type or for this one (Note types / "
-    "cards) under Listening & recognition → Scoring model.",
+    "cards) under Listening & recognition → Scoring model by words or by sounds.",
     "Thiếu: Model chấm điểm. Hãy chọn cho mọi note type hoặc cho note type này (Note type / "
-    "thẻ) trong Nghe & nhận dạng → Model chấm điểm.",
+    "thẻ) trong Nghe & nhận dạng → Model chấm điểm theo từ hoặc theo âm.",
 )
 
 

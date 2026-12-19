@@ -9,10 +9,10 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 
 1. **Tìm cài đặt của nó.** Nhãn bật sẵn. Cài đặt nằm ở *Tools → Omnia* → nút ⚙ bên trái mục
    **Chấm điểm** (**Cài đặt: Chấm điểm**) → tab **Grading Status**.
-   - Tắt **Hiện nhãn** để bỏ nhãn. **Chỉ biểu tượng** chỉ giữ lại ⚖.
-   - **Vị trí** dời nhãn từ **Thanh dưới cùng, sau nút Edit** sang một góc của thẻ.
+   - Tắt **Hiện nhãn** để bỏ nhãn. **Chỉ hiện biểu tượng** chỉ giữ lại ⚖.
+   - **Nhãn nằm ở đâu** dời nhãn từ **Thanh dưới cùng, sau nút Edit** sang một góc của thẻ.
 
-   ![Tab Grading Status: bản xem trước của nhãn, rồi Hiện nhãn, Vị trí và Chỉ biểu tượng](images/01-tab.vi.png)
+   ![Tab Grading Status: bản xem trước của nhãn, rồi Hiện nhãn, Nhãn nằm ở đâu và Chỉ hiện biểu tượng](images/01-tab.vi.png)
 2. **Đọc mặt câu hỏi.** Nhãn liệt kê các tính năng sẽ tác động lên thẻ này:
    *⚖ Tự lật Good · Gõ · Quá hạn*.
    - Tính năng nào không đụng tới thẻ này thì không có trong nhãn. Khi không có tính năng nào, nhãn
@@ -21,7 +21,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
    ![Thanh dưới cùng: "⚖ Tự lật Good · Gõ · Quá hạn"](images/02-question.vi.png)
 3. **Đọc mặt đáp án.** Bạn gõ từ, thiếu một chữ cái. Giờ nhãn cho biết điểm sắp được chấm:
    *→ Good do Answer Grading*.
-   - Khi cửa sổ hẹp, thanh dưới cùng cắt bớt nhãn. **Vị trí** có thể đặt nó ở một góc, như trong
+   - Khi cửa sổ hẹp, thanh dưới cùng cắt bớt nhãn. **Nhãn nằm ở đâu** có thể đặt nó ở một góc, như trong
      hình.
 
    | Nhãn ghi | Nghĩa là |
@@ -112,7 +112,7 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 | Một tính năng bạn đã bật không có trong nhãn | Nó không tác động lên thẻ này. Bảng chi tiết liệt kê nó mờ đi, kèm lý do. |
 | Gõ ghi *không áp dụng* | Thẻ không có [ô gõ](../glossary/README.vi.md#ô-gõ) của Anki. |
 | Auto Flip ghi *tạm dừng (Ctrl+J)* | Mỗi phiên Auto Flip bắt đầu ở trạng thái tạm dừng: nhấn `Ctrl+J`. |
-| Nhãn che một phần thẻ | Đặt **Vị trí** về **Thanh dưới cùng, sau nút Edit** hoặc một góc khác, hoặc bật **Chỉ biểu tượng**. |
+| Nhãn che một phần thẻ | Đặt **Nhãn nằm ở đâu** về **Thanh dưới cùng, sau nút Edit** hoặc một góc khác, hoặc bật **Chỉ hiện biểu tượng**. |
 | Sau nút **Edit** chỉ có ⚖, hoặc không có gì | Cửa sổ quá hẹp. Mở rộng nó, hoặc chọn một góc. |
 | Cảnh báo dưới hàng của Overdue Guard | Nó chạy trước một bộ chấm trong **Thứ tự chấm**: kéo nó xuống lại, hoặc nhấn **Đặt lại mặc định**. |
 | Memory Stages không có trong nhãn | Nó không chấm gì. Một cú bấm hay bài kiểm tra được liệt kê dưới Answer Grading. |
@@ -121,4 +121,4 @@ Bạn ôn một thẻ gõ trong lúc Auto Flip đang chạy và Overdue Guard đ
 
 - *Tools → Omnia* → nút ⚙ bên trái mục **Chấm điểm** → tab **Grading Status**, với **Thứ tự chấm**
   dưới phần cài đặt của nó.
-- Trong màn hình ôn: thanh dưới cùng của Anki, sau nút **Edit**, hoặc góc mà **Vị trí** chọn.
+- Trong màn hình ôn: thanh dưới cùng của Anki, sau nút **Edit**, hoặc góc mà **Nhãn nằm ở đâu** chọn.

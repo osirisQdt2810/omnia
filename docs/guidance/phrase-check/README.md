@@ -22,7 +22,7 @@ You read *I am agree with you* on a web page and want it right.
 
    ![The clipper's buttons under a selection: add, look up and the green wand](../clippers/images/pill.png)
 
-3. **Click the wand.** The **Correction** panel opens on **Check as** (writing or speaking).
+3. **Click the wand.** The **Correction** panel opens on **Check the phrase as** (writing or speaking).
    - Each fix is a card: the words before → after. **Why?** shows the reason.
    - **Writing** / **Speaking** at the top checks it the other way.
    - It lists at most **Show at most** fixes, the most important first.
@@ -72,7 +72,7 @@ the checked sentence beside it, in **Sentence (fixed)**.
 
 5. **Let Smart Notes do it.** Turn on **Use as a Smart Notes tool** on Phrase Check's pane. In
    [Smart Notes](../smart-notes/README.md), open the **Tools** of the **Sentence (fixed)** field
-   and tick **Phrase fix**: your rule fills in its **Source field** and what it writes. Smart Notes
+   and tick **Phrase fix**: your rule fills in its **Field to check** and what it writes. Smart Notes
    then fixes the sentence when a note is added or made again.
 
    ![The Use as a Smart Notes tool switch on Phrase Check's pane](images/07-tool.png)

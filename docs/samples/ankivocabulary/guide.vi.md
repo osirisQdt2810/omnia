@@ -108,14 +108,14 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
   Library sẽ thay mất phần bạn sửa.
 - **mean2word mà không có Answer Grading:** cả từ gõ lẫn cú bấm đều không được đo, nên nút bạn bấm
   quyết định.
-- **Auto Flip:** **Chế độ** của nó là một cài đặt chung cho mọi deck. Đổi chế độ khi đổi deck,
+- **Auto Flip:** **Cách lật thẻ** của nó là một cài đặt chung cho mọi deck. Đổi chế độ khi đổi deck,
   hoặc giữ *Tự động* và đặt khoảng chờ dài hơn cho deck mean2word và wordweb (bánh răng của deck →
   **Omnia: Auto-Flip…**). Ở *Tự động* với khoảng chờ ngắn, wordweb lật trước khi bạn làm xong.
 - **Đáp án hiện trong bằng 0 ở mean2word:** Auto Flip chấm trước khi Answer Grading kịp đo.
 - **Điểm của wordweb:** nó hỏi dạng gợi ý, nên nút bạn bấm (hoặc Good của Auto Flip) chấm nó. Bài
   kiểm tra riêng đã làm xong của template do phần **Chọn** của Answer Grading chấm: tỉ lệ đúng, từ
   80 % là Good, từ 50 % là Hard, ít hơn là Again; chậm hơn **Chậm hơn** (mặc định 10 giây mỗi
-  câu)<!-- setting: answer_grading.choice_slow_seconds --> thì bị **Trừ điểm khi chậm**.
+  câu)<!-- setting: answer_grading.choice_slow_seconds --> thì bị **Trừ điểm khi trả lời chậm**.
 - **Ai quyết định:** nút bạn bấm, hoặc Good của Auto Flip, là điểm khởi đầu.
   [Điểm đã đo](../../guidance/glossary/README.vi.md#điểm-đã-đo) của Answer Grading thay cho nó, từ
   cú bấm vào một lựa chọn hoặc từ bạn gõ ở mean2word. Overdue Guard đứng cuối.

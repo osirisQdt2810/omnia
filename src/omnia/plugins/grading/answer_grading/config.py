@@ -17,7 +17,7 @@ from pydantic import Field, root_validator
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.components.config.fields import Band, Bands
-from omnia.core.language.i18n import Text
+from omnia.core.language.i18n import Help, Text
 from omnia.plugins.grading.answer_grading.scoring.comparison import BAND_OFF
 
 _TYPING = Text("Typing", "Gõ")
@@ -42,7 +42,7 @@ _PRUNE_WHILE_UNSET = (
 # band closes when its cutoff is stored as 0, which is how every build has stored "no Easy
 # band" — so the page writes exactly what an older build already reads as off.
 _BANDS = Bands(
-    title=Text("Grade bands", "Các dải điểm"),
+    title=Text("Grade bands for typed answers", "Các dải điểm khi gõ"),
     cutoffs=("again_threshold", "threshold", "high_threshold"),
     bands=(
         # The grader's own "off" value, so the page and the grader cannot disagree about it. The
@@ -59,7 +59,7 @@ _BANDS = Bands(
 # A choice or a quiz grades Again, Hard or Good: never Easy (a pick shows recognition, not more),
 # and no band can be switched off, so a pick is always graded.
 _CHOICE_BANDS = Bands(
-    title=Text("Choice bands", "Các dải điểm khi chọn"),
+    title=Text("Grade bands for choices", "Các dải điểm khi chọn"),
     cutoffs=("choice_hard_from", "choice_good_from"),
     bands=(
         Band("", "Again", tone="danger"),
@@ -92,28 +92,48 @@ class AnswerGradingSettings(PersistedModel):
         # One track for all three cutoffs and the four band toggles: the bands between the
         # marks ARE the setting, and separate rows make the reader reconstruct them.
         bands=_BANDS,
-        description=Text(
-            "How accurately you typed decides the grade. Three marks split the score into "
-            "four bands: Again, Hard, Good, Easy, low to high.\n"
-            "• Drag a mark, or click it and use the arrow keys; its value shows above "
-            "it.\n"
-            "• Click a band to switch it to No: your own key press then stands.\n"
-            "• Drag the Easy mark past the right end of the track to remove the Easy band.\n"
-            "\n"
-            "With FSRS, Hard means remembered with difficulty and Again means forgotten. "
-            "An Again mark below the pass mark records a mostly wrong answer as forgotten "
-            "without failing every typo; an Easy mark at 1.00 keeps Easy for perfect answers.",
-            "Độ chính xác khi gõ quyết định điểm. Ba mốc chia điểm thành bốn dải: Again, "
-            "Hard, Good, Easy, từ thấp đến cao.\n"
-            "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên; giá trị hiện "
-            "phía trên mốc.\n"
-            "• Bấm vào một dải để chuyển nó sang Không: khi đó phím bạn nhấn được giữ "
-            "nguyên.\n"
-            "• Kéo mốc Easy ra quá đầu bên phải của thanh để bỏ dải Easy.\n"
-            "\n"
-            "Với FSRS, Hard nghĩa là nhớ nhưng vất vả, còn Again nghĩa là đã quên. Mốc Again "
-            "đặt dưới mốc đạt sẽ ghi một câu trả lời sai gần hết là đã quên mà không đánh "
-            "trượt mọi lỗi gõ nhầm; mốc Easy ở 1.00 dành Easy cho câu trả lời hoàn hảo.",
+        description=Help(
+            what=Text(
+                "How accurately you typed decides the grade: three marks split the "
+                "score into four bands, Again, Hard, Good, Easy, low to high.",
+                "Độ chính xác khi gõ quyết định điểm: ba mốc chia điểm thành bốn dải, "
+                "Again, Hard, Good, Easy, từ thấp đến cao.",
+            ),
+            why=Text(
+                "With FSRS, Hard means remembered with difficulty and Again means "
+                "forgotten.",
+                "Với FSRS, Hard nghĩa là nhớ nhưng vất vả, còn Again nghĩa là đã quên.",
+            ),
+            example=(
+                Text(
+                    "An Again mark below the pass mark records a mostly wrong answer "
+                    "as forgotten without failing every typo.",
+                    "Mốc Again đặt dưới mốc đạt sẽ ghi một câu trả lời sai gần hết là "
+                    "đã quên mà không đánh trượt mọi lỗi gõ nhầm.",
+                ),
+                Text(
+                    "An Easy mark at 1.00 keeps Easy for perfect answers.",
+                    "Mốc Easy ở 1.00 dành Easy cho câu trả lời hoàn hảo.",
+                ),
+            ),
+            details=(
+                Text(
+                    "Drag a mark, or click it and use the arrow keys; its value shows "
+                    "above it.",
+                    "Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên; giá trị "
+                    "hiện phía trên mốc.",
+                ),
+                Text(
+                    "Click a band to switch it to No: your own key press then stands.",
+                    "Bấm vào một dải để chuyển nó sang Không: khi đó phím bạn nhấn "
+                    "được giữ nguyên.",
+                ),
+                Text(
+                    "Drag the Easy mark past the right end of the track to remove the "
+                    "Easy band.",
+                    "Kéo mốc Easy ra quá đầu bên phải của thanh để bỏ dải Easy.",
+                ),
+            ),
         ),
     )
     # The optional BOTTOM cutoff. With FSRS, Hard means "recalled, with difficulty" — right for
@@ -126,11 +146,19 @@ class AnswerGradingSettings(PersistedModel):
         ge=0.0,
         le=1.0,
         title=Text("Again below", "Again khi dưới"),
-        description=Text(
-            "Below this score the answer is graded Again (forgotten).\n"
-            "• 0: no Again band; every fail is Hard.",
-            "Dưới điểm này, câu trả lời được chấm Again (đã quên).\n"
-            "• 0: không có dải Again; mọi lần trượt đều là Hard.",
+        description=Help(
+            what=Text(
+                "Below this score the answer is graded Again (forgotten).",
+                "Dưới điểm này, câu trả lời được chấm Again (đã quên).",
+            ),
+            why=Text(
+                "A mostly wrong answer counts as forgotten, not just hard.",
+                "Câu trả lời sai gần hết được tính là đã quên, không chỉ là khó.",
+            ),
+            watch_out=Text(
+                "0: no Again band; every fail is Hard.",
+                "0: không có dải Again; mọi lần trượt đều là Hard.",
+            ),
         ),
     )
     # The optional TOP cutoff. Zero means no Easy band — and so does any value below
@@ -146,13 +174,23 @@ class AnswerGradingSettings(PersistedModel):
         ge=0.0,
         le=1.0,
         title=Text("Easy from", "Easy từ"),
-        description=Text(
-            "At or above this score the answer is graded Easy.\n"
-            "• off (0): no Easy band; every pass is Good.\n"
-            "• 1.00: only a perfect answer is Easy.",
-            "Từ điểm này trở lên, câu trả lời được chấm Easy.\n"
-            "• tắt (0): không có dải Easy; mọi lần đạt đều là Good.\n"
-            "• 1.00: chỉ câu trả lời hoàn hảo mới là Easy.",
+        description=Help(
+            what=Text(
+                "At or above this score the answer is graded Easy.",
+                "Từ điểm này trở lên, câu trả lời được chấm Easy.",
+            ),
+            why=Text(
+                "A near-perfect answer moves the card further out than Good.",
+                "Câu trả lời gần như hoàn hảo đẩy thẻ đi xa hơn Good.",
+            ),
+            example=Text(
+                "1.00: only a perfect answer is Easy.",
+                "1.00: chỉ câu trả lời hoàn hảo mới là Easy.",
+            ),
+            watch_out=Text(
+                "off (0): no Easy band; every pass is Good.",
+                "tắt (0): không có dải Easy; mọi lần đạt đều là Good.",
+            ),
         ),
     )
     # The four band toggles: each band's own grade, or "no" (stage nothing — the user's own key
@@ -162,9 +200,16 @@ class AnswerGradingSettings(PersistedModel):
         per_note_type=True,
         section=_TYPING,
         title=Text("Again band", "Dải Again"),
-        description=Text(
-            "Below the Again mark: grade Again, or No to leave your own press.",
-            "Dưới mốc Again: chấm Again, hoặc Không để giữ nút bạn nhấn.",
+        description=Help(
+            what=Text(
+                "Below the Again mark: grade Again, or No to leave your own press.",
+                "Dưới mốc Again: chấm Again, hoặc Không để giữ nút bạn nhấn.",
+            ),
+            why=Text(
+                "Turn the band off when you would rather judge a wrong answer "
+                "yourself.",
+                "Tắt dải này khi bạn muốn tự đánh giá câu trả lời sai.",
+            ),
         ),
     )
     fail_ease: Literal["hard", "no"] = Field(
@@ -172,9 +217,15 @@ class AnswerGradingSettings(PersistedModel):
         per_note_type=True,
         section=_TYPING,
         title=Text("Hard band", "Dải Hard"),
-        description=Text(
-            "From the Again mark to the pass mark: grade Hard, or No.",
-            "Từ mốc Again tới mốc đạt: chấm Hard, hoặc Không.",
+        description=Help(
+            what=Text(
+                "From the Again mark to the pass mark: grade Hard, or No.",
+                "Từ mốc Again tới mốc đạt: chấm Hard, hoặc Không.",
+            ),
+            why=Text(
+                "Turn the band off when you would rather judge a near miss yourself.",
+                "Tắt dải này khi bạn muốn tự đánh giá câu trả lời gần đúng.",
+            ),
         ),
     )
     pass_ease: Literal["good", "no"] = Field(
@@ -182,9 +233,15 @@ class AnswerGradingSettings(PersistedModel):
         per_note_type=True,
         section=_TYPING,
         title=Text("Good band", "Dải Good"),
-        description=Text(
-            "From the pass mark to the Easy mark: grade Good, or No.",
-            "Từ mốc đạt tới mốc Easy: chấm Good, hoặc Không.",
+        description=Help(
+            what=Text(
+                "From the pass mark to the Easy mark: grade Good, or No.",
+                "Từ mốc đạt tới mốc Easy: chấm Good, hoặc Không.",
+            ),
+            why=Text(
+                "Turn the band off when you would rather judge a pass yourself.",
+                "Tắt dải này khi bạn muốn tự đánh giá câu trả lời đạt.",
+            ),
         ),
     )
     high_ease: Literal["easy", "no"] = Field(
@@ -192,9 +249,15 @@ class AnswerGradingSettings(PersistedModel):
         per_note_type=True,
         section=_TYPING,
         title=Text("Easy band", "Dải Easy"),
-        description=Text(
-            "At or above the Easy mark: grade Easy, or No.",
-            "Từ mốc Easy trở lên: chấm Easy, hoặc Không.",
+        description=Help(
+            what=Text(
+                "At or above the Easy mark: grade Easy, or No.",
+                "Từ mốc Easy trở lên: chấm Easy, hoặc Không.",
+            ),
+            why=Text(
+                "Turn the band off when you would rather choose Easy yourself.",
+                "Tắt dải này khi bạn muốn tự chọn Easy.",
+            ),
         ),
     )
 
@@ -207,24 +270,47 @@ class AnswerGradingSettings(PersistedModel):
         section=_CHOICE,
         title=Text("Hard from", "Hard từ"),
         bands=_CHOICE_BANDS,
-        description=Text(
-            "The share answered right decides the grade: one option picked is 100% or 0%, a "
-            "quiz is the share of its questions answered right. Two marks split it into "
-            "Again, Hard and Good.\n"
-            "• Drag a mark, or click it and use the arrow keys.\n"
-            "• A choice is never graded Easy: picking shows you recognise the answer, not "
-            "that you can produce it.\n"
-            "• No help deduction applies here: a choice is already the easy form. A slow "
-            "answer loses the Slow deduction below. A Memory Stages Level 2 round lifts "
-            "the score by its reward first (a wrong pick: 50%, Hard).",
-            "Tỉ lệ trả lời đúng quyết định điểm: chọn một đáp án là 100% hoặc 0%, một bài "
-            "kiểm tra là tỉ lệ câu bạn làm đúng. Hai mốc chia nó thành Again, Hard và Good.\n"
-            "• Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên.\n"
-            "• Chọn không bao giờ được chấm Easy: chọn đúng cho thấy bạn nhận ra đáp án, "
-            "chưa phải tự nhớ ra nó.\n"
-            "• Không trừ điểm trợ giúp ở đây: chọn đã là dạng dễ. Trả lời chậm bị trừ theo "
-            "mục Trừ điểm khi chậm bên dưới. Một lượt Level 2 của Memory Stages nâng điểm "
-            "theo phần thưởng của nó trước (chọn sai: 50%, Hard).",
+        description=Help(
+            what=Text(
+                "The share answered right decides the grade; two marks split it into "
+                "Again, Hard and Good.",
+                "Tỉ lệ trả lời đúng quyết định điểm; hai mốc chia nó thành Again, "
+                "Hard và Good.",
+            ),
+            why=Text(
+                "A choice or quiz card is graded without a key press.",
+                "Thẻ chọn hay bài kiểm tra được chấm mà không cần nhấn nút.",
+            ),
+            example=Text(
+                "One option picked is 100% or 0%; a quiz is the share of its "
+                "questions answered right.",
+                "Chọn một đáp án là 100% hoặc 0%; một bài kiểm tra là tỉ lệ câu bạn "
+                "làm đúng.",
+            ),
+            details=(
+                Text(
+                    "Drag a mark, or click it and use the arrow keys.",
+                    "Kéo một mốc, hoặc nhấn vào nó rồi dùng các phím mũi tên.",
+                ),
+                Text(
+                    "No help deduction applies here: a choice is already the easy "
+                    "form. A slow answer loses the deduction for a slow answer below.",
+                    "Không trừ điểm trợ giúp ở đây: chọn đã là dạng dễ. Trả lời chậm "
+                    "bị trừ theo mục Trừ điểm khi trả lời chậm bên dưới.",
+                ),
+                Text(
+                    "A Memory Stages Level 2 round lifts the score by its reward "
+                    "first (a wrong pick: 50%, Hard).",
+                    "Một lượt Level 2 của Memory Stages nâng điểm theo phần thưởng "
+                    "của nó trước (chọn sai: 50%, Hard).",
+                ),
+            ),
+            watch_out=Text(
+                "A choice is never graded Easy: picking shows you recognise the "
+                "answer, not that you can produce it.",
+                "Chọn không bao giờ được chấm Easy: chọn đúng cho thấy bạn nhận ra "
+                "đáp án, chưa phải tự nhớ ra nó.",
+            ),
         ),
     )
     choice_good_from: float = Field(
@@ -234,9 +320,19 @@ class AnswerGradingSettings(PersistedModel):
         le=1.0,
         section=_CHOICE,
         title=Text("Good from", "Good từ"),
-        description=Text(
-            "At or above this score a choice or quiz is graded Good.",
-            "Từ điểm này trở lên, câu chọn hay bài kiểm tra được chấm Good.",
+        description=Help(
+            what=Text(
+                "At or above this score a choice or quiz is graded Good.",
+                "Từ điểm này trở lên, câu chọn hay bài kiểm tra được chấm Good.",
+            ),
+            why=Text(
+                "Sets how much of a quiz must be right to count as a clean pass.",
+                "Đặt bao nhiêu phần của bài kiểm tra phải đúng để tính là đạt trọn.",
+            ),
+            example=Text(
+                "80%: four of five questions right is Good; three is Hard.",
+                "80%: đúng bốn trên năm câu là Good; ba câu là Hard.",
+            ),
         ),
     )
     choice_slow_seconds: float = Field(
@@ -249,13 +345,23 @@ class AnswerGradingSettings(PersistedModel):
         unit=Text("s", "giây"),
         off_label=Text("Never", "Không bao giờ"),
         on_value=10,
-        description=Text(
-            "An answer that took longer than this per question counts as slow.\n"
-            "• A quiz of 4 questions has 4 × this before it is slow.\n"
-            "• Never: speed does not matter.",
-            "Câu trả lời mất lâu hơn ngần này cho mỗi câu thì tính là chậm.\n"
-            "• Một bài kiểm tra 4 câu có 4 × khoảng này trước khi bị tính là chậm.\n"
-            "• Không bao giờ: tốc độ không quan trọng.",
+        description=Help(
+            what=Text(
+                "An answer that took longer than this per question counts as slow.",
+                "Câu trả lời mất lâu hơn ngần này cho mỗi câu thì tính là chậm.",
+            ),
+            why=Text(
+                "A right pick you had to hunt for is not as solid as a quick one.",
+                "Chọn đúng mà phải dò lâu thì chưa chắc bằng chọn nhanh.",
+            ),
+            example=Text(
+                "A quiz of 4 questions has 4 × this before it is slow.",
+                "Một bài kiểm tra 4 câu có 4 × khoảng này trước khi bị tính là chậm.",
+            ),
+            watch_out=Text(
+                "Never: speed does not matter.",
+                "Không bao giờ: tốc độ không quan trọng.",
+            ),
         ),
     )
     choice_slow_penalty: float = Field(
@@ -264,31 +370,62 @@ class AnswerGradingSettings(PersistedModel):
         ge=0.0,
         le=1.0,
         section=_CHOICE,
-        title=Text("Slow deduction", "Trừ điểm khi chậm"),
+        title=Text("Deduction for a slow answer", "Trừ điểm khi trả lời chậm"),
         format="percent",
-        description=Text(
-            "What a slow answer loses: its score × (1 − this).\n"
-            "• At 25%, a slow right pick scores 75%: Hard with the default marks.",
-            "Câu trả lời chậm bị trừ: điểm × (1 − mức này).\n"
-            "• Ở 25%, chọn đúng nhưng chậm được 75%: Hard với các mốc mặc định.",
+        description=Help(
+            what=Text(
+                "What a slow answer loses from its score.",
+                "Câu trả lời chậm bị trừ bao nhiêu điểm.",
+            ),
+            why=Text(
+                "A slow right pick lands lower, so the card comes back sooner.",
+                "Chọn đúng nhưng chậm được điểm thấp hơn, nên thẻ quay lại sớm hơn.",
+            ),
+            formula=Text(
+                "score × (1 − this)",
+                "điểm × (1 − mức này)",
+            ),
+            example=Text(
+                "At 25%, a slow right pick scores 75%: Hard with the default marks.",
+                "Ở 25%, chọn đúng nhưng chậm được 75%: Hard với các mốc mặc định.",
+            ),
         ),
     )
 
     # --- Statistics: one switch for both stats tabs (Typing and Choice) --------------------
     show_stats: bool = Field(
         True,
-        title=Text("Show stats", "Hiện thống kê"),
+        title=Text("Show the statistics panel", "Hiện bảng thống kê"),
         section=_STATS,
-        description=Text(
-            "Add an Answer Grading panel to Anki's Statistics screen, with a tab for each "
-            "section.\n"
-            "• Typing: an interactive donut plus a Good/Bad/Miss/Empty breakdown.\n"
-            "• Choice: how often you picked right, how long it took, by note type.\n"
-            "• Off: the grader still runs; only the stats panel is hidden.",
-            "Thêm bảng Answer Grading vào màn hình Statistics của Anki, mỗi phần một thẻ.\n"
-            "• Gõ: một biểu đồ tròn tương tác cùng bảng chia Good/Sai/Thiếu/Trống.\n"
-            "• Chọn: bạn chọn đúng thường tới đâu, mất bao lâu, theo từng note type.\n"
-            "• Tắt: bộ chấm vẫn chạy; chỉ bảng thống kê bị ẩn.",
+        description=Help(
+            what=Text(
+                "Add an Answer Grading panel to Anki's Statistics screen, with a tab "
+                "for each section.",
+                "Thêm bảng Answer Grading vào màn hình Statistics của Anki, mỗi phần "
+                "một thẻ.",
+            ),
+            why=Text(
+                "See how accurate your typing and picking are over time.",
+                "Xem độ chính xác khi gõ và khi chọn của bạn theo thời gian.",
+            ),
+            details=(
+                Text(
+                    "Typing: an interactive donut plus a Good/Bad/Miss/Empty "
+                    "breakdown.",
+                    "Gõ: một biểu đồ tròn tương tác cùng bảng chia "
+                    "Good/Sai/Thiếu/Trống.",
+                ),
+                Text(
+                    "Choice: how often you picked right, how long it took, by note "
+                    "type.",
+                    "Chọn: bạn chọn đúng thường tới đâu, mất bao lâu, theo từng note "
+                    "type.",
+                ),
+            ),
+            watch_out=Text(
+                "Off: the grader still runs; only the stats panel is hidden.",
+                "Tắt: bộ chấm vẫn chạy; chỉ bảng thống kê bị ẩn.",
+            ),
         ),
     )
 

@@ -341,7 +341,7 @@ class TestKeyCards:
         vertex = {f["key"]: f for f in by_id["gemini_vertex"]["fields"]}
         endpoint = {f["key"]: f for f in by_id["custom:box"]["fields"]}
 
-        assert vertex["location"]["info"].startswith("The region Vertex AI runs")
+        assert "• The region Vertex AI runs" in vertex["location"]["info"]
         assert "admin_token" not in endpoint  # one key: the server says what it may do
         assert endpoint["stt_model"]["info"]
         assert endpoint["api_key"]["info"] == ""

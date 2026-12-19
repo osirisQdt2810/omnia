@@ -53,7 +53,7 @@ Nằm ở **Features → Step-through**, mỗi mục có một ⓘ:
 - **Nhớ các phần còn yếu** (tắt): giữ điểm lần trước của từng phần trên thẻ, và lần sau hỏi phần
   yếu nhất ở dạng dễ hơn một bậc (ô gõ thành cue, cue thành choice).
 - Theo từng note type: **Đi qua từng phần của câu trả lời dài** (bật cho Interview Speaking),
-  **Field các phần** (Parts), **Field câu trả lời** (Answer), **Field cụm từ khóa** (KeyPhrases).
+  **Field chứa các phần của câu trả lời** (Parts), **Field chứa cả câu trả lời** (Answer), **Field cụm từ khóa** (KeyPhrases).
 
 ![Features, Step-through: Interview Speaking và các field của nó](images/05-features.vi.png)
 

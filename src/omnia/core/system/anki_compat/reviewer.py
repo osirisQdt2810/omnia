@@ -220,6 +220,14 @@ def replay_audio_file(path: str) -> None:
     av_player.play_file(path)
 
 
+def sound_tag(path: str) -> Any:
+    """What Anki's player queues for the audio file at absolute ``path`` (a
+    ``SoundOrVideoTag``), e.g. to put in front of the sounds a side is about to play."""
+    from anki.sound import SoundOrVideoTag
+
+    return SoundOrVideoTag(filename=path)
+
+
 def redraw_reviewer_current_card() -> None:
     """Re-render the reviewer's current card (best-effort; no-op if not reviewing).
 

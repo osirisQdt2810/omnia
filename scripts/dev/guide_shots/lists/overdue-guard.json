@@ -28,6 +28,28 @@
         {"do": "click", "in": "bar", "selector": "button[data-plugin=grading_status]"},
         {"do": "wait", "ms": 600}
       ]
+    },
+    {
+      "id": "04-info-sections",
+      "surface": "settings",
+      "pane": "overdue_guard",
+      "steps": [
+        {
+          "do": "js",
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"ratio\"]');r.scrollIntoView({block:'start'});r.querySelector('.omnia-im-btn').click();"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        },
+        {
+          "do": "js",
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"ratio\"]');var p=r.querySelector('.omnia-im-pop');var a=r.getBoundingClientRect(),b=p.getBoundingClientRect();var l=Math.min(a.left,b.left)-4,t=a.top-4,rt=Math.max(a.right,b.right)+4,bt=b.bottom+8;var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+l+'px;top:'+t+'px;width:'+(rt-l)+'px;height:'+(bt-t)+'px';document.body.appendChild(d);"
+        }
+      ],
+      "crop": {
+        "selector": "#shot-box"
+      }
     }
   ]
 }
