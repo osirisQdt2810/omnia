@@ -106,6 +106,12 @@ class VoiceView:
         return _JS["WATCH"]
 
     @staticmethod
+    def retry_js(armed: bool) -> str:
+        """Say whether listening waits to listen again after a silence: while it does, any key
+        or click in the card is a takeover (:meth:`watch_js`)."""
+        return _JS["RETRY"].replace("__ARMED__", json.dumps(bool(armed)))
+
+    @staticmethod
     def remove_js() -> str:
         """Take the button, the panel and ``window.omniaVoice`` off the page."""
         return _JS["REMOVE"]

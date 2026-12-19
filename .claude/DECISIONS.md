@@ -5630,3 +5630,29 @@ Whisper reads a prompt as the text spoken just before the audio. Measured with w
 ### Consequences
 - (+) A one-word answer with an example sentence is primed by its own context, without the answer in the prompt.
 - (−) A note with no example sentence holding the answer gets Light's prompt, not a lead-in.
+
+
+## ADR-117: A silent microphone is said, not fallen back from; listening tolerates noise gates and fans; an empty listen listens again (amends ADR-099, ADR-109)
+**Date:** 2026-12-19
+**Status:** Accepted
+
+### Context
+A Bluetooth headset held by another device sent only exact zeros: ADR-099 turned that into press-to-stop, so the 🎤 said "Recording…" by itself and seemed to hang. On the same headset, Whisper wrote Light's own prompt back and it was graded; loud speech never started a turn (exact-zero frames between syllables reset the candidate start); a far voice over a fan was refused by Robust High; "…. mat" kept its dots; a listen that heard nothing needed a press to try again.
+
+### Decision
+- **Digital silence is a `SilentInput(device)`** (an `InputLost`), raised after `DEAD_INPUT_MS` = 2.5 s of zeros (past a headset's ~1.2 s call-profile switch). Voice Answer stops with "<mic> sends no sound to this computer" and a non-modal notice: **Use <another mic>** (`Microphones.instead_of`: a built-in one first; written per machine) and **How to fix** (guide). Other lost streams keep ADR-099's press-to-stop; the Assistant's dictation still falls back.
+- **A generic field button**: `Field(action_label=Text)` draws a button under the control; the page sends `field-action {key, value}`; the settings window asks the open pane's `Component.field_action(key, value, parent)`. Voice Answer's Microphone uses it for **Check level…** (`InputCheck`: silent / quiet / sound).
+- **Noise gates**: inside a candidate start, exact-zero frames neither confirm nor drop it, up to `ZERO_GAP_MS` (600 ms) in a row; zeros never teach the floor nor Robust's cues.
+- **Loud at the timeout**: no confirmed start, but ≥ `LOUD_TIMEOUT_MS` (600 ms) at the start level and a peak `LOUD_TIMEOUT_DB` (12 dB) over the final start level → `TURN_ENDED(LOUD_AT_TIMEOUT)`, transcribed.
+- **SNR-aware Robust**: `VoiceActivity.room(frame)` sees every frame the floor learns from; Robust's `RoomColour` learns the room's flatness and voice-band ratio and unmixes a frame's colour by its SNR (voice share ≥ 0.5); steadiness asks at most `STEADY_SHARE` (½) of the loudest frame's height over the floor.
+- **Live meter**: `TurnListener` posts a `MeterReading` every `METER_MS` (200 ms) to `TurnHooks.on_meter` (optional; a listener is started with it only when asked), drawn as the chip's five dots and a why-line (`MeterChip`).
+- **Prompt echo**: a prompted transcript holding 6 prompt words in a row, or 60 % in order (answer words excluded; prompts under 6 such words never judged), is discarded and heard again without the prompt.
+- **Leading dots** ("…", "....") are dropped by `TranscriptCleaner`, never a number's point.
+- **Listen again**: `listen_again_seconds` (per note type, default 3, 0 = Stop): an empty hands-free answer waits, then listens again, at most `MAX_SILENT_RETRIES` (3) per card; any key or click in the card (`window.__omniaVoiceRetry`), Esc or showing the answer cancels; then "When still nothing is heard" (`on_silence`, retitled) applies.
+
+### Consequences
+- (+) A dead headset is named with a one-click way out; the take is never a silent "Recording…".
+- (+) A noise-gated headset, a fan and a far voice start a turn; loud speech is never lost as "Nothing was heard".
+- (−) Auto mode's default changes: a silent card listens up to 3 more times before its empty answer.
+- (−) RoomColour's linear unmixing is an approximation tuned on synthetic voice and fan noise.
+

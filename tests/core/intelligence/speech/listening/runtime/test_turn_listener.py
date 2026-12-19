@@ -10,6 +10,7 @@ import pytest
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.intelligence.speech.listening.runtime.turn_listener import (
     InputLost,
+    SilentInput,
     TurnListener,
 )
 from omnia.core.intelligence.speech.listening.turn import (
@@ -187,8 +188,33 @@ class TestAStreamItCannotTrust:
         rig.run_worker()
         rig.run_posted()
 
-        assert [type(error) for error in rig.errors] == [InputLost]
+        assert [type(error) for error in rig.errors] == [SilentInput]
+        assert isinstance(rig.errors[0], InputLost)
         assert rig.events == []
+
+    def test_silence_names_the_microphone_it_came_from(self):
+        rig = _Rig()
+        rig.mic.device_name = "BT Headset"
+        rig.start()
+        rig.say([silence(3000)])
+
+        rig.run_worker()
+        rig.run_posted()
+
+        assert rig.errors[0].device == "BT Headset"
+        assert rig.listener.summary()["device"] == "BT Headset"
+
+    def test_a_headsets_switch_to_call_mode_is_waited_through(self):
+        # ~1.2 s of zeros before its first sound: not a dead stream (ADR-117).
+        rig = _Rig()
+        rig.start()
+        rig.say([silence(1200), *TURN])
+
+        rig.run_worker()
+        rig.run_posted()
+
+        assert rig.errors == []
+        assert [event.kind for event in rig.events] == [SPEECH_STARTED, TURN_ENDED]
 
     def test_a_quiet_room_is_no_speech_and_not_input_lost(self):
         rig = _Rig()
@@ -259,6 +285,7 @@ class TestAStreamItCannotTrust:
         summary = rig.listener.summary()
 
         assert set(summary) == {
+            "device",
             "format",
             "heard_ms",
             "chunks",
@@ -290,3 +317,28 @@ class TestOnARealThread:
         assert thread is not threading.main_thread()
         assert thread.daemon
         assert [event.kind for event in events] == [SPEECH_STARTED, TURN_ENDED]
+
+
+class TestTheMeter:
+    def test_readings_are_posted_while_it_listens_when_asked_for(self):
+        rig = _Rig()
+        readings: list = []
+        rig.listener.start(
+            Endpointing(), rig.events.append, rig.errors.append, readings.append
+        )
+        rig.say(TURN)
+
+        rig.run_worker()
+        rig.run_posted()
+
+        assert len(readings) >= 5
+        assert max(reading.level_db for reading in readings) > -30.0
+
+    def test_none_without_a_meter(self):
+        rig = _Rig()
+        rig.start()
+        rig.say(TURN)
+
+        rig.run_worker()
+
+        assert len(rig.posted) == 2  # the two events only

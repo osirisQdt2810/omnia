@@ -171,3 +171,55 @@ class TestTheClocks:
 
 def test_listening_is_the_phase_while_no_speech_yet():
     assert _Rig().pipeline.phase == LISTENING
+
+
+class _MeteredListener(_Listener):
+    def __init__(self) -> None:
+        super().__init__()
+        self.on_meter: Any = None
+
+    def start(self, _endpointing, on_event, on_error, on_meter=None) -> None:
+        super().start(_endpointing, on_event, on_error)
+        self.on_meter = on_meter
+
+
+class TestTheMeter:
+    """ADR-117: a surface that draws a meter gets the readings while nothing is said yet."""
+
+    @staticmethod
+    def _rig() -> tuple[HandsFreePipeline, _MeteredListener, list[Any]]:
+        listener = _MeteredListener()
+        readings: list[Any] = []
+        pipeline = HandsFreePipeline(listener, lambda _ms, _cb: None)
+        hooks = TurnHooks(
+            on_speech=lambda _event: None,
+            on_end=lambda: None,
+            on_nothing=lambda: None,
+            on_lost=lambda _why: None,
+            on_meter=readings.append,
+        )
+        pipeline.listen(Endpointing(), hooks)
+        return pipeline, listener, readings
+
+    def test_readings_reach_the_surface_while_it_listens(self):
+        _pipeline, listener, readings = self._rig()
+
+        listener.on_meter("reading")
+
+        assert readings == ["reading"]
+
+    def test_none_once_speech_started_or_after_a_cancel(self):
+        pipeline, listener, readings = self._rig()
+        on_meter = listener.on_meter
+
+        listener.on_event(TurnEvent(SPEECH_STARTED, 400))
+        on_meter("speaking")
+        pipeline.cancel()
+        on_meter("late")
+
+        assert readings == []
+
+    def test_a_surface_without_a_meter_starts_the_listener_as_before(self):
+        rig = _Rig()
+
+        assert rig.listener.on_event is not None  # started with three arguments only

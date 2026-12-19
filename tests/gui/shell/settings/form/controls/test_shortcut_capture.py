@@ -230,3 +230,50 @@ class TestTheCaptureOp:
         _Dialog()._on_capture_shortcut({"value": "F9"})
 
         assert recorder.opened == []
+
+
+class _Acting:
+    """A feature with a button under one of its fields."""
+
+    def __init__(self) -> None:
+        self.acted: list = []
+
+    def field_action(self, key, value, parent=None) -> None:
+        self.acted.append((key, value, parent))
+
+
+class TestTheFieldActionOp:
+    """ADR-117: the button under a field asks the open pane's feature to act."""
+
+    def test_the_page_can_ask_for_it(self):
+        assert dialog_module.HANDLERS["field-action"] == "_on_field_action"
+
+    def test_the_open_panes_feature_acts_on_the_value_on_screen(self):
+        feature = _Acting()
+        dialog = _Dialog()
+        dialog._pane = "voice_answer"
+        dialog._plugin = lambda plugin_id: (
+            feature if plugin_id == "voice_answer" else None
+        )
+        dialog._config_ops = __import__(
+            "omnia.gui.shell.settings.ops.config", fromlist=["ConfigOps"]
+        ).ConfigOps(dialog)
+
+        dialog._on_field_action({"key": "microphone", "value": "USB Mic"})
+
+        assert feature.acted == [("microphone", "USB Mic", dialog)]
+
+    def test_nothing_without_a_key_or_a_feature(self):
+        feature = _Acting()
+        dialog = _Dialog()
+        dialog._pane = ""
+        dialog._plugin = lambda _plugin_id: None
+        dialog._config_ops = __import__(
+            "omnia.gui.shell.settings.ops.config", fromlist=["ConfigOps"]
+        ).ConfigOps(dialog)
+
+        dialog._on_field_action({"key": "microphone"})
+        dialog._plugin = lambda _plugin_id: feature
+        dialog._on_field_action({"value": "x"})
+
+        assert feature.acted == []

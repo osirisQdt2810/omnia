@@ -287,6 +287,23 @@ class TestTheShippedPanel:
 
         assert states == [["false", True], ["true", True]]
 
+    def test_the_microphones_button_asks_python_to_check_the_one_on_screen(
+        self, run_in_page, voice_payload
+    ):
+        (sent,) = run_in_page(
+            _PAGE,
+            _script(),
+            _READ,
+            _open(voice_payload),
+            # The only field with a button: Microphone's "Check level…".
+            "fire(document.querySelector('.omnia-field-action'), 'click');"
+            "out.push(calls[calls.length - 1]);",
+        )
+        envelope = json.loads(sent[len("omnia:") :])
+
+        assert envelope["op"] == "field-action"
+        assert envelope["data"] == {"key": "microphone", "value": ""}
+
     def test_a_field_whose_switch_is_off_is_hidden(self, run_in_page, voice_payload):
         keys = [field["key"] for field in voice_payload["fields"]]
         (drawn,) = run_in_page(
@@ -299,6 +316,7 @@ class TestTheShippedPanel:
         assert hidden == {
             "listen_after_seconds",
             "start_timeout_seconds",
+            "listen_again_seconds",
             "end_silence_seconds",
             "max_duration_seconds",
             "sensitivity",
@@ -494,6 +512,7 @@ class TestTheShippedPanel:
         "listen_after_seconds",
         "end_silence_seconds",
         "start_timeout_seconds",
+        "listen_again_seconds",
         "max_duration_seconds",
         "sensitivity",
     )
@@ -540,9 +559,9 @@ class TestTheShippedPanel:
         def set_aside(drawn, names):
             return [drawn[keys.index(key)]["viewOff"] for key in names]
 
-        assert set_aside(question, self._QUESTION_ROWS) == [False] * 5
+        assert set_aside(question, self._QUESTION_ROWS) == [False] * 6
         assert set_aside(question, self._ANSWER_ROWS) == [True] * 6
-        assert set_aside(answer, self._QUESTION_ROWS) == [True] * 5
+        assert set_aside(answer, self._QUESTION_ROWS) == [True] * 6
         assert set_aside(answer, self._ANSWER_ROWS) == [False] * 6
         # The Mode row keeps its label and the switch; its Manual / Auto is the question's.
         mode = keys.index("mode")

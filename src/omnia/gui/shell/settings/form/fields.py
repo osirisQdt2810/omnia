@@ -100,6 +100,9 @@ def field_payload(
     if field.per_machine:
         # This computer's own: a note type's page lets it be set too, for this computer.
         payload["perMachine"] = True
+    if field.action_label:
+        # A button under the control: the page sends ``field-action`` with the value on screen.
+        payload["action"] = tr(field.action_label)
     if field.guide and payload["info"]:
         path, _, anchor = field.guide.partition("#")
         payload["guideLink"] = {

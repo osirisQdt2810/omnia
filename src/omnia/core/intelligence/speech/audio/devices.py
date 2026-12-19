@@ -6,6 +6,9 @@ profile the moment its own microphone opens. A choice is stored by the device's 
 the name the system shows; :meth:`Microphones.find` looks it up again each time a stream opens,
 and an empty name, or one that is not connected now, is the system default.
 
+When one sends no sound (ADR-117), :meth:`Microphones.instead_of` names another to offer: the
+computer's own built-in microphone first (:data:`BUILT_IN_WORDS`), never a headset's.
+
 Not re-exported from :mod:`omnia.core.intelligence.speech.audio` (whose modules are
 stdlib-only): Qt is imported inside the methods, so this module still imports headless, where it
 lists no microphone.
@@ -18,6 +21,10 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 
 logger = get_logger("speech_input")
+
+#: Words in the name of a computer's own microphone, as macOS and Windows show it ("MacBook Air
+#: Microphone", "Built-in Microphone", "Microphone Array (Realtek(R) Audio)"), lower case.
+BUILT_IN_WORDS = ("macbook", "imac", "built-in", "internal", "array")
 
 
 class Microphones:
@@ -53,6 +60,31 @@ class Microphones:
                 return device
         logger.info("speech_input: microphone %r is not connected: the default", name)
         return None
+
+    @staticmethod
+    def default_name() -> str:
+        """The system default microphone's name (``""`` headless, or with none)."""
+        try:
+            from PyQt6.QtMultimedia import QMediaDevices
+        except ImportError:
+            return ""
+        device = QMediaDevices.defaultAudioInput()
+        return "" if device.isNull() else str(device.description())
+
+    @classmethod
+    def instead_of(cls, name: str) -> str:
+        """Another connected microphone to offer in place of ``name`` (``""``: none)."""
+        return cls.pick_other(cls.names(), name)
+
+    @staticmethod
+    def pick_other(names: tuple[str, ...], name: str) -> str:
+        """Of ``names``, the one to offer instead of ``name``: a built-in microphone first,
+        then the first other one; ``""`` when there is none."""
+        others = [other for other in names if other and other != name]
+        for other in others:
+            if any(word in other.lower() for word in BUILT_IN_WORDS):
+                return other
+        return others[0] if others else ""
 
     @classmethod
     def choices(cls) -> dict[str, str]:

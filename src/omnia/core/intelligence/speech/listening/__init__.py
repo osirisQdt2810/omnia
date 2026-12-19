@@ -57,7 +57,10 @@ from omnia.core.intelligence.speech.listening.pipelines import (
     TurnUpdate,
 )
 from omnia.core.intelligence.speech.listening.runtime import (
+    InputCheck,
     InputLost,
+    MeterReading,
+    SilentInput,
     TurnListener,
 )
 from omnia.core.intelligence.speech.listening.turn import (
@@ -89,12 +92,15 @@ __all__ = [
     "FrameFeatures",
     "FrameLevels",
     "HandsFreePipeline",
+    "InputCheck",
     "InputLost",
     "ListenPipeline",
+    "MeterReading",
     "NoiseFloorTracker",
     "NoiseHandling",
     "Rearm",
     "Sensitivity",
+    "SilentInput",
     "TurnDetector",
     "TurnEvent",
     "TurnHooks",

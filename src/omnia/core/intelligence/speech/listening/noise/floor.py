@@ -12,9 +12,14 @@ Two ways to follow it, and the first is the default (the floor every listen has 
 * **Robust** (``learns_during_speech``): it keeps learning from every frame the voice activity
   says is not voice, during the answer too, so a fan or a hiss that starts mid-answer becomes
   the room within a few seconds instead of keeping the answer open.
+
+A frame of exact digital silence is never the room: a headset's noise gate sends them between
+syllables, and the floor learnt from them would sink to its minimum (ADR-117).
 """
 
 from __future__ import annotations
+
+from omnia.core.intelligence.speech.listening.features import SILENCE_DB
 
 #: The noise floor is kept inside this range (dBFS): below it a digital-silence input would
 #: make every breath speech; above it, speech heard while calibrating would make the room
@@ -40,8 +45,9 @@ class NoiseFloorTracker:
         self._calibration: list[float] = []
 
     def calibrate(self, level_db: float) -> None:
-        """Take one frame of the calibration."""
-        self._calibration.append(level_db)
+        """Take one frame of the calibration (not one of digital silence)."""
+        if level_db > SILENCE_DB:
+            self._calibration.append(level_db)
 
     def settle(self) -> None:
         """End the calibration: the floor is its lower quartile."""
@@ -50,7 +56,9 @@ class NoiseFloorTracker:
             self.floor_db = _clamp(ordered[len(ordered) // 4])
 
     def follow(self, level_db: float) -> None:
-        """Let the floor follow a frame that is not speech."""
+        """Let the floor follow a frame that is not speech (not one of digital silence)."""
+        if level_db <= SILENCE_DB:
+            return
         rate = _FALL if level_db < self.floor_db else _RISE
         self.floor_db = _clamp(self.floor_db + rate * (level_db - self.floor_db))
 

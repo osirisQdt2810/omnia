@@ -4,6 +4,7 @@ Modules:
 
 - ``check_button``: The 🗣 in Anki's bottom bar: the Pronunciation check, from anywhere on the
   card (pure).
+- ``meter_chip``: The live level meter in the 🎤's "Listening…" chip (pure).
 - ``pronunciation_view``: The Pronunciation check's reviewer scripts, built from
   ``gui/reviewing/voice_answer/web`` (pure).
 - ``record_button``: The 🎤 button, wherever it is drawn (pure).
@@ -13,6 +14,7 @@ Pure: no ``aqt``/``anki`` import.
 """
 
 from omnia.plugins.reviewing.voice_answer.panel.check_button import CheckBarButton
+from omnia.plugins.reviewing.voice_answer.panel.meter_chip import MeterChip
 from omnia.plugins.reviewing.voice_answer.panel.pronunciation_view import (
     PronunciationView,
 )
@@ -28,6 +30,7 @@ __all__ = [
     "BarRecordButton",
     "CardRecordButton",
     "CheckBarButton",
+    "MeterChip",
     "PronunciationView",
     "RecordButton",
     "VoiceView",

@@ -22,7 +22,14 @@ What counts as voice is the activity's (Standard's energy gate unless the listen
 :class:`~..endpointing.NoiseHandling` names another); the room's level is the
 :class:`~..noise.NoiseFloorTracker`'s: measured while calibrating, then followed on every frame
 that is not voice while listening, and, only when the activity asks for it (Robust), during
-speech too.
+speech too; the activity is shown the same frames (:meth:`~..activity.VoiceActivity.room`).
+
+Two things a headset does are not taken for silence (ADR-117): exact digital silence between
+syllables (its noise gate) neither confirms nor drops a candidate start, up to
+:data:`~..endpointing.ZERO_GAP_MS` in a row; and a listen that reaches its start timeout
+without a confirmed start but heard sound well above the start level
+(:data:`~..endpointing.LOUD_TIMEOUT_DB`, for :data:`~..endpointing.LOUD_TIMEOUT_MS`) ends as a turn
+(:data:`LOUD_AT_TIMEOUT`), so what was said is transcribed instead of lost.
 
 Time is the audio's own (frames counted), never the clock: the same frames always give the
 same answer, which is what makes this testable on synthetic audio.
@@ -37,12 +44,20 @@ from omnia.core.intelligence.speech.listening.activity import (
     VoiceActivity,
 )
 from omnia.core.intelligence.speech.listening.endpointing import (
+    LOUD_TIMEOUT_DB,
+    LOUD_TIMEOUT_MS,
     ONSET_GAP_MS,
+    ZERO_GAP_MS,
     Endpointing,
 )
-from omnia.core.intelligence.speech.listening.features import FRAME_MS, FrameFeatures
+from omnia.core.intelligence.speech.listening.features import (
+    FRAME_MS,
+    SILENCE_DB,
+    FrameFeatures,
+)
 from omnia.core.intelligence.speech.listening.noise import NoiseFloorTracker
 from omnia.core.intelligence.speech.listening.turn.events import (
+    LOUD_AT_TIMEOUT,
     MAX_DURATION,
     NO_SPEECH,
     SILENCE,
@@ -89,6 +104,10 @@ class TurnDetector:
         self._onset_at = 0
         self._voiced = 0
         self._gap = 0
+        self._zeros = 0
+        # Before speech: how long the sound was at the start level or above, and its peak.
+        self._loud = 0
+        self.peak_db = SILENCE_DB
         # Speaking: when speech began and how long the current silence is.
         self.speech_at: Optional[int] = None
         self._silence = 0
@@ -131,32 +150,45 @@ class TurnDetector:
             return self._calibrate(frame)
         if self._state == SPEAKING:
             return self._speak(frame)
+        self._measure(frame)
         if self._state == ONSET:
             event = self._onset(frame)
             if event is not None or self._state == ONSET:
                 return event
         elif self.activity.voiced(frame, self.floor_db, holding=False):
-            self._state, self._onset_at, self._voiced, self._gap = (
+            self._state, self._onset_at, self._voiced, self._gap, self._zeros = (
                 ONSET,
                 frame_at,
                 self._frame_ms,
                 0,
+                0,
             )
             return self._confirm()
         else:
-            self._floor.follow(frame.level_db)
+            self._room(frame)
         return self._timed_out()
 
     # --- the states -----------------------------------------------------------------------
     def _calibrate(self, frame: FrameFeatures) -> Optional[TurnEvent]:
         self._floor.calibrate(frame.level_db)
+        self.activity.room(frame)
         if self._elapsed >= self._config.calibration_ms:
             self._floor.settle()
             self._state = LISTENING
         return self._timed_out()
 
     def _onset(self, frame: FrameFeatures) -> Optional[TurnEvent]:
-        """A candidate start: confirmed by enough speech, dropped by a long enough gap."""
+        """A candidate start: confirmed by enough speech, dropped by a long enough gap.
+
+        Digital silence (a noise gate between syllables) is neither, up to
+        :data:`ZERO_GAP_MS` in a row.
+        """
+        if frame.level_db <= SILENCE_DB:
+            self._zeros += self._frame_ms
+            if self._zeros > ZERO_GAP_MS:
+                self._state = LISTENING
+            return None
+        self._zeros = 0
         if self._holds(frame):
             self._voiced += self._frame_ms
             self._gap = 0
@@ -189,8 +221,26 @@ class TurnDetector:
         if self.activity.voiced(frame, self.floor_db, holding=True):
             return True
         if self._floor.learns_during_speech:
-            self._floor.follow(frame.level_db)
+            self._room(frame)
         return False
+
+    def _room(self, frame: FrameFeatures) -> None:
+        """``frame`` is the room's: the floor follows it, and the activity is shown it."""
+        self._floor.follow(frame.level_db)
+        self.activity.room(frame)
+
+    def _measure(self, frame: FrameFeatures) -> None:
+        """Before speech: how long the sound reached the start level, and how loud it got."""
+        if frame.level_db >= self.start_db():
+            self._loud += self._frame_ms
+        self.peak_db = max(self.peak_db, frame.level_db)
+
+    def _heard_loud(self) -> bool:
+        """Whether sound well above the start level lasted long enough to be speech."""
+        return (
+            self._loud >= LOUD_TIMEOUT_MS
+            and self.peak_db >= self.start_db() + LOUD_TIMEOUT_DB
+        )
 
     def _end(self, reason: str) -> TurnEvent:
         self._state = DONE
@@ -201,5 +251,7 @@ class TurnDetector:
             self._elapsed >= self._config.start_timeout_ms
         ):
             self._state = DONE
+            if self._heard_loud():
+                return TurnEvent(TURN_ENDED, self._elapsed, LOUD_AT_TIMEOUT)
             return TurnEvent(NO_SPEECH, self._elapsed)
         return None

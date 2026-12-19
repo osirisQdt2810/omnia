@@ -8,12 +8,18 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     LOW,
     MEDIUM,
     ROBUST,
+    ZERO_GAP_MS,
     Endpointing,
     NoiseHandling,
 )
-from omnia.core.intelligence.speech.listening.features import FrameLevels, FrameReader
+from omnia.core.intelligence.speech.listening.features import (
+    SILENCE_DB,
+    FrameLevels,
+    FrameReader,
+)
 from omnia.core.intelligence.speech.listening.turn import (
     DONE,
+    LOUD_AT_TIMEOUT,
     MAX_DURATION,
     NO_SPEECH,
     SILENCE,
@@ -26,9 +32,13 @@ from omnia.core.intelligence.speech.listening.turn import (
 from tests.core.intelligence.speech.listening.synthetic import (
     MONO_16K,
     STEREO_48K_FLOAT,
+    fan,
     frames,
     hum,
+    mixed,
     noise,
+    silence,
+    syllables,
     tone,
     voice,
 )
@@ -211,10 +221,10 @@ class TestSensitivity:
 
 
 def _run_pcm(
-    audio: bytes, noise_handling: NoiseHandling, pcm=MONO_16K
+    audio: bytes, noise_handling: NoiseHandling, pcm=MONO_16K, **config
 ) -> list[TurnEvent]:
     """The events real PCM gives, read as the listen's activity asks (as the listener does)."""
-    detector = TurnDetector(Endpointing(noise=noise_handling))
+    detector = TurnDetector(Endpointing(noise=noise_handling, **config))
     reader = FrameReader(
         pcm,
         spectrum=detector.activity.needs_spectrum,
@@ -315,3 +325,106 @@ class TestTheActivity:
 
         assert standard.floor_db == ROOM
         assert robust.floor_db > ROOM + 5
+
+
+class TestAHeadsetsNoiseGate:
+    """ADR-117: exact digital silence between syllables (16 kHz, a headset in call mode)."""
+
+    #: Short syllables, each under the minimum speech length, 200 ms of zeros between them:
+    #: longer than the onset gap, so before ADR-117 every syllable was dropped as a blip.
+    WORDS = syllables(6, on_ms=140, gap_ms=200, db=VOICE)
+
+    def test_zero_gaps_between_syllables_do_not_reset_the_start(self):
+        events = _run_pcm(
+            noise(500, ROOM) + self.WORDS + noise(2000, ROOM), NoiseHandling()
+        )
+
+        assert [e.kind for e in events] == [SPEECH_STARTED, TURN_ENDED]
+        assert events[0].at_ms == 500
+
+    def test_the_same_with_robust(self):
+        events = _run_pcm(
+            noise(500, ROOM) + self.WORDS + noise(2000, ROOM),
+            NoiseHandling(mode=ROBUST, strictness=HIGH),
+        )
+
+        assert events[0].kind == SPEECH_STARTED
+
+    def test_quiet_gaps_that_are_not_zeros_still_drop_a_blip(self):
+        words = (voice(140, VOICE) + noise(200, ROOM)) * 6
+
+        events = _run_pcm(noise(500, ROOM) + words + noise(6000, ROOM), NoiseHandling())
+
+        assert SPEECH_STARTED not in [e.kind for e in events]
+
+    def test_a_long_run_of_zeros_drops_the_start(self):
+        audio = noise(500, ROOM) + voice(140, VOICE) + silence(ZERO_GAP_MS + 100)
+        audio += voice(140, VOICE) + noise(6000, ROOM)
+
+        events = _run_pcm(audio, NoiseHandling())
+
+        assert SPEECH_STARTED not in [e.kind for e in events]
+
+    def test_zeros_never_teach_the_floor(self):
+        detector = TurnDetector(Endpointing())
+        for level in frames((300, ROOM), (2000, SILENCE_DB), (500, ROOM)):
+            detector.feed(level)
+
+        assert detector.floor_db == ROOM
+
+
+class TestLoudAtTheTimeout:
+    """ADR-117: loud sound never confirmed as a start is transcribed at the timeout."""
+
+    def test_choppy_loud_speech_never_confirmed_ends_as_a_turn(self):
+        # Bursts too short to confirm, quiet gaps too long to bridge: but loud, 800 ms in all.
+        bursts = [(100, -20.0), (200, ROOM)] * 8
+
+        events = _run(frames((500, ROOM), *bursts, (4000, ROOM)))
+
+        assert events == [TurnEvent(TURN_ENDED, 6000, LOUD_AT_TIMEOUT)]
+
+    def test_sound_only_a_little_over_the_start_is_still_nothing(self):
+        bursts = [(100, -45.0), (200, ROOM)] * 8
+
+        events = _run(frames((500, ROOM), *bursts, (4000, ROOM)))
+
+        assert events == [TurnEvent(NO_SPEECH, 6000)]
+
+    def test_a_few_clicks_are_still_nothing(self):
+        clicks = [(60, VOICE), (300, ROOM)] * 8
+
+        events = _run(frames((500, ROOM), *clicks, (3000, ROOM)))
+
+        assert [e.kind for e in events] == [NO_SPEECH]
+
+
+class TestAFarVoiceOverAFan:
+    """ADR-117: Robust judges a voice against the room it is heard in (SNR-aware)."""
+
+    FAN_DB = -50.0
+    #: Three decibels under the fan's own level: far from the microphone.
+    FAR_DB = -47.0
+
+    def _far_voice(self) -> bytes:
+        return mixed((0, fan(6000, self.FAN_DB)), (2000, voice(3000, self.FAR_DB)))
+
+    def test_the_fan_alone_never_starts_a_turn(self):
+        for strictness in (LOW, MEDIUM, HIGH):
+            events = _run_pcm(
+                fan(6000, self.FAN_DB),
+                NoiseHandling(mode=ROBUST, strictness=strictness),
+                sensitivity=HIGH,
+            )
+
+            assert [e.kind for e in events] == [NO_SPEECH]
+
+    def test_a_far_voice_over_it_starts_one_at_high_strictness(self):
+        events = _run_pcm(
+            self._far_voice(),
+            NoiseHandling(mode=ROBUST, strictness=HIGH),
+            sensitivity=HIGH,
+        )
+
+        assert events[0].kind == SPEECH_STARTED
+        assert 2000 <= events[0].at_ms <= 2200

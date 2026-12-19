@@ -90,6 +90,7 @@ HANDLERS = {
     "undo-sections": "_on_undo_sections",
     "embed": "_on_embed",
     "capture-shortcut": "_on_capture_shortcut",
+    "field-action": "_on_field_action",
     "sample-action": "_on_sample_action",
     "save-sample-feature": "_on_save_sample_feature",
     "undo-sample-feature": "_on_undo_sample_feature",
@@ -404,6 +405,13 @@ class SettingsDialog(WebDialog):
         from aqt.qt import QTimer
 
         QTimer.singleShot(0, self.close_now)
+
+    def _on_field_action(self, data: dict[str, Any]) -> None:
+        """The button under a field of the open pane was pressed.
+
+        See :class:`ConfigOps`.
+        """
+        self._config_ops.on_field_action(data)
 
     def _on_capture_shortcut(self, data: dict[str, Any]) -> None:
         """Record a new key combination for one shortcut field of the open panel.

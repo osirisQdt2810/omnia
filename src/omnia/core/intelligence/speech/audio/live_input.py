@@ -67,6 +67,8 @@ class LiveMicInput:
     def __init__(self, device: Callable[[], str] = lambda: "") -> None:
         self._device = device
         self._source: Any = None
+        #: The name of the microphone the last stream opened (``""`` before one opens).
+        self.device_name = ""
 
     @property
     def active(self) -> bool:
@@ -102,6 +104,7 @@ class LiveMicInput:
             device = QMediaDevices.defaultAudioInput()
         if device.isNull():
             raise OSError("no microphone is connected")
+        self.device_name = str(device.description())
         wanted = self.wanted_format(device, QAudioFormat)
         source = QAudioSource(device, wanted, anki_compat.main_window())
         # Kept before anything else can fail, so a failure below still releases the device.

@@ -42,8 +42,19 @@ ONSET_GAP_MS = 150
 #: How far below the start level speech may fall and still count as speech.
 HYSTERESIS_DB = 3.0
 #: A stream whose first this-many milliseconds are exact digital silence (all-zero samples) is
-#: dead, not a quiet room: a real microphone always carries some noise (ADR-099).
-DEAD_INPUT_MS = 1000
+#: dead, not a quiet room: a real microphone always carries some noise (ADR-099). Long enough
+#: for a Bluetooth headset's switch to its call profile, which sends about 1.2 s of zeros
+#: before its first sound (ADR-117).
+DEAD_INPUT_MS = 2500
+#: A headset's noise gate sends exact digital silence between syllables. Inside a candidate
+#: start such frames neither confirm nor drop it, up to this long in a row (ADR-117).
+ZERO_GAP_MS = 600
+#: A listen that reaches its start timeout without a confirmed start, but whose loudest sound
+#: was this far above the start level and which was at the start level or above for
+#: :data:`LOUD_TIMEOUT_MS` in all, ends as a turn and is transcribed, rather than reported as
+#: nothing said (ADR-117). Twice the minimum speech: a few clicks do not add up to it.
+LOUD_TIMEOUT_DB = 12.0
+LOUD_TIMEOUT_MS = 2 * MIN_SPEECH_MS
 #: By the clock: a listen that has measured no audio at all by now has a stream that delivers
 #: nothing (ADR-099).
 NO_AUDIO_MS = 1500

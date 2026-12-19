@@ -595,3 +595,16 @@ class TestAStandIn:
     def test_a_stand_in_with_a_feature_wide_value_is_refused(self):
         with pytest.raises(ValueError, match="scoped_only"):
             ConfigField(key="x", label="X", kind="text", stands_in_for="model")
+
+
+class _Checked(BaseModel):
+    microphone: str = Field("", action_label="Check level…")
+    plain: str = Field("", action_label=3)
+
+
+def test_a_field_may_declare_a_button_under_its_control():
+    fields = {field.key: field for field in schema_from_model(_Checked)}
+
+    assert fields["microphone"].action_label == "Check level…"
+    # A wrong shape costs the button, never the field.
+    assert fields["plain"].action_label == ""

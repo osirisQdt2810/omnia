@@ -28,6 +28,16 @@ class TestTranscriptCleaner:
 
     def test_silence_is_empty(self):
         assert TranscriptCleaner().clean("  .  ") == ""
+
+    def test_a_leading_ellipsis_from_far_away_goes(self):
+        # Whisper on 19/12, the learner far from the microphone.
+        assert TranscriptCleaner().clean("…. mat") == "mat"
+        assert TranscriptCleaner().clean("… slipper") == "slipper"
+        assert TranscriptCleaner().clean(" .... ... word") == "word"
+        assert TranscriptCleaner().clean("….") == ""
+
+    def test_the_point_of_a_number_stays(self):
+        assert TranscriptCleaner().clean(".5 percent") == ".5 percent"
         assert TranscriptCleaner().clean("") == ""
 
 

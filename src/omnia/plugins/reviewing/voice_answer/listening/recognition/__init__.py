@@ -8,6 +8,7 @@ Modules:
 - ``hint``: :class:`RecognitionHint`, the interface every level implements: one take heard with
   the level's prompt and its retry (:class:`Hearing`), from what it reads of the card
   (:class:`HintCard`) and what it may ask (:class:`HintAids`).
+- ``echo``: :class:`PromptEcho`, a transcript that repeats its prompt (heard again without it).
 - ``registry``: :data:`HINTS`, the levels by the id the setting stores.
 - ``aids``: :class:`HintAids`, what a level may ask beyond the speech model (sound-alikes, the
   Scoring model).

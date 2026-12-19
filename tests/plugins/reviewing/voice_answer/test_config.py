@@ -101,6 +101,7 @@ class TestTheForm:
             "listen_after_seconds",
             "end_silence_seconds",
             "start_timeout_seconds",
+            "listen_again_seconds",
             "max_duration_seconds",
             "sensitivity",
             "done_enabled",
@@ -159,6 +160,7 @@ class TestTheForm:
             "listen_after_seconds": "question",
             "end_silence_seconds": "question",
             "start_timeout_seconds": "question",
+            "listen_again_seconds": "question",
             "max_duration_seconds": "question",
             "sensitivity": "question",
             "done_enabled": "answer",
@@ -205,6 +207,7 @@ class TestTheForm:
         } == {
             "listen_after_seconds": ("mode", "auto"),
             "start_timeout_seconds": ("mode", "auto"),
+            "listen_again_seconds": ("mode", "auto"),
             "end_silence_seconds": ("mode", "auto"),
             "max_duration_seconds": ("mode", "auto"),
             "sensitivity": ("mode", "auto"),
@@ -306,7 +309,10 @@ class TestTheCardSettings:
             True,
         )
         assert "press Enter (or Show Answer) yourself" in parent["info"]
-        assert (child["label"], child["value"]) == ("When nothing is heard", "show")
+        assert (child["label"], child["value"]) == (
+            "When still nothing is heard",
+            "show",
+        )
         assert child["choices"] == ["show", "stay"]
         assert child["choiceLabels"][1] == "Stay on the question"
 
@@ -527,6 +533,20 @@ class TestHandsFree:
 
         assert "headphones are not needed" in help_text
         assert "không cần tai nghe" in help_text.vi
+
+    def test_listening_again_after_a_silence_is_three_seconds_or_stop(self):
+        row = _rows()["listen_again_seconds"]
+
+        assert VoiceAnswerSettings().listen_again_seconds == 3.0
+        assert (row["control"], row["unit"], row["offLabel"], row["onValue"]) == (
+            "number",
+            "s",
+            "Stop",
+            3.0,
+        )
+        assert (row["min"], row["max"]) == (0.0, 10.0)
+        with pytest.raises(ValidationError):
+            VoiceAnswerSettings(listen_again_seconds=-1)
 
     def test_a_take_stays_within_the_manual_recording_cap(self):
         # The longest wait plus the longest answer: no longer than a manual recording may run.

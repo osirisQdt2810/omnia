@@ -309,6 +309,13 @@ Answer Grading đo thêm chính tả.
 2. **Cứ nói.** Nút 🎤 ghi **Đang nghe…** với viền nét đứt. Ở phòng ồn, đặt **Độ nhạy** thành
    *Thấp*.
    - Ở thẻ trắc nghiệm, nói số thứ tự, chữ cái hoặc nội dung của lựa chọn.
+   - Trong lúc chờ bạn, năm chấm sau **Đang nghe…** cho thấy nó nghe bạn to tới đâu (●●●○○);
+     chấm đầy dần khi bạn gần tới mức bắt đầu một câu trả lời. Rê chuột lên 🎤 để đọc vì sao nó
+     chưa bắt đầu: *Quá nhỏ*, *Đủ to nhưng chưa giống giọng nói*, hoặc *Micro không gửi âm thanh
+     nào tới*.
+3. **Không nói gì thì nó nghe lại.** **Khi không nghe thấy gì, nghe lại sau** (3 giây) hiện
+   *Không nghe thấy gì*, chờ, rồi nghe thêm một lần, tối đa 3 lần trên một thẻ. Nhấn phím bất
+   kỳ, bấm vào thẻ hoặc hiện đáp án sẽ dừng việc chờ; *Dừng* tắt tính năng này.
 
    ![Nút 🎤 ghi "Đang nghe…" với viền đỏ nét đứt](images/08-listening.vi.png)
 
@@ -322,6 +329,14 @@ Cả hai nằm trong **Nghe & nhận dạng**, ngay trên **Chế độ**.
   âm thanh đầy đủ. Micro chỉ thuộc về máy tính này: mỗi máy bạn dùng để ôn giữ lựa chọn riêng, và
   mọi note type đều dùng nó. Trang của một note type cũng hiện mục này, kèm dòng *Máy tính này,
   mọi note type*; đổi ở đó là đổi cho máy tính này.
+  - **Kiểm tra mức âm…**, ngay dưới nó, lắng nghe micro đang chọn trên màn hình và cho thấy mức
+    âm: *Có âm thanh*, *rất nhỏ* (hãy tăng mức âm đầu vào), hoặc *không gửi âm thanh nào tới máy
+    tính này*.
+  - Khi micro hoàn toàn không gửi âm thanh, Voice Answer dừng và báo *"… không gửi âm thanh nào
+    tới máy tính này"*, kèm **Dùng** *(micro có sẵn của máy)* để đổi chỉ bằng một cú bấm và
+    **Cách khắc phục**. Hãy xem thanh mức âm đầu vào của nó trong cài đặt âm thanh của hệ thống.
+    Tai nghe Bluetooth đang kết nối cả với điện thoại (multipoint), hoặc bật Speak-to-Chat, có
+    thể không gửi gì: ngắt kết nối nó khỏi điện thoại, hoặc tắt các tính năng đó.
 - **Xử lý tiếng ồn**: **Tiêu chuẩn | Chống ồn | Mô hình AI**, mặc định là *Tiêu chuẩn*. Mục này
   được đồng bộ như các cài đặt khác, và một note type hay một thẻ có thể có lựa chọn riêng (ví
   dụ *Chống ồn* cho deck bạn ôn trên xe buýt).
@@ -329,7 +344,9 @@ Cả hai nằm trong **Nghe & nhận dạng**, ngay trên **Chế độ**.
   - *Chống ồn* kiểm tra thêm âm thanh có giống giọng nói và có thay đổi liên tục không, nên quạt,
     máy lạnh hay một tiếng rè đều đều không giữ cho việc nghe mãi mở. **Độ khắt khe với giọng
     nói** (*Thấp*, *Vừa*, *Cao*) quyết định âm thanh phải giống giọng nói tới mức nào: *Thấp*
-    cho giọng nhỏ trong phòng yên tĩnh, *Cao* khi ngồi cạnh quạt kêu to.
+    cho giọng nhỏ trong phòng yên tĩnh, *Cao* khi ngồi cạnh quạt kêu to. Nó đánh giá giọng bạn
+    so với tiếng của căn phòng: giọng to hơn tiếng quạt một chút vẫn được tính, còn riêng tiếng
+    quạt thì không. Khi ngồi xa micro, hãy chọn *Vừa* hoặc *Thấp*.
   - *Mô hình AI* để một model nhận biết giọng nói trên [endpoint](../glossary/README.vi.md#endpoint)
     của bạn quyết định, với **Model nhận biết giọng nói** và **Ngưỡng giọng nói**. Mục này bị làm
     mờ cho tới khi [omnia-infer](../glossary/README.vi.md#omnia-infer) có model như vậy.
@@ -476,6 +493,12 @@ Nó nghe thế nào:
 - **Tai nghe Bluetooth chuyển sang chế độ gọi khi micro của nó mở:** âm thanh tụt xuống chất
   lượng điện thoại trong suốt lúc Voice Answer nghe hoặc ghi âm. Hãy chọn micro có sẵn của máy ở
   **Micro** để tai nghe chỉ dùng để nghe.
+- **Tai nghe Bluetooth kết nối với hai thiết bị** (multipoint, điện thoại và máy tính này) hoặc
+  bật Speak-to-Chat có thể không gửi âm thanh nào: khi đó Voice Answer báo như vậy và đề nghị
+  micro có sẵn của máy. **Kiểm tra mức âm…** dưới **Micro** cho bạn biết trước khi ôn.
+- **Ngồi xa micro,** với **Xử lý tiếng ồn** là *Chống ồn*, hãy đặt **Độ khắt khe với giọng nói**
+  thành *Vừa* hoặc *Thấp*: *Cao* có thể coi giọng nhỏ, ở xa, lẫn tiếng quạt là tiếng ồn. Các chấm
+  sau **Đang nghe…** cho thấy nó có nghe thấy bạn không.
 - **Một tiếng ồn đều đều có thể giữ cho việc nghe mãi mở:** với *Tiêu chuẩn*, quạt hay tiếng rè to
   ngang giọng bạn nghe như bạn vẫn đang nói, nên câu trả lời chỉ kết thúc ở **Câu trả lời dài
   nhất**. Hãy đặt **Xử lý tiếng ồn** thành *Chống ồn*.
@@ -512,10 +535,11 @@ Nó nghe thế nào:
   bị tính sai so với "knitting needle". Câu trả lời bạn tự gõ không bao giờ bị đổi.
 - **Sau khi chép lời:** trong **Sau khi trả lời**, **Hiện đáp án sau khi chép lời** (bật sẵn) lật
   thẻ
-  khi lời bạn đã được chép xong. **Khi không nghe thấy gì**, chỉ hiện khi mục đó bật, quyết định
-  chế độ Tự động làm gì khi bạn không nói gì: **Vẫn hiện đáp án** (mặc định), hoặc **Ở lại câu
-  hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì đáp án vẫn hiện và vẫn được chấm. Tùy
-  chỉnh chúng cho một note type hoặc thẻ bằng **Note type / thẻ**.
+  khi lời bạn đã được chép xong. **Khi vẫn không nghe thấy gì**, chỉ hiện khi mục đó bật, quyết
+  định chế độ Tự động làm gì khi bạn không nói gì, sau khi các lần nghe lại đã hết: **Vẫn hiện
+  đáp án** (mặc định), hoặc **Ở lại câu hỏi** tới khi bạn nhấn để trả lời lại. Trả lời sai thì
+  đáp án vẫn hiện và vẫn được chấm. Tùy chỉnh chúng cho một note type hoặc thẻ bằng **Note type /
+  thẻ**.
 - **Cài đặt hiện theo công tắc của nó:** một cài đặt chỉ có tác dụng khi mục khác bật (các cài đặt
   Tự động dưới **Chế độ**) sẽ ẩn khi công tắc đó tắt, và vẫn giữ giá
   trị. **Bắt đầu nghe sau** đi từ 0 giây, theo bước 0,25 giây.
@@ -534,10 +558,12 @@ Nó nghe thế nào:
 | *"Chưa chọn model nhúng câu (sentence embedding)"* | Chọn một model ở **Model nhúng câu (sentence embedding)**, ngay bên dưới **Kiểm tra cả nghĩa** trong trang Voice Answer. Danh sách trống? Hãy cài một model trên thẻ [endpoint](../glossary/README.vi.md#endpoint) [omnia-infer](../glossary/README.vi.md#omnia-infer) của bạn trong **🔑 Key**. Hoặc tắt kiểm tra nghĩa. |
 | *"Không mở được micro"* | Kiểm tra quyền dùng micro của Anki trong hệ điều hành, và micro đã được cắm. |
 | *"Không nghe thấy gì"* | Bản ghi âm im lặng hoặc quá nhỏ. Nói gần micro hơn. |
+| *"… không gửi âm thanh nào tới máy tính này"* | Micro không gửi gì tới. Bấm **Dùng** *(micro có sẵn của máy)*, hoặc xem thanh mức âm đầu vào trong cài đặt âm thanh của hệ thống; tai nghe Bluetooth: ngắt kết nối khỏi điện thoại, hoặc tắt multipoint và Speak-to-Chat. |
+| *Không nghe thấy gì*, rồi nó nghe lại | Bạn không nói gì kịp lúc; nó nghe lại sau **Khi không nghe thấy gì, nghe lại sau**. Nhấn phím bất kỳ để dừng, hoặc đặt nó thành *Dừng*. |
 | Không có 🎤 sau **Edit** | Cửa sổ quá hẹp, thanh đang bị ẩn, hoặc **Hiện nút 🎤** đang tắt. Mở rộng cửa sổ, hoặc bật nút. Phím tắt vẫn dùng được. |
 | Phím tắt không có tác dụng | Một phím khác đang dùng nó; Omnia đã báo tên khi bạn bắt đầu ôn. Chọn **Phím ghi âm** khác. |
 | Thẻ tự lật khi bạn đang nói | Auto Flip đang tính giờ ở chế độ *Thủ công*. Tạm dừng nó (`Ctrl+J`) hoặc chuyển **Chế độ** sang *Tự động (rảnh tay)*. |
-| *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Đặt **Độ nhạy** thành *Cao*, hoặc tăng **Chờ bạn bắt đầu nói**. |
+| *Không có câu trả lời* dù bạn đã nói | Nó không nghe thấy bạn bắt đầu. Xem các chấm sau **Đang nghe…**: ít chấm, đặt **Độ nhạy** thành *Cao* hoặc lại gần hơn; đầy chấm kèm *chưa giống giọng nói*, hạ **Độ khắt khe với giọng nói**. Hoặc tăng **Chờ bạn bắt đầu nói**. |
 | Câu trả lời không kết thúc khi quạt hoặc tiếng rè vẫn kêu | Với *Tiêu chuẩn*, tiếng ồn nghe như giọng nói. Đặt **Xử lý tiếng ồn** thành *Chống ồn*, và tăng **Độ khắt khe với giọng nói** nếu nó vẫn chờ. |
 | Tai nghe nghe như đang gọi điện khi nó lắng nghe | Micro của tai nghe đã mở ở chế độ gọi. Chọn micro có sẵn của máy ở **Micro**. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |

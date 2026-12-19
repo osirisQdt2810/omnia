@@ -44,3 +44,13 @@ class TestTheFloor:
     def test_standard_is_frozen_during_speech_robust_learns(self):
         assert NoiseFloorTracker().learns_during_speech is False
         assert NoiseFloorTracker(learns_during_speech=True).learns_during_speech
+
+    def test_digital_silence_is_never_the_room(self):
+        # ADR-117: a headset's noise gate sends exact zeros between syllables.
+        floor = NoiseFloorTracker()
+        for level in (-100.0, -100.0, -60.0, -100.0):
+            floor.calibrate(level)
+        floor.settle()
+        floor.follow(-100.0)
+
+        assert floor.floor_db == pytest.approx(-60.0)

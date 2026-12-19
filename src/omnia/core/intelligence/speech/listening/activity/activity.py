@@ -9,7 +9,9 @@ by the id the "Noise handling" setting stores (:mod:`.registry`).
 An implementation may keep state across frames (one instance serves one listen) and says what
 it reads beyond the level (:attr:`VoiceActivity.needs_spectrum`,
 :attr:`VoiceActivity.needs_samples`), so a listen reads no more than it needs, and which noise
-floor it pairs with (:attr:`VoiceActivity.learns_floor_during_speech`).
+floor it pairs with (:attr:`VoiceActivity.learns_floor_during_speech`). The detector shows it
+every frame the floor learns from (:meth:`VoiceActivity.room`), so an activity may judge a
+frame against the room's own sound, not only its level (Robust, ADR-117).
 """
 
 from __future__ import annotations
@@ -65,3 +67,10 @@ class VoiceActivity(ABC):
             holding: A sound is already under way (a candidate start, or speech): the frame
                 only has to keep it going, which may be easier than starting one.
         """
+
+    def room(self, frame: FrameFeatures) -> None:
+        """``frame`` is the room's (calibrating, or not voice): learn from it if it helps.
+
+        The same frames the noise floor learns from; nothing by default.
+        """
+        del frame

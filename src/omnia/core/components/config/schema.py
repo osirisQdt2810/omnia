@@ -46,6 +46,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   picked here now, read when the form is drawn and shown greyed with that line,
 * ``Field(..., segmented=True)`` on a choice of more than three -> one segmented control all the
   same (an ordered scale), not a dropdown,
+* ``Field(..., action_label=Text(...))`` -> a button under the control that asks the feature's
+  ``field_action`` with the value on screen (a microphone's level check),
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
   (``required=True`` on an entry field: a blank leaves the entry incomplete),
@@ -229,6 +231,12 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         listed=offered is not None,
         # Presentation only: only a literal True draws a long choice as one segmented control.
         segmented=field_info.extra.get("segmented") is True,
+        # Presentation only: a wrong shape costs the button, never the field.
+        action_label=(
+            action
+            if isinstance(action := field_info.extra.get("action_label"), str)
+            else ""
+        ),
     )
 
 

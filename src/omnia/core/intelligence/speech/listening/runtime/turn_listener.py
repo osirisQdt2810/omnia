@@ -9,11 +9,16 @@ Assistant's microphone) acts on it. The main thread never measures
 a sample.
 
 A stream that cannot tell a turn is reported as :class:`InputLost` through the error callback,
-never as a quiet room (ADR-099): the microphone stopped on its own, or the first
-:data:`~..endpointing.DEAD_INPUT_MS` of audio are exact digital silence (all-zero samples, what a
-CoreAudio input that cannot serve the format delivers). The owner then falls back to a take the
-learner stops by hand. :meth:`TurnListener.summary` holds the levels and format of the last
-listen for one diagnostic log line (never audio).
+never as a quiet room (ADR-099): the microphone stopped on its own, or, as :class:`SilentInput`
+naming the device, the first :data:`~..endpointing.DEAD_INPUT_MS` of audio are exact digital
+silence (all-zero samples: a CoreAudio input that cannot serve the format, a Bluetooth headset
+whose microphone sends nothing to this computer). The owner decides what to do: fall back to a
+take the learner stops by hand, or say the microphone sends no sound (ADR-117).
+:meth:`TurnListener.summary` holds the device, levels and format of the last listen for one
+diagnostic log line (never audio).
+
+While it listens, a :class:`~.meter.MeterReading` is posted every
+:data:`~.meter.METER_MS` of audio to whoever asked for one, for a live meter.
 
 Each :meth:`TurnListener.start` is a session with its own queue: a worker still finishing an
 earlier session never sees the next one's audio, and an event it posts late carries the
@@ -34,6 +39,10 @@ from omnia.core.intelligence.speech.listening.endpointing import (
     Endpointing,
 )
 from omnia.core.intelligence.speech.listening.features import SILENCE_DB, FrameReader
+from omnia.core.intelligence.speech.listening.runtime.meter import (
+    LevelMeter,
+    MeterReading,
+)
 from omnia.core.intelligence.speech.listening.turn import TurnDetector, TurnEvent
 
 logger = get_logger("speech_input")
@@ -49,6 +58,18 @@ class InputLost(Exception):  # noqa: N818 - a state the owner falls back on, not
     """
 
 
+class SilentInput(InputLost):
+    """The microphone opened, but sends only exact digital silence: no sound reaches Omnia.
+
+    Args:
+        device: The microphone's name, as the system shows it (``""``: unknown).
+    """
+
+    def __init__(self, device: str = "") -> None:
+        super().__init__("the microphone sends only digital silence")
+        self.device = device
+
+
 def _spawn_daemon(work: Callable[[], None]) -> None:
     """Run ``work`` on a thread of its own that never keeps Anki from closing."""
     threading.Thread(target=work, name="omnia-voice-listen", daemon=True).start()
@@ -62,13 +83,17 @@ class _Session:
         endpointing: Endpointing,
         on_event: Callable[[TurnEvent], None],
         on_error: Callable[[Exception], None],
+        on_meter: Optional[Callable[[MeterReading], None]] = None,
     ) -> None:
         self.queue: queue.SimpleQueue[Any] = queue.SimpleQueue()
         self.detector = TurnDetector(endpointing)
         self.frames: Optional[FrameReader] = None
         self.on_event = on_event
         self.on_error = on_error
+        self.on_meter = on_meter
+        self.meter = LevelMeter()
         # Health and diagnostics, written by the worker, read for one log line.
+        self.device = ""
         self.format = ""
         self.chunks = 0
         self.silent_ms = 0
@@ -125,15 +150,24 @@ class TurnListener:
         endpointing: Endpointing,
         on_event: Callable[[TurnEvent], None],
         on_error: Callable[[Exception], None],
+        on_meter: Optional[Callable[[MeterReading], None]] = None,
     ) -> None:
         """Open the microphone and listen for one turn (an open listen is closed first).
+
+        Args:
+            endpointing: The turn's timings, sensitivity and noise handling.
+            on_event: Called on the main thread with each event the detector finds.
+            on_error: Called on the main thread when the stream fails or is lost.
+            on_meter: Called on the main thread with a reading every ``METER_MS`` (None:
+                no meter).
 
         Raises:
             Exception: Whatever opening the microphone raises; nothing is left open then.
         """
         self.stop()
-        session = _Session(endpointing, on_event, on_error)
+        session = _Session(endpointing, on_event, on_error, on_meter)
         pcm = self._mic.start(session.queue.put, partial(self._mic_stopped, session))
+        session.device = str(getattr(self._mic, "device_name", "") or "")
         activity = session.detector.activity
         session.frames = FrameReader(
             pcm,
@@ -151,6 +185,7 @@ class TurnListener:
             return {}
         detector = session.detector
         return {
+            "device": session.device,
             "format": session.format,
             "heard_ms": detector.heard_ms,
             "chunks": session.chunks,
@@ -184,10 +219,15 @@ class TurnListener:
                 frame_ms = session.frames.frame_ms
                 for frame in frames:
                     if not session.check(frame.level_db, frame_ms):
-                        lost = InputLost("the microphone sends only digital silence")
+                        lost = SilentInput(session.device)
                         self._post(partial(session.on_error, lost))
                         return
                     event = session.detector.feed_frame(frame)
+                    reading = session.meter.feed(
+                        frame.level_db, frame_ms, session.detector
+                    )
+                    if reading is not None and session.on_meter is not None:
+                        self._post(partial(session.on_meter, reading))
                     if event is not None:
                         self._post(partial(session.on_event, event))
                     if session.detector.done:

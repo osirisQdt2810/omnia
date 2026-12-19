@@ -47,3 +47,33 @@ class TestMicrophones:
         assert Microphones.find("USB") is usb
         assert Microphones.find("Unplugged") is None
         assert Microphones.find("") is None
+
+
+class TestAnotherMicrophone:
+    """ADR-117: the one offered when the chosen microphone sends no sound."""
+
+    def test_the_computers_own_microphone_first(self):
+        names = ("BT Headset", "USB Mic", "MacBook Air Microphone")
+
+        assert Microphones.pick_other(names, "BT Headset") == "MacBook Air Microphone"
+
+    def test_windows_names_its_built_in_one_an_array(self):
+        names = ("Headset (BT Headset)", "Microphone Array (Realtek(R) Audio)")
+
+        assert Microphones.pick_other(names, "Headset (BT Headset)") == names[1]
+
+    def test_else_the_first_other_one(self):
+        assert Microphones.pick_other(("A", "B"), "A") == "B"
+
+    def test_none_when_it_is_the_only_one(self):
+        assert Microphones.pick_other(("A",), "A") == ""
+
+    def test_never_the_silent_one_itself(self):
+        names = ("MacBook Pro Microphone", "USB")
+
+        assert Microphones.pick_other(names, "MacBook Pro Microphone") == "USB"
+
+    def test_listed_from_qt(self, monkeypatch):
+        _qt(monkeypatch, "BT Headset", "MacBook Air Microphone")
+
+        assert Microphones.instead_of("BT Headset") == "MacBook Air Microphone"

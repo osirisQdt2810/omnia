@@ -10,6 +10,8 @@ NO_SPEECH = "no_speech"
 #: Why a turn ended.
 SILENCE = "silence"
 MAX_DURATION = "max_duration"
+#: The start timeout came with no confirmed start, but loud sound was heard: transcribe it.
+LOUD_AT_TIMEOUT = "loud_at_timeout"
 
 
 @dataclass(frozen=True)
@@ -20,7 +22,8 @@ class TurnEvent:
         kind: :data:`SPEECH_STARTED`, :data:`TURN_ENDED` or :data:`NO_SPEECH`.
         at_ms: When it happened. A start is placed where its sound began, not where it was
             confirmed; an end where the turn was ended (after the silence).
-        reason: For :data:`TURN_ENDED`, :data:`SILENCE` or :data:`MAX_DURATION`.
+        reason: For :data:`TURN_ENDED`, :data:`SILENCE`, :data:`MAX_DURATION` or
+            :data:`LOUD_AT_TIMEOUT`.
     """
 
     kind: str
