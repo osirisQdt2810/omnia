@@ -111,3 +111,22 @@
   margin-left: 10px; font-size: var(--t-help); font-weight: 500; color: var(--fg-muted);
 }
 .omnia-nt-page-note { display: block; margin: 16px 0 -8px; }
+
+/* A shared row's way to where it is changed (06-note-types.js `changeShared`). */
+.omnia-nt-change-shared {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--t-help);
+  cursor: pointer;
+}
+.omnia-nt-change-shared:hover { text-decoration: underline; }
+.omnia-field.omnia-nt-found {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+  transition: outline-color 0.3s;
+}
