@@ -11,7 +11,7 @@ Whether a side plays anything at all is decided from ``av_player_will_play_tags(
 reviewer)``, not from ``reviewer_will_play_question_sounds`` / ``reviewer_will_play_answer_sounds``
 (TODO 45). Anki fires the latter once per PLUGIN (each gets to inspect/prepend to the list in
 turn — e.g. Voice Answer's verdict announcer prepends a spoken clip + pause), and only fires
-``av_player_will_play_tags`` once, with the FINAL list, right before ``av_player.play_tags`` —
+``av_player_will_play_tags`` once, with the FINAL list, right before ``av_player`` plays it —
 after every such handler has run, whatever order they subscribed in. Reading the per-plugin list
 instead would arm (and flip/grade) while the verdict is still being said whenever autoplay is off,
 since Anki hands an empty list to every ``reviewer_will_play_*_sounds`` handler in that case and

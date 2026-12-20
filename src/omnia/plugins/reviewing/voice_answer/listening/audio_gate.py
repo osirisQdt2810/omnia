@@ -8,7 +8,7 @@ answer (a "done", :mod:`.done`). It waits on the same signals Auto Flip's
   a new side is shown (the previous side's template media died with its DOM);
 * ``av_player_will_play_tags(tags, side, reviewer)``: Anki's FINAL list for ``side`` — fired
   after every ``reviewer_will_play_*_sounds`` handler (e.g. the verdict announcer's prepend),
-  right before ``av_player.play_tags`` — decides whether the side plays any ``[sound:]`` at all
+  right before ``av_player`` plays it — decides whether the side plays any ``[sound:]`` at all
   (TODO 45; reading the per-plugin list from ``reviewer_will_play_*_sounds`` instead would see
   an empty list and quiet too early whenever autoplay is off and another plugin only adds its
   clips to the final one);
