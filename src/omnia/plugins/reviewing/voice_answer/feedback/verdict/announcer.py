@@ -8,7 +8,7 @@ hands-free "done" waits for the verdict as for any other clip.
 
 ``sounds`` IS the card's own cached ``answer_av_tags()`` list (``Card.render_output()`` returns
 the same ``TemplateRenderOutput`` every time), so prepending in place leaves the card itself
-carrying the verdict clip after ``av_player.play_tags`` has copied it off to play — ``restore``
+carrying the verdict clip after ``av_player`` has copied it off to play — ``restore``
 undoes that once Anki has queued it (TODO 45), keeping the card's own tags, and the indices a
 ``play:a:N`` click uses, exactly what they were. While the queued sequence (the verdict, its
 pause, then the card's own tags) is still ahead of a click, ``on_js_message`` swallows a
@@ -133,7 +133,7 @@ class VerdictAnnouncer:
     def restore(self, *_args: Any) -> None:
         """Undo the prepend once Anki has queued it to play (``reviewer_did_show_answer``).
 
-        ``av_player.play_tags`` copies ``sounds`` before this fires, so the card's cached
+        ``av_player`` copies ``sounds`` before this fires, so the card's cached
         ``answer_av_tags()`` is free to go back to exactly what it was (TODO 45): a later
         ``play:a:N`` click (the learner's, or a template's own) must index the card's own
         tags, never the verdict this plugin put in front of them.
@@ -156,7 +156,7 @@ class VerdictAnnouncer:
         """Swallow a ``play:q:N``/``play:a:N`` click on a tag the sequence hasn't reached yet.
 
         A note type that auto-clicks its own replay button a beat after the answer renders
-        would otherwise call ``av_player.play_tags`` with just that one tag, clearing the
+        would otherwise call ``av_player`` with just that one tag, clearing the
         queue and cutting the verdict/pause short (TODO 44). Once the sequence has actually
         finished playing (``_queued`` drained by ``clip_ended``), the same click is Anki's to
         handle again — a learner's own later replay is never swallowed.
