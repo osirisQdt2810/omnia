@@ -22,6 +22,11 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 from omnia.core.intelligence.speech.listening.features import FrameFeatures
 from omnia.core.language.i18n import Text
 
+#: Loudness alone cannot tell a short word from a click, so Standard keeps a longer minimum
+#: than Robust or Neural (ADR-122); still well under a short one-syllable word's ~150-250 ms of
+#: loud voiced sound.
+MIN_SPEECH_MS = 180
+
 
 @register_activity
 class EnergyGate(VoiceActivity):
@@ -33,6 +38,7 @@ class EnergyGate(VoiceActivity):
 
     id = STANDARD
     label = Text("Standard", "Tiêu chuẩn")
+    min_speech_ms = MIN_SPEECH_MS
 
     def __init__(self, levels: Sensitivity) -> None:
         self._levels = levels

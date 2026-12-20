@@ -17,12 +17,13 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 
 class TestFromTheSettings:
     def test_the_defaults(self):
+        # The minimum speech length moved to each VoiceActivity (ADR-122), so Endpointing no
+        # longer carries it.
         assert Endpointing.from_settings(VoiceAnswerSettings()) == Endpointing(
             start_timeout_ms=6000,
             end_silence_ms=1200,
             max_speech_ms=60_000,
             sensitivity=MEDIUM,
-            min_speech_ms=300,
             calibration_ms=300,
         )
 

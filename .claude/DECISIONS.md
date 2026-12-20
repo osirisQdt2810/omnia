@@ -5746,3 +5746,23 @@ A setting's explanation was a sentence, then a few loose bullets, written differ
 - (+) The verdict is heard on every note type, eyes-free, without touching a template.
 - (−) Explanations are longer to write: `what` and `why` are required even where the why is short.
 - (−) The AI settings' model rows and the Keys card's field labels keep their short names ("Text model", "Base url"): they name model kinds shared across the AI settings, and are not Fields of a form.
+
+## ADR-122: The minimum speech length is owned per noise-handling mode, not one number for every listen (amends ADR-117)
+
+**Date:** 2026-12-21
+**Status:** Accepted
+
+### Context
+Short one-syllable answers ("chick", "crib") never started a recording: a start needed `MIN_SPEECH_MS` = 300 ms of speech, but a short word has only about 150-250 ms of loud voiced sound. The listen stayed on "Listening" for the full 6 s start timeout and ended "Nothing was heard", logged with Robust + strictness Low over a Bluetooth headset at 16 kHz, where four listens peaked at -20...-24 dB (start level -52) and hit the cap. Lengthening the minimum for everyone would make real blips (clicks, coughs) pass as speech; shortening it only for Robust/Neural would still miss Standard's short words. The maintainer rejected scaling it by whether the card's answer is itself short ("why bias by the answer, why not just lower it"): the detector has no business reading the card.
+
+### Decision
+- `VoiceActivity.min_speech_ms` (`core/intelligence/speech/listening/activity/activity.py`) replaces the single `MIN_SPEECH_MS` constant and the `Endpointing.min_speech_ms` field: each activity declares its own, next to the cues that justify it, not an `if mode == ...` chain in the turn detector.
+  - **Standard** (`EnergyGate`, loudness only): 180 ms — still has nothing but the level to go on, so it keeps the widest margin above a click.
+  - **Robust** (`VoiceScore`) and **Neural** (`ModelGate`): 120 ms — both already judge a sound's colour, steadiness or a voice-activity model before calling it voice, so a shorter loud stretch can be trusted.
+- `TurnDetector._confirm` reads `self.activity.min_speech_ms` instead of a config field. The ADR-117 loud-timeout rescue (`_heard_loud`) scales the same way — twice the activity's own minimum, as it always was 2x the single constant — so a short word's one continuous loud stretch still clears it while a handful of clicks scattered across a listen still do not add up to it.
+- No answer-based scaling anywhere: the same thresholds apply to every card, by noise-handling mode alone.
+
+### Consequences
+- (+) A short one-syllable word starts a turn under every mode without widening what counts as a blip for everyone.
+- (+) The per-mode number lives beside the cues that justify it (`standard/energy_gate.py`, `robust/voice_score.py`, `neural/model_gate.py`), not as a branch in the detector.
+- (−) `Endpointing.min_speech_ms` is gone: a caller that built one with an explicit `min_speech_ms=` no longer compiles (there were none outside tests).

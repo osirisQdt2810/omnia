@@ -10,8 +10,11 @@ Assistant:
   dead-silent room does not turn a breath into speech.
 * **Hysteresis.** Speech has to reach the start level to begin, and only has to stay above a
   level :data:`HYSTERESIS_DB` lower to continue, so a word that trails off is not cut.
-* **A minimum speech length** (:data:`MIN_SPEECH_MS`, 0.3 s): a click, a cough or a chair is
-  shorter, and is not taken for the start of an answer.
+* **A minimum speech length**, owned by each :class:`~.activity.VoiceActivity` (its
+  ``min_speech_ms``, not a single number here): a click, a cough or a chair is shorter, and is
+  not taken for the start of an answer. Robust and Neural already tell a voice from noise by its
+  colour, steadiness or a model, so they can trust a shorter burst (ADR-122); Standard, loudness
+  alone, keeps a longer one to stay sure a click is not a word.
 * **A silence duration** (the learner's *end-of-speech silence*, default 1.2 s): only a pause
   that long ends the turn. OpenAI's Realtime API ends a turn after 500 ms of silence, tuned for
   chat, where replies are quick; someone recalling an answer pauses to think, and a pause
@@ -34,10 +37,9 @@ from typing import Any
 
 #: How long each listen measures the room before it listens for speech.
 CALIBRATION_MS = 300
-#: Speech shorter than this, in total, is a blip (a click, a cough), not the start of an answer.
-MIN_SPEECH_MS = 300
-#: A start is abandoned when the sound stops for longer than this before reaching
-#: :data:`MIN_SPEECH_MS`: two clicks a second apart are not one word.
+#: A start is abandoned when the sound stops for longer than this before reaching the activity's
+#: own minimum speech length (:attr:`~.activity.VoiceActivity.min_speech_ms`): two clicks a
+#: second apart are not one word.
 ONSET_GAP_MS = 150
 #: How far below the start level speech may fall and still count as speech.
 HYSTERESIS_DB = 3.0
@@ -50,11 +52,12 @@ DEAD_INPUT_MS = 2500
 #: start such frames neither confirm nor drop it, up to this long in a row (ADR-117).
 ZERO_GAP_MS = 600
 #: A listen that reaches its start timeout without a confirmed start, but whose loudest sound
-#: was this far above the start level and which was at the start level or above for
-#: :data:`LOUD_TIMEOUT_MS` in all, ends as a turn and is transcribed, rather than reported as
-#: nothing said (ADR-117). Twice the minimum speech: a few clicks do not add up to it.
+#: was at the start level or above for twice the activity's own minimum speech length in all,
+#: and whose peak was this far above the start level, ends as a turn and is transcribed, rather
+#: than reported as nothing said (ADR-117, ADR-122): a short word's own continuous loud stretch
+#: clears it easily, while a handful of clicks scattered across the listen still do not add up
+#: to it.
 LOUD_TIMEOUT_DB = 12.0
-LOUD_TIMEOUT_MS = 2 * MIN_SPEECH_MS
 #: By the clock: a listen that has measured no audio at all by now has a stream that delivers
 #: nothing (ADR-099).
 NO_AUDIO_MS = 1500
@@ -154,7 +157,6 @@ class Endpointing:
         end_silence_ms: A pause this long after speech ends the turn.
         max_speech_ms: The longest an answer runs, from the start of speech.
         sensitivity: The stored sensitivity (:data:`SENSITIVITIES`).
-        min_speech_ms: Total speech below this is a blip.
         calibration_ms: How long the room is measured first.
         noise: How a voice is told from noise.
     """
@@ -163,7 +165,6 @@ class Endpointing:
     end_silence_ms: int = 1200
     max_speech_ms: int = 60_000
     sensitivity: str = MEDIUM
-    min_speech_ms: int = MIN_SPEECH_MS
     calibration_ms: int = CALIBRATION_MS
     noise: NoiseHandling = field(default_factory=NoiseHandling)
 
