@@ -6,6 +6,7 @@ from __future__ import annotations
 import random
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 
 from omnia.plugins.reviewing.voice_answer.cards.spoken_verdict import (
     SpokenVerdictSetup,
@@ -21,6 +22,26 @@ from tests.plugins.reviewing.voice_answer.feedback.verdict.test_judge import (
 )
 
 _CARD = SimpleNamespace(id=7)
+
+
+class _FakeCard:
+    """A card whose ``answer_av_tags()``/``question_av_tags()`` IS the list handed in.
+
+    Mirrors Anki's ``Card.answer_av_tags()``: it returns the same cached list object every
+    call, so mutating what ``answer_sounds`` is given mutates what a later ``play:a:N`` click
+    would index too (TODO 45).
+    """
+
+    def __init__(self, answer_tags: list, question_tags: Optional[list] = None) -> None:
+        self.id = 7
+        self._answer_tags = answer_tags
+        self._question_tags = question_tags if question_tags is not None else []
+
+    def answer_av_tags(self) -> list:
+        return self._answer_tags
+
+    def question_av_tags(self) -> list:
+        return self._question_tags
 
 
 def _announcer(tmp_path: Path, result, **setup) -> VerdictAnnouncer:
@@ -95,3 +116,114 @@ class TestTheHook:
         sounds = ["card-audio"]
         announcer.answer_sounds(_CARD, sounds)
         assert sounds == ["card-audio"]
+
+
+class TestRestoringTheCardsOwnTags:
+    """TODO 45: ``answer_sounds`` mutates the card's own cached list; ``restore`` undoes it."""
+
+    def test_restore_undoes_the_prepend_and_index_0_maps_to_the_cards_audio(
+        self, tmp_path
+    ):
+        card = _FakeCard(["card-audio"])
+        announcer = _announcer(tmp_path, _short("pounced"))
+
+        announcer.answer_sounds(card, card.answer_av_tags())
+        assert (
+            len(card.answer_av_tags()) == 3
+        )  # verdict, pause, card-audio: still mutated
+
+        announcer.restore(card)
+
+        assert card.answer_av_tags() == ["card-audio"]
+        assert card.answer_av_tags()[0] == "card-audio"
+
+    def test_restore_is_a_no_op_once_already_restored(self, tmp_path):
+        card = _FakeCard(["card-audio"])
+        announcer = _announcer(tmp_path, _short("pounced"))
+        announcer.answer_sounds(card, card.answer_av_tags())
+        announcer.restore(card)
+
+        announcer.restore(
+            card
+        )  # a second call (e.g. a second subscriber) changes nothing
+
+        assert card.answer_av_tags() == ["card-audio"]
+
+    def test_no_verdict_leaves_nothing_pending_to_restore(self, tmp_path):
+        card = _FakeCard(["card-audio"])
+        announcer = _announcer(tmp_path, _short("x"), say=False)
+        announcer.answer_sounds(card, card.answer_av_tags())
+
+        announcer.restore(card)
+
+        assert card.answer_av_tags() == ["card-audio"]
+
+
+class TestSwallowingATemplatesAutoClick:
+    """TODO 44: a note type's own auto-click must not cut the verdict/pause sequence short."""
+
+    _PASS = (False, None)
+
+    def _queued(self, tmp_path, verdict="pounced", card_audio="card-audio"):
+        card = _FakeCard([card_audio])
+        announcer = _announcer(tmp_path, _short(verdict))
+        announcer.answer_sounds(card, card.answer_av_tags())
+        announcer.restore(
+            card
+        )  # Anki restores the tags before any JS message can arrive
+        return announcer, card
+
+    def test_a_click_on_the_cards_own_tag_is_swallowed_while_still_queued(
+        self, tmp_path
+    ):
+        announcer, _card = self._queued(tmp_path)
+
+        result = announcer.on_js_message(self._PASS, "play:a:0", None)
+
+        assert result == (True, None)
+
+    def test_a_click_after_the_sequence_ends_plays_normally(self, tmp_path):
+        announcer, _card = self._queued(tmp_path)
+        # The verdict clip, the pause, then the card's own audio, each finishing in turn.
+        announcer.clip_ended()
+        announcer.clip_ended()
+        announcer.clip_ended()
+
+        result = announcer.on_js_message(self._PASS, "play:a:0", None)
+
+        assert result is self._PASS
+
+    def test_a_click_on_a_question_side_tag_still_queued_is_swallowed_too(
+        self, tmp_path
+    ):
+        # A deck that replays the question audio on the answer side queues it as well; the
+        # card's `question_av_tags()` is what a `play:q:N` click indexes.
+        card = _FakeCard(["front-audio", "card-audio"], question_tags=["front-audio"])
+        announcer = _announcer(tmp_path, _short("pounced"))
+        announcer.answer_sounds(card, card.answer_av_tags())
+        announcer.restore(card)
+
+        assert announcer.on_js_message(self._PASS, "play:q:0", None) == (True, None)
+
+    def test_reset_drops_the_queue_a_new_side_is_never_held_up_by_the_last_one(
+        self, tmp_path
+    ):
+        announcer, _card = self._queued(tmp_path)
+
+        announcer.reset()
+
+        assert announcer.on_js_message(self._PASS, "play:a:0", None) is self._PASS
+
+    def test_an_unrelated_click_passes_through(self, tmp_path):
+        announcer, _card = self._queued(tmp_path)
+
+        assert announcer.on_js_message(self._PASS, "ans", None) is self._PASS
+        assert announcer.on_js_message(self._PASS, "play:a:99", None) is self._PASS
+
+    def test_no_verdict_never_swallows_a_click(self, tmp_path):
+        card = _FakeCard(["card-audio"])
+        announcer = _announcer(tmp_path, _short("x"), say=False)
+        announcer.answer_sounds(card, card.answer_av_tags())
+        announcer.restore(card)
+
+        assert announcer.on_js_message(self._PASS, "play:a:0", None) is self._PASS

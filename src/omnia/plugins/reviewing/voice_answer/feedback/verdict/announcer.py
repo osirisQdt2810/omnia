@@ -6,6 +6,17 @@ the verdict clip and its pause are inserted at its front. No card template is to
 note type gets it. The hook runs before Voice Answer's own audio gate reads the same list, so a
 hands-free "done" waits for the verdict as for any other clip.
 
+``sounds`` IS the card's own cached ``answer_av_tags()`` list (``Card.render_output()`` returns
+the same ``TemplateRenderOutput`` every time), so prepending in place leaves the card itself
+carrying the verdict clip after ``av_player`` has copied it off to play — ``restore``
+undoes that once Anki has queued it (TODO 45), keeping the card's own tags, and the indices a
+``play:a:N`` click uses, exactly what they were. While the queued sequence (the verdict, its
+pause, then the card's own tags) is still ahead of a click, ``on_js_message`` swallows a
+``play:q:N``/``play:a:N`` on a tag that's part of it: a note type's own auto-click on its replay
+button, a beat after the answer renders, would otherwise clear ``av_player``'s queue and cut the
+verdict/pause short (TODO 44). ``clip_ended``/``reset`` keep that queue tracked and bounded to one
+card's answer side.
+
 Pure: no ``aqt``/``anki`` import (the plugin hands in how a file becomes a sound tag).
 """
 
@@ -50,6 +61,13 @@ class VerdictAnnouncer:
         self._clips = clips
         self._tag = tag
         self._judge = VerdictJudge()
+        # The card's own list, still carrying the prepend until `restore` undoes it.
+        self._pending: Optional[list[Any]] = None
+        # The card the current queued sequence belongs to (for `on_js_message`'s lookup).
+        self._card: Any = None
+        # The verdict clip, the pause, then the card's own tags, in queue order; drained by
+        # `clip_ended` as `av_player` plays through it (TODO 44).
+        self._queued: list[Any] = []
 
     @classmethod
     def bundled(
@@ -74,6 +92,17 @@ class VerdictAnnouncer:
             tag,
         )
 
+    def hooks(self) -> list[tuple[str, Callable[..., Any]]]:
+        """``(hook_name, callback)`` pairs the plugin subscribes/unsubscribes as one unit."""
+        return [
+            ("reviewer_will_play_answer_sounds", self.answer_sounds),
+            ("reviewer_did_show_answer", self.restore),
+            ("reviewer_did_show_question", self.reset),
+            ("reviewer_will_end", self.reset),
+            ("av_player_did_end_playing", self.clip_ended),
+            ("webview_did_receive_js_message", self.on_js_message),
+        ]
+
     def answer_sounds(self, card: Any, sounds: Any) -> None:
         """Anki is about to play ``sounds`` on ``card``'s answer side: put the verdict first."""
         verdict = self.verdict(card)
@@ -88,6 +117,9 @@ class VerdictAnnouncer:
             logger.warning("voice_answer: could not say the verdict: %s", exc)
             return
         sounds[:0] = [self._tag(str(clip)), self._tag(str(pause))]
+        self._pending = sounds
+        self._card = card
+        self._queued = list(sounds)
 
     def verdict(self, card: Any) -> Optional[str]:
         """What is said on ``card``'s answer side (None: nothing)."""
@@ -97,3 +129,60 @@ class VerdictAnnouncer:
         if verdict == CORRECT and not self._setup_for(card).when_correct:
             return None
         return verdict
+
+    def restore(self, *_args: Any) -> None:
+        """Undo the prepend once Anki has queued it to play (``reviewer_did_show_answer``).
+
+        ``av_player`` copies ``sounds`` before this fires, so the card's cached
+        ``answer_av_tags()`` is free to go back to exactly what it was (TODO 45): a later
+        ``play:a:N`` click (the learner's, or a template's own) must index the card's own
+        tags, never the verdict this plugin put in front of them.
+        """
+        if self._pending is not None:
+            del self._pending[:2]
+            self._pending = None
+
+    def reset(self, *_args: Any) -> None:
+        """A new side is on screen: nothing from a previous sequence is still ahead of a click."""
+        self._queued = []
+        self._card = None
+
+    def clip_ended(self, *_args: Any) -> None:
+        """One clip of the queued sequence finished (``av_player`` plays ``_queued`` in order)."""
+        if self._queued:
+            self._queued.pop(0)
+
+    def on_js_message(self, pass_through: Any, message: Any, _context: Any) -> Any:
+        """Swallow a ``play:q:N``/``play:a:N`` click on a tag the sequence hasn't reached yet.
+
+        A note type that auto-clicks its own replay button a beat after the answer renders
+        would otherwise call ``av_player`` with just that one tag, clearing the
+        queue and cutting the verdict/pause short (TODO 44). Once the sequence has actually
+        finished playing (``_queued`` drained by ``clip_ended``), the same click is Anki's to
+        handle again — a learner's own later replay is never swallowed.
+        """
+        tag = self._clicked_tag(message)
+        if tag is not None and tag in self._queued:
+            return (True, None)
+        return pass_through
+
+    def _clicked_tag(self, message: Any) -> Any:
+        """The ``AVTag`` a ``play:q:N``/``play:a:N`` bridge message would play, or None."""
+        if self._card is None or not isinstance(message, str):
+            return None
+        parts = message.split(":")
+        if len(parts) != 3 or parts[0] != "play" or parts[1] not in ("q", "a"):
+            return None
+        try:
+            idx = int(parts[2])
+        except ValueError:
+            return None
+        try:
+            tags = (
+                self._card.question_av_tags()
+                if parts[1] == "q"
+                else self._card.answer_av_tags()
+            )
+        except (AttributeError, TypeError):
+            return None
+        return tags[idx] if 0 <= idx < len(tags) else None
