@@ -393,8 +393,9 @@ class TestAudioAwareArming:
             True
         )  # auto-flip starts suspended each session; Ctrl+J on for the test
 
-        # An empty sounds list on the will-play hook -> arm right away.
+        # Anki's FINAL list (av_player_will_play_tags), empty -> arm right away.
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), [])
+        gui_hooks.av_player_will_play_tags.fire([], "question", object())
         assert schedule and schedule[-1][0] == 4000
 
         plugin.on_disable(ctx)
@@ -939,6 +940,7 @@ class TestHtml5MediaWait:
 
         # No AV tags -> arms immediately (the buggy old behavior would now grade mid-audio).
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), [])
+        gui_hooks.av_player_will_play_tags.fire([], "question", object())
         assert len(schedule) == 1
         pending = schedule[-1][2]
 
@@ -1092,6 +1094,7 @@ class TestHtml5MediaWait:
         plugin._active = True
 
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), [])
+        gui_hooks.av_player_will_play_tags.fire([], "question", object())
         assert len(schedule) == 1
         # First Enter cancels the pending flip...
         plugin._controls.on_enter_key(None, lambda: calls.append("enter"))
@@ -1121,6 +1124,7 @@ class TestHtml5MediaWait:
         # emit events we can see) -> the new side must not stay held forever.
         plugin._audio.on_media_busy({}, None)
         gui_hooks.reviewer_will_play_question_sounds.fire(object(), [])
+        gui_hooks.av_player_will_play_tags.fire([], "question", object())
         assert (
             len(schedule) == 1
         )  # armed: the stale busy flag was reset by the new side

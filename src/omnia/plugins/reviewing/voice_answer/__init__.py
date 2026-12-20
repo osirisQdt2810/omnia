@@ -612,6 +612,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             # the time the controller asks whether they have ended.
             self._hooks += [
                 ("reviewer_will_play_question_sounds", self._gate.question_sounds),
+                # The FINAL list for the side (TODO 45), after every plugin's own hook.
+                ("av_player_will_play_tags", self._gate.on_will_play_tags),
                 ("av_player_will_play", self._gate.clip_started),
                 ("av_player_did_end_playing", self._gate.clip_ended),
             ]

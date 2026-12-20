@@ -60,10 +60,14 @@ def _setup(
 
 def _fire_hooks_in_anki_order(announcer, gate, audio_wait, card, sounds) -> None:
     """Exactly ``_showAnswer``'s order: Auto Flip (registered first) sees the hook, then the
-    verdict (prepends its clip), then Voice Answer's own gate (TODO 42)."""
+    verdict (prepends its clip), then Voice Answer's own gate (TODO 42) -- then, after every
+    ``reviewer_will_play_answer_sounds`` handler, Anki's ``av_player_will_play_tags`` with the
+    FINAL list (TODO 45), which is what both seams actually arm/busy off."""
     audio_wait.on_answer_sounds(card, sounds)
     announcer.answer_sounds(card, sounds)
     gate.answer_sounds(card, sounds)
+    audio_wait.on_will_play_tags(sounds, "answer", None)
+    gate.on_will_play_tags(sounds, "answer", None)
 
 
 def _play_queue_and_end_each_clip(aqt_sound, gate, audio_wait, sounds) -> None:
@@ -112,7 +116,10 @@ class TestTheCardsOwnAudioIsNeverSkipped:
         self, tmp_path, monkeypatch, verdict
     ):
         """The deck not autoplaying must not silence the verdict (ADR-121): it is still
-        prepended to the (empty) list Anki hands the hook, whatever the deck's autoplay.
+        prepended to the (empty) list Anki hands the hook, whatever the deck's autoplay. The
+        gate reads busy from ``av_player_will_play_tags``'s FINAL list (TODO 45), not the
+        (per-plugin, still-empty-looking) list ``reviewer_will_play_answer_sounds`` hands each
+        handler in turn.
         """
         _audio_wait = AudioWait(FlipTimer(), {"answer": lambda card: None})
         announcer, gate, _ = _setup(tmp_path, verdict)
@@ -120,6 +127,7 @@ class TestTheCardsOwnAudioIsNeverSkipped:
 
         announcer.answer_sounds(_CARD, sounds)
         gate.answer_sounds(_CARD, sounds)
+        gate.on_will_play_tags(sounds, "answer", None)
 
         assert (
             len(sounds) == 2
@@ -166,3 +174,94 @@ def test_the_done_listener_also_waits_through_every_clip(tmp_path):
     assert (
         quiet_events
     ), "the done listener is only told to start once every clip has ended"
+
+
+class TestAutoplayOffReadsTheFinalList:
+    """TODO 45 (follow-up to 44): with the deck's autoplay OFF, Anki hands every
+    ``reviewer_will_play_answer_sounds`` handler an EMPTY list -- including Auto Flip's and the
+    gate's, which used to arm/go quiet right off that list and so could flip/grade, or let a
+    hands-free "done" start, while the verdict was still being said. Reading
+    ``av_player_will_play_tags``'s FINAL list instead fixes that, whatever order the plugins
+    subscribed their ``reviewer_will_play_answer_sounds`` handlers in.
+    """
+
+    def test_autoplay_off_with_a_verdict_arms_only_after_it_and_its_pause_end(
+        self, tmp_path
+    ):
+        import aqt.sound
+
+        armed: list = []
+        announcer, gate, _ = _setup(tmp_path, CORRECT)
+        timer = FlipTimer()
+        timer.pending_side = "answer"
+        audio_wait = AudioWait(timer, {"answer": lambda card: armed.append(card)})
+        sounds: list = []  # autoplay off: Anki hands every handler an empty list
+
+        _fire_hooks_in_anki_order(announcer, gate, audio_wait, _CARD, sounds)
+        assert (
+            not armed
+        ), "must not arm while the verdict and its pause are still queued"
+        assert not gate.quiet, "the gate must not go quiet either"
+
+        # av_player.play_tags(sounds): the whole queue is loaded, nothing played yet.
+        aqt.sound.av_player._enqueued = list(sounds)
+        assert audio_wait.playing(), "still busy before anything has been played"
+        _play_queue_and_end_each_clip(aqt.sound, gate, audio_wait, sounds)
+        assert (
+            not audio_wait.playing()
+        ), "only once the verdict, its pause and the card's own audio have all ended"
+        assert gate.quiet
+
+    def test_autoplay_off_without_a_verdict_arms_at_once(self, tmp_path):
+        announcer = VerdictAnnouncer(
+            result_for=lambda card: object(),
+            setup_for=lambda card: SpokenVerdictSetup(
+                say=False, pause_s=1.0, when_correct=True
+            ),
+            clips=VerdictClips(_FOLDER, tmp_path),
+            tag=_tag,
+        )
+        gate = QuestionAudioGate()
+        timer = FlipTimer()
+        timer.pending_side = "answer"
+        armed: list = []
+        audio_wait = AudioWait(timer, {"answer": lambda card: armed.append(card)})
+        sounds: list = []  # nothing said, autoplay off -> stays empty
+
+        _fire_hooks_in_anki_order(announcer, gate, audio_wait, _CARD, sounds)
+
+        assert armed == [_CARD], "no verdict to wait for -> arms right away"
+        assert gate.quiet
+
+    def _assert_does_not_arm_yet(
+        self, tmp_path, *, auto_flip_subscribed_first: bool
+    ) -> None:
+        announcer, gate, _ = _setup(tmp_path, CORRECT)
+        timer = FlipTimer()
+        timer.pending_side = "answer"
+        armed: list = []
+        audio_wait = AudioWait(timer, {"answer": lambda card: armed.append(card)})
+        sounds: list = []
+
+        if auto_flip_subscribed_first:
+            audio_wait.on_answer_sounds(_CARD, sounds)
+            announcer.answer_sounds(_CARD, sounds)
+        else:
+            announcer.answer_sounds(_CARD, sounds)
+            audio_wait.on_answer_sounds(_CARD, sounds)
+        gate.answer_sounds(_CARD, sounds)
+        audio_wait.on_will_play_tags(sounds, "answer", None)
+        gate.on_will_play_tags(sounds, "answer", None)
+
+        assert not armed, (
+            f"must not arm before the verdict plays "
+            f"(auto_flip_subscribed_first={auto_flip_subscribed_first})"
+        )
+        assert not gate.quiet
+
+    def test_order_of_early_hook_subscription_does_not_matter(self, tmp_path):
+        """Whichever of Auto Flip's and the verdict's own ``reviewer_will_play_answer_sounds``
+        handlers Anki happens to call first, the FINAL list is what arming reads -- the bug
+        this fix addresses cannot return by luck of plugin registration order."""
+        self._assert_does_not_arm_yet(tmp_path, auto_flip_subscribed_first=True)
+        self._assert_does_not_arm_yet(tmp_path, auto_flip_subscribed_first=False)
