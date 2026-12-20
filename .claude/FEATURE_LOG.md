@@ -10,6 +10,12 @@ shared seam). Skip tiny edits, typo fixes, and pure docs — those belong in `JO
 Format for each entry:
 
 ```
+## 2026-12-20 — Auto Flip's wait-for-audio tracks a clip actually playing, not just av_player's queue (TODO 44)
+
+- `av_player` pops a clip off its own queue the instant it starts playing, so `anki_compat.audio_still_playing()` (which reads that queue) already reports "nothing queued" while the LAST clip of a side — e.g. the spoken verdict's pause, then the card's own answer audio — is still audibly sounding. Auto Flip's `on_audio_end` reads the queue at the right moment (a clip just truly ended) and was fine; `on_media_idle` (the HTML5-media watcher's report, fired at an unrelated time) was not, and could arm the side — flipping or grading it — one clip early.
+- `AudioWait` now tracks a clip's own start/end the same way Voice Answer's `QuestionAudioGate` already does (`on_clip_started`, subscribed to `av_player_will_play`), so every query of `playing()` agrees with what is actually still sounding.
+- Regression tests in `tests/plugins/reviewing/auto_flip/test_auto_flip.py` and a new `tests/plugins/reviewing/voice_answer/feedback/verdict/test_verdict_audio_wait.py` (correct/incorrect/no-answer verdicts, autoplay on/off, the "done" listener).
+
 ## 2026-12-17 — Sample templates: one Settings block per side, per-clip sound switches, odds tips (AnkiVocabulary 1.8.2–1.8.3, Interview Speaking 1.9.1, Learning Quiz 1.3.1)
 - AnkiVocabulary chip draw DECAY 1/2 (was 2/3), REPEAT 0.05 (PR #422).
 - Every scripted template side starts with one `CFG` Settings block holding its tunables (DECAY, REPEAT, gaps, delays); new 0.5 s pause word/pattern → definition/example (PR #423).

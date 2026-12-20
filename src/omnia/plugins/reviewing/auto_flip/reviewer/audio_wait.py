@@ -6,6 +6,16 @@ arming would fire mid-playback. The shared watcher (``core/reviewer/media_watch.
 ``media_busy`` / ``media_idle`` over the ``pycmd`` bridge (routed by the web injector as
 ``omnia:auto_flip:<op>``); the plugin holds / re-arms its countdown off those events. The watcher
 is a core seam because Voice Answer's hands-free listening waits on the same signal.
+
+``anki_compat.audio_still_playing()`` reads ``av_player``'s queue of clips NOT YET started —
+``av_player`` pops a clip off that queue the instant it starts, so the queue is already empty
+while the LAST clip of a side (e.g. the verdict's pause, then the card's own answer audio: TODO
+44) is still audibly playing. Anki's own ``av_player_did_end_playing`` hook fires exactly once a
+clip truly ends, so :meth:`on_audio_end` reading the queue there is safe; a side query that does
+not come from that hook (:meth:`on_media_idle`, fired by the unrelated HTML5 watcher) is not, and
+would arm the side one clip early. :class:`AudioWait` tracks a clip's own start/end the same way
+Voice Answer's ``QuestionAudioGate`` already does, so every query of :meth:`playing` — not only
+the one from ``on_audio_end`` — agrees with what is actually still sounding.
 """
 
 from __future__ import annotations
@@ -45,10 +55,18 @@ class AudioWait:
         self._arm = arm
         # True while the reviewer webview reports HTML5 media playing.
         self.media_busy = False
+        # True from the moment a [sound:] clip starts until it ends: av_player pops a clip off
+        # its own queue the instant it starts, so that queue is empty while the clip plays —
+        # this flag is what still reports it as playing in between.
+        self._clip_busy = False
 
     def playing(self) -> bool:
-        """Anything still plays: template media, or a clip queued in ``av_player``."""
-        return self.media_busy or anki_compat.audio_still_playing()
+        """Anything still plays: template media, or a clip playing/queued in ``av_player``."""
+        return self.media_busy or self._clip_busy or anki_compat.audio_still_playing()
+
+    def on_clip_started(self, *_args: Any) -> None:
+        """``av_player`` started a clip: the side is busy until it ends."""
+        self._clip_busy = True
 
     def on_question_sounds(self, card: Any, sounds: Any) -> None:
         """The question is about to play ``sounds``: arm now only when it plays none."""
@@ -62,8 +80,13 @@ class AudioWait:
         """A clip finished: arm the side waited on, once nothing else plays."""
         if self._timer.enter_cancelled:
             return
+        # The queue reports what is left to start, excluding the clip that just ended — so
+        # check it before clearing this clip's own busy flag.
+        if anki_compat.audio_still_playing():
+            return  # more clips queued; arm only once they drain
+        self._clip_busy = False
         if self.playing():
-            return  # more clips queued / HTML5 media playing; arm only when all are done
+            return  # HTML5 media still playing; arm only when all are done
         self.arm_pending_side()
 
     def on_media_busy(self, _data: dict[str, Any], _context: Any) -> None:
@@ -80,8 +103,8 @@ class AudioWait:
         self.media_busy = False
         if self._timer.enter_cancelled or self._timer.armed:
             return
-        if anki_compat.audio_still_playing():
-            return  # av_player clips still queued; on_audio_end arms when they drain
+        if self._clip_busy or anki_compat.audio_still_playing():
+            return  # a [sound:] clip is playing or queued; on_audio_end arms once it drains
         self.arm_pending_side()
 
     def arm_pending_side(self) -> None:
@@ -100,5 +123,6 @@ class AudioWait:
         # listeners), so the side starts "not busy" — the watcher re-reports if it autoplays.
         self._timer.new_side(side)
         self.media_busy = False
+        self._clip_busy = False
         if not sounds:
             self._arm[side](card)
