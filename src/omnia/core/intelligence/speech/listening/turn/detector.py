@@ -28,8 +28,9 @@ Two things a headset does are not taken for silence (ADR-117): exact digital sil
 syllables (its noise gate) neither confirms nor drops a candidate start, up to
 :data:`~..endpointing.ZERO_GAP_MS` in a row; and a listen that reaches its start timeout
 without a confirmed start but heard sound well above the start level
-(:data:`~..endpointing.LOUD_TIMEOUT_DB`, for :data:`~..endpointing.LOUD_TIMEOUT_MS`) ends as a turn
-(:data:`LOUD_AT_TIMEOUT`), so what was said is transcribed instead of lost.
+(:data:`~..endpointing.LOUD_TIMEOUT_DB`, for at least the activity's own
+:attr:`~..activity.VoiceActivity.min_speech_ms`) ends as a turn (:data:`LOUD_AT_TIMEOUT`), so
+what was said is transcribed instead of lost.
 
 Time is the audio's own (frames counted), never the clock: the same frames always give the
 same answer, which is what makes this testable on synthetic audio.
@@ -45,7 +46,6 @@ from omnia.core.intelligence.speech.listening.activity import (
 )
 from omnia.core.intelligence.speech.listening.endpointing import (
     LOUD_TIMEOUT_DB,
-    LOUD_TIMEOUT_MS,
     ONSET_GAP_MS,
     ZERO_GAP_MS,
     Endpointing,
@@ -199,7 +199,7 @@ class TurnDetector:
         return None
 
     def _confirm(self) -> Optional[TurnEvent]:
-        if self._voiced < self._config.min_speech_ms:
+        if self._voiced < self.activity.min_speech_ms:
             return None
         self._state, self.speech_at, self._silence = SPEAKING, self._onset_at, 0
         return TurnEvent(SPEECH_STARTED, self._onset_at)
@@ -236,9 +236,14 @@ class TurnDetector:
         self.peak_db = max(self.peak_db, frame.level_db)
 
     def _heard_loud(self) -> bool:
-        """Whether sound well above the start level lasted long enough to be speech."""
+        """Whether sound well above the start level lasted long enough to be speech.
+
+        Twice the activity's own minimum speech length, as it has always been (ADR-117): a
+        handful of clicks scattered across the whole listen must not add up to a rescue, even
+        though a single short word's continuous loud stretch clears it easily.
+        """
         return (
-            self._loud >= LOUD_TIMEOUT_MS
+            self._loud >= 2 * self.activity.min_speech_ms
             and self.peak_db >= self.start_db() + LOUD_TIMEOUT_DB
         )
 

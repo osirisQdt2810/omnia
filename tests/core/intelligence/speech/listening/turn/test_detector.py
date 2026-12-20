@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from omnia.core.intelligence.speech.listening.activity import EnergyGate
+from omnia.core.intelligence.speech.listening.activity import (
+    EnergyGate,
+    ModelGate,
+    VadClient,
+)
 from omnia.core.intelligence.speech.listening.endpointing import (
     HIGH,
     LOW,
@@ -143,9 +147,11 @@ class TestBlips:
         assert events == [TurnEvent(NO_SPEECH, 6000)]
 
     def test_clicks_a_moment_apart_do_not_add_up_to_speech(self):
-        clicks = [(60, VOICE), (300, ROOM)] * 8
+        # 5 * 60 ms = 300 ms in all, under Standard's loud-timeout rescue threshold (twice its
+        # 180 ms minimum speech, ADR-122; was 8 clicks under the old 300 ms minimum).
+        clicks = [(60, VOICE), (300, ROOM)] * 5
 
-        events = _run(frames((500, ROOM), *clicks, (3000, ROOM)))
+        events = _run(frames((500, ROOM), *clicks, (4000, ROOM)))
 
         assert [e.kind for e in events] == [NO_SPEECH]
 
@@ -392,9 +398,10 @@ class TestLoudAtTheTimeout:
         assert events == [TurnEvent(NO_SPEECH, 6000)]
 
     def test_a_few_clicks_are_still_nothing(self):
-        clicks = [(60, VOICE), (300, ROOM)] * 8
+        # Same reduced count as the blip test above, for the same reason (ADR-122).
+        clicks = [(60, VOICE), (300, ROOM)] * 5
 
-        events = _run(frames((500, ROOM), *clicks, (3000, ROOM)))
+        events = _run(frames((500, ROOM), *clicks, (4000, ROOM)))
 
         assert [e.kind for e in events] == [NO_SPEECH]
 
@@ -428,3 +435,77 @@ class TestAFarVoiceOverAFan:
 
         assert events[0].kind == SPEECH_STARTED
         assert 2000 <= events[0].at_ms <= 2200
+
+
+def _always_speech() -> ModelGate:
+    """A Neural activity whose model always hears speech, for a build with none served."""
+
+    def transport(_endpoint, _model, _mode, windows):
+        return [0.9] * len(windows)
+
+    client = VadClient("custom:box", "silero-vad", transport=transport)
+    return ModelGate(EnergyGate.build(Endpointing()), client, threshold=0.5)
+
+
+def _run_with_activity(audio: bytes, activity) -> list[TurnEvent]:
+    """The events real PCM gives a detector built around a given activity directly, bypassing
+    :data:`~...activity.ACTIVITIES` (Neural is unavailable in a build with no model served).
+    """
+    detector = TurnDetector(Endpointing(), activity=activity)
+    reader = FrameReader(
+        MONO_16K, spectrum=activity.needs_spectrum, samples=activity.needs_samples
+    )
+    events = []
+    for at in range(0, len(audio), 4000):
+        for frame in reader.feed(audio[at : at + 4000]):
+            event = detector.feed_frame(frame)
+            if event is not None:
+                events.append(event)
+    return events
+
+
+class TestShortWordOnset:
+    """ADR-122: a short one-syllable word starts a turn under every noise-handling mode."""
+
+    #: 180 ms, in the middle of a short word's ~150-250 ms of loud voiced sound.
+    WORD = noise(500, ROOM) + voice(180, VOICE) + noise(2000, ROOM)
+
+    def test_the_word_starts_under_standard(self):
+        events = _run_pcm(self.WORD, NoiseHandling())
+
+        assert events[0].kind == SPEECH_STARTED
+
+    def test_the_word_starts_under_robust(self):
+        events = _run_pcm(self.WORD, NoiseHandling(mode=ROBUST))
+
+        assert events[0].kind == SPEECH_STARTED
+
+    def test_the_word_starts_under_neural(self):
+        events = _run_with_activity(self.WORD, _always_speech())
+
+        assert events[0].kind == SPEECH_STARTED
+
+    def test_a_60ms_click_is_ignored_under_standard(self):
+        events = _run(frames((500, ROOM), (60, VOICE), (6000, ROOM)))
+
+        assert events == [TurnEvent(NO_SPEECH, 6000)]
+
+    def test_a_click_then_a_pause_then_speech_is_not_cut_short_under_robust(self):
+        # A click (flat, not voice-coloured), a pause under the end-of-speech silence, then a
+        # real word: Robust's voice-likeness check must not mistake the click for the start, so
+        # the pause after it never gets the chance to end a turn that has not begun.
+        audio = (
+            noise(500, ROOM)
+            + noise(60, VOICE)
+            + noise(1000, ROOM)
+            + voice(1000, VOICE)
+            + noise(2000, ROOM)
+        )
+
+        events = _run_pcm(audio, NoiseHandling(mode=ROBUST))
+
+        assert [e.kind for e in events] == [SPEECH_STARTED, TURN_ENDED]
+        # The turn starts with the real word, well after the click and its pause, not at the
+        # click itself.
+        assert events[0].at_ms >= 500 + 60 + 1000
+        assert events[-1].reason == SILENCE

@@ -51,6 +51,10 @@ SHAPE_FRAMES = 5
 #: How much of a voice's height over the floor its level must move by, at most, before the
 #: strictness's own ``steady_db``: a voice 6 dB over a fan cannot move 5 dB and stay voice.
 STEADY_SHARE = 0.5
+#: Robust also judges a sound's colour and steadiness, so it can trust a shorter burst than
+#: Standard's loudness-only gate: a short one-syllable word's ~150-250 ms of loud voiced sound
+#: still clears it (ADR-122).
+MIN_SPEECH_MS = 120
 
 
 @register_activity
@@ -65,6 +69,7 @@ class VoiceScore(VoiceActivity):
 
     id = ROBUST
     label = Text("Robust", "Chống ồn")
+    min_speech_ms = MIN_SPEECH_MS
     needs_spectrum = True
     learns_floor_during_speech = True
 

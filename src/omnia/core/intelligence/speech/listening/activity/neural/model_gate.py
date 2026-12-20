@@ -33,6 +33,10 @@ logger = get_logger("speech_input")
 
 #: Windows sent per request (about a quarter of a second of audio).
 BATCH_WINDOWS = 8
+#: Neural also asks a voice-activity model, so it can trust a shorter burst than Standard's
+#: loudness-only gate: a short one-syllable word's ~150-250 ms of loud voiced sound still clears
+#: it (ADR-122).
+MIN_SPEECH_MS = 120
 
 
 @register_activity
@@ -47,6 +51,7 @@ class ModelGate(VoiceActivity):
 
     id = NEURAL
     label = Text("Neural", "Mô hình AI")
+    min_speech_ms = MIN_SPEECH_MS
     needs_samples = True
 
     def __init__(self, gate: EnergyGate, client: VadClient, threshold: float) -> None:
