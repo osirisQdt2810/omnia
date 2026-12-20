@@ -47,6 +47,7 @@ class VerdictAnnouncer:
         setup_for: What the card reads of the spoken verdict's settings.
         clips: The verdict clips and the pause.
         tag: Turns a file path into what Anki's player queues (``SoundOrVideoTag``).
+        requeue: Replaces what ``av_player`` plays after the current clip (None: leave it).
     """
 
     def __init__(
@@ -55,8 +56,10 @@ class VerdictAnnouncer:
         setup_for: Callable[[Any], SpokenVerdictSetup],
         clips: VerdictClips,
         tag: Callable[[str], Any],
+        requeue: Optional[Callable[[list[Any]], None]] = None,
     ) -> None:
         self._result_for = result_for
+        self._requeue = requeue
         self._setup_for = setup_for
         self._clips = clips
         self._tag = tag
@@ -76,6 +79,7 @@ class VerdictAnnouncer:
         settings_for: Callable[[Any], Any],
         user_files: Path,
         tag: Callable[[str], Any],
+        requeue: Optional[Callable[[list[Any]], None]] = None,
     ) -> VerdictAnnouncer:
         """With the clips that ship in ``gui/reviewing/voice_answer/web/verdict``, the pauses
         written under ``user_files``, and each card's settings read by ``settings_for``.
@@ -90,6 +94,7 @@ class VerdictAnnouncer:
             lambda card: SpokenVerdictSetup.of(settings_for(card)),
             clips,
             tag,
+            requeue,
         )
 
     def hooks(self) -> list[tuple[str, Callable[..., Any]]]:
@@ -163,8 +168,31 @@ class VerdictAnnouncer:
         """
         tag = self._clicked_tag(message)
         if tag is not None and tag in self._queued:
+            self._keep_only(tag)
             return (True, None)
         return pass_through
+
+    def _keep_only(self, clicked: Any) -> None:
+        """Do what the click meant, after the verdict: of the card's own audio, play ``clicked``
+        alone. A note type that auto-clicks its first replay button plays only that clip (its
+        click clears Anki's queue), so the rest of the card's audio (an example sentence) must
+        not start playing just because the verdict went first.
+        """
+        own = self._own_tags()
+        playing, ahead = self._queued[:1], self._queued[1:]
+        kept = [t for t in ahead if not any(t is o for o in own)]
+        if not any(t is clicked for t in playing):
+            kept.append(clicked)
+        self._queued = playing + kept
+        if self._requeue is not None:
+            self._requeue(kept)
+
+    def _own_tags(self) -> list[Any]:
+        """The card's own answer-side tags (question tags too, when the answer replays them)."""
+        try:
+            return list(self._card.answer_av_tags()) if self._card is not None else []
+        except (AttributeError, TypeError):
+            return []
 
     def _clicked_tag(self, message: Any) -> Any:
         """The ``AVTag`` a ``play:q:N``/``play:a:N`` bridge message would play, or None."""

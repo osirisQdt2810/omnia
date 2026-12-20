@@ -593,6 +593,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 controller.card.settings,
                 ctx.paths.user_files_dir,
                 anki_compat.sound_tag,
+                anki_compat.replace_audio_queue,
             )
             self._hooks += verdict.hooks()  # TODO 42/44/45, see VerdictAnnouncer.hooks
         self._hooks += [

@@ -44,7 +44,7 @@ class _FakeCard:
         return self._question_tags
 
 
-def _announcer(tmp_path: Path, result, **setup) -> VerdictAnnouncer:
+def _announcer(tmp_path: Path, result, requeue=None, **setup) -> VerdictAnnouncer:
     settings = SimpleNamespace(
         say_verdict=setup.get("say", True),
         verdict_pause_seconds=setup.get("pause", 1.0),
@@ -55,6 +55,7 @@ def _announcer(tmp_path: Path, result, **setup) -> VerdictAnnouncer:
         lambda card: SpokenVerdictSetup.of(settings),
         VerdictClips(_FOLDER, tmp_path, random.Random(3)),
         lambda path: ("tag", Path(path).name),
+        requeue,
     )
 
 
@@ -181,6 +182,22 @@ class TestSwallowingATemplatesAutoClick:
         result = announcer.on_js_message(self._PASS, "play:a:0", None)
 
         assert result == (True, None)
+
+    def test_a_template_click_on_the_first_clip_drops_the_rest_of_the_cards_audio(
+        self, tmp_path
+    ):
+        # The template auto-clicks its first replay button: without the verdict that click
+        # would play the word alone, so the example sentence after it must not play either.
+        queued: list = []
+        card = _FakeCard(["word-audio", "example-audio"])
+        announcer = _announcer(tmp_path, _short("taxis"), requeue=queued.extend)
+        announcer.answer_sounds(card, card.answer_av_tags())
+        announcer.restore(card)
+
+        assert announcer.on_js_message(self._PASS, "play:a:0", None) == (True, None)
+        assert queued[-1] == "word-audio"
+        assert "example-audio" not in queued
+        assert queued[0][1].startswith("silence-")
 
     def test_a_click_after_the_sequence_ends_plays_normally(self, tmp_path):
         announcer, _card = self._queued(tmp_path)

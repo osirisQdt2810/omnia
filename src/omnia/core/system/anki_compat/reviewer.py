@@ -34,6 +34,13 @@ def audio_still_playing() -> bool:
     return bool(getattr(av_player, "_enqueued", ()))
 
 
+def replace_audio_queue(tags: list) -> None:
+    """Replace the clips ``av_player`` will play after the current one (the current keeps playing)."""
+    from aqt.sound import av_player
+
+    av_player._enqueued = list(tags)
+
+
 def set_mpv_speed(rate: float) -> bool:
     """Set the playback speed of every ``[sound:]`` clip Anki plays from now on.
 
