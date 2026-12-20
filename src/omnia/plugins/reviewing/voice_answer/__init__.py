@@ -594,9 +594,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 ctx.paths.user_files_dir,
                 anki_compat.sound_tag,
             )
-            self._hooks.append(
-                ("reviewer_will_play_answer_sounds", verdict.answer_sounds)
-            )
+            self._hooks += verdict.hooks()  # TODO 42/44/45, see VerdictAnnouncer.hooks
         self._hooks += [
             ("reviewer_did_show_question", self._on_question),
             ("reviewer_did_show_answer", self._on_answer),

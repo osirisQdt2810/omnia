@@ -1460,6 +1460,15 @@ class TestTheSpokenVerdictWiring:
         assert verdict.endswith(".mp3") and verdict != "card.mp3"
         assert pause.endswith("silence-500ms.wav") and card == "card.mp3"
 
+    def test_on_also_wires_the_restore_and_click_guard_hooks(self, env, monkeypatch):
+        """TODO 44/45: the card's tags are restored, and a too-eager click is guarded."""
+        monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
+        env.enable(say_verdict=True)
+
+        assert env.hooks.reviewer_did_show_answer.count() >= 1
+        assert env.hooks.av_player_did_end_playing.count() >= 1
+        assert env.hooks.webview_did_receive_js_message.count() >= 1
+
     def test_disable_takes_the_hook_away(self, env, monkeypatch):
         monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
         plugin = env.enable(say_verdict=True)
@@ -1467,6 +1476,8 @@ class TestTheSpokenVerdictWiring:
         plugin.on_disable(env.ctx)
 
         assert env.hooks.reviewer_will_play_answer_sounds.count() == 0
+        assert env.hooks.webview_did_receive_js_message.count() == 0
+        assert env.hooks.av_player_did_end_playing.count() == 0
 
 
 class TestAMicrophoneThatSendsNoSound:
