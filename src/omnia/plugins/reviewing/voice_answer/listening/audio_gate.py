@@ -4,8 +4,14 @@ Hands-free listening must not record the card itself, on the question (an answer
 answer (a "done", :mod:`.done`). It waits on the same signals Auto Flip's
 ``wait_for_audio`` arms on, and reads them the same way:
 
-* ``reviewer_will_play_question_sounds(card, sounds)`` and
-  ``reviewer_will_play_answer_sounds``: whether the side plays any ``[sound:]``;
+* ``reviewer_will_play_question_sounds(card, sounds)`` / ``reviewer_will_play_answer_sounds``:
+  a new side is shown (the previous side's template media died with its DOM);
+* ``av_player_will_play_tags(tags, side, reviewer)``: Anki's FINAL list for ``side`` — fired
+  after every ``reviewer_will_play_*_sounds`` handler (e.g. the verdict announcer's prepend),
+  right before ``av_player`` plays it — decides whether the side plays any ``[sound:]`` at all
+  (TODO 45; reading the per-plugin list from ``reviewer_will_play_*_sounds`` instead would see
+  an empty list and quiet too early whenever autoplay is off and another plugin only adds its
+  clips to the final one);
 * ``av_player_did_end_playing``: a clip ended, and the side is quiet once ``av_player``'s queue
   is empty too (``anki_compat.audio_still_playing``), since the hook fires per clip;
 * the shared HTML5 media watcher (:mod:`omnia.core.reviewer.media_watch`): ``media_busy`` /
@@ -53,14 +59,27 @@ class QuestionAudioGate:
 
     # --- what the plugin feeds in -----------------------------------------------------------
     def question_sounds(self, _card: Any, sounds: Any) -> None:
-        """A question is about to play ``sounds`` (empty when it plays none)."""
-        self._av_busy = bool(sounds)
-        # The previous side's template audio died with its page (the watcher re-reports).
+        """A question side is shown (``sounds`` is per-plugin, not Anki's final list for it).
+
+        Busy is decided from :meth:`on_will_play_tags` instead (TODO 45): this only resets the
+        template-media flag, since the previous side's own ``<audio>``/``<video>`` died with its
+        page (the watcher re-reports if the new side autoplays).
+        """
         self._media_busy = False
 
     def answer_sounds(self, card: Any, sounds: Any) -> None:
-        """An answer is about to play ``sounds``: read exactly as a question's."""
+        """An answer side is shown: read exactly as a question's."""
         self.question_sounds(card, sounds)
+
+    def on_will_play_tags(self, tags: Any, side: Any, _context: Any) -> None:
+        """Anki's FINAL list for ``side``: busy only when it will actually play something.
+
+        Fired after every ``reviewer_will_play_*_sounds`` handler has had its turn, so a side
+        another plugin (e.g. Voice Answer's own verdict) prepended clips to is correctly seen as
+        busy, whatever order the plugins subscribed in.
+        """
+        if side in ("question", "answer"):
+            self._av_busy = bool(tags)
 
     def clip_started(self, *_args: Any) -> None:
         """``av_player`` started a clip."""

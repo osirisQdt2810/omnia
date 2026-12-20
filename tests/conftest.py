@@ -109,6 +109,7 @@ def _install_anki_stubs() -> None:
         reviewer_will_play_answer_sounds=FakeHook(),
         av_player_did_end_playing=FakeHook(),
         av_player_will_play=FakeHook(),
+        av_player_will_play_tags=FakeHook(),
         audio_will_replay=FakeHook(),
         browser_will_show_context_menu=FakeHook(),
         browser_menus_did_init=FakeHook(),

@@ -222,6 +222,11 @@ class AutoFlipPlugin(FeaturePlugin):
             self._subscribe(
                 "reviewer_will_play_answer_sounds", self._audio.on_answer_sounds
             )
+            # The FINAL list for the side (TODO 45): fired after every plugin's
+            # reviewer_will_play_*_sounds handler, so a side that another plugin (e.g. Voice
+            # Answer's verdict) prepended clips to is correctly seen as "plays something" no
+            # matter the hook-subscription order.
+            self._subscribe("av_player_will_play_tags", self._audio.on_will_play_tags)
             # Tracks a clip actually playing (TODO 44): av_player's own queue is already empty
             # while the last clip of a side plays, so on_media_idle needs this to not arm early.
             self._subscribe("av_player_will_play", self._audio.on_clip_started)

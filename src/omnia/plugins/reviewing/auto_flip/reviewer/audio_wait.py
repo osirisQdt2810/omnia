@@ -7,6 +7,17 @@ arming would fire mid-playback. The shared watcher (``core/reviewer/media_watch.
 ``omnia:auto_flip:<op>``); the plugin holds / re-arms its countdown off those events. The watcher
 is a core seam because Voice Answer's hands-free listening waits on the same signal.
 
+Whether a side plays anything at all is decided from ``av_player_will_play_tags(tags, side,
+reviewer)``, not from ``reviewer_will_play_question_sounds`` / ``reviewer_will_play_answer_sounds``
+(TODO 45). Anki fires the latter once per PLUGIN (each gets to inspect/prepend to the list in
+turn — e.g. Voice Answer's verdict announcer prepends a spoken clip + pause), and only fires
+``av_player_will_play_tags`` once, with the FINAL list, right before ``av_player`` plays it —
+after every such handler has run, whatever order they subscribed in. Reading the per-plugin list
+instead would arm (and flip/grade) while the verdict is still being said whenever autoplay is off,
+since Anki hands an empty list to every ``reviewer_will_play_*_sounds`` handler in that case and
+the clips other plugins add are invisible to it. ``on_question_sounds`` / ``on_answer_sounds``
+still record which card the side belongs to (the per-plugin hooks are the only ones carrying it).
+
 ``anki_compat.audio_still_playing()`` reads ``av_player``'s queue of clips NOT YET started —
 ``av_player`` pops a clip off that queue the instant it starts, so the queue is already empty
 while the LAST clip of a side (e.g. the verdict's pause, then the card's own answer audio: TODO
@@ -59,6 +70,9 @@ class AudioWait:
         # its own queue the instant it starts, so that queue is empty while the clip plays —
         # this flag is what still reports it as playing in between.
         self._clip_busy = False
+        # The current side's card, recorded off reviewer_will_play_*_sounds (the only hooks that
+        # carry it) for on_will_play_tags to arm with, once it sees the final list.
+        self._side_card: Any = None
 
     def playing(self) -> bool:
         """Anything still plays: template media, or a clip playing/queued in ``av_player``."""
@@ -69,12 +83,25 @@ class AudioWait:
         self._clip_busy = True
 
     def on_question_sounds(self, card: Any, sounds: Any) -> None:
-        """The question is about to play ``sounds``: arm now only when it plays none."""
-        self._new_side(card, sounds, "question")
+        """The question is about to play: record the card (``sounds`` is per-plugin, not final)."""
+        self._new_side(card, "question")
 
     def on_answer_sounds(self, card: Any, sounds: Any) -> None:
-        """The answer is about to play ``sounds``: arm now only when it plays none."""
-        self._new_side(card, sounds, "answer")
+        """The answer is about to play: record the card (``sounds`` is per-plugin, not final)."""
+        self._new_side(card, "answer")
+
+    def on_will_play_tags(self, tags: Any, side: Any, _context: Any) -> None:
+        """Anki's FINAL list for ``side``: arm now only when nothing will actually play.
+
+        Fired after every ``reviewer_will_play_*_sounds`` handler has had its turn — including
+        ones that prepend clips (e.g. Voice Answer's spoken verdict) — so this sees what will
+        really play, whatever order the plugins subscribed in.
+        """
+        if side != self._timer.pending_side:
+            return
+        card = self._side_card
+        if card is not None and not tags:
+            self._arm[side](card)
 
     def on_audio_end(self, *_args: Any) -> None:
         """A clip finished: arm the side waited on, once nothing else plays."""
@@ -117,12 +144,12 @@ class AudioWait:
         if arm is not None and side == self._timer.pending_side:
             arm(card)
 
-    def _new_side(self, card: Any, sounds: Any, side: str) -> None:
+    def _new_side(self, card: Any, side: str) -> None:
         # A new side is presented: the previous side's Enter cancel is over, and its HTML5
         # media died with its DOM (detached elements cannot reach the document-level
         # listeners), so the side starts "not busy" — the watcher re-reports if it autoplays.
         self._timer.new_side(side)
         self.media_busy = False
         self._clip_busy = False
-        if not sounds:
-            self._arm[side](card)
+        self._side_card = card
+        # on_will_play_tags arms once it sees the FINAL list for this side.

@@ -28,6 +28,7 @@ class TestAnkisClips:
     def test_a_question_with_sounds_is_busy_until_the_last_clip_ends(self):
         rig = _Rig()
         rig.gate.question_sounds(object(), ["a.mp3", "b.mp3"])
+        rig.gate.on_will_play_tags(["a.mp3", "b.mp3"], "question", None)
         assert not rig.gate.quiet
 
         rig.queued = True  # the first clip ended; the second is queued
@@ -62,6 +63,7 @@ class TestTheTemplatesAudio:
     def test_idle_template_audio_is_not_quiet_while_a_clip_still_plays(self):
         rig = _Rig()
         rig.gate.question_sounds(object(), ["a.mp3"])
+        rig.gate.on_will_play_tags(["a.mp3"], "question", None)
         rig.gate.media_busy({}, None)
 
         rig.gate.media_idle({}, None)
@@ -85,6 +87,7 @@ class TestTheAnswerSide:
         )  # the question's template audio, gone with its page
 
         rig.gate.answer_sounds(object(), ["back.mp3"])
+        rig.gate.on_will_play_tags(["back.mp3"], "answer", None)
         assert not rig.gate.quiet
 
         rig.gate.clip_ended(None)
