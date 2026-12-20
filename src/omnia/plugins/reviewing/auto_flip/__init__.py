@@ -222,6 +222,9 @@ class AutoFlipPlugin(FeaturePlugin):
             self._subscribe(
                 "reviewer_will_play_answer_sounds", self._audio.on_answer_sounds
             )
+            # Tracks a clip actually playing (TODO 44): av_player's own queue is already empty
+            # while the last clip of a side plays, so on_media_idle needs this to not arm early.
+            self._subscribe("av_player_will_play", self._audio.on_clip_started)
             self._subscribe("av_player_did_end_playing", self._audio.on_audio_end)
             # Also watch HTML5 <audio>/<video> the template plays itself (no [sound:] AV
             # tags -> invisible to av_player): inject the watcher on both sides and hold /

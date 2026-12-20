@@ -1012,6 +1012,44 @@ class TestHtml5MediaWait:
 
         plugin.on_disable(ctx)
 
+    def test_media_idle_does_not_arm_while_the_last_clip_still_plays(
+        self, gui_hooks, monkeypatch
+    ):
+        """TODO 44: ``av_player`` pops a clip off its queue the instant it starts, so the
+        queue is already empty while that LAST clip (e.g. the spoken verdict's pause, then
+        the card's own answer audio) is still audibly playing. A side query that does not
+        come from ``av_player_did_end_playing`` (here, the unrelated HTML5 watcher's
+        ``media_idle``) must not treat that empty queue as "nothing is playing"."""
+        import aqt
+
+        schedule: list = []
+        _fake_mw(monkeypatch, schedule, [], card=object())
+
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
+            settings=_settings(wait_for_audio=True, delay_question_seconds=5),
+            web=_FakeWeb(),
+        )
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        plugin._active = True
+
+        gui_hooks.reviewer_will_play_question_sounds.fire(object(), ["a.mp3"])
+        # av_player pops "a.mp3" off its queue the moment it starts playing it.
+        aqt.sound.av_player._enqueued = []
+        gui_hooks.av_player_will_play.fire(object())
+
+        # An unrelated HTML5-media event fires while "a.mp3" is still the one playing: must
+        # not arm — the queue being empty does not mean nothing is playing.
+        plugin._audio.on_media_idle({}, None)
+        assert schedule == []
+
+        # The clip actually ends -> now arm.
+        gui_hooks.av_player_did_end_playing.fire(object())
+        assert len(schedule) == 1
+
+        plugin.on_disable(ctx)
+
     def test_audio_end_waits_for_html5_media(self, gui_hooks, monkeypatch):
         import aqt
 
