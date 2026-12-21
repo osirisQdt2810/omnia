@@ -1,6 +1,6 @@
 {
   "files": {
-    "__init__.py": "dce675c4fcda30696047368b7e0093a611523ccbeabea584d48d5a8ecf1c044e",
+    "__init__.py": "3b3b17810716d287d40f428e0d175ba304f44090c84d939b57daeb6e9597ddd8",
     "client/__init__.py": "82c9a89934dd84c94dbc8db0b0a57fcad92e0881d9be4cefb7b6c66bc6dce292",
     "client/admin.py": "de6c8f320dfc41b3576e966a1ef0faf7338cc48f53eb05678023cc8fcee4b076",
     "client/api_paths.py": "7f859582694b1ea726b78e2f3aeb7edc46fc97ff2f2ab1adb723f2fb89145404",
@@ -29,6 +29,6 @@
     "client/streaming/websocket.py": "69601a96d4056a866de921e7d9f24aee1e41a0ea9b7cafd5ef728fe866c4ebed",
     "client/transport.py": "821837b33f19b5582df726f5bf2be438cdeed7445a82c4eb1748c74c1a369af3"
   },
-  "sha256": "0cb7239d9045626edf1ed61f2cbf5a624f642060ced1b603039b78f431ed7e45",
-  "version": "1.5.0"
+  "sha256": "a210a720fef8f58302c3ad2e87690bf2fa98aa08659f57a5b27f48ffe9076437",
+  "version": "1.5.1"
 }

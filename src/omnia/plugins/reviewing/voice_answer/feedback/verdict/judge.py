@@ -6,7 +6,8 @@ Voice Answer's own check decides; this only reads its result for the card on scr
 * **Correct**: on a card with key phrases, every key phrase reached its threshold; on a short
   answer (one word, phrase or sentence the matching strategy checks), what was heard, after the
   acoustic check's correction, is the answer word for word once case and punctuation are dropped
-  (another form of the word, "pounced" for "pounce", is not);
+  (another form of the word, "pounced" for "pounce", is not; a compound written apart or joined,
+  "nail brush" for "nailbrush", is the same answer);
 * **Incorrect**: anything else that was checked.
 
 A card not answered by voice, a long answer without key phrases (never graded) and a language
@@ -56,7 +57,17 @@ class VerdictJudge:
         if not attempt.accepted or not heard:
             return False
         text = str(getattr(result.answer, "text", "") or "")
-        return any(heard == self.words(answer) for answer in (text, *text.splitlines()))
+        return any(
+            self.same_words(heard, self.words(answer))
+            for answer in (text, *text.splitlines())
+        )
+
+    @staticmethod
+    def same_words(heard: list[str], answer: list[str]) -> bool:
+        """The same words, or the same letters split differently: "nail brush" said for
+        "nailbrush", "ice cream" for "ice-cream" (a speech model writes compounds either way).
+        """
+        return heard == answer or (bool(answer) and "".join(heard) == "".join(answer))
 
     @staticmethod
     def words(text: str) -> list[str]:
