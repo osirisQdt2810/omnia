@@ -237,8 +237,9 @@ class ConfigField:
             or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
             (``"mode=auto"``), or ``"<key>!=<value>"`` for every value but that one. While that
             switch is off (or another value is chosen), this
-            field is hidden (greyed with the reason with :attr:`dim_when_off`); its value is
-            kept and saved as it is. ``""``: it always acts.
+            field is hidden, never greyed: a toggle's child rows disappear (TODO 52), and the
+            page indents each one a level deeper than the row it depends on. Its value is kept
+            and saved as it is. ``""``: it always acts.
         allow_new: For a ``note_type``: a name the collection does not have yet may be typed,
             because the feature creates it the first time it is used. Without it, only an
             existing one can be picked (a stored name that has gone is still kept). A ``deck``
@@ -300,10 +301,6 @@ class ConfigField:
             own model row ``"ai_presets.stt"``), where that row would only be shown read-only.
             Its blank value reads that row's, so a scope that never picks one follows the
             feature-wide choice. The feature's own page does not draw it. ``""``: none.
-        dim_when_off: For a field with :attr:`requires`: drawn greyed, with the reason, while
-            its switch is off (or another value is chosen). By default such a field is HIDDEN
-            then, and shown again with its switch; its value is kept either way. Opt-in, for a
-            field whose presence teaches more than its absence.
         inline_with: For a number: the key of another number field of the same form drawn on
             THIS row, after this one's input and :attr:`inline_joiner` ("Grace: [2] s + [0.5] s
             per extra key phrase"); that field gets no row of its own, and this one's ⓘ explains
@@ -366,7 +363,6 @@ class ConfigField:
     scoped_only: bool = False
     per_machine: bool = False
     required: bool = False
-    dim_when_off: bool = False
     guide: str = ""
     guide_label: str = ""
     stands_in_for: str = ""

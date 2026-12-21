@@ -70,6 +70,7 @@ class StudyPathNoteType(PersistedModel):
     )
     role: str = Field(
         Role.NONE.value,
+        requires="enabled",
         title=Text("Role of its cards", "Vai trò của thẻ"),
         choices=ROLES,
         choice_labels=ROLE_LABELS,

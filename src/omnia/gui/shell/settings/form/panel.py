@@ -111,7 +111,6 @@ _REQUIRES_KEYS = (
     "requiresValue",
     "requiresChoice",
     "requiresNot",
-    "requiresHides",
 )
 
 

@@ -778,7 +778,7 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field-control {
   grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; min-width: 0;
 }
-.omnia-field-help, .omnia-field-reason, .omnia-field-shared { grid-column: 1; }
+.omnia-field-help, .omnia-field-shared { grid-column: 1; }
 /* Where a row acts, on the feature's own page (ConfigField.shared_note). */
 .omnia-field-shared { margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); font-style: italic; }
 /* A view switch on a row (`views`), at the right of its label: which rows below are shown. */
@@ -787,8 +787,7 @@ body[data-kind="embedded"] .omnia-content {
    linkViews): set aside, not `hidden`, which the row's own switch owns. */
 .omnia-field[data-view-off] { display: none; }
 .omnia-field[data-view-away] > .omnia-field-control,
-.omnia-field[data-view-away] > .omnia-field-help,
-.omnia-field[data-view-away] > .omnia-field-reason { display: none; }
+.omnia-field[data-view-away] > .omnia-field-help { display: none; }
 /* Numbers on one row (`inline_with`): side by side, the joiner between them. Each "joiner +
    input + unit" group stays whole, and the groups wrap within the room the row's title leaves
    (at least 45% of the row is the title's), right-aligned like every control: a narrow window
@@ -836,7 +835,7 @@ body[data-kind="embedded"] .omnia-content {
 }
 /* However wide the row grows, its words keep a line that reads in one sweep (UI_DESIGN §4.3:
    help is a line of at most 80 characters). */
-.omnia-field-help, .omnia-field-reason, .omnia-choice-help,
+.omnia-field-help, .omnia-choice-help,
 .omnia-ov-sub { max-width: 80ch; }
 /* Inline code in the help, e.g. a value you could type. The plugins author these with RST
    double backticks; leaving them as literal characters put ``vi`` on screen. */
@@ -849,20 +848,17 @@ body[data-kind="embedded"] .omnia-content {
 
 /* A child row (05-form.js `data-child`): a field that only acts while a switch is on
    (ConfigField.requires), or one shown only in a tab of the view switch above it
-   (ConfigField.view). Set under its parent, indented with a connector; a field that requires
-   one is greyed with the reason while the parent is off — its value kept. The control itself
-   is inert, so it cannot be changed by accident. */
-.omnia-field[data-child] { padding-left: 34px; }
+   (ConfigField.view). Set under its parent, indented with a connector, one level deeper per
+   level of the chain (`--omnia-depth`, 05-form.js markDepths: grandparent → parent → child);
+   a field that requires one is hidden, never greyed, while the parent is off — its value
+   kept. */
+.omnia-field[data-child] { padding-left: calc(16px + 18px * var(--omnia-depth, 1)); }
 .omnia-field[data-child]::before {
-  content: ""; position: absolute; left: 18px; top: -1px; width: 9px; height: 22px;
+  content: ""; position: absolute; left: calc(18px * var(--omnia-depth, 1)); top: -1px;
+  width: 9px; height: 22px;
   border-left: 1.5px solid var(--hairline-strong); border-bottom: 1.5px solid var(--hairline-strong);
   border-bottom-left-radius: 5px; pointer-events: none;
 }
-.omnia-field[aria-disabled="true"] .omnia-field-label,
-.omnia-field[aria-disabled="true"] .omnia-field-control,
-.omnia-field[aria-disabled="true"] .omnia-field-help { opacity: .45; }
-.omnia-field-reason { margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); }
-.omnia-field-reason[hidden] { display: none; }
 /* A dependent row hidden while its switch is off (an AI feature's model, `requiresHides`). */
 .omnia-field[hidden] { display: none; }
 

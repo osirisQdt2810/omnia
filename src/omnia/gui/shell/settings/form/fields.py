@@ -435,10 +435,7 @@ def _requires_payload(
         if "!=" in field.requires:
             # Freed by every value BUT this one.
             payload["requiresNot"] = True
-    if not field.dim_when_off:
-        # A child of its switch: hidden while the switch is off (its value kept), unless it
-        # asked to be greyed with the reason instead.
-        payload["requiresHides"] = True
+    # A child of its switch: hidden while the switch is off (its value kept), never greyed.
     return payload
 
 
@@ -521,13 +518,13 @@ def _required_switch(
 ) -> Optional[tuple[ConfigField, str]]:
     """The switch ``field`` only acts under and the value it wants (``""`` for a ``bool``).
 
-    ``None`` when it names none the page draws. The page greys ``field`` while that switch is
+    ``None`` when it names none the page draws. The page hides ``field`` while that switch is
     off, so the switch has to be a ``bool`` row of the SAME form (or a number, off at 0), or (``"<key>=<value>"``) a
     ``choice`` row of it offering that value, or a field picker offering it as a fixed entry
     (``"<key>!=<value>"``: any other value): a key
     spelt wrong, a value the choice does not
     offer, a field the plugin hides, one a track owns, or the field itself would leave the page
-    looking for a control that is not there. Not resolving costs the greying, never the field.
+    looking for a control that is not there. Not resolving costs the hiding, never the field.
     """
     key, _, wanted = field.requires.replace("!=", "=", 1).partition("=")
     switch = by_key.get(key) if key else None

@@ -347,29 +347,16 @@
       row.appendChild(el("div", "omnia-field-shared", field.sharedNote));
     }
     // Only set when Python found the switch this field depends on (`linkRequires` drives it).
-    // A row hidden rather than greyed while it is off (`requiresHides`) needs no reason.
-    let reason = null;
     if (field.requires) {
       row.setAttribute("data-requires", field.requires);
     }
     // A child row, drawn under its parent indented with a connector (page.css): one a switch or
     // a choice above it frees (`requires`), and one shown only in a tab of the view switch
-    // above it (`view`), so every row of a tab is drawn as the child it is.
+    // above it (`view`), so every row of a tab is drawn as the child it is. How deep it sits
+    // (a grandchild one level deeper than its parent) is set once the whole form is drawn
+    // (`markDepths`).
     if (field.requires || field.view) {
       row.setAttribute("data-child", "");
-    }
-    if (field.requires && !field.requiresHides) {
-      reason = el("div", "omnia-field-reason", field.requiresValue === undefined ? t(
-        "Turn on \u201c{name}\u201d to use this.",
-        "Bật \u201c{name}\u201d để dùng mục này.",
-        {name: field.requiresLabel || ""}
-      ) : t(
-        "Choose \u201c{choice}\u201d in \u201c{name}\u201d to use this.",
-        "Chọn \u201c{choice}\u201d ở \u201c{name}\u201d để dùng mục này.",
-        {choice: field.requiresChoice || "", name: field.requiresLabel || ""}
-      ));
-      reason.hidden = true;
-      row.appendChild(reason);
     }
     // `extra` forwarded, not swallowed: a control that owns more than one setting registers the
     // others through here, and a row that dropped them would save only part of what was set.
@@ -385,17 +372,10 @@
       views: views,
       // The numbers on its line with a switch of their own (`linkRequires` follows them).
       inlines: inlines,
-      // Hidden while its switch is off (`requiresHides`, the default), or greyed with the
-      // reason for a field that asked to be dimmed; read on save either way, so the value is
-      // kept as it is.
+      // Hidden while its switch is off, never greyed (TODO 52); read on save either way, so
+      // the value is kept as it is.
       setAvailable: function (on) {
-        if (field.requiresHides) {
-          hideRow(row, !on);
-          return;
-        }
-        row.setAttribute("aria-disabled", String(!on));
-        holder.inert = !on;
-        if (reason) { reason.hidden = on; }
+        hideRow(row, !on);
       },
     };
   }
@@ -448,7 +428,44 @@
   }
 
   /**
-   * Hide each field whose switch is off (grey it, for a field that asked to be dimmed), and
+   * Indent each child row one level deeper than the row it depends on, however deep the chain
+   * runs (grandparent → parent → child): its parent is the switch it `requires` when that is
+   * drawn on this form, else the view switch whose tab it is shown in. The depth is a number on
+   * the row (`data-depth`) and the CSS custom property page.css indents by (`--omnia-depth`).
+   * @param {!Array<!Object>} fields The field payloads.
+   * @param {!Object<string, !Object>} rows The built rows, by key.
+   */
+  function markDepths(fields, rows) {
+    const byKey = {};
+    fields.forEach(function (field) { byKey[field.key] = field; });
+    const parentOf = function (field) {
+      if (field.requires && rows[field.requires]) {
+        return field.requires;
+      }
+      return field.view && rows[field.view] ? field.view : null;
+    };
+    const depthOf = function (key, seen) {
+      const field = byKey[key];
+      const parent = field ? parentOf(field) : null;
+      if (!parent || seen[key]) {
+        return 0;
+      }
+      seen[key] = true;
+      return depthOf(parent, seen) + 1;
+    };
+    fields.forEach(function (field) {
+      const depth = depthOf(field.key, {});
+      const row = rows[field.key];
+      if (!depth || !row || !row.node) {
+        return;
+      }
+      row.node.setAttribute("data-depth", String(depth));
+      row.node.style.setProperty("--omnia-depth", String(depth));
+    });
+  }
+
+  /**
+   * Hide each field whose switch is off (never grey it), and
    * follow the switches while the panel is open. A field whose switch is itself hidden is
    * hidden too, whatever that switch holds: nested dependents follow their whole chain. A
    * hidden field keeps its value and is still saved as it is.
@@ -741,6 +758,7 @@
     });
     linkRequires(fields.concat(switched), rows);
     linkViews(fields, rows);
+    markDepths(fields, rows);
     if (!nested) {
       forms.push(form);
     }

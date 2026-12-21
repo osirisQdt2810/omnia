@@ -1112,7 +1112,7 @@ class TestTheKeyPhraseRows:
 
     def test_on_a_note_types_page_they_are_hidden_while_it_is_none(self):
         rows = _rows(for_scope=True)
-        wanted = ("key_phrases_field", "{none}", True, True)
+        wanted = ("key_phrases_field", "{none}", True)
 
         for key in ("phrase_threshold", "semantic_check"):
             row = rows[key]
@@ -1120,7 +1120,6 @@ class TestTheKeyPhraseRows:
                 row["requires"],
                 row["requiresValue"],
                 row["requiresNot"],
-                row["requiresHides"],
             ) == wanted
             assert "sharedNote" not in row
         # The grace's second number, on its row: hidden there.

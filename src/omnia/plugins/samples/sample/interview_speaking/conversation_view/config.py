@@ -62,6 +62,7 @@ class ConversationViewNoteType(PersistedModel):
     )
     question_field: str = Field(
         DEFAULT_QUESTION_FIELD,
+        requires="enabled",
         title=Text("Field with the question", "Field chứa câu hỏi"),
         renders_as="note_field",
         description=Help(
@@ -83,6 +84,7 @@ class ConversationViewNoteType(PersistedModel):
     )
     answer_field: str = Field(
         DEFAULT_ANSWER_FIELD,
+        requires="enabled",
         title=Text("Field with your answer", "Field chứa câu trả lời của bạn"),
         renders_as="note_field",
         description=Help(
@@ -98,6 +100,7 @@ class ConversationViewNoteType(PersistedModel):
     )
     fallback_field: str = Field(
         DEFAULT_FALLBACK_FIELD,
+        requires="enabled",
         title=Text("Fallback answer field", "Field câu trả lời dự phòng"),
         renders_as="note_field",
         description=Help(
@@ -117,6 +120,7 @@ class ConversationViewNoteType(PersistedModel):
     )
     follow_ups_field: str = Field(
         DEFAULT_FOLLOW_UPS_FIELD,
+        requires="enabled",
         title=Text("Field with the follow-ups", "Field chứa câu hỏi tiếp theo"),
         renders_as="note_field",
         description=Help(
@@ -145,6 +149,7 @@ class ConversationViewNoteType(PersistedModel):
     )
     key_phrases_field: str = Field(
         DEFAULT_KEY_PHRASES_FIELD,
+        requires="enabled",
         title=Text("Key phrases field", "Field cụm từ khóa"),
         renders_as="note_field",
         description=Help(
@@ -166,6 +171,7 @@ class ConversationViewNoteType(PersistedModel):
     )
     mock_field: str = Field(
         DEFAULT_MOCK_FIELD,
+        requires="enabled",
         title=Text(
             "Field marking a mock interview", "Field đánh dấu buổi phỏng vấn thử"
         ),
@@ -189,6 +195,7 @@ class ConversationViewNoteType(PersistedModel):
     )
     rubric_field: str = Field(
         DEFAULT_RUBRIC_FIELD,
+        requires="enabled",
         title=Text("Field with the rubric", "Field chứa rubric"),
         renders_as="note_field",
         description=Help(

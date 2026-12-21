@@ -134,6 +134,9 @@ function rows() {
       away: row.hasAttribute("data-view-away"),
       // Drawn as a child of the row above it: indented, with a connector (page.css).
       child: row.hasAttribute("data-child"),
+      // How many levels deep it is drawn (05-form.js markDepths), and the indent it is given.
+      depth: Number(row.getAttribute("data-depth") || 0),
+      indent: Number(row.style["--omnia-depth"] || 0),
       reason: reason && !reason.hidden ? reason.textContent : "",
     });
   });
@@ -473,15 +476,12 @@ class TestTheShippedPanel:
 
         assert opened == "true"
 
-    def test_a_field_that_asks_to_be_dimmed_is_greyed_with_the_reason(
-        self, run_in_page
-    ):
+    def test_a_child_row_is_hidden_never_greyed_and_says_no_reason(self, run_in_page):
         payload = panel_payload(
             plugin_id="va",
             name="Kit",
             fields=[
                 ConfigField("main", "Main", "bool", default=False),
-                ConfigField("dim", "Dim", "int", requires="main", dim_when_off=True),
                 ConfigField("gone", "Gone", "int", requires="main"),
             ],
             values={},
@@ -491,9 +491,63 @@ class TestTheShippedPanel:
             _PAGE, _script(), _READ, _open(payload), "out.push(rows());"
         )
 
-        assert (drawn[1]["greyed"], drawn[1]["hidden"]) == (True, False)
-        assert drawn[1]["reason"] == "Turn on “Main” to use this."
-        assert (drawn[2]["greyed"], drawn[2]["hidden"]) == (False, True)
+        assert (drawn[1]["greyed"], drawn[1]["hidden"], drawn[1]["reason"]) == (
+            False,
+            True,
+            "",
+        )
+
+    def test_each_child_sits_one_level_deeper_than_its_parent(self, run_in_page):
+        payload = panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                ConfigField("grand", "Grandparent", "bool", default=True),
+                ConfigField("parent", "Parent", "bool", default=True, requires="grand"),
+                ConfigField("child", "Child", "bool", default=True, requires="parent"),
+                ConfigField("aunt", "Aunt", "int", default=1, requires="grand"),
+                ConfigField("alone", "Alone", "int", default=1),
+            ],
+            values={},
+        )
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(payload), "out.push(rows());"
+        )
+
+        assert [row["depth"] for row in drawn] == [0, 1, 2, 1, 0]
+        assert [row["indent"] for row in drawn] == [0, 1, 2, 1, 0]
+        assert [row["child"] for row in drawn] == [False, True, True, True, False]
+
+    def test_voice_answers_rows_nest_by_their_whole_chain(
+        self, run_in_page, voice_payload
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(voice_payload), "out.push(rows());"
+        )
+        depth = {key: drawn[keys.index(key)]["depth"] for key in keys}
+
+        # Mode (a view switch) → Say “done” (its On the answer tab) → its mode → its wait.
+        assert [
+            depth[key]
+            for key in (
+                "mode",
+                "done_enabled",
+                "done_mode",
+                "done_listen_after_seconds",
+            )
+        ] == [0, 1, 2, 3]
+        # Grade spoken answers → self-correction → per extra try.
+        assert [
+            depth[key]
+            for key in (
+                "grade_from_coverage",
+                "self_correction_penalty",
+                "penalty_per_try",
+            )
+        ] == [0, 1, 2]
 
     def test_choosing_auto_frees_the_hands_free_settings(
         self, run_in_page, voice_payload
@@ -655,8 +709,15 @@ class TestTheShippedPanel:
     def test_the_child_style_is_drawn_from_the_child_mark(self):
         sheet = read_asset(settings_html.__file__, "web", "page.css")
 
-        assert ".omnia-field[data-child] { padding-left: 34px; }" in sheet
+        # One level is 34 px as before; each level deeper adds 18 px (`--omnia-depth`).
+        assert (
+            ".omnia-field[data-child] { padding-left: calc(16px + 18px * "
+            "var(--omnia-depth, 1)); }"
+        ) in sheet
         assert ".omnia-field[data-child]::before {" in sheet
+        assert "left: calc(18px * var(--omnia-depth, 1))" in sheet
+        # Nothing greys a row any more: a child disappears with its switch (TODO 52).
+        assert "aria-disabled" not in sheet
         # One mark for every child row: none indented by a route of its own.
         assert ".omnia-field[data-requires]" not in sheet
 
