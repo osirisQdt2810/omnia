@@ -163,6 +163,13 @@ class AcousticCheck(RecognitionHint):
             return Hearing(heard, note=FAILED.format(error=exc))
         if not scored.by_sounds:
             return Hearing(heard, note=TOO_OLD)
+        if not (scored.phonemes and scored.phonemes[0]):
+            # What was heard has a word the model's G2P cannot read ("D'oh."): its score is the
+            # floor, so any ratio against it would be meaningless (it swapped in "Dolphin.").
+            logger.info(
+                "voice_answer: by sounds, %r has no phonemes: kept", heard.text.strip()
+            )
+            return Hearing(heard)
         # Only a candidate the phonemes actually recognised can be: the mean per phoneme alone
         # lets a long answer forced onto silence pass for a short word (``SoundGate``).
         scores = SoundGate().screen(scored.scores, scored.phonemes, scored.heard)

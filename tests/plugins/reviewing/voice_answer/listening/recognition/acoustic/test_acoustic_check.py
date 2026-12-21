@@ -136,6 +136,19 @@ class TestBySounds:
 
         assert hearing.transcript.text == "D'oh." and hearing.acceptance is None
 
+    def test_a_heard_text_without_phonemes_is_kept(self):
+        # The real cause of "D'oh." → "Dolphin.": the G2P had no phonemes for "d'oh", so the
+        # scorer gave it the floor (log 1e-10) and any answer looked 10^8 times likelier.
+        hearing = self._hear(
+            {"D'oh.": -23.03, "Dolphin.": -3.0},
+            expected="dolphin",
+            said="D'oh.",
+            heard=("d", "ɑ", "l", "f", "ɪ", "n"),
+            phonemes={"D'oh.": (), "Dolphin.": ("d", "ɑ", "l", "f", "ɪ", "n")},
+        )
+
+        assert hearing.transcript.text == "D'oh." and hearing.acceptance is None
+
     def test_sounds_unlike_the_answers_are_never_accepted(self):
         # Seen in a retry: "So, so." /s oʊ s oʊ/ passed as "Swipe.".
         hearing = self._hear(
