@@ -14,10 +14,8 @@ Bạn học một thẻ luyện nói:
    nó model riêng ở **Model**.
 
    ![Trang của Voice Answer, phần Nghe](images/02-pane.vi.png)
-3. **Thiết lập các thẻ.** Voice Answer chạy trên mọi thẻ với các cài đặt trên trang của nó, trong
-   năm nhóm, theo thứ tự một câu trả lời đi qua: **Nghe**, **Nhận dạng**, **Đáp án của thẻ**,
-   **Chấm điểm** (bên trong có **Khớp đáp án ›**, **Cụm từ khóa ›**, **Điểm câu trả lời nói ›** và
-   **Các dải điểm**) và **Sau khi trả lời**. Nhấn tiêu đề có › để mở:
+3. **Thiết lập các thẻ.** Voice Answer chạy trên mọi thẻ với các cài đặt trên trang của nó (nhấn
+   tiêu đề có › để mở):
    - **Đáp án của thẻ** chứa các field nó đọc. Đó là field của riêng một note type, nên chỉ được
      chọn cho một note type hoặc thẻ (xem ý tiếp theo); trên trang, chúng ghi *Chọn một note type
      / thẻ ở Note type / thẻ để chọn field của nó*. Để trống thì Voice Answer tự nhận ra từ thẻ:
@@ -27,12 +25,8 @@ Bạn học một thẻ luyện nói:
        tốt sẽ nói, các cụm cách nhau bằng `||`: *wake up || have breakfast || take the bus ||
        listen to a podcast*. Để trống thì tìm field có tên như *Key phrases* (*KeyPhrases*, *Key
        Phrases*); field khác cũng được khi bạn chọn nó, ở thẻ từ vựng chính là từ đó (*Word*).
-       Thẻ không có cụm từ khóa thì được nghe, và chỉ được chấm như một đáp án ngắn.
-     - **Không** ở **Field cụm từ khóa**: note type không có cụm từ khóa, và trang của nó ẩn những
-       gì chỉ dùng cho chúng (**Cụm từ khóa ›** và phần ân hạn cho mỗi cụm từ khóa thêm). Trên
-       trang của chính Voice Answer, các dòng đó ghi *Chỉ cho note type có cụm từ khóa*.
-
-       ![Trang của một note type: Field cụm từ khóa là Không, và Chấm điểm không còn nhóm Cụm từ khóa](images/15-key-phrases-none.vi.png)
+       Thẻ không có cụm từ khóa thì được nghe, và chỉ được chấm như một đáp án ngắn; chọn
+       **Không** khi note type không có chúng ([Note type không có cụm từ khóa](#note-type-không-có-cụm-từ-khóa)).
    - **Đưa về từ gốc** (trong **Chấm điểm › Khớp đáp án ›**): bật thì *invested* được tính cho
      *invest* và *resilient* cho *resilience*, cho cả đáp án mẫu lẫn cụm từ khóa; tắt thì chỉ đúng
      từ đó mới được tính. Hãy tắt khi đáp án là chính xác từ đó.
@@ -531,6 +525,14 @@ là chưa đúng. Câu trả lời dài không có cụm từ khóa, và thẻ k
 template của bạn. Template tự phát audio của nó (một trình phát audio trong thẻ, như của
 AnkiVocabulary) cũng chờ câu đọc kết quả và khoảng nghỉ, tối đa vài giây.
 
+### Note type không có cụm từ khóa
+
+Chọn **Không** ở **Field cụm từ khóa** của một note type (**Note type / thẻ**): trang của nó ẩn
+những gì chỉ dùng cho cụm từ khóa (**Cụm từ khóa ›** và phần ân hạn cho mỗi cụm từ khóa thêm).
+Trên trang chung, các dòng đó ghi *Chỉ cho note type có cụm từ khóa*.
+
+![Trang của một note type: Field cụm từ khóa là Không, và Chấm điểm không còn nhóm Cụm từ khóa](images/15-key-phrases-none.vi.png)
+
 ### Qua thẻ bằng giọng nói
 
 Sau một câu trả lời nói, mặt sau của thẻ có thể tự qua mà không cần nhấn phím. Voice Answer đánh
@@ -556,16 +558,12 @@ làm theo công tắc của nó:
 Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
 *pounce*: *Correct*, rồi thẻ tiếp theo.
 
-- **Mức điểm là của câu trả lời đầu tiên.** Qua thẻ giống nhấn Enter: Good, hoặc mức điểm Voice
-  Answer đã đo từ câu trả lời đầu tiên (**Chấm câu trả lời nói**). Nói lại chỉ là luyện tập: nó
-  không bao giờ đổi điểm.
-- **“done” và các công tắc này:** sau câu trả lời đúng khi bật **Qua thẻ khi trả lời đúng**, hoặc
-  câu sai khi bật **Nói lại khi trả lời sai**, “done” không được nghe. Khi công tắc của kết quả đó
-  tắt, “done” dùng được nếu bật **Nói “done” để qua thẻ**.
-- **Giữa các lần thử** chỉ đọc câu ngắn; audio của thẻ không phát lại. Không nói gì thì không tính
-  là một lần thử: nó lặng lẽ nghe lại.
-- **Auto Flip** không tạm dừng: bên nào qua thẻ trước thì thắng, bên kia dừng lại. Đặt Auto Flip
-  là *Bán tự động: chỉ tự lật* để mặt đáp án chỉ do giọng nói của bạn quyết định.
+- **Mức điểm là của câu trả lời đầu tiên:** qua thẻ như nhấn Enter; nói lại chỉ là luyện tập.
+- **“done”** không được nghe khi công tắc của kết quả đó bật; khi tắt, “done” dùng được nếu bật
+  **Nói “done” để qua thẻ**.
+- **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.
+- **Auto Flip** không tạm dừng: bên nào qua thẻ trước thì thắng. Dùng *Bán tự động: chỉ tự lật*
+  để mặt đáp án chỉ do giọng nói quyết định.
 
 ## Lưu ý
 
@@ -669,7 +667,7 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt, từ trên
   xuống theo thứ tự một câu trả lời đi qua: **Nghe**, **Nhận dạng**, **Đáp án của thẻ**, **Chấm
   điểm** (**Khớp đáp án ›**, **Cụm từ khóa ›**, **Điểm câu trả lời nói ›**, **Các dải điểm**) và
-  **Sau khi trả lời** (qua thẻ bằng giọng nói, nhận xét của AI). Nhóm có › mở bằng tiêu đề và giữ như bạn để lại.
+  **Sau khi trả lời**. Nhóm có › mở bằng tiêu đề và giữ như bạn để lại.
 - **Note type / thẻ**, cạnh **Hướng dẫn** trên trang của nó: cài đặt riêng của một note type hoặc
   một thẻ, kể cả **Model giọng nói** và **Model chấm điểm** riêng.
 - Grading Status › **Thứ tự chấm**: Answer Grading hay Voice Answer quyết định.

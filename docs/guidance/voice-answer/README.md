@@ -14,10 +14,8 @@ You study a [speaking card](terms.md#speaking-card):
    give it its own under **Model**.
 
    ![Voice Answer's page, Listening: Shortcut to record an answer, Language you answer in, Microphone, How noise is handled and How recording starts](images/02-pane.png)
-3. **Set up your cards.** Voice Answer runs on every card with the settings on its page, in five
-   groups, in the order an answer flows: **Listening**, **Recognition**, **The card's answer**,
-   **Grading** (with **Answer match ›**, **Key phrases ›**, **Spoken score ›** and **Grade bands**
-   inside it) and **After answering**. Click a title with › to open it:
+3. **Set up your cards.** Voice Answer runs on every card with the settings on its page (click a
+   title with › to open it):
    - **The card's answer** holds the fields it reads. They are a note type's own, so they are
      chosen only for a note type or card (see the next point); on the page they read *Pick a note
      type / card under Note types / cards to choose its fields*. Left blank, Voice Answer works
@@ -28,12 +26,8 @@ You study a [speaking card](terms.md#speaking-card):
        says, `||` between phrases: *wake up || have breakfast || take the bus || listen to a
        podcast*. Blank finds a field named like *Key phrases* (*KeyPhrases*, *Key Phrases*); any
        other field works once you pick it, on a vocabulary card the word itself (*Word*). A card
-       with no key phrases is heard and graded only as a short answer.
-     - **None** in **Key phrases field**: the note type has no key phrases, and its page hides
-       what only acts on them (**Key phrases ›** and the grace per extra key phrase). On Voice
-       Answer's own page those rows read *Only for note types with key phrases*.
-
-       ![A note type's page: Key phrases field reads None, and Grading shows no Key phrases group](images/15-key-phrases-none.png)
+       with no key phrases is heard and graded only as a short answer; pick **None** when the note
+       type has none ([A note type without key phrases](#a-note-type-without-key-phrases)).
    - **Reduce words to their stem** (in **Grading › Answer match ›**): on, *invested* counts for
      *invest* and *resilient* for *resilience*, for the model answer and the key phrases alike;
      off, only the word itself counts. Turn it off when the exact word is the answer.
@@ -538,6 +532,14 @@ nothing. It plays even on a deck that does not play audio by itself, on every no
 never changes your card templates. A template that plays its own audio (an audio player in the
 card, as AnkiVocabulary's) waits for the verdict and the pause too, a few seconds at most.
 
+### A note type without key phrases
+
+Pick **None** in a note type's **Key phrases field** (**Note types / cards**): its page hides what
+only acts on key phrases (**Key phrases ›** and the grace per extra key phrase). On the shared
+page those rows read *Only for note types with key phrases*.
+
+![A note type's page: Key phrases field reads None, and Grading shows no Key phrases group](images/15-key-phrases-none.png)
+
 ### Move on by voice
 
 After a spoken answer, the back of the card can move on without a key. Voice Answer judges your
@@ -563,16 +565,12 @@ switch says:
 Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
 audio. You say *pounce*: *Correct*, and the next card.
 
-- **The grade is your first answer's.** Moving on is Enter: Good, or the grade Voice Answer
-  measured from your first answer (**Grade spoken answers**). Saying it again is practice: it
-  never changes the grade.
-- **“done” and these switches:** after a right answer while **Move on when it was right** is on,
-  or a wrong one while **Say it again when it was wrong** is on, “done” is not listened for.
-  With the switch of that verdict off, “done” works when **Say “done” to move on** is on.
-- **Between tries** only the clip is said; the card's own audio is not played again. Saying
-  nothing is no try: it listens again quietly.
-- **Auto Flip** is not paused: whichever moves on first wins, and the other stops. Set Auto
-  Flip to *Semi-auto: flip only* to leave the answer side to your voice.
+- **The grade is your first answer's:** moving on is Enter; saying it again is practice.
+- **“done”** is not listened for while that verdict's switch is on; with it off, “done” works
+  when **Say “done” to move on** is on.
+- **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
+- **Auto Flip** is not paused: whichever moves on first wins. Use *Semi-auto: flip only* to leave
+  the answer side to your voice.
 
 ## Watch out
 
@@ -676,7 +674,7 @@ audio. You say *pounce*: *Correct*, and the next card.
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings, top to
   bottom in the order an answer flows: **Listening**, **Recognition**, **The card's answer**,
   **Grading** (**Answer match ›**, **Key phrases ›**, **Spoken score ›**, **Grade bands**) and
-  **After answering** (moving on by voice, AI feedback). A group with › opens by its title and stays as
+  **After answering**. A group with › opens by its title and stays as
   you left it.
 - **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings,
   its own **Speech model** and **Scoring model** included.
