@@ -44,6 +44,12 @@ TEMPLATE_TEXT_KEYS = (*TEMPLATE_FIELD_KEYS, "cue_style", "unlocks_after")
 #: The swap lists: each a list of groups ``{"from": field, "to": field, "both": bool,
 #: "with": [{"from", "to", "both"}, …]}`` (ADR-093; ``both`` and ``with`` optional).
 TEMPLATE_SWAP_KEYS = ("front_swaps", "back_swaps")
+#: The older names a learner may hold a template key under (read while the key is absent):
+#: a sample never fills a key they already set this way.
+_STORED_AS: Mapping[str, tuple[str, ...]] = {
+    "back_swaps": ("back_audio_swaps", "back_audio"),
+    "front_swaps": ("swap_from", "swap_to"),
+}
 
 
 #: The forms a card template ticks (``{"choice": bool, "cue": bool, "type": bool}``).
@@ -135,8 +141,10 @@ class WordMasteryEntry:
         """Return ``stored`` (one stored entry) with only what it LACKS filled in.
 
         A template key the learner already has is their decision and is kept, as is everything
-        else in the entry (``enabled``, thresholds, keys a newer Omnia added). A stored
-        template table that is not a table is left alone. A brand-new entry is enabled.
+        else in the entry (``enabled``, thresholds, keys a newer Omnia added); so is a key they
+        hold under its older name (:data:`_STORED_AS`: ``back_audio_swaps`` for ``back_swaps``),
+        which is what Memory Stages reads while the new one is absent. A stored template table
+        that is not a table is left alone. A brand-new entry is enabled.
         """
         entry = dict(stored) if isinstance(stored, Mapping) else {"enabled": True}
         if not self.templates:
@@ -151,7 +159,8 @@ class WordMasteryEntry:
                 continue
             merged = dict(table or {})
             for key, value in keys.items():
-                if key not in merged:
+                held = (key, *_STORED_AS.get(key, ()))
+                if not any(name in merged for name in held):
                     merged[key] = (
                         [dict(v) if isinstance(v, Mapping) else v for v in value]
                         if isinstance(value, (list, tuple))
@@ -217,7 +226,8 @@ class FieldRenameSeed:
             value = out.get(key)
             if isinstance(value, str) and value in self._renames:
                 out[key] = self._renames[value]
-        for key in TEMPLATE_SWAP_KEYS:
+        # The swap lists under today's names and the older one a learner may still hold.
+        for key in (*TEMPLATE_SWAP_KEYS, "back_audio_swaps"):
             pairs = out.get(key)
             if isinstance(pairs, list):
                 out[key] = [self._pair(pair) for pair in pairs]

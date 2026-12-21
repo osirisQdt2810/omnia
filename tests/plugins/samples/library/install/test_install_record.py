@@ -272,6 +272,37 @@ class TestWordMasteryEntryKeys:
         assert entry["templates"]["B"] == ["newer", "shape"]
         assert entry["templates"]["C"] == {"unlocks_after": "B"}
 
+    def test_a_setting_held_under_its_older_name_is_never_filled_again(self):
+        # The learner kept one back swap under the older key: a sample's back_swaps would
+        # win over it on read, so it is not added.
+        sample = WordMasteryEntry.from_dict(
+            {
+                "templates": {
+                    "T": {
+                        "back_swaps": [
+                            {"from": "A", "to": "B"},
+                            {"from": "A", "to": "C"},
+                        ],
+                        "front_swaps": [{"from": "D", "to": "E"}],
+                    }
+                }
+            }
+        )
+        stored = {
+            "templates": {
+                "T": {
+                    "back_audio_swaps": [{"from": "A", "to": "B"}],
+                    "swap_from": "D",
+                    "swap_to": "F",
+                }
+            }
+        }
+
+        table = sample.merged_into(stored)["templates"]["T"]
+
+        assert "back_swaps" not in table and "front_swaps" not in table
+        assert table["back_audio_swaps"] == [{"from": "A", "to": "B"}]
+
     def test_the_restated_keys_are_memory_stages_own(self):
         import dataclasses
 
@@ -734,6 +765,26 @@ class TestRetiredFieldsInAStoredEntry:
             "Example 1 (audio filename)": "Example 1 (audio)",
         }
     )
+
+    def test_the_backs_older_swap_list_is_renamed_too(self):
+        stored = {
+            "templates": {
+                "word2mean": {
+                    "back_audio_swaps": [
+                        {
+                            "from": "Definition (audio filename)",
+                            "to": "Example 1 (audio)",
+                        }
+                    ]
+                }
+            }
+        }
+
+        merged = self._SEED.merged_into(stored)
+
+        assert merged["templates"]["word2mean"]["back_audio_swaps"] == [
+            {"from": "Definition (audio)", "to": "Example 1 (audio)"}
+        ]
 
     def test_swaps_and_field_keys_are_renamed_and_the_rest_kept(self):
         merged = self._SEED.merged_into(self._STORED)
