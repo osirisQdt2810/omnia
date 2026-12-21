@@ -1160,3 +1160,81 @@ class TestTheBanner:
         )
 
         assert mode == "edit"
+
+
+#: What ``unlisted`` answers: the listing with the feature off on the note types not listed.
+_UNLISTED_OFF = {
+    **_LISTING,
+    "runUnlisted": False,
+    "switched": "Auto Flip runs only on the note types listed",
+}
+
+
+def _run_unlisted(run_in_page, *steps: str) -> list:
+    bridge = (
+        _bridge()
+        .replace(
+            "const ANSWERS = ",
+            "const UNLISTED = {unlisted: " + json.dumps(_UNLISTED_OFF) + "};\n"
+            "const ANSWERS = ",
+        )
+        .replace(
+            "  if (cb) { cb(ANSWERS[key] || {}); }",
+            "  if (cb) { cb(UNLISTED[key] || ANSWERS[key] || {}); }",
+        )
+    )
+    return run_in_page(_PAGE, _PANE, _script(), bridge, *steps)
+
+
+def _unlisted_box() -> str:
+    return "document.querySelector('.omnia-nt-unlisted-box')"
+
+
+class TestRunOnOtherNoteTypes:
+    def test_the_foot_draws_the_switch_on_by_default_with_its_tip(self, run_in_page):
+        (drawn,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " const foot = document.querySelector('.omnia-nt-unlisted');"
+            " out.push([foot.querySelector('.omnia-nt-unlisted-text').textContent,"
+            f" {_unlisted_box()}.checked,"
+            " foot.querySelector('.omnia-nt-tip').textContent]);",
+        )
+
+        assert drawn == [
+            "Run on other note types",
+            True,
+            "Off: only the note types and cards listed above",
+        ]
+
+    def test_turning_it_off_sends_the_op_and_draws_the_answer(self, run_in_page):
+        sent_, checked, said = _run_unlisted(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            " out.push(sent('note-type', 'unlisted').map(function (m) { return m.data; }));",
+            f"out.push({_unlisted_box()}.checked);",
+            "out.push(document.getElementById('omnia-toast')"
+            ".querySelector('.omnia-toast-text').textContent);",
+        )
+
+        assert sent_ == [{"id": "va", "action": "unlisted", "on": False}]
+        assert checked is False
+        assert said == "Auto Flip runs only on the note types listed"
+
+    def test_a_refusal_draws_it_as_stored(self, run_in_page):
+        (checked,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge().replace(
+                "  if (cb) { cb(ANSWERS[key] || {}); }",
+                "  if (cb) { cb(key === 'unlisted' ? {error: 'Taken.'}"
+                " : (ANSWERS[key] || {})); }",
+            ),
+            "fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            f" out.push({_unlisted_box()}.checked);",
+        )
+
+        assert checked is True

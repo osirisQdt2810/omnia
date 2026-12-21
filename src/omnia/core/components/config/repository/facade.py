@@ -13,6 +13,7 @@ layer.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from copy import deepcopy
 from typing import Any, Optional
 
@@ -278,6 +279,25 @@ class ConfigRepository:
             machine = self._loader.read_file(_MACHINE_FILE)
             machine.setdefault(section, {}).update(local)
             self._loader.write_file(_MACHINE_FILE, machine)
+        self._reload()
+
+    def drop_section_keys(self, section: str, keys: Iterable[str]) -> None:
+        """Remove ``keys`` from ``section`` in its owning live file, and reload.
+
+        For a retired key (``update_section`` merges and cannot delete). Nothing is written
+        when the section holds none of them; ``machine.toml`` is not touched.
+        """
+        fname = self._file_for(section)
+        data = self._loader.read_file(fname)
+        own = data.get(section)
+        if not isinstance(own, dict):
+            return
+        gone = [key for key in keys if key in own]
+        if not gone:
+            return
+        for key in gone:
+            del own[key]
+        self._loader.write_file(fname, data)
         self._reload()
 
     def machine_keys(self, section: str) -> frozenset[str]:

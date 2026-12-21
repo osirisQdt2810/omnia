@@ -41,6 +41,8 @@ You study a [speaking card](terms.md#speaking-card):
      same everywhere.
    - **Only one card of a note type by voice:** switch the note type off with its **On/Off**
      icon, then add its card (for example *mean2word*) and switch it on. Settings are kept.
+   - **Only the note types you list:** at the foot of **Note types / cards**, switch **Run on
+     other note types** off. Voice Answer then answers only the note types and cards listed.
 4. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
    four points to cover.
 

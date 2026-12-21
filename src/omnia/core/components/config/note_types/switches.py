@@ -13,8 +13,12 @@ Before a scope could be switched off (:data:`~.overrides.ENABLED_KEY`), a featur
   every scope) and says nothing the learner chose;
 - then the key leaves every scope's values. A value that is not a bool is left as stored.
 
-Idempotent: once no scope holds a bool under the key, nothing is written. A feature-wide value
-of the key (in the section itself) is not this class's business: the manager says it in the log.
+Idempotent: once no scope holds a bool under the key, nothing is written.
+
+The key's feature-wide value (in the section itself) said what a note type with no scope read.
+``false`` there (on only where a scope said so) becomes the section's ``run_unlisted = false``
+(:meth:`ScopeSwitchAdoption.feature_wide`), unless the section already stores one, and the key
+leaves the section; ``true`` or anything else is left as stored (it changes nothing).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -26,6 +30,7 @@ from typing import Any, Optional
 
 from omnia.core.components.config.note_types.overrides import (
     ENABLED_KEY,
+    RUN_UNLISTED_KEY,
     NoteTypeOverrides,
 )
 
@@ -39,6 +44,18 @@ class ScopeSwitchAdoption:
 
     def __init__(self, key: str) -> None:
         self._key = key
+
+    def feature_wide(self, section: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+        """What the section's own ``false`` under the key becomes: ``{run_unlisted: False}``,
+        or ``{}`` when the section already stores a ``run_unlisted`` (it wins). None when the
+        section holds no ``false`` under the key (nothing to write, nothing to drop); otherwise
+        the caller writes the result and drops the key from the section.
+        """
+        if section.get(self._key) is not False:
+            return None
+        if isinstance(section.get(RUN_UNLISTED_KEY), bool):
+            return {}
+        return {RUN_UNLISTED_KEY: False}
 
     def adopt(self, section: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         """The section's override map with the key moved into switches, or None when no

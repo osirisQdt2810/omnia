@@ -40,6 +40,8 @@ Bạn học một thẻ luyện nói:
      giống nhau ở mọi nơi.
    - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tắt note type bằng biểu tượng
      **Bật/Tắt**, rồi thêm thẻ của nó (ví dụ *mean2word*) và bật thẻ đó. Cài đặt vẫn được giữ.
+   - **Chỉ các note type bạn liệt kê:** ở cuối **Note type / thẻ**, tắt **Chạy trên các note type
+     khác**. Khi đó Voice Answer chỉ trả lời các note type và thẻ trong danh sách.
 4. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê bốn
    ý cần nói.
 

@@ -333,3 +333,35 @@ class TestSwitch:
             42, "Vocab", {"delay": 9.0}, known=_KNOWN, card="back"
         )
         assert card["42"]["cards"]["back"]["enabled"] is True
+
+
+class TestRunUnlisted:
+    def test_of_section_reads_only_a_literal_false_as_off(self):
+        for value, on in ((False, False), (True, True), ("no", True), (None, True)):
+            section = {"run_unlisted": value} if value is not None else {}
+            assert NoteTypeOverrides.of_section(section).run_unlisted is on
+
+    def test_off_an_unlisted_note_type_is_off_and_a_listed_one_follows_its_switch(
+        self,
+    ):
+        stored = {
+            "1": {"name": "A", "values": {}},
+            "2": {"name": "B", "values": {}, "enabled": False},
+            "3": {"name": "C", "cards": {"c": {"values": {}}}},
+        }
+        overrides = NoteTypeOverrides(stored, run_unlisted=False)
+        assert overrides.enabled(1) is True
+        assert overrides.enabled(2) is False
+        assert overrides.enabled(9) is False
+        assert overrides.enabled(9, "c") is False
+        # A stored card under a note type that is not stored is listed.
+        assert overrides.enabled(3, "c") is True
+        assert overrides.enabled(3, "other") is False
+
+    def test_a_card_under_an_unlisted_note_type_stores_only_off(self):
+        stored = {"3": {"name": "C", "cards": {"c": {"values": {}}}}}
+        overrides = NoteTypeOverrides(stored, run_unlisted=False)
+        off = overrides.with_enabled(3, False, card="c")
+        assert off["3"]["cards"]["c"]["enabled"] is False
+        on = NoteTypeOverrides(off, run_unlisted=False).with_enabled(3, True, card="c")
+        assert on == stored

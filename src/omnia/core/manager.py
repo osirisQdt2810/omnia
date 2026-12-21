@@ -121,8 +121,9 @@ class PluginManager:
 
         For each component naming one (``former_scope_switch``). Before the scopes are
         completed, so the retired key is gone before completion would freeze it. A feature-wide
-        value of the key is not translated (it has no scope): it is said in the log. A failure
-        is logged and that component starts on what it finds, for the next start to try again.
+        ``false`` becomes the section's ``run_unlisted = false`` (a stored one wins) and leaves
+        the section. A failure is logged and that component starts on what it finds, for the
+        next start to try again.
         """
         for plugin_id, cls in get_registered().items():
             key = str(getattr(cls, "former_scope_switch", "") or "")
@@ -130,13 +131,14 @@ class PluginManager:
                 continue
             try:
                 section = self._config.raw_section(plugin_id)
-                if key in section:
-                    logger.warning(
-                        "%s: its feature-wide %r is not moved into a switch",
-                        plugin_id,
-                        key,
-                    )
-                adopted = ScopeSwitchAdoption(key).adopt(section)
+                adoption = ScopeSwitchAdoption(key)
+                unlisted = adoption.feature_wide(section)
+                if unlisted is not None:
+                    if unlisted:
+                        self._config.update_section(plugin_id, unlisted)
+                    self._config.drop_section_keys(plugin_id, (key,))
+                    logger.info("%s: feature-wide %s moved", plugin_id, key)
+                adopted = adoption.adopt(section)
                 if adopted is not None:
                     self._config.update_section(plugin_id, {OVERRIDES_KEY: adopted})
                     logger.info("%s: %s moved into the scope switches", plugin_id, key)
