@@ -342,12 +342,30 @@ Auto Flip shows the answer for 3 s. Under **Note types / cards** add *Vocab*, se
 6 s, **Save for this note type**; add *Vocab › Synonym*, set 2 s, **Save for this card**. A deck's
 own delays still win.
 
+### Switching note type settings off
+
+**What it is**
+
+Each row of the **Note types / cards** list has four icons, named when you point at them:
+**Edit**, **On / Off**, **Copy to…** and **Remove** (×). Switched **Off**, a note type or card
+keeps its [note type settings](#note-type-settings), but the feature does not run on its cards:
+its row is greyer, and its page says "Off here". You can still edit it. A card follows its note
+type's switch unless you switch the card itself.
+
+![Speaking (demo) on; Vocab (demo) › Synonym switched off, greyer, its switch saying "Off here: turn on"](images/18-note-type-rows.png)
+
+**Example**
+
+Auto Flip has 2 s of its own for *Vocab › Synonym*. To stop it there for a while, press the row's
+**On / Off** icon: the row turns grey, and its 2 s are kept for when you switch it back on.
+
 ### Copying note type settings
 
 **What it is**
 
-Giving another note type or card the same [note type settings](#note-type-settings): open a
-saved one, press **Copy to…** and pick where they go. One that already has settings of its own
+Giving another note type or card the same [note type settings](#note-type-settings): in the
+**Note types / cards** list, press a row's **Copy to…** icon and pick where they go. Its **On /
+Off** switch is not copied. One that already has settings of its own
 is asked about first (**Replace** or **Cancel**); **Undo** in the message takes the copy back.
 Grading Status' order (**Copy this order to**) and Memory Stages (**Copy this setup to…**) have
 their own on their pages; a Memory Stages setup the target note type cannot work with is not
@@ -355,7 +373,7 @@ copied, and the page says why.
 
 **Example**
 
-*Vocab* has Voice Answer settings of its own. Open it, press **Copy to…**, pick *Words*: *Words*
+*Vocab* has Voice Answer settings of its own. Press **Copy to…** on its row, pick *Words*: *Words*
 now reads the same settings. Pick *Phrases*, which has its own: it asks before replacing them.
 
 ## Omnia · Grading

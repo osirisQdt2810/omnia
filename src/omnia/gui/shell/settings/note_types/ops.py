@@ -15,13 +15,16 @@ several actions (``data["action"]``):
 - ``copy``: copy the scope's stored settings onto ``data["to"]`` (``{noteType, card}``). A
   target with settings of its own already answers ``{"exists": label}`` and is replaced only
   when asked again with ``data["replace"]`` (the page asks the learner first);
+- ``enable``: switch a stored scope on or off (``data["on"]``, a bool): a switched-off scope
+  keeps its settings, but the feature does not run on its cards (``NoteTypeOverrides.enabled``);
 - ``item-rule``: one rule of an ``item_sources`` setting (``data["key"]``) checked on the note
   type's notes, a Python one stored once it passes (:meth:`ItemSourceOps.check`);
 - ``item-preview``: the items each of that setting's sources on screen (``data["sources"]``)
   reads from one note (:meth:`ItemSourceOps.preview`).
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
-answered by voice) is not opened, rendered or saved: the page is told why (ADR-124).
+answered by voice) is not opened, rendered or saved: the page is told why (ADR-124). Nor is it
+turned back on by a switch or a removal of its note type's (or its own) settings.
 
 A save writes the feature's whole override map, merged onto what is stored, through the same
 write, reload and Undo as a form save (``ConfigOps.write``, ``SettingsUndo``). Nothing here is
@@ -123,6 +126,8 @@ class NoteTypeOps:
             return self._open(plugin, note_type_id, card, values)
         if action == "save" and isinstance(values, dict):
             return self._save(plugin, note_type_id, card, values)
+        if action == "enable":
+            return self._enable(plugin, note_type_id, card, data.get("on"))
         return {"error": t("Nothing to save.", "Không có gì để lưu.")}
 
     def _taken(self, plugin: Component, note_type_id: str, card: str) -> str:
@@ -133,6 +138,32 @@ class NoteTypeOps:
         name = self._listing(plugin).name_of(note_type_id)
         reason = TakenCards.now().reason_for(plugin.id, name, card)
         return tr(reason) if reason else ""
+
+    def _frees_taken(
+        self,
+        plugin: Component,
+        listing: NoteTypeListing,
+        before: NoteTypeOverrides,
+        after: dict[str, Any],
+        note_type_id: str,
+    ) -> str:
+        """Why storing ``after`` is refused: it turns on a card of the note type that another
+        component takes (``TakenCards``, ADR-124), or ``""``."""
+        now = NoteTypeOverrides(after)
+        name = listing.name_of(note_type_id)
+        taken = TakenCards.now()
+        cards = dict.fromkeys(
+            (*listing.templates_of(note_type_id), *before.cards_of(note_type_id))
+        )
+        for card in cards:
+            if before.enabled(note_type_id, card) or not now.enabled(
+                note_type_id, card
+            ):
+                continue
+            reason = taken.reason_for(plugin.id, name, card)
+            if reason:
+                return tr(reason)
+        return ""
 
     def _item_source(
         self, plugin: Component, action: str, note_type_id: str, data: dict[str, Any]
@@ -195,6 +226,7 @@ class NoteTypeOps:
                 "name": listing.name_of(note_type_id),
                 "label": listing.label_of(note_type_id, card),
                 "parent": bool(card) and not stored and overrides.has(note_type_id),
+                "enabled": overrides.enabled(note_type_id, card),
             },
             stored=stored,
             describe_shortcut=describe_shortcut,
@@ -384,21 +416,76 @@ class NoteTypeOps:
     def _remove(
         self, plugin: Component, note_type_id: str, card: str = ""
     ) -> dict[str, Any]:
-        """Drop one scope's own settings: a note type's with its cards, or one card's."""
+        """Drop one scope's own settings: a note type's with its cards, or one card's.
+
+        Refused, writing nothing, when that turns on a card another component takes.
+        """
         overrides = self._overrides(plugin)
-        label = self._listing(plugin, overrides).label_of(note_type_id, card)
+        listing = self._listing(plugin, overrides)
+        label = listing.label_of(note_type_id, card)
         present = (
             overrides.has(note_type_id, card)
             if card
             else bool(overrides.has(note_type_id) or overrides.cards_of(note_type_id))
         )
         if present:
-            problem = self._write(
-                plugin, overrides, overrides.without(note_type_id, card)
-            )
+            stored = overrides.without(note_type_id, card)
+            taken = self._frees_taken(plugin, listing, overrides, stored, note_type_id)
+            if taken:
+                return {"error": taken}
+            problem = self._write(plugin, overrides, stored)
             if problem:
                 return problem
         return {**self._listing(plugin).payload(), "removed": label}
+
+    def _enable(
+        self, plugin: Component, note_type_id: str, card: str, on: Any
+    ) -> dict[str, Any]:
+        """Switch one stored scope ``on`` or off: its settings are kept either way (Undo).
+
+        Refused, writing nothing, for a scope not stored (it has no switch), and for a switch
+        that turns on a card another component takes (a note type's switch reaches each card
+        without a switch of its own).
+        """
+        if not isinstance(on, bool):
+            return {"error": t("No switch chosen.", "Chưa chọn bật hay tắt.")}
+        overrides = self._overrides(plugin)
+        listing = self._listing(plugin, overrides)
+        label = listing.label_of(note_type_id, card)
+        if not overrides.has(note_type_id, card):
+            return {
+                "error": t(
+                    "Save {name} first: it has no settings of its own to switch.",
+                    "Hãy lưu {name} trước: nó chưa có cài đặt riêng để bật hay tắt.",
+                    name=label,
+                )
+            }
+        stored = overrides.with_enabled(note_type_id, on, card=card)
+        taken = self._frees_taken(plugin, listing, overrides, stored, note_type_id)
+        if taken:
+            return {"error": taken}
+        problem = self._write(plugin, overrides, stored)
+        if problem:
+            return problem
+        feature = plugin.name or plugin.id
+        return {
+            **self._listing(plugin).payload(),
+            "switched": (
+                t(
+                    "{feature} is on for {name}",
+                    "{feature} đã bật cho {name}",
+                    feature=feature,
+                    name=label,
+                )
+                if on
+                else t(
+                    "{feature} is off for {name}",
+                    "{feature} đã tắt cho {name}",
+                    feature=feature,
+                    name=label,
+                )
+            ),
+        }
 
     @staticmethod
     def _stored_values(

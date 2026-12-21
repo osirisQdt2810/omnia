@@ -58,15 +58,36 @@
 .omnia-nt-group[hidden] { display: none; }
 .omnia-nt-row[data-missing] .omnia-nt-row-name { color: var(--fg-faint); }
 .omnia-nt-row[data-missing] .omnia-nt-row-note { color: var(--warn); }
-.omnia-nt-edit { height: 26px; padding: 0 10px; }
-.omnia-nt-remove {
+/* A switched-off scope keeps its settings but the feature does not run there: its row sits on
+   a sunken, greyer surface with muted words (both themes keep them readable). */
+.omnia-nt-row[data-off] { background: var(--seg-bg); }
+.omnia-nt-row[data-off]:hover { background: var(--pressed); }
+.omnia-nt-row[data-off] .omnia-nt-row-name { color: var(--fg-muted); }
+/* A row's icon buttons: Edit, On/Off, Copy to, remove. Each is named by its tooltip only. */
+.omnia-nt-acts { flex: none; display: flex; align-items: center; gap: 2px; }
+.omnia-nt-act {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
   flex: none; width: 26px; height: 26px; padding: 0; font: inherit; cursor: pointer;
   color: var(--fg-muted); background: transparent; border: 0; border-radius: 6px;
 }
-.omnia-nt-remove:hover { color: var(--danger); background: var(--hover); }
-.omnia-nt-edit:focus-visible, .omnia-nt-remove:focus-visible, .omnia-nt-reset:focus-visible {
+.omnia-nt-act:hover { color: var(--fg); background: var(--hover); }
+.omnia-nt-act .omnia-glyph svg { width: 15px; height: 15px; }
+.omnia-nt-switch[aria-pressed="true"] { color: var(--ok); }
+.omnia-nt-remove:hover { color: var(--danger); }
+.omnia-nt-act:focus-visible, .omnia-nt-reset:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
+/* Omnia's own tooltip (never a browser title=): fixed to the window, placed under its button
+   by 06-note-types.js, so the list's scrolling box cannot clip it. */
+.omnia-nt-tip {
+  position: fixed; top: 0; right: 0; z-index: 1;
+  padding: 5px 9px; border-radius: var(--r-ctl); white-space: nowrap;
+  font-size: var(--t-help); font-weight: 500;
+  color: var(--fg); background: var(--popover); border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-pop);
+  opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease);
+}
+.omnia-nt-act:hover .omnia-nt-tip, .omnia-nt-act:focus-visible .omnia-nt-tip { opacity: 1; }
 .omnia-nt-empty { margin: 2px 4px 6px; font-size: var(--t-help); color: var(--fg-muted); }
 .omnia-nt-pop .omnia-map-add { width: 100%; }
 
@@ -85,6 +106,8 @@
 .omnia-nt-banner-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .omnia-nt-editing { font-size: var(--t-lead); font-weight: 650; }
 .omnia-nt-hint { font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-nt-off { font-size: var(--t-help); font-weight: 500; color: var(--warn); }
+.omnia-nt-off[hidden] { display: none; }
 .omnia-nt-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .omnia-nt-back { margin-left: 4px; }
 .omnia-nt-banner .omnia-btn[disabled] { opacity: .5; cursor: default; }

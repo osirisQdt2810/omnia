@@ -33,9 +33,10 @@ const badge = make(ntButton, "span", {class: "omnia-nt-badge"});
 const banner = make(view, "div", {class: "omnia-nt-banner", "data-nt-banner": "va"});
 banner.hidden = true;
 make(banner, "span", {class: "omnia-nt-editing"});
+const offNote = make(banner, "span", {class: "omnia-nt-off"});
+offNote.hidden = true;
 const save = make(banner, "button", {class: "omnia-nt-save"});
 const discard = make(banner, "button", {class: "omnia-nt-discard"});
-const copyTo = make(banner, "button", {class: "omnia-nt-copy"});
 const startEdit = make(banner, "button", {class: "omnia-nt-start-edit"});
 const back = make(banner, "button", {class: "omnia-nt-back"});
 const ntFields = make(view, "div", {class: "omnia-config-fields omnia-nt-fields",
@@ -122,6 +123,7 @@ _LISTING = {
             "missing": False,
             "differs": 0,
             "stored": True,
+            "enabled": False,
         },
         {
             "id": "99",
@@ -826,7 +828,7 @@ _TARGETS = [
 
 
 def _run_copy(run_in_page, *steps: str) -> list:
-    """The page with Vocab stored and viewed, and Copy to…'s targets and copy answered."""
+    """The popover open, with Copy to…'s targets and copy answered."""
     bridge = (
         _bridge(_note_type_payload({"mode": "semi_auto"}))
         .replace(
@@ -840,31 +842,45 @@ def _run_copy(run_in_page, *steps: str) -> list:
             "  if (cb) { cb(COPY[key] || ANSWERS[key] || {}); }",
         )
     )
-    return run_in_page(_PAGE, _PANE, _script(), bridge, _view(), *steps)
+    return run_in_page(
+        _PAGE, _PANE, _script(), bridge, "fire(ntButton, 'click');", *steps
+    )
+
+
+def _copy_from(row: int) -> str:
+    """Press the Copy to of the popover's ``row``-th row that has one."""
+    return f"fire(document.querySelectorAll('.omnia-nt-copy')[{row}], 'click');"
 
 
 def _copies() -> str:
     return (
         "out.push(sent('note-type', 'copy').map(function (m) {"
-        " return [m.data.noteType, m.data.to.noteType, m.data.replace]; }));"
+        " return [m.data.noteType, m.data.card, m.data.to.noteType, m.data.replace]; }));"
     )
 
 
 class TestCopyTo:
-    def test_it_shows_in_view_mode_for_a_stored_scope_only(self, run_in_page):
-        viewed, editing = _run_copy(
+    def test_a_rows_copy_asks_for_that_rows_targets(self, run_in_page):
+        asked, pops = _run_copy(
             run_in_page,
-            "out.push(copyTo.hidden);",
-            "fire(startEdit, 'click'); out.push(copyTo.hidden);",
+            _copy_from(1),
+            "out.push(sent('note-type', 'targets').map(function (m) {"
+            " return [m.data.noteType, m.data.card]; }));",
+            "out.push([document.querySelectorAll('.omnia-nt-pop').length,"
+            " !!document.querySelector('.omnia-nt-copy-pop'),"
+            " document.querySelector('.omnia-nt-copy-pop')"
+            ".querySelector('.omnia-nt-pop-title').textContent]);",
         )
 
-        assert (viewed, editing) == (False, True)
+        assert asked == [["7", "word2mean"]]
+        # The Note types popover gave way to Copy to…'s.
+        assert pops == [1, True, "Copy Vocab › word2mean's settings to…"]
 
     def test_it_lists_the_targets_and_copies_to_one_without_its_own(self, run_in_page):
         rows, copied = _run_copy(
             run_in_page,
-            "fire(copyTo, 'click');"
-            " out.push(document.querySelector('.omnia-nt-copy-pop')"
+            _copy_from(0),
+            "out.push(document.querySelector('.omnia-nt-copy-pop')"
             ".querySelectorAll('.omnia-nt-row-note').map(function (n) {"
             " return n.textContent; }));",
             "fire(document.querySelector('.omnia-nt-copy-pop')"
@@ -875,13 +891,13 @@ class TestCopyTo:
             "Uses the default now",
             "Has its own settings: a copy replaces them",
         ]
-        assert copied == [["7", "42", False]]
+        assert copied == [["7", "", "42", False]]
 
     def test_a_target_with_its_own_asks_before_replacing(self, run_in_page):
         asked, after_cancel, replaced = _run_copy(
             run_in_page,
-            "fire(copyTo, 'click');"
-            " fire(document.querySelector('.omnia-nt-copy-pop')"
+            _copy_from(1),
+            "fire(document.querySelector('.omnia-nt-copy-pop')"
             ".querySelectorAll('.omnia-nt-row')[1], 'click');"
             " out.push([document.querySelector('.omnia-nt-replace-question').textContent,"
             " sent('note-type', 'copy').length]);",
@@ -894,4 +910,200 @@ class TestCopyTo:
 
         assert asked == ["Pairs already has its own settings. Replace them?", 0]
         assert after_cancel == 0
-        assert replaced == [["7", "8", True]]
+        assert replaced == [["7", "word2mean", "8", True]]
+
+
+def _acts() -> str:
+    """Push each popover row's buttons: class, aria-label, tooltip, whether that is all its
+    text, and aria-pressed."""
+    return (
+        "out.push(document.querySelector('.omnia-nt-list').children.map(function (r) {"
+        " return r.querySelectorAll('.omnia-nt-act').map(function (b) {"
+        " const tip = b.querySelector('.omnia-nt-tip');"
+        " return [b.className, b.getAttribute('aria-label'), tip ? tip.textContent : null,"
+        " b.textContent === (tip ? tip.textContent : ''), b.getAttribute('aria-pressed')];"
+        " }); }));"
+    )
+
+
+class TestRowButtons:
+    def test_edit_switch_copy_remove_named_by_their_tips_only(self, run_in_page):
+        (acts,) = _run(run_in_page, "fire(ntButton, 'click');", _acts())
+
+        assert acts[0] == [
+            ["omnia-nt-act omnia-nt-edit", "Edit", "Edit", True, None],
+            [
+                "omnia-nt-act omnia-nt-switch",
+                "On here: turn off",
+                "On here: turn off",
+                True,
+                "true",
+            ],
+            ["omnia-nt-act omnia-nt-copy", "Copy to…", "Copy to…", True, None],
+            ["omnia-nt-act omnia-nt-remove", "Remove", "Remove", True, None],
+        ]
+
+    def test_a_missing_row_has_remove_only_and_a_heading_none(self, run_in_page):
+        (acts,) = _run(run_in_page, "fire(ntButton, 'click');", _acts())
+
+        assert [[b[0] for b in row] for row in acts[2:]] == [
+            ["omnia-nt-act omnia-nt-remove"],  # Gone: not in the collection
+            [],  # Pairs: a heading
+            ["omnia-nt-act omnia-nt-remove"],  # Pairs › b: not in the note type
+        ]
+
+    def test_a_switched_off_row_is_marked_and_its_switch_says_so(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " out.push(document.querySelectorAll('.omnia-nt-row').map(function (r) {"
+            " const s = r.querySelector('.omnia-nt-switch');"
+            " return [r.hasAttribute('data-off'), s ? s.getAttribute('aria-pressed') : null,"
+            " s ? s.getAttribute('aria-label') : null]; }));",
+        )
+
+        assert shown[:2] == [
+            [False, "true", "On here: turn off"],
+            [True, "false", "Off here: turn on"],
+        ]
+
+    def test_the_tip_is_placed_under_its_button_on_hover(self, run_in_page):
+        (placed,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " const edit = document.querySelector('.omnia-nt-edit');"
+            " edit._left = 900; edit._width = 26;"
+            " fire(edit, 'mouseenter');"
+            " const tip = edit.querySelector('.omnia-nt-tip');"
+            " out.push([tip.style.top, tip.style.right]);",
+        )
+
+        assert placed == ["6px", "74px"]
+
+    def test_a_buttons_press_does_not_view_the_row(self, run_in_page):
+        (opened,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-remove'), 'click');"
+            " out.push(sent('note-type', 'open').length);",
+        )
+
+        assert opened == 0
+
+
+#: What ``enable`` answers: the listing with Vocab switched off.
+_SWITCHED = {
+    **_LISTING,
+    "rows": [{**_LISTING["rows"][0], "enabled": False}, *_LISTING["rows"][1:]],
+    "switched": "Auto Flip is off for Vocab",
+}
+
+
+def _run_switch(run_in_page, *steps: str, opened: Optional[dict] = None) -> list:
+    bridge = (
+        _bridge(opened)
+        .replace(
+            "const ANSWERS = ",
+            "const SWITCH = {enable: " + json.dumps(_SWITCHED) + "};\nconst ANSWERS = ",
+        )
+        .replace(
+            "  if (cb) { cb(ANSWERS[key] || {}); }",
+            "  if (cb) { cb(SWITCH[key] || ANSWERS[key] || {}); }",
+        )
+    )
+    return run_in_page(_PAGE, _PANE, _script(), bridge, *steps)
+
+
+def _first_off() -> str:
+    return "out.push(document.querySelector('.omnia-nt-row').hasAttribute('data-off'));"
+
+
+class TestSwitch:
+    def test_it_sends_the_scope_and_the_opposite_and_redraws(self, run_in_page):
+        sent_, off, said = _run_switch(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " fire(document.querySelectorAll('.omnia-nt-switch')[0], 'click');"
+            " fire(document.querySelectorAll('.omnia-nt-switch')[1], 'click');"
+            " out.push(sent('note-type', 'enable').map(function (m) { return m.data; }));",
+            _first_off(),
+            "out.push(document.getElementById('omnia-toast')"
+            ".querySelector('.omnia-toast-text').textContent);",
+        )
+
+        assert sent_ == [
+            {"id": "va", "action": "enable", "noteType": "7", "card": "", "on": False},
+            {
+                "id": "va",
+                "action": "enable",
+                "noteType": "7",
+                "card": "word2mean",
+                "on": True,
+            },
+        ]
+        assert (off, said) == (True, "Auto Flip is off for Vocab")
+
+    def test_undo_draws_the_open_popover_again(self, run_in_page):
+        off, undone = _run_switch(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-switch'), 'click');",
+            _first_off(),
+            "fire(document.querySelector('.omnia-toast-undo'), 'click');"
+            " out.push([sent('undo-config').length,"
+            " document.querySelector('.omnia-nt-row').hasAttribute('data-off')]);",
+        )
+
+        assert off is True and undone == [1, False]
+
+    def test_switching_the_open_scope_draws_its_page_again(self, run_in_page):
+        (opens,) = _run_switch(
+            run_in_page,
+            _view(),
+            "fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-switch'), 'click');"
+            " out.push(sent('note-type', 'open').length);",
+        )
+
+        assert opens == 2
+
+
+class TestTheBanner:
+    def test_it_has_no_copy_button(self, run_in_page):
+        (copies,) = _run(
+            run_in_page,
+            _view(),
+            "out.push(banner.querySelectorAll('button')"
+            ".filter(function (b) { return b.classList.contains('omnia-nt-copy'); }).length);",
+        )
+
+        assert copies == 0
+
+    @pytest.mark.parametrize("enabled, hidden", [(True, True), (False, False)])
+    def test_it_says_when_the_scope_is_off(self, run_in_page, enabled, hidden):
+        payload = _note_type_payload({"mode": "auto"})
+        payload["noteType"]["enabled"] = enabled
+        (shown,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(payload),
+            _view(),
+            "out.push(offNote.hidden);",
+        )
+
+        assert shown is hidden
+
+    def test_an_off_scope_is_still_edited(self, run_in_page):
+        payload = _note_type_payload({"mode": "auto"})
+        payload["noteType"]["enabled"] = False
+        (mode,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge(payload),
+            _edit(),
+            "out.push(state().mode);",
+        )
+
+        assert mode == "edit"

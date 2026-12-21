@@ -209,7 +209,8 @@ class Panes:
         """What note-type mode draws in a pane (06-note-types): its banner, and its form.
 
         Both hidden until a note type is opened; the feature's own form is hidden meanwhile.
-        The banner's Edit shows in view mode, Save and Discard in edit mode.
+        The banner's Edit shows in view mode, Save and Discard in edit mode; its off note, for a
+        scope switched off.
         """
         return (
             f'<div class="omnia-nt-banner" data-nt-banner="{plugin_id}" role="region" hidden>'
@@ -222,6 +223,14 @@ class Panes:
                     "Giá trị khác mặc định được đánh dấu ●",
                 )
             )
+            + "</span>"
+            '<span class="omnia-nt-off" hidden>'
+            + html.escape(
+                t(
+                    "Off here: its settings are kept, the feature does not run on these cards.",
+                    "Đang tắt ở đây: cài đặt vẫn được giữ, tính năng không chạy trên các thẻ này.",
+                )
+            )
             + "</span></div>"
             '<div class="omnia-nt-banner-actions">'
             '<button type="button" class="omnia-btn omnia-btn-primary omnia-nt-start-edit">'
@@ -229,9 +238,6 @@ class Panes:
             + "</button>"
             '<button type="button" class="omnia-btn omnia-btn-primary omnia-nt-save" disabled>'
             + html.escape(t("Save for this note type", "Lưu cho note type này"))
-            + "</button>"
-            '<button type="button" class="omnia-btn omnia-nt-copy" aria-haspopup="dialog" hidden>'
-            + html.escape(t("Copy to…", "Sao chép sang…"))
             + "</button>"
             '<button type="button" class="omnia-btn omnia-nt-discard" disabled>'
             + html.escape(t("Discard", "Bỏ"))

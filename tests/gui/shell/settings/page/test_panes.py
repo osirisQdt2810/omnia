@@ -508,6 +508,17 @@ class TestTheNoteTypesButton:
         )
         assert 'data-nt-fields="a" hidden></div>' in pane
 
+    def test_the_banner_copies_nothing_and_holds_a_hidden_off_note(self):
+        model = dataclasses.replace(feature("a", configurable=True), note_type_count=1)
+        pane = _pane(_panes(model), "a")
+
+        # Copy to sits on each row of the popover now.
+        assert "omnia-nt-copy" not in pane
+        assert (
+            '<span class="omnia-nt-off" hidden>Off here: its settings are kept, '
+            "the feature does not run on these cards.</span>" in pane
+        )
+
     def test_a_feature_without_note_type_settings_has_no_banner(self):
         assert "omnia-nt-banner" not in _pane(
             _panes(feature("a", configurable=True)), "a"
