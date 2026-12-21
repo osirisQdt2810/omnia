@@ -559,7 +559,9 @@ switch says:
    - **Say it again when it was wrong**: after a wrong answer, or none, it listens for the answer
      again. A miss says *Not quite* and listens again; a match says *Correct*, and moves on when
      **Move on when it was right** is on. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries --> stops it after
-     that many misses; switched off, there is no limit.
+     that many misses; switched off, there is no limit. **Keep practising when it is right** (off by default)<!-- setting: voice_answer.say_again_practise -->
+     keeps the card after a match: say the answer again to practise its pronunciation, or *“done”*
+     to move on.
 
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).

@@ -342,6 +342,22 @@ Auto Flip shows the answer for 3 s. Under **Note types / cards** add *Vocab*, se
 6 s, **Save for this note type**; add *Vocab › Synonym*, set 2 s, **Save for this card**. A deck's
 own delays still win.
 
+### Copying note type settings
+
+**What it is**
+
+Giving another note type or card the same [note type settings](#note-type-settings): open a
+saved one, press **Copy to…** and pick where they go. One that already has settings of its own
+is asked about first (**Replace** or **Cancel**); **Undo** in the message takes the copy back.
+Grading Status' order (**Copy this order to**) and Memory Stages (**Copy this setup to…**) have
+their own on their pages; a Memory Stages setup the target note type cannot work with is not
+copied, and the page says why.
+
+**Example**
+
+*Vocab* has Voice Answer settings of its own. Open it, press **Copy to…**, pick *Words*: *Words*
+now reads the same settings. Pick *Phrases*, which has its own: it asks before replacing them.
+
 ## Omnia · Grading
 
 ### Measured grade

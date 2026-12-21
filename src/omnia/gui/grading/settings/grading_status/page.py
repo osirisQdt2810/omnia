@@ -13,7 +13,11 @@ Ops (namespace ``grading_status``):
 * ``order`` — ``{noteType, template}`` → the rows, the warnings, the note types (each with its
   templates), the parent the scope inherits from and whether it has an order of its own;
 * ``order_set`` — ``{ids, noteType, template}`` → writes the scope's order (``[]``: none of its
-  own), as one Undo step, and answers ``{warnings, summary}`` or ``{error}``.
+  own), as one Undo step, and answers ``{warnings, summary}`` or ``{error}``;
+* ``order_copy`` — ``{noteType, template, to: {noteType, template}, replace}`` → copies the
+  scope's own order onto another note type or card template, as one Undo step. A target with an
+  order of its own answers ``{exists: label}`` and is replaced only when asked again with
+  ``replace``.
 
 The default order is the section's ``grader_order``; a note type's own is ``grader_order`` in
 its ``note_type_overrides`` entry (ADR-090); a template's own is in ``template_overrides``
@@ -109,6 +113,7 @@ class GradingOrderPage(EmbeddedPage):
         return {
             "order": lambda data: self.payload(*_scope(data)),
             "order_set": self.save,
+            "order_copy": self.copy,
         }
 
     def shown(self) -> None:
@@ -234,6 +239,47 @@ class GradingOrderPage(EmbeddedPage):
                 t("Grading order saved", "Đã lưu thứ tự chấm")
                 if ids
                 else t("Grading order reset", "Đã đặt lại thứ tự chấm")
+            ),
+        }
+
+    def copy(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Copy the scope's own order onto the scope ``data["to"]`` names."""
+        note_type, template = _scope(data)
+        to = data.get("to")
+        target = _scope(to) if isinstance(to, Mapping) else ("", "")
+        source_order, own = self._order(note_type, template)
+        if not note_type or not own:
+            return {
+                "error": t(
+                    "Customise this order first: there is no order of its own to copy.",
+                    "Hãy tùy chỉnh thứ tự này trước: chưa có thứ tự riêng để sao chép.",
+                )
+            }
+        if not target[0] or target == (note_type, template):
+            return {
+                "error": t(
+                    "Pick another note type or card type.",
+                    "Hãy chọn note type hoặc loại thẻ khác.",
+                )
+            }
+        name = self._name_of(target[0])
+        label = f"{name} › {target[1]}" if target[1] else name  # i18n: keep (names)
+        if self._order(*target)[1] and data.get("replace") is not True:
+            return {"exists": label}
+        new = source_order.moved(source_order.ids())
+        section = self._repo.raw_section(_PLUGIN_ID)
+        if target[1]:
+            problem = self._write_template(target[0], target[1], section, new)
+        else:
+            problem = self._write_note_type(target[0], section, new)
+        if problem:
+            return problem
+        return {
+            "copied": label,
+            "summary": t(
+                "Grading order copied to {name}",
+                "Đã sao chép thứ tự chấm sang {name}",
+                name=label,
             ),
         }
 

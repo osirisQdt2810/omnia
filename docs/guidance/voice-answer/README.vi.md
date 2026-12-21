@@ -552,7 +552,8 @@ làm theo công tắc của nó:
    - **Nói lại khi trả lời sai**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
      án. Nói sai thì nghe *Not quite* và nó nghe tiếp; nói đúng thì nghe *Correct*, và qua thẻ
      nếu bật **Qua thẻ khi trả lời đúng**. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries --> dừng
-     nó sau ngần ấy lần sai; khi tắt thì không giới hạn.
+     nó sau ngần ấy lần sai; khi tắt thì không giới hạn. **Tiếp tục luyện khi đã nói đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
+     giữ thẻ lại sau khi nói đúng: nói lại đáp án để luyện phát âm, hoặc nói *“done”* để qua thẻ.
 
    Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng (**Note
    type / thẻ**).

@@ -95,6 +95,7 @@ def built(monkeypatch):
 class TestItsOps:
     def test_it_answers_its_ops(self, built):
         assert set(built.page.ops()) == {
+            "copy",
             "note_type",
             "checks",
             "rule_check",

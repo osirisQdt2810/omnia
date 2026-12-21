@@ -9,6 +9,9 @@
  * dragging it, or with its ↑/↓ buttons; every move is saved at once (`order_set`, the whole
  * order), and the settings window says so in its toast, with Undo (`window.omniaHost`). A rule
  * moved before a grader is allowed: the warning says what it costs.
+ *
+ * A scope with an order of its own can be copied to another note type or card type ("Copy this
+ * order to", `order_copy`); one that has its own already is replaced only after "Replace?".
  */
 (function () {
   "use strict";
@@ -45,8 +48,15 @@
   const warning = document.getElementById("go-warning");
   const reset = document.getElementById("go-reset");
   const msg = document.getElementById("go-msg");
+  const copyLine = document.getElementById("go-copy");
+  const replaceLine = document.getElementById("go-replace");
+  const replaceText = document.getElementById("go-replace-text");
+  const replaceYes = document.getElementById("go-replace-yes");
+  const replaceNo = document.getElementById("go-replace-no");
   // The row being dragged, by its index.
   let dragged = -1;
+  // The target a copy waits on "Replace?" for, or null.
+  let asking = null;
 
   /**
    * The key of a scope in the picker.
@@ -62,6 +72,9 @@
     load(entry.noteType, entry.template);
   });
   document.getElementById("go-note-type").appendChild(picker.element);
+  const copyTo = new OmniaChoiceMenu(t("Copy this order to", "Sao chép thứ tự này sang"),
+    function (entry) { copy(entry, false); });
+  document.getElementById("go-copy-to").appendChild(copyTo.element);
 
   /** Fill the scope picker: every note type, then each note type and, under it, its templates. */
   function drawPicker() {
@@ -77,6 +90,48 @@
       });
     });
     picker.set(entries, scopeKey(state.noteType, state.template));
+    // Where this scope's order can go: every note type and card type but this one.
+    copyTo.set(entries.filter(function (entry) {
+      return entry.noteType && entry.key !== scopeKey(state.noteType, state.template);
+    }), "");
+    copyTo.shown.textContent = t("Pick…", "Chọn…");
+  }
+
+  /** Put away the "Replace?" question. */
+  function stopAsking() {
+    asking = null;
+    replaceLine.hidden = true;
+  }
+
+  /**
+   * Copy this scope's own order onto `entry`'s scope; one with its own asks first.
+   * @param {{noteType: string, template: string, label: string}} entry
+   * @param {boolean} replace The learner said Replace.
+   */
+  function copy(entry, replace) {
+    stopAsking();
+    msg.textContent = "";
+    send("order_copy", {noteType: state.noteType || "", template: state.template || "",
+                        to: {noteType: entry.noteType, template: entry.template},
+                        replace: replace}, function (res) {
+      const host = window.omniaHost;
+      if (!res || res.error) {
+        const why = (res && res.error) || t("Not copied — see the Omnia log.",
+          "Chưa sao chép — xem log của Omnia.");
+        if (host) { host.refused(why); } else { msg.textContent = why; }
+        return;
+      }
+      if (res.exists) {
+        asking = entry;
+        replaceText.textContent = t(
+          "{name} already has an order of its own. Replace it?",
+          "{name} đã có thứ tự riêng. Thay thế nó?", {name: res.exists}
+        );
+        replaceLine.hidden = false;
+        return;
+      }
+      if (host) { host.saved(res.summary || "", ""); } else { msg.textContent = res.summary; }
+    });
   }
 
   /**
@@ -129,6 +184,9 @@
   /** Draw the page from `state`. */
   function draw() {
     drawPicker();
+    stopAsking();
+    replaceYes.textContent = t("Replace", "Thay thế");
+    replaceNo.textContent = t("Cancel", "Hủy");
     list.textContent = "";
     (state.rows || []).forEach(function (row, index) {
       list.appendChild(item(row, index));
@@ -149,9 +207,11 @@
         : t("Customise for this note type", "Tùy chỉnh cho note type này");
       customise.hidden = !!state.own;
       inherit.hidden = false;
+      copyLine.hidden = !state.own;
       reset.disabled = !state.own;
     } else {
       inherit.hidden = true;
+      copyLine.hidden = true;
       reset.disabled = !(state.rows || []).some(function (row) { return row.moved; });
     }
   }
@@ -211,6 +271,10 @@
   }
 
   reset.addEventListener("click", function () { save([]); });
+  replaceYes.addEventListener("click", function () {
+    if (asking) { copy(asking, true); }
+  });
+  replaceNo.addEventListener("click", stopAsking);
   // The order the scope uses now becomes its own.
   customise.addEventListener("click", function () {
     save((state.rows || []).map(function (row) { return row.id; }));

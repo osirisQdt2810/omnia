@@ -340,6 +340,22 @@ Auto Flip hiện đáp án trong 3 giây. Trong **Note type / thẻ**, thêm *Vo
 6 giây, **Lưu cho note type này**; thêm *Vocab › Synonym*, đặt 2 giây, **Lưu cho thẻ này**. Khoảng
 chờ riêng của deck vẫn được ưu tiên.
 
+### Sao chép cài đặt theo note type
+
+**Là gì**
+
+Cho note type hoặc thẻ khác cùng [cài đặt theo note type](#cài-đặt-theo-note-type): mở một mục đã
+lưu, nhấn **Sao chép sang…** và chọn nơi nhận. Nơi đã có cài đặt riêng sẽ được hỏi trước (**Thay
+thế** hoặc **Hủy**); **Hoàn tác** trong thông báo lấy lại bản sao. Thứ tự của Grading Status
+(**Sao chép thứ tự này sang**) và Memory Stages (**Sao chép thiết lập này sang…**) có nút riêng
+trên trang của chúng; thiết lập Memory Stages mà note type đích không dùng được sẽ không được sao
+chép, và trang nói rõ lý do.
+
+**Ví dụ**
+
+*Vocab* có cài đặt Voice Answer riêng. Mở nó, nhấn **Sao chép sang…**, chọn *Words*: *Words* giờ
+dùng cùng cài đặt. Chọn *Phrases*, vốn có cài đặt riêng: nó hỏi trước khi thay thế.
+
 ## Omnia · Chấm điểm
 
 ### Điểm đã đo

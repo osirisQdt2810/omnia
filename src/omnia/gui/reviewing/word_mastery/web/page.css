@@ -125,6 +125,9 @@ select:disabled { opacity: .5; }
 /* One note type's block: thresholds, cue penalties, a row per card template. */
 .ms-editor { display: flex; flex-direction: column; gap: 10px; }
 .ms-editor-head { display: flex; flex-direction: column; gap: 4px; }
+/* "Copy this setup to…" under the block's name, and its "Replace?" question. */
+.ms-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ms-copy-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--t-help); }
 .ms-checks .ms-block { color: var(--danger, #c0392b); }
 .ms-checks .ms-block::marker { color: var(--danger, #c0392b); }
 .ms-penalties > summary { cursor: pointer; padding: 6px 0; }

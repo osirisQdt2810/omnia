@@ -12,6 +12,10 @@ answer check's first tier, against what the first answer was compared with:
   (0: no limit);
 * **nothing said**: it quietly listens again, as for "done" (no try is counted).
 
+With "Keep practising when it is right" on, a right try does not end the loop: "Correct", and it
+keeps listening, the answer said again for practice (right or wrong, no try counted any more)
+until "done" moves on.
+
 "done" is never what it listens for while the loop runs: it would be one more wrong answer. Once
 the loop is over with nothing moving on by itself (matched with "Move on when it was right"
 off, or out of tries), "done" is the fallback: the back listens for it when "Say “done” to move
@@ -36,7 +40,11 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
     REARM_MS,
     DoneSetup,
 )
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import DONE, NEXT
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import (
+    DONE,
+    NEXT,
+    DoneWord,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     RecognitionHint,
 )
@@ -56,6 +64,8 @@ class SayAgain:
         tries: At most this many misses before the loop ends (0: no limit).
         move_on: "Move on when it was right": a match moves on; off, it ends the loop.
         done: "Say “done” to move on": once the loop is over, "done" moves on.
+        practise: "Keep practising when it is right": a right try keeps it listening, and
+            "done" moves on from then.
     """
 
     def __init__(
@@ -68,6 +78,7 @@ class SayAgain:
         *,
         move_on: bool = True,
         done: bool = False,
+        practise: bool = False,
     ) -> None:
         self._first = first
         self._checker = checker
@@ -81,6 +92,9 @@ class SayAgain:
         self._tries = tries
         self._move_on = move_on
         self._done = done
+        self._practise = practise
+        # Practising: said right once, so "done" moves on and a miss is no try.
+        self._got_it = False
         self._misses = 0
         self._judge = VerdictJudge()
 
@@ -127,6 +141,26 @@ class SayAgain:
         or, out of tries, "next" from then (or the card waits)."""
         if not text:
             return Outcome()
+        if self._got_it and DoneWord.heard_in(text):
+            return Outcome(move_on=True)
+        if self._practise and self._right(text):
+            self._got_it = True
+            return Outcome(
+                clip=CORRECT,
+                message=t(
+                    "Right. Say it again to practise, or “done” to move on.",
+                    "Đúng. Hãy nói lại để luyện, hoặc nói “done” để qua thẻ.",
+                ),
+            )
+        if self._got_it:
+            return Outcome(
+                clip=INCORRECT,
+                message=t(
+                    "Not quite — heard: “{text}”. Say it again, or “done” to move on.",
+                    "Chưa đúng — đã nghe: “{text}”. Hãy nói lại, hoặc nói “done” để qua thẻ.",
+                    text=shown,
+                ),
+            )
         if self._right(text):
             if self._move_on:
                 return Outcome(move_on=True, clip=CORRECT)

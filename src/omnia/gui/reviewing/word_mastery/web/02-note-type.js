@@ -8,8 +8,85 @@
    * type shares, moved into whichever block is on screen), one tab per card template (its
    * panel: part 3), the check line, and the card template's journey preview. The check is asked
    * for as the block is changed (`checks`); a finding about one swap pair is shown under that
-   * pair, the rest at the top of the block.
+   * pair, the rest at the top of the block. "Copy this setup to…" copies the block's stored
+   * setup onto another note type of the collection (`copy`, after what waits to be saved is
+   * saved); one managed already is replaced only after "Replace?", and the page is drawn anew on
+   * the note type copied to.
    */
+
+  /**
+   * "Copy this setup to…": a pick of the collection's other note types, and the question asked
+   * when the one picked is managed already.
+   * @param {string} name The note type of the block.
+   * @return {!Element}
+   */
+  function copyControl(name) {
+    const box = el("div", "ms-copy");
+    const others = (P.noteTypes.collection || []).filter(function (n) { return n !== name; });
+    const ask = el("div", "ms-copy-ask");
+    ask.setAttribute("role", "alert");
+    ask.hidden = true;
+    const pick = select(
+      [{value: "", label: t("Copy this setup to…", "Sao chép thiết lập này sang…")}].concat(
+        others.map(function (n) { return {value: n, label: n}; })),
+      "", t("Copy this setup to", "Sao chép thiết lập này sang"),
+      function (target) { if (target) { copy(target, false); } }
+    );
+    box.appendChild(pick);
+    box.appendChild(ask);
+
+    /**
+     * @param {string} target
+     * @param {boolean} replace The learner said Replace.
+     */
+    function copy(target, replace) {
+      ask.hidden = true;
+      saver.flush(function () {
+        send("copy", {from: name, to: target, replace: replace}, function (res) {
+          pick.value = "";
+          const host = window.omniaHost;
+          if (!res) { return; }
+          if (res.error) {
+            if (host) { host.refused(res.error); } else { say(res.error); }
+            return;
+          }
+          if (res.exists) {
+            question(target);
+            return;
+          }
+          const done = t("Memory Stages setup copied to {name}",
+            "Đã sao chép thiết lập Memory Stages sang {name}", {name: res.copied});
+          if (host) { host.saved(done, res.warning || ""); }
+          send("revert", {note_type: target, tabs: chosenTabs}, null);
+        });
+      });
+    }
+
+    /** @param {string} target A note type managed already: replace its setup? */
+    function question(target) {
+      ask.textContent = "";
+      ask.appendChild(el("span", "ms-copy-question", t(
+        "{name} already has its own Memory Stages setup. Replace it?",
+        "{name} đã có thiết lập Memory Stages riêng. Thay thế nó?", {name: target})));
+      const yes = el("button", "ms-btn ms-copy-replace", t("Replace", "Thay thế"));
+      yes.type = "button";
+      yes.addEventListener("click", function () { copy(target, true); });
+      const no = el("button", "ms-btn ms-copy-cancel", t("Cancel", "Hủy"));
+      no.type = "button";
+      no.addEventListener("click", function () { ask.hidden = true; });
+      ask.appendChild(yes);
+      ask.appendChild(no);
+      ask.hidden = false;
+    }
+
+    /** @param {string} words Said in the block when no settings window is around it. */
+    function say(words) {
+      ask.textContent = words;
+      ask.hidden = false;
+    }
+
+    return box;
+  }
 
   /**
    * @param {!Object} data What Python sent (form.MemoryStagesForm.note_type).
@@ -25,6 +102,7 @@
     const node = el("div", "ms-card ms-editor");
     const top = el("div", "ms-editor-head");
     top.appendChild(el("h2", "ms-card-title", data.name));
+    top.appendChild(copyControl(data.name));
     const checks = el("ul", "ms-checks");
     checks.setAttribute("aria-label", ui.checks_title);
     top.appendChild(checks);

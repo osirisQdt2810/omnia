@@ -37,10 +37,8 @@ def _with_switched_rows() -> list[str]:
     """Every registered component whose form has a row that needs another row."""
     found = []
     for key, cls in get_registered().items():
-        try:
-            schema = cls().config_schema()
-        except Exception:
-            continue
+        # A component whose schema cannot be built fails here, never left out unseen.
+        schema = cls().config_schema()
         if any(field.requires for field in schema):
             found.append(key)
     return found
@@ -375,6 +373,7 @@ class TestTheShippedPanel:
             "verdict_when_correct",
             # "Say it again when it was wrong" is off: its tries wait under it.
             "say_again_tries",
+            "say_again_practise",
             "slow_floor",
             "hesitation_cost",
         }
@@ -666,6 +665,7 @@ class TestTheShippedPanel:
         "move_on_when_right",
         "say_again_when_wrong",
         "say_again_tries",
+        "say_again_practise",
         "done_enabled",
         "done_mode",
         "done_listen_after_seconds",
@@ -726,6 +726,7 @@ class TestTheShippedPanel:
             ("done_enabled", "done_end_silence_seconds"),
             ("say_verdict", "verdict_pause_seconds"),
             ("say_again_when_wrong", "say_again_tries"),
+            ("say_again_when_wrong", "say_again_practise"),
         ):
             assert answer[keys.index(child)]["hidden"] is True
             assert (

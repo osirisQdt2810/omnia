@@ -18,6 +18,11 @@
    * a row that belongs to this computer (`perMachine`, the microphone) takes input in both
    * modes, says "This computer, every note type", and saves this computer's value as it changes.
    *
+   * A scope with settings of its own, viewed, offers Copy to…: a popover of every other note
+   * type and card (`note-type` `targets`); picking one copies the stored settings onto it
+   * (`copy`), with Undo in the toast. One that has settings of its own already asks first
+   * ("Replace …?") and is replaced only on Replace.
+   *
    * Nothing here saves as it changes: Save for this note type / card (or Ctrl+S / ⌘S) keeps a
    * full copy of the values on screen, with Undo in the toast (enabled at once for one not saved
    * yet, so a Save pins the defaults); Discard draws the stored ones again, in view mode; Back
@@ -33,6 +38,8 @@
   let noteType = null;
   // The open popover of a Note types button: the button, the feature's id, its popup layer.
   let ntPopover = null;
+  // The open Copy to… popover: its button and popup layer.
+  let ntCopy = null;
 
   /**
    * @param {string} id A feature's id.
@@ -377,6 +384,7 @@
       return;
     }
     closeGuide(pane);
+    closeCopy();
     if (noteType && noteType.pane !== pane) {
       leaveNoteType();
     } else if (noteType && noteType.preview) {
@@ -455,6 +463,8 @@
     );
     save.hidden = !editing;
     banner.querySelector(".omnia-nt-discard").hidden = !editing;
+    // Only what is stored is copied: in view mode, of a scope with settings of its own.
+    banner.querySelector(".omnia-nt-copy").hidden = editing || !payload.stored;
     banner.querySelector(".omnia-nt-start-edit").hidden = editing;
     refuse(pane, "");
     followNoteType();
@@ -646,6 +656,189 @@
       });
   }
 
+  /** Close the Copy to… popover, if one is open. */
+  function closeCopy() {
+    if (!ntCopy) {
+      return;
+    }
+    const open = ntCopy;
+    ntCopy = null;
+    open.layer.hide();
+    open.button.setAttribute("aria-expanded", "false");
+  }
+
+  /**
+   * Copy to… was pressed on the banner: the popover of where the open scope's settings can go
+   * (toggled).
+   * @param {!Element} button
+   */
+  function pressCopy(button) {
+    const open = noteType;
+    if (ntCopy) {
+      closeCopy();
+      return;
+    }
+    if (!open || open.editing || !open.payload.stored) {
+      return;
+    }
+    send("note-type", {id: open.id, action: "targets", noteType: open.noteTypeId,
+                       card: open.card}, function (res) {
+      if (!res || res.error) {
+        if (res && res.error) { toast(res.error); }
+        return;
+      }
+      if (noteType === open) {
+        drawCopy(button, open, res.targets || []);
+      }
+    });
+  }
+
+  /**
+   * Draw the Copy to… popover under `button`.
+   * @param {!Element} button
+   * @param {!Object} open The note type open in a pane (the source).
+   * @param {!Array<{id: string, card: string, label: string, stored: boolean}>} targets
+   */
+  function drawCopy(button, open, targets) {
+    closeCopy();
+    const layer = new OmniaPopupLayer("omnia-nt-layer", button, button, closeCopy);
+    ntCopy = {button: button, layer: layer};
+    layer.show(closeCopy);
+    button.setAttribute("aria-expanded", "true");
+    const box = el("div", "omnia-nt-pop omnia-nt-copy-pop");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", t("Copy to", "Sao chép sang"));
+    box.appendChild(el("div", "omnia-nt-pop-title", t(
+      "Copy {name}'s settings to…", "Sao chép cài đặt của {name} sang…", {name: open.name}
+    )));
+    const list = el("div", "omnia-nt-list");
+    if (targets.length > 6) {
+      const search = document.createElement("input");
+      search.type = "search";
+      search.className = "omnia-input omnia-nt-search";
+      search.placeholder = t("Search…", "Tìm kiếm…");
+      search.setAttribute("aria-label", t("Search", "Tìm kiếm"));
+      search.addEventListener("input", function () {
+        const needle = search.value.trim().toLowerCase();
+        Array.prototype.forEach.call(list.children, function (row) {
+          row.hidden = !!needle &&
+            String(row.getAttribute("data-name") || "").toLowerCase().indexOf(needle) < 0;
+        });
+      });
+      box.appendChild(search);
+    }
+    targets.forEach(function (target) { list.appendChild(copyRow(open, target)); });
+    if (!targets.length) {
+      list.appendChild(el("p", "omnia-nt-empty", t(
+        "No other note type or card to copy to.", "Không có note type hoặc thẻ nào khác."
+      )));
+    }
+    box.appendChild(list);
+    layer.element.appendChild(box);
+    layer.place(box);
+  }
+
+  /**
+   * One place to copy to: its name, and whether it has settings of its own (a copy replaces
+   * them, so a click asks first).
+   * @param {!Object} open The source.
+   * @param {{id: string, card: string, label: string, stored: boolean}} target
+   * @return {!Element}
+   */
+  function copyRow(open, target) {
+    const node = el("div", target.card ? "omnia-nt-row omnia-nt-row--card" : "omnia-nt-row");
+    node.setAttribute("data-name", target.label);
+    node.setAttribute("data-opens", "true");
+    const text = el("div", "omnia-nt-row-text");
+    text.appendChild(el("span", "omnia-nt-row-name", target.label));
+    text.appendChild(el("span", "omnia-nt-row-note", target.stored ? t(
+      "Has its own settings: a copy replaces them", "Đã có cài đặt riêng: sao chép sẽ thay thế"
+    ) : t("Uses the default now", "Đang dùng mặc định")));
+    node.appendChild(text);
+    node.addEventListener("click", function () {
+      if (node.getAttribute("data-asking") === "true") {
+        return;
+      }
+      if (target.stored) {
+        askReplace(node, open, target);
+      } else {
+        copyNoteType(open, target, false, node);
+      }
+    });
+    return node;
+  }
+
+  /**
+   * Turn a row into the question "Replace …'s own settings?", with Replace and Cancel.
+   * @param {!Element} node
+   * @param {!Object} open
+   * @param {{id: string, card: string, label: string}} target
+   */
+  function askReplace(node, open, target) {
+    node.setAttribute("data-asking", "true");
+    const kept = Array.prototype.slice.call(node.children);
+    node.textContent = "";
+    const text = el("div", "omnia-nt-row-text");
+    text.appendChild(el("span", "omnia-nt-row-name omnia-nt-replace-question", t(
+      "{name} already has its own settings. Replace them?",
+      "{name} đã có cài đặt riêng. Thay thế chúng?", {name: target.label}
+    )));
+    node.appendChild(text);
+    const yes = el("button", "omnia-btn omnia-btn-primary omnia-nt-replace", t(
+      "Replace", "Thay thế"
+    ));
+    yes.type = "button";
+    yes.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      copyNoteType(open, target, true, node);
+    });
+    const no = el("button", "omnia-btn omnia-nt-replace-cancel", t("Cancel", "Hủy"));
+    no.type = "button";
+    no.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      node.textContent = "";
+      kept.forEach(function (child) { node.appendChild(child); });
+      node.removeAttribute("data-asking");
+    });
+    node.appendChild(yes);
+    node.appendChild(no);
+    yes.focus();
+  }
+
+  /**
+   * Copy the open scope's stored settings onto `target`.
+   * @param {!Object} open
+   * @param {{id: string, card: string, label: string}} target
+   * @param {boolean} replace Replace the target's own settings (the learner said so).
+   * @param {!Element} node The target's row, asked on when it turns out to have its own.
+   */
+  function copyNoteType(open, target, replace, node) {
+    send("note-type", {id: open.id, action: "copy", noteType: open.noteTypeId, card: open.card,
+                       to: {noteType: target.id, card: target.card}, replace: replace},
+      function (res) {
+        if (!res) {
+          return;
+        }
+        if (res.error) {
+          toast(res.error);
+          return;
+        }
+        if (res.exists) {
+          askReplace(node, open, target);
+          return;
+        }
+        closeCopy();
+        setNoteTypeCount(open.id, res.count);
+        const missing = res.missingFields || [];
+        const said = missing.length ? t(
+          "Copied to {name}. Pick {fields} there: it has no such field.",
+          "Đã sao chép sang {name}. Hãy chọn lại {fields} ở đó: nó không có trường này.",
+          {name: res.copied, fields: missing.join(", ")}
+        ) : t("Copied to {name}", "Đã sao chép sang {name}", {name: res.copied});
+        toast(said, function () { undoNoteType(open.id, target.id, target.card); });
+      });
+  }
+
   /** Say that the note type's changes must be saved or discarded first. */
   function holdNoteType() {
     toast(t(
@@ -687,6 +880,7 @@
   /** Leave note-type mode, whatever it holds: the feature's own form is back on screen. */
   function leaveNoteType() {
     closeNoteTypes();
+    closeCopy();
     if (!noteType) {
       return;
     }
@@ -733,6 +927,8 @@
     banner.querySelector(".omnia-nt-discard").addEventListener("click", function () {
       reopenNoteType(false);
     });
+    const copy = banner.querySelector(".omnia-nt-copy");
+    copy.addEventListener("click", function () { pressCopy(copy); });
     banner.querySelector(".omnia-nt-start-edit").addEventListener("click", function () {
       if (noteType && !noteType.editing) {
         drawNoteType(noteType.id, noteType.payload, null, true);
@@ -754,9 +950,10 @@
   // Before the page's own keys: Escape closes the popover (not the pane), and Ctrl+S / ⌘S
   // saves the note type being edited.
   document.addEventListener("keydown", function (ev) {
-    if (ev.key === "Escape" && ntPopover) {
+    if (ev.key === "Escape" && (ntPopover || ntCopy)) {
       if (!closeOpenDropdown()) {
         closeNoteTypes();
+        closeCopy();
       }
       ev.preventDefault();
       ev.stopPropagation();

@@ -20,6 +20,8 @@ answers the page's ops:
   read in the guide viewer at the term, with the way back (over this pane in the settings window, in a guide
   window of its own beside a page that is a window itself);
 * ``save`` — the check, then the write, sent as each change is made;
+* ``copy`` — one note type's setup copied onto another (``{from, to, replace}``), after the same
+  check on the target; one managed already answers ``{exists}`` until asked with ``replace``;
 * ``revert`` — the page drawn anew from what is stored (after the settings window's Undo put
   back what a save replaced).
 
@@ -162,6 +164,7 @@ class MemoryStagesPage(EmbeddedPage):
             "help": self._on_help,
             "guide-link": self._on_guide_link,
             "save": self._on_save,
+            "copy": self._on_copy,
             "revert": self._on_revert,
         }
 
@@ -313,6 +316,20 @@ class MemoryStagesPage(EmbeddedPage):
             before_write=self._before_write,
         )
         if result.get("saved"):
+            self._form = self._read()
+            self._on_saved()
+        return result
+
+    def _on_copy(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Copy one note type's setup onto another; the page is drawn anew on the target."""
+        result = self._form.copy(
+            str(data.get("from", "")),
+            str(data.get("to", "")),
+            i18n.language(),
+            replace=data.get("replace") is True,
+            before_write=self._before_write,
+        )
+        if result.get("copied"):
             self._form = self._read()
             self._on_saved()
         return result

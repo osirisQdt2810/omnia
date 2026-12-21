@@ -1099,3 +1099,44 @@ class TestSwapWhen:
 
         assert unlinked == [False, 2, 85]
         assert relinked == [True, ["7", "85"]]
+
+
+class TestCopyThisSetup:
+    def test_it_offers_the_other_note_types_and_asks_before_replacing(
+        self, run_in_page, payloads
+    ):
+        offered, asked, sent_ = _run(
+            run_in_page,
+            payloads,
+            "const pick = q('.ms-copy').querySelector('select');"
+            "out.push(pick.children.map(function (o) { return o.value; }));",
+            "replies.copy = {exists: 'Verbs'};"
+            "pick.value = 'Verbs'; fire(pick, 'change'); tick();"
+            "out.push([q('.ms-copy-ask').hidden, q('.ms-copy-question').textContent]);",
+            "replies.copy = {copied: 'Verbs', warning: ''};"
+            "fire(q('.ms-copy-replace'), 'click'); tick();"
+            "out.push([sent.filter(function (e) { return e.op === 'copy'; })"
+            ".map(function (e) { return [e.data.from, e.data.to, e.data.replace]; }),"
+            " told.slice(-1), last('revert').data.note_type]);",
+        )
+
+        assert offered == ["", "Verbs", "Basic"]
+        assert asked == [
+            False,
+            "Verbs already has its own Memory Stages setup. Replace it?",
+        ]
+        copies, said, redrawn = sent_
+        assert copies == [["Vocab", "Verbs", False], ["Vocab", "Verbs", True]]
+        assert said == [["saved", "Memory Stages setup copied to Verbs", ""]]
+        assert redrawn == "Verbs"
+
+    def test_a_refused_copy_is_said_to_the_window(self, run_in_page, payloads):
+        (told_,) = _run(
+            run_in_page,
+            payloads,
+            "replies.copy = {error: 'Not copied — Verbs: no answer field.'};"
+            "const pick = q('.ms-copy').querySelector('select');"
+            "pick.value = 'Verbs'; fire(pick, 'change'); tick(); out.push(told);",
+        )
+
+        assert told_ == [["refused", "Not copied — Verbs: no answer field."]]

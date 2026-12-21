@@ -10,6 +10,13 @@ shared seam). Skip tiny edits, typo fixes, and pure docs — those belong in `JO
 Format for each entry:
 
 ```
+## 2026-12-21 — Copy a note type's / card's settings to another; Say it again: keep practising
+
+- New pure `ScopeCopy` (`core/components/config/note_types/copying.py`): one scope's own settings (a card's over its note type's) stored as another scope's full copy through `NoteTypeOverrides.with_entry`; a target with its own is replaced only when asked.
+- Shared Note types panel (every feature with per-note-type settings: Voice Answer, Answer Grading, Auto Flip, Audio Speed, Overdue Guard): `note-type` `targets` / `copy` ops, a **Copy to…** banner button (view mode, stored scope) with an inline "Replace?" question, Undo in the toast, and a note when a copied field setting names a field the target lacks.
+- Grading Status' order page: `order_copy` (**Copy this order to**). Memory Stages: `copy` (**Copy this setup to…**), the whole setup after the same setup check on the target (a blocking finding writes nothing).
+- Voice Answer: **Keep practising when it is right** (`say_again_practise`): a right try says "Correct" and keeps listening; "done" moves on, misses after it are no tries.
+
 ## 2026-12-20 — Auto Flip's wait-for-audio tracks a clip actually playing, not just av_player's queue (TODO 44)
 
 - `av_player` pops a clip off its own queue the instant it starts playing, so `anki_compat.audio_still_playing()` (which reads that queue) already reports "nothing queued" while the LAST clip of a side — e.g. the spoken verdict's pause, then the card's own answer audio — is still audibly sounding. Auto Flip's `on_audio_end` reads the queue at the right moment (a clip just truly ended) and was fine; `on_media_idle` (the HTML5-media watcher's report, fired at an unrelated time) was not, and could arm the side — flipping or grading it — one clip early.

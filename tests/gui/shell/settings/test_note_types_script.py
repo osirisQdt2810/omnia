@@ -35,6 +35,7 @@ banner.hidden = true;
 make(banner, "span", {class: "omnia-nt-editing"});
 const save = make(banner, "button", {class: "omnia-nt-save"});
 const discard = make(banner, "button", {class: "omnia-nt-discard"});
+const copyTo = make(banner, "button", {class: "omnia-nt-copy"});
 const startEdit = make(banner, "button", {class: "omnia-nt-start-edit"});
 const back = make(banner, "button", {class: "omnia-nt-back"});
 const ntFields = make(view, "div", {class: "omnia-config-fields omnia-nt-fields",
@@ -816,3 +817,81 @@ class TestSharedRowsLink:
         )
 
         assert mode != "view"
+
+
+_TARGETS = [
+    {"id": "42", "card": "", "label": "Basic", "stored": False},
+    {"id": "8", "card": "", "label": "Pairs", "stored": True},
+]
+
+
+def _run_copy(run_in_page, *steps: str) -> list:
+    """The page with Vocab stored and viewed, and Copy to…'s targets and copy answered."""
+    bridge = (
+        _bridge(_note_type_payload({"mode": "semi_auto"}))
+        .replace(
+            "const ANSWERS = ",
+            "const COPY = {targets: " + json.dumps({"targets": _TARGETS}) + ","
+            " copy: {count: 3, copied: 'Basic', missingFields: []}};\n"
+            "const ANSWERS = ",
+        )
+        .replace(
+            "  if (cb) { cb(ANSWERS[key] || {}); }",
+            "  if (cb) { cb(COPY[key] || ANSWERS[key] || {}); }",
+        )
+    )
+    return run_in_page(_PAGE, _PANE, _script(), bridge, _view(), *steps)
+
+
+def _copies() -> str:
+    return (
+        "out.push(sent('note-type', 'copy').map(function (m) {"
+        " return [m.data.noteType, m.data.to.noteType, m.data.replace]; }));"
+    )
+
+
+class TestCopyTo:
+    def test_it_shows_in_view_mode_for_a_stored_scope_only(self, run_in_page):
+        viewed, editing = _run_copy(
+            run_in_page,
+            "out.push(copyTo.hidden);",
+            "fire(startEdit, 'click'); out.push(copyTo.hidden);",
+        )
+
+        assert (viewed, editing) == (False, True)
+
+    def test_it_lists_the_targets_and_copies_to_one_without_its_own(self, run_in_page):
+        rows, copied = _run_copy(
+            run_in_page,
+            "fire(copyTo, 'click');"
+            " out.push(document.querySelector('.omnia-nt-copy-pop')"
+            ".querySelectorAll('.omnia-nt-row-note').map(function (n) {"
+            " return n.textContent; }));",
+            "fire(document.querySelector('.omnia-nt-copy-pop')"
+            ".querySelectorAll('.omnia-nt-row')[0], 'click');" + _copies(),
+        )
+
+        assert rows == [
+            "Uses the default now",
+            "Has its own settings: a copy replaces them",
+        ]
+        assert copied == [["7", "42", False]]
+
+    def test_a_target_with_its_own_asks_before_replacing(self, run_in_page):
+        asked, after_cancel, replaced = _run_copy(
+            run_in_page,
+            "fire(copyTo, 'click');"
+            " fire(document.querySelector('.omnia-nt-copy-pop')"
+            ".querySelectorAll('.omnia-nt-row')[1], 'click');"
+            " out.push([document.querySelector('.omnia-nt-replace-question').textContent,"
+            " sent('note-type', 'copy').length]);",
+            "fire(document.querySelector('.omnia-nt-replace-cancel'), 'click');"
+            " out.push(document.querySelectorAll('.omnia-nt-replace').length);",
+            "fire(document.querySelector('.omnia-nt-copy-pop')"
+            ".querySelectorAll('.omnia-nt-row')[1], 'click');"
+            " fire(document.querySelector('.omnia-nt-replace'), 'click');" + _copies(),
+        )
+
+        assert asked == ["Pairs already has its own settings. Replace them?", 0]
+        assert after_cancel == 0
+        assert replaced == [["7", "8", True]]

@@ -373,6 +373,61 @@ class TestSaving:
         assert section["choice_spoken_penalty"] == 0.3
 
 
+class TestCopying:
+    def test_the_setup_is_copied_whole_and_managed(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab", "Words"])
+
+        result = form.copy("Vocab", "Words", "en")
+
+        assert result == {"copied": "Words", "warning": ""}
+        assert _stored(repo)["Words"] == _ENTRY
+        assert _stored(repo)["Vocab"] == _ENTRY
+
+    def test_a_managed_target_is_asked_about_first(self, repo):
+        other = {"enabled": True, "choice_below": 0.5}
+        form, _ = _form(repo, {"Vocab": _ENTRY, "Words": other}, ["Vocab", "Words"])
+
+        assert form.copy("Vocab", "Words", "en") == {"exists": "Words"}
+        assert _stored(repo)["Words"] == other
+
+        form.copy("Vocab", "Words", "en", replace=True)
+        assert _stored(repo)["Words"] == _ENTRY
+
+    def test_a_target_the_check_blocks_is_not_written(self, repo):
+        form, inspector = _form(
+            repo,
+            {"Vocab": _ENTRY},
+            ["Vocab", "Words"],
+            found={"Words": ["unlock_cycle"]},
+        )
+
+        result = form.copy("Vocab", "Words", "en")
+
+        assert result["error"].startswith("Not copied — Words")
+        assert "Words" not in _stored(repo)
+        assert inspector.checked[-1][0] == "Words"
+
+    def test_a_warning_is_copied_and_said(self, repo):
+        form, _ = _form(
+            repo,
+            {"Vocab": _ENTRY},
+            ["Vocab", "Words"],
+            found={"Words": ["overlay_cloze"]},
+        )
+
+        assert form.copy("Vocab", "Words", "en")["warning"].startswith("Copied, but")
+
+    @pytest.mark.parametrize(
+        "source, target",
+        [("Gone", "Words"), ("Vocab", "Vocab"), ("Vocab", "Elsewhere")],
+    )
+    def test_no_setup_itself_or_a_missing_target_is_refused(self, repo, source, target):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab", "Words"])
+
+        assert "error" in form.copy(source, target, "en")
+        assert set(_stored(repo)) == {"Vocab"}
+
+
 class TestTheJourneysSetup:
     def test_it_is_the_note_types_setup_on_the_edit(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])

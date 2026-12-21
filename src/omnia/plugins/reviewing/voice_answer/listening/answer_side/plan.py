@@ -53,12 +53,14 @@ class BackPlan:
         when_right: "Move on when it was right" (on a card answered by voice).
         say_again: "Say it again when it was wrong" (on a card answered by voice).
         tries: "At most [N] tries" of saying it again; 0 is no limit.
+        practise: "Keep practising when it is right": a right try keeps it listening.
         done: How the back listens for "done", when it may.
     """
 
     when_right: bool = False
     say_again: bool = False
     tries: int = TRIES
+    practise: bool = False
     done: DoneSetup = field(default_factory=DoneSetup)
 
     @classmethod
@@ -69,6 +71,7 @@ class BackPlan:
             when_right=by_voice and settings.move_on_when_right is True,
             say_again=by_voice and settings.say_again_when_wrong is True,
             tries=max(0, int(settings.say_again_tries)),
+            practise=settings.say_again_practise is True,
             done=DoneSetup.of(settings),
         )
 
