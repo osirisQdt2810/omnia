@@ -230,6 +230,9 @@ class Panes:
             '<button type="button" class="omnia-btn omnia-btn-primary omnia-nt-save" disabled>'
             + html.escape(t("Save for this note type", "Lưu cho note type này"))
             + "</button>"
+            '<button type="button" class="omnia-btn omnia-nt-copy" aria-haspopup="dialog" hidden>'
+            + html.escape(t("Copy to…", "Sao chép sang…"))
+            + "</button>"
             '<button type="button" class="omnia-btn omnia-nt-discard" disabled>'
             + html.escape(t("Discard", "Bỏ"))
             + "</button>"

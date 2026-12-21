@@ -18,7 +18,7 @@ _SETTINGS = VoiceAnswerSettings()
 
 
 def _again(
-    tries: int = 3, answer: str = "pounce", *, move_on=True, done=False
+    tries: int = 3, answer: str = "pounce", *, move_on=True, done=False, practise=False
 ) -> SayAgain:
     first = VoiceResult(7, "pounds", answer=ModelAnswer(answer), language="en")
     checker = AnswerChecker(_SETTINGS, embedder=lambda: None, llm=lambda: None)
@@ -30,6 +30,7 @@ def _again(
         tries,
         move_on=move_on,
         done=done,
+        practise=practise,
     )
 
 
@@ -112,3 +113,38 @@ class TestHowItListens:
         assert again.endpointing.max_speech_ms == 60_000
         assert again.endpointing.start_timeout_ms == REARM_MS
         assert again.settle_ms == 1000 and again.idle_ms == 300_000
+
+
+class TestKeepPractising:
+    """A right try keeps it listening; "done" moves on from then."""
+
+    def test_a_right_try_says_correct_and_does_not_move_on(self):
+        outcome = _again(practise=True).outcome("Pounce.", "Pounce.")
+
+        assert (outcome.move_on, outcome.then_done, outcome.stop, outcome.clip) == (
+            False,
+            False,
+            False,
+            CORRECT,
+        )
+        assert "“done”" in outcome.message
+
+    def test_done_moves_on_only_once_it_was_right(self):
+        again = _again(practise=True)
+
+        assert again.outcome("done", "done").move_on is False
+        again.outcome("pounce", "pounce")
+        assert again.outcome("Done.", "Done.").move_on is True
+
+    def test_a_miss_after_it_was_right_is_no_try(self):
+        again = _again(tries=1, practise=True, done=True)
+        again.outcome("pounce", "pounce")
+
+        outcome = again.outcome("bounce", "bounce")
+
+        assert (outcome.clip, outcome.then_done, outcome.stop) == (
+            INCORRECT,
+            False,
+            False,
+        )
+        assert again.misses == 0

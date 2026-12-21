@@ -259,6 +259,64 @@ class TestSave:
         assert _stored(window) == {}
 
 
+class TestCopy:
+    def test_targets_are_every_other_note_type_and_card(self, window):
+        _send(window, "save", noteType="42", values={"threshold": 0.9})
+
+        targets = _send(window, "targets", noteType="42")["targets"]
+
+        assert [(t["label"], t["stored"]) for t in targets] == [
+            ("Vocab", False),
+            ("Vocab › word2mean", False),
+            ("Vocab › mean2word", False),
+        ]
+
+    def test_a_copy_stores_the_sources_values_on_the_target(self, window):
+        _send(window, "save", noteType="42", values={"threshold": 0.9})
+
+        answer = _send(
+            window, "copy", noteType="42", to={"noteType": "7", "card": "word2mean"}
+        )
+
+        assert answer["copied"] == "Vocab › word2mean" and answer["count"] == 2
+        stored = _stored(window)["7"]["cards"]["word2mean"]["values"]
+        assert stored == _stored(window)["42"]["values"]
+
+    def test_a_target_with_its_own_settings_is_asked_about_first(self, window):
+        _send(window, "save", noteType="42", values={"threshold": 0.9})
+        _send(window, "save", noteType="7", values={"threshold": 0.5})
+
+        asked = _send(window, "copy", noteType="42", to={"noteType": "7"})
+        assert asked == {"exists": "Vocab"}
+        assert _stored(window)["7"]["values"]["threshold"] == 0.5
+
+        _send(window, "copy", noteType="42", to={"noteType": "7"}, replace=True)
+        assert _stored(window)["7"]["values"]["threshold"] == 0.9
+
+    def test_a_source_with_nothing_of_its_own_is_refused(self, window):
+        answer = _send(window, "copy", noteType="42", to={"noteType": "7"})
+
+        assert answer["error"].startswith("Save Basic first")
+        assert _stored(window) == {}
+
+    def test_a_scope_is_not_copied_onto_itself_nor_to_a_missing_card(self, window):
+        _send(window, "save", noteType="42", values={"threshold": 0.9})
+
+        assert "error" in _send(window, "copy", noteType="42", to={"noteType": "42"})
+        assert "error" in _send(
+            window, "copy", noteType="42", to={"noteType": "7", "card": "nope"}
+        )
+        assert "error" in _send(window, "copy", noteType="42", to="7")
+
+    def test_undo_takes_the_copy_back(self, window):
+        _send(window, "save", noteType="42", values={"threshold": 0.9})
+        _send(window, "copy", noteType="42", to={"noteType": "7"})
+
+        window._on_undo_config({})
+
+        assert set(_stored(window)) == {"42"}
+
+
 class TestCards:
     def test_a_new_card_opens_from_its_note_types_copy(self, window):
         _send(window, "save", noteType="7", values={"threshold": 0.9})

@@ -385,3 +385,37 @@ SAY_AGAIN_TRIES = Field(
         ),
     ),
 )
+
+SAY_AGAIN_PRACTISE = Field(
+    False,
+    per_note_type=True,
+    title=Text("Keep practising when it is right", "Tiếp tục luyện khi đã nói đúng"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires="say_again_when_wrong",
+    description=Help(
+        what=Text(
+            "Once you say it right, the card does not move on: say the answer again to "
+            "practise its pronunciation, or say “done” to move on.",
+            "Khi bạn đã nói đúng, thẻ không tự qua: hãy nói lại đáp án để luyện phát âm, "
+            "hoặc nói “done” để qua thẻ.",
+        ),
+        why=Text(
+            "Repeat a word you just got wrong until it sounds right, then go on when you "
+            "are ready.",
+            "Lặp lại từ vừa nói sai cho tới khi phát âm chuẩn, rồi qua thẻ khi bạn sẵn sàng.",
+        ),
+        example=Text(
+            "You say “pounds” for pounce: “Not quite”; “pounce”: “Correct”; “pounce” "
+            "again: “Correct”; “done”: the next card.",
+            "Bạn nói “pounds” cho pounce: “Not quite”; “pounce”: “Correct”; lại “pounce”: "
+            "“Correct”; “done”: thẻ tiếp theo.",
+        ),
+        details=Text(
+            "Tries at most counts only the misses before the first right one; Auto Flip "
+            "waits while you practise.",
+            "Số lần thử tối đa chỉ tính các lần sai trước lần đúng đầu tiên; Auto Flip "
+            "chờ trong lúc bạn luyện.",
+        ),
+    ),
+)

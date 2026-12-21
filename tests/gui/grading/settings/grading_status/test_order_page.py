@@ -276,6 +276,12 @@ make(document.body, "div", {id: "go-warning"});
 make(document.body, "ol", {id: "go-list"});
 make(document.body, "button", {id: "go-reset"});
 make(document.body, "span", {id: "go-msg"});
+make(document.body, "div", {id: "go-copy"});
+make(document.body, "div", {id: "go-copy-to"});
+make(document.body, "div", {id: "go-replace"});
+make(document.body, "span", {id: "go-replace-text"});
+make(document.body, "button", {id: "go-replace-yes"});
+make(document.body, "button", {id: "go-replace-no"});
 window.__GO = %(payload)s;
 const sent = [];
 const told = [];
@@ -305,6 +311,40 @@ def _run(run_in_page, payload: dict[str, Any], *steps: str) -> list:
 @pytest.fixture
 def payload(page) -> dict:
     return page.payload("")
+
+
+class TestACopy:
+    def test_a_note_types_own_order_is_copied_to_a_card_type(self, page):
+        page.save({"ids": ["voice_answer", "answer_grading"], "noteType": "77"})
+
+        answer = page.copy(
+            {"noteType": "77", "to": {"noteType": "78", "template": "Card 1"}}
+        )
+
+        assert answer["copied"] == "Basic › Card 1"
+        assert [r["id"] for r in page.payload("78", "Card 1")["rows"]][:2] == [
+            "voice_answer",
+            "answer_grading",
+        ]
+        assert page.payload("78", "Card 1")["own"] is True
+
+    def test_a_target_with_its_own_is_asked_about_first(self, page):
+        page.save({"ids": ["voice_answer", "answer_grading"], "noteType": "77"})
+        page.save({"ids": ["answer_grading", "voice_answer"], "noteType": "78"})
+        writes = len(page.writes.calls)
+
+        asked = page.copy({"noteType": "77", "to": {"noteType": "78"}})
+        assert asked == {"exists": "Basic"} and len(page.writes.calls) == writes
+
+        page.copy({"noteType": "77", "to": {"noteType": "78"}, "replace": True})
+        assert page.payload("78")["rows"][0]["id"] == "voice_answer"
+
+    def test_nothing_of_its_own_or_no_target_is_refused(self, page):
+        assert "error" in page.copy({"noteType": "77", "to": {"noteType": "78"}})
+        assert "error" in page.copy({"noteType": "", "to": {"noteType": "78"}})
+        page.save({"ids": ["voice_answer"], "noteType": "77"})
+        assert "error" in page.copy({"noteType": "77", "to": {"noteType": "77"}})
+        assert "error" in page.copy({"noteType": "77", "to": "78"})
 
 
 class TestTheScript:
@@ -420,6 +460,51 @@ class TestTheScript:
                 "template": "mean2word",
             },
         ]
+
+
+class TestCopyInTheScript:
+    def _own(self, payload) -> dict:
+        return dict(payload, noteType="77", template="", own=True)
+
+    def test_it_shows_for_a_scope_with_its_own_order_only(self, run_in_page, payload):
+        own, inheriting, every = _run(
+            run_in_page,
+            self._own(payload),
+            "out.push($('go-copy').hidden);",
+            f"replies.order = {json.dumps(dict(payload, noteType='78', own=False))};"
+            "window.gradingOrder.refresh(); out.push($('go-copy').hidden);",
+            f"replies.order = {json.dumps(payload)};"
+            "window.gradingOrder.refresh(); out.push($('go-copy').hidden);",
+        )
+
+        assert (own, inheriting, every) == (False, True, True)
+
+    def test_it_offers_every_other_scope_and_asks_before_replacing(
+        self, run_in_page, payload
+    ):
+        names, asked, sent = _run(
+            run_in_page,
+            self._own(payload),
+            "fire($('go-copy-to').querySelector('.omnia-mm-button'), 'click');"
+            "out.push(document.querySelectorAll('.omnia-mm-item').map(function (i) {"
+            "  return i.querySelector('.omnia-mm-name').textContent; }));",
+            "replies.order_copy = {exists: 'Basic'};"
+            "fire(document.querySelectorAll('.omnia-mm-item')[2], 'click');"
+            "out.push([$('go-replace').hidden, $('go-replace-text').textContent]);",
+            "replies.order_copy = {copied: 'Basic', summary: 'copied'};"
+            "fire($('go-replace-yes'), 'click');"
+            "out.push(sent.filter(function (s) { return s[0] === 'order_copy'; })"
+            ".map(function (s) { return [s[1].to.noteType, s[1].replace]; }));",
+        )
+
+        assert names == [
+            "Vocab › mean2word",
+            "Vocab › word2mean",
+            "Basic",
+            "Basic › Card 1",
+        ]
+        assert asked == [False, "Basic already has an order of its own. Replace it?"]
+        assert sent == [["78", False], ["78", True]]
 
 
 class TestTheDocument:

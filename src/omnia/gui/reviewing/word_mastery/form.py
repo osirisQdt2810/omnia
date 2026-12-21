@@ -18,7 +18,10 @@ of it:
   (:meth:`~MemoryStagesForm.preview_setup`);
 * what a save writes (:meth:`MemoryStagesForm.save`; the page saves each change as it is made),
   after the same check: a note type the learner added or changed whose setup cannot work is not
-  saved, and one that only looks wrong is saved with the warning said.
+  saved, and one that only looks wrong is saved with the warning said;
+* what a copy writes (:meth:`MemoryStagesForm.copy`): one note type's whole setup onto another
+  of the collection, after the same check on the target; one managed already is replaced only
+  when asked.
 
 What it must never do (CONVENTIONS Part 2): rebuild the stored map from what this build knows. It
 reads the RAW section and merges each edit onto the stored entry — top level, then per template,
@@ -480,6 +483,87 @@ class MemoryStagesForm:
             else ""
         )
         return {"saved": True, "warning": warning}
+
+    def copy(
+        self,
+        source: str,
+        target: str,
+        language: str,
+        *,
+        replace: bool = False,
+        before_write: Optional[Callable[[Mapping[str, Any]], None]] = None,
+    ) -> dict[str, Any]:
+        """Copy ``source``'s stored setup onto ``target`` (managed from then on).
+
+        Returns:
+            ``{"copied": target, "warning": str}``; ``{"exists": target}`` when ``target`` is
+            managed already and ``replace`` is not set (nothing written); or ``{"error":
+            message}`` when nothing was written: no setup to copy, no such target, the target
+            cannot work with it (the setup check blocks), or the write failed.
+        """
+        text = self._book.text(language)
+        if source not in self._map.names() or not self._map.entry(source):
+            return {
+                "error": t(
+                    "{name} has no Memory Stages setup to copy.",
+                    "{name} chưa có thiết lập Memory Stages để sao chép.",
+                    name=source,
+                )
+            }
+        if target == source or target not in self._in_collection:
+            return {
+                "error": t(
+                    "Pick another note type of this collection.",
+                    "Hãy chọn note type khác trong bộ sưu tập này.",
+                )
+            }
+        if self._map.is_enabled(target) and not replace:
+            return {"exists": target}
+        entry = json.loads(json.dumps(self._map.entry(source)))
+        entry["enabled"] = True
+        setup = NoteTypeSetup.of(
+            target,
+            entry,
+            self._inspector.templates(target),
+            self._inspector.typed_templates(target),
+        )
+        found = self._inspector.check(target, setup)
+        blocking = [w.text(text.ui) for w in found if w.blocks]
+        if blocking:
+            return {
+                "error": t(
+                    "Not copied — {name}: {problems}",
+                    "Chưa sao chép — {name}: {problems}",
+                    name=target,
+                    problems=" ".join(blocking),
+                )
+            }
+        values = {"note_types": {**self._map.raw(), target: entry}}
+        if before_write is not None:
+            before_write(values)
+        try:
+            self._repo.update_section(PLUGIN_ID, values)
+        # Broad at the UI boundary, as for a save: a failed write must never read as done.
+        except Exception as exc:
+            logger.exception("word_mastery: could not copy a note type's setup")
+            return {
+                "error": t(
+                    "Could not save the Memory Stages settings: {error}",
+                    "Không lưu được cài đặt Memory Stages: {error}",
+                    error=message_of(exc),
+                )
+            }
+        lines = [w.text(text.ui) for w in found]
+        warning = (
+            t(
+                "Copied, but it looks wrong — {problems}",
+                "Đã sao chép, nhưng có vẻ chưa ổn — {problems}",
+                problems=" ".join(lines),
+            )
+            if lines
+            else ""
+        )
+        return {"copied": target, "warning": warning}
 
     def _chosen(self, posted: Any) -> list[str]:
         """The note types the page lists now: names it may list, once each."""

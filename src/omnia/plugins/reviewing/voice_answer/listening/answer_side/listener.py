@@ -306,6 +306,7 @@ class BackListener:
             plan.tries,
             move_on=plan.when_right,
             done=plan.done.enabled,
+            practise=plan.practise,
         )
 
     # --- waiting for the back's own audio ---------------------------------------------

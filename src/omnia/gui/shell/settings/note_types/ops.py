@@ -10,7 +10,11 @@ several actions (``data["action"]``):
   its note type's copy);
 - ``render``: the same form from the values on screen (after one row was reset);
 - ``save``: keep a full copy of the values on screen for that scope, always;
-- ``remove``: drop the scope's own settings (a note type's: its cards' too).
+- ``remove``: drop the scope's own settings (a note type's: its cards' too);
+- ``targets``: where the scope's settings can be copied (every other note type and card);
+- ``copy``: copy the scope's stored settings onto ``data["to"]`` (``{noteType, card}``). A
+  target with settings of its own already answers ``{"exists": label}`` and is replaced only
+  when asked again with ``data["replace"]`` (the page asks the learner first).
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
 answered by voice) is not opened, rendered or saved: the page is told why (ADR-124).
@@ -28,6 +32,8 @@ from omnia.core.components.config.note_types import (
     OVERRIDES_KEY,
     NoteTypeOverrides,
     NoteTypeSettings,
+    Scope,
+    ScopeCopy,
 )
 from omnia.core.components.logs import get_logger
 from omnia.core.components.services import TakenCards
@@ -87,6 +93,12 @@ class NoteTypeOps:
         taken = self._taken(plugin, note_type_id, card)
         if taken:
             return {"error": taken}
+        if action == "targets":
+            return {"targets": self._listing(plugin).targets(note_type_id, card)}
+        if action == "copy":
+            return self._copy(
+                plugin, Scope(note_type_id, card), data.get("to"), data.get("replace")
+            )
         if action == "open":
             return self._open(plugin, note_type_id, card)
         if action == "render" and isinstance(values, dict):
@@ -206,6 +218,98 @@ class NoteTypeOps:
             "stored": True,
             "saved": listing.label_of(note_type_id, card),
         }
+
+    def _copy(
+        self, plugin: Component, source: Scope, to: Any, replace: Any
+    ) -> dict[str, Any]:
+        """Copy ``source``'s stored settings onto the scope ``to`` names (full copy, Undo).
+
+        A target with settings of its own is replaced only when ``replace`` is true; until then
+        the answer is ``{"exists": label}``. A copy also says which field settings name a field
+        the target note type lacks (``missingFields``): kept as copied, to be picked there.
+        """
+        target = self._target(to)
+        if isinstance(target, dict):
+            return target
+        overrides = self._overrides(plugin)
+        listing = self._listing(plugin, overrides)
+        if target.card and not listing.has_card(target.note_type_id, target.card):
+            return {
+                "error": t(
+                    "That card is not in this note type.",
+                    "Thẻ này không có trong note type này.",
+                )
+            }
+        taken = self._taken(plugin, target.note_type_id, target.card)
+        if taken:
+            return {"error": taken}
+        label = listing.label_of(target.note_type_id, target.card)
+        known = NoteTypeSettings.overridable_keys(plugin.config_model)  # type: ignore[arg-type]
+        copier = ScopeCopy(overrides, known)
+        if not overrides.has(source.note_type_id, source.card):
+            return {
+                "error": t(
+                    "Save {name} first: it has no settings of its own to copy.",
+                    "Hãy lưu {name} trước: nó chưa có cài đặt riêng để sao chép.",
+                    name=listing.label_of(source.note_type_id, source.card),
+                )
+            }
+        if source == target:
+            return {
+                "error": t(
+                    "Pick another note type or card.",
+                    "Hãy chọn note type hoặc thẻ khác.",
+                )
+            }
+        if copier.replaces(target) and replace is not True:
+            return {"exists": label}
+        try:
+            stored = copier.copy(source, target, listing.name_of(target.note_type_id))
+        except ValueError:
+            # An unreadable ``cards`` value is kept as stored (ADR-010), never replaced.
+            return {
+                "error": t(
+                    "Not copied — that note type's stored card settings are unreadable.",
+                    "Chưa sao chép — cài đặt thẻ đã lưu của note type đó không đọc được.",
+                )
+            }
+        problem = self._write(plugin, overrides, stored)
+        if problem:
+            return problem
+        return {
+            "count": self._listing(plugin).payload()["count"],
+            "copied": label,
+            "missingFields": self._missing_fields(
+                plugin, copier.values_of(source), listing.name_of(target.note_type_id)
+            ),
+        }
+
+    @staticmethod
+    def _target(to: Any) -> Scope | dict[str, Any]:
+        """The scope a copy goes to, or the error that says why there is none."""
+        if not isinstance(to, dict):
+            return {"error": t("No note type chosen.", "Chưa chọn note type.")}
+        note_type_id = str(to.get("noteType", "")).strip()
+        card = to.get("card", "") or ""
+        if not note_type_id.lstrip("-").isdigit():
+            return {"error": t("No note type chosen.", "Chưa chọn note type.")}
+        if not isinstance(card, str) or len(card) > _MAX_CARD:
+            return {"error": t("No card chosen.", "Chưa chọn thẻ.")}
+        return Scope(note_type_id, card)
+
+    def _missing_fields(
+        self, plugin: Component, values: dict[str, Any], note_type: str
+    ) -> list[str]:
+        """The labels of the copied field settings naming a field ``note_type`` lacks."""
+        choices = CollectionChoices.read()
+        fields = plugin.config_schema(self._window._manager.config)
+        pickers = [f for f in fields if f.kind in ("note_field", "note_fields")]
+        missing = ScopeCopy.missing_fields(
+            values,
+            [f.key for f in pickers],
+            choices.fields_of(note_type) if choices else (),
+        )
+        return [tr(f.label) for f in pickers if f.key in missing]
 
     def _remove(
         self, plugin: Component, note_type_id: str, card: str = ""

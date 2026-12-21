@@ -429,6 +429,7 @@ class VoiceAnswerSettings(PersistedModel):
     move_on_when_right: bool = back_fields.MOVE_ON_WHEN_RIGHT
     say_again_when_wrong: bool = back_fields.SAY_AGAIN
     say_again_tries: int = back_fields.SAY_AGAIN_TRIES
+    say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
     done_enabled: bool = back_fields.ENABLED
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER

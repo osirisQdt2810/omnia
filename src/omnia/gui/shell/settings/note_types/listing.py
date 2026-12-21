@@ -140,6 +140,30 @@ class NoteTypeListing:
                     )
         return found
 
+    def targets(self, note_type_id: str, card: str = "") -> list[dict[str, Any]]:
+        """Where a scope's settings can be copied: ``{id, card, label, stored}``, by name.
+
+        Every note type of the collection and every card of one with two or more templates
+        (as :meth:`addable` offers them), but the scope itself; ``stored``: it has settings of
+        its own already, which a copy would replace.
+        """
+        found: list[dict[str, Any]] = []
+        for target_id in sorted(self._names, key=self._sort_key):
+            templates = self._templates.get(target_id, ())
+            cards = ("", *templates) if len(templates) >= 2 else ("",)
+            for each in cards:
+                if (target_id, each) == (note_type_id, card):
+                    continue
+                found.append(
+                    {
+                        "id": target_id,
+                        "card": each,
+                        "label": self.label_of(target_id, each),
+                        "stored": self._overrides.has(target_id, each),
+                    }
+                )
+        return found
+
     def name_of(self, note_type_id: str) -> str:
         """The note type's name now: the collection's, else the stored one, else its id."""
         stored = next(
