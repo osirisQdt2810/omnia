@@ -25,7 +25,7 @@ Bạn làm buổi phỏng vấn thử hôm nay:
    - **Voice Answer:** cho note type (**Note type / thẻ**): **Field đáp án mẫu** Back, Say; **Field cụm từ khóa** KeyPhrases.
    - **Conversation View:** 💬 trên note thuộc `thread::` hiện cả cuộc hội thoại và cho luyện nói cả cuộc.
 
-   Sau đó đặt **Auto Flip** là *Bán tự động*, bật **Hiện nhãn** của **Grading Status**, và bật
+   Sau đó đặt **Auto Flip** là *Bán tự động: chỉ tự qua thẻ*, bật **Hiện nhãn** của **Grading Status**, và bật
    **Overdue Guard**, **Answer Grading** (nó chấm lựa chọn và các cú chạm ở thẻ Order) cùng **Chấm
    câu trả lời nói** của Voice Answer.
 
@@ -98,7 +98,7 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 ## Lưu ý
 
 - **Auto Flip ở chế độ *Tự động*:** thẻ có gợi ý lật trước khi bạn nói, và thẻ Order lật trước khi
-  bạn chạm xong. Hãy giữ *Bán tự động* vào ngày luyện nói.
+  bạn chạm xong. Hãy giữ *Bán tự động: chỉ tự qua thẻ* vào ngày luyện nói.
 - **Good của Auto Flip ở thẻ nói** vẫn được ghi kể cả khi bạn bí. Bấm **Again** hoặc **Hard**
   trước khi vòng đếm hết; Enter đầu tiên dừng đếm ngược.
 - **Voice Answer ở thẻ lựa chọn hoặc thẻ Order:** nói lựa chọn của bạn thì không sao: nó được tính
@@ -132,7 +132,7 @@ Guard đứng cuối (**Thứ tự chấm** của Grading Status):
 | Bạn thấy | Nên làm gì |
 |---|---|
 | Thẻ Ask chỉ hiện câu hỏi | Memory Stages đang tắt, hoặc chưa được thiết lập cho Interview Speaking: bấm **Cập nhật** trong Samples. |
-| Thẻ có gợi ý lật trước khi bạn nói | Auto Flip đang ở *Tự động*. Chuyển sang *Bán tự động*, hoặc tạm dừng bằng Ctrl+J. |
+| Thẻ có gợi ý lật trước khi bạn nói | Auto Flip đang ở *Tự động*. Chuyển sang *Bán tự động: chỉ tự qua thẻ*, hoặc tạm dừng bằng Ctrl+J. |
 | Thẻ Order lật trước khi bạn chạm xong | Ở *Tự động*, khoảng chờ mặt hỏi vẫn chạy trong lúc bạn chạm. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. **Grading Status** cho biết ai đã chấm. |
 | Một thẻ bạn trả lời tốt lại bị Hard | Thẻ bị trễ hạn, và điểm của nó đến từ lựa chọn hoặc các cú chạm, loại mà Overdue Guard mặc định không tin: tick **Lựa chọn và bài kiểm tra giữ điểm** trong **Câu trả lời đáng tin** của nó (mặc định tắt)<!-- setting: overdue_guard.trust_choice -->, hoặc giữ Hard. |

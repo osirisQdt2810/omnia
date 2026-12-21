@@ -10,8 +10,13 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 
 1. **Đặt hai khoảng chờ.** Bật Auto Flip. Trên trang của nó, đặt **Câu hỏi hiện trong** và
    **Đáp án hiện trong** (mặc định mỗi khoảng 3 giây). Dòng thời gian ở đầu trang đổi theo cài đặt.
-   - Khi **Cách lật thẻ** là *Bán tự động*, bạn tự lật câu hỏi bằng `Enter` hoặc `Space`, chỉ
-     đáp án được tính giờ.
+   - **Cách lật thẻ** có ba chế độ, nằm cạnh nhau:
+     - *Tự động*: nó lật câu hỏi, rồi tự qua thẻ ở đáp án.
+     - *Bán tự động: chỉ tự qua thẻ*: bạn tự lật câu hỏi bằng `Enter` hoặc `Space`; chỉ đáp án
+       được tính giờ.
+     - *Bán tự động: chỉ tự lật*: nó lật câu hỏi khi hết giờ; bạn tự qua thẻ ở đáp án, bằng nút
+       trả lời hoặc bằng giọng nói ([Voice Answer](../voice-answer/README.vi.md#qua-thẻ-bằng-giọng-nói)).
+   - Qua thẻ ghi mức điểm mặc định, **Good**, hoặc mức điểm Voice Answer hay Answer Grading đã đo.
    - Nút ⓘ sau tên một cài đặt giải thích nó theo từng phần, kèm một ví dụ và điều cần chú ý.
 
    ![Trang của Auto Flip: dòng thời gian của một thẻ, rồi Cách lật thẻ và hai khoảng chờ](images/01-pane.vi.png)
@@ -46,8 +51,11 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 - **Các tính năng chấm điểm khác:** Good của nó là một lần bấm nút, không phải một phép đo. Answer
   Grading và Voice Answer thay nó, còn Overdue Guard có thể hạ nó xuống Hard. Thứ tự
   chấm điểm: xem [Grading Status](../grading-status/README.md).
-- **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động*, hoặc
-  bỏ chọn **Tự lật trong deck này** cho deck đó.
+- **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động: chỉ
+  tự qua thẻ*, hoặc bỏ chọn **Tự lật trong deck này** cho deck đó.
+- **Qua thẻ bằng giọng nói:** khi bật **Qua thẻ khi trả lời đúng** hoặc **Nói lại khi trả lời sai**
+  của Voice Answer, Auto Flip không tạm dừng: bên nào qua thẻ trước thì thắng, bên kia dừng lại.
+  Dùng *Bán tự động: chỉ tự lật* để mặt đáp án chỉ do giọng nói của bạn quyết định.
 - **Bảng trả lời của Memory Stages:** lựa chọn (choice) giữ câu hỏi lại cho tới khi bạn chọn. Gợi ý
   (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ.
 - **Bài kiểm tra riêng của template** (Learning Quiz, thẻ Order của Interview Speaking) không được
@@ -69,7 +77,8 @@ Bạn ôn một deck luyện nghe, rảnh tay:
 | Chạy ở mọi deck trừ một deck | Trong menu bánh răng của deck đó → **Omnia: Auto-Flip…**, mục **Tự lật trong deck này** đang bỏ chọn. |
 | Khoảng chờ không như bạn đặt | Deck đó có khoảng chờ riêng (menu bánh răng của deck → **Omnia: Auto-Flip…**). |
 | Thẻ lật giữa chừng khi audio đang phát | **Chờ audio của thẻ** đang tắt. |
-| Câu hỏi không bao giờ tự lật | **Cách lật thẻ** là *Bán tự động*, hoặc thẻ đang hỏi bạn trước (bảng của Memory Stages), và Auto Flip chờ bạn. |
+| Câu hỏi không bao giờ tự lật | **Cách lật thẻ** là *Bán tự động: chỉ tự qua thẻ*, hoặc thẻ đang hỏi bạn trước (bảng của Memory Stages), và Auto Flip chờ bạn. |
+| Đáp án không bao giờ tự qua | **Cách lật thẻ** là *Bán tự động: chỉ tự lật*: nhấn nút trả lời, hoặc qua thẻ bằng giọng nói. |
 | Thẻ bị chấm Hard hoặc Again, không phải Good | Một tính năng chấm điểm khác đã đổi điểm. Nhãn sau nút **Edit** cho biết tính năng nào. |
 | Thẻ tự lật khi bạn đang trả lời bằng giọng nói | Voice Answer đang ở chế độ *Thủ công*. Tạm dừng bằng `Ctrl+J`, đặt khoảng chờ dài hơn cho deck, hoặc dùng chế độ *Tự động (rảnh tay)* của Voice Answer. |
 
