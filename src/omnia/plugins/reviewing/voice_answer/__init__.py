@@ -24,11 +24,11 @@ watcher), the microphone is opened, and the turn ends after a pause; nothing sai
 empty answer. Auto Flip's question timer is held meanwhile, through the capability it publishes
 (ADR-019).
 
-On the **answer side**, saying "done" moves on (:mod:`.listening.done`, ADR-106) where a card's
-"Say “done” to move on" is on: exactly as Enter, through the reviewer's default answer, so a
-measured spoken grade still replaces Good by the grading order. Never a grade, a result or a
-kept take; hands-free it waits for the back's own audio, and it pauses while the Pronunciation
-check is open.
+On the **answer side** the card moves on by voice (:mod:`.listening.answer_side`, ADR-106): by
+itself after a right answer, once the answer is said again after a wrong one, or on "done", as
+the card's switches say: exactly as Enter, so a measured spoken grade still replaces Good by
+the grading order. Never a grade, a result or a kept take; it waits for the back's own audio,
+and pauses while the Pronunciation check is open.
 
 After a spoken answer, the answer side offers a **Pronunciation check**
 (:mod:`.feedback.pronunciation`): the take replayed, heard word by word with the model's
@@ -78,7 +78,6 @@ from omnia.core.components.config.note_types import (
 )
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers.presets import AIChoice, AINeed
-from omnia.core.intelligence.speech.audio.devices import Microphones
 from omnia.core.intelligence.speech.audio.live_input import LiveMicInput
 from omnia.core.intelligence.speech.audio.recorder import MicRecorder
 from omnia.core.intelligence.speech.listening import TurnListener
@@ -111,12 +110,17 @@ from omnia.plugins.reviewing.voice_answer.feedback.practice import (
 from omnia.plugins.reviewing.voice_answer.feedback.pronunciation import (
     PronunciationCheck,
 )
-from omnia.plugins.reviewing.voice_answer.feedback.verdict import VerdictAnnouncer
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    VerdictAnnouncer,
+    VerdictClips,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
+    BackListener,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import BackPlan
 from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
     QuestionAudioGate,
 )
-from omnia.plugins.reviewing.voice_answer.listening.done import DoneSetup
-from omnia.plugins.reviewing.voice_answer.listening.done.listener import DoneListener
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     HandsFreeController,
 )
@@ -151,11 +155,9 @@ from omnia.plugins.reviewing.voice_answer.reviewer.keys import (
     ReviewerKey,
     ReviewerKeys,
 )
+from omnia.plugins.reviewing.voice_answer.reviewer.microphone import MicrophoneChoice
 
 logger = get_logger("voice_answer")
-
-#: The guide's section on picking the microphone, where "sends no sound" is explained.
-_MICROPHONE_ANCHOR = "pick-the-microphone-and-the-noise-handling"
 
 #: Its place in the grading order (ADR-094), after Answer Grading (100) and before Overdue Guard
 #: (200), which weighs the grade by its source; the learner may move it in Grading Status.
@@ -293,7 +295,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
-    # Chosen on its form beside what uses each (ADR-034): speech at the end of Listening;
+    # Chosen on its form beside what uses each (ADR-034): speech first in Recognition;
     # text and sentence embedding as the dependent rows of the switches that use them.
     ai_needs = (
         AINeed(
@@ -302,7 +304,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 "Turns your spoken answer into text.",
                 "Chuyển câu trả lời bạn nói thành chữ.",
             ),
-            after="ignore_speech_case",
+            before="hint_strength",
         ),
         AINeed(
             "text",
@@ -318,7 +320,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
     def __init__(self) -> None:
         self._controller: Optional[HandsFreeController] = None
-        self._done: Optional[DoneListener] = None
+        self._done: Optional[BackListener] = None
+        # The spoken verdict, while any note type or card says it.
+        self._verdict: Optional[VerdictAnnouncer] = None
         self._check: Optional[PronunciationCheck] = None
         self._practice: Optional[SpokenPractice] = None
         self._settings = VoiceAnswerSettings()
@@ -333,13 +337,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._keys = ReviewerKeys()
         self._gate = QuestionAudioGate()
         self._hooks: list[tuple[str, Callable[..., Any]]] = []
-        # This computer's microphone, read at each recording and listen: switching it from the
-        # "sends no sound" notice applies to the next take.
-        self._microphone = ""
-        self._config: Any = None
-        # The two microphone windows, kept so Qt does not collect them while open.
-        self._notice: Any = None
-        self._level_check: Any = None
+        # This computer's microphone, read at each recording and listen.
+        self._microphone = MicrophoneChoice(self._bridge, self.id, self.guide)
 
     @classmethod
     def legacy_ai_choices(
@@ -467,9 +466,14 @@ class VoiceAnswerPlugin(FeaturePlugin):
         # One microphone, one recorder, one 🎤: the question's take, the answer's "done" and the
         # check's ↻ Try again never run at once. Each opens this computer's chosen microphone
         # ("Microphone").
-        self._microphone = settings.microphone
-        self._config = getattr(ctx, "config", None)
-        recorder = MicRecorder(device=lambda: self._microphone)
+        self._microphone = MicrophoneChoice(
+            self._bridge,
+            self.id,
+            self.guide,
+            settings.microphone,
+            getattr(ctx, "config", None),
+        )
+        recorder = MicRecorder(device=lambda: self._microphone.name)
         hint_aids = HintAids.of(lambda: ctx.providers, settings)
         self._check = PronunciationCheck(
             settings,
@@ -497,7 +501,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             recording=self._recording,
         )
         listener = TurnListener(
-            LiveMicInput(device=lambda: self._microphone), post=self._bridge.run_on_main
+            LiveMicInput(device=lambda: self._microphone.name),
+            post=self._bridge.run_on_main,
         )
         button = self._record_button(ctx, settings)
         checker = AnswerChecker(
@@ -521,14 +526,17 @@ class VoiceAnswerPlugin(FeaturePlugin):
             button=button,
             listener=listener,
             gate=self._gate,
-            on_silent_mic=self._silent_microphone,
+            on_silent_mic=self._microphone.silent,
             voice_input=ctx.voice,
             on_take=self._check.keep,
             scoped=self._scoped,
             accepted=ctx.answers.accepted,
             hint_aids=hint_aids,
         )
-        self._done = DoneListener(
+        # The verdict's clips: said as the answer shows, and between tries of saying it again.
+        speaks = any(s.say_verdict or s.say_again_when_wrong for s in every)
+        clips = VerdictClips.bundled(ctx.paths.user_files_dir) if speaks else None
+        self._done = BackListener(
             settings,
             bridge=self._bridge,
             card=controller.card,
@@ -538,6 +546,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
             transcriber=lambda **pin: ctx.providers.stt(**pin),
             button=button,
             busy=lambda: controller.phase != IDLE,
+            checker=checker,
+            result_for=controller.result_for,
+            clips=clips,
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the
         # same microphone, speech model and key-phrase check while Voice Answer is on: the
@@ -553,11 +564,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             pin=lambda: controller.card.speech_pin(self._bridge.current_card()),
         )
         services.provide(PRACTICE, self._practice)
-        # Any note type or card that listens hands-free (its own mode, or the global one), on
-        # the question and, for "done", on the answer.
+        # Any note type or card that listens hands-free (its own mode, or the global one) on
+        # the question, and any whose back may move on by itself.
         hands_free = any(ModelAnswerResolver(scope).hands_free for scope in every)
-        done_setups = [DoneSetup.of(scope) for scope in every]
-        hands_free_done = any(d.enabled and d.hands_free for d in done_setups)
+        hands_free_done = any(BackPlan.of(scope).watches_back for scope in every)
         # The card's own template audio is watched only on a side that can listen hands-free.
         watch = MediaWatch.script(self.id)
         ctx.web.add_asset(
@@ -586,14 +596,15 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 describer=self._status,
             )
         self._hooks = []
-        if any(scope.say_verdict for scope in every):
+        if clips is not None and any(scope.say_verdict for scope in every):
             # First, so the audio gate below already sees the verdict clip (TODO 42).
-            verdict = VerdictAnnouncer.bundled(
+            self._verdict = verdict = VerdictAnnouncer.for_settings(
                 controller.result_for,
                 controller.card.settings,
-                ctx.paths.user_files_dir,
+                clips,
                 anki_compat.sound_tag,
                 anki_compat.replace_audio_queue,
+                anki_compat.reviewer_eval,
             )
             self._hooks += verdict.hooks()  # TODO 42/44/45, see VerdictAnnouncer.hooks
         self._hooks += [
@@ -645,6 +656,9 @@ class VoiceAnswerPlugin(FeaturePlugin):
         ctx.ease.remove_transformer(self.id)
         self._ease = None
         self._askers = None
+        if self._verdict is not None:
+            self._verdict.reset()  # nothing held by a verdict outlives the feature
+        self._verdict = None
         for hook, callback in self._hooks:
             anki_compat.unsubscribe_hook(hook, callback)
         self._hooks = []
@@ -705,11 +719,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self._controller.on_review_end()
 
     def _answer_js(self, card: Any) -> str:
-        """The answer side: the result panel, then the Pronunciation check's button."""
+        """The answer side: the result panel, the Pronunciation check's button, and the hold
+        on the template's own audio while the verdict is said."""
         if self._controller is None:
             return ""
         check = self._check.answer_js(card) if self._check is not None else ""
-        return self._controller.answer_js(card) + check
+        hold = self._verdict.answer_js(card) if self._verdict is not None else ""
+        return self._controller.answer_js(card) + check + hold
 
     def _expected_answer(self, card: Any) -> str:
         """What the check lines a take up against: the typing box's field, or the answer."""
@@ -869,59 +885,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
 
         self._bridge.single_shot(0, show)
 
-    # --- the microphone: it sends no sound, and its level check ------------------------
-    def _silent_microphone(self, device: str) -> None:
-        """The microphone sent only digital silence: say so, offering another one and the
-        guide. Deferred by a 0 ms timer, as :meth:`_open_keys` is."""
-        from omnia.gui.reviewing.voice_answer.silent_notice import (
-            SilentMicrophoneNotice,
-        )
-
-        if self._notice is None:
-            self._notice = SilentMicrophoneNotice(anki_compat.main_window())
-        notice = self._notice
-        self._bridge.single_shot(
-            0,
-            lambda: notice.show(
-                device,
-                Microphones.instead_of(device or Microphones.default_name()),
-                use=self._use_microphone,
-                guide=self._open_microphone_guide,
-            ),
-        )
-
-    def _use_microphone(self, name: str) -> None:
-        """Make ``name`` this computer's Voice Answer microphone, from the next take on."""
-        if self._config is not None:
-            self._config.update_section(self.id, {"microphone": name})
-        self._microphone = name
-        self._bridge.tooltip(
-            i18n.t(
-                "Voice Answer now listens with {microphone}.",
-                "Voice Answer giờ nghe bằng {microphone}.",
-                microphone=name,
-            ),
-            4000,
-        )
-
-    def _open_microphone_guide(self) -> None:
-        """The guide's section on the microphone, in a guide window."""
-        from omnia.gui.shell.guides.dialog import open_guide_link
-
-        open_guide_link(
-            f"{self.guide}/README.md",
-            f"README.md#{_MICROPHONE_ANCHOR}",
-            anki_compat.main_window(),
-        )
-
     def field_action(self, key: str, value: Any, parent: Any = None) -> None:
         """The button under Microphone: its level check, on the microphone on screen."""
-        if key != "microphone":
-            return
-        from omnia.gui.reviewing.voice_answer.level_check import LevelCheckDialog
-
-        self._level_check = LevelCheckDialog(str(value or ""), parent)
-        self._level_check.open()
+        if key == "microphone":
+            self._microphone.check_level(value, parent)
 
     @staticmethod
     def _from_reviewer(context: Any) -> bool:

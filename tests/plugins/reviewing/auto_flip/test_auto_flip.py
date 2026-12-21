@@ -1209,24 +1209,51 @@ class TestSemiAutoMode:
 
 
 class TestModeSetting:
-    def test_auto_is_the_default_and_flips_the_question(self):
+    def test_auto_is_the_default_and_does_both_steps(self):
         assert AutoFlipSettings().mode == "auto"
         assert AutoFlipSettings().flips_question
+        assert AutoFlipSettings().grades_answer
 
-    def test_semi_auto_leaves_the_question_alone(self):
-        assert not AutoFlipSettings(mode="semi_auto").flips_question
+    def test_semi_auto_move_on_only_leaves_the_question_alone(self):
+        settings = AutoFlipSettings(mode="semi_auto")
+        assert not settings.flips_question and settings.grades_answer
+
+    def test_semi_auto_flip_only_leaves_the_answer_alone(self):
+        settings = AutoFlipSettings(mode="semi_auto_flip")
+        assert settings.flips_question and not settings.grades_answer
 
     def test_a_mode_this_build_does_not_know_flips_both_sides(self):
         """A value from a newer build is kept, not refused (ADR-010), and acts as auto."""
         settings = AutoFlipSettings(mode="something_newer")
         assert settings.mode == "something_newer" and settings.flips_question
+        assert settings.grades_answer
 
-    def test_the_settings_form_offers_both_modes(self):
+    def test_the_settings_form_offers_three_modes_on_one_row(self):
         from omnia.core.components.config.schema import schema_from_model
+        from omnia.gui.shell.settings.form import control_for
 
         fields = {f.key: f for f in schema_from_model(AutoFlipSettings)}
-        assert fields["mode"].kind == "choice"
-        assert fields["mode"].choices == ("auto", "semi_auto")
+        mode = fields["mode"]
+        assert mode.kind == "choice"
+        assert mode.choices == ("auto", "semi_auto", "semi_auto_flip")
+        assert [str(mode.choice_labels[c]) for c in mode.choices] == [
+            "Auto",
+            "Semi-auto: move on only",
+            "Semi-auto: flip only",
+        ]
+        # Three cards side by side, each with what picking it does.
+        assert control_for(mode) == "segmented" and all(mode.choice_help.values())
+
+    def test_its_info_says_what_moving_on_records(self):
+        from omnia.core.language.i18n import Help
+
+        info = AutoFlipSettings.__fields__["mode"].field_info.description
+        sections = dict(Help.sections(info) or [])
+        assert list(sections) == ["What it is", "What it's for", "Example", "Details"]
+        assert any(
+            "default grade, Good" in line and "Voice Answer" in line
+            for line in sections["Details"]
+        )
 
 
 class TestRuntimeService:
@@ -1413,6 +1440,85 @@ class TestAnswerHold:
         plugin.on_disable(ctx)
 
 
+class TestSemiAutoFlipMode:
+    """It flips the question on its timer; the learner moves on from the answer."""
+
+    def _enabled(self, monkeypatch, schedule, calls):
+        mw = _fake_mw(monkeypatch, schedule, calls, card=object())
+        _record_reviewer_eval(monkeypatch)
+        ctx = types.SimpleNamespace(
+            ease=EasePipeline(),
+            settings=_settings(
+                mode="semi_auto_flip",
+                delay_question_seconds=3,
+                delay_answer_seconds=2,
+                wait_for_audio=False,
+            ),
+        )
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        plugin._on_toggle(True)
+        return mw, ctx, plugin
+
+    def test_the_question_flips_and_the_answer_waits(self, gui_hooks, monkeypatch):
+        schedule: list = []
+        calls: list = []
+        mw, ctx, plugin = self._enabled(monkeypatch, schedule, calls)
+
+        gui_hooks.reviewer_did_show_question.fire(object())
+        assert schedule[-1][0] == 3000
+        schedule[-1][1]()
+        assert "show_answer" in calls
+
+        mw.reviewer.state = "answer"
+        armed = len(schedule)
+        gui_hooks.reviewer_did_show_answer.fire(object())
+        assert len(schedule) == armed and ("answer", 3) not in calls
+        plugin.on_disable(ctx)
+
+    def test_it_never_presses_good_and_says_you_move_on(self, gui_hooks, monkeypatch):
+        _mw, ctx, plugin = self._enabled(monkeypatch, [], [])
+
+        status = plugin._status(types.SimpleNamespace(did=1, odid=0))
+
+        assert (status.applies, status.presses, status.state) == (
+            False,
+            None,
+            "you move on",
+        )
+        plugin.on_disable(ctx)
+
+    def test_the_runtime_flips_the_question_but_grades_nothing(
+        self, gui_hooks, monkeypatch
+    ):
+        from omnia.core.components import services
+        from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
+
+        _mw, ctx, plugin = self._enabled(monkeypatch, [], [])
+        runtime = services.lookup(RUNTIME_SERVICE)
+        card = types.SimpleNamespace(did=1, odid=0)
+
+        assert runtime.flips_question(card) and not runtime.grades(card)
+        plugin.on_disable(ctx)
+
+    def test_a_move_on_by_voice_first_drops_any_pending_step(
+        self, gui_hooks, monkeypatch
+    ):
+        """Whoever moves on first wins: any answer cancels Auto Flip's timer."""
+        schedule: list = []
+        calls: list = []
+        _mw, ctx, plugin = self._enabled(monkeypatch, schedule, calls)
+        gui_hooks.reviewer_did_show_question.fire(object())
+        assert plugin._timer.armed
+
+        assert (
+            plugin._on_will_answer(3) == 3
+        )  # the reviewer's default answer (Voice Answer)
+
+        assert not plugin._timer.armed
+        plugin.on_disable(ctx)
+
+
 class TestFlipState:
     """What Auto Flip says about a card, for the grading-status label."""
 
@@ -1442,6 +1548,14 @@ class TestFlipState:
     def test_semi_auto_leaves_the_question_to_you(self):
         status = self._state(flips_question=False)
         assert status.reason.startswith("You flip the question; the answer is graded")
+
+    def test_semi_auto_flip_leaves_the_answer_to_you(self):
+        status = self._state(grades_answer=False)
+        assert (status.applies, status.presses) == (False, None)
+        assert status.reason == (
+            "Semi-auto: flip only: the question flips after 3 s; you move on from the "
+            "answer yourself."
+        )
 
     def test_paused_until_ctrl_j(self):
         status = self._state(active=False)

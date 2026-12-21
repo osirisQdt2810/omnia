@@ -18,8 +18,10 @@ answer_grading / overdue_guard). On top of the plain delay this feature adds:
 * **Ctrl+J runtime toggle**: a checkable Tools-menu action suspends/resumes auto-flip without
   disabling the plugin (a runtime ``_active`` flag, distinct from plugin-enabled). It starts
   OFF every session — a fresh Anki launch never auto-flips until you press Ctrl+J.
-* **Semi-auto mode** (``mode = "semi_auto"``): the question side is never flipped for you;
-  once you flip it yourself, the answer side is graded after the usual answer delay.
+* **Two semi-auto modes**: "Semi-auto: move on only" (``mode = "semi_auto"``) never flips the
+  question for you; once you flip it yourself, the answer side moves on after the usual answer
+  delay. "Semi-auto: flip only" (``"semi_auto_flip"``) flips the question on its timer and
+  leaves the answer to you (a key, or Voice Answer moving on by voice).
 * **Two-stage Enter cancel**: the first Enter while a timer is pending cancels it (the
   countdown ring turns "cancelled") without flipping/grading; a second Enter performs the
   real action.
@@ -79,6 +81,9 @@ _SUMMARY_TIMING = Text(
     "Question {q} s, answer {a} s", "Câu hỏi {q} giây, đáp án {a} giây"
 )
 _SUMMARY_SEMI = Text("You flip; answer {a} s", "Bạn tự lật; đáp án {a} giây")
+_SUMMARY_FLIP_ONLY = Text(
+    "Question {q} s; you move on", "Câu hỏi {q} giây; bạn tự qua thẻ"
+)
 _SUMMARY_WAITS = Text("waits for audio", "chờ audio phát xong")
 
 
@@ -102,8 +107,10 @@ class AutoFlipPlugin(FeaturePlugin):
         "after the answer's delay.\n"
         "- Waits for the card's audio to finish first, and shows a countdown ring "
         "in the corner.\n"
-        "- Semi-auto mode: you flip the question yourself; only the answer is "
-        "graded for you.\n"
+        "- Semi-auto: move on only: you flip the question yourself; the card moves on "
+        "by itself. Semi-auto: flip only: the question flips by itself; you move on.\n"
+        "- Moving on records Good, or the grade Voice Answer or Answer Grading "
+        "measured.\n"
         "\n"
         "**Example**\n"
         "- With 3 s / 3 s: the front's audio plays, 3 s later the back appears, its "
@@ -122,7 +129,9 @@ class AutoFlipPlugin(FeaturePlugin):
         "- Hiện câu hỏi trong khoảng chờ của nó, lật sang đáp án, rồi chấm Good sau "
         "khoảng chờ của đáp án.\n"
         "- Chờ âm thanh của thẻ phát xong trước, và hiện một vòng đếm ngược ở góc.\n"
-        "- Chế độ Bán tự động: bạn tự lật câu hỏi; chỉ đáp án được chấm giúp bạn.\n"
+        "- Bán tự động: chỉ tự qua thẻ: bạn tự lật câu hỏi; thẻ tự qua. Bán tự động: chỉ "
+        "tự lật: câu hỏi tự lật; bạn tự qua thẻ.\n"
+        "- Qua thẻ ghi Good, hoặc mức điểm Voice Answer hay Answer Grading đã đo.\n"
         "\n"
         "**Ví dụ**\n"
         "- Với 3 s / 3 s: âm thanh mặt trước phát, 3 s sau mặt sau hiện ra, âm thanh "
@@ -182,11 +191,13 @@ class AutoFlipPlugin(FeaturePlugin):
         """``"Question 3 s, answer 3 s · waits for audio"``: its timing, on the overview."""
         settings = AutoFlipSettings.parse_obj(values)
         answer = f"{settings.delay_answer_seconds:g}"
-        if settings.flips_question:
-            question = f"{settings.delay_question_seconds:g}"
-            timing = _SUMMARY_TIMING.format(q=question, a=answer)
-        else:
+        question = f"{settings.delay_question_seconds:g}"
+        if not settings.flips_question:
             timing = _SUMMARY_SEMI.format(a=answer)
+        elif not settings.grades_answer:
+            timing = _SUMMARY_FLIP_ONLY.format(q=question)
+        else:
+            timing = _SUMMARY_TIMING.format(q=question, a=answer)
         parts = [timing]
         if settings.wait_for_audio:
             parts.append(_SUMMARY_WAITS)
@@ -367,7 +378,8 @@ class AutoFlipPlugin(FeaturePlugin):
         self._timer.schedule(q_delay + extra_ms, self._flip)
 
     def _arm_answer(self, card: Any) -> None:
-        if not self._active:
+        if not self._active or not self._grades_answer(card):
+            # Semi-auto flip leaves the answer to the learner: a key, or moving on by voice.
             self._timer.cancel()
             return
         enabled, _q_delay, a_delay = self._delays_for(card)
@@ -386,13 +398,17 @@ class AutoFlipPlugin(FeaturePlugin):
         self._timer.pending_side = "answer"
         self._timer.schedule(a_delay + extra_ms, self._grade)
 
-    def _grades(self, card: Any) -> bool:
+    def _times(self, card: Any) -> bool:
         """The runtime toggle is on and ``card``'s deck auto-flips."""
         return self._active and self._delays_for(card)[0]
 
+    def _grades(self, card: Any) -> bool:
+        """The answer timer will run for ``card`` (the same gate as :meth:`_arm_answer`)."""
+        return self._times(card) and self._grades_answer(card)
+
     def _flips_card_question(self, card: Any) -> bool:
         """The question timer will run for ``card`` (the same gate as :meth:`_arm_question`)."""
-        return self._grades(card) and self._flips_question(card)
+        return self._times(card) and self._flips_question(card)
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: will the timer grade ``card`` Good, and if not, why not."""
@@ -401,6 +417,7 @@ class AutoFlipPlugin(FeaturePlugin):
             active=self._active,
             deck_enabled=deck_enabled,
             flips_question=self._flips_question(card),
+            grades_answer=self._grades_answer(card),
             question_ms=q_delay,
             answer_ms=a_delay,
             cancelled=self._timer.enter_cancelled,
@@ -416,6 +433,11 @@ class AutoFlipPlugin(FeaturePlugin):
         """Whether ``card`` (its own scope, else its note type) has its question flipped."""
         per_type = self._per_type
         return per_type is not None and bool(per_type.for_card(card).flips_question)
+
+    def _grades_answer(self, card: Any) -> bool:
+        """Whether ``card`` (its own scope, else its note type) moves on from its answer."""
+        per_type = self._per_type
+        return per_type is not None and bool(per_type.for_card(card).grades_answer)
 
     def _delays_for(self, card: Any) -> tuple[bool, int, int]:
         """Resolve (enabled, q_delay_ms, a_delay_ms) for ``card``'s home deck.

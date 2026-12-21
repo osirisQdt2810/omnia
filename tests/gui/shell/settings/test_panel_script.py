@@ -189,12 +189,13 @@ class TestTheShippedPanel:
             "out.push(fields.querySelectorAll('h3').map(function (h) "
             "{ return h.textContent; }));",
         )[0]
-        # The collapsible groups (the two matchings, Spoken score, Advanced) head with a
-        # toggle, not h3.
+        # The collapsible groups (the two matchings, Spoken score) head with a toggle, not h3.
         assert headings == [
-            "Listening & recognition",
-            "Word match",
+            "Listening",
+            "Recognition",
+            "The card's answer",
             "Grading",
+            "Grade bands",
             "After answering",
         ]
 
@@ -205,33 +206,38 @@ class TestTheShippedPanel:
             _PAGE,
             _script(),
             _open(voice_payload),
-            "out.push(fields.children.filter(function (c) {"
-            "  return c.querySelector('.omnia-section-nested');"
-            "}).map(function (c) {"
-            "  const inner = c.querySelector('.omnia-section-nested');"
-            "  return [c.getAttribute('data-section'), inner.getAttribute('data-section'),"
-            "          inner.getAttribute('data-open')];"
+            "out.push(fields.querySelectorAll('.omnia-section-nested').map(function (c) {"
+            "  return [c.parentNode.getAttribute('data-section'),"
+            "          c.getAttribute('data-section'), c.getAttribute('data-open')];"
             "}));",
         )
 
-        # Folded until opened (remembered per viewer).
-        assert nested == [["After answering", "Advanced", "false"]]
+        # Grading's four sub-groups, one after another inside it; the matchings and the
+        # spoken score folded until opened (remembered per viewer).
+        assert nested == [
+            ["Grading", "Answer match", "false"],
+            ["Grading", "Key phrases", "false"],
+            ["Grading", "Spoken score", "false"],
+            ["Grading", "Grade bands", None],
+        ]
 
-    def test_the_spoken_score_is_its_own_folded_group_right_before_grading(
-        self, run_in_page, voice_payload
-    ):
+    def test_the_five_sections_follow_a_take(self, run_in_page, voice_payload):
         (order,) = run_in_page(
             _PAGE,
             _script(),
             _open(voice_payload),
             "out.push(fields.children.map(function (c) {"
-            "  return [c.getAttribute('data-section'),"
-            "          c.classList.contains('omnia-section-collapsible')]; }));",
+            "  return c.getAttribute('data-section'); }));",
         )
 
-        names = [name for name, _folds in order]
-        assert names[names.index("Spoken score") + 1] == "Grading"
-        assert dict(order)["Spoken score"] is True  # folded until opened (TODO 43)
+        # Sentence case, never upper case (TODO 49).
+        assert order == [
+            "Listening",
+            "Recognition",
+            "The card's answer",
+            "Grading",
+            "After answering",
+        ]
 
     def test_each_group_says_its_role_and_spoken_score_explains_itself(
         self, run_in_page, voice_payload
@@ -246,16 +252,17 @@ class TestTheShippedPanel:
         )
 
         assert [name for name, _ in helps] == [
-            "Listening & recognition",
-            "Word match",
-            "Answer matching",
-            "Key phrase matching",
-            "Spoken score",
+            "Listening",
+            "Recognition",
+            "The card's answer",
             "Grading",
+            "Answer match",
+            "Key phrases",
+            "Spoken score",
+            "Grade bands",
             "After answering",
-            "Advanced",
         ]
-        assert [name for name, info in helps if info] == ["Spoken score"]
+        assert [name for name, info in helps if info] == ["Key phrases", "Spoken score"]
 
     def test_a_group_with_a_line_is_marked_so_folding_keeps_its_gap(
         self, run_in_page, voice_payload
@@ -268,7 +275,7 @@ class TestTheShippedPanel:
             _open(voice_payload),
             """
             const group = fields.querySelectorAll('.omnia-section-collapsible').filter(
-              function (g) { return g.getAttribute('data-section') === 'Advanced'; })[0];
+              function (g) { return g.getAttribute('data-section') === 'Answer match'; })[0];
             const mark = function () {
               return [group.getAttribute('data-open'), group.hasAttribute('data-help')];
             };
@@ -341,6 +348,8 @@ class TestTheShippedPanel:
             # "Say the verdict when the answer shows" is off: its two rows wait under it.
             "verdict_pause_seconds",
             "verdict_when_correct",
+            # "Say it again when it was wrong" is off: its tries wait under it.
+            "say_again_tries",
             "slow_floor",
             "hesitation_cost",
         }
@@ -1945,7 +1954,7 @@ class TestTheModelRows:
             _MODELS,
             _open(modelled_payload),
             "const keys = order();"
-            "out.push({afterShortcut: keys[keys.indexOf('ignore_speech_case') + 1],"
+            "out.push({beforeBias: keys[keys.indexOf('hint_strength') - 1],"
             " afterFeedback: keys[keys.indexOf('llm_feedback') + 1],"
             " sttSection: rows()[keys.indexOf('ai_presets.stt')].section,"
             " textSection: rows()[keys.indexOf('ai_presets.text')].section,"
@@ -1956,11 +1965,11 @@ class TestTheModelRows:
             "   return row.querySelector('.omnia-field-name').textContent; })});",
         )
 
-        assert drawn["afterShortcut"] == "ai_presets.stt"
+        assert drawn["beforeBias"] == "ai_presets.stt"
         assert drawn["afterFeedback"] == "ai_presets.text"
         assert (drawn["sttSection"], drawn["textSection"]) == (
-            "Listening & recognition",
-            "Advanced",
+            "Recognition",
+            "After answering",
         )
         assert "Model" not in drawn["headings"]
         assert drawn["section"] is False
@@ -2185,3 +2194,115 @@ class TestTheInfoMarkersGuideLink:
                 "href": "README.md#which-models-can-hint-and-score",
             }
         ]
+
+
+def _scope_payload(key_phrases: str) -> dict:
+    """Voice Answer's form as a note type's page draws it, its Key phrases field
+    ``key_phrases`` (grading on, so every row of the Spoken score shows)."""
+    return panel_payload(
+        plugin_id="va",
+        name="Voice Answer",
+        fields=VoiceAnswerPlugin().config_schema(),
+        values={"key_phrases_field": key_phrases, "grade_from_coverage": True},
+        note_fields=("Word", "Meaning"),
+        for_scope=True,
+    )
+
+
+#: Each key-phrase-only row's state, the Key phrases sub-group's, and the grace's second number.
+_KEY_PHRASE_ROWS = """
+function rowOf(key) {
+  return fields.querySelectorAll(".omnia-field").filter(function (row) {
+    return row.getAttribute("data-key") === key;
+  })[0];
+}
+function keyPhraseRows() {
+  const group = fields.querySelectorAll(".omnia-section-nested").filter(function (g) {
+    return g.getAttribute("data-section") === "Key phrases";
+  })[0];
+  const grace = rowOf("grace_seconds").querySelectorAll(".omnia-inline-group");
+  return {
+    phrase_threshold: rowOf("phrase_threshold").hidden === true,
+    semantic_check: rowOf("semantic_check").hidden === true,
+    group: group.hidden === true,
+    per_phrase: grace[grace.length - 1].hidden === true,
+    word_match: rowOf("word_match").hidden === true,
+  };
+}
+"""
+
+
+class TestKeyPhraseRowsHideWithoutKeyPhrases:
+    """TODO 49: a note type whose Key phrases field is None does not show what only acts on
+    key phrases; the feature's own page shows those rows, saying where they act."""
+
+    def test_none_hides_them_and_their_group(self, run_in_page):
+        (seen,) = run_in_page(
+            _PAGE,
+            _script(),
+            _KEY_PHRASE_ROWS,
+            _open(_scope_payload("{none}")),
+            "out.push(keyPhraseRows());",
+        )
+
+        assert seen == {
+            "phrase_threshold": True,
+            "semantic_check": True,
+            "group": True,
+            "per_phrase": True,
+            "word_match": False,
+        }
+
+    def test_a_key_phrases_field_or_detect_shows_them(self, run_in_page):
+        for value in ("", "Word"):
+            (seen,) = run_in_page(
+                _PAGE,
+                _script(),
+                _KEY_PHRASE_ROWS,
+                _open(_scope_payload(value)),
+                "out.push(keyPhraseRows());",
+            )
+
+            assert not any(seen.values()), value
+
+    def test_picking_none_hides_them_at_once(self, run_in_page):
+        before, after = run_in_page(
+            _PAGE,
+            _script(),
+            _KEY_PHRASE_ROWS,
+            _open(_scope_payload("Word")),
+            """
+            window.innerHeight = 800;
+            const drop = rowOf("key_phrases_field").querySelector(".omnia-drop");
+            drop.getBoundingClientRect = function () {
+              return {top: 100, bottom: 130, left: 600, right: 820, width: 220};
+            };
+            out.push(keyPhraseRows());
+            fire(drop.querySelector(".omnia-drop-btn"), "click");
+            const none = document.querySelectorAll(".omnia-drop-item").filter(function (item) {
+              return item.textContent.indexOf("None") >= 0;
+            })[0];
+            fire(none, "click");
+            out.push(keyPhraseRows());
+            """,
+        )
+
+        assert not any(before.values())
+        assert after["phrase_threshold"] and after["group"] and after["per_phrase"]
+
+    def test_the_features_own_page_shows_them_and_says_where_they_act(
+        self, run_in_page, voice_payload
+    ):
+        (seen,) = run_in_page(
+            _PAGE,
+            _script(),
+            _KEY_PHRASE_ROWS,
+            _open(voice_payload),
+            "out.push([rowOf('phrase_threshold').hidden === true,"
+            " rowOf('phrase_threshold').querySelector('.omnia-field-shared').textContent,"
+            " rowOf('semantic_check').querySelector('.omnia-field-shared').textContent,"
+            " !!rowOf('word_match').querySelector('.omnia-field-shared')]);",
+        )
+
+        note = "Only for note types with key phrases"
+        assert seen == [False, note, note, False]

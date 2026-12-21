@@ -26,7 +26,11 @@ from pydantic import Field
 from omnia.core.intelligence.providers.tts import LANGUAGES
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import after_transcribing, sections
-from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO, MANUAL
+from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
+    AUTO,
+    MANUAL,
+    NO_KEY_PHRASES,
+)
 
 #: The languages an answer can be in, by code; "" first: let the model detect it. Borrowed
 #: from the TTS voice list (codes and names Omnia already translates): the speech-to-text
@@ -45,6 +49,13 @@ MODE_LABELS = {
 }
 #: What an empty field choice means: worked out from the card.
 _DETECT = Text("Detect from the card", "Tự nhận ra từ thẻ")
+#: A row that acts only on cards with key phrases: hidden on the page of a note type (or card)
+#: whose Key phrases field is "None".
+WITH_KEY_PHRASES = f"key_phrases_field!={NO_KEY_PHRASES}"
+#: What such a row says on Voice Answer's own page, where no note type is chosen.
+ONLY_WITH_KEY_PHRASES = Text(
+    "Only for note types with key phrases", "Chỉ cho note type có cụm từ khóa"
+)
 
 ANSWER_BY_VOICE = Field(
     True,
@@ -83,7 +94,7 @@ ANSWER_FIELDS = Field(
     title=Text("Model answer fields", "Field đáp án mẫu"),
     renders_as="note_fields",
     blank_label=_DETECT,
-    section=sections.MATCHING,
+    section=sections.ANSWER,
     description=Help(
         what=Text(
             "The fields of this note type holding the model answer, in order; their "
@@ -122,7 +133,9 @@ KEY_PHRASES_FIELD = Field(
     title=Text("Key phrases field", "Field cụm từ khóa"),
     renders_as="note_field",
     blank_label=_DETECT,
-    section=sections.KEY_PHRASES,
+    # A fixed option before the note type's fields: no key phrases at all.
+    choice_labels={NO_KEY_PHRASES: Text("None", "Không")},
+    section=sections.ANSWER,
     description=Help(
         what=Text(
             "The field of this note type listing the phrases a good answer uses (|| "
@@ -148,6 +161,12 @@ KEY_PHRASES_FIELD = Field(
                 "chỉ chấm như đáp án ngắn.",
             ),
             Text(
+                "Optional. None: the note type has no key phrases, and the rows that "
+                "only act on them are hidden on its page.",
+                "Không bắt buộc. Không: note type không có cụm từ khóa, và các dòng chỉ "
+                "dùng cho chúng bị ẩn ở trang của nó.",
+            ),
+            Text(
                 "Chosen per note type or card under Note types / cards.",
                 "Chọn cho từng note type hoặc thẻ ở Note type / thẻ.",
             ),
@@ -158,7 +177,7 @@ STEM = Field(
     True,
     per_note_type=True,
     title=Text("Reduce words to their stem", "Đưa về từ gốc"),
-    section=sections.WORD_MATCH,
+    section=sections.ANSWER_MATCH,
     description=Help(
         what=Text(
             "On: word forms match (invest / invested / investing), in both matchings "

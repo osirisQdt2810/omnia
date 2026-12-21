@@ -95,3 +95,85 @@ class TestOneWatcherManyPlugins:
         )
 
         assert heard == []
+
+
+#: Which element each real play() reached, in order.
+_PLAYED = """
+var started = [];
+var realPlay = HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play = function () {
+  started.push(this.id);
+  return realPlay.apply(this, arguments);
+};
+function named(id) { var el = audio(); el.id = id; return el; }
+"""
+
+
+class TestTheHold:
+    """While Anki's player says something first, the template's own plays wait their turn."""
+
+    def test_held_plays_wait_then_start_in_order_on_release(self, run_in_page):
+        held, released, heard = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.script("auto_flip"),
+            MediaWatch.hold_script(3.5),
+            "named('definition').play(); named('meaning').play();"
+            "out.push(started.slice()); sent();",
+            MediaWatch.release_script(),
+            "out.push(started.slice());",
+            "out.push(sent());",
+        )
+
+        assert held == []
+        assert released == ["definition", "meaning"]
+        # Busy only once something really plays: the watcher counts what is heard.
+        assert heard == ["auto_flip:media_busy"]
+
+    def test_its_own_timeout_lets_them_go(self, run_in_page):
+        before, after = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.hold_script(3.5),
+            "named('definition').play(); out.push(started.slice());",
+            "tick(); out.push(started.slice());",
+        )
+
+        assert (before, after) == ([], ["definition"])
+
+    def test_without_a_hold_a_play_starts_at_once(self, run_in_page):
+        (played,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.script("voice_answer"),
+            "named('definition').play(); out.push(started.slice());",
+        )
+
+        assert played == ["definition"]
+
+    def test_a_release_with_nothing_held_does_nothing(self, run_in_page):
+        (played,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.release_script(),
+            MediaWatch.script("voice_answer"),
+            MediaWatch.release_script(),
+            "out.push(started.slice());",
+        )
+
+        assert played == []
+
+    def test_a_hold_alone_reports_to_no_plugin(self, run_in_page):
+        (heard,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.hold_script(1),
+            "named('a').play();",
+            MediaWatch.release_script(),
+            "out.push(sent());",
+        )
+
+        assert heard == []
+
+    def test_its_limit_is_in_milliseconds(self):
+        assert MediaWatch.hold_script(3.25).endswith("hold(3250);")

@@ -164,11 +164,14 @@ class TestVoiceAnswersFieldPickers:
         )
         rows = {row["key"]: row for row in page["fields"]}
 
+        # "None" first after Detect: the note type has no key phrases at all.
         assert [o["value"] for o in rows["key_phrases_field"]["options"]] == [
             "",
+            "{none}",
             "Word",
             "Definition",
         ]
+        assert rows["key_phrases_field"]["options"][1]["label"] == "None"
         assert rows["key_phrases_field"]["overridable"] is True
         assert rows["shortcut"]["overridable"] is False
 

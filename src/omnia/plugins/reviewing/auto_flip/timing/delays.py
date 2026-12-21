@@ -68,7 +68,8 @@ def describe_deck(settings: AutoFlipSettings, deck_id: int) -> str:
     """How Auto Flip acts on one deck, in English, for the Assistant (ADR-058).
 
     Read the way :func:`effective_delays` reads it, so the Assistant and the reviewer cannot
-    disagree: a deck's own row, or the global delays. Semi-auto mode never flips the question.
+    disagree: a deck's own row, or the global delays. Semi-auto move on never flips the
+    question; Semi-auto flip never moves on from the answer.
     """
     enabled, question_ms, answer_ms = effective_delays(settings, deck_id)
     row = settings.per_deck.get(str(deck_id))
@@ -79,7 +80,11 @@ def describe_deck(settings: AutoFlipSettings, deck_id: int) -> str:
         if settings.flips_question
         else "question revealed by you (semi-auto mode), "
     )
-    delays = f"{question}answer {answer_ms / 1000:g} s, then Good"
+    delays = (
+        f"{question}answer {answer_ms / 1000:g} s, then Good"
+        if settings.grades_answer
+        else f"{question}answer moved on by you (semi-auto flip mode)"
+    )
     if row is None:
         return f"no per-deck row: the global delays apply ({delays})"
     if row.use_global:
@@ -137,7 +142,8 @@ class FlipState:
     Attributes:
         active: The session toggle (Ctrl+J) is on.
         deck_enabled: The card's home deck auto-flips (no override switched it off).
-        flips_question: The question is flipped for the learner (``auto``, not ``semi_auto``).
+        flips_question: The question is flipped for the learner (not ``semi_auto``).
+        grades_answer: The answer is moved on from for the learner (not ``semi_auto_flip``).
         question_ms / answer_ms: The delays that apply to this card's deck.
         cancelled: The learner pressed Enter to cancel the pending flip or grade.
     """
@@ -148,6 +154,7 @@ class FlipState:
     question_ms: int
     answer_ms: int
     cancelled: bool = False
+    grades_answer: bool = True
 
     def status(self, plugin_id: str, name: str) -> GraderStatus:
         """Whether Auto Flip will grade this card Good by timer, and if not, why not."""
@@ -185,6 +192,17 @@ class FlipState:
                 ),
             )
         question, answer = f"{self.question_ms / 1000:g}", f"{self.answer_ms / 1000:g}"
+        if not self.grades_answer:
+            return off(
+                t("you move on", "bạn tự qua thẻ"),
+                t(
+                    "Semi-auto: flip only: the question flips after {question} s; you "
+                    "move on from the answer yourself.",
+                    "Bán tự động: chỉ tự lật: câu hỏi tự lật sau {question} s; bạn tự qua "
+                    "thẻ ở đáp án.",
+                    question=question,
+                ),
+            )
         if self.flips_question:
             flow = t(
                 "Flips the question after {question} s, then the answer is graded Good "

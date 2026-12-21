@@ -1,12 +1,15 @@
-"""Saying "done" on the back, headless: waiting for the back's audio, listening until "done",
-the answer as Enter gives it, re-arming after a miss or a silence, the idle limit, the
-Pronunciation check's pause, and every way out.
+"""Moving on from the back by voice, headless: waiting for the back's audio, listening until
+"done", the answer as Enter gives it, re-arming after a miss or a silence, the idle limit, the
+Pronunciation check's pause, and every way out; and after the first answer's verdict, moving on
+by itself when it was right, or saying the answer again until it is when it was wrong (TODO 48).
 
 The recorder, the listener, the gate, the speech provider and the clock are faked; timers are
 the bridge's, fired by hand.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 from omnia.core.intelligence.speech.listening.pipelines import LISTEN_GRACE_MS
 from omnia.core.intelligence.speech.listening.turn import (
@@ -15,9 +18,20 @@ from omnia.core.intelligence.speech.listening.turn import (
     TURN_ENDED,
 )
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    CORRECT,
+    INCORRECT,
+    VerdictClips,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
+    MEDIA_GRACE_MS,
+    BackListener,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
-from omnia.plugins.reviewing.voice_answer.listening.done.listener import DoneListener
-from omnia.plugins.reviewing.voice_answer.listening.done.setup import REARM_MS
+from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.panel.record_button import RecordButton
 from omnia.plugins.reviewing.voice_answer.panel.view import (
     ERROR,
@@ -63,10 +77,15 @@ class _Clock:
         return self.now
 
 
-class _Rig:
-    """A "done" listener over fakes, on the back of card 7."""
+#: Where the fake verdict clips are (never read: the bridge only records what it plays).
+_CLIPS = Path("clips")
 
-    def __init__(self, settings=ON, *, said="Done.", section=None) -> None:
+
+class _Rig:
+    """The back's listener over fakes, on the back of card 7, whose first spoken answer to
+    "pounce" heard ``first`` (None: not answered by voice)."""
+
+    def __init__(self, settings=ON, *, said="Done.", section=None, first=None) -> None:
         self.bridge = FakeBridge(side="answer")
         self.recorder = FakeRecorder()
         self.listener = FakeListener()
@@ -82,7 +101,9 @@ class _Rig:
             self.bridge,
             scoped(section) if section is not None else None,
         )
-        self.done = DoneListener(
+        checker = AnswerChecker(settings, embedder=lambda: None, llm=lambda: None)
+        self.result = None if first is None else _first(checker, first)
+        self.done = BackListener(
             settings,
             bridge=self.bridge,
             card=reader,
@@ -93,6 +114,9 @@ class _Rig:
             button=self.button,
             busy=lambda: self.busy,
             clock=self.clock,
+            checker=checker,
+            result_for=lambda _card: self.result,
+            clips=VerdictClips(_CLIPS, Path("cache")),
         )
 
     def show_answer(self) -> None:
@@ -112,6 +136,20 @@ class _Rig:
         """A listen's window passes with nothing said."""
         self.clock.now += seconds
         self.listener.emit(NO_SPEECH, REARM_MS)
+
+    def clip_plays(self) -> None:
+        """The clip just said starts and ends (Anki's player, through the gate)."""
+        self.gate.audio_starts()
+        self.gate.audio_ends()
+
+
+def _first(checker: AnswerChecker, heard: str) -> VoiceResult:
+    """The first spoken answer to "pounce", checked as the question's take checks it."""
+    answer = ModelAnswer("pounce")
+    report = checker.first(heard, answer, "en")
+    return VoiceResult.taken(
+        7, heard, None, report=report, answer=answer, language="en"
+    )
 
 
 class TestDisabled:
@@ -440,3 +478,220 @@ class TestTheCardsOwnSpeechModel:
         rig.done.toggle()
         rig.say("done")
         assert rig.pins == [{"provider": "custom:home", "model": "tiny", "mode": "cpu"}]
+
+
+#: "Move on when it was right" on, "Say “done” to move on" off.
+RIGHT_MOVES_ON = VoiceAnswerSettings(move_on_when_right=True)
+#: "Say it again when it was wrong" on, at most 3 tries (the default).
+WRONG_AGAIN = VoiceAnswerSettings(say_again_when_wrong=True)
+
+
+#: Each verdict's clips, by file name.
+_SAID = {v: [n for n, _w in words] for v, words in VerdictClips.WORDS.items()}
+
+
+def _clip(name: str) -> str:
+    return str(_CLIPS / name)
+
+
+class TestMoveOnWhenItWasRight:
+    def test_right_moves_on_once_the_verdict_and_the_audio_have_played(self):
+        rig = _Rig(RIGHT_MOVES_ON, first="pounce")
+        rig.gate.quiet = False  # the verdict and the card's audio play
+
+        rig.show_answer()
+        assert rig.done.phase == WAITING and rig.bridge.timers == []
+        rig.gate.audio_ends()
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+
+        assert rig.bridge.default_answers == 1
+        assert rig.listener.starts == 0 and rig.done.phase == IDLE
+
+    def test_template_audio_starting_in_the_grace_is_waited_for(self):
+        rig = _Rig(RIGHT_MOVES_ON, first="pounce")
+        rig.show_answer()
+
+        rig.gate.audio_starts()  # the template's own audio reports a moment later
+        rig.bridge.fire_all_timers()
+        assert rig.bridge.default_answers == 0
+
+        rig.gate.audio_ends()
+        rig.bridge.fire_all_timers()
+        assert rig.bridge.default_answers == 1
+
+    def test_done_is_not_listened_for_while_it_is_on(self):
+        settings = VoiceAnswerSettings(move_on_when_right=True, done_enabled=True)
+        rig = _Rig(settings, first="pounce")
+        rig.gate.quiet = False
+
+        rig.show_answer()
+        rig.bridge.fire_all_timers()
+
+        assert rig.listener.starts == 0 and rig.bridge.default_answers == 0
+
+    def test_off_a_right_answer_listens_for_done_when_that_is_on(self):
+        rig = _Rig(ON, first="pounce")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("done")
+
+        assert rig.bridge.default_answers == 1
+
+    def test_off_with_done_off_the_card_just_waits(self):
+        rig = _Rig(VoiceAnswerSettings(), first="pounce")
+
+        rig.show_answer()
+        rig.bridge.fire_all_timers()
+
+        assert rig.done.phase == IDLE and rig.bridge.default_answers == 0
+        assert not rig.done.claims()
+
+    def test_a_wrong_answer_does_not_move_on(self):
+        rig = _Rig(RIGHT_MOVES_ON, first="pounds")
+
+        rig.show_answer()
+        rig.bridge.fire_all_timers()
+
+        assert rig.bridge.default_answers == 0 and rig.done.phase == IDLE
+
+    def test_answered_first_by_a_key_or_auto_flip_it_stands_down(self):
+        rig = _Rig(RIGHT_MOVES_ON, first="pounce")
+        rig.gate.quiet = False
+        rig.show_answer()
+
+        rig.done.cancel()  # Auto Flip (or a key) answered first
+        rig.gate.audio_ends()
+        rig.bridge.fire_all_timers()
+
+        assert rig.bridge.default_answers == 0
+
+
+class TestSayItAgainWhenItWasWrong:
+    def test_a_match_says_correct_then_moves_on(self):
+        rig = _Rig(WRONG_AGAIN, first="pounds", said="pounce")
+        rig.show_answer()
+        rig.settle()
+        assert rig.done.phase == LISTENING
+        # An answer's own timings, each listen restarted after a silence.
+        assert rig.listener.endpointing.max_speech_ms == 60_000
+
+        rig.say()
+        assert rig.bridge.played in ([_clip(n)] for n in _SAID[CORRECT])
+        assert rig.bridge.default_answers == 0  # not before "Correct" has been said
+        rig.clip_plays()
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+
+        assert rig.bridge.default_answers == 1
+        # Heard in the card's language, with the card's own hint.
+        assert rig.stt.calls[0][1]["language"] == "en"
+
+    def test_a_miss_says_not_quite_and_listens_again_after_the_clip(self):
+        rig = _Rig(WRONG_AGAIN, first="pounds", said="bounce")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+
+        assert rig.bridge.played in ([_clip(n)] for n in _SAID[INCORRECT])
+        assert rig.done.phase == WAITING
+        assert rig.bridge.tooltips == ["Not quite — heard: “bounce”. Say it again."]
+        assert rig.listener.starts == 1  # not while the clip plays
+        rig.clip_plays()
+        rig.settle()
+        assert rig.done.phase == LISTENING and rig.listener.starts == 2
+
+        rig.say("pounce")
+        rig.clip_plays()
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+        assert rig.bridge.default_answers == 1
+
+    def test_after_the_last_try_the_card_just_waits(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, say_again_tries=2)
+        rig = _Rig(settings, first="pounds", said="bounce")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+        rig.clip_plays()
+        rig.settle()
+        rig.say()  # the second miss: the last try
+
+        assert rig.done.phase == IDLE and rig.bridge.default_answers == 0
+        assert rig.bridge.tooltips[-1] == (
+            "Not quite — heard: “bounce”. The card waits for you."
+        )
+        rig.clip_plays()
+        rig.bridge.fire_all_timers()
+        assert rig.listener.starts == 2 and rig.done.phase == IDLE
+
+        # A press says it again, its tries anew.
+        assert rig.done.claims()
+        rig.done.toggle()
+        assert rig.done.phase == LISTENING
+
+    def test_no_limit_keeps_listening(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, say_again_tries=0)
+        rig = _Rig(settings, first="pounds", said="bounce")
+        rig.show_answer()
+        rig.settle()
+
+        for _ in range(12):
+            rig.say()
+            rig.clip_plays()
+            rig.settle()
+
+        assert rig.done.phase == LISTENING and rig.listener.starts == 13
+
+    def test_no_answer_counts_as_wrong(self):
+        rig = _Rig(WRONG_AGAIN, first="", said="pounce")
+        rig.show_answer()
+        rig.settle()
+
+        assert rig.done.phase == LISTENING
+        rig.say()
+        rig.clip_plays()
+        rig.bridge.fire_timers(MEDIA_GRACE_MS)
+        assert rig.bridge.default_answers == 1
+
+    def test_done_is_not_accepted_while_it_is_on(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, done_enabled=True)
+        rig = _Rig(settings, first="pounds", said="done")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+
+        assert rig.bridge.default_answers == 0
+        assert rig.bridge.tooltips == ["Not quite — heard: “done”. Say it again."]
+
+    def test_off_done_is_accepted_when_its_switch_is_on(self):
+        rig = _Rig(ON, first="pounds")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("done")
+
+        assert rig.bridge.default_answers == 1 and rig.bridge.played == []
+
+    def test_saying_nothing_is_no_try(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, say_again_tries=1)
+        rig = _Rig(settings, first="pounds")
+        rig.show_answer()
+        rig.settle()
+
+        rig.silence(10)
+        rig.stt.text = ""  # a take the speech model found no words in
+        rig.say()
+
+        assert rig.done.phase == LISTENING and rig.bridge.played == []
+
+    def test_the_first_answer_is_never_replaced(self):
+        rig = _Rig(WRONG_AGAIN, first="pounds", said="pounce")
+        first = rig.result
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+
+        assert rig.result is first and first.transcript == "pounds"

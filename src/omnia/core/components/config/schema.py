@@ -48,6 +48,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
   same (an ordered scale), not a dropdown,
 * ``Field(..., action_label=Text(...))`` -> a button under the control that asks the feature's
   ``field_action`` with the value on screen (a microphone's level check),
+* ``Field(..., shared_note=Text(...))`` -> what a row under a note type's own switch says on the
+  feature's own page, where it is shown,
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
   (``required=True`` on an entry field: a blank leaves the entry incomplete),
@@ -236,6 +238,10 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
             action
             if isinstance(action := field_info.extra.get("action_label"), str)
             else ""
+        ),
+        # Presentation only: a wrong shape costs the line, never the field.
+        shared_note=(
+            note if isinstance(note := field_info.extra.get("shared_note"), str) else ""
         ),
     )
 

@@ -11,6 +11,7 @@ eight a dropdown"), and a judgement with no test is a preference somebody will q
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
 
@@ -353,41 +354,58 @@ class TestAgainstTheRealPlugins:
 
         assert open_ended == []
 
-    def test_every_declared_dependency_names_a_switch_on_its_panel(self, plugins):
+    @pytest.mark.parametrize("for_scope", [False, True])
+    def test_every_declared_dependency_names_a_switch_on_its_panel(
+        self, plugins, for_scope
+    ):
         # A `requires` that does not resolve is dropped without a word (the field just never
         # greys), so a typo in a shipped model would go unnoticed without this.
         unresolved = []
         for plugin in plugins:
             fields = plugin.config_schema()
+            scoped = {field.key for field in fields if field.scoped_only}
             payload = panel_payload(
-                plugin_id=plugin.id, name=plugin.name, fields=fields, values={}
+                plugin_id=plugin.id,
+                name=plugin.name,
+                fields=fields,
+                values={},
+                for_scope=for_scope,
             )
-            sent = {
-                row["key"]: ("!=" if row.get("requiresNot") else "=").join(
-                    filter(
-                        None, (row.get("requires", ""), row.get("requiresValue", ""))
-                    )
-                )
-                for row in payload["fields"]
-            }
-            # A cutoff a track owns has no row: it is greyed with its track's row; so is a
-            # number drawn on another's row.
+            sent: dict[str, str] = {}
+            # A cutoff a track owns has no row: it is greyed with its track's row.
             row_of = {
                 cutoff["key"]: row["key"]
                 for row in payload["fields"]
                 for cutoff in row.get("cutoffs", [])
             }
             for row in payload["fields"]:
-                member = row.get("inline")
+                # A number drawn on another's row carries its own switch.
+                member: Any = row
                 while member:
-                    row_of[member["key"]] = row["key"]
+                    sent[member["key"]] = (
+                        "!=" if member.get("requiresNot") else "="
+                    ).join(
+                        filter(
+                            None,
+                            (
+                                member.get("requires", ""),
+                                member.get("requiresValue", ""),
+                            ),
+                        )
+                    )
                     member = member.get("inline")
             unresolved += [
                 (plugin.id, field.key, field.requires)
                 for field in fields
                 if field.requires
                 # A stand-in is not on this page (a note type's form draws it).
-                and not field.stands_in_for
+                and not (field.stands_in_for and not for_scope)
+                # On the feature's own page a note type's own switch has no value: the row
+                # is shown there (its shared note says where it acts).
+                and not (
+                    field.requires.partition("!")[0].partition("=")[0] in scoped
+                    and not for_scope
+                )
                 and sent.get(row_of.get(field.key, field.key)) != field.requires
             ]
 

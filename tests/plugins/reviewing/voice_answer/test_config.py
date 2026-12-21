@@ -68,18 +68,31 @@ class TestTheForm:
     def test_the_fields_are_grouped_in_order(self):
         sections = [row["section"] for row in _rows().values()]
 
-        # In the order a take flows; Spoken score right before Grading (TODO 43), Advanced
-        # folded inside the one before.
+        # Five sections in the order a take flows, Grading's four sub-groups inside it
+        # (TODO 49), every title in sentence case.
         assert [name for name, _ in groupby(sections)] == [
-            "Listening & recognition",
-            "Word match",
-            "Answer matching",
-            "Key phrase matching",
-            "Spoken score",
+            "Listening",
+            "Recognition",
+            "The card's answer",
             "Grading",
+            "Answer match",
+            "Key phrases",
+            "Spoken score",
+            "Grade bands",
             "After answering",
-            "Advanced",
         ]
+
+    def test_grading_holds_its_four_sub_groups(self):
+        rows = _rows()
+
+        assert {
+            row["section"]: row.get("within", "")
+            for row in rows.values()
+            if row["section"]
+            in ("Answer match", "Key phrases", "Spoken score", "Grade bands")
+        } == dict.fromkeys(
+            ("Answer match", "Key phrases", "Spoken score", "Grade bands"), "Grading"
+        )
 
     def test_each_group_holds_its_settings_in_order(self):
         rows = _rows()
@@ -87,7 +100,7 @@ class TestTheForm:
         def of(section: str) -> list[str]:
             return [key for key, row in rows.items() if row["section"] == section]
 
-        assert of("Listening & recognition") == [
+        assert of("Listening") == [
             "shortcut",
             "show_button",
             "answer_by_voice",
@@ -110,6 +123,8 @@ class TestTheForm:
             "done_end_silence_seconds",
             "done_sensitivity",
             "done_idle_minutes",
+        ]
+        assert of("Recognition") == [
             "hint_strength",
             "scoring_method",
             "scoring_model",
@@ -120,36 +135,41 @@ class TestTheForm:
             "neighbours",
             "ignore_speech_case",
         ]
-        assert of("Word match") == ["word_match", "stem"]
-        assert of("Answer matching") == [
-            "answer_fields",
+        assert of("The card's answer") == ["answer_fields", "key_phrases_field"]
+        assert of("Grading") == ["grade_from_coverage"]
+        assert of("Answer match") == [
+            "word_match",
             "match_strategy",
             "match_coverage",
             "max_attempts",
             "extra_token_cap",
+            "stem",
         ]
-        assert of("Key phrase matching") == [
-            "key_phrases_field",
+        assert of("Key phrases") == [
             "phrase_threshold",
             "semantic_check",
             "semantic_threshold",
         ]
-        assert of("Grading") == [
-            "grade_from_coverage",
+        assert of("Spoken score") == [
+            "grace_seconds",
+            "slow_floor",
+            "hesitation_cost",
             "self_correction_penalty",
             "penalty_per_try",
-            "hesitation_cost",
-            "good_from",
         ]
+        assert of("Grade bands") == ["good_from"]
         assert of("After answering") == [
             "submit_after_transcribing",
             "on_silence",
             "say_verdict",
             "verdict_pause_seconds",
             "verdict_when_correct",
+            "move_on_when_right",
+            "say_again_when_wrong",
+            "say_again_tries",
             "check_shortcut",
+            "llm_feedback",
         ]
-        assert of("Advanced") == ["llm_feedback"]
 
     def test_the_mode_row_switches_between_the_question_and_the_answer(self):
         rows = _rows()
@@ -195,13 +215,19 @@ class TestTheForm:
         i18n.set_language("vi")
         assert all(row.get("sectionHelp") for row in _rows().values())
 
-    def test_the_two_matchings_fold_away(self):
+    def test_the_two_matchings_and_the_spoken_score_fold_away(self):
         rows = _rows()
 
-        assert rows["match_strategy"]["collapsible"]
+        assert rows["word_match"]["collapsible"]
         assert rows["phrase_threshold"]["collapsible"]
-        assert not rows["word_match"].get("collapsible")
+        assert rows["grace_seconds"]["collapsible"]
+        assert not rows["good_from"].get("collapsible")
         assert not rows["grade_from_coverage"].get("collapsible")
+
+    def test_the_key_phrases_group_says_it_decides_the_spoken_verdict(self):
+        info = _rows()["phrase_threshold"]["sectionInfo"]
+
+        assert "spoken verdict" in info
 
     def test_each_dependent_field_names_its_switch(self):
         rows = _rows()
@@ -231,6 +257,7 @@ class TestTheForm:
             "lead_in_fields": ("hint_strength", "lead_in"),
             "neighbours": ("hint_strength", "sound_alikes"),
             "semantic_threshold": ("semantic_check", ""),
+            "say_again_tries": ("say_again_when_wrong", ""),
             "max_attempts": ("match_strategy", "tolerant"),
             "match_coverage": ("match_strategy", "tolerant"),
             "extra_token_cap": ("match_strategy", "tolerant"),
@@ -302,12 +329,11 @@ class TestTheCardSettings:
 
         assert (settings.answer_fields, settings.key_phrases_field) == ("", "")
 
-    def test_advanced_folds_away_inside_after_answering(self):
+    def test_ai_feedback_is_in_after_answering_itself(self):
         rows = _rows()
 
-        assert rows["llm_feedback"]["section"] == "Advanced"
-        assert rows["llm_feedback"]["collapsible"]
-        assert rows["llm_feedback"]["within"] == "After answering"
+        assert rows["llm_feedback"]["section"] == "After answering"
+        assert not rows["llm_feedback"].get("collapsible")
         assert not rows["submit_after_transcribing"].get("collapsible")
 
     def test_after_transcribing_keeps_its_words(self):
@@ -392,15 +418,21 @@ class TestEverythingPerCardIsScopable:
 
 
 class TestTheSpokenScore:
-    """Two rows, folded, right before Grading; hesitation's sit beside self-correction."""
+    """Folded inside Grading: speed, then hesitation beside self-correction."""
 
-    def test_it_is_two_rows_folded_right_before_grading(self):
+    def test_its_rows_fold_inside_grading(self):
         rows = _rows()
         spoken = [key for key, row in rows.items() if row["section"] == "Spoken score"]
 
-        assert spoken == ["grace_seconds", "slow_floor"]
+        assert spoken == [
+            "grace_seconds",
+            "slow_floor",
+            "hesitation_cost",
+            "self_correction_penalty",
+            "penalty_per_try",
+        ]
         assert all(rows[key]["collapsible"] for key in spoken)
-        assert all(not rows[key].get("within") for key in spoken)
+        assert all(rows[key]["within"] == "Grading" for key in spoken)
 
     def test_its_info_gives_the_formula_with_an_example(self):
         row = _rows()["grace_seconds"]
@@ -497,7 +529,7 @@ class TestHandsFree:
         assert row["choices"] == ["manual", "auto"]
         assert row["choiceLabels"] == ["Manual", "Auto (hands-free)"]
         assert all(row["choiceHelp"])
-        assert row["section"] == "Listening & recognition"
+        assert row["section"] == "Listening"
 
     def test_the_timings_are_numbers_with_a_unit_in_their_ranges(self):
         rows = _rows()
@@ -535,7 +567,7 @@ class TestHandsFree:
         assert (row["label"], row["unit"], row["section"]) == (
             "Start listening after",
             "s",
-            "Listening & recognition",
+            "Listening",
         )
         # 0, 0.25, 0.5, …: the slider and its number box share the bounds and the step.
         assert (row["control"], row["min"], row["max"], row["step"]) == (
@@ -761,7 +793,7 @@ class TestTheMatchingSettings:
 
         assert row["value"] == "tolerant"
         assert set(row["choices"]) == {"tolerant", "exact"}
-        assert row["section"] == "Answer matching"
+        assert row["section"] == "Answer match"
 
     def test_the_tolerance_defaults(self):
         settings = VoiceAnswerSettings()
@@ -783,7 +815,7 @@ class TestTheMatchingSettings:
         row = _rows()["self_correction_penalty"]
 
         assert (row["section"], row["label"]) == (
-            "Grading",
+            "Spoken score",
             "Penalty for self-correction",
         )
         assert "100% × (1 − 0.25) = 75% → Hard" in row["info"]
@@ -795,7 +827,7 @@ class TestTheMatchingSettings:
         keys = list(rows)
 
         assert (row["section"], row["label"]) == (
-            "Word match",
+            "Answer match",
             "Word match (spelling + sound)",
         )
         assert "requires" not in row
@@ -1065,3 +1097,69 @@ class TestTheModelsAScopeReads:
 
     def test_by_words_is_the_default(self):
         assert VoiceAnswerSettings().scoring_method == "words"
+
+
+class TestTheKeyPhraseRows:
+    """TODO 49: what acts only on key phrases follows a note type's Key phrases field."""
+
+    def test_the_key_phrases_field_offers_none(self):
+        row = _rows(for_scope=True)["key_phrases_field"]
+
+        assert [(o["value"], o["label"]) for o in row["options"][:2]] == [
+            ("", "Detect from the card"),
+            ("{none}", "None"),
+        ]
+
+    def test_on_a_note_types_page_they_are_hidden_while_it_is_none(self):
+        rows = _rows(for_scope=True)
+        wanted = ("key_phrases_field", "{none}", True, True)
+
+        for key in ("phrase_threshold", "semantic_check"):
+            row = rows[key]
+            assert (
+                row["requires"],
+                row["requiresValue"],
+                row["requiresNot"],
+                row["requiresHides"],
+            ) == wanted
+            assert "sharedNote" not in row
+        # The grace's second number, on its row: hidden there.
+        member = rows["grace_seconds"]["inline"]
+        assert (member["key"], member["requires"], member["requiresValue"]) == (
+            "grace_per_extra_phrase_seconds",
+            "key_phrases_field",
+            "{none}",
+        )
+        # The meaning threshold follows its own switch, which follows the field.
+        assert rows["semantic_threshold"]["requires"] == "semantic_check"
+
+    def test_on_the_features_own_page_they_are_shown_saying_where_they_act(self):
+        rows = _rows()
+
+        for key in ("phrase_threshold", "semantic_check"):
+            assert "requires" not in rows[key]
+            assert rows[key]["sharedNote"] == "Only for note types with key phrases"
+        assert "requires" not in rows["grace_seconds"]["inline"]
+        assert rows["key_phrases_field"]["control"] == "scope_note"
+
+    def test_the_note_follows_the_language(self):
+        i18n.set_language("vi")
+
+        assert _rows()["phrase_threshold"]["sharedNote"] == (
+            "Chỉ cho note type có cụm từ khóa"
+        )
+
+    def test_none_means_no_key_phrases_even_with_a_field_named_like_them(self):
+        from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
+            CardView,
+            ModelAnswerResolver,
+        )
+
+        card = CardView(
+            "Interview", fields={"Back": "Pay off.", "KeyPhrases": "pay off"}
+        )
+        detect = ModelAnswerResolver(VoiceAnswerSettings())
+        none = ModelAnswerResolver(VoiceAnswerSettings(key_phrases_field="{none}"))
+
+        assert detect.key_phrases_field(card) == "KeyPhrases"
+        assert none.key_phrases_field(card) == ""

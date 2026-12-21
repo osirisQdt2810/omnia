@@ -1,12 +1,16 @@
-"""The settings of saying "done" on the answer side (under Listening & recognition), declared
-once (pure).
+"""The settings of moving on from the answer side by voice, declared once (pure).
 
 Each field here is assigned to its key in Voice Answer's settings model
-(:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), right after the
-question's own listening rows, so the form draws them in that order while their words live
-beside the listener they configure (:mod:`.listener`). Every one may differ per note type and
-per card (``per_note_type=True``). On the form they are the "On the answer" view of the Mode
-row's switch (:data:`VIEWS`, ``view=``); the question's rows are its "On the question" view.
+(:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), while their words
+live beside the listener they configure (:mod:`.listener`). Every one may differ per note type
+and per card (``per_note_type=True``).
+
+- Saying "done" (``done_*``, under Listening), right after the question's own listening rows:
+  on the form they are the "On the answer" view of the Mode row's switch (:data:`VIEWS`,
+  ``view=``); the question's rows are its "On the question" view.
+- Moving on after the spoken verdict (TODO 48, under After answering): "Move on when it was
+  right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
+  (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`).
 
 New keys (ADR-010): an older build ignores them and never listens on the answer side.
 
@@ -26,7 +30,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 )
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import MODE_LABELS
-from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
+from omnia.plugins.reviewing.voice_answer.cards.sections import AFTER, LISTENING
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
@@ -84,9 +88,17 @@ ENABLED = Field(
                 "Nhấn phím vẫn hoạt động như thường.",
             ),
         ),
-        watch_out=Text(
-            "Only the word “done” counts, and nothing is graded from it.",
-            "Chỉ từ “done” được tính, và không có gì được chấm từ nó.",
+        watch_out=(
+            Text(
+                "Only the word “done” counts, and nothing is graded from it.",
+                "Chỉ từ “done” được tính, và không có gì được chấm từ nó.",
+            ),
+            Text(
+                "Not after a right answer while Move on when it was right is on, nor "
+                "after a wrong one while Say it again when it was wrong is on.",
+                "Không dùng sau câu trả lời đúng khi bật Qua thẻ khi trả lời đúng, cũng "
+                "không dùng sau câu sai khi bật Nói lại khi trả lời sai.",
+            ),
         ),
     ),
 )
@@ -245,6 +257,128 @@ IDLE_MINUTES = Field(
         details=Text(
             "It listens again once you press the 🎤 or the record shortcut.",
             "Nó nghe lại khi bạn nhấn nút 🎤 hoặc phím ghi âm.",
+        ),
+    ),
+)
+#: "Move on when it was right", "Say it again when it was wrong" and its tries: what the
+#: back does after the spoken verdict (TODO 48).
+MOVE_ON_WHEN_RIGHT = Field(
+    False,
+    per_note_type=True,
+    title=Text("Move on when it was right", "Qua thẻ khi trả lời đúng"),
+    section=AFTER,
+    description=Help(
+        what=Text(
+            "When your spoken answer was right, the card moves on by itself once the "
+            "verdict and the card's audio have played.",
+            "Khi câu trả lời nói của bạn đúng, thẻ tự qua khi câu đọc kết quả và audio "
+            "của thẻ đã phát xong.",
+        ),
+        why=Text(
+            "Review hands-free: a right answer needs no key press.",
+            "Ôn rảnh tay: trả lời đúng thì không cần nhấn phím.",
+        ),
+        example=Text(
+            "You say “pounce” for pounce: “Correct”, the card's audio, then the next "
+            "card.",
+            "Bạn nói “pounce” cho pounce: “Correct”, audio của thẻ, rồi thẻ tiếp theo.",
+        ),
+        details=(
+            Text(
+                "Right is the spoken verdict's rule: every key phrase reached its match; "
+                "a short answer said exactly as written.",
+                "Đúng theo quy tắc của câu đọc kết quả: mọi cụm từ khóa đều đạt mức "
+                "khớp; câu trả lời ngắn nói đúng như đáp án.",
+            ),
+            Text(
+                "It moves on as Enter does: Good, or the grade Voice Answer measured "
+                "(Grading Status › Grading order).",
+                "Nó qua thẻ như nhấn Enter: Good, hoặc mức điểm Voice Answer đã đo "
+                "(Grading Status › Thứ tự chấm).",
+            ),
+            Text(
+                "Auto Flip is not paused: whichever moves on first wins.",
+                "Auto Flip không bị tạm dừng: bên nào qua thẻ trước thì thắng.",
+            ),
+        ),
+        watch_out=Text(
+            "While it is on, “done” is not listened for after a right answer.",
+            "Khi bật, sau câu trả lời đúng sẽ không nghe “done”.",
+        ),
+    ),
+)
+SAY_AGAIN = Field(
+    False,
+    per_note_type=True,
+    title=Text("Say it again when it was wrong", "Nói lại khi trả lời sai"),
+    section=AFTER,
+    description=Help(
+        what=Text(
+            "When your spoken answer was wrong, or nothing was heard, it listens for the "
+            "answer again until you say it right.",
+            "Khi câu trả lời nói của bạn sai, hoặc không nghe thấy gì, nó nghe lại đáp án "
+            "cho tới khi bạn nói đúng.",
+        ),
+        why=Text(
+            "Practise the right answer at once, hands-free.",
+            "Luyện ngay đáp án đúng, không cần tay.",
+        ),
+        example=Text(
+            "You say “pounds” for pounce: “Not quite”; you say “pounce”: “Correct”, then "
+            "the next card.",
+            "Bạn nói “pounds” cho pounce: “Not quite”; bạn nói “pounce”: “Correct”, rồi "
+            "thẻ tiếp theo.",
+        ),
+        details=(
+            Text(
+                "Each try is checked as your first answer was; the card keeps the grade "
+                "of your first answer.",
+                "Mỗi lần thử được kiểm tra như câu trả lời đầu tiên; thẻ giữ mức điểm của "
+                "câu trả lời đầu tiên.",
+            ),
+            Text(
+                "Between tries only the clip is said; the card's audio is not played "
+                "again.",
+                "Giữa các lần thử chỉ đọc câu ngắn; audio của thẻ không phát lại.",
+            ),
+            Text(
+                "After the last try the card waits for a key or Auto Flip.",
+                "Sau lần thử cuối, thẻ chờ bạn nhấn phím hoặc Auto Flip.",
+            ),
+        ),
+        watch_out=Text(
+            "While it is on, “done” is not listened for after a wrong answer.",
+            "Khi bật, sau câu trả lời sai sẽ không nghe “done”.",
+        ),
+    ),
+)
+SAY_AGAIN_TRIES = Field(
+    3,
+    per_note_type=True,
+    ge=0,
+    le=10,
+    title=Text("Tries at most", "Số lần thử tối đa"),
+    unit=Text("tries", "lần"),
+    off_label=Text("No limit", "Không giới hạn"),
+    on_value=3,
+    section=AFTER,
+    requires="say_again_when_wrong",
+    description=Help(
+        what=Text(
+            "How many wrong tries before it stops listening; 0 is no limit.",
+            "Số lần thử sai trước khi nó ngừng nghe; 0 là không giới hạn.",
+        ),
+        why=Text(
+            "A card you cannot get right does not keep you on it.",
+            "Thẻ bạn chưa nói đúng được sẽ không giữ bạn lại mãi.",
+        ),
+        example=Text(
+            "3: after the third “Not quite” the card waits for you.",
+            "3: sau lần “Not quite” thứ ba, thẻ chờ bạn.",
+        ),
+        details=Text(
+            "Saying nothing is no try: it listens again quietly.",
+            "Không nói gì thì không tính là một lần thử: nó lặng lẽ nghe lại.",
         ),
     ),
 )

@@ -402,7 +402,7 @@ class TestPlacingTheRowsInAForm:
 
         assert [row["key"] for row in fields] == ["a"]
 
-    def test_voice_answer_places_speech_after_listening_and_text_under_feedback(
+    def test_voice_answer_places_speech_first_in_recognition_and_text_under_feedback(
         self, repo
     ):
         from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
@@ -412,9 +412,13 @@ class TestPlacingTheRowsInAForm:
         )
         keys = [row["key"] for row in rows]
 
-        # The last row of Listening & recognition, before Word match.
-        assert keys[keys.index("ignore_speech_case") + 1] == "ai_presets.stt"
-        assert keys[keys.index("ai_presets.stt") + 1] == "word_match"
+        # The first row of Recognition, right after Listening's last; it opens the group, so
+        # it carries the group's own line.
+        speech = rows[keys.index("ai_presets.stt")]
+        assert keys[keys.index("ai_presets.stt") + 1] == "hint_strength"
+        assert keys[keys.index("ai_presets.stt") - 1] == "done_idle_minutes"
+        assert speech["section"] == "Recognition"
+        assert speech["sectionHelp"] == rows[keys.index("hint_strength")]["sectionHelp"]
         assert keys[keys.index("llm_feedback") + 1] == "ai_presets.text"
         text = rows[keys.index("ai_presets.text")]
         assert (text["requires"], text["requiresHides"]) == ("llm_feedback", True)

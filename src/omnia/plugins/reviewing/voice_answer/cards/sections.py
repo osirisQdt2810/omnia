@@ -1,10 +1,11 @@
 """The groups Voice Answer's settings are drawn in, top to bottom in the order a take flows (pure).
 
-Listening & recognition (the take is recorded and written down) → Word match (when a heard word
-is the answer's word, for both matchings) → Answer matching (the whole model answer) → Key phrase
-matching (each key phrase) → Spoken score (folded: how quick an answer must be) → Grading (the
-checks become the grade) → After answering (what the card does next; Advanced folded inside). Each group carries
-one line saying its role.
+Five sections, titled in sentence case (TODO 49): Listening (the take is recorded) →
+Recognition (it is written down) → The card's answer (what it is compared with: the model
+answer fields, and the key phrases field when the note type has one) → Grading (how what was
+said is matched and becomes the grade, in four sub-groups: Answer match, Key phrases, Spoken
+score, Grade bands) → After answering (what the card does next). Each group carries one line
+saying its role; a sub-group is drawn inside Grading (``within``).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -15,54 +16,89 @@ from omnia.core.components.config.fields import Group
 from omnia.core.language.i18n import Help, Text
 
 _GRADING = Text("Grading", "Chấm điểm")
-_AFTER = Text("After answering", "Sau khi trả lời")
 
 LISTENING = Group(
-    Text("Listening & recognition", "Nghe & nhận dạng"),
+    Text("Listening", "Nghe"),
     description=Text(
-        "How your spoken answer is recorded and written down.",
-        "Câu trả lời nói của bạn được ghi âm và chép thành chữ thế nào.",
+        "How your spoken answer is recorded: when listening starts and stops, on the "
+        "question and on the answer.",
+        "Câu trả lời nói của bạn được ghi âm thế nào: khi nào bắt đầu và dừng nghe, ở "
+        "câu hỏi và ở đáp án.",
     ),
 )
-WORD_MATCH = Group(
-    Text("Word match", "Khớp từ"),
+RECOGNITION = Group(
+    Text("Recognition", "Nhận dạng"),
     description=Text(
-        "When a word you said counts as the answer's word, for both matchings below.",
-        "Khi nào một từ bạn nói được tính là từ của đáp án, cho cả hai cách so bên "
-        "dưới.",
+        "How what you said is written down: the speech model, and what it is told to "
+        "expect.",
+        "Lời bạn nói được chép thành chữ thế nào: model giọng nói, và những gì nó được "
+        "báo trước.",
     ),
 )
-MATCHING = Group(
-    Text("Answer matching", "Cách so đáp án"),
-    collapsible=True,
+ANSWER = Group(
+    Text("The card's answer", "Đáp án của thẻ"),
     description=Text(
-        "The whole model answer (up to 15 words), found in what you said.",
-        "Toàn bộ đáp án mẫu (tối đa 15 từ), được tìm trong lời bạn nói.",
-    ),
-)
-KEY_PHRASES = Group(
-    Text("Key phrase matching", "So cụm từ khóa"),
-    collapsible=True,
-    description=Text(
-        "Each key phrase, checked on its own: what the grade is built from.",
-        "Từng cụm từ khóa, được kiểm tra riêng: điểm được tính từ đây.",
+        "What your answer is compared with: the model answer fields (required) and the "
+        "key phrases field (optional).",
+        "Câu trả lời của bạn được so với gì: các field đáp án mẫu (bắt buộc) và field "
+        "cụm từ khóa (không bắt buộc).",
     ),
 )
 GRADING = Group(
     _GRADING,
     description=Text(
-        "How the checks above become the card's grade.",
-        "Các phần kiểm tra ở trên trở thành điểm của thẻ thế nào.",
+        "How what you said is matched, and how that becomes the card's grade.",
+        "Lời bạn nói được so khớp thế nào, và trở thành điểm của thẻ ra sao.",
     ),
 )
-#: Folded, right before Grading; its ⓘ gives the whole formula, with an example (its two rows
-#: tune speed; hesitation and self-correction have their rows in Grading itself).
+ANSWER_MATCH = Group(
+    Text("Answer match", "Khớp đáp án"),
+    collapsible=True,
+    within=_GRADING,
+    description=Text(
+        "When what you said counts as the model answer (up to 15 words), word by word.",
+        "Khi nào lời bạn nói được tính là đáp án mẫu (tối đa 15 từ), từng từ một.",
+    ),
+)
+KEY_PHRASES = Group(
+    Text("Key phrases", "Cụm từ khóa"),
+    collapsible=True,
+    within=_GRADING,
+    description=Text(
+        "Each key phrase, checked on its own: what the grade is built from.",
+        "Từng cụm từ khóa, được kiểm tra riêng: điểm được tính từ đây.",
+    ),
+    info=Help(
+        what=Text(
+            "When a key phrase you said counts, for a card with a key phrases field.",
+            "Khi nào một cụm từ khóa bạn nói được tính, ở thẻ có field cụm từ khóa.",
+        ),
+        why=Text(
+            "Key phrases decide the grade, and also the spoken verdict: right only when "
+            "every key phrase counts.",
+            "Cụm từ khóa quyết định điểm, và cả câu đọc kết quả: chỉ đúng khi mọi cụm từ "
+            "khóa đều được tính.",
+        ),
+        example=Text(
+            "“pay off || in the long run”; you say “it will pay off”: 1 of 2, so the "
+            "verdict is “Not quite”.",
+            "“pay off || in the long run”; bạn nói “it will pay off”: 1 trên 2, nên câu "
+            "đọc kết quả là “Not quite”.",
+        ),
+        details=Text(
+            "On a note type whose Key phrases field is None these rows are hidden.",
+            "Ở note type có Field cụm từ khóa là Không, các dòng này bị ẩn.",
+        ),
+    ),
+)
+#: Folded inside Grading; its ⓘ gives the whole formula, with an example.
 SPOKEN_SCORE = Group(
     Text("Spoken score", "Điểm câu trả lời nói"),
     collapsible=True,
+    within=_GRADING,
     description=Text(
-        "How quick an answer must be to keep its score.",
-        "Câu trả lời phải nhanh tới đâu để giữ điểm.",
+        "How quick and smooth an answer must be to keep its score.",
+        "Câu trả lời phải nhanh và trôi chảy tới đâu để giữ điểm.",
     ),
     info=Help(
         what=Text(
@@ -90,27 +126,25 @@ SPOKEN_SCORE = Group(
             "Good.",
         ),
         details=Text(
-            "The two rows here tune speed; hesitation and self-correction have their "
-            "rows in Grading.",
-            "Hai dòng ở đây chỉnh tốc độ; ngập ngừng và tự sửa có dòng riêng trong "
-            "Chấm điểm.",
+            "The rows here tune speed, hesitation and self-correction.",
+            "Các dòng ở đây chỉnh tốc độ, ngập ngừng và tự sửa.",
         ),
     ),
 )
-AFTER = Group(
-    _AFTER,
+BANDS = Group(
+    Text("Grade bands", "Các dải điểm"),
+    within=_GRADING,
     description=Text(
-        "What the card does with your answer, and what you can check afterwards.",
-        "Thẻ làm gì với câu trả lời của bạn, và bạn có thể xem lại gì sau đó.",
+        "Where the spoken score turns into Again, Hard, Good or Easy.",
+        "Nơi điểm câu trả lời nói trở thành Again, Hard, Good hoặc Easy.",
     ),
 )
-#: Folded inside After answering: rarely changed.
-ADVANCED = Group(
-    Text("Advanced", "Nâng cao"),
-    collapsible=True,
-    within=_AFTER,
+AFTER = Group(
+    Text("After answering", "Sau khi trả lời"),
     description=Text(
-        "Rarely changed: AI feedback on each answer.",
-        "Ít khi đổi: nhận xét của AI cho mỗi câu trả lời.",
+        "What the card does with your answer, how it moves on, and what you can check "
+        "afterwards.",
+        "Thẻ làm gì với câu trả lời của bạn, qua thẻ thế nào, và bạn có thể xem lại gì "
+        "sau đó.",
     ),
 )

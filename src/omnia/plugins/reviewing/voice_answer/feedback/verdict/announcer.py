@@ -17,16 +17,23 @@ button, a beat after the answer renders, would otherwise clear ``av_player``'s q
 verdict/pause short (TODO 44). ``clip_ended``/``reset`` keep that queue tracked and bounded to one
 card's answer side.
 
+A template that plays its OWN audio through JS (``#dynPlayer.play()`` a beat after the side is
+drawn) never goes through ``av_player``, so it would talk over the verdict. While the verdict
+and its pause are queued, :meth:`answer_js` holds the page's ``play()`` calls (the shared media
+watcher's hold, :class:`~omnia.core.reviewer.media_watch.MediaWatch`); once both have ended,
+``clip_ended`` releases them in order (``reset`` does on a new side, and the hold lets go by
+itself after the verdict, the pause and :data:`HOLD_SPARE_S`, so a card never stays silent).
+
 Pure: no ``aqt``/``anki`` import (the plugin hands in how a file becomes a sound tag).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
+from omnia.core.reviewer.media_watch import MediaWatch
 from omnia.plugins.reviewing.voice_answer.cards.spoken_verdict import (
     SpokenVerdictSetup,
 )
@@ -38,6 +45,13 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
 
 logger = get_logger("voice_answer")
 
+#: The longest a bundled verdict clip lasts, in seconds (the longest is about 1.4 s).
+CLIP_MAX_S = 2.0
+#: How long the template's own audio may wait past the verdict and its pause, at most.
+HOLD_SPARE_S = 2.0
+#: What is said before the card's own audio: the verdict clip, then the pause.
+_SAID_FIRST = 2
+
 
 class VerdictAnnouncer:
     """Says a card's verdict before its answer audio, as its settings ask.
@@ -48,6 +62,8 @@ class VerdictAnnouncer:
         clips: The verdict clips and the pause.
         tag: Turns a file path into what Anki's player queues (``SoundOrVideoTag``).
         requeue: Replaces what ``av_player`` plays after the current clip (None: leave it).
+        run_js: Runs a script in the reviewer webview (None: the template's own audio is
+            never held).
     """
 
     def __init__(
@@ -57,8 +73,14 @@ class VerdictAnnouncer:
         clips: VerdictClips,
         tag: Callable[[str], Any],
         requeue: Optional[Callable[[list[Any]], None]] = None,
+        run_js: Optional[Callable[[str], None]] = None,
     ) -> None:
         self._result_for = result_for
+        self._run_js = run_js
+        # The template's own plays are held until the verdict and its pause have ended: how
+        # many of the two are still to end, and the hold's own limit, in seconds.
+        self._said_first = 0
+        self._hold_s = 0.0
         self._requeue = requeue
         self._setup_for = setup_for
         self._clips = clips
@@ -73,28 +95,23 @@ class VerdictAnnouncer:
         self._queued: list[Any] = []
 
     @classmethod
-    def bundled(
+    def for_settings(
         cls,
         result_for: Callable[[Any], Any],
         settings_for: Callable[[Any], Any],
-        user_files: Path,
+        clips: VerdictClips,
         tag: Callable[[str], Any],
         requeue: Optional[Callable[[list[Any]], None]] = None,
+        run_js: Optional[Callable[[str], None]] = None,
     ) -> VerdictAnnouncer:
-        """With the clips that ship in ``gui/reviewing/voice_answer/web/verdict``, the pauses
-        written under ``user_files``, and each card's settings read by ``settings_for``.
-        """
-        import omnia.gui.reviewing.voice_answer as gui
-
-        clips = VerdictClips(
-            Path(gui.__file__).parent / "web" / "verdict", user_files / "voice_answer"
-        )
+        """Saying ``clips``, with each card's settings read by ``settings_for``."""
         return cls(
             result_for,
             lambda card: SpokenVerdictSetup.of(settings_for(card)),
             clips,
             tag,
             requeue,
+            run_js,
         )
 
     def hooks(self) -> list[tuple[str, Callable[..., Any]]]:
@@ -125,6 +142,16 @@ class VerdictAnnouncer:
         self._pending = sounds
         self._card = card
         self._queued = list(sounds)
+        self._said_first = _SAID_FIRST
+        self._hold_s = CLIP_MAX_S + setup.pause_s + HOLD_SPARE_S
+
+    def answer_js(self, card: Any) -> str:
+        """The answer side's script: hold the template's own plays while ``card``'s verdict
+        and its pause are said (``""``: nothing is said first, or nothing can be held).
+        """
+        if self._run_js is None or not self._said_first or card is not self._card:
+            return ""
+        return MediaWatch.hold_script(self._hold_s)
 
     def verdict(self, card: Any) -> Optional[str]:
         """What is said on ``card``'s answer side (None: nothing)."""
@@ -148,14 +175,28 @@ class VerdictAnnouncer:
             self._pending = None
 
     def reset(self, *_args: Any) -> None:
-        """A new side is on screen: nothing from a previous sequence is still ahead of a click."""
+        """A new side is on screen: nothing from a previous sequence is still ahead of a click,
+        and nothing the template asked for is held."""
         self._queued = []
         self._card = None
+        if self._said_first:
+            self._said_first = 0
+            self._release()
 
     def clip_ended(self, *_args: Any) -> None:
-        """One clip of the queued sequence finished (``av_player`` plays ``_queued`` in order)."""
+        """One clip of the queued sequence finished (``av_player`` plays ``_queued`` in order);
+        once the verdict and its pause have, the template's own audio may play."""
         if self._queued:
             self._queued.pop(0)
+        if self._said_first:
+            self._said_first -= 1
+            if not self._said_first:
+                self._release()
+
+    def _release(self) -> None:
+        """Let the template's held plays go, in the order it asked for them."""
+        if self._run_js is not None:
+            self._run_js(MediaWatch.release_script())
 
     def on_js_message(self, pass_through: Any, message: Any, _context: Any) -> Any:
         """Swallow a ``play:q:N``/``play:a:N`` click on a tag the sequence hasn't reached yet.

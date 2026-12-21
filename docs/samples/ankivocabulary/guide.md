@@ -12,7 +12,7 @@ One note makes up to three [cards](../../guidance/glossary/README.md#card):
 | Card | What it asks | What you do | Needs fields |
 |---|---|---|---|
 | **word2mean** | the word, read aloud: what does it mean? | recall the meaning, let it turn over | **Word** (every note); the back shows **Definition**, **Example 1**, **Example 2**, **Synonyms** and **Antonyms** (3 to 5 words each, closest first), and **Etymology** when it is filled |
-| **mean2word** | the meaning: which word? | click one of four words, or type it | **Word** (every note); the front shows **Meaning (vi)**, **Definition (cloze)**; the four words come from **Word (quiz)** |
+| **mean2word** | the meaning: which word? | click one of four words, or type it | **Word** (every note); the front shows **Definition (cloze)**; the back adds **Meaning (vi)**; the four words come from **Word (quiz)** |
 | **wordweb** | its synonym ≈, antonym ≠ and word family | fill each blank | made only when **Synonyms** is filled; ≠ needs **Antonyms**, the family row **Relation (family)** |
 
 On word2mean's and mean2word's backs, **Synonyms** face **Antonyms** at the top, **Word (family)** is a
@@ -28,7 +28,7 @@ You learn the word *resilient*:
    - **Memory Stages:** on. Install sets AnkiVocabulary up in it: mean2word asks for **Word**,
      word2mean's back sometimes plays an example once you know the word, and each card opens after
      the one before.
-   - **Auto Flip:** *Auto* for word2mean, *Semi-auto* for mean2word and wordweb, **Answer shown
+   - **Auto Flip:** *Auto* for word2mean, *Semi-auto: move on only* for mean2word and wordweb, **Answer shown
      for** 1 second or more.
    - **Overdue Guard:** on. **Grading Status:** **Show the label**, to see who graded a card.
    - **Voice Answer:** optional. Install sets mean2word up for it, with **Key phrases field** Word
@@ -52,8 +52,8 @@ You learn the word *resilient*:
 
    ![word2mean's back: the definition, its audio buttons and the examples](images/03-word2mean.png)
 4. **mean2word, while weak: pick the word.** It opens once word2mean is secure (21 days and
-   85%), at most **Notes unlocked per day** (10 by default) a day. The front shows the definition and the Vietnamese
-   meaning; while the card is new or shaky, four words from **Word (quiz)** show under it and the
+   85%), at most **Notes unlocked per day** (10 by default) a day. The front shows the definition (the Vietnamese
+   meaning waits for the back); while the card is new or shaky, four words from **Word (quiz)** show under it and the
    box is hidden. Click one: Answer Grading grades it, right is Good (Hard if slower than 10
    seconds), wrong is Again, and the card turns over.
 
@@ -134,7 +134,7 @@ The days follow your answers. An Again puts that card back on the first row unti
 |---|---|
 | A wrong word was graded Good on mean2word | Answer Grading is off, or **Answer shown for** is 0. |
 | The grade is not the button you pressed | A measured grade replaced it. To grade typed cards yourself, set Answer Grading's bands (**Good band**…) to *No*. |
-| wordweb got a plain Good, though you made mistakes | Its hints are not scored: your button grades it, and Auto Flip's Good lands if you do not press one. Use *Semi-auto*, or press Hard or Again yourself. |
+| wordweb got a plain Good, though you made mistakes | Its hints are not scored: your button grades it, and Auto Flip's Good lands if you do not press one. Use *Semi-auto: move on only*, or press Hard or Again yourself. |
 | After a break, word2mean cards are recorded as Again | That is Overdue Guard on long intervals. With FSRS, set **Again when Hard would wait over** to *Never*. |
 | A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
 | mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Synonyms** is empty. |

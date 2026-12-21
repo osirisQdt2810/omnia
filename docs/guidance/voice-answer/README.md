@@ -13,23 +13,25 @@ You study a [speaking card](terms.md#speaking-card):
 2. **Switch Voice Answer on.** **Speech model** stays on **[Omnia’s default](../glossary/README.md#omnias-default)** unless you
    give it its own under **Model**.
 
-   ![Voice Answer's page, Listening & recognition: Shortcut to record an answer, Language you answer in, Microphone, How noise is handled and How recording starts](images/02-pane.png)
+   ![Voice Answer's page, Listening: Shortcut to record an answer, Language you answer in, Microphone, How noise is handled and How recording starts](images/02-pane.png)
 3. **Set up your cards.** Voice Answer runs on every card with the settings on its page (click a
-   group's title to open it):
-   - **The fields it reads** are a note type's own, so they are chosen only for a note type or
-     card (see the next point); on the page they read *Pick a note type / card under Note types /
-     cards to choose its fields*. Left blank, Voice Answer works them out from the card:
-     - **Model answer fields** (under **Answer matching ›**): on a cloze card the hidden text,
-       otherwise the first field the back shows that the front does not (*Back* on a Basic card).
-     - **Key phrases field** (under **Key phrase matching ›**): the [field](../glossary/README.md#field) listing what a good answer
+   title with › to open it):
+   - **The card's answer** holds the fields it reads. They are a note type's own, so they are
+     chosen only for a note type or card (see the next point); on the page they read *Pick a note
+     type / card under Note types / cards to choose its fields*. Left blank, Voice Answer works
+     them out from the card:
+     - **Model answer fields** (always used): on a cloze card the hidden text, otherwise the
+       first field the back shows that the front does not (*Back* on a Basic card).
+     - **Key phrases field** (optional): the [field](../glossary/README.md#field) listing what a good answer
        says, `||` between phrases: *wake up || have breakfast || take the bus || listen to a
        podcast*. Blank finds a field named like *Key phrases* (*KeyPhrases*, *Key Phrases*); any
        other field works once you pick it, on a vocabulary card the word itself (*Word*). A card
-       with no key phrases is heard and graded only as a short answer.
-   - **Reduce words to their stem** (right under **Word match**): on, *invested* counts for
-     *invest* and *resilient* for *resilience*, in both Answer matching and Key phrase matching;
+       with no key phrases is heard and graded only as a short answer; pick **None** when the note
+       type has none ([A note type without key phrases](#a-note-type-without-key-phrases)).
+   - **Reduce words to their stem** (in **Grading › Answer match ›**): on, *invested* counts for
+     *invest* and *resilient* for *resilience*, for the model answer and the key phrases alike;
      off, only the word itself counts. Turn it off when the exact word is the answer.
-   - **Language you answer in** is under **Listening & recognition**.
+   - **Language you answer in** is under **Listening**.
    - **One note type or card its own way:** press **Note types / cards** beside **Guide**, then
      **Add a note type or card…**. Until you change it, a card uses its
      [note type](../glossary/README.md#note-type)'s settings, and a note type uses the page's (the banner says so); press
@@ -108,7 +110,7 @@ Again.
 - **Only the answer is kept:** *"Headstand… handstand"* for *handstand* is typed into the box
   and shown as *handstand*, with a small *heard: Headstand Handstand* note under it, on every
   card, typing cards included.
-- **Answer matching ›** (a group you open by its title) sets the rule: *Tolerant* (the default, as
+- **Answer match ›** (in **Grading**, a group you open by its title) sets the rule: *Tolerant* (the default, as
   above) or *Exact*, where only the answer said exactly as written counts.
 - **Share of a sentence to say** (90%): how much of a phrase or sentence answer you must say, in its order.
 - **Word match (spelling + sound)** (0.80, always shown): the score at which a word you said
@@ -262,8 +264,9 @@ seven*:
   extra try**. It is found once on the whole answer, so several key phrases only spread its cost
   (three: 25% ÷ 3).
 
-**Grace period before speed counts** and **Score for a slow answer** are in **Spoken score ›**, right above Grading (its ⓘ shows the formula); **Penalty for hesitating**
-is one row in Grading, beside the **Penalty for self-correction**. Its ⓘ gives the formula:
+**Grace period before speed counts**, **Score for a slow answer**, **Penalty for hesitating** and
+the **Penalty for self-correction** are in **Grading › Spoken score ›** (its ⓘ shows the formula).
+The ⓘ of **Penalty for hesitating** gives its own:
 
 ![The ⓘ of Penalty for hesitating, open, in titled sections](images/13-info-sections.png)
 
@@ -326,7 +329,7 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 ### Pick the microphone and the noise handling
 
-Both are under **Listening & recognition**, just above **How recording starts**.
+Both are under **Listening**, just above **How recording starts**.
 
 - **Microphone**: *System default* (the one your system's sound settings pick), or one of the
   microphones connected now. Voice Answer records and listens with it, in both modes. Example:
@@ -359,7 +362,7 @@ Both are under **Listening & recognition**, just above **How recording starts**.
 ### Bias recognition
 
 A word said on its own has no context, so the speech model guesses a commoner word: a clean
-*pounce* comes back as *Pounds.* **Bias recognition**, under **Listening & recognition**, decides
+*pounce* comes back as *Pounds.* **Bias recognition**, under **Recognition**, decides
 how much the model is told before it hears you. The more it is told, the more it leans toward
 the answer, even when you said it wrong. One level per answer, from the least hint to the most:
 
@@ -451,7 +454,7 @@ fast model for short word cards, a bigger one for long answers.
 
 1. Press **Note types / cards** beside **Guide**, pick the note type (or card), then
    **Customise**.
-2. **Speech model** and **Scoring model** (under **Listening & recognition**) read *Same as every
+2. **Speech model** and **Scoring model** (under **Recognition**) read *Same as every
    note type — …*: what the page uses. Pick another model in either.
 
    ![A note type's page: Scoring model and Speech model read "Same as every note type — …"](images/11-note-type-models.png)
@@ -471,7 +474,7 @@ it is graded **Good**. If your spoken answer on the front was measured (**Grade 
 answers**), that grade replaces Good, as the [grading order](../glossary/README.md#grading-order)
 decides. Saying “done” is never graded itself.
 
-1. **Switch it on.** On Voice Answer's page, under **Listening & recognition**, the **How recording starts** row
+1. **Switch it on.** On Voice Answer's page, under **Listening**, the **How recording starts** row
    has a switch at its right: **On the question | On the answer**. Pick **On the answer**, then
    turn on **Say “done” to move on**. Like every Voice Answer setting, a note type or a card can
    have its own (**Note types / cards**).
@@ -526,7 +529,48 @@ every key phrase reached **Share of a key phrase to say**; a short answer when w
 (after the Acoustic check) is the answer word for word, case and punctuation aside: *pounced* for
 *pounce* is not right. A long answer without key phrases, and a card not answered by voice, say
 nothing. It plays even on a deck that does not play audio by itself, on every note type, and
-never changes your card templates.
+never changes your card templates. A template that plays its own audio (an audio player in the
+card, as AnkiVocabulary's) waits for the verdict and the pause too, a few seconds at most.
+
+### A note type without key phrases
+
+Pick **None** in a note type's **Key phrases field** (**Note types / cards**): its page hides what
+only acts on key phrases (**Key phrases ›** and the grace per extra key phrase). On the shared
+page those rows read *Only for note types with key phrases*.
+
+![A note type's page: Key phrases field reads None, and Grading shows no Key phrases group](images/15-key-phrases-none.png)
+
+### Move on by voice
+
+After a spoken answer, the back of the card can move on without a key. Voice Answer judges your
+first answer as the spoken verdict does (right, wrong, or nothing heard), then does what its
+switch says:
+
+1. **Switch them on.** On Voice Answer's page, under **After answering**:
+   - **Move on when it was right**: a right answer moves on at once, once the verdict and the
+     card's own audio have played.
+   - **Say it again when it was wrong**: after a wrong answer, or none, it listens for the answer
+     again. A miss says *Not quite* and listens again; a match says *Correct* and moves on.
+     **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries --> stops it after that many misses; switched off, there is no limit.
+     Then the card waits for a key or Auto Flip.
+
+   Like every Voice Answer setting, a note type or a card can have its own (**Note types /
+   cards**).
+
+   ![After answering: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
+2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
+   verdict when the answer shows**), the card's audio plays.
+3. **Right:** the next card comes. **Wrong:** say the answer again until you hear *Correct*.
+
+Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
+audio. You say *pounce*: *Correct*, and the next card.
+
+- **The grade is your first answer's:** moving on is Enter; saying it again is practice.
+- **“done”** is not listened for while that verdict's switch is on; with it off, “done” works
+  when **Say “done” to move on** is on.
+- **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
+- **Auto Flip** is not paused: whichever moves on first wins. Use *Semi-auto: flip only* to leave
+  the answer side to your voice.
 
 ## Watch out
 
@@ -570,7 +614,7 @@ never changes your card templates.
   the more the model is told, the more it leans toward the answer even when you said it wrong.
   The Pronunciation check has its own **Hint the expected answer**, in its window.
 - **Capitals and end marks from speech:** with **Ignore capitalisation and end punctuation from
-  speech** on (the default, under **Listening & recognition**), what you say goes into a typing box with the
+  speech** on (the default, under **Recognition**), what you say goes into a typing box with the
   card's own capitals and without the full stop, ! or ? the speech model adds, so "Knitting
   needle." is not counted wrong against "knitting needle". Typed answers are never changed.
 - **After transcribing:** under **After answering**, **Show the answer after transcribing** (on
@@ -628,9 +672,9 @@ never changes your card templates.
 ## Where
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings, top to
-  bottom in the order an answer flows: **Listening & recognition**, **Word match**, **Answer
-  matching ›**, **Key phrase matching ›**, **Spoken score ›**, **Grading** and **After
-  answering** (with **Advanced ›**: AI feedback). A group with › opens by its title and stays as
+  bottom in the order an answer flows: **Listening**, **Recognition**, **The card's answer**,
+  **Grading** (**Answer match ›**, **Key phrases ›**, **Spoken score ›**, **Grade bands**) and
+  **After answering**. A group with › opens by its title and stays as
   you left it.
 - **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings,
   its own **Speech model** and **Scoring model** included.

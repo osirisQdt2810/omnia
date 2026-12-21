@@ -19,7 +19,8 @@ A card whose settings turn off "Answer by voice" is not answered by voice at all
 The key phrases are what a spoken answer is GRADED on, found the same way: the field the note
 type or card names, matched loosely (``KeyPhrases`` finds a field called ``Key Phrases`` or
 ``key_phrases``); with none named, the note's field named like "key phrases"; else none (the
-card is heard and shown, and graded only as a short answer). The language, the mode and
+card is heard and shown, and graded only as a short answer). A note type that picks "None"
+(:data:`NO_KEY_PHRASES`) has none, whatever its fields are named. The language, the mode and
 "Reduce words to their stem" are the settings' too.
 
 A field a note type does not have never stops the answer's search: it is skipped, and the next
@@ -52,6 +53,9 @@ if TYPE_CHECKING:
 
 #: The name a key phrases field is detected by when none is named (compared loosely).
 KEY_PHRASES_NAME = "KeyPhrases"
+#: The key phrases field a note type picks to have none ("None"): braces are never in a field's
+#: name, so no note's field is taken for it.
+NO_KEY_PHRASES = "{none}"
 #: How a recording starts and stops (``mode``): a press each way, or hands-free.
 MANUAL = "manual"
 AUTO = "auto"
@@ -154,8 +158,11 @@ class ModelAnswerResolver:
         The field the settings name, when the note has it; else the note's field whose name
         reads the same loosely (``Key Phrases`` for ``KeyPhrases``). With none named, the
         note's field named like :data:`KEY_PHRASES_NAME`. A named field the note lacks is no
-        key phrases: it is what the card is graded on, so nothing stands in for it.
+        key phrases: it is what the card is graded on, so nothing stands in for it; nor is
+        "None" (:data:`NO_KEY_PHRASES`).
         """
+        if self._phrases_field == NO_KEY_PHRASES:
+            return ""
         chosen = self._phrases_field or KEY_PHRASES_NAME
         if chosen in card.fields:
             return chosen

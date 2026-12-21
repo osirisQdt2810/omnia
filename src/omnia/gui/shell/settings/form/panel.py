@@ -78,7 +78,8 @@ def panel_payload(
         for_scope: Whether the form is edited for one note type or card. On a feature's own
             page (False) a ``scoped_only`` field, which has no feature-wide value, is drawn as
             a line pointing to the Note types / cards editor (``scope_note``), saving nothing;
-            one that stands in for a feature-wide row (``stands_in_for``) is not drawn.
+            one that stands in for a feature-wide row (``stands_in_for``) is not drawn; and a
+            row under such a field (``requires``) is shown, with its ``shared_note``.
 
     Returns:
         A JSON-serializable dict.
@@ -90,13 +91,39 @@ def panel_payload(
         scoped_only = {field.key for field in fields if field.scoped_only}
         # A stand-in's feature-wide row is on this page already: it is not drawn twice.
         stand_ins = {field.key for field in fields if field.stands_in_for}
+        notes = {field.key: field.shared_note for field in fields}
         rows = [
             (
                 {**row, "control": "scope_note", "note": tr(_PICK_A_SCOPE)}
                 if row.get("key") in scoped_only
-                else row
+                else _unswitched(row, scoped_only, notes)
             )
             for row in rows
             if row.get("key") not in stand_ins
         ]
     return {"id": plugin_id, "name": name, "fields": rows}
+
+
+#: What a row says of the switch it is shown under (``form.fields.field_payloads``).
+_REQUIRES_KEYS = (
+    "requires",
+    "requiresLabel",
+    "requiresValue",
+    "requiresChoice",
+    "requiresNot",
+    "requiresHides",
+)
+
+
+def _unswitched(
+    row: dict[str, Any], scoped_only: set[str], notes: dict[str, str]
+) -> dict[str, Any]:
+    """``row`` on the feature's own page: under a scoped-only field, which has no value there
+    to switch it, it is shown, with its ``shared_note``; so is a number on its line."""
+    if row.get("requires") in scoped_only:
+        row = {k: v for k, v in row.items() if k not in _REQUIRES_KEYS}
+        if notes.get(row.get("key", "")):
+            row["sharedNote"] = tr(notes[row["key"]])
+    if isinstance(row.get("inline"), dict):
+        row = {**row, "inline": _unswitched(row["inline"], scoped_only, notes)}
+    return row

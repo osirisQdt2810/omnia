@@ -46,7 +46,9 @@ from omnia.plugins.reviewing.voice_answer.cards import (
     spoken_verdict,
 )
 from omnia.plugins.reviewing.voice_answer.listening import input_fields
-from omnia.plugins.reviewing.voice_answer.listening.done import fields as done_fields
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import (
+    fields as back_fields,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     fields as recognition_fields,
 )
@@ -65,18 +67,20 @@ SPEECH_PROVIDERS = ("", *available_stt_providers())
 
 # The groups the settings panel draws the fields in, in the order a take flows.
 _LISTENING = sections.LISTENING
-_MATCHING = sections.MATCHING
+_ANSWER_MATCH = sections.ANSWER_MATCH
 _KEY_PHRASES = sections.KEY_PHRASES
 _GRADING = sections.GRADING
 _AFTER = sections.AFTER
 
 #: The hands-free settings act only in Auto mode (``requires`` on that choice).
 _IN_AUTO = f"mode={AUTO}"
+#: A row that acts only on cards with key phrases (hidden where the Key phrases field is None).
+WITH_KEY_PHRASES = note_type_fields.WITH_KEY_PHRASES
 #: The question's own listening rows: the Mode row's "On the question" view.
-_ON_THE_QUESTION = done_fields.ON_THE_QUESTION
+_ON_THE_QUESTION = back_fields.ON_THE_QUESTION
 #: The tolerance settings act only with the tolerant strategy.
 _TOLERANCE: dict[str, Any] = {
-    "section": _MATCHING,
+    "section": _ANSWER_MATCH,
     "requires": f"match_strategy={strategies.DEFAULT_STRATEGY}",
 }
 _SECONDS = Text("s", "giây")
@@ -85,7 +89,7 @@ _SECONDS = Text("s", "giây")
 class VoiceAnswerSettings(PersistedModel):
     """Settings for answering a card by voice."""
 
-    # --- Listening & recognition: the take is recorded and written down.
+    # --- Listening: the take is recorded.
     shortcut: str = Field(
         "Ctrl+Shift+R",
         title=Text("Shortcut to record an answer", "Phím tắt để ghi âm câu trả lời"),
@@ -200,7 +204,7 @@ class VoiceAnswerSettings(PersistedModel):
         },
         section=_LISTENING,
         # Which side's listening rows are shown below it: a way of looking, never stored.
-        views=done_fields.VIEWS,
+        views=back_fields.VIEWS,
         description=Help(
             what=Text(
                 "How a recording starts and stops.",
@@ -416,13 +420,15 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    # On the answer side: saying "done" moves on (``listening.done``), its own rows.
-    done_enabled: bool = done_fields.ENABLED
-    done_mode: str = done_fields.MODE
-    done_listen_after_seconds: float = done_fields.LISTEN_AFTER
-    done_end_silence_seconds: float = done_fields.END_SILENCE
-    done_sensitivity: str = done_fields.SENSITIVITY
-    done_idle_minutes: int = done_fields.IDLE_MINUTES
+    # On the answer side: saying "done" moves on (``listening.answer_side``), its own rows.
+    done_enabled: bool = back_fields.ENABLED
+    done_mode: str = back_fields.MODE
+    done_listen_after_seconds: float = back_fields.LISTEN_AFTER
+    done_end_silence_seconds: float = back_fields.END_SILENCE
+    done_sensitivity: str = back_fields.SENSITIVITY
+    done_idle_minutes: int = back_fields.IDLE_MINUTES
+
+    # --- Recognition: what was said is written down.
     # Declared beside the hints they configure (``listening.recognition``): Bias recognition,
     # then its levels' own rows (Acoustic check's model and acceptance, Light's fields,
     # Lead-in's fields, Sound-alikes' count). It replaced ``bias_recognition`` (read once, ``_read_former_bias``).
@@ -458,12 +464,45 @@ class VoiceAnswerSettings(PersistedModel):
     own_speech_provider: str = recognition_fields.OWN_SPEECH_PROVIDER
     own_speech_mode: str = recognition_fields.OWN_SPEECH_MODE
 
-    # --- Word match: one cut-off and stemming, for both matchings below.
-    word_match: float = match_fields.WORD_MATCH
-    stem: bool = note_type_fields.STEM
-
-    # --- Answer matching: the whole model answer (folded).
+    # --- The card's answer: what a spoken answer is compared with.
     answer_fields: str = note_type_fields.ANSWER_FIELDS
+    key_phrases_field: str = note_type_fields.KEY_PHRASES_FIELD
+
+    # --- Grading: how what was said is matched and becomes the grade.
+    # The key keeps its first name (ADR-010); only its words changed (ADR-095).
+    grade_from_coverage: bool = Field(
+        False,
+        per_note_type=True,
+        title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
+        section=_GRADING,
+        description=Help(
+            what=Text(
+                "On any card where an answer was heard, the spoken score grades the "
+                "card, not the button you press, by the Grade bands below.",
+                "Ở mọi thẻ mà câu trả lời được nghe thấy, điểm câu trả lời nói chấm "
+                "điểm thẻ, không phải nút bạn nhấn, theo Các dải điểm bên dưới.",
+            ),
+            why=Text(
+                "Your grade comes from what you said: its key phrases, or how closely "
+                "you said a short answer.",
+                "Điểm của bạn đến từ những gì bạn nói: các cụm từ khóa, hoặc mức bạn "
+                "nói khớp một đáp án ngắn.",
+            ),
+            details=Text(
+                "On a typing-box or choice card, Answer Grading measures it too: the "
+                "grader lower in Grading Status › Grading order wins.",
+                "Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng "
+                "thấp hơn trong Grading Status › Thứ tự chấm quyết định.",
+            ),
+            watch_out=Text(
+                "Off: what you said is only shown; your own press grades the card.",
+                "Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm "
+                "thẻ.",
+            ),
+        ),
+    )
+    # Answer match: the whole model answer, word by word (folded).
+    word_match: float = match_fields.WORD_MATCH
     # New keys (ADR-010): an older build ignores them and checks as it always did.
     match_strategy: str = Field(
         strategies.DEFAULT_STRATEGY,
@@ -472,7 +511,7 @@ class VoiceAnswerSettings(PersistedModel):
         choices=tuple(strategies.STRATEGIES),
         choice_labels=strategies.STRATEGIES.labels(),
         choice_help=strategies.STRATEGIES.help(),
-        section=_MATCHING,
+        section=_ANSWER_MATCH,
         description=match_fields.STRATEGY_HELP,
         guide=match_fields.TOLERANT_GUIDE,
     )
@@ -505,9 +544,8 @@ class VoiceAnswerSettings(PersistedModel):
         **_TOLERANCE,
         description=match_fields.EXTRA_HELP,
     )
-
-    # --- Key phrase matching: each key phrase (folded).
-    key_phrases_field: str = note_type_fields.KEY_PHRASES_FIELD
+    stem: bool = note_type_fields.STEM
+    # Key phrases: each key phrase, which also decides the spoken verdict (folded).
     phrase_threshold: float = Field(
         0.6,
         per_note_type=True,
@@ -516,6 +554,8 @@ class VoiceAnswerSettings(PersistedModel):
         title=Text("Share of a key phrase to say", "Phần cụm từ khóa cần nói"),
         format="percent",
         section=_KEY_PHRASES,
+        requires=WITH_KEY_PHRASES,
+        shared_note=note_type_fields.ONLY_WITH_KEY_PHRASES,
         description=Help(
             what=Text(
                 "How much of a key phrase you must say for it to count.",
@@ -541,6 +581,8 @@ class VoiceAnswerSettings(PersistedModel):
         per_note_type=True,
         title=Text("Also check meaning", "Kiểm tra cả nghĩa"),
         section=_KEY_PHRASES,
+        requires=WITH_KEY_PHRASES,
+        shared_note=note_type_fields.ONLY_WITH_KEY_PHRASES,
         description=Help(
             what=Text(
                 "Also counts a key phrase said in other words.",
@@ -595,51 +637,16 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-
-    # --- Spoken score (``matching.score``), folded, right before Grading: two rows.
+    # Spoken score (``matching.score``, folded): speed, hesitation, self-correction.
     grace_seconds: float = score_setup.GRACE_SECONDS
     grace_per_extra_phrase_seconds: float = score_setup.GRACE_PER_PHRASE
     slow_floor: float = score_setup.SLOW_SCORE
-
-    # --- Grading: the checks become the grade.
-    # The key keeps its first name (ADR-010); only its words changed (ADR-095).
-    grade_from_coverage: bool = Field(
-        False,
-        per_note_type=True,
-        title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
-        section=_GRADING,
-        description=Help(
-            what=Text(
-                "On any card where an answer was heard, the spoken score grades the "
-                "card, not the button you press, by the Grade bands below.",
-                "Ở mọi thẻ mà câu trả lời được nghe thấy, điểm câu trả lời nói chấm "
-                "điểm thẻ, không phải nút bạn nhấn, theo Các dải điểm bên dưới.",
-            ),
-            why=Text(
-                "Your grade comes from what you said: its key phrases, or how closely "
-                "you said a short answer.",
-                "Điểm của bạn đến từ những gì bạn nói: các cụm từ khóa, hoặc mức bạn "
-                "nói khớp một đáp án ngắn.",
-            ),
-            details=Text(
-                "On a typing-box or choice card, Answer Grading measures it too: the "
-                "grader lower in Grading Status › Grading order wins.",
-                "Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng "
-                "thấp hơn trong Grading Status › Thứ tự chấm quyết định.",
-            ),
-            watch_out=Text(
-                "Off: what you said is only shown; your own press grades the card.",
-                "Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm "
-                "thẻ.",
-            ),
-        ),
-    )
-    self_correction_penalty: float = match_fields.PENALTY
-    penalty_per_try: bool = match_fields.PER_TRY
     # Hesitation, beside self-correction (``matching.score.hesitation``).
     hesitation_cost: float = score_setup.HESITATION_COST
     hesitation_cap: float = score_setup.HESITATION_CAP
     hesitation_long_pause_seconds: float = score_setup.LONG_PAUSE
+    self_correction_penalty: float = match_fields.PENALTY
+    penalty_per_try: bool = match_fields.PER_TRY
     # Three cutoffs, ONE track (the grader's ``BANDS``, on ``good_from``). ``hard_from`` and
     # ``good_from`` keep the two sliders' keys; ``easy_from`` is new (ADR-010).
     hard_from: float = Field(
@@ -649,7 +656,7 @@ class VoiceAnswerSettings(PersistedModel):
         le=1.0,
         title=Text("Hard from", "Hard từ"),
         format="percent",
-        section=_GRADING,
+        section=sections.BANDS,
         requires="grade_from_coverage",
         description=Help(
             what=Text(
@@ -671,7 +678,7 @@ class VoiceAnswerSettings(PersistedModel):
         le=1.0,
         title=Text("Good from", "Good từ"),
         format="percent",
-        section=_GRADING,
+        section=sections.BANDS,
         requires="grade_from_coverage",
         bands=grading.CoverageGrader.BANDS,
         description=Help(
@@ -715,7 +722,7 @@ class VoiceAnswerSettings(PersistedModel):
         le=1.0,
         title=Text("Easy from", "Easy từ"),
         format="percent",
-        section=_GRADING,
+        section=sections.BANDS,
         requires="grade_from_coverage",
         description=Help(
             what=Text(
@@ -729,13 +736,17 @@ class VoiceAnswerSettings(PersistedModel):
         ),
     )
 
-    # --- After answering: what the card does next; Advanced folded inside.
+    # --- After answering: what the card does next, and how it moves on.
     submit_after_transcribing: bool = note_type_fields.SUBMIT_AFTER_TRANSCRIBING
     on_silence: str = note_type_fields.ON_SILENCE
     # New keys (ADR-010): an older build ignores them. The verdict said as the answer shows.
     say_verdict: bool = spoken_verdict.SAY_VERDICT
     verdict_pause_seconds: float = spoken_verdict.PAUSE
     verdict_when_correct: bool = spoken_verdict.WHEN_CORRECT
+    # New keys (ADR-010): an older build ignores them. Moving on after the verdict (TODO 48).
+    move_on_when_right: bool = back_fields.MOVE_ON_WHEN_RIGHT
+    say_again_when_wrong: bool = back_fields.SAY_AGAIN
+    say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     # A new key (ADR-010): an older build ignores it.
     check_shortcut: str = Field(
         "Ctrl+Shift+K",
@@ -767,7 +778,7 @@ class VoiceAnswerSettings(PersistedModel):
         False,
         per_note_type=True,
         title=Text("Ask the AI for feedback", "Nhờ AI nhận xét"),
-        section=sections.ADVANCED,
+        section=_AFTER,
         description=Help(
             what=Text(
                 "After each answer, the AI lists the points you covered, the ones you "

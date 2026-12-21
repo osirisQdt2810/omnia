@@ -490,7 +490,7 @@
         },
         {
           "do": "js",
-          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"say_verdict\"]');var e=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"check_shortcut\"]');r.scrollIntoView({block:'center'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.top-a.top+6)+'px';document.body.appendChild(d);"
+          "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"say_verdict\"]');var e=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"move_on_when_right\"]');r.scrollIntoView({block:'center'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.top-a.top+6)+'px';document.body.appendChild(d);"
         },
         {
           "do": "wait",
@@ -508,6 +508,14 @@
       "steps": [
         {
           "do": "js",
+          "code": "var g=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"hesitation_cost\"]').closest('.omnia-section-collapsible');if(g&&g.getAttribute('data-open')!=='true'){g.querySelector('.omnia-section-toggle').click();}"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        },
+        {
+          "do": "js",
           "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"hesitation_cost\"]');r.scrollIntoView({block:'start'});r.querySelector('.omnia-im-btn').click();"
         },
         {
@@ -522,6 +530,49 @@
       "crop": {
         "selector": "#shot-box"
       }
+    },
+    {
+      "id": "14-move-on",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "config": {
+        "voice_answer": {
+          "language": "en",
+          "grade_from_coverage": true,
+          "answer_fields": "Back",
+          "key_phrases_field": "KeyPhrases",
+          "say_verdict": true,
+          "move_on_when_right": true,
+          "say_again_when_wrong": true
+        }
+      },
+      "steps": [
+        {"do": "wait", "ms": 300},
+        {"do": "js", "code": "var r=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"move_on_when_right\"]');var e=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"check_shortcut\"]');r.scrollIntoView({block:'center'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.top-a.top+6)+'px';document.body.appendChild(d);"},
+        {"do": "wait", "ms": 300}
+      ],
+      "crop": {"selector": "#shot-box"}
+    },
+    {
+      "id": "15-key-phrases-none",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "config": {"voice_answer": {"language": "en", "grade_from_coverage": true}},
+      "steps": [
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"voice_answer\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Speaking (demo)'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-pane[data-nt=\"edit\"] .omnia-nt-fields [data-key=\"key_phrases_field\"]')"},
+        {"do": "click", "selector": ".omnia-pane[data-nt=\"edit\"] .omnia-nt-start-edit"},
+        {"do": "wait", "ms": 300},
+        {"do": "click", "selector": ".omnia-nt-fields [data-key=\"key_phrases_field\"] .omnia-drop-btn"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-drop-floating .omnia-drop-item')"},
+        {"do": "js", "code": "document.querySelectorAll('.omnia-drop-floating .omnia-drop-item')[1].click()"},
+        {"do": "wait", "ms": 300},
+        {"do": "js", "code": "document.querySelector('.omnia-nt-fields [data-key=\"key_phrases_field\"]').scrollIntoView({block:'center'})"},
+        {"do": "wait", "ms": 600}
+      ]
     }
   ]
 }

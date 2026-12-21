@@ -105,6 +105,8 @@ class FakeBridge:
         self.answers_shown = 0
         # Each answer given as Enter / Space would (``answer_default``).
         self.default_answers = 0
+        # Each audio file played through Anki's player (``play_file``).
+        self.played: list[str] = []
         self.labels: list[Optional[str]] = []
         self.timers: list[tuple[int, Any]] = []
         self.defer = False
@@ -134,6 +136,9 @@ class FakeBridge:
 
     def tooltip(self, text: str, period_ms=None) -> None:
         self.tooltips.append(text)
+
+    def play_file(self, path: str) -> None:
+        self.played.append(path)
 
     def run_in_background(self, op, on_success, on_failure, label=None) -> None:
         self.labels.append(label)

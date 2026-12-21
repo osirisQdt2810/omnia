@@ -71,6 +71,16 @@ class VerdictClips:
         self._rng = rng or random.Random()
         self._last: dict[str, str] = {}
 
+    @classmethod
+    def bundled(cls, user_files: Path) -> VerdictClips:
+        """The clips that ship in ``gui/reviewing/voice_answer/web/verdict``, with the pauses
+        written under ``user_files``."""
+        import omnia.gui.reviewing.voice_answer as gui
+
+        return cls(
+            Path(gui.__file__).parent / "web" / "verdict", user_files / "voice_answer"
+        )
+
     def pick(self, verdict: str) -> Path:
         """A clip of ``verdict`` at random, never its last one (KeyError: no such verdict)."""
         names = [name for name, _words in self.WORDS[verdict]]

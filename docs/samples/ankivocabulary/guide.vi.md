@@ -12,7 +12,7 @@ Một note tạo tối đa ba [thẻ](../../guidance/glossary/README.vi.md#thẻ
 | Thẻ | Hỏi gì | Bạn làm gì | Cần field |
 |---|---|---|---|
 | **word2mean** | từ, được đọc to: nghĩa là gì? | nhớ lại nghĩa, để thẻ lật | **Word** (mọi note); mặt sau hiện **Definition**, **Example 1**, **Example 2**, **Synonyms** và **Antonyms** (mỗi danh sách 3 đến 5 từ, gần nghĩa nhất trước), và **Etymology** khi có nội dung |
-| **mean2word** | nghĩa: là từ nào? | bấm một trong bốn từ, hoặc gõ từ | **Word** (mọi note); mặt trước hiện **Meaning (vi)**, **Definition (cloze)**; bốn từ lấy từ **Word (quiz)** |
+| **mean2word** | nghĩa: là từ nào? | bấm một trong bốn từ, hoặc gõ từ | **Word** (mọi note); mặt trước hiện **Definition (cloze)**; mặt sau thêm **Meaning (vi)**; bốn từ lấy từ **Word (quiz)** |
 | **wordweb** | từ đồng nghĩa ≈, trái nghĩa ≠ và word family của nó | điền từng ô trống | chỉ được tạo khi **Synonyms** có nội dung; ≠ cần **Antonyms**, dòng word family cần **Relation (family)** |
 
 Ở mặt sau word2mean và mean2word, **Synonyms** (trên trái) đối diện **Antonyms** (trên phải); **Word
@@ -30,7 +30,7 @@ Bạn học từ *resilient*:
    - **Memory Stages:** bật. Khi cài, AnkiVocabulary được thiết lập sẵn trong nó: mean2word hỏi
      **Word**, mặt sau word2mean thỉnh thoảng phát một câu ví dụ khi bạn đã nhớ từ, và mỗi thẻ mở
      sau thẻ trước nó.
-   - **Auto Flip:** *Tự động* cho word2mean, *Bán tự động* cho mean2word và wordweb, **Đáp án hiện
+   - **Auto Flip:** *Tự động* cho word2mean, *Bán tự động: chỉ tự qua thẻ* cho mean2word và wordweb, **Đáp án hiện
      trong** từ 1 giây trở lên.
    - **Overdue Guard:** bật. **Grading Status:** **Hiện nhãn**, để biết ai chấm thẻ.
    - **Voice Answer:** tùy chọn. Khi cài, mean2word được thiết lập cho nó, với **Field cụm từ khóa**
@@ -53,7 +53,7 @@ Bạn học từ *resilient*:
 
    ![Mặt sau word2mean: định nghĩa, các nút audio và các câu ví dụ](images/03-word2mean.vi.png)
 4. **mean2word, khi còn yếu: chọn từ.** Nó mở khi word2mean đã vững (21 ngày và 85%), mỗi ngày
-   tối đa **Số note mở mỗi ngày** (mặc định 10). Mặt trước hiện định nghĩa và nghĩa tiếng Việt; khi thẻ còn mới hoặc
+   tối đa **Số note mở mỗi ngày** (mặc định 10). Mặt trước hiện định nghĩa (nghĩa tiếng Việt chờ ở mặt sau); khi thẻ còn mới hoặc
    chưa chắc, bốn từ lấy từ **Word (quiz)** hiện bên dưới và ô gõ bị ẩn. Bấm một từ: đúng là Good,
    sai là Again (Answer Grading chấm; đúng mà chậm hơn 10 giây là Hard), và thẻ được lật.
 
@@ -133,7 +133,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 |---|---|
 | Một từ sai được chấm Good ở mean2word | Answer Grading đang tắt, hoặc **Đáp án hiện trong** bằng 0. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. Muốn tự chấm thẻ gõ, đặt các dải của Answer Grading (**Dải Good**…) là *Không*. |
-| wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động*, hoặc tự bấm Hard hay Again. |
+| wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động: chỉ tự qua thẻ*, hoặc tự bấm Hard hay Again. |
 | Sau kỳ nghỉ, thẻ word2mean bị ghi Again | Đó là Overdue Guard với interval dài. Với FSRS, đặt **Again khi Hard vẫn chờ quá** là *Không bao giờ*. |
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
 | mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Synonyms** trống. |

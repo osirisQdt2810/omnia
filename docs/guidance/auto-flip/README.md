@@ -10,8 +10,14 @@ You review a listening deck hands-free:
 
 1. **Set the two delays.** Switch Auto Flip on. On its page, set **Question shown for** and
    **Answer shown for** (3 seconds each by default). The timeline at the top follows your settings.
-   - With **How cards are flipped** on *Semi-auto*, you flip the question yourself with `Enter` or
-     `Space`, and only the answer is timed.
+   - **How cards are flipped** has three modes, side by side:
+     - *Auto*: it flips the question, then moves on from the answer.
+     - *Semi-auto: move on only*: you flip the question yourself with `Enter` or `Space`; only
+       the answer is timed.
+     - *Semi-auto: flip only*: it flips the question on its timer; you move on from the answer
+       yourself, with an answer key or by voice ([Voice Answer](../voice-answer/README.md#move-on-by-voice)).
+   - Moving on records the default grade, **Good**, or the grade Voice Answer or Answer Grading
+     measured.
    - The ⓘ after a setting's name says what it is, what it is for, an example and what to watch
      out for.
 
@@ -48,8 +54,11 @@ You review a listening deck hands-free:
 - **Other graders:** its Good is a press, not a measurement. Answer Grading and Voice Answer
   replace it, and Overdue Guard may lower it to Hard. [Grading order](../glossary/README.md#grading-order): see
   [Grading Status](../grading-status/README.md).
-- **Typing cards:** in *Auto* mode the timer turns the card over while you type. Use *Semi-auto*,
-  or untick **Auto-flip in this deck** for that deck.
+- **Typing cards:** in *Auto* mode the timer turns the card over while you type. Use *Semi-auto:
+  move on only*, or untick **Auto-flip in this deck** for that deck.
+- **Moving on by voice:** with Voice Answer's **Move on when it was right** or **Say it again
+  when it was wrong**, Auto Flip is not paused: whichever moves on first wins, and the other
+  stands down. Use *Semi-auto: flip only* to leave the answer side to your voice alone.
 - **Memory Stages' answer panel:** a choice holds the question until you pick one. A cue and a
   [typing box](../glossary/README.md#typing-box) do not wait.
 - **A template's own quiz** (Learning Quiz, the Interview Speaking Order card) is not held: the timer
@@ -71,7 +80,8 @@ You review a listening deck hands-free:
 | It works in every deck but one | That deck's gear menu → **Omnia: Auto-Flip…** has **Auto-flip in this deck** unticked. |
 | The delays are not the ones you set | The deck has its own delays (its gear menu → **Omnia: Auto-Flip…**). |
 | The card turns over in the middle of the audio | **Wait for the card's audio** is off. |
-| The question never turns over | **How cards are flipped** is *Semi-auto*, or the card asks you something first (Memory Stages' panel), which Auto Flip waits for. |
+| The question never turns over | **How cards are flipped** is *Semi-auto: move on only*, or the card asks you something first (Memory Stages' panel), which Auto Flip waits for. |
+| The answer never moves on | **How cards are flipped** is *Semi-auto: flip only*: press an answer key, or move on by voice. |
 | The card was graded Hard or Again, not Good | Another grader changed it. The label after **Edit** says which. |
 | The card turned over while you answered by voice | Voice Answer is in *Manual* mode. Pause with `Ctrl+J`, give the deck longer delays, or use Voice Answer's *Auto (hands-free)* mode. |
 

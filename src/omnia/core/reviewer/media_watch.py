@@ -9,6 +9,12 @@ registers the two handlers it needs and tears them down with the rest of its own
 
 One watcher per page whatever the number of plugins: it wraps ``HTMLMediaElement.play`` once,
 and each plugin's per-side statement only adds the plugin and re-syncs it.
+
+The same wrap can **hold** the template's plays (:meth:`MediaWatch.hold_script`): while
+something Anki's player says goes first (Voice Answer's spoken verdict and its pause, put in
+front of the side's sounds), a ``play()`` the template asks for waits, in order, until
+:meth:`MediaWatch.release_script` (or the hold's own timeout, so a card never stays silent).
+Anki's own ``[sound:]`` tags never pass through it.
 """
 
 from __future__ import annotations
@@ -32,3 +38,16 @@ class MediaWatch:
     def script(plugin_id: str) -> str:
         """The watcher (installed once per page), told to report to ``plugin_id`` too."""
         return _SCRIPT.replace("__PLUGIN__", json.dumps(plugin_id)).strip()
+
+    @staticmethod
+    def hold_script(seconds: float) -> str:
+        """The watcher (installed once per page), holding the template's plays for at most
+        ``seconds``."""
+        watcher = _SCRIPT.replace("__PLUGIN__", "null").strip()
+        ms = max(0, round(seconds * 1000))
+        return f"{watcher}\nwindow.__omniaMediaWatch.hold({ms});"
+
+    @staticmethod
+    def release_script() -> str:
+        """Let the held plays go, in order (nothing when nothing holds them)."""
+        return "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.release(); }"

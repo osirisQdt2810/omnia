@@ -45,49 +45,73 @@ class AutoFlipSettings(PersistedModel):
 
     AUTO: ClassVar[str] = "auto"
     SEMI_AUTO: ClassVar[str] = "semi_auto"
+    SEMI_AUTO_FLIP: ClassVar[str] = "semi_auto_flip"
 
     # A plain ``str`` with ``choices`` rather than a ``Literal`` (ADR-010): a value saved by a
     # newer build must not make an older one refuse the whole section. Anything unknown flips
-    # both sides, as before this setting existed.
+    # the question and moves on from the answer, as before this setting existed.
     mode: str = Field(
         AUTO,
         per_note_type=True,
         title=Text("How cards are flipped", "Cách lật thẻ"),
-        choices=(AUTO, SEMI_AUTO),
+        choices=(AUTO, SEMI_AUTO, SEMI_AUTO_FLIP),
         choice_labels={
             AUTO: Text("Auto", "Tự động"),
-            SEMI_AUTO: Text("Semi-auto", "Bán tự động"),
+            SEMI_AUTO: Text("Semi-auto: move on only", "Bán tự động: chỉ tự qua thẻ"),
+            SEMI_AUTO_FLIP: Text("Semi-auto: flip only", "Bán tự động: chỉ tự lật"),
         },
         choice_help={
             AUTO: Text(
-                "Flips the question, then grades the answer",
-                "Tự lật câu hỏi, rồi chấm đáp án",
+                "Flips the question, then moves on from the answer",
+                "Tự lật câu hỏi, rồi tự qua thẻ ở đáp án",
             ),
             SEMI_AUTO: Text(
-                "You flip with Enter or Space; the answer is graded on its timer",
-                "Bạn tự lật bằng Enter hoặc Space; đáp án được chấm khi hết giờ",
+                "You flip with Enter or Space; it moves on from the answer on its timer",
+                "Bạn tự lật bằng Enter hoặc Space; nó tự qua thẻ ở đáp án khi hết giờ",
+            ),
+            SEMI_AUTO_FLIP: Text(
+                "It flips the question on its timer; you move on from the answer",
+                "Nó tự lật câu hỏi khi hết giờ; bạn tự qua thẻ ở đáp án",
             ),
         },
         description=Help(
             what=Text(
-                "Which sides Omnia turns over and grades for you.",
-                "Những mặt Omnia tự lật và chấm giúp bạn.",
+                "Which steps Omnia does for you: flipping the question, moving on from "
+                "the answer, or both.",
+                "Những bước Omnia làm giúp bạn: lật câu hỏi, qua thẻ ở đáp án, hoặc cả "
+                "hai.",
             ),
             why=Text(
-                "Auto runs the whole card hands-off; Semi-auto lets you flip the "
-                "question yourself.",
-                "Tự động chạy cả thẻ mà không cần tay; Bán tự động để bạn tự lật câu "
-                "hỏi.",
+                "Auto runs the whole card hands-off; each Semi-auto mode leaves one step "
+                "to you.",
+                "Tự động chạy cả thẻ mà không cần tay; mỗi chế độ Bán tự động để lại một "
+                "bước cho bạn.",
             ),
-            example=Text(
-                "Semi-auto: press Enter or Space to flip, then the answer is graded "
-                "on its timer.",
-                "Bán tự động: nhấn Enter hoặc Space để lật, rồi đáp án được chấm khi "
-                "hết giờ.",
+            example=(
+                Text(
+                    "Semi-auto: move on only: press Enter or Space to flip; the card "
+                    "moves on when the answer's timer ends.",
+                    "Bán tự động: chỉ tự qua thẻ: nhấn Enter hoặc Space để lật; thẻ tự "
+                    "qua khi hết giờ ở đáp án.",
+                ),
+                Text(
+                    "Semi-auto: flip only: the answer shows when the question's timer "
+                    "ends; you press a grade, or say it with Voice Answer.",
+                    "Bán tự động: chỉ tự lật: đáp án hiện khi hết giờ ở câu hỏi; bạn "
+                    "nhấn nút chấm, hoặc dùng Voice Answer.",
+                ),
             ),
-            watch_out=Text(
-                "In Semi-auto the question delay is not used.",
-                "Ở chế độ Bán tự động, khoảng chờ ở câu hỏi không được dùng.",
+            details=(
+                Text(
+                    "Moving on records the default grade, Good, or the grade Voice Answer "
+                    "or Answer Grading measured (Grading Status › Grading order).",
+                    "Qua thẻ ghi mức điểm mặc định, Good, hoặc mức điểm Voice Answer hay "
+                    "Answer Grading đã đo (Grading Status › Thứ tự chấm).",
+                ),
+                Text(
+                    "A timer that does not run leaves its delay unused.",
+                    "Đồng hồ không chạy thì khoảng chờ của nó không được dùng.",
+                ),
             ),
         ),
     )
@@ -118,8 +142,9 @@ class AutoFlipSettings(PersistedModel):
                 "→ Omnia: Auto-Flip…).",
             ),
             watch_out=Text(
-                "Not used in Semi-auto mode, where you flip the question yourself.",
-                "Không dùng ở chế độ Bán tự động, khi bạn tự lật câu hỏi.",
+                "Not used in Semi-auto: move on only, where you flip the question "
+                "yourself.",
+                "Không dùng ở Bán tự động: chỉ tự qua thẻ, khi bạn tự lật câu hỏi.",
             ),
         ),
     )
@@ -133,8 +158,8 @@ class AutoFlipSettings(PersistedModel):
         section=_TIMING,
         description=Help(
             what=Text(
-                "How long the answer shows before the card is graded Good.",
-                "Đáp án hiện bao lâu trước khi thẻ được chấm Good.",
+                "How long the answer shows before the card moves on, graded Good.",
+                "Đáp án hiện bao lâu trước khi thẻ tự qua, được chấm Good.",
             ),
             why=Text(
                 "Time to read the answer, then the next card comes by itself.",
@@ -147,6 +172,11 @@ class AutoFlipSettings(PersistedModel):
             details=Text(
                 "Press Enter first to cancel the pending grade and grade it yourself.",
                 "Nhấn Enter trước để hủy lượt chấm đang chờ và tự chấm.",
+            ),
+            watch_out=Text(
+                "Not used in Semi-auto: flip only, where you move on from the answer "
+                "yourself.",
+                "Không dùng ở Bán tự động: chỉ tự lật, khi bạn tự qua thẻ ở đáp án.",
             ),
         ),
     )
@@ -203,3 +233,8 @@ class AutoFlipSettings(PersistedModel):
     def flips_question(self) -> bool:
         """Whether the question side is flipped for you (every mode but semi-auto)."""
         return self.mode != self.SEMI_AUTO
+
+    @property
+    def grades_answer(self) -> bool:
+        """Whether the answer side moves on for you (every mode but semi-auto flip)."""
+        return self.mode != self.SEMI_AUTO_FLIP

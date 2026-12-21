@@ -25,7 +25,7 @@ You take today's mock interview:
    - **Voice Answer:** for the note type (**Note types / cards**): **Model answer fields** Back, Say; **Key phrases field** KeyPhrases.
    - **Conversation View:** 💬 on a note of a `thread::` shows the whole conversation and practises it aloud.
 
-   Then set **Auto Flip** to *Semi-auto*, **Grading Status** to **Show the label**, and turn on
+   Then set **Auto Flip** to *Semi-auto: move on only*, **Grading Status** to **Show the label**, and turn on
    **Overdue Guard**, **Answer Grading** (it grades a pick and the Order taps) and Voice Answer's
    **Grade spoken answers**.
 
@@ -98,7 +98,7 @@ Guard comes last (Grading Status' **Grading order**):
 ## Watch out
 
 - **Auto Flip in *Auto* mode:** a hint card turns over before you speak, and Order cards before
-  you finish tapping. Keep *Semi-auto* on a speaking day.
+  you finish tapping. Keep *Semi-auto: move on only* on a speaking day.
 - **Auto Flip's Good on a speaking card** is recorded even when you froze. Press **Again** or
   **Hard** before the ring ends; the first Enter stops the countdown.
 - **Voice Answer on a choice or Order card:** saying your pick is fine: it counts as a tap.
@@ -131,7 +131,7 @@ Guard comes last (Grading Status' **Grading order**):
 | You see | What to do |
 |---|---|
 | The Ask card shows only its question | Memory Stages is off, or not set up for Interview Speaking: press **Update** in Samples. |
-| A hint card turned over before you spoke | Auto Flip is in *Auto* mode. Switch to *Semi-auto*, or pause it with Ctrl+J. |
+| A hint card turned over before you spoke | Auto Flip is in *Auto* mode. Switch to *Semi-auto: move on only*, or pause it with Ctrl+J. |
 | An Order card turned over before you finished | In *Auto* mode, its question delay runs while you tap. |
 | The grade is not the button you pressed | A measured grade replaced it. **Grading Status** says who set it. |
 | A card you answered well got Hard | It was late, and its grade came from a pick or taps, which Overdue Guard does not trust by default: tick **Choices and quizzes keep their grade** under its **Trusted answers** (off by default)<!-- setting: overdue_guard.trust_choice -->, or keep the Hard. |

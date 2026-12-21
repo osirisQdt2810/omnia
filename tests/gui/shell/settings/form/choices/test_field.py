@@ -41,6 +41,17 @@ class TestFieldChoices:
         assert stale.label == f"OldName{STALE_SUFFIX}"
         assert [entry for entry in entries if entry.is_stale] == [stale]
 
+    def test_a_named_entry_follows_the_blank_and_is_never_stale(self):
+        choices = FieldChoices(_FIELDS, blank_label="Detect", named={"{none}": "None"})
+
+        entries = choices.entries("{none}")
+
+        assert [(e.value, e.label, e.is_stale) for e in entries[:2]] == [
+            ("", "Detect", False),
+            ("{none}", "None", False),
+        ]
+        assert [e.value for e in entries[2:]] == list(_FIELDS)
+
     def test_a_note_type_this_collection_does_not_have_keeps_every_value(self):
         # No fields to offer at all — the stored value is still the selected entry.
         entries = FieldChoices(()).entries("Synonyms")

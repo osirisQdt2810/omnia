@@ -48,6 +48,10 @@ class ReviewerBridge:
         """
         anki_compat.reviewer_answer_card(anki_compat.reviewer_default_ease())
 
+    def play_file(self, path: str) -> None:
+        """Play the audio file at ``path`` through Anki's player (its clip hooks fire)."""
+        anki_compat.replay_audio_file(path)
+
     def tooltip(self, text: str, period_ms: Optional[int] = None) -> None:
         """Anki's transient tooltip."""
         anki_compat.show_tooltip(text, period_ms)
