@@ -622,3 +622,29 @@ class TestASharedNote:
         assert fields["threshold"].shared_note == "Only with phrases"
         # A wrong shape costs the line, never the field.
         assert fields["plain"].shared_note == ""
+
+
+class _Sources(BaseModel):
+    move_on: list = Field(
+        default_factory=list, renders_as="item_sources", rules_folder="voice_rules"
+    )
+    plain_list: list = Field(default_factory=list)
+
+
+class _SourcesWithoutFolder(BaseModel):
+    move_on: list = Field(default_factory=list, renders_as="item_sources")
+
+
+class TestItemSources:
+    def test_a_declared_list_of_item_sources_is_drawn(self):
+        fields = _by_key(_Sources)
+
+        assert fields["move_on"].kind == "item_sources"
+        assert "plain_list" not in fields
+
+    def test_its_rules_folder_is_read(self):
+        assert _by_key(_Sources)["move_on"].rules_folder == "voice_rules"
+
+    def test_one_declared_without_a_rules_folder_is_refused(self):
+        with pytest.raises(ValueError, match="rules_folder"):
+            schema_from_model(_SourcesWithoutFolder)

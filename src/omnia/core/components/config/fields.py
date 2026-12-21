@@ -9,6 +9,7 @@ declare them by hand. Pure: dataclasses only.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -28,6 +29,9 @@ from typing import Any, Optional
 # endpoints, one ordered list) and one of its models, drawn by the shared model control
 # (``gui/shell/kit/web/model-source.js``). Its field stores the model id; the
 # provider id is stored under :attr:`ConfigField.provider_key`, a ``str`` field of its own.
+# ``item_sources`` is a list of fields of the note type being configured whose items count, each
+# with its rules (``{field, items, answer_part}``, ``core/language/notes/items.ItemSource``); a
+# Python rule's code is kept in the ``user_files`` folder :attr:`ConfigField.rules_folder` names.
 FIELD_KINDS = (
     "bool",
     "int",
@@ -45,6 +49,7 @@ FIELD_KINDS = (
     "note_fields",
     "note_type_map",
     "model_source",
+    "item_sources",
 )
 
 #: The kinds of model a ``model_source`` field chooses (:attr:`ConfigField.model_kind`): the AI
@@ -57,6 +62,9 @@ MODEL_SOURCE_KINDS = ("text", "image", "stt", "tts", "phonemes", "vad", "score")
 #: How a number reads on screen, when not as itself (``ConfigField.format``): ``"percent"``, a
 #: 0..1 fraction shown as 70%; ``"multiplier"``, a ratio shown as 0.8×.
 NUMBER_FORMATS = ("percent", "multiplier")
+
+#: What a ``rules_folder`` may be: one plain folder name under ``user_files``.
+_RULES_FOLDER = re.compile(r"[a-z][a-z0-9_]*")
 
 
 @dataclass(frozen=True)
@@ -333,6 +341,8 @@ class ConfigField:
             the line its row carries on the feature's own page, where that switch has no
             value, so the row is shown with it rather than hidden (a ``Text`` pair, "Only for
             note types with key phrases"). ``""``: none.
+        rules_folder: For an ``item_sources``: the ``user_files`` subfolder its Python rules
+            are stored in (``voice_answer``), one plain folder name.
     """
 
     key: str
@@ -381,6 +391,7 @@ class ConfigField:
     segmented: bool = False
     action_label: str = ""
     shared_note: str = ""
+    rules_folder: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:
@@ -396,6 +407,13 @@ class ConfigField:
         # A map with no entry schema has nothing to draw for a note type: our own source is wrong.
         if self.kind == "note_type_map" and not self.entry_fields:
             raise ValueError(f"A note_type_map needs entry fields: {self.key!r}")
+        # Python rules with nowhere to be kept, or kept outside ``user_files``: our own source.
+        if self.kind == "item_sources" and not _RULES_FOLDER.fullmatch(
+            self.rules_folder
+        ):
+            raise ValueError(
+                f"An item_sources needs a rules_folder like 'voice_answer': {self.key!r}"
+            )
         # The schema deriver already drops one; this says it once for a hand-written field.
         if self.step is not None and not self.step > 0:
             raise ValueError(f"A config field's step must be above zero: {self.step!r}")

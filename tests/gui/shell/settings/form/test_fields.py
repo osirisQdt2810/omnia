@@ -224,3 +224,24 @@ class TestANumberThatSwitchesOff:
             "Stop",
             3.0,
         )
+
+
+class TestItemSources:
+    def test_it_offers_the_scopes_fields_and_carries_its_list(self):
+        field = ConfigField("move_on", "Move on", "item_sources", rules_folder="rules")
+        stored = [{"field": "Synonyms", "items": {"mode": "auto"}}]
+
+        (payload,) = field_payloads(
+            [field], {"move_on": stored}, note_fields=("Word", "Synonyms")
+        )
+
+        assert payload["control"] == "item_sources"
+        assert payload["options"] == ["Word", "Synonyms"]
+        assert payload["value"] == stored
+
+    def test_with_no_note_type_it_offers_no_fields(self):
+        field = ConfigField("move_on", "Move on", "item_sources", rules_folder="rules")
+
+        (payload,) = field_payloads([field], {})
+
+        assert payload["options"] == [] and payload["value"] == []

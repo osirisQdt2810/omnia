@@ -234,6 +234,9 @@
     fields_picker: fieldsPickerControl,
     note_type_map: noteTypeMapControl,
     model_source: modelSourceControl,
+    // A list of item sources: no control of its own yet, so nothing is read back and the
+    // stored list is kept as it is.
+    item_sources: scopeNoteControl,
     ai_model: aiModelControl,
     scope_note: scopeNoteControl,
   };

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from omnia.gui.shell.settings.form.kinds import step
@@ -38,7 +39,13 @@ def as_json(value: Any, field: ConfigField) -> Any:
     ``_choices_with`` keeps an unrecognised value instead, and the difference is what the
     control can represent: a dropdown can carry one more option, a number input cannot carry a
     word. Neither DESTROYS anything on its own — nothing is written until the reader saves.
+
+    A list of item sources stays a list of tables: an entry that is not one is dropped (it has
+    nothing the control could show), and a value that is not a list reads as none.
     """
+    if field.kind == "item_sources":
+        entries = value if isinstance(value, (list, tuple)) else []
+        return [dict(entry) for entry in entries if isinstance(entry, Mapping)]
     try:
         if field.kind == "bool":
             return bool(value)

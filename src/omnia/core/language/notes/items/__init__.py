@@ -10,6 +10,8 @@ Modules:
 - ``rule``: how a field is read (:class:`ExtractionRule`: Auto, Regex or Python).
 - ``reader``: a note's items by a field's rules (:class:`ItemReader`), each an :class:`Item`
   (its text, answer part and clip).
+- ``source``: one field whose items count, with its rules (:class:`ItemSource`), as a setting
+  that lists several fields stores it.
 - ``clip_matcher``: which audio file of a Sound field is an item's (:class:`ClipMatcher`).
 - ``splitting``: splitting a field into items, an interface with one subpackage per way.
 - ``answer_part``: picking each item's answer, an interface with one subpackage per way.
@@ -27,6 +29,7 @@ from omnia.core.language.notes.items.rule import (
     REGEX,
     ExtractionRule,
 )
+from omnia.core.language.notes.items.source import ItemSource
 
 __all__ = [
     "AUTO",
@@ -37,4 +40,5 @@ __all__ = [
     "ExtractionRule",
     "Item",
     "ItemReader",
+    "ItemSource",
 ]

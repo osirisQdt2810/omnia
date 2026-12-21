@@ -72,6 +72,10 @@ def field_payload(
     ``sources`` and ``labels``, what the shared two-source control offers and says, from
     ``models`` (the shipped providers alone without it).
 
+    A list of item sources carries its tables as ``value`` and ``options``, the fields of the
+    note type it is drawn for (``note_fields``, as a field picker gets them); the note-type
+    form adds what its rules need (``note_types/item_sources.ItemSourceOps.decorate``).
+
     ``help`` is the line under the label and ``info`` the whole explanation behind the label's
     ⓘ, ``""`` when the help is one sentence (:class:`HelpText`).
     """
@@ -175,6 +179,8 @@ def field_payload(
             payload["modeKey"] = field.mode_key
         payload["sources"] = sources.payload()
         payload["labels"] = sources.labels()
+    if control == "item_sources":
+        payload["options"] = list(note_fields)
     if control == "note_type_map":
         # The table travels as its rows; the page reads back an edit, never the whole table.
         payload["value"] = None

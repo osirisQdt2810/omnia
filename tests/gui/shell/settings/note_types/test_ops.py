@@ -420,3 +420,168 @@ class TestATakenCard:
     def test_its_note_type_and_other_cards_still_open(self, window, taken):
         assert "error" not in _send(window, "open", noteType="7")
         assert "error" not in _send(window, "open", noteType="7", card="word2mean")
+
+
+@pytest.fixture
+def sources_plugin(window, monkeypatch):
+    """A feature with a list of item sources, its note types' fields known to the pickers."""
+    from pydantic import Field
+
+    from omnia.core.components.config.base import PersistedModel
+    from omnia.core.plugin import FeaturePlugin
+    from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+
+    class _Settings(PersistedModel):
+        move_on: list = Field(
+            default_factory=list,
+            title="Move on",
+            renders_as="item_sources",
+            rules_folder="move_rules",
+            per_note_type=True,
+        )
+        word_field: str = Field(
+            "", title="Word field", renders_as="note_field", per_note_type=True
+        )
+        threshold: float = Field(0.5, title="Threshold")
+
+    class _Sources(FeaturePlugin):
+        id = "item_sources_probe"
+        name = "Item sources probe"
+        config_model = _Settings
+
+        def on_enable(self, ctx) -> None:
+            pass
+
+        def on_disable(self, ctx) -> None:
+            pass
+
+    monkeypatch.setattr(
+        CollectionChoices,
+        "read",
+        classmethod(
+            lambda cls: cls(
+                note_types=("Basic", "Vocab"),
+                fields_by_note_type={
+                    "Basic": ("Front", "Back"),
+                    "Vocab": ("Word", "Synonyms"),
+                },
+                templates_by_note_type={
+                    "Basic": ("Card 1",),
+                    "Vocab": ("word2mean", "mean2word"),
+                },
+            )
+        ),
+    )
+    plugin = _Sources()
+    window._manager._plugin = plugin
+    return plugin
+
+
+def _ops(window, tmp_path, notes=None):
+    from omnia.gui.shell.settings.note_types import ItemSourceOps, NoteTypeOps
+
+    found = notes or {"Vocab": [{"Word": "rally", "Synonyms": "recover; bounce back"}]}
+    return NoteTypeOps(
+        window, ItemSourceOps(lambda: tmp_path, notes=lambda name: found.get(name, []))
+    )
+
+
+def _ask(window, tmp_path, action: str, **data):
+    return _ops(window, tmp_path).answer(
+        {"id": "item_sources_probe", "action": action, "noteType": "7", **data}
+    )
+
+
+class TestItemSources:
+    def test_open_decorates_the_item_sources_row(
+        self, window, sources_plugin, tmp_path
+    ):
+        page = _ask(window, tmp_path, "open", card="word2mean")
+        row = next(r for r in page["fields"] if r["key"] == "move_on")
+
+        assert row["control"] == "item_sources"
+        assert row["options"] == ["Word", "Synonyms"]
+        assert row["value"] == [] and row["ruleSources"] == []
+        assert row["scope"] == {
+            "id": "item_sources_probe",
+            "noteType": "7",
+            "card": "word2mean",
+        }
+        assert "items" in row["skeletons"]
+
+    def test_item_rule_checks_on_the_note_types_notes(
+        self, window, sources_plugin, tmp_path
+    ):
+        out = _ask(
+            window,
+            tmp_path,
+            "item-rule",
+            key="move_on",
+            field="Synonyms",
+            kind="items",
+            rule={"mode": "regex", "pattern": "[^;]+"},
+        )
+
+        assert out["ok"] is True and out["results"]
+
+    def test_item_preview_reads_each_source(self, window, sources_plugin, tmp_path):
+        out = _ask(
+            window,
+            tmp_path,
+            "item-preview",
+            key="move_on",
+            sources=[{"field": "Synonyms"}],
+        )
+
+        assert out == {
+            "sources": [
+                {"field": "Synonyms", "count": 2, "items": ["recover", "bounce back"]}
+            ]
+        }
+
+    def test_an_unknown_key_or_one_of_another_kind_is_refused(
+        self, window, sources_plugin, tmp_path
+    ):
+        assert "error" in _ask(window, tmp_path, "item-preview", key="nope")
+        assert "error" in _ask(window, tmp_path, "item-rule", key="word_field")
+
+    def test_a_taken_card_is_refused(self, window, sources_plugin, tmp_path):
+        from omnia.core.components.services import TakenCard, TakenCards
+
+        TakenCards.declare(
+            "probe_taker",
+            [
+                TakenCard(
+                    "probe_taker", "item_sources_probe", "Vocab", "mean2word", "Taken."
+                )
+            ],
+        )
+        try:
+            out = _ask(
+                window,
+                tmp_path,
+                "item-preview",
+                card="mean2word",
+                key="move_on",
+                sources=[{"field": "Synonyms"}],
+            )
+        finally:
+            TakenCards.withdraw("probe_taker")
+
+        assert out == {"error": "Taken."}
+
+    def test_a_copy_names_the_sources_the_target_lacks(
+        self, window, sources_plugin, tmp_path
+    ):
+        ops = _ops(window, tmp_path)
+        values = {
+            "move_on": [{"field": "Synonyms"}, {"field": "Antonyms"}],
+            "word_field": "Word",
+        }
+
+        assert ops._missing_fields(sources_plugin, values, "Vocab") == ["Move on"]
+        assert ops._missing_fields(sources_plugin, values, "Basic") == [
+            "Move on",
+            "Word field",
+        ]
+        assert ops._missing_fields(sources_plugin, values, "Unknown") == []
