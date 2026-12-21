@@ -12,8 +12,8 @@ seam; never ``mw.addonManager``, never another plugin's module):
   answer overlay asks);
 * :class:`NoteTypeScopeLink` — another feature's note type and card settings (its
   ``note_type_overrides``, the shared Note types / cards editor's map, ADR-098), filled in for
-  the note type a sample installs: Voice Answer's (which cards it answers, which fields hold
-  the model answer and the key phrases).
+  the note type a sample installs: Voice Answer's (which fields hold the model answer and the
+  key phrases, and which cards it answers: the scopes' own switches).
 
 Written by section name only: this plugin never imports those features (ADR-019), so the entry
 is in place whether or not that plugin is installed, enabled, or even shipped in this build —
@@ -336,6 +336,10 @@ class ScopeSeed(Protocol):
         """``{scope: values}``: ``""`` for the note type, else a card template's name."""
         ...
 
+    def switches(self) -> dict[str, bool]:
+        """``{scope: on}``: the scopes of :meth:`scopes` switched on or off (none: on)."""
+        ...
+
 
 def _collection_note_type_id(name: str) -> Optional[int]:
     """The id of the open collection's note type ``name`` (None when it has none, or when no
@@ -374,8 +378,9 @@ class NoteTypeScopeLink:
         """Fill in what each of ``note_type``'s scopes lacks; return whether it wrote.
 
         A value a scope already has is the learner's decision, and so is every key this build
-        does not know: only the keys a scope lacks are filled in. A note type the collection
-        does not have (yet) is logged and left alone.
+        does not know: only the keys a scope lacks are filled in. A scope's switch is set only
+        on a scope this write creates: a stored scope's switch is the learner's too. A note
+        type the collection does not have (yet) is logged and left alone.
         """
         scopes = seed.scopes() if not seed.is_empty else {}
         if not scopes:
@@ -390,6 +395,8 @@ class NoteTypeScopeLink:
             return False
         stored = NoteTypeOverrides.of_section(self._repo.raw_section(self._section))
         merged = stored
+        switches = seed.switches()
+        created = [card for card in scopes if not stored.has(note_type_id, card)]
         for card, preset in scopes.items():
             own = merged.values_for(note_type_id, card)
             values = {**preset, **own}
@@ -400,6 +407,12 @@ class NoteTypeScopeLink:
                     note_type_id, note_type, values, known=frozenset(values), card=card
                 )
             )
+        # The note type's switch before its cards': a card stores only how it differs.
+        for card in sorted(created, key=bool):
+            if card in switches:
+                merged = NoteTypeOverrides(
+                    merged.with_enabled(note_type_id, switches[card], card=card)
+                )
         if merged is stored:
             return False
         self._repo.update_section(self._section, {OVERRIDES_KEY: merged.raw()})

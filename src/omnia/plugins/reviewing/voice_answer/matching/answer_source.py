@@ -13,9 +13,6 @@ this order, the first that names a field this note has winning:
    with, and a picture's field (a diagram, its caption) is not the answer, so the next is taken.
    A card that shows nothing to go by has no model answer.
 
-A card whose settings turn off "Answer by voice" is not answered by voice at all
-(:attr:`ModelAnswerResolver.runs`).
-
 The key phrases are what a spoken answer is GRADED on, found the same way: the field the note
 type or card names, matched loosely (``KeyPhrases`` finds a field called ``Key Phrases`` or
 ``key_phrases``); with none named, the note's field named like "key phrases"; else none (the
@@ -98,17 +95,11 @@ class ModelAnswerResolver:
     """
 
     def __init__(self, settings: VoiceAnswerSettings) -> None:
-        self._runs = settings.answer_by_voice is not False
         self._answer_fields = parse_field_list(str(settings.answer_fields or ""))
         self._phrases_field = str(settings.key_phrases_field or "").strip()
         self._stem = settings.stem is not False
         self._language = str(settings.language or "").strip()
         self._mode = str(settings.mode)
-
-    @property
-    def runs(self) -> bool:
-        """Whether Voice Answer answers the card at all ("Answer by voice")."""
-        return self._runs
 
     @property
     def language(self) -> str:
@@ -122,17 +113,11 @@ class ModelAnswerResolver:
 
     @property
     def hands_free(self) -> bool:
-        """Whether the card listens hands-free: its mode is Auto (an unknown mode is Manual),
-        and it is answered by voice at all."""
-        return self._runs and self._mode == AUTO
+        """Whether the card listens hands-free: its mode is Auto (an unknown mode is Manual)."""
+        return self._mode == AUTO
 
     def answer(self, card: CardView) -> ModelAnswer:
-        """What a spoken answer to ``card`` is compared with (see the module docstring).
-
-        Empty on a card Voice Answer does not run on (:attr:`runs`).
-        """
-        if not self._runs:
-            return ModelAnswer()
+        """What a spoken answer to ``card`` is compared with (see the module docstring)."""
         phrases_field = self.key_phrases_field(card)
         phrases = (
             split_phrases(card.fields.get(phrases_field, "")) if phrases_field else []

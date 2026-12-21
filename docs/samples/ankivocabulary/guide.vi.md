@@ -36,7 +36,7 @@ Bạn học từ *resilient*:
    - **Voice Answer:** tùy chọn. Khi cài, mean2word được thiết lập cho nó, với **Field cụm từ khóa**
      Word và **Đưa về từ gốc** tắt: hãy nói từ đó, và chỉ đúng từ đó mới được tính. Khi đó nó chỉ
      chạy trên mean2word; muốn trả lời cả word2mean hoặc wordweb bằng giọng nói, mở Voice Answer →
-     **Note type / thẻ** → thẻ đó → **Tùy chỉnh**, rồi bật **Trả lời bằng giọng nói**. Khi bật **Chấm câu
+     **Note type / thẻ**, thêm thẻ đó, rồi bật nó bằng biểu tượng **Bật/Tắt**. Khi bật **Chấm câu
      trả lời nói** của nó, Grading Status › **Thứ tự chấm** quyết định Answer Grading (chính tả)
      hay Voice Answer (từ bạn đã nói) chấm thẻ.
 

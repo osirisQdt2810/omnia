@@ -3,7 +3,7 @@
 :class:`CardReader` reads a card through the reviewer bridge and Voice Answer's settings as they
 read on that card (card > note type > global, :class:`NoteTypeSettings`): the model answer and
 key phrases it is compared with, the text its typing box expects, whether Voice Answer runs on
-it and in which language, whether it listens hands-free, what it does once an answer is written
+it (its note type's or card's switch, Note types / cards) and in which language, whether it listens hands-free, what it does once an answer is written
 down (and when nothing is heard), whether Voice Answer grades it, how the speech model is
 hinted before it hears an answer (its Bias recognition, :meth:`CardReader.hint`), and which speech
 and Scoring models hear it (a note type's or card's own, else the shared ones, ADR-115). The
@@ -80,7 +80,10 @@ class CardReader:
         return self._scoped.for_card(card)
 
     def model_answer(self, card: Any) -> ModelAnswer:
-        """What a spoken answer to ``card`` is compared with (empty when it cannot be read)."""
+        """What a spoken answer to ``card`` is compared with (empty when it cannot be read, or
+        on a card Voice Answer does not run on)."""
+        if not self.runs_on(card):
+            return ModelAnswer()
         try:
             return self._resolver(card).answer(self._bridge.card_view(card))
         # Boundary: a note that cannot be read still shows what was said.
@@ -121,16 +124,17 @@ class CardReader:
         return self._accepted.of(int(getattr(card, "id", 0) or 0))
 
     def runs_on(self, card: Any) -> bool:
-        """Whether Voice Answer answers ``card`` (its "Answer by voice")."""
-        return self._resolver(card).runs
+        """Whether Voice Answer answers ``card``: its note type, or the card itself, is not
+        switched off (Note types / cards)."""
+        return self._scoped.enabled_on(card)
 
     def language(self, card: Any) -> str:
         """The language answers on ``card`` are given in (``""``: let the provider detect)."""
         return self._resolver(card).language
 
     def hands_free(self, card: Any) -> bool:
-        """Whether ``card`` is answered hands-free (its mode is Auto)."""
-        return self._resolver(card).hands_free
+        """Whether ``card`` is answered hands-free: Voice Answer runs on it, in Auto mode."""
+        return self.runs_on(card) and self._resolver(card).hands_free
 
     def after(self, card: Any) -> AfterTranscribing:
         """What ``card`` does once its answer is written down, and when nothing is heard."""

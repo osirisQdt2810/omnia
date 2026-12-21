@@ -46,9 +46,10 @@ you say *robustness* ✓ (90%). The card shows `≈ 100% · ≠ 0% · ⟲ 90% �
   recognition](../voice-answer/README.md), the spoken verdict (“Not quite”, with its pause) and
   the grade bands follow Voice Answer's settings for the AnkiVocabulary note type.
 - **One listener per card.** Turning this on is refused, with the reason, while Voice Answer
-  itself answers the wordweb card by voice (**Answer by voice** on for that card). Installing or
-  updating AnkiVocabulary sets it off. While this is on, Voice Answer's **Note types / cards**
-  does not open the wordweb card: it says AnkiVocabulary answers it by voice.
+  itself answers the wordweb card by voice (Voice Answer switched on for that card in its **Note
+  types / cards**). Installing AnkiVocabulary switches Voice Answer off there. While this is on,
+  Voice Answer's **Note types / cards** does not open the wordweb card: it says AnkiVocabulary
+  answers it by voice.
 - **Turning the card early** (Space, **Show answer**) ends the blanks: the ones not said yet
   count 0.
 
@@ -57,7 +58,7 @@ you say *robustness* ✓ (90%). The card shows `≈ 100% · ≠ 0% · ⟲ 90% �
 | You see | What to do |
 |---|---|
 | “needs Voice Answer switched on” | Turn on Voice Answer in *Tools → Omnia* → **Reviewing** |
-| The switch turns itself off with a reason | Turn off **Answer by voice** for AnkiVocabulary › wordweb in Voice Answer › **Note types / cards**, then switch this on |
+| The switch turns itself off with a reason | In Voice Answer › **Note types / cards**, switch AnkiVocabulary › wordweb off with its **On/Off** icon, then switch this on |
 | The word family is asked with “Word family: fill the gap” | Generate **Relation (family cloze audio)** with Smart Notes |
 | Nothing is heard | Check Voice Answer's **Microphone**, and say the word after the prompt ends |
 | The card is not graded | **Grade the card from the blanks** is off, or a blank could not listen (its reason was shown) |

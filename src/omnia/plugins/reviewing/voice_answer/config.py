@@ -141,7 +141,6 @@ class VoiceAnswerSettings(PersistedModel):
         ),
     )
     # The card settings are declared in ``cards.note_type_fields``, each in its group here.
-    answer_by_voice: bool = note_type_fields.ANSWER_BY_VOICE
     # A plain ``str`` with ``choices`` (ADR-010): a code this list does not offer — one a newer
     # build added, or typed by hand before the dropdown — is kept and shown as itself.
     language: str = Field(

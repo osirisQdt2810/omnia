@@ -1,9 +1,9 @@
 """Voice Answer: say the answer instead of typing it.
 
 A shortcut (default Ctrl+Shift+R) or the 🎤 button (in Anki's bottom bar after Edit, through
-``ctx.bar``) records with Anki's own recorder; the
-recording is transcribed off the main thread by a speech-to-text provider (``core/intelligence/providers/
-stt`` — a cloud model or one of the learner's own endpoints, chosen once); then:
+``ctx.bar``) records with Anki's own recorder; the recording is transcribed off the main thread by
+a speech-to-text provider (``core/intelligence/providers/stt`` — a cloud model or one of the
+learner's own endpoints, chosen once); then:
 
 * **a typing card** (``{{type:…}}``): the transcript goes into the answer box and the card is
   answered as Enter would — Answer Grading measures it exactly as if it had been typed, and
@@ -13,10 +13,9 @@ stt`` — a cloud model or one of the learner's own endpoints, chosen once); the
   meaning check (:mod:`.matching.semantic`, the hub's sentence-vectors model) and AI feedback
   (:mod:`.matching.llm_feedback`, the Smart Notes LLM).
 
-Every per-card setting (the card's answer and key phrases fields, whether it is answered by voice
-at all, the recording, the checks, the grading and the spoken score) may differ per note type
-and per card of it, through the pane's Note types / cards button (ADR-090, ADR-098); each card
-reads them as :class:`NoteTypeSettings` resolves them (card > note type > global).
+Every per-card setting (its fields, the recording, the checks, the grading, the spoken score) may
+differ per note type and per card of it (Note types / cards; ADR-090, ADR-098; card > note type >
+global), and a note type or card switched off there is not answered (it keeps its settings).
 
 In **Auto mode** (hands-free) nothing is pressed: on the note types it applies to, the
 question's own audio is waited for (the signals Auto Flip waits on, and the shared HTML5 media
@@ -52,18 +51,16 @@ an ``omnia:voice`` event (cancelable) carries it; a template that draws it itsel
 It follows one take: :mod:`.listening` (the record → transcribe → deliver controller, its
 hands-free turns, whose voice activity detector and turn listener are the speech input seam's,
 ``core/intelligence/speech/listening``, the question-audio gate, the transcript typed into the
-card, and in ``listening.recognition`` the prompt the speech model is sent),
-:mod:`.matching` (pure: the model answer, the three check tiers and the pluggable
-answer-matching strategies, the coverage grade),
-:mod:`.feedback` (what the learner is told about the take, the pronunciation check, and the
-spoken practice it lends another feature while on), ``listening.lent`` (one answer at a time
-heard for a feature that asks a card's question itself: the core ``SpokenAnswers`` seam's
-provider, ADR-124),
-:mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the reviewer bridge over
-``anki_compat``, the record key), :mod:`.config` (the settings model; :mod:`.cards` one card's),
-``gui/reviewing/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
-else; ``MicRecorder`` and ``LiveMicInput`` are bound here because tests replace them on this
-module.
+card, and in ``listening.recognition`` the prompt the speech model is sent), :mod:`.matching`
+(pure: the model answer, the three check tiers and the pluggable answer-matching strategies, the
+coverage grade), :mod:`.feedback` (what the learner is told about the take, the pronunciation
+check, and the spoken practice it lends another feature while on), ``listening.lent`` (one answer
+at a time heard for a feature that asks a card's question itself: the core ``SpokenAnswers`` seam's
+provider, ADR-124), :mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the
+reviewer bridge over ``anki_compat``, the record key), :mod:`.config` (the settings model;
+:mod:`.cards` one card's), ``gui/reviewing/voice_answer/web`` (the script and stylesheet). This
+module is the plugin and nothing else; ``MicRecorder`` and ``LiveMicInput`` are bound here because
+tests replace them on this module.
 """
 
 from __future__ import annotations
@@ -187,7 +184,6 @@ _OFF_FORM_FIELDS = (
 )
 #: What the Assistant is told of a note type's or a card's own settings: picked, never typed.
 _DESCRIBED = (
-    "answer_by_voice",
     "answer_fields",
     "key_phrases_field",
     "stem",
@@ -242,8 +238,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "\n"
         "**Tips**\n"
         "- Set a note type's or one card's own fields and settings with Note types / cards, "
-        "beside Guide: for example the Key phrases field, or Answer by voice off on cards you "
-        "do not answer aloud.\n"
+        "beside Guide: for example the Key phrases field, or switch off (its On/Off icon) "
+        "the cards you do not answer aloud.\n"
         "- Pick a speech-recognition model once: AI → Settings → Speech (a "
         "cloud key or your own endpoint in 🔑 Keys), or this pane's Model.\n"
         "- Meaning check: pick its Sentence embedding model under its switch.\n"
@@ -277,7 +273,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
         "\n"
         "**Mẹo**\n"
         "- Đặt field và cài đặt riêng của một note type hoặc một thẻ bằng Note type / thẻ, "
-        "cạnh Hướng dẫn: ví dụ Field cụm từ khóa, hoặc tắt Trả lời bằng giọng nói ở thẻ bạn "
+        "cạnh Hướng dẫn: ví dụ Field cụm từ khóa, hoặc tắt (biểu tượng Bật/Tắt) những thẻ bạn "
         "không trả lời thành tiếng.\n"
         "- Chọn model nhận dạng giọng nói một lần: AI → Cài đặt → Giọng nói (một "
         "key trên mạng hoặc endpoint của bạn trong 🔑 Key), hoặc mục Model của trang này.\n"
@@ -298,6 +294,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
     guide = "voice-answer"
     order = 45
     config_model = VoiceAnswerSettings
+    former_scope_switch = "answer_by_voice"  # its old per-scope on/off setting
     # Chosen on its form beside what uses each (ADR-034): speech first in Recognition;
     # text and sentence embedding as the dependent rows of the switches that use them.
     ai_needs = (
@@ -428,6 +425,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
                 if key in scope.values
             )
             where = f"card {scope.card}" if scope.card else "the note type"
+            where += " (off)" if scope.enabled is False else ""
             parts.append(f"{where}: {values}" if values else where)
         return "its own settings for " + "; ".join(parts)
 
@@ -957,11 +955,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         )
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
-        """Describer: a card with key phrases, waiting for an answer or measured."""
+        """Describer: waiting for an answer, measured, or "off here" (switched off)."""
         if (controller := self._controller) is None or not self._grading:
             return None
         if self._asked_elsewhere(card):
             return None
+        if not controller.card.runs_on(card):
+            return GraderStatus.off_here(self.id, self.name, CoverageGrader.label())
         marks = self._marks(card)
         result = controller.result_for(card)
         answer = (

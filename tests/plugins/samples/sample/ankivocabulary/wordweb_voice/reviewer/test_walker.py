@@ -381,6 +381,9 @@ class TestTakingTheWordwebCard:
         assert reason.startswith(
             "Voice Answer answers AnkiVocabulary › wordweb by voice"
         )
+        # It names the switch that frees the card: the On/Off icon in Note types / cards.
+        assert "On/Off icon in Voice Answer › Note types / cards" in reason
+        assert "Answer by voice" not in reason
         assert WordwebReviewer.refusal("Basic") == ""
 
     def test_with_voice_answer_off_nothing_refuses(self, env):

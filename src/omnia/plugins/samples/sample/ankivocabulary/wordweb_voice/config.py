@@ -58,10 +58,12 @@ class WordwebVoiceNoteType(PersistedModel):
                 ),
             ),
             watch_out=Text(
-                "Needs Voice Answer on, with Answer by voice off for the wordweb card; "
-                "while this is on, Voice Answer's Note types / cards cannot open that card.",
-                "Cần bật Voice Answer, và tắt Trả lời bằng giọng nói cho thẻ wordweb; khi "
-                "mục này bật, Note type / thẻ của Voice Answer không mở được thẻ đó.",
+                "Needs Voice Answer on, and switched off for the wordweb card (its On/Off "
+                "icon in Voice Answer's Note types / cards); while this is on, Voice "
+                "Answer's Note types / cards cannot open that card.",
+                "Cần bật Voice Answer, và tắt nó cho thẻ wordweb (biểu tượng Bật/Tắt ở Note "
+                "type / thẻ của Voice Answer); khi mục này bật, Note type / thẻ của Voice "
+                "Answer không mở được thẻ đó.",
             ),
         ),
     )

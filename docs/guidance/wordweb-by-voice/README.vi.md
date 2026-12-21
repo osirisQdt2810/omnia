@@ -46,9 +46,9 @@ phát lên, “The bridge was built to last, its ___ was tested”, với tiến
   câu đọc kết quả (“Not quite”, kèm khoảng nghỉ) và các dải điểm theo cài đặt của Voice Answer cho
   note type AnkiVocabulary.
 - **Mỗi thẻ một người nghe.** Không bật được mục này, kèm lý do, khi chính Voice Answer đang trả
-  lời thẻ wordweb bằng giọng nói (**Trả lời bằng giọng nói** bật cho thẻ đó). Cài hoặc cập nhật
-  AnkiVocabulary sẽ tắt nó. Khi mục này bật, **Note type / thẻ** của Voice Answer không mở thẻ
-  wordweb: nó báo AnkiVocabulary đang trả lời thẻ đó bằng giọng nói.
+  lời thẻ wordweb bằng giọng nói (Voice Answer đang bật cho thẻ đó ở **Note type / thẻ** của nó).
+  Cài AnkiVocabulary sẽ tắt Voice Answer ở đó. Khi mục này bật, **Note type / thẻ** của Voice
+  Answer không mở thẻ wordweb: nó báo AnkiVocabulary đang trả lời thẻ đó bằng giọng nói.
 - **Lật thẻ sớm** (Space, **Show answer**) kết thúc các chỗ trống: chỗ nào chưa nói được tính 0.
 
 ## Khi có gì đó không đúng
@@ -56,7 +56,7 @@ phát lên, “The bridge was built to last, its ___ was tested”, với tiến
 | Bạn thấy | Cần làm |
 |---|---|
 | “cần bật Voice Answer” | Bật Voice Answer trong *Tools → Omnia* → **Ôn tập** |
-| Công tắc tự tắt kèm lý do | Tắt **Trả lời bằng giọng nói** cho AnkiVocabulary › wordweb trong Voice Answer › **Note type / thẻ**, rồi bật mục này |
+| Công tắc tự tắt kèm lý do | Trong Voice Answer › **Note type / thẻ**, tắt AnkiVocabulary › wordweb bằng biểu tượng **Bật/Tắt** của nó, rồi bật mục này |
 | Word family được hỏi bằng “Word family: fill the gap” | Tạo **Relation (family cloze audio)** bằng Smart Notes |
 | Không nghe thấy gì | Kiểm tra **Micro** của Voice Answer, và nói từ sau khi câu hỏi đọc xong |
 | Thẻ không được chấm | **Chấm thẻ theo các chỗ trống** đang tắt, hoặc một chỗ trống không nghe được (lý do đã hiện) |

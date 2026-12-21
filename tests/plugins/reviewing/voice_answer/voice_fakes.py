@@ -24,15 +24,20 @@ CARD_1 = "Card 1"
 def scoped_section(
     note_type: Optional[dict[str, Any]] = None,
     cards: Optional[dict[str, dict[str, Any]]] = None,
+    *,
+    switches: Optional[dict[str, bool]] = None,
     **section: Any,
 ) -> dict[str, Any]:
     """A stored Voice Answer section whose "Interview" note type (and some of its cards) has
-    settings of its own, as the Note types / cards button stores them."""
+    settings of its own, as the Note types / cards button stores them; ``switches`` stores a
+    scope's on/off switch (``""``: the note type, else a card of ``cards``)."""
     entry: dict[str, Any] = {"name": "Interview"}
     if note_type is not None:
         entry["values"] = note_type
     if cards:
         entry["cards"] = {name: {"values": values} for name, values in cards.items()}
+    for scope, on in (switches or {}).items():
+        (entry["cards"][scope] if scope else entry)["enabled"] = on
     return {**section, OVERRIDES_KEY: {str(NOTE_TYPE_ID): entry}}
 
 

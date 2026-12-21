@@ -52,13 +52,6 @@ class TestTheSettings:
 
         assert setup.hands_free is False
 
-    def test_a_card_not_answered_by_voice_does_not_listen(self):
-        setup = DoneSetup.of(
-            VoiceAnswerSettings(done_enabled=True, answer_by_voice=False)
-        )
-
-        assert setup.enabled is False
-
 
 class TestTheHint:
     @pytest.mark.parametrize("strength", ["light", "sound_alikes", "full"])

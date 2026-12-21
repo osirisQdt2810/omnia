@@ -51,12 +51,27 @@ class TestANoteTypesCards:
     def test_each_card_is_said_with_its_values(self):
         line = _line(
             scoped_section(
-                {"answer_by_voice": False},
-                {"mean2word": {"answer_by_voice": True, "key_phrases_field": "Word"}},
+                {"stem": False},
+                {"mean2word": {"key_phrases_field": "Word"}},
             )
         )
 
         assert line == (
-            "its own settings for the note type: answer_by_voice=False; "
-            "card mean2word: answer_by_voice=True, key_phrases_field=Word"
+            "its own settings for the note type: stem=False; "
+            "card mean2word: key_phrases_field=Word"
         )
+
+    def test_a_scope_switched_off_says_so(self):
+        cards = {"mean2word": {"key_phrases_field": "Word"}, "word2mean": {}}
+        only_one = scoped_section(
+            {"stem": False}, cards, switches={"": False, "mean2word": True}
+        )
+        all_but_one = scoped_section(
+            {"stem": False}, cards, switches={"word2mean": False}
+        )
+
+        assert _line(only_one) == (
+            "its own settings for the note type (off): stem=False; "
+            "card mean2word: key_phrases_field=Word; card word2mean"
+        )
+        assert _line(all_but_one).endswith("card word2mean (off)")

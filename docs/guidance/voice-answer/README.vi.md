@@ -38,8 +38,8 @@ Bạn học một thẻ luyện nói:
      **Cách bắt đầu ghi âm** tới **Điểm câu trả lời nói**, và cả **Model giọng nói** lẫn **Model chấm điểm**
      ([Model riêng cho từng note type](#model-riêng-cho-từng-note-type)); phím tắt và nút 🎤
      giống nhau ở mọi nơi.
-   - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tùy chỉnh note type với **Trả lời bằng
-     giọng nói** tắt, rồi tùy chỉnh thẻ của nó (ví dụ *mean2word*) với mục đó bật.
+   - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tắt note type bằng biểu tượng
+     **Bật/Tắt**, rồi thêm thẻ của nó (ví dụ *mean2word*) và bật thẻ đó. Cài đặt vẫn được giữ.
 4. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê bốn
    ý cần nói.
 
@@ -303,8 +303,8 @@ Answer Grading đo thêm chính tả.
 
 #### Những gì nó không làm được
 
-- **Chỉ những thẻ trả lời bằng giọng nói:** thẻ mà note type của nó (hoặc cài đặt riêng của thẻ)
-  tắt **Trả lời bằng giọng nói** thì không được ghi âm.
+- **Chỉ những thẻ trả lời bằng giọng nói:** thẻ mà note type của nó (hoặc chính thẻ) tắt Voice
+  Answer ở **Note type / thẻ** thì không được ghi âm.
 - **Phải có gì đó để chấm:** cụm từ khóa, hoặc đáp án tối đa 15 từ. Đáp án dài mà không có cụm từ
   khóa thì chỉ được hiện ra, không bao giờ được chấm.
 - **Thẻ có lựa chọn:** nói chữ cái, số hoặc nội dung của lựa chọn thì lựa chọn đó được chọn; Voice
@@ -672,8 +672,8 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   **Đầy đủ**. Các hàng của nó (**Ở đáp án**) tách riêng khỏi các hàng của câu hỏi.
 - **Các mục ở mặt sau được nghe bằng ngôn ngữ của chính chúng** (tiếng Anh hoặc tiếng Việt,
   nhận ra từ các mục; nếu không thì theo **Ngôn ngữ bạn trả lời** của thẻ): từ đồng nghĩa tiếng
-  Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ trả lời bằng giọng
-  nói (bật **Trả lời bằng giọng nói**). Các mục chỉ để qua thẻ: không có gì nói ở mặt sau được
+  Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ mà Voice
+  Answer đang bật. Các mục chỉ để qua thẻ: không có gì nói ở mặt sau được
   chấm.
 - **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
   theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
@@ -698,7 +698,7 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 | Câu trả lời không kết thúc khi quạt hoặc tiếng rè vẫn kêu | Với *Tiêu chuẩn*, tiếng ồn nghe như giọng nói. Đặt **Cách xử lý tiếng ồn** thành *Chống ồn*, và tăng **Độ khắt khe với giọng nói** nếu nó vẫn chờ. |
 | Tai nghe nghe như đang gọi điện khi nó lắng nghe | Micro của tai nghe đã mở ở chế độ gọi. Chọn micro có sẵn của máy ở **Micro**. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
-| *"Voice Answer chưa được thiết lập cho thẻ này"* | **Trả lời bằng giọng nói** đang tắt cho thẻ này hoặc note type của nó. Mở **Note type / thẻ**, chọn thẻ, **Tùy chỉnh**, rồi bật nó. |
+| *"Voice Answer đang tắt cho thẻ này"* | Thẻ, hoặc note type của nó, đang bị tắt ở **Note type / thẻ**. Mở nó ở đó và bật lại bằng biểu tượng **Bật/Tắt** của nó. |
 | Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc thẻ không có cụm từ khóa và đáp án dài hơn 15 từ. Mở **Note type / thẻ**, thêm note type của nó và chọn **Field cụm từ khóa**. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |

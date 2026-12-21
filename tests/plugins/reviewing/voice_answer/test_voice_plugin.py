@@ -154,6 +154,11 @@ class TestRegistration:
         assert cls.enabled_by_default is False
         assert cls.config_model is VoiceAnswerSettings
 
+    def test_its_former_answer_by_voice_becomes_the_scope_switch(self):
+        # Core moves a stored "answer_by_voice" into the scopes' switches once, at startup.
+        assert VoiceAnswerPlugin.former_scope_switch == "answer_by_voice"
+        assert "answer_by_voice" not in VoiceAnswerSettings.__fields__
+
 
 class TestWhatItSays:
     """No word of the deleted local speech engine (§5.1): a model is picked, in EN and VI."""
@@ -453,6 +458,18 @@ class TestGrading:
         real = ease.decide(card, 3, ease_max=4)
         assert real.final == 2
         assert ease.decide(card, 3, ease_max=4).final == 3  # consumed
+
+    def test_a_card_switched_off_is_off_here_and_not_graded(self, env):
+        env.enable(
+            section=scoped_section({}, switches={"": False}), grade_from_coverage=True
+        )
+        card = env.bridge.card
+        env.plugin._controller.toggle()
+
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 3
+        status = env.plugin._status(card)
+        assert status is not None and not status.applies
+        assert status.state == "off here"
 
     def test_a_card_another_feature_asks_itself_is_not_graded_here(self, env):
         env.enable(grade_from_coverage=True)

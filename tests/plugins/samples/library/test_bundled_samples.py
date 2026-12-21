@@ -592,9 +592,15 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
     writes for each sample is pinned by resolving it with Voice Answer's own settings model.
     """
 
-    @staticmethod
-    def _scopes(sample):
+    @classmethod
+    def _scopes(cls, sample):
         """The settings each card of ``sample``'s note type reads, once its preset is written."""
+        scoped = cls._scoped(sample)
+        return lambda template: scoped.for_note_type(77, template)
+
+    @staticmethod
+    def _scoped(sample):
+        """Voice Answer's settings per scope, once ``sample``'s preset is written (id 77)."""
         from omnia.core.components.config.note_types import NoteTypeSettings
         from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
         from omnia.plugins.samples.library.install.ledger import (
@@ -605,8 +611,7 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
         repo = FakeRepo()
         link = NoteTypeScopeLink(repo, "voice_answer", lambda _name: 77)
         assert link.write(sample.note_type.name, sample.manifest.voice_answer)
-        scoped = NoteTypeSettings(VoiceAnswerSettings, repo.sections["voice_answer"])
-        return lambda template: scoped.for_note_type(77, template)
+        return NoteTypeSettings(VoiceAnswerSettings, repo.sections["voice_answer"])
 
     def test_the_written_entry_reads_the_samples_answer_and_key_phrases(self, catalog):
         from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
@@ -648,9 +653,10 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
         answer = resolver.answer(CardView(name, fields=fields, template="mean2word"))
 
         assert (answer.key_phrases, answer.stem) == (("resilience",), False)
-        assert resolver.runs
-        assert not ModelAnswerResolver(settings_on("word2mean")).runs
-        assert not ModelAnswerResolver(settings_on("wordweb")).runs
+        scoped = self._scoped(sample)
+        assert scoped.enabled_for(77, "mean2word")
+        assert not scoped.enabled_for(77, "word2mean")
+        assert not scoped.enabled_for(77, "wordweb")
 
     def test_installed_copies_are_offered_the_update_that_writes_it(self, catalog):
         assert catalog.get("interview-speaking").manifest.is_newer_than("1.2.0")

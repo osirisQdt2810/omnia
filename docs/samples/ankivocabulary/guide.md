@@ -34,7 +34,7 @@ You learn the word *resilient*:
    - **Voice Answer:** optional. Install sets mean2word up for it, with **Key phrases field** Word
      and **Reduce words to their stem** off: say the word, and only the word itself counts. It
      then runs on mean2word only; to answer word2mean or wordweb by voice too, open Voice Answer
-     → **Note types / cards** → the card → **Customise**, and turn **Answer by voice** on. With
+     → **Note types / cards**, add the card, and switch it on with its **On/Off** icon. With
      its **Grade spoken answers** on, Grading Status › **Grading order** decides whether Answer
      Grading (spelling) or Voice Answer (the word you said) grades it.
 

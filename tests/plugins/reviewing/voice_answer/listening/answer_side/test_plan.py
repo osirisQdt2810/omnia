@@ -51,13 +51,6 @@ class TestTheAction:
         assert plan.action(None) == WAIT
         assert _plan(done_enabled=True, say_again_when_wrong=True).action(None) == DONE
 
-    def test_a_card_not_answered_by_voice_at_all_does_nothing(self):
-        plan = _plan(
-            answer_by_voice=False, move_on_when_right=True, say_again_when_wrong=True
-        )
-
-        assert plan.action(CORRECT) == WAIT and not plan.watches_back
-
 
 class TestTheTries:
     def test_three_by_default_and_zero_is_no_limit(self):

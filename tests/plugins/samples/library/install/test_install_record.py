@@ -418,12 +418,9 @@ class TestTheVoiceAnswerLink:
             VOICE_ANSWER_KEYS,
             VOICE_CARD_KEYS,
         )
-        from omnia.plugins.samples.library.catalog.declarations import (
-            ANSWER_BY_VOICE,
-        )
 
         scopable = NoteTypeSettings.overridable_keys(VoiceAnswerSettings)
-        assert {*VOICE_ANSWER_KEYS, *VOICE_CARD_KEYS, ANSWER_BY_VOICE} <= scopable
+        assert {*VOICE_ANSWER_KEYS, *VOICE_CARD_KEYS} <= scopable
 
 
 class TestTheVoiceAnswerLinkPerCard:
@@ -433,21 +430,19 @@ class TestTheVoiceAnswerLinkPerCard:
         cards={"m2w": {"key_phrases_field": "Word", "stem": False}}
     )
 
-    def test_the_note_type_is_off_and_each_named_card_on(self):
+    def test_the_note_type_is_switched_off_and_each_named_card_on(self):
         repo = FakeRepo()
 
         assert _scope_link(repo).write("V", self.CARDS)
 
         assert repo.sections["voice_answer"]["note_type_overrides"]["22"] == {
             "name": "V",
-            "values": {"answer_by_voice": False},
+            "values": {},
+            "enabled": False,
             "cards": {
                 "m2w": {
-                    "values": {
-                        "answer_by_voice": True,
-                        "key_phrases_field": "Word",
-                        "stem": False,
-                    }
+                    "values": {"key_phrases_field": "Word", "stem": False},
+                    "enabled": True,
                 }
             },
         }
@@ -467,7 +462,7 @@ class TestTheVoiceAnswerLinkPerCard:
             "note_type_overrides": {
                 "22": {
                     "name": "V",
-                    "values": {"answer_by_voice": True},
+                    "values": {"stem": True},
                     "cards": {
                         "m2w": {"values": {"stem": True}},
                         "w2m": {"values": {"language": "en"}},
@@ -480,17 +475,43 @@ class TestTheVoiceAnswerLinkPerCard:
         _scope_link(repo).write("V", self.CARDS)
 
         entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
-        assert entry["values"] == {"answer_by_voice": True}
+        # The learner's scopes keep their switches (none stored: on), whatever the preset says.
+        assert entry["values"] == {"stem": True} and "enabled" not in entry
         assert entry["cards"] == {
-            "m2w": {
-                "values": {
-                    "answer_by_voice": True,
-                    "key_phrases_field": "Word",
-                    "stem": True,
-                }
-            },
+            "m2w": {"values": {"key_phrases_field": "Word", "stem": True}},
             "w2m": {"values": {"language": "en"}},
         }
+
+    def test_only_a_scope_this_write_creates_gets_its_switch(self):
+        # The learner's note type is switched on (nothing stored); the card is new.
+        stored = {"note_type_overrides": {"22": {"name": "V", "values": {}}}}
+        repo = FakeRepo({"voice_answer": stored})
+
+        _scope_link(repo).write("V", self.CARDS)
+
+        entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
+        assert "enabled" not in entry
+        # On, as its note type is: a card stores only how it differs.
+        assert "enabled" not in entry["cards"]["m2w"]
+
+    def test_a_learners_switch_is_never_touched(self):
+        stored = {
+            "note_type_overrides": {
+                "22": {
+                    "name": "V",
+                    "values": {},
+                    "enabled": False,
+                    "cards": {"m2w": {"values": {}, "enabled": False}},
+                }
+            }
+        }
+        repo = FakeRepo({"voice_answer": stored})
+
+        _scope_link(repo).write("V", self.CARDS)
+
+        entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
+        assert entry["enabled"] is False
+        assert entry["cards"]["m2w"]["enabled"] is False
 
 
 class TestAWholeInstall:

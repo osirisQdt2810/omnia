@@ -87,15 +87,29 @@ class TestGrading:
 
 
 class TestWhetherItAnswersACard:
-    def test_answer_by_voice_is_read_card_then_note_type_then_its_own(self):
+    def test_the_switch_is_read_card_then_note_type(self):
         section = scoped_section(
-            note_type={"answer_by_voice": False},
-            cards={"mean2word": {"answer_by_voice": True}},
+            note_type={},
+            cards={"mean2word": {}},
+            switches={"": False, "mean2word": True},
         )
         provider, _bridge, _queue = _provider(section)
 
         assert provider.answers_card("Interview", "wordweb") is False
         assert provider.answers_card("Interview", "mean2word") is True
+
+    def test_a_scope_switched_off_keeps_its_settings_and_is_still_lent(self):
+        # The card is lent precisely while Voice Answer itself is off for it.
+        section = scoped_section(note_type={"good_from": 0.6}, switches={"": False})
+        provider, bridge, queue = _provider(section)
+        heard: list = []
+
+        provider.ask(bridge.card, ExpectedAnswer("sturdy", ("a.mp3",)), heard.append)
+        queue.finish()
+
+        assert provider.answers_card("Interview", "wordweb") is False
+        assert queue.said == [("a.mp3",)]
+        assert "60%" in provider.bands(bridge.card)
 
     def test_its_own_switch_on_a_note_type_with_nothing_of_its_own(self):
         provider, _bridge, _queue = _provider()

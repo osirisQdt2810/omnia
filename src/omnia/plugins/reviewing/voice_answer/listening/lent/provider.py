@@ -5,7 +5,9 @@ Voice Answer is on, a feature that asks a card's question itself, answer by answ
 answering wordweb by voice), asks it for one spoken answer at a time and grades the card by its
 bands, without importing Voice Answer. Each answer is one :class:`~.turn.LentTurn`, heard with
 this computer's microphone and everything the card's own Voice Answer settings say; one turn at
-a time, and Voice Answer's own take is dropped first, so one microphone never serves two.
+a time, and Voice Answer's own take is dropped first, so one microphone never serves two. A
+turn is heard on any card, one Voice Answer itself is switched off for included: that is the card
+it is lent for.
 
 No ``aqt`` import.
 """
@@ -35,7 +37,8 @@ class LentAnswers(SpokenAnswers):
 
     Args:
         reader: Reads the settings, hint and speech model each card uses.
-        scoped: Voice Answer's settings per note type and card (whether it answers a card).
+        scoped: Voice Answer's settings per note type and card (and whether it answers a card:
+            its switch).
         bridge: The reviewer operations.
         recorder: Anki's recorder on the chosen microphone.
         listener: The turn listener (endpointing).
@@ -114,13 +117,13 @@ class LentAnswers(SpokenAnswers):
         return self._grader(card).bands()
 
     def answers_card(self, note_type: str, card: str) -> bool:
-        """Whether "Answer by voice" is on for card ``card`` of ``note_type`` (card > note
-        type > Voice Answer's own); False for a note type the collection lacks."""
+        """Whether Voice Answer answers card ``card`` of ``note_type``: neither it nor its note
+        type is switched off (Note types / cards); False for a note type the collection lacks.
+        """
         note_type_id = self._note_type_id(note_type)
         if note_type_id is None:
             return False
-        settings = self._scoped.for_note_type(note_type_id, card)
-        return settings.answer_by_voice is not False
+        return self._scoped.enabled_for(note_type_id, card)
 
     def _grader(self, card: Any) -> CoverageGrader:
         return CoverageGrader.from_settings(self._reader.settings(card))

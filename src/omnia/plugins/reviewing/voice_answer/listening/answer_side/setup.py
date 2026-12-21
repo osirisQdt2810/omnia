@@ -73,7 +73,7 @@ class DoneSetup:
     """What one card's back does about "done".
 
     Attributes:
-        enabled: It listens for "done" ("Say a word to move on", and "Answer by voice").
+        enabled: It listens for "done" ("Say a word to move on").
         hands_free: Auto: it starts by itself once the back's audio has ended (Manual: on the
             first press); either way it then listens until "done".
         settle_ms: How long after that audio it starts listening.
@@ -105,8 +105,7 @@ class DoneSetup:
     def of(cls, settings: Any) -> DoneSetup:
         """The setup ``settings`` ask for (Voice Answer's, as one card reads them)."""
         return cls(
-            enabled=bool(settings.done_enabled)
-            and settings.answer_by_voice is not False,
+            enabled=bool(settings.done_enabled),
             hands_free=str(settings.done_mode) == AUTO,
             settle_ms=_ms(settings.done_listen_after_seconds),
             endpointing=Endpointing(

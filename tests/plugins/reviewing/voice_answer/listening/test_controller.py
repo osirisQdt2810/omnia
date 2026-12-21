@@ -195,20 +195,22 @@ class TestTypingCard:
 
 
 class TestCardsItRunsOn:
-    def test_a_card_whose_note_type_turns_it_off_is_not_recorded(self):
+    def test_a_card_whose_note_type_is_switched_off_is_not_recorded(self):
         section = scoped_section(
-            {"answer_by_voice": False}, {"Card 2": {"answer_by_voice": True}}
+            {}, {"Card 2": {}}, switches={"": False, "Card 2": True}
         )
         controller, bridge, recorder, *_ = _build(section=section)
         controller.toggle()
 
         assert recorder.starts == 0
-        assert "not set up for this card" in bridge.tooltips[-1]
+        assert "Voice Answer is off for this card" in bridge.tooltips[-1]
+        assert "On/Off" in bridge.tooltips[-1]
 
-    def test_a_card_turned_back_on_is_recorded_in_its_own_language(self):
+    def test_a_card_switched_back_on_is_recorded_in_its_own_language(self):
         section = scoped_section(
-            {"answer_by_voice": False},
-            {"Card 1": {"answer_by_voice": True, "language": "fr"}},
+            {},
+            {"Card 1": {"language": "fr"}},
+            switches={"": False, "Card 1": True},
         )
         controller, _bridge, recorder, stt, _ = _build(section=section)
         _speak(controller)

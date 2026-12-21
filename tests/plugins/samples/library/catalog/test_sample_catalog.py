@@ -623,7 +623,10 @@ class TestVoiceAnswerPreset:
     def test_naming_cards_answers_only_those_by_voice(self):
         voice = VoiceAnswerFields(cards={"m2w": {"stem": False}})
 
-        assert voice.scopes() == {
-            "": {"answer_by_voice": False},
-            "m2w": {"answer_by_voice": True, "stem": False},
-        }
+        assert voice.scopes() == {"": {}, "m2w": {"stem": False}}
+        assert voice.switches() == {"": False, "m2w": True}
+
+    def test_without_named_cards_there_is_no_switch(self):
+        assert VoiceAnswerFields({"answer_fields": "Back"}).switches() == {}
+        assert VoiceAnswerFields(cards={"*": {"stem": False}}).switches() == {}
+        assert VoiceAnswerFields().switches() == {}

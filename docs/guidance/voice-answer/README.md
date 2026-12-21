@@ -39,8 +39,8 @@ You study a [speaking card](terms.md#speaking-card):
      **How recording starts** to the **Spoken score**, and so can the **Speech model** and the **Scoring model**
      ([A model per note type](#a-model-per-note-type)); the shortcuts and the 🎤 button are the
      same everywhere.
-   - **Only one card of a note type by voice:** customise the note type with **Answer by voice**
-     off, then its card (for example *mean2word*) with it on.
+   - **Only one card of a note type by voice:** switch the note type off with its **On/Off**
+     icon, then add its card (for example *mean2word*) and switch it on. Settings are kept.
 4. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
    four points to cover.
 
@@ -306,8 +306,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 #### What it cannot do
 
-- **Only the cards answered by voice:** a card whose note type (or its own setting) turns off
-  **Answer by voice** is not recorded.
+- **Only the cards answered by voice:** a card whose note type (or the card itself) has **Voice
+  Answer** switched off is not recorded.
 - **Something to grade by:** key phrases, or an answer of up to 15 words. A long answer without
   key phrases is shown, never graded.
 - **Choice cards:** saying the option's letter, number or words picks it; Voice Answer does not
@@ -678,7 +678,7 @@ audio. You say *pounce*: *Correct*, and the next card.
   **Sound-alikes** or **Full**. Its rows (**On the answer**) are separate from the question's.
 - **Items on the back are heard in their own language** (English or Vietnamese, told from the
   items; otherwise the card's **Language you answer in**): English synonyms move on even on a
-  card you answer in Vietnamese. Only on a card answered by voice (**Answer by voice** on).
+  card you answer in Vietnamese. Only on a card Voice Answer is switched on for.
   Only the items move on: nothing said on the back is graded.
 - **Python rules stay on this computer:** a field read by your own **Python** is read the
   **Auto** way on another computer, and its card says so.
@@ -704,7 +704,7 @@ audio. You say *pounce*: *Correct*, and the next card.
 | The answer does not end while a fan or hiss goes on | The noise sounds like speech to *Standard*. Set **How noise is handled** to *Robust*, and raise **How strict the voice check is** if it still waits. |
 | Your headset sounds like a phone call while it listens | Its microphone opened in call mode. Pick the computer's built-in microphone in **Microphone**. |
 | It switched to *press to stop* | Omnia could not hear the microphone live. Check the input device, or try another (a Bluetooth headset can do this), then press the shortcut or the 🎤 to finish the answer: it is still recorded and graded as usual. |
-| *"Voice Answer is not set up for this card"* | **Answer by voice** is off for this card or its note type. Open **Note types / cards**, pick the card, **Customise**, and turn it on. |
+| *"Voice Answer is off for this card"* | The card, or its note type, is switched off in **Note types / cards**. Open it there and switch it on with its **On/Off** icon. |
 | A card is never graded | **Grade spoken answers** is off for it, or it has no key phrases and its answer is longer than 15 words. Open **Note types / cards**, add its note type and pick its **Key phrases field**. |
 | A word form you said is marked ✗ | The card's **Reduce words to their stem** is off: only the exact word counts. Turn it on, if a form should count. |
 | What you said is compared with the wrong text | Open **Note types / cards**, add the [note type](../glossary/README.md#note-type) and choose its **Model answer fields**. |

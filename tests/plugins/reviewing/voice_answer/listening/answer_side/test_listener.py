@@ -178,6 +178,24 @@ class TestDisabled:
 
         assert rig.done.phase == IDLE and not rig.done.claims()
 
+    def test_a_note_type_switched_off_does_nothing_on_its_back(self):
+        # Its settings would listen and move on; switched off, Voice Answer does not run there.
+        section = scoped_section(
+            note_type={"done_enabled": True, "move_on_when_right": True},
+            switches={"": False},
+        )
+        rig = _Rig(ON, section=section, first="pounce")
+
+        rig.show_answer()
+        rig.bridge.fire_all_timers()
+
+        assert (rig.done.action, rig.done.phase, rig.listener.starts) == (
+            "wait",
+            IDLE,
+            0,
+        )
+        assert not rig.done.claims()
+
 
 class TestAuto:
     def test_it_waits_for_all_the_backs_audio_then_listens(self):

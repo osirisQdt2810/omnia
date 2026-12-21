@@ -101,7 +101,6 @@ class TestTheForm:
         assert of("Listening") == [
             "shortcut",
             "show_button",
-            "answer_by_voice",
             "language",
             "microphone",
             "noise_handling",
@@ -397,13 +396,12 @@ class TestTheCardSettings:
         settings = VoiceAnswerSettings()
 
         assert (
-            settings.answer_by_voice,
             settings.answer_fields,
             settings.key_phrases_field,
             settings.stem,
             settings.submit_after_transcribing,
             settings.on_silence,
-        ) == (True, "", "", True, True, "show")
+        ) == ("", "", True, True, "show")
 
 
 #: Read once at enable, for every card, or a model: never a note type's or a card's own.
