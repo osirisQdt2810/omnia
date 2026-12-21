@@ -25,6 +25,7 @@ this module still imports headless.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Callable
 from typing import Any
 
@@ -67,6 +68,7 @@ class LiveMicInput:
     def __init__(self, device: Callable[[], str] = lambda: "") -> None:
         self._device = device
         self._source: Any = None
+        self._stream: Any = None
         #: The name of the microphone the last stream opened (``""`` before one opens).
         self.device_name = ""
 
@@ -117,6 +119,10 @@ class LiveMicInput:
             raise
 
         def read() -> None:
+            # Qt may still deliver a readyRead queued before stop(): by then the stream is
+            # deleted with its source, and reading it would crash Anki (a native segfault).
+            if self._source is not source:
+                return
             data = stream.readAll().data()
             if data:
                 on_chunk(data)
@@ -131,6 +137,7 @@ class LiveMicInput:
 
         stream.readyRead.connect(read)
         source.stateChanged.connect(state_changed)
+        self._stream = stream
         return pcm
 
     @staticmethod
@@ -150,8 +157,15 @@ class LiveMicInput:
     def stop(self) -> None:
         """Close the stream (nothing more is delivered). Safe when none is open."""
         source, self._source = self._source, None
+        stream, self._stream = self._stream, None
         if source is None:
             return
+        if stream is not None:
+            # No slot may run on the stream once its source is going away.
+            with contextlib.suppress(TypeError, RuntimeError):
+                stream.readyRead.disconnect()
+        with contextlib.suppress(TypeError, RuntimeError):
+            source.stateChanged.disconnect()
         try:
             source.stop()
         finally:
