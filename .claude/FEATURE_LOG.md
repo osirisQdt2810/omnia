@@ -10,6 +10,12 @@ shared seam). Skip tiny edits, typo fixes, and pure docs — those belong in `JO
 Format for each entry:
 
 ```
+## 2026-12-22 — Voice Answer: say any item of chosen fields to move on; item extraction is a core seam
+
+- `core/language/notes/items/` (moved from Memory Stages): `ExtractionRule`, `ItemReader` (+`in_folder`), `ItemSource` ({field, items, answer_part}), splitting/, answer_part/, custom_rules/ (one `RuleGuard`; rule imports frozen at `omnia.core.language.notes.items.{splitting,answer_part}` and `notes.text`; the old plugin paths are refused with a message naming the new one).
+- A config field kind `item_sources` (`ConfigField.rules_folder`), drawn by `itemSourcesControl` on note-type pages; `item-rule` / `item-preview` note-type ops (`ItemSourceOps`). The rule editor is one kit piece (`omniaItemRule`) shared with Memory Stages' Level 2; late check replies are dropped.
+- Voice Answer: `done_enabled` retitled **Say a word to move on**; `done_items` (scoped only) + `done_word_too`. `DoneSetup.with_items` / `move_on_line` is the one source of the back's move-on wording (Say it again's lines included); `AnswerChecker.said_any` matches loosely. Items are heard in their guessed language; with "done" also accepted and items not English, the provider detects the language.
+
 ## 2026-12-21 — Memory Stages swaps: groups of any kind, one way or both ways, linked pairs
 
 - A swap is a group (`SwapPair`): its pair (`SwapLink`, `both` = ↔) and the pairs linked to it (`with`), swapped together whenever the group is drawn. Stored `{from, to, both, with}` in `front_swaps` / `back_swaps` (the back's list is no longer audio-only; `back_audio_swaps` is read when `back_swaps` is absent).
