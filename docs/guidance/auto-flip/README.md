@@ -56,10 +56,10 @@ You review a listening deck hands-free:
   [Grading Status](../grading-status/README.md).
 - **Typing cards:** in *Auto* mode the timer turns the card over while you type. Use *Semi-auto:
   move on only*, or untick **Auto-flip in this deck** for that deck.
-- **Moving on by voice:** while Voice Answer listens for the answer said again (**Say it again
-  when it was wrong**), Auto Flip waits, and times the answer again once that is over. Otherwise
-  (**Move on when it was right**, *“done”*) it is not paused: whichever moves on first wins, and
-  the other stands down. Use *Semi-auto: flip only* to leave the answer side to your voice alone.
+- **Moving on by voice:** with Voice Answer's **Move on when it was right**, **Say it again when
+  it was wrong** or *“done”*, Auto Flip is not paused: whichever moves on first wins, and the other
+  stands down. If it moves on before you can say the answer again, lengthen its answer time or use
+  *Semi-auto: flip only* to leave the answer side to your voice alone.
 - **Memory Stages' answer panel:** a choice holds the question until you pick one. A cue and a
   [typing box](../glossary/README.md#typing-box) do not wait.
 - **A template's own quiz** (Learning Quiz, the Interview Speaking Order card) is not held: the timer

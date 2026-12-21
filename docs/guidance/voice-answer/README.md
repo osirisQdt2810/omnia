@@ -582,9 +582,9 @@ audio. You say *pounce*: *Correct*, and the next card.
   was right** off, or out of tries). Out of tries, the word is *“next”* instead of *“done”*: the
   answer was not got, so you skip on. Otherwise the card waits for a key or Auto Flip.
 - **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
-- **Auto Flip** waits while you say the answer again, and times the answer again once that is
-  over. Otherwise it is not paused: whichever moves on first wins. Use *Semi-auto: flip only* to
-  leave the answer side to your voice.
+- **Auto Flip** is not paused: whichever moves on first wins, even while you say the answer again.
+  If it moves on too soon, lengthen its answer time or use *Semi-auto: flip only* to leave the
+  answer side to your voice.
 
 ## Watch out
 
