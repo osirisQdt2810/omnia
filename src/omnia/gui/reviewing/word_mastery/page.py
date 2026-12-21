@@ -53,6 +53,7 @@ from omnia.gui.reviewing.word_mastery.journey import JourneyPreview
 from omnia.gui.reviewing.word_mastery.level_two import ItemPreview
 from omnia.gui.shell.kit.assets import (
     auto_save,
+    item_rule,
     note_type_list,
     read_asset,
     script_safe,
@@ -347,16 +348,22 @@ class MemoryStagesPage(EmbeddedPage):
 def build_memory_stages_html(payload: Mapping[str, Any], *, dark: bool) -> str:
     """The page's document: its shell, sheet and script, with ``payload`` baked in.
 
-    The shared note type list (``gui/shell/kit/web/note-type-list.*``) and the saving as it
-    changes (``gui/shell/kit/web/auto-save.js``) come before the page's own.
+    The shared note type list (``gui/shell/kit/web/note-type-list.*``), the rule editor of a
+    Level 2 answer (``gui/shell/kit/web/item-rule.*``) and the saving as it changes
+    (``gui/shell/kit/web/auto-save.js``) come before the page's own.
     """
     list_css, list_js = note_type_list()
+    rule_css, rule_js = item_rule()
     return read_asset(__file__, "web", "page.html").format(
         theme_class="omnia-dark" if dark else "omnia-light",
         hue=feature_style("word_mastery", "Reviewing").hue,
-        css=with_tokens(list_css + "\n" + read_asset(__file__, "web", "page.css")),
+        css=with_tokens(
+            "\n".join([list_css, rule_css, read_asset(__file__, "web", "page.css")])
+        ),
         payload=script_safe(json.dumps(payload)),
-        js=with_i18n(with_sender("\n".join([list_js, auto_save(), page_script()]))),
+        js=with_i18n(
+            with_sender("\n".join([list_js, rule_js, auto_save(), page_script()]))
+        ),
     )
 
 

@@ -199,8 +199,9 @@
     }
 
     /**
-     * How a target's items (or each item's answer part) are read: [Auto | Custom], and a
-     * custom rule as [Regex | Python] with its pattern or its code, checked on real notes.
+     * How a target's items (or each item's answer part) are read: the shared rule editor
+     * (gui/shell/kit/web/item-rule.js), in Memory Stages' words, its checks sent as
+     * `rule_check` on the template's notes.
      * @param {!Object} target
      * @param {string} kind ``items`` or ``answer_part``.
      * @param {string} words The row's name.
@@ -208,104 +209,28 @@
      * @return {!Element}
      */
     function ruleEditor(target, kind, words, helpKey) {
-      const wrap = el("div", "ms-rule");
-      const rule = target[kind];
-      const custom = rule.mode !== "auto";
-      const stored = (sources[target.id] || {})[kind] || {};
-      // The code shown in the editor: the stored rule's, else the skeleton to fill in.
-      let code = stored.source || L.skeletons[kind];
-      const said = el("div", "ms-rule-said");
-      const results = el("ul", "ms-rule-results");
-      const problems = el("ul", "ms-checks ms-rule-problems");
-      function show(out) {
-        results.textContent = "";
-        problems.textContent = "";
-        if (!out) { return; }
-        (out.problems || []).forEach(function (p) {
-          problems.appendChild(el("li", "ms-block", p));
-        });
-        (out.results || []).forEach(function (r) { results.appendChild(el("li", null, r)); });
-      }
-      function check(posted, then) {
-        send("rule_check", {name: env.data.name, template: template.name, kind: kind,
-          field: target.field, items: target.items, rule: posted}, function (out) {
-          show(out);
-          if (out && out.ok && then) { then(out.rule); }
-        });
-      }
-      function draw() {
-        wrap.textContent = "";
-        const current = target[kind];
-        const mode = current.mode === "auto" ? "auto" : "custom";
-        wrap.appendChild(line(helpLink(words, helpKey), [
-          segmented([{value: "auto", label: ui.rule_auto}, {value: "custom", label: ui.rule_custom}],
-            mode, words, function (v) {
-              target[kind] = v === "auto" ? {mode: "auto"} : {mode: "regex", pattern: ""};
-              draw();
-              changed(true);
-            }),
-        ]));
-        if (mode === "custom") {
-          const way = current.mode === "python" ? "python" : "regex";
-          const inner = el("div", "ms-rule-custom ms-seg-children");
-          inner.appendChild(line(el("span", "ms-label", ui.rule_how), [
-            segmented([{value: "regex", label: ui.rule_regex},
-              {value: "python", label: ui.rule_python}], way, words, function (v) {
-              target[kind] = v === "regex" ? {mode: "regex", pattern: ""} :
-                {mode: "python", code: ""};
-              draw();
-              changed(true);
-            }),
-          ]));
-          if (way === "regex") {
-            const pattern = el("input", "ms-rule-pattern");
-            pattern.type = "text";
-            pattern.value = current.pattern || "";
-            const forItems = kind === "items";
-            pattern.placeholder = forItems ? ui.regex_items_placeholder :
-              ui.regex_answer_placeholder;
-            pattern.setAttribute("aria-label", words);
-            let wait = null;
-            pattern.addEventListener("input", function () {
-              target[kind] = {mode: "regex", pattern: pattern.value};
-              changed(false);
-              window.clearTimeout(wait);
-              wait = window.setTimeout(function () {
-                check({mode: "regex", pattern: pattern.value}, null);
-              }, 300);
-            });
-            inner.appendChild(pattern);
-          } else {
-            if (stored.missing && current.code) {
-              inner.appendChild(el("p", "ms-hint ms-rule-missing", ui.code_missing));
-            }
-            const editor = el("textarea", "ms-rule-code");
-            editor.value = code;
-            editor.setAttribute("spellcheck", "false");
-            editor.setAttribute("aria-label", words);
-            editor.addEventListener("input", function () { code = editor.value; });
-            const run = el("button", "ms-btn ms-rule-check", ui.check_code);
-            run.type = "button";
-            run.addEventListener("click", function () {
-              check({mode: "python", source: code}, function (checked) {
-                target[kind] = checked;
-                said.textContent = ui.code_checked;
-                changed(true);
-              });
-            });
-            inner.appendChild(editor);
-            const bar = el("div", "ms-rule-bar");
-            bar.appendChild(run);
-            bar.appendChild(said);
-            inner.appendChild(bar);
-          }
-          inner.appendChild(problems);
-          inner.appendChild(results);
-          wrap.appendChild(inner);
-        }
-      }
-      draw();
-      return wrap;
+      return omniaItemRule({
+        kind: kind,
+        rule: target[kind],
+        stored: (sources[target.id] || {})[kind] || {},
+        skeleton: L.skeletons[kind],
+        title: helpLink(words, helpKey),
+        labels: {
+          name: words, auto: ui.rule_auto, custom: ui.rule_custom, how: ui.rule_how,
+          regex: ui.rule_regex, python: ui.rule_python,
+          placeholder: kind === "items" ? ui.regex_items_placeholder :
+            ui.regex_answer_placeholder,
+          check: ui.check_code, checked: ui.code_checked, missing: ui.code_missing,
+        },
+        check: function (posted, done) {
+          send("rule_check", {name: env.data.name, template: template.name, kind: kind,
+            field: target.field, items: target.items, rule: posted}, done);
+        },
+        onChange: function (rule, now) {
+          target[kind] = rule;
+          changed(now);
+        },
+      }).node;
     }
 
     // --- the ladder -------------------------------------------------------------------------

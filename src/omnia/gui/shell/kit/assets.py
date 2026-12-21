@@ -288,6 +288,20 @@ def feature_models() -> tuple[str, str]:
     )
 
 
+def item_rule() -> tuple[str, str]:
+    """The rule editor of a field's items (``web/item-rule.*``): sheet, script.
+
+    ``omniaItemRule(options)``: [Auto | Custom], then [Regex | Python], a pattern checked as it
+    is typed or the learner's Python checked on Check, with what the check found. Memory
+    Stages' Level 2 answers and a settings form's ``item_sources`` rows draw it; worded by the
+    page (its labels are handed in), which also sends its checks.
+    """
+    return (
+        read_asset(__file__, "web", "item-rule.css"),
+        read_asset(__file__, "web", "item-rule.js"),
+    )
+
+
 def with_tokens(css: str) -> str:
     """``css`` with Omnia's design tokens (``web/tokens.css``) in front of it.
 

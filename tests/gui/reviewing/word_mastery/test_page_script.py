@@ -17,6 +17,7 @@ from omnia.gui.reviewing.word_mastery import page as page_module
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
 from omnia.gui.shell.kit.assets import (
     auto_save,
+    item_rule,
     note_type_list,
     read_asset,
     with_i18n,
@@ -172,7 +173,14 @@ def _run(run_in_page, payloads: dict, *steps: str, before: str = "") -> list:
     )
     script = with_i18n(
         with_sender(
-            note_type_list()[1] + "\n" + auto_save() + "\n" + page_module.page_script()
+            "\n".join(
+                [
+                    note_type_list()[1],
+                    item_rule()[1],
+                    auto_save(),
+                    page_module.page_script(),
+                ]
+            )
         )
     )
     return run_in_page(harness, script, *steps)
@@ -799,18 +807,22 @@ class TestTheAnswerLevels:
             "fire(panel.querySelector('.ms-target-adding').querySelector('.ms-add'), 'click');"
             "const box = panel.querySelector('.ms-target-label-new');"
             "box.value = 'Synonym'; fire(box, 'keydown', {key: 'Enter'});"
-            "fire(panel.querySelectorAll('.ms-seg-btn').filter(function (b) {"
+            "fire(panel.querySelectorAll('.omnia-ir-seg-btn').filter(function (b) {"
             " return b.textContent === 'Custom'; })[0], 'click');"
-            "out.push(panel.querySelector('.ms-rule-custom').classList"
-            ".contains('ms-seg-children'));",
+            "out.push(!!panel.querySelector('.omnia-ir-custom'));",
         )
         sheet = read_asset(page_module.__file__, "web", "page.css")
         start = sheet.index(".ms-seg-children {")
+        # The custom rule's rows are the shared editor's, drawn as children the same way.
+        rules = item_rule()[0]
+        rule_start = rules.index(".omnia-ir-custom {")
 
         assert levels == [True, True]
         assert rule is True
         assert "padding-left: 18px" in sheet[start : sheet.index("}", start)]
         assert ".ms-seg-children::before {" in sheet
+        assert "18px" in rules[rule_start : rules.index("}", rule_start)]
+        assert ".omnia-ir-custom::before {" in rules
 
     def test_level_twos_settings_are_in_their_groups(self, run_in_page, payloads):
         (drawn,) = _run(
@@ -867,12 +879,12 @@ class TestTheAnswerLevels:
             "fire(panel.querySelector('.ms-target-adding').querySelector('.ms-add'), 'click');"
             "const box = panel.querySelector('.ms-target-label-new');"
             "box.value = 'Synonym'; fire(box, 'keydown', {key: 'Enter'});"
-            "function seg(words) { return panel.querySelectorAll('.ms-seg-btn')"
+            "function seg(words) { return panel.querySelectorAll('.omnia-ir-seg-btn')"
             " .filter(function (b) { return b.textContent === words; })[0]; }"
             "fire(seg('Custom'), 'click'); fire(seg('Python'), 'click');"
-            "const editor = panel.querySelector('.ms-rule-code');"
+            "const editor = panel.querySelector('.omnia-ir-code');"
             "out.push(editor.value.indexOf('class MyItems(ItemSplitter)') >= 0);"
-            "fire(panel.querySelector('.ms-rule-check'), 'click');"
+            "fire(panel.querySelector('.omnia-ir-check'), 'click');"
             "const d = last('rule_check').data;"
             "out.push([d.kind, d.rule.mode, d.rule.source === editor.value]);",
         )

@@ -234,9 +234,7 @@
     fields_picker: fieldsPickerControl,
     note_type_map: noteTypeMapControl,
     model_source: modelSourceControl,
-    // A list of item sources: no control of its own yet, so nothing is read back and the
-    // stored list is kept as it is.
-    item_sources: scopeNoteControl,
+    item_sources: itemSourcesControl,
     ai_model: aiModelControl,
     scope_note: scopeNoteControl,
   };
@@ -426,8 +424,8 @@
    * @return {boolean}
    */
   function isWide(field) {
-    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "scope_note"]
-      .indexOf(field.control) >= 0;
+    return ["slider", "bands", "text", "secret", "fields_picker", "note_type_map", "scope_note",
+      "item_sources"].indexOf(field.control) >= 0;
   }
 
   /**

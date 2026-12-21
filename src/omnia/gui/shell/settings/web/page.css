@@ -1058,7 +1058,8 @@ body[data-kind="embedded"] .omnia-content {
    slider. */
 .omnia-field[data-control="fields_picker"] > .omnia-field-control,
 .omnia-field[data-control="note_type_map"] > .omnia-field-control,
-.omnia-field[data-control="scope_note"] > .omnia-field-control {
+.omnia-field[data-control="scope_note"] > .omnia-field-control,
+.omnia-field[data-control="item_sources"] > .omnia-field-control {
   grid-column: 1 / -1; grid-row: auto; justify-self: stretch; margin: 8px 0 2px;
 }
 .omnia-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1092,6 +1093,45 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-fields-add { width: auto; }
 .omnia-fields-add-btn { width: auto; height: 26px; padding: 0 10px; font-size: var(--t-help); }
 .omnia-fields-add-btn[hidden] { display: none; }
+
+/* -- fields whose items count (04-item-sources.js): a card each that folds to its field and
+   how many items it reads; its rules are the shared editor's (gui/shell/kit/web/item-rule.css). */
+.omnia-isrc { display: flex; flex-direction: column; gap: 6px; }
+.omnia-isrc-list { display: flex; flex-direction: column; gap: 6px; }
+.omnia-isrc-empty { margin: 0; font-size: var(--t-help); color: var(--fg-faint); }
+.omnia-isrc-item {
+  border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--control-bg);
+}
+.omnia-isrc-head { display: flex; align-items: center; gap: 6px; padding: 4px 6px; }
+.omnia-isrc-toggle {
+  flex: 1; min-width: 0; display: inline-flex; align-items: baseline; gap: 0; padding: 2px;
+  font: inherit; color: var(--fg); text-align: left; background: none; border: 0; cursor: pointer;
+}
+.omnia-isrc-toggle:focus-visible, .omnia-isrc-remove:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.omnia-isrc-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.omnia-isrc-count { flex: none; font-size: var(--t-help); color: var(--fg-muted); white-space: pre; }
+.omnia-isrc-chevron {
+  flex: none; margin-left: auto; padding: 0 4px; color: var(--fg-muted);
+  transition: transform var(--dur) var(--ease);
+}
+.omnia-isrc-item.omnia-open .omnia-isrc-chevron { transform: rotate(90deg); }
+.omnia-isrc-remove {
+  flex: none; width: 24px; height: 24px; padding: 0; font-size: 11px; color: var(--fg-muted);
+  background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+}
+.omnia-isrc-remove:hover { color: var(--fg); background: var(--hover); }
+.omnia-isrc-body { padding: 0 10px 8px 14px; }
+.omnia-isrc-body[hidden] { display: none; }
+.omnia-isrc-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 12px; min-height: 34px; padding: 3px 0;
+}
+.omnia-isrc-label { font-weight: 500; }
+.omnia-isrc-example { margin: 4px 0 0; font-size: var(--t-help); color: var(--fg-muted); overflow-wrap: anywhere; }
+.omnia-isrc-example[hidden] { display: none; }
+.omnia-isrc-add { align-self: flex-start; }
 
 /* -- a setting per note type: the note types beside the open one's own form ------------ */
 .omnia-map { display: flex; gap: 12px; align-items: flex-start; }
