@@ -470,15 +470,16 @@ model nhỏ, nhanh cho thẻ từ ngắn, model lớn hơn cho câu trả lời 
 cấp và [endpoint](../glossary/README.vi.md#endpoint) giống nhau cho mọi note type: thêm ở **🔑
 Key**.
 
-### Nói “done” để qua thẻ
+### Nói một từ để qua thẻ
 
-Ở mặt sau của thẻ, nói **“done”** là thẻ được qua, y như khi bạn nhấn Enter: thẻ được chấm
-**Good**. Nếu câu trả lời nói ở mặt trước đã được đo (**Chấm câu trả lời nói**), mức điểm đó thay
-cho Good, theo [thứ tự chấm](../glossary/README.vi.md#thứ-tự-chấm-điểm). Bản thân việc nói “done”
-không bao giờ được chấm.
+Ở mặt sau của thẻ, nói **“done”**, hoặc một từ của chính note đó (một từ đồng nghĩa, một từ trái
+nghĩa), là thẻ được qua, y như khi bạn nhấn Enter: thẻ được chấm **Good**. Nếu câu trả lời nói ở
+mặt trước đã được đo (**Chấm câu trả lời nói**), mức điểm đó thay cho Good, theo [thứ tự
+chấm](../glossary/README.vi.md#thứ-tự-chấm-điểm). Bản thân từ dùng để qua thẻ không bao giờ được
+chấm.
 
 1. **Bật nó lên.** Trên trang của Voice Answer, trong **Nghe**, hàng **Cách bắt đầu ghi âm** có
-   một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi bật **Nói “done” để
+   một công tắc ở bên phải: **Ở câu hỏi | Ở đáp án**. Chọn **Ở đáp án**, rồi bật **Nói một từ để
    qua thẻ**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng
    (**Note type / thẻ**).
 2. **Chọn cách bắt đầu** (**Chế độ ở đáp án**):
@@ -500,6 +501,36 @@ Nó nghe thế nào:
   → được nhận ra → thẻ tiếp theo.
 - **Tiếng ồn nền liên tục:** nó nghe từng đoạn 3 giây nối tiếp nhau. Mỗi đoạn được kiểm tra; đoạn
   không có “done” thì đoạn tiếp theo được nghe ngay; đoạn có “done” → thẻ tiếp theo.
+
+#### Qua thẻ bằng cách nói một từ của note
+
+Một note type có thể cho một từ trong note của nó cũng qua thẻ được: nói bất kỳ mục nào của các
+field bạn liệt kê (bất kỳ từ đồng nghĩa, từ trái nghĩa nào) là thẻ được qua, nên thẻ nào cũng kết
+thúc bằng thêm một từ nói thành tiếng.
+
+1. **Mở note type.** **Note type / thẻ** → thêm note type, **Tùy chỉnh**, rồi **Ở đáp án** bên
+   phải **Cách bắt đầu ghi âm**. **Field có mục để qua thẻ** nằm dưới **Nói một từ để qua thẻ**,
+   chỉ có trên trang của một note type hoặc một thẻ.
+2. **Thêm các field.** **+ Thêm field**, rồi chọn **Field** của nó (ví dụ *Synonyms*). **Các
+   mục** cho biết field được cắt thành các mục thế nào, **Phần đáp án** cho biết phần nào của mỗi
+   mục được nói: để cả hai ở **Tự động**, hoặc chọn **Tự viết** để dùng **Regex** hay **Python**
+   của bạn. Thẻ gập lại ghi *Synonyms · 3 mục*; thẻ mở ra kết thúc bằng *ví dụ* và các mục nó đọc
+   được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*), rồi **Lưu cho
+   note type này**.
+3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
+   cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được: thẻ nào cũng
+   kết thúc bằng một đáp án nói thành tiếng.
+
+   ![Trang của một note type, Ở đáp án: Nói một từ để qua thẻ đang bật, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập](images/17-words.vi.png)
+
+Ví dụ: một note *word2mean* cho *brave* có Synonyms là *fearless, courageous, bold* và Antonyms
+là *cowardly, timid, fearful*. Ở mặt sau bạn nói *courageous*: thẻ tiếp theo. Bạn nói *happy*:
+*Không phải mục nào — đã nghe: “happy”*, và nó nghe tiếp.
+
+Nói bất kỳ mục nào của bất kỳ field nào đã liệt kê đều qua thẻ. Một mục được so như một câu trả
+lời ngắn: từ ghép nói liền hay tách (*well known*, *well-known*) và một lỗi nhỏ vẫn được tính.
+Note có các field trống thì không có mục: nó nghe “done”. Sau khi **Nói lại khi trả lời sai** hết
+số lần thử, một mục hoặc *“next”* sẽ qua thẻ.
 
 ### Nghe kết quả khi đáp án hiện
 
@@ -569,10 +600,11 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 *pounce*: *Correct*, rồi thẻ tiếp theo.
 
 - **Mức điểm là của câu trả lời đầu tiên:** qua thẻ như nhấn Enter; nói lại chỉ là luyện tập.
-- **“done” là phương án dự phòng:** khi bật **Nói “done” để qua thẻ**, nó dùng được mỗi khi không
+- **Một từ là phương án dự phòng:** khi bật **Nói một từ để qua thẻ**, “done” (hoặc một mục) dùng được mỗi khi không
   có gì tự qua thẻ: câu đúng khi tắt **Qua thẻ khi trả lời đúng**, câu sai khi tắt **Nói lại khi
   trả lời sai**, và khi việc nói lại đã xong (đúng mà tắt **Qua thẻ khi trả lời đúng**, hoặc hết
-  số lần thử). Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”*: bạn chưa nói đúng,
+  số lần thử). Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”* (một mục vẫn được
+  tính): bạn chưa nói đúng,
   nên chỉ bỏ qua sang thẻ sau. Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
 - **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.
 - **Auto Flip** không tạm dừng: bên nào qua thẻ trước thì thắng, kể cả khi bạn đang nói lại đáp án.
@@ -637,6 +669,11 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 - **“done” ở mặt sau** được nghe bằng tiếng Anh, dù **Ngôn ngữ bạn trả lời** của thẻ là gì, và chỉ báo cho
   model nhận dạng chờ “done” khi **Nghiêng nhận dạng** là **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
   **Đầy đủ**. Các hàng của nó (**Ở đáp án**) tách riêng khỏi các hàng của câu hỏi.
+- **Các mục ở mặt sau được nghe bằng ngôn ngữ đáp án của thẻ** (**Ngôn ngữ bạn trả lời**), và
+  chỉ trên thẻ trả lời bằng giọng nói (bật **Trả lời bằng giọng nói**). Các mục chỉ để qua thẻ:
+  không có gì nói ở mặt sau được chấm.
+- **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
+  theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong
   (và sau **Bắt đầu nghe sau**, 1 giây). Tai nghe chỉ có ích nếu bạn phát lại audio trong lúc nó
   đang nghe, hoặc template phát audio muộn; trường hợp sau, hãy tăng **Bắt đầu nghe sau**.
@@ -673,7 +710,9 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 | Một [cụm từ khóa](../glossary/README.vi.md#cụm-từ-khóa) bạn đã nói bị đánh ✗ | Model có thể đã nghe nhầm: mở **Kiểm tra phát âm**. Hoặc hạ **Phần cụm từ khóa cần nói** xuống một chút. |
 | *Tự sửa* dù bạn chỉ nói đáp án một lần | Một từ nói trước nó bị tính là một lần thử. Chỉ nói đáp án, hoặc đặt **Cách so đáp án ngắn** thành *Chính xác*. |
 | Bị chấm Again dù bạn đã nói đáp án | Nó đến sau quá nhiều lần thử hoặc quá nhiều từ. Hãy nói riêng đáp án, hoặc tăng **Lần thử tối đa cho mỗi từ** hay **Số từ thừa trên mỗi từ của đáp án**. |
-| Nói “done” không có tác dụng | **Nói “done” để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
+| Nói “done” không có tác dụng | **Nói một từ để qua thẻ** đang tắt cho thẻ này (Chế độ → **Ở đáp án**), hoặc nó đã hiện *Đã tạm dừng nghe* sau 5 phút im lặng: nhấn 🎤. Ở *Thủ công*, hãy nhấn 🎤 một lần ở mặt sau trước. |
+| *Không phải mục nào — đã nghe: “…”* dù bạn đã nói một mục | Mở note type trong **Note type / thẻ**, **Ở đáp án**: field đó có trong **Field có mục để qua thẻ** không, và dòng *ví dụ* của nó có mục đó không? Nếu không, hãy đổi quy tắc **Các mục** của nó. Kiểm tra cả **Ngôn ngữ bạn trả lời** của thẻ. |
+| Một mục không qua thẻ, chỉ “done” qua được | Các field đã liệt kê của note đang trống, hoặc cài đặt riêng của thẻ (**Note type / thẻ**) không liệt kê field nào. |
 | Lần chép lời đầu tiên lâu | Server của bạn đang nạp model. Các lần sau chỉ mất vài giây. |
 
 ## Ở đâu

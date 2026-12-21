@@ -473,16 +473,17 @@ Left on *Same as every note type*, a note type follows the page's model whenever
 The list of providers and [endpoints](../glossary/README.md#endpoint) is the same for every note
 type: add one in **🔑 Keys**.
 
-### Say “done” to move on
+### Say a word to move on
 
-On the back of a card, say **“done”** and the card moves on, exactly as if you pressed Enter:
-it is graded **Good**. If your spoken answer on the front was measured (**Grade spoken
-answers**), that grade replaces Good, as the [grading order](../glossary/README.md#grading-order)
-decides. Saying “done” is never graded itself.
+On the back of a card, say **“done”**, or one of the note's own words (a synonym, an antonym),
+and the card moves on, exactly as if you pressed Enter: it is graded **Good**. If your spoken
+answer on the front was measured (**Grade spoken answers**), that grade replaces Good, as the
+[grading order](../glossary/README.md#grading-order) decides. The word that moves on is never
+graded itself.
 
 1. **Switch it on.** On Voice Answer's page, under **Listening**, the **How recording starts** row
    has a switch at its right: **On the question | On the answer**. Pick **On the answer**, then
-   turn on **Say “done” to move on**. Like every Voice Answer setting, a note type or a card can
+   turn on **Say a word to move on**. Like every Voice Answer setting, a note type or a card can
    have its own (**Note types / cards**).
 2. **Pick how it starts** (**Mode on the answer**):
    - *Auto (hands-free)*, the default: it starts listening once **all** of the back's own audio
@@ -507,6 +508,36 @@ How it listens:
 - **Constant background noise:** it hears 3-second pieces one after another. Each piece is
   checked; a piece without “done” is followed straight away by the next; the piece with
   “done” → the next card.
+
+#### Move on by saying one of the note's words
+
+A note type can let one of its notes' words move on as well: say any item of the fields you
+list (any synonym, any antonym) and the card goes on, so every card ends with one more word
+said aloud.
+
+1. **Open the note type.** **Note types / cards** → add the note type, **Customise**, then
+   **On the answer** at the right of **How recording starts**. **Fields whose items move on**
+   is under **Say a word to move on**, on a note type's or a card's page only.
+2. **Add its fields.** **+ Add a field**, then pick its **Field** (e.g. *Synonyms*). **Items**
+   says how the field is cut into items and **Answer part** what of each item is said: leave
+   both on **Auto**, or pick **Custom** for a **Regex** or your own **Python**. A folded card
+   reads *Synonyms · 3 items*; an open one ends with *e.g.* and the items it read from one of
+   your notes. Add as many fields as you like (e.g. *Antonyms* too), then **Save for this note
+   type**.
+3. **Keep “done” or not.** **“done” moves on too** (on by default)<!-- setting: voice_answer.done_word_too -->
+   lets “done” move on beside the items. Turn it off and only an item moves on: every card
+   then ends with an answer said aloud.
+
+   ![A note type's page, On the answer: Say a word to move on is on, the Synonyms card is open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card is folded](images/17-words.png)
+
+Example: a *word2mean* note for *brave* lists *fearless, courageous, bold* as Synonyms and
+*cowardly, timid, fearful* as Antonyms. On the back you say *courageous*: the next card. You
+say *happy*: *Not one of them — heard: “happy”*, and it listens again.
+
+Saying any item of any listed field moves on. An item is matched as a short answer is: a
+compound said joined or apart (*well known*, *well-known*) and a small slip still count. A
+note whose fields are blank has no items: it listens for “done”. After **Say it again when it
+was wrong** runs out of tries, an item or *“next”* moves on.
 
 ### Hear the verdict when the answer shows
 
@@ -576,11 +607,12 @@ Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quit
 audio. You say *pounce*: *Correct*, and the next card.
 
 - **The grade is your first answer's:** moving on is Enter; saying it again is practice.
-- **“done” is the fallback:** with **Say “done” to move on** on, it works whenever nothing moves
+- **A word is the fallback:** with **Say a word to move on** on, “done” (or an item) works whenever nothing moves
   on by itself: a right answer with **Move on when it was right** off, a wrong one with **Say it
   again when it was wrong** off, and once saying it again is over (matched with **Move on when it
-  was right** off, or out of tries). Out of tries, the word is *“next”* instead of *“done”*: the
-  answer was not got, so you skip on. Otherwise the card waits for a key or Auto Flip.
+  was right** off, or out of tries). Out of tries, the word is *“next”* instead of *“done”*
+  (an item still counts): the answer was not got, so you skip on. Otherwise the card waits for
+  a key or Auto Flip.
 - **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
 - **Auto Flip** is not paused: whichever moves on first wins, even while you say the answer again.
   If it moves on too soon, lengthen its answer time or use *Semi-auto: flip only* to leave the
@@ -643,6 +675,11 @@ audio. You say *pounce*: *Correct*, and the next card.
 - **“done” on the back** listens in English whatever the card's **Language you answer in**, and tells the
   speech model to expect “done” only while **Bias recognition** is **Light**, **Lead-in**,
   **Sound-alikes** or **Full**. Its rows (**On the answer**) are separate from the question's.
+- **Items on the back are heard in the card's answer language** (**Language you answer in**),
+  and only on a card answered by voice (**Answer by voice** on). Only the items move on:
+  nothing said on the back is graded.
+- **Python rules stay on this computer:** a field read by your own **Python** is read the
+  **Auto** way on another computer, and its card says so.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own
   audio has finished (and **Start listening after**, 1 s). They help only if you replay the
   audio while it listens, or a template starts its audio late; for the latter, raise **Start
@@ -680,7 +717,9 @@ audio. You say *pounce*: *Correct*, and the next card.
 | A [key phrase](../glossary/README.md#key-phrases) you said is marked ✗ | The model may have misheard: open the **Pronunciation check**. Or lower **Share of a key phrase to say** a little. |
 | *Self-corrected* although you said the answer once | A word before it counted as a try. Say only the answer, or set **How a short answer is matched** to *Exact*. |
 | Graded Again although you said the answer | It came after too many tries or words. Say it alone, or raise **Tries allowed per word** or **Extra words per answer word**. |
-| Saying “done” does nothing | **Say “done” to move on** is off for this card (Mode → **On the answer**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
+| Saying “done” does nothing | **Say a word to move on** is off for this card (Mode → **On the answer**), or it showed *Listening paused* after 5 min of silence: press the 🎤. In *Manual*, press the 🎤 once on the back first. |
+| *Not one of them — heard: “…”* although you said an item | Open the note type in **Note types / cards**, **On the answer**: is the field in **Fields whose items move on**, and does its *e.g.* line show the item? If not, change its **Items** rule. Check the card's **Language you answer in** too. |
+| An item does not move on, only “done” does | The note's listed fields are blank, or the card's own settings (**Note types / cards**) have no fields listed. |
 | The first transcription takes long | Your own server is loading the model. Later ones take seconds. |
 
 ## Where

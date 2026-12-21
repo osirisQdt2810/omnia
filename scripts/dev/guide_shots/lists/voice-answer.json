@@ -15,7 +15,7 @@
     },
     {
       "name": "Vocabulary (demo)",
-      "fields": ["Word", "Meaning"],
+      "fields": ["Word", "Meaning", "Synonyms", "Antonyms"],
       "templates": [
         {"name": "Meaning", "front": "{{Word}}", "back": "{{FrontSide}}<hr id=answer>{{Meaning}}"},
         {"name": "Word", "front": "{{Meaning}}", "back": "{{FrontSide}}<hr id=answer>{{Word}}"}
@@ -48,6 +48,16 @@
         "Front": "Describe your morning routine.",
         "Back": "I wake up at seven and have breakfast.",
         "KeyPhrases": "wake up || have breakfast"
+      }
+    },
+    {
+      "key": "brave",
+      "note_type": "Vocabulary (demo)",
+      "fields": {
+        "Word": "brave",
+        "Meaning": "ready to face danger or pain without fear",
+        "Synonyms": "fearless, courageous, bold",
+        "Antonyms": "cowardly, timid, fearful"
       }
     }
   ],
@@ -585,6 +595,41 @@
         {"do": "js", "code": "var g=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"grade_from_coverage\"]').closest('.omnia-section');Array.prototype.forEach.call(g.querySelectorAll('.omnia-section-collapsible[data-open=\"true\"] > .omnia-section-toggle'),function(b){b.click();});"},
         {"do": "wait", "ms": 300},
         {"do": "js", "code": "var g=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"grade_from_coverage\"]').closest('.omnia-section');g.scrollIntoView({block:'start'});var a=g.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(Math.min(a.height,window.innerHeight-a.top-4)+12)+'px';document.body.appendChild(d);"},
+        {"do": "wait", "ms": 300}
+      ],
+      "crop": {"selector": "#shot-box"}
+    },
+    {
+      "id": "17-words",
+      "surface": "settings",
+      "pane": "voice_answer",
+      "cards": ["brave"],
+      "config": {"voice_answer": {"language": "en", "done_enabled": true}},
+      "steps": [
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"voice_answer\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Vocabulary (demo)'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-pane[data-nt=\"edit\"] .omnia-nt-fields [data-key=\"done_enabled\"]')"},
+        {"do": "click", "selector": ".omnia-pane[data-nt=\"edit\"] .omnia-nt-start-edit"},
+        {"do": "wait", "ms": 300},
+        {"do": "js", "code": "document.querySelector('.omnia-nt-fields [data-key=\"mode\"] .omnia-field-views').querySelectorAll('.omnia-seg-btn')[1].click()"},
+        {"do": "wait", "ms": 300},
+        {"do": "click", "selector": ".omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-add"},
+        {"do": "wait", "ms": 200},
+        {"do": "js", "code": "var c=document.querySelectorAll('.omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-item');c[c.length-1].querySelector('.omnia-drop-btn').click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-drop-floating .omnia-drop-item')"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.lastChild.textContent.trim() === 'Synonyms'; })[0].click()"},
+        {"do": "wait", "ms": 300},
+        {"do": "click", "selector": ".omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-add"},
+        {"do": "wait", "ms": 200},
+        {"do": "js", "code": "var c=document.querySelectorAll('.omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-item');c[c.length-1].querySelector('.omnia-drop-btn').click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-drop-floating .omnia-drop-item')"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.lastChild.textContent.trim() === 'Antonyms'; })[0].click()"},
+        {"do": "wait", "ms": 300},
+        {"do": "js", "code": "var c=document.querySelectorAll('.omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-item');c[c.length-1].querySelector('.omnia-isrc-toggle').click()"},
+        {"do": "wait_for", "js": "/3/.test(document.querySelectorAll('.omnia-nt-fields [data-key=\"done_items\"] .omnia-isrc-count')[0].textContent)"},
+        {"do": "js", "code": "var r=document.querySelector('.omnia-nt-fields [data-key=\"done_enabled\"]');var e=document.querySelector('.omnia-nt-fields [data-key=\"done_word_too\"]');e.scrollIntoView({block:'end'});var a=r.getBoundingClientRect(),b=e.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(b.bottom-a.top+12)+'px';document.body.appendChild(d);"},
         {"do": "wait", "ms": 300}
       ],
       "crop": {"selector": "#shot-box"}
