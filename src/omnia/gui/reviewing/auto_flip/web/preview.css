@@ -19,7 +19,7 @@
 .omnia-af-a { border-left: 0; border-radius: 0 9px 9px 0; background: rgba(var(--hue-rgb), .20); }
 .omnia-af-a b, .omnia-af-a small { padding-left: 10px; }
 /* The question flipped by you, not by a timer: dashed, as a step the timer does not take. */
-.omnia-af-q[data-by="you"] { border-style: dashed; background: transparent; }
+.omnia-af-q[data-by="you"], .omnia-af-a[data-by="you"] { border-style: dashed; background: transparent; }
 /* The audio waited for first: hatched, because its length is the card's, not a setting. */
 .omnia-af-audio {
   flex: 0 0 52px; align-items: center; border-right: 0; color: var(--fg-muted);

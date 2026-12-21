@@ -81,6 +81,8 @@
       return {
         update: function (values) {
           const semi = values.mode === "semi_auto";
+          // Semi-auto: flip only: the question is timed, the learner moves on from the answer.
+          const flipOnly = values.mode === "semi_auto_flip";
           const question = Number(values.delay_question_seconds) || 0;
           const answer = Number(values.delay_answer_seconds) || 0;
           const audio = !!values.wait_for_audio;
@@ -106,9 +108,16 @@
           flip.appendChild(glyph(FLIP));
           bar.appendChild(flip);
           const back = segment(
-            "omnia-af-a", t("Answer", "Đáp án"), delayText(answer, audio), answer
+            "omnia-af-a",
+            t("Answer", "Đáp án"),
+            flipOnly ? t("You move on: a key or your voice", "Bạn tự qua thẻ: phím hoặc giọng nói")
+              : delayText(answer, audio),
+            flipOnly ? 3 : answer
           );
-          back.appendChild(el("span", "omnia-af-fill"));
+          back.setAttribute("data-by", flipOnly ? "you" : "timer");
+          if (!flipOnly) {
+            back.appendChild(el("span", "omnia-af-fill"));
+          }
           bar.appendChild(back);
           const end = el("div", "omnia-af-end");
           end.appendChild(gradeChip({ease: 3, name: "Good"}, true));
@@ -119,7 +128,7 @@
           const shown = !!values.show_timer;
           const side = el("div", "omnia-af-ring");
           side.setAttribute("data-shown", String(shown));
-          side.appendChild(ring(answer));
+          side.appendChild(ring(flipOnly ? question : answer));
           side.appendChild(el("small", null, shown
             ? t("Countdown ring", "Vòng đếm ngược")
             : t("No ring: still on time", "Không có vòng: vẫn đúng giờ")));

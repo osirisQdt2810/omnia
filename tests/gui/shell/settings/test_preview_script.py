@@ -204,6 +204,19 @@ class TestTheAutoFlipPreview:
 
         assert drawn == {"by": "you", "audio": 0, "ring": "false", "hidden": "true"}
 
+    def test_flip_only_leaves_the_answer_to_you(self, run_in_page):
+        payload = _payload(AutoFlipPlugin(), {"mode": "semi_auto_flip"})
+        (drawn,) = run_in_page(
+            _page("auto_flip"),
+            _script(),
+            _open(payload),
+            "out.push([hero().querySelector('.omnia-af-q').getAttribute('data-by'),"
+            " hero().querySelector('.omnia-af-a').getAttribute('data-by'),"
+            " hero().querySelectorAll('.omnia-af-fill').length]);",
+        )
+
+        assert drawn == ["timer", "you", 0]
+
     def test_it_redraws_as_a_setting_changes(self, run_in_page):
         before, after = run_in_page(
             _page("auto_flip"),
@@ -298,11 +311,16 @@ class TestChoiceCards:
             " c.querySelector('.omnia-choice-help').textContent]; }));",
         )
 
+        # Three modes, side by side on one row.
         assert cards == [
-            ["true", "Flips the question, then grades the answer"],
+            ["true", "Flips the question, then moves on from the answer"],
             [
                 "false",
-                "You flip with Enter or Space; the answer is graded on its timer",
+                "You flip with Enter or Space; it moves on from the answer on its timer",
+            ],
+            [
+                "false",
+                "It flips the question on its timer; you move on from the answer",
             ],
         ]
 
@@ -316,7 +334,7 @@ class TestChoiceCards:
             "fire(cards[1], 'keydown', {key: 'ArrowRight'}); out.push(savedValues().mode);",
         )
 
-        assert (clicked, arrowed) == ("semi_auto", "auto")
+        assert (clicked, arrowed) == ("semi_auto", "semi_auto_flip")
 
 
 class TestAFormattedSlider:

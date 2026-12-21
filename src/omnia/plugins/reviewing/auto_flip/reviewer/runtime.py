@@ -6,11 +6,10 @@ from collections.abc import Callable
 from typing import Any
 
 #: Published while this plugin is enabled: an object with ``grades(card) -> bool``, for a
-#: plugin that must know whether the card on screen will be graded by timer (word_mastery
-#: tells card templates, so a template does not wait for a click that will never come),
-#: ``flips_question(card) -> bool``, for one that must know whether a timer will turn THIS
-#: question over (false in Semi-auto mode, where the learner flips it: word_mastery's answer
-#: overlay asks the learner to mark a spoken answer only then), ``hold_question(card_id)``,
+#: plugin that must know whether the card on screen will be graded by timer (false in
+#: Semi-auto flip, where the learner moves on from the answer), ``flips_question(card) ->
+#: bool``, for one that must know whether a timer will turn THIS question over (false in
+#: Semi-auto move on, where the learner flips it), ``hold_question(card_id)``,
 #: for a plugin that draws a question on the card which the learner must answer before it may
 #: be turned over (word_mastery's answer overlay), and ``hold_answer(card_id)`` /
 #: ``release_answer(card_id)``, for a plugin that opens something on the answer side the
@@ -37,11 +36,12 @@ class AutoFlipRuntime:
         self._release_answer = release_answer
 
     def grades(self, card: Any) -> bool:
-        """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s deck by timer."""
+        """Auto Flip is switched on (Ctrl+J) and will grade ``card``'s answer by timer."""
         return self._grades(card)
 
     def flips_question(self, card: Any) -> bool:
-        """A timer will turn ``card``'s question over: on, its deck flips, and not Semi-auto."""
+        """A timer will turn ``card``'s question over: on, its deck flips, and the question is
+        not the learner's to flip (Semi-auto move on)."""
         return self._flips_question(card)
 
     def hold_question(self, card_id: int) -> None:
