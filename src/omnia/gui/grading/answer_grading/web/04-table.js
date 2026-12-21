@@ -11,12 +11,12 @@
   };
 
   /**
-   * Read the selected range key from the radio group.
+   * Read the selected range key from the range dropdown.
    * @return {string}
    */
   function getRangeFromUI() {
-    const el = document.querySelector("input[name='ta_range']:checked");
-    return el ? String(el.value) : "current";
+    const el = document.getElementById("ta_range");
+    return el && el.value ? String(el.value) : "current";
   }
 
   /**
@@ -155,6 +155,7 @@
 
       // Apply responsive class based on the actual card width in the Stats grid.
       applyCardResponsiveClass(card);
+      adoptCardClass(card);
 
       bindUIOnce();
 
@@ -260,12 +261,10 @@
       sub.addEventListener("change", () => refresh(true));
     }
 
-    for (const r of document.querySelectorAll("input[name='ta_range']")) {
-      if (r.__taBound) {
-        continue;
-      }
-      r.__taBound = true;
-      r.addEventListener("change", () => refresh(true));
+    const range = document.getElementById("ta_range");
+    if (range && !range.__taBound) {
+      range.__taBound = true;
+      range.addEventListener("change", () => refresh(true));
     }
 
     const fromEl = document.getElementById("ta_from");

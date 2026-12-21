@@ -1,18 +1,34 @@
 /* =========================
-   Typed Accuracy - ta-card
-   Replace your whole CSS file with this
+   Answer Grading - ta-card
    ========================= */
+
+/* The frame of Anki's own Statistics cards ("Today", "Future Due"). The mount also gives the
+   card the classes of Anki's card beside it, which draw the same frame; these class-level rules
+   (lower than Anki's own) draw it from Anki's colour variables when those classes are absent. */
+.ta-card {
+  width: 100%;
+  background: var(--canvas-elevated, #fff);
+  border: 1px solid var(--border-subtle, #e4e4e4);
+  border-radius: var(--border-radius-medium, 10px);
+  padding: 1rem 1.75rem 0.75rem 1.25rem;
+  box-shadow: 0 3px 3px -2px rgba(20, 20, 20, 0.2), 0 3px 4px rgba(20, 20, 20, 0.14),
+    0 1px 8px rgba(20, 20, 20, 0.12);
+}
+
+.night-mode .ta-card {
+  box-shadow: 0 2px 4px -1px rgba(20, 20, 20, 0.2), 0 4px 5px rgba(20, 20, 20, 0.14),
+    0 1px 10px rgba(20, 20, 20, 0.12);
+}
+
+/* Anki's section title: the page's own h1 (regular weight), a rule under it. */
+h1.ta-title {
+  border-bottom: 1px solid var(--border, #c4c4c4);
+  padding-bottom: 0.25em;
+}
 
 /* Root card */
 #ta-card.ta-card {
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-  padding: 20px 22px;
   box-sizing: border-box;
-
-  width: 100%;
-  max-width: 640px;     /* prevents huge card from forcing grid changes */
   min-width: 0;         /* allow shrinking inside grid */
   overflow: hidden;     /* avoid bleeding into neighbor cards */
 
@@ -29,96 +45,205 @@
   --ta-row-cols: 18px minmax(0, 1fr) 46px 64px;
 }
 
-/* Title */
-#ta-card .ta-title {
-  font-size: clamp(28px, 3.2vw, 52px);
-  font-weight: 800;
-  letter-spacing: 0.2px;
-  margin: 0 0 10px 0;
-  line-height: 1.05;
-}
-
 #ta-card .ta-controls {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
-/* One tab per section: Typing (the donut) and Choice (figures + a table by note type) */
+/* One tab per section: Typing (the donut) and Choice (a donut + a bar per note type) */
 #ta-card [hidden] {
   display: none !important;
+}
+
+/* The tabs, the range and "Include subdecks" share one line, wrapping when narrow. */
+#ta-card .ta-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
 }
 
 #ta-card .ta-tabs {
   display: flex;
   gap: 6px;
-  margin: 0 0 12px 0;
 }
 
 #ta-card .ta-tab {
   font: inherit;
-  font-size: 14px;
-  padding: 4px 14px;
+  padding: 1px 12px;
   border-radius: 999px;
-  border: 1px solid currentColor;
+  border: 1px solid var(--border, currentColor);
   background: transparent;
   color: inherit;
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: pointer;
 }
 
 #ta-card .ta-tab[aria-selected="true"] {
   opacity: 1;
-  font-weight: 700;
+  background: var(--canvas-inset, transparent);
+  border-color: var(--border-strong, currentColor);
 }
 
-#ta-card .ta-figures {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  margin: 8px 0 10px 0;
+/* The range: one dropdown, drawn like Anki's own inputs on this page. */
+#ta-card select.ta-range,
+#ta-card input[type="datetime-local"] {
+  font: inherit;
+  padding: 1px 6px;
+  border-radius: var(--border-radius, 5px);
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.5));
+  background: var(--canvas-inset, transparent);
+  color: var(--fg, inherit);
 }
 
-#ta-card .ta-figure-num {
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-#ta-card .ta-figure-label,
+#ta-card .ta-legend,
 #ta-card .ta-split,
+#ta-card .ta-empty-note,
+#ta-card .ta-bars-hint {
+  color: var(--fg-subtle, inherit);
+}
+
 #ta-card .ta-empty-note {
-  font-size: 13px;
-  opacity: 0.8;
+  padding: 12px 0;
 }
 
-#ta-card .ta-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 10px;
-  font-size: 13px;
-}
-
-#ta-card .ta-table th,
-#ta-card .ta-table td {
-  text-align: left;
-  padding: 4px 6px;
-  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
-}
-
-/* Top row line */
-#ta-card .ta-rowline {
+/* Choice tab: a smaller donut and its legend, then a bar per note type */
+#ta-card .ta-ch-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  row-gap: 10px; /* wrap more aggressively */
+  gap: 8px 24px;
+  margin-top: 6px;
+}
+
+#ta-card .ta-donutWrap.ta-ch-donutWrap {
+  width: 150px;
+  height: 150px;
+  cursor: default;
+  transform: none;
+}
+
+#ta-card .ta-ch-donutWrap .ta-center-num {
+  font-size: 26px;
+}
+
+#ta-card .ta-ch-donutWrap .ta-center-label {
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+#ta-card .ta-legend {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  max-width: 320px;
+}
+
+#ta-card .ta-legend-row {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  column-gap: 10px;
+  align-items: center;
+}
+
+#ta-card .ta-legend-row b {
+  color: var(--fg, inherit);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+#ta-card .ta-legend .ta-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+#ta-card .ta-split {
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+#ta-card .ta-split b {
+  color: var(--fg, inherit);
+}
+
+#ta-card .ta-bars-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 12px 0 4px 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.25));
+  font-weight: 500;
+}
+
+#ta-card .ta-bars-hint {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+#ta-card .ta-bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr) 52px 40px;
+  column-gap: 10px;
+  align-items: center;
+  height: 26px;
+  font-size: 13px;
+}
+
+/* Expanded: every note type, scrolling inside the height the first five take. */
+#ta-card .ta-bars-scroll {
+  max-height: 130px;
+  overflow-y: auto;
+}
+
+#ta-card .ta-bar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#ta-card .ta-bar-track {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 23, 68, 0.35);
+  overflow: hidden;
+}
+
+#ta-card .ta-bar-fill {
+  display: block;
+  height: 100%;
+  background: #00c853;
+}
+
+#ta-card .ta-bar-pct,
+#ta-card .ta-bar-n {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#ta-card .ta-bar-n {
+  color: var(--fg-subtle, inherit);
+}
+
+#ta-card .ta-more {
+  font: inherit;
+  font-size: 13px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-link, inherit);
+  cursor: pointer;
 }
 
 #ta-card .ta-check {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  opacity: 0.95;
+  gap: 6px;
 }
 
 #ta-card .ta-rated,
@@ -188,39 +313,18 @@
   margin-left: -4px;
 }
 
-#ta-card .ta-range {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-#ta-card .ta-range label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-  opacity: 0.95;
-}
-
-#ta-card .ta-range2 {
-  margin-top: 8px;
-  gap: 12px;
-}
-
 #ta-card .ta-custom {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: flex-end;
-  margin-left: 10px;
+  margin-top: 8px;
 }
 
 #ta-card .ta-dt {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 #ta-card .ta-dt-label {
@@ -228,20 +332,14 @@
   opacity: 0.75;
 }
 
-#ta-card input[type="datetime-local"] {
-  font-size: 13px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.10);
-  background: rgba(0,0,0,0.12);
-  color: inherit;
-}
-
 #ta-card .ta-err {
   margin-top: 8px;
   font-size: 12px;
-  color: #ff8a80;
-  min-height: 14px;
+  color: var(--accent-danger, #ff8a80);
+}
+
+#ta-card .ta-err:empty {
+  display: none;
 }
 
 /* Main layout: donut + stats MUST stay in one row when possible */
@@ -345,7 +443,7 @@
 
 #ta-card .ta-sep {
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--border-subtle, rgba(128, 128, 128, 0.25));
   margin: 6px 0;
 }
 
