@@ -5789,3 +5789,25 @@ On the back of a card the learner could only say "done" to move on (ADR-106), ev
 - (+) The form reads in the order an answer flows, and a note type without key phrases does not show settings that cannot act on it.
 - (−) Stored keys unchanged and no migration, but the Key phrases field gains a stored value (`{none}`) an older build reads as "no such field" (no key phrases), which is the same outcome.
 - (−) A template that autoplays through the `autoplay` attribute (not `play()`) is not held.
+
+## ADR-124: One spoken answer is lent through a core seam (`SpokenAnswers`); a card another component asks itself is taken from a feature's settings; a toggle's children disappear and nest by depth (amends ADR-019, ADR-040)
+
+**Date:** 2026-12-21
+**Status:** Accepted
+
+### Context
+AnkiVocabulary's wordweb card should be answered by voice, a blank at a time (TODO 51). Everything that hears one spoken answer — the chosen microphone, the endpointing, the card's speech model and Bias recognition, the answer check, the spoken score, the verdict clips and the card's own Voice Answer settings — lives in Voice Answer, a plugin; a sample feature may not import a plugin (ADR-019), and an architecture-test exemption was ruled out. Two features listening on one card would fight over the microphone. The settings form also greyed some child rows and indented only one level (TODO 52).
+
+### Decision
+- **`core/reviewer/spoken_answer`** declares `SpokenAnswers` (ABC: `ask(card, expected, done)`, `cancel()`, `ease_for(card, score)`, `bands(card)`, `answers_card(note_type, card)`), `ExpectedAnswer` (the one word that counts, the prompt clips said first) and `SpokenOutcome` (heard, score 0..1, verdict, error). A provider publishes itself under the service `spoken_answers` (`publish` / `withdraw` / `lookup`, through `core/components/services`); `lookup()` returning None means nothing hears spoken answers now.
+- **Voice Answer provides it** while on (`listening/lent/`): each ask is one `LentTurn` — the prompt said through Anki's player (`ClipQueue`, `anki_compat.play_audio_files`, ended by `av_player_did_end_playing` or a 20 s timeout), one hands-free listen with the card's endpointing, the hint built for the ONE expected word (`CardReader.hint(expected=…)`), the check's first tier against `ModelAnswer(word, stem=False)`, the spoken score's formula, the verdict by `VerdictJudge` and said when the card's `say_verdict` asks, then `done` once. One turn at a time; Voice Answer's own question and back takes are dropped first.
+- **The sample consumes it** (`plugins/samples/sample/ankivocabulary/wordweb_voice`): it claims the wordweb card (`answers.askers`), holds Auto Flip's question timer, hands the page `omnia-wordweb`; the page waits for the definition, reports its rotated blanks; each blank is asked in order, a wrong one moves on at once, a missing one is skipped. Its own grader on the ease pipeline (priority 110, SPOKEN) grades the mean of the blanks' scores, adjusted by the pipeline, by the provider's bands for the card; turned over early, a blank not said scores 0; a turn that fails stops the walk and grades nothing. It flips the card 0.9 s after the last blank. Its settings are one toggle per note type with its children (say the prompts, the word family sentence audio field, grade from the blanks); listening, bias, verdict and bands stay Voice Answer's, read per card, so nothing is set twice.
+- **Mutual exclusion, both ways:** `core/components/services/taken_cards` (`TakenCards`, `TakenCard(owner, feature, note_type, card, reason)`, published under `taken_cards.<owner>`) — the sample declares AnkiVocabulary › wordweb taken from `voice_answer` while it runs, and the Note types / cards op refuses to open, render or save that card with the reason. `SampleFeature.refusal(note_type)` (default none) is asked before a note type is switched on; the wordweb feature refuses only while `SpokenAnswers.answers_card(note_type, "wordweb")` (Voice Answer's resolved "Answer by voice" for that card). A refused save writes nothing and answers the pane as stored, which the page redraws (the switch stays off) with the reason.
+- **The settings rule:** a `requires` child row is always hidden while its switch is off (no `dim_when_off`, no greyed row, no "Turn on …" reason); its depth is its chain's length (`requires`, else the view switch it is a tab of) and it is indented 18 px per level. A choice row that greys one option with a stated reason is unchanged.
+
+### Consequences
+- (+) No duplication and no plugin→plugin import: a future feature that asks a card part by part reuses Voice Answer's hearing through the seam; core names neither side.
+- (+) Two listeners can never be set up on one card, and the learner is told why.
+- (+) Every settings page follows one rule: a toggle shows its children only while on, nested by depth.
+- (−) The wordweb card's listening is tuned at the AnkiVocabulary note type in Voice Answer (its card scope is taken while the feature is on).
+- (−) The word family's sentence audio needs one Smart Notes run over existing notes (the field is added empty by the sample's Update).

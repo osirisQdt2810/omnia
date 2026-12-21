@@ -181,10 +181,11 @@ class FeatureModels:
 
         A need's row follows its ``after`` field (else its ``requires`` switch), in that
         field's group, and after any model row already placed there, so the needs keep their
-        order; one with a ``before`` field comes right before that field, in its group. Under a ``requires`` that is a switch on this form the row is that switch's
-        dependent row (``requires``, ``requiresLabel``) and is hidden, not greyed, while the
-        switch is off (``requiresHides``): a model for work that is not done is not a setting
-        anyone needs to see. A field the form does not draw (a typo, a hidden field) costs the
+        order; one with a ``before`` field comes right before that field, in its group. Under
+        a ``requires`` that is a switch on this form the row is that switch's dependent row
+        (``requires``, ``requiresLabel``) and is hidden while the switch is off, as every
+        dependent row is: a model for work that is not done is not a setting anyone needs to
+        see. A field the form does not draw (a typo, a hidden field) costs the
         placement, never the choice: the row goes to the end of the form.
 
         Args:
@@ -222,7 +223,6 @@ class FeatureModels:
             if switch is not None and rows[switch].get("control") == "switch":
                 row["requires"] = need.requires
                 row["requiresLabel"] = rows[switch].get("label", "")
-                row["requiresHides"] = True
             if before is None:
                 at += 1
                 while at < len(rows) and rows[at].get("control") == AI_MODEL_CONTROL:

@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.9.0",
+  "version": "1.10.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,19 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.10.0",
+      "en": [
+        "wordweb's front now plays the definition instead of the word (the Audio button still plays the word).",
+        "With Omnia's new Wordweb by voice on (and Voice Answer), the wordweb card asks its blanks aloud — “Synonym, starts with S”, “Opposite, starts with O”, then the word family's sentence with a beep at the gap — and you say each word; the card is graded from what you said.",
+        "A new field, Relation (family cloze audio), holds that sentence with the beep: run Smart Notes' Generate on it once to fill it for every note."
+      ],
+      "vi": [
+        "Mặt trước của wordweb giờ phát định nghĩa thay cho từ (nút Audio vẫn phát từ).",
+        "Khi bật tính năng mới Wordweb by voice của Omnia (cùng Voice Answer), thẻ wordweb hỏi từng chỗ trống thành tiếng — “Synonym, starts with S”, “Opposite, starts with O”, rồi câu word family với tiếng bíp ở chỗ trống — và bạn nói từng từ; thẻ được chấm theo những gì bạn nói.",
+        "Field mới Relation (family cloze audio) chứa câu có tiếng bíp đó: chạy Generate của Smart Notes trên field này một lần để điền cho mọi note."
+      ]
+    },
     {
       "version": "1.9.0",
       "en": [
@@ -459,7 +472,15 @@
       "setting": "FSRS on, desired retention 0.90",
       "why": "The card formats follow FSRS stability and current recall."
     }
-  ]
+  ],
+  "features": {
+    "wordweb_voice": {
+      "default_on": false,
+      "note_type": {
+        "family_audio_field": "Relation (family cloze audio)"
+      }
+    }
+  }
 }
 ```
 
@@ -504,6 +525,7 @@
     "Relation (antonym audio)",
     "Relation (family)",
     "Relation (family audio)",
+    "Relation (family cloze audio)",
     "Word (quiz)",
     "Note ID",
     "Etymology"
@@ -2365,7 +2387,7 @@
 <div class="spaceSmall"></div>
 <audio id="dynPlayer" preload="auto"></audio>
 {{#Word (audio)}}<button class="btn-play" type="button" id="bWord" data-aud="word" onclick="playNoTag(this);">Audio</button>{{/Word (audio)}}
-<div class="wwPanel" id="wwPanel" data-side="front">
+<div class="wwPanel" id="wwPanel" data-side="front" data-omnia-wordweb>
     <div class="wwRow">
         <div class="wwSlot wwSyn" data-slot="syn">
             <div class="wwSign" title="closest synonym">≈</div>
@@ -2754,6 +2776,7 @@
 {{/Synonyms}}
 <div id="avAud" hidden>
     <span data-aud="word">{{Word (audio)}}</span>
+    <span data-aud="def">{{Definition (audio)}}</span>
     <span data-aud="syn">{{Relation (synonym audio)}}</span>
     <span data-aud="ant">{{Relation (antonym audio)}}</span>
     <span data-aud="fam">{{Relation (family audio)}}</span>
@@ -2872,11 +2895,91 @@
     }
 </script>
 <script>
-    /* The front plays the word by itself (in every Anki app; R or a tap plays it again). */
+    /* The front plays the definition by itself, or the word when the note has no definition
+       audio (in every Anki app; R or a tap plays it again). The Audio button still plays the word. */
     (function(){
-        function run(){ var b = document.getElementById("bWord"); if (b) playNoTag(b); }
+        var def = { getAttribute: function(name){ return name === "data-aud" ? "def" : null; } };
+        function run(){
+            if (avFile("def")) { playNoTag(def); return; }
+            var b = document.getElementById("bWord"); if (b) playNoTag(b);
+        }
         avReplayWith(run);
         run();
+    })();
+</script>
+<script>
+    /* Answering by voice (Omnia's "Wordweb by voice", when it is on; nothing here runs without it).
+       Omnia posts "omnia-wordweb" once the card is drawn; the page waits until the definition has
+       finished, then tells Omnia its blanks in order (synonym, opposite, word family: the rotated
+       word each one shows), and marks each blank as Omnia hears it (wwVoice.mark), then the scores
+       (wwVoice.status). Installed once per window: Anki keeps it from card to card. */
+    window.wwVoice = window.wwVoice || (function(){
+        var QUIET_MS = 700;
+        function panel(){ return document.getElementById("wwPanel"); }
+        function slotOf(kind){
+            var p = panel();
+            return p ? p.querySelector(kind === "fam" ? ".wwFam" : '.wwSlot[data-slot="' + kind + '"]') : null;
+        }
+        function blanks(){
+            var out = [], p = panel(), quiz = {};
+            if (!p) return out;
+            ["syn", "ant"].forEach(function(kind){
+                var s = slotOf(kind), b = s && s.querySelector(".wwBlank");
+                var word = b ? (b.getAttribute("data-answer") || "") : "";
+                if (word) out.push({ kind: kind, answer: word });
+            });
+            try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) { quiz = {}; }
+            if (slotOf("fam") && quiz.family && quiz.family.sentence && quiz.family.answer) {
+                out.push({ kind: "fam", answer: String(quiz.family.answer) });
+            }
+            return out;
+        }
+        function whenQuiet(then){
+            var since = Date.now();
+            var timer = setInterval(function(){
+                var player = document.getElementById("dynPlayer");
+                if (player && !player.paused && !player.ended) { since = Date.now(); return; }
+                if (Date.now() - since >= QUIET_MS) { clearInterval(timer); then(); }
+            }, 100);
+        }
+        document.addEventListener("omnia-wordweb", function(e){
+            var p = panel(), detail = (e && e.detail) || {};
+            if (!p || p.getAttribute("data-side") !== "front") return;
+            whenQuiet(function(){
+                if (panel() !== p || typeof pycmd !== "function") return;   /* another card by now */
+                pycmd("omnia:" + JSON.stringify({ plugin: "wordweb_voice", op: "start",
+                                                  data: { card_id: detail.card_id, blanks: blanks() } }));
+            });
+        });
+        return {
+            mark: function(kind, state, note){
+                var p = panel();
+                if (!p) return;
+                p.querySelectorAll(".wwSlot, .wwFam").forEach(function(s){ s.classList.remove("active"); });
+                var s = slotOf(kind), b = s && s.querySelector(".wwBlank");
+                if (!s) return;
+                if (state === "ask") { s.classList.add("active"); return; }
+                var word = b ? (b.getAttribute("data-answer") || "") : "";
+                if (kind === "fam") {
+                    var quiz = {};
+                    try { quiz = JSON.parse((document.getElementById("wwData") || {}).textContent || "{}"); } catch(e) {}
+                    word = (quiz.family && quiz.family.answer) || word;
+                }
+                s.classList.add(state === "right" ? "right" : "wrong");
+                if (b) { b.textContent = word; b.className = "wwBlank " + (state === "right" ? "good" : "bad"); }
+                var old = s.querySelector(".wwHeard");
+                if (old) old.parentNode.removeChild(old);
+                if (note) {
+                    var heard = document.createElement("div");
+                    heard.className = "wwHeard"; heard.textContent = note;
+                    s.appendChild(heard);
+                }
+            },
+            status: function(line){
+                var st = document.getElementById("wwStatus");
+                if (st) st.textContent = line;
+            }
+        };
     })();
 </script>
 ```
@@ -4499,6 +4602,7 @@ border-color: #82c4fd;
   background: #046ec9; color: #fff; font-size: 12px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,.2); }
 .wwFam .wwPlay{ position: static; margin-left: 6px; width: 24px; height: 24px; font-size: 10px; }
 .wwStatus{ font-size: 13px; color: #888; margin-top: 6px; min-height: 16px; }
+.wwHeard{ font-size: 12px; color: #888; margin-top: 3px; }
 @media (max-width: 700px){
   .wwRow{ grid-template-columns: 1fr; } .wwHub{ justify-content: center; } .wwArrow{ display: none; }
 }
@@ -4585,6 +4689,109 @@ border-color: #82c4fd;
 ```
 
 ## Tools
+
+### family-cloze-audio
+
+```python
+# omnia-user-tool: {"prompt": "Đọc câu word family của thẻ wordweb (family.sentence trong Word (quiz)) với một tiếng bíp ở chỗ trống, để Wordweb by voice đọc câu hỏi word family. Không bao giờ đọc ra đáp án."}
+from __future__ import annotations
+
+import html
+import json
+import re
+from typing import ClassVar
+
+from pydantic import Field
+
+from omnia.core.components.config.base import PersistedModel
+from omnia.plugins.intelligence.smart_notes.engine.tools import (
+    ClozeAudioTool,
+    NotApplicable,
+    Tool,
+    ToolContext,
+    ToolOutcome,
+    ToolRequest,
+    register_tool,
+)
+
+# The sentence handed to cloze_audio, under a name no note type has.
+_SENTENCE = "__family_sentence__"
+# The gap the card draws ("___"), where the word family's form goes.
+_GAP = re.compile(r"_{2,}")
+
+
+class FamilyClozeAudioParams(PersistedModel):
+    """Options for the word family's sentence with a beep."""
+
+    quiz_field: str = Field("Word (quiz)", description="The JSON field whose family.sentence has ___ where family.answer goes.")
+    beep_ms: float = Field(250.0, description="The beep's length in milliseconds, centred in the gap.")
+
+
+@register_tool("user:family-cloze-audio")
+class FamilyClozeAudioTool(Tool):
+    """The word family's sentence spoken with a beep where its form goes: never the form itself."""
+
+    name: ClassVar[str] = "user:family-cloze-audio"
+    label: ClassVar[str] = "Family Cloze Audio"
+    description: ClassVar[str] = "The wordweb card's word family sentence, a beep at the gap."
+    kinds: ClassVar[frozenset[str]] = frozenset({"tts"})
+    # It calls TTS, never an LLM: the sentence is the note's own.
+    deterministic: ClassVar[bool] = True
+    # It speaks with the row's Provider / Voice (through cloze_audio).
+    uses_provider: ClassVar[bool] = True
+    params_model: ClassVar[type[PersistedModel]] = FamilyClozeAudioParams
+
+    @classmethod
+    def reads_prompt(cls, params):
+        # The field it reads is named by its params, so a prompt on its row is never read.
+        return False
+
+    @classmethod
+    def referenced_fields(cls, params):
+        name = str(params.get("quiz_field", "") or "").strip()
+        return [name] if name else []
+
+    def run(self, request: ToolRequest, ctx: ToolContext) -> ToolOutcome:
+        p = request.params
+        family = _family(_field_value(request.fields, str(p.get("quiz_field", "Word (quiz)"))))
+        sentence = _plain(str(family.get("sentence", "") or ""))
+        answer = _plain(str(family.get("answer", "") or ""))
+        if not sentence or not answer or not _GAP.search(sentence):
+            return NotApplicable("no word family sentence with a gap")
+        # The gap marked as a cloze: cloze_audio speaks around it and never says the answer.
+        marked = _GAP.sub(lambda _m: "{{c1::" + answer + "}}", sentence, count=1)
+        fields = dict(request.fields)
+        fields[_SENTENCE] = marked
+        params = {"source_field": _SENTENCE, "word_field": "", "mode": "beep",
+                  "beep_hz": 1000, "beep_gain_db": -3.0,
+                  "beep_ms": float(p.get("beep_ms", 250.0) or 250.0), "strategy": "auto"}
+        return ClozeAudioTool().run(ToolRequest(request.rule, fields, params, request.note_id), ctx)
+
+
+def _family(value):
+    """The quiz's ``family`` object, or an empty one."""
+    try:
+        quiz = json.loads(_plain(value) or "{}")
+    except ValueError:
+        return {}
+    family = quiz.get("family") if isinstance(quiz, dict) else None
+    return family if isinstance(family, dict) else {}
+
+
+def _plain(value):
+    """Text without tags, entities decoded, spaces collapsed."""
+    text = html.unescape(re.sub(r"<[^>]+>", "", value or ""))
+    return re.sub(r"\s+", " ", text.replace("\xa0", " ")).strip()
+
+
+def _field_value(fields, name):
+    """Read a note field case-insensitively."""
+    for key, value in fields.items():
+        if key.strip().lower() == name.strip().lower():
+            return str(value)
+    return ""
+
+```
 
 ### pick-relation
 

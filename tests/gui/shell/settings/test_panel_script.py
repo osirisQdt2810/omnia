@@ -14,6 +14,7 @@ import pytest
 
 from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.config.schema import schema_from_model
+from omnia.core.registry import get_registered
 from omnia.gui.shell.kit.assets import (
     deck_picker,
     info_marker,
@@ -30,6 +31,23 @@ from omnia.plugins.reviewing.audio_speed import AudioSpeedPlugin
 from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
 from tests.gui.model_menu_page import MENU_STEPS
 from tests.gui.shell.settings.map_settings import MapSettings
+
+
+def _with_switched_rows() -> list[str]:
+    """Every registered component whose form has a row that needs another row."""
+    found = []
+    for key, cls in get_registered().items():
+        try:
+            schema = cls().config_schema()
+        except Exception:
+            continue
+        if any(field.requires for field in schema):
+            found.append(key)
+    return found
+
+
+_WITH_SWITCHED_ROWS = _with_switched_rows()
+
 
 #: What the page script needs of the document and the window to load and open a pane, beyond
 #: what the fake DOM gives: the skeleton of ``settings.html`` with one feature's pane, its
@@ -134,6 +152,9 @@ function rows() {
       away: row.hasAttribute("data-view-away"),
       // Drawn as a child of the row above it: indented, with a connector (page.css).
       child: row.hasAttribute("data-child"),
+      // How many levels deep it is drawn (05-form.js markDepths), and the indent it is given.
+      depth: Number(row.getAttribute("data-depth") || 0),
+      indent: Number(row.style["--omnia-depth"] || 0),
       reason: reason && !reason.hidden ? reason.textContent : "",
     });
   });
@@ -262,7 +283,11 @@ class TestTheShippedPanel:
             "Grade bands",
             "After answering",
         ]
-        assert [name for name, info in helps if info] == ["Key phrases", "Spoken score"]
+        assert [name for name, info in helps if info] == [
+            "Answer match",
+            "Key phrases",
+            "Spoken score",
+        ]
 
     def test_a_group_with_a_line_is_marked_so_folding_keeps_its_gap(
         self, run_in_page, voice_payload
@@ -473,15 +498,12 @@ class TestTheShippedPanel:
 
         assert opened == "true"
 
-    def test_a_field_that_asks_to_be_dimmed_is_greyed_with_the_reason(
-        self, run_in_page
-    ):
+    def test_a_child_row_is_hidden_never_greyed_and_says_no_reason(self, run_in_page):
         payload = panel_payload(
             plugin_id="va",
             name="Kit",
             fields=[
                 ConfigField("main", "Main", "bool", default=False),
-                ConfigField("dim", "Dim", "int", requires="main", dim_when_off=True),
                 ConfigField("gone", "Gone", "int", requires="main"),
             ],
             values={},
@@ -491,9 +513,121 @@ class TestTheShippedPanel:
             _PAGE, _script(), _READ, _open(payload), "out.push(rows());"
         )
 
-        assert (drawn[1]["greyed"], drawn[1]["hidden"]) == (True, False)
-        assert drawn[1]["reason"] == "Turn on “Main” to use this."
-        assert (drawn[2]["greyed"], drawn[2]["hidden"]) == (False, True)
+        assert (drawn[1]["greyed"], drawn[1]["hidden"], drawn[1]["reason"]) == (
+            False,
+            True,
+            "",
+        )
+
+    def test_each_child_sits_one_level_deeper_than_its_parent(self, run_in_page):
+        payload = panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                ConfigField("grand", "Grandparent", "bool", default=True),
+                ConfigField("parent", "Parent", "bool", default=True, requires="grand"),
+                ConfigField("child", "Child", "bool", default=True, requires="parent"),
+                ConfigField("aunt", "Aunt", "int", default=1, requires="grand"),
+                ConfigField("alone", "Alone", "int", default=1),
+            ],
+            values={},
+        )
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(payload), "out.push(rows());"
+        )
+
+        assert [row["depth"] for row in drawn] == [0, 1, 2, 1, 0]
+        assert [row["indent"] for row in drawn] == [0, 1, 2, 1, 0]
+        assert [row["child"] for row in drawn] == [False, True, True, True, False]
+
+    @pytest.mark.parametrize("component", _WITH_SWITCHED_ROWS)
+    def test_every_switchs_children_sit_one_level_under_it_and_hide_when_off(
+        self, run_in_page, component
+    ):
+        """TODO 52, every form: a row that needs a switch is drawn one level deeper than it,
+        never at its level, and is hidden (not greyed) while the switch is off."""
+        schema = get_registered()[component]().config_schema()
+        payload = panel_payload(
+            plugin_id=component, name=component, fields=schema, values={}
+        )
+        fields = {field["key"]: field for field in payload["fields"]}
+        keys = list(fields)
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(payload), "out.push(rows());"
+        )
+        row = {key: drawn[keys.index(key)] for key in keys}
+
+        for key, field in fields.items():
+            parent = fields.get(field.get("requires", ""))
+            if parent is None:
+                continue
+            assert row[key]["depth"] >= row[parent["key"]]["depth"] + 1, (key, parent)
+            assert not row[key]["greyed"], key
+            # A plain switch that is off (by default) hides it; shown is shown.
+            plain = parent["kind"] == "bool" and "requiresValue" not in field
+            shown = not row[parent["key"]]["hidden"] and not row[key]["viewOff"]
+            if plain and shown:
+                assert row[key]["hidden"] is (not parent["value"]), key
+
+    def test_voice_answers_rows_nest_by_their_whole_chain(
+        self, run_in_page, voice_payload
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+
+        (drawn,) = run_in_page(
+            _PAGE, _script(), _READ, _open(voice_payload), "out.push(rows());"
+        )
+        depth = {key: drawn[keys.index(key)]["depth"] for key in keys}
+
+        # Mode (a view switch) → Say “done” (its On the answer tab) → its mode → its wait.
+        assert [
+            depth[key]
+            for key in (
+                "mode",
+                "done_enabled",
+                "done_mode",
+                "done_listen_after_seconds",
+            )
+        ] == [0, 1, 2, 3]
+        # Grade spoken answers → its Spoken score group (one level under it) → that group's
+        # self-correction → per extra try; Grade bands' track sits in its group the same way.
+        assert [
+            depth[key]
+            for key in (
+                "grade_from_coverage",
+                "self_correction_penalty",
+                "penalty_per_try",
+                "good_from",
+            )
+        ] == [0, 2, 3, 2]
+        # Answer match and Key phrases are no child of it: they act with grading off too.
+        assert depth["word_match"] == 0 and depth["stem"] == 0
+
+    def test_spoken_score_and_grade_bands_are_children_of_grade_spoken_answers(
+        self, run_in_page, voice_payload
+    ):
+        keys = [field["key"] for field in voice_payload["fields"]]
+        probe = (
+            "function groups() { return fields.querySelectorAll('.omnia-section-nested')"
+            ".map(function (g) { return [g.getAttribute('data-section'),"
+            " g.getAttribute('data-requires'), Number(g.getAttribute('data-depth') || 0),"
+            " !!g.hidden]; }); }\n"
+            "out.push(groups());\n"
+            f"const box = switchOf({keys.index('grade_from_coverage')});\n"
+            "box.checked = true; fire(box, 'change'); out.push(groups());"
+        )
+
+        off, on = run_in_page(_PAGE, _script(), _READ, _open(voice_payload), probe)
+
+        assert off == [
+            ["Answer match", None, 0, False],
+            ["Key phrases", None, 0, False],
+            ["Spoken score", "grade_from_coverage", 1, True],
+            ["Grade bands", "grade_from_coverage", 1, True],
+        ]
+        assert [hidden for *_rest, hidden in on] == [False, False, False, False]
 
     def test_choosing_auto_frees_the_hands_free_settings(
         self, run_in_page, voice_payload
@@ -526,6 +660,12 @@ class TestTheShippedPanel:
         "sensitivity",
     )
     _ANSWER_ROWS = (
+        "say_verdict",
+        "verdict_pause_seconds",
+        "verdict_when_correct",
+        "move_on_when_right",
+        "say_again_when_wrong",
+        "say_again_tries",
         "done_enabled",
         "done_mode",
         "done_listen_after_seconds",
@@ -568,18 +708,31 @@ class TestTheShippedPanel:
         def set_aside(drawn, names):
             return [drawn[keys.index(key)]["viewOff"] for key in names]
 
+        on_answer = len(self._ANSWER_ROWS)
         assert set_aside(question, self._QUESTION_ROWS) == [False] * 6
-        assert set_aside(question, self._ANSWER_ROWS) == [True] * 6
+        assert set_aside(question, self._ANSWER_ROWS) == [True] * on_answer
         assert set_aside(answer, self._QUESTION_ROWS) == [True] * 6
-        assert set_aside(answer, self._ANSWER_ROWS) == [False] * 6
+        assert set_aside(answer, self._ANSWER_ROWS) == [False] * on_answer
         # The Mode row keeps its label and the switch; its Manual / Auto is the question's.
         mode = keys.index("mode")
         assert (question[mode]["away"], answer[mode]["away"]) == (False, True)
         assert not answer[mode]["viewOff"]
         assert back == question
-        # On the answer, "Say “done” to move on" is off: the rows under it wait for it.
+        # On the answer, "Say “done” to move on" is off: the rows under it wait for it, one
+        # level deeper than it (TODO 52); so do the verdict's and saying it again's.
         assert answer[keys.index("done_enabled")]["hidden"] is False
-        assert answer[keys.index("done_mode")]["hidden"] is True
+        for parent, child in (
+            ("done_enabled", "done_mode"),
+            ("done_enabled", "done_end_silence_seconds"),
+            ("say_verdict", "verdict_pause_seconds"),
+            ("say_again_when_wrong", "say_again_tries"),
+        ):
+            assert answer[keys.index(child)]["hidden"] is True
+            assert (
+                answer[keys.index(child)]["depth"]
+                == answer[keys.index(parent)]["depth"] + 1
+            )
+        assert answer[keys.index("done_enabled")]["depth"] == 1
 
     def test_switching_views_saves_nothing(self, run_in_page, voice_payload):
         (count,) = run_in_page(
@@ -655,8 +808,15 @@ class TestTheShippedPanel:
     def test_the_child_style_is_drawn_from_the_child_mark(self):
         sheet = read_asset(settings_html.__file__, "web", "page.css")
 
-        assert ".omnia-field[data-child] { padding-left: 34px; }" in sheet
+        # One level is 34 px as before; each level deeper adds 18 px (`--omnia-depth`).
+        assert (
+            ".omnia-field[data-child] { padding-left: calc(16px + 18px * "
+            "var(--omnia-depth, 1)); }"
+        ) in sheet
         assert ".omnia-field[data-child]::before {" in sheet
+        assert "left: calc(18px * var(--omnia-depth, 1))" in sheet
+        # Nothing greys a row any more: a child disappears with its switch (TODO 52).
+        assert "aria-disabled" not in sheet
         # One mark for every child row: none indented by a route of its own.
         assert ".omnia-field[data-requires]" not in sheet
 

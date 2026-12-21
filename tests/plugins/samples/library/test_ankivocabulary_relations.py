@@ -347,3 +347,55 @@ class TestTheUpdateRefreshesExistingNotes:
         )
 
         assert DERIVED_REFRESH_SERVICE == SMART_NOTES_NAME
+
+
+class TestTheWordFamilysSentenceAudio:
+    """1.10.0 (ADR-124): ``family-cloze-audio`` hands cloze_audio the quiz's word family
+    sentence with its gap marked as the cloze, so a beep sounds where the form goes and the
+    form itself is never spoken."""
+
+    @pytest.fixture
+    def tool(self, sample, tmp_path_factory):
+        return _compiled(sample, "family-cloze-audio", tmp_path_factory)
+
+    @pytest.fixture
+    def handed(self, monkeypatch):
+        from omnia.plugins.intelligence.smart_notes.toolbox.cloze_audio.tool import (
+            ClozeAudioTool,
+        )
+
+        seen: list = []
+        monkeypatch.setattr(
+            ClozeAudioTool,
+            "run",
+            lambda self, request, ctx: seen.append(request) or Produced(None),
+        )
+        return seen
+
+    def _quiz(self, family) -> str:
+        import json
+
+        return json.dumps({"syn": {"answer": "tough"}, "family": family})
+
+    def test_the_gap_becomes_the_cloze_and_a_beep_replaces_it(self, tool, handed):
+        quiz = self._quiz({"sentence": "Her ___ surprised us.", "answer": "resilience"})
+        request = ToolRequest(
+            _RULE, {"Word (quiz)": quiz}, {"quiz_field": "Word (quiz)"}
+        )
+
+        outcome = tool.run(request, SimpleNamespace())
+
+        assert isinstance(outcome, Produced)
+        (given,) = handed
+        source = given.params["source_field"]
+        assert given.fields[source] == "Her {{c1::resilience}} surprised us."
+        assert (given.params["mode"], given.params["beep_ms"]) == ("beep", 250.0)
+        # The note's own fields are still there; nothing is written back into them.
+        assert given.fields["Word (quiz)"] == quiz
+
+    def test_no_word_family_sentence_is_nothing_to_say(self, tool, handed):
+        for quiz in (self._quiz({"answer": "resilience"}), "not json", ""):
+            request = ToolRequest(_RULE, {"Word (quiz)": quiz}, {})
+
+            assert isinstance(tool.run(request, SimpleNamespace()), NotApplicable)
+        assert handed == []

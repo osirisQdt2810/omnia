@@ -12,6 +12,9 @@ several actions (``data["action"]``):
 - ``save``: keep a full copy of the values on screen for that scope, always;
 - ``remove``: drop the scope's own settings (a note type's: its cards' too).
 
+A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
+answered by voice) is not opened, rendered or saved: the page is told why (ADR-124).
+
 A save writes the feature's whole override map, merged onto what is stored, through the same
 write, reload and Undo as a form save (``ConfigOps.write``, ``SettingsUndo``). Nothing here is
 saved as it changes: note-type mode saves on Save (ADR-090).
@@ -27,7 +30,8 @@ from omnia.core.components.config.note_types import (
     NoteTypeSettings,
 )
 from omnia.core.components.logs import get_logger
-from omnia.core.language.i18n import t
+from omnia.core.components.services import TakenCards
+from omnia.core.language.i18n import t, tr
 from omnia.core.system import anki_compat
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
@@ -80,6 +84,9 @@ class NoteTypeOps:
                     "Thẻ này không có trong note type này.",
                 )
             }
+        taken = self._taken(plugin, note_type_id, card)
+        if taken:
+            return {"error": taken}
         if action == "open":
             return self._open(plugin, note_type_id, card)
         if action == "render" and isinstance(values, dict):
@@ -87,6 +94,15 @@ class NoteTypeOps:
         if action == "save" and isinstance(values, dict):
             return self._save(plugin, note_type_id, card, values)
         return {"error": t("Nothing to save.", "Không có gì để lưu.")}
+
+    def _taken(self, plugin: Component, note_type_id: str, card: str) -> str:
+        """Why ``plugin`` may not have settings of its own for ``card`` now (another component
+        asks that card itself, ``TakenCards``, ADR-124), or ``""``."""
+        if not card:
+            return ""
+        name = self._listing(plugin).name_of(note_type_id)
+        reason = TakenCards.now().reason_for(plugin.id, name, card)
+        return tr(reason) if reason else ""
 
     def _list(self, plugin: Component) -> dict[str, Any]:
         """The popover: the note types with settings of their own, and the ones to add."""

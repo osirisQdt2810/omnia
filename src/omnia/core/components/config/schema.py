@@ -28,8 +28,8 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., choice_help={value: Text(...)})`` -> one line per choice saying what it does,
 * ``Field(..., guide="<guide>/README.md#<anchor>")`` -> a "See how →" link in the field's ⓘ
   (``guide_label=Text(...)``: the link's own words),
-* ``Field(..., requires=…)`` -> hidden while its switch is off (shown again with it), or, with
-  ``dim_when_off=True``, greyed with the reason instead,
+* ``Field(..., requires=…)`` -> hidden while its switch is off (shown again with it), and drawn
+  one level deeper than that switch's row,
 * ``Field(..., per_note_type=True)`` -> a value a note type may have its own of (ADR-090),
   (``scoped_only=True``: only a note type or card has one; no feature-wide value;
   ``stands_in_for="<key>"``: on a note type's form, in place of that feature-wide row),
@@ -177,6 +177,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         within=group.within if group is not None else "",
         section_help=group.description if group is not None else "",
         section_info=group.info if group is not None else "",
+        section_requires=group.requires if group is not None else "",
         requires=requires if isinstance(requires, str) else "",
         allow_new=allow_new is True,
         blank_label=blank_label if isinstance(blank_label, str) else "",
@@ -200,7 +201,6 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         per_machine=field_info.extra.get("per_machine") is True,
         # What marks a map's entry incomplete: only a literal True turns it on.
         required=field_info.extra.get("required") is True,
-        dim_when_off=field_info.extra.get("dim_when_off") is True,
         guide=guide if isinstance(guide := field_info.extra.get("guide"), str) else "",
         guide_label=(
             words

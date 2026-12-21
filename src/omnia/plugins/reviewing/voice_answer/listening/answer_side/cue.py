@@ -3,7 +3,7 @@
 The back's listener (:class:`~.listener.BackListener`) runs one kind of take after another, each
 heard and read by its :class:`Cue`: the word "done" (:class:`~.setup.DoneSetup`), or the answer
 said again after a wrong one (:class:`~.again.SayAgain`). What a take comes to is an
-:class:`Outcome`: move on, a clip and a line saying what was heard, or listening stopped.
+:class:`Outcome`: move on, a clip and a line saying what was heard, listening stopped, or "done" listened for from now on.
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -28,12 +28,16 @@ class Outcome:
         clip: The verdict whose clip is said first (``""``: none).
         message: A tooltip saying what was heard (``""``: none).
         stop: Listening ends here and the card waits for a key or Auto Flip.
+        then_done: The loop is over (matched, or out of tries) and nothing moves on by itself:
+            from now on the back listens for "done" when "Say “done” to move on" is on, else it
+            waits for a key or Auto Flip.
     """
 
     move_on: bool = False
     clip: str = ""
     message: str = ""
     stop: bool = False
+    then_done: bool = False
 
 
 class Cue(Protocol):

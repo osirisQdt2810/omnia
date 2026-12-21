@@ -8,7 +8,9 @@ after the first answer's spoken verdict (today's
   ended (the verdict said, the card's audio played), the card is answered at once;
 * **say it again** (wrong or nothing heard, with "Say it again when it was wrong"): it listens
   for the answer again (:class:`~.again.SayAgain`), "Not quite" after a miss and again, until
-  it is right ("Correct", then the card moves on) or the tries run out (the card waits);
+  it is right ("Correct", then the card moves on when "Move on when it was right" is on) or the
+  tries run out; a loop over with nothing moving on by itself falls back to "done" when "Say
+  “done” to move on" is on, else the card waits;
 * **"done"** (any other card, with "Say “done” to move on"): a take that says the word "done"
   (:class:`~.setup.DoneSetup`) moves on;
 * otherwise it does nothing: the card waits for a key or Auto Flip.
@@ -180,6 +182,7 @@ class BackListener:
         # What this back does, for the card it was worked out on (``_ready``).
         self._action = WAIT
         self._cue: Cue = DoneSetup()
+        self._plan = BackPlan()
         self._ready_for: Optional[int] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
@@ -271,6 +274,7 @@ class BackListener:
     def _ready(self, card: Any) -> BackPlan:
         """Work out what ``card``'s back does, after its first answer's verdict."""
         plan = BackPlan.of(self._card.settings(card))
+        self._plan = plan
         self._action = plan.action(self._judge.judge(self._result_for(card)))
         self._cue = self._cue_of(card, plan)
         self._ready_for = int(card.id)
@@ -288,6 +292,8 @@ class BackListener:
             self._card.hint(card),
             settings,
             plan.tries,
+            move_on=plan.when_right,
+            done=plan.done.enabled,
         )
 
     # --- waiting for the back's own audio ---------------------------------------------
@@ -485,6 +491,8 @@ class BackListener:
                 self._await_audio(card)  # moves on once the clip has played
             else:
                 self._move_on()
+        elif outcome.then_done:
+            self._switch_to_done(card, said)
         elif outcome.stop:
             # The tries ran out: the card waits; a press says it again, the tries anew.
             self._started = False
@@ -493,6 +501,22 @@ class BackListener:
             self._feedback.push(IDLE, "", self._feedback.idle_state().title)
         elif said:
             self._await_audio(card)  # listens again once the clip has played
+        else:
+            self._again()
+
+    def _switch_to_done(self, card: Any, said: bool) -> None:
+        """Saying it again is over and nothing moves on by itself: "done" is listened for from
+        now on, once the clip has played (by itself in Auto; in Manual from the next press).
+        """
+        self._action = DONE
+        self._cue = self._plan.done
+        if not self._plan.done.hands_free:
+            self._started = False
+            self._reset()
+            self._feedback.push(IDLE, "", self._feedback.idle_state().title)
+            return
+        if said:
+            self._await_audio(card)
         else:
             self._again()
 

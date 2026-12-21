@@ -78,6 +78,13 @@ unlock_counter = {}            # internal: notes opened per role today
 # Per note type: { enabled, role, card_roles }. Interview Prep sets its two note types itself.
 note_types = {}                # e.g. { "Learning Quiz" = { enabled = true, role = "learn" } }
 
+# Wordweb by voice, a feature of the AnkiVocabulary sample (Sample Library → Note type features;
+# ADR-124): the wordweb card's blanks asked aloud and heard through Voice Answer.
+[wordweb_voice]
+# Per note type: { enabled, say_prompts, family_audio_field, grade_card }. Off until switched on;
+# refused while Voice Answer itself answers that note type's wordweb card by voice.
+note_types = {}                # e.g. { "AnkiVocabulary" = { enabled = true } }
+
 [audio_speed]
 rate = 1.0                     # FRONT (question) side speed; the shortcuts write it back here
 answer_rate = 1.0              # BACK (answer) side speed — a word and a sentence rarely want the same

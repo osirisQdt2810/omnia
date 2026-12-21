@@ -207,6 +207,12 @@
       save: function (values, done) {
         send("save-sample-feature", {feature: feature.id, values: values}, function (res) {
           done((res && res.error) || "");
+          // A switch the feature refused to turn on: drawn again as stored (off), the reason
+          // kept on screen.
+          if (res && res.error && res.sample && sample === open) {
+            openSample(open.id, res.sample);
+            refuse(pane, res.error);
+          }
         });
       },
       saved: function (before, after) {

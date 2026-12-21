@@ -1240,7 +1240,8 @@ class TestTheCardsPlayTheirOwnAudio:
         ("name", "expected"),
         [
             ("word2mean", ["word.mp3"]),
-            ("wordweb", ["word.mp3"]),
+            # 1.10.0: wordweb's front plays the definition (its Audio button, the word).
+            ("wordweb", ["definition.mp3"]),
             # 1.9.0: the Vietnamese meaning waits for the back.
             ("mean2word", ["definition.mp3"]),
         ],
@@ -1345,3 +1346,92 @@ class TestTheCardsPlayTheirOwnAudio:
         )
 
         assert played == ["word.mp3", "example1.mp3"]
+
+
+#: Intervals a test runs by hand, the clock moving 100 ms each run; a player is paused unless
+#: it plays.
+_INTERVALS = """
+Object.defineProperty(Node.prototype, "paused", { get: function () { return !this._playing; } });
+var intervals = [];
+setInterval = function (fn) { intervals.push(fn); return intervals.length; };
+clearInterval = function (id) { intervals[id - 1] = null; };
+function tickIntervals(times) {
+  for (var i = 0; i < times; i++) {
+    clock += 100;
+    intervals.slice().forEach(function (fn) { if (fn) { fn(); } });
+  }
+}
+function starts() {
+  return calls.filter(function (c) { return c.indexOf('"op":"start"') >= 0; })
+    .map(function (c) { return JSON.parse(c.slice("omnia:".length)); });
+}
+"""
+
+
+class TestWordwebByVoice:
+    """1.10.0: the front plays the definition; with Omnia's Wordweb by voice the page tells
+    Omnia its blanks once the definition is over, and marks each as it is heard (ADR-124).
+    """
+
+    _CARD = "window.omniaCard = {card_id: 7, reps: 0, format: 'cued'};"
+
+    def test_its_blanks_go_to_omnia_once_the_definition_has_played(
+        self, run_in_page, cards
+    ):
+        before, after = run_in_page(
+            PRELUDE,
+            _PAGE,
+            _INTERVALS,
+            self._CARD,
+            PageScript.side(cards["wordweb"][0].render(_FIELDS)),
+            "fire(document.body, 'omnia-wordweb', {detail: {card_id: 7}});",
+            "tickIntervals(3); out.push(starts());",
+            "playThrough(); tickIntervals(10); out.push(starts());",
+        )
+
+        # Still playing the definition: nothing is asked over it.
+        assert before == []
+        ((sent,),) = (after,)
+        assert (sent["plugin"], sent["data"]["card_id"]) == ("wordweb_voice", 7)
+        assert sent["data"]["blanks"] == [
+            {"kind": "syn", "answer": "tough"},
+            {"kind": "ant", "answer": "weak"},
+            {"kind": "fam", "answer": "resilience"},
+        ]
+
+    def test_a_blank_is_marked_as_it_is_heard(self, run_in_page, cards):
+        (marked,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            _INTERVALS,
+            self._CARD,
+            PageScript.side(cards["wordweb"][0].render(_FIELDS)),
+            "window.wwVoice.mark('ant', 'ask', '');"
+            "var asked = document.querySelector('.wwAnt').classList.contains('active');"
+            "window.wwVoice.mark('ant', 'wrong', 'heard “strong”');"
+            "var slot = document.querySelector('.wwAnt');"
+            "window.wwVoice.status('≈ 100% · ≠ 0%');"
+            "out.push({asked: asked, wrong: slot.classList.contains('wrong'),"
+            " word: slot.querySelector('.wwBlank').textContent,"
+            " heard: slot.querySelector('.wwHeard').textContent,"
+            " status: document.getElementById('wwStatus').textContent});",
+        )
+
+        assert marked == {
+            "asked": True,
+            "wrong": True,
+            "word": "weak",
+            "heard": "heard “strong”",
+            "status": "≈ 100% · ≠ 0%",
+        }
+
+    def test_without_omnia_nothing_is_sent(self, run_in_page, cards):
+        (sent,) = run_in_page(
+            PRELUDE,
+            _PAGE,
+            _INTERVALS,
+            PageScript.side(cards["wordweb"][0].render(_FIELDS)),
+            "playThrough(); tickIntervals(10); out.push(starts());",
+        )
+
+        assert sent == []

@@ -69,14 +69,15 @@ class TestTheForm:
         sections = [row["section"] for row in _rows().values()]
 
         # Five sections in the order a take flows, Grading's four sub-groups inside it
-        # (TODO 49), every title in sentence case.
+        # (TODO 49), every title in sentence case: Answer match and Key phrases first, then
+        # Grade spoken answers (a Grading row) and its two children (TODO 52).
         assert [name for name, _ in groupby(sections)] == [
             "Listening",
             "Recognition",
             "The card's answer",
-            "Grading",
             "Answer match",
             "Key phrases",
+            "Grading",
             "Spoken score",
             "Grade bands",
             "After answering",
@@ -85,14 +86,11 @@ class TestTheForm:
     def test_grading_holds_its_four_sub_groups(self):
         rows = _rows()
 
-        assert {
-            row["section"]: row.get("within", "")
-            for row in rows.values()
-            if row["section"]
-            in ("Answer match", "Key phrases", "Spoken score", "Grade bands")
-        } == dict.fromkeys(
-            ("Answer match", "Key phrases", "Spoken score", "Grade bands"), "Grading"
-        )
+        sub_groups = ("Answer match", "Key phrases", "Spoken score", "Grade bands")
+        # Every row of every sub-group, not only the last one of each.
+        inside = [row for row in rows.values() if row["section"] in sub_groups]
+        assert {row["section"] for row in inside} == set(sub_groups)
+        assert {row.get("within", "") for row in inside} == {"Grading"}
 
     def test_each_group_holds_its_settings_in_order(self):
         rows = _rows()
@@ -117,6 +115,13 @@ class TestTheForm:
             "listen_again_seconds",
             "max_duration_seconds",
             "sensitivity",
+            # The answer side: the verdict, moving on after it, then "done", the fallback.
+            "say_verdict",
+            "verdict_pause_seconds",
+            "verdict_when_correct",
+            "move_on_when_right",
+            "say_again_when_wrong",
+            "say_again_tries",
             "done_enabled",
             "done_mode",
             "done_listen_after_seconds",
@@ -161,12 +166,6 @@ class TestTheForm:
         assert of("After answering") == [
             "submit_after_transcribing",
             "on_silence",
-            "say_verdict",
-            "verdict_pause_seconds",
-            "verdict_when_correct",
-            "move_on_when_right",
-            "say_again_when_wrong",
-            "say_again_tries",
             "check_shortcut",
             "llm_feedback",
         ]
@@ -189,6 +188,12 @@ class TestTheForm:
             "listen_again_seconds": "question",
             "max_duration_seconds": "question",
             "sensitivity": "question",
+            "say_verdict": "answer",
+            "verdict_pause_seconds": "answer",
+            "verdict_when_correct": "answer",
+            "move_on_when_right": "answer",
+            "say_again_when_wrong": "answer",
+            "say_again_tries": "answer",
             "done_enabled": "answer",
             "done_mode": "answer",
             "done_listen_after_seconds": "answer",
@@ -1112,7 +1117,7 @@ class TestTheKeyPhraseRows:
 
     def test_on_a_note_types_page_they_are_hidden_while_it_is_none(self):
         rows = _rows(for_scope=True)
-        wanted = ("key_phrases_field", "{none}", True, True)
+        wanted = ("key_phrases_field", "{none}", True)
 
         for key in ("phrase_threshold", "semantic_check"):
             row = rows[key]
@@ -1120,7 +1125,6 @@ class TestTheKeyPhraseRows:
                 row["requires"],
                 row["requiresValue"],
                 row["requiresNot"],
-                row["requiresHides"],
             ) == wanted
             assert "sharedNote" not in row
         # The grace's second number, on its row: hidden there.

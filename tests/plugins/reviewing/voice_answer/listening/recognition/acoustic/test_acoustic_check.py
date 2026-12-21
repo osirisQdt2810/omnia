@@ -92,28 +92,91 @@ class TestBySounds:
     """Scoring method By sounds: the phoneme model's scores, under the same ratio rule."""
 
     @staticmethod
-    def _sheet(scores, heard=("p", "aʊ", "n", "s"), inventory="espeak-ipa", calls=None):
+    def _sheet(
+        scores,
+        heard=("p", "aʊ", "n", "s"),
+        inventory="espeak-ipa",
+        calls=None,
+        phonemes=None,
+    ):
+        """A sounds model's sheet; each candidate's phonemes are ``phonemes[text]``, else
+        what was heard (a candidate the take's sounds fit)."""
+
         def sheet(audio, candidates, language):
             if calls is not None:
                 calls.append(list(candidates))
             return ScoreSheet(
                 tuple(scores.get(c, -9.0) for c in candidates),
-                tuple(() for _ in candidates),
+                tuple((phonemes or {}).get(c, heard) for c in candidates),
                 heard if inventory else (),
                 inventory,
             )
 
         return sheet
 
-    def _hear(self, scores, ratio=0.85, **sheet):
+    def _hear(self, scores, ratio=0.85, expected="pounce", said="Pounds.", **sheet):
         hint = AcousticCheck(
             HintCard(
-                expected="pounce", language="en", accept_ratio=ratio, by_sounds=True
+                expected=expected, language="en", accept_ratio=ratio, by_sounds=True
             ),
             HintAids(sheet=self._sheet(scores, **sheet)),
         )
-        stt = PromptedStt(Transcript("Pounds.", 0.38, "en"), Transcript("never", 1.0))
+        stt = PromptedStt(Transcript(said, 0.38, "en"), Transcript("never", 1.0))
         return hint.transcribe(stt, b"wav", language="en")
+
+    def test_a_long_answer_is_never_accepted_for_a_short_word_heard(self):
+        # Seen in a retry: "D'oh." /d oʊ/ passed as "Dolphin." on the mean per phoneme.
+        hearing = self._hear(
+            {"D'oh.": -1.30, "Dolphin.": -1.25},
+            expected="dolphin",
+            said="D'oh.",
+            heard=("d", "oʊ"),
+            phonemes={"Dolphin.": ("d", "ɑ", "l", "f", "ɪ", "n")},
+        )
+
+        assert hearing.transcript.text == "D'oh." and hearing.acceptance is None
+
+    def test_a_heard_text_without_phonemes_is_kept(self):
+        # The real cause of "D'oh." → "Dolphin.": the G2P had no phonemes for "d'oh", so the
+        # scorer gave it the floor (log 1e-10) and any answer looked 10^8 times likelier.
+        hearing = self._hear(
+            {"D'oh.": -23.03, "Dolphin.": -3.0},
+            expected="dolphin",
+            said="D'oh.",
+            heard=("d", "ɑ", "l", "f", "ɪ", "n"),
+            phonemes={"D'oh.": (), "Dolphin.": ("d", "ɑ", "l", "f", "ɪ", "n")},
+        )
+
+        assert hearing.transcript.text == "D'oh." and hearing.acceptance is None
+
+    def test_sounds_unlike_the_answers_are_never_accepted(self):
+        # Seen in a retry: "So, so." /s oʊ s oʊ/ passed as "Swipe.".
+        hearing = self._hear(
+            {"So, so.": -1.10, "Swipe.": -1.05},
+            expected="swipe",
+            said="So, so.",
+            heard=("s", "oʊ", "s", "oʊ"),
+            phonemes={"Swipe.": ("s", "w", "aɪ", "p")},
+        )
+
+        assert hearing.transcript.text == "So, so." and hearing.acceptance is None
+
+    def test_a_slip_of_the_speech_model_is_still_corrected(self):
+        # "pounce" said right, written "Pounds.": the sounds heard are the answer's.
+        hearing = self._hear(
+            {"Pounds.": -2.02, "Pounce.": -0.81},
+            heard=("p", "aʊ", "n", "s"),
+            phonemes={"Pounce.": ("p", "aʊ", "n", "s")},
+        )
+
+        assert hearing.transcript.text == "Pounce."
+
+    def test_an_answer_whose_phonemes_are_unknown_is_not_accepted(self):
+        hearing = self._hear(
+            {"Pounds.": -2.02, "Pounce.": -0.81}, phonemes={"Pounce.": ()}
+        )
+
+        assert hearing.transcript.text == "Pounds."
 
     def test_an_answer_likely_enough_replaces_what_was_heard(self):
         calls = []

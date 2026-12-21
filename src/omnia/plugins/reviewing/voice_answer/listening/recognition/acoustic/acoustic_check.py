@@ -12,7 +12,9 @@ as "Pounds." is accepted when the audio fits "Pounce." well enough; said as "pou
 With Scoring method By sounds (a phoneme model, omnia-infer 1.4) the scores are the mean
 log-likelihood per phoneme instead of Whisper's per token, under the same rule and the same
 "Accept when the answer is at least" ratio: it is a recognition step, fixing what was written, and
-the graders then grade the result as usual ("heard “Pounds.” → “Pounce.” by sounds").
+the graders then grade the result as usual ("heard “Pounds.” → “Pounce.” by sounds"), but only
+a candidate whose phonemes are close to the ones the model recognised in the take can be
+accepted (:mod:`.sound_gate`).
 
 No Scoring model, or one that fails, leaves what was heard, with a line saying why.
 
@@ -31,6 +33,9 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.candida
     AcousticCandidates,
     AcousticVerdict,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition.acoustic.sound_gate import (
+    SoundGate,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import (
     SOUNDS,
     Acceptance,
@@ -45,10 +50,10 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition.registry import 
 from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import ACOUSTIC
 
 NO_SCORER = Text(
-    "Acoustic check: no Scoring model is chosen under Listening & recognition, so what was "
-    "heard is graded as it is.",
-    "Kiểm tra âm học: chưa chọn Model chấm điểm trong Nghe & nhận dạng, nên những gì nghe được "
-    "được chấm như vậy.",
+    "Acoustic check: no Scoring model is chosen under Recognition, so what was heard is "
+    "graded as it is.",
+    "Kiểm tra âm học: chưa chọn Model chấm điểm trong Nhận dạng, nên những gì nghe được được "
+    "chấm như vậy.",
 )
 FAILED = Text(
     "Acoustic check could not run ({error}), so what was heard is graded as it is.",
@@ -83,9 +88,9 @@ ACCEPTED_PHRASES = Text(
 #: What the Acoustic check lacks without a Scoring model.
 MISSING_SCORER = Text(
     "Missing: a Scoring model. Choose one for every note type or for this one (Note types / "
-    "cards) under Listening & recognition → Scoring model by words or by sounds.",
+    "cards) under Recognition → Scoring model by words or by sounds.",
     "Thiếu: Model chấm điểm. Hãy chọn cho mọi note type hoặc cho note type này (Note type / "
-    "thẻ) trong Nghe & nhận dạng → Model chấm điểm theo từ hoặc theo âm.",
+    "thẻ) trong Nhận dạng → Model chấm điểm theo từ hoặc theo âm.",
 )
 
 
@@ -158,7 +163,17 @@ class AcousticCheck(RecognitionHint):
             return Hearing(heard, note=FAILED.format(error=exc))
         if not scored.by_sounds:
             return Hearing(heard, note=TOO_OLD)
-        verdict = candidates.judge(scored.scores, self.card.accept_ratio)
+        if not (scored.phonemes and scored.phonemes[0]):
+            # What was heard has a word the model's G2P cannot read ("D'oh."): its score is the
+            # floor, so any ratio against it would be meaningless (it swapped in "Dolphin.").
+            logger.info(
+                "voice_answer: by sounds, %r has no phonemes: kept", heard.text.strip()
+            )
+            return Hearing(heard)
+        # Only a candidate the phonemes actually recognised can be: the mean per phoneme alone
+        # lets a long answer forced onto silence pass for a short word (``SoundGate``).
+        scores = SoundGate().screen(scored.scores, scored.phonemes, scored.heard)
+        verdict = candidates.judge(scores, self.card.accept_ratio)
         said = heard.text.strip()
         if verdict is None:
             logger.info("voice_answer: by sounds, what was heard is kept")

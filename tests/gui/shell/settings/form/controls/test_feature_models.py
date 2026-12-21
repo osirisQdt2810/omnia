@@ -287,11 +287,7 @@ class TestPlacingTheRowsInAForm:
         assert [row["key"] for row in rows] == ["feedback", "ai_presets.text", "after"]
         row = rows[1]
         assert row["control"] == "ai_model"
-        assert (row["requires"], row["requiresLabel"], row["requiresHides"]) == (
-            "feedback",
-            "Feedback",
-            True,
-        )
+        assert (row["requires"], row["requiresLabel"]) == ("feedback", "Feedback")
         assert row["section"] == "Checking"
 
     def test_an_always_used_need_follows_its_field_in_that_fields_group(self, repo):
@@ -317,7 +313,7 @@ class TestPlacingTheRowsInAForm:
         )
 
         assert rows[1]["key"] == "ai_presets.text"
-        assert "requires" not in rows[1] and "requiresHides" not in rows[1]
+        assert "requires" not in rows[1]
 
     def test_two_needs_after_one_field_keep_their_order(self, repo):
         from omnia.core.intelligence.providers.presets import AINeed
@@ -421,7 +417,7 @@ class TestPlacingTheRowsInAForm:
         assert speech["sectionHelp"] == rows[keys.index("hint_strength")]["sectionHelp"]
         assert keys[keys.index("llm_feedback") + 1] == "ai_presets.text"
         text = rows[keys.index("ai_presets.text")]
-        assert (text["requires"], text["requiresHides"]) == ("llm_feedback", True)
+        assert text["requires"] == "llm_feedback"
 
     def test_voice_answer_places_sentence_embedding_under_the_meaning_check(self, repo):
         from omnia.plugins.reviewing.voice_answer import VoiceAnswerPlugin
@@ -434,7 +430,7 @@ class TestPlacingTheRowsInAForm:
         assert keys[keys.index("semantic_check") + 1] == "ai_presets.embeddings"
         row = rows[keys.index("ai_presets.embeddings")]
         # Shown only while the meaning check is on, in its group, like the feedback's model.
-        assert (row["requires"], row["requiresHides"]) == ("semantic_check", True)
+        assert row["requires"] == "semantic_check"
         assert row["requiresLabel"] == "Also check meaning"
         assert row["section"] == rows[keys.index("semantic_check")]["section"]
         assert (row["kind"], row["label"]) == ("embeddings", "Sentence embedding model")

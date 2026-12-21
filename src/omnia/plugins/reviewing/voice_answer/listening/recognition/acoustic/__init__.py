@@ -7,6 +7,8 @@
   answer aligned with the transcript yet heard otherwise, each a :class:`Candidate`) and what
   the scores accept, composed of the sources in
   :mod:`omnia.plugins.reviewing.voice_answer.listening.candidate_sources`.
+- ``sound_gate``: :class:`SoundGate`, by sounds only a candidate whose phonemes are close to the
+  ones the model recognised can be accepted.
 
 Pure: no ``aqt``/``anki`` imports.
 """

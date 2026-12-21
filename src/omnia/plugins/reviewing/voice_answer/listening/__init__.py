@@ -20,5 +20,6 @@ Subpackages: ``recognition`` (the prompt the speech model is sent, its retry and
 the Recognition settings), ``candidate_sources`` (what the Acoustic check weighs against what
 was heard: the whole answers, missed key phrases, aligned stretches) and ``answer_side`` (moving
 on from the answer side by voice: by itself when right, saying the answer again when wrong, or
-saying "done"; and its settings).
+saying "done"; and its settings) and ``lent`` (one answer heard and scored for a feature that
+asks a card's question itself, through the core ``SpokenAnswers`` seam, ADR-124).
 """

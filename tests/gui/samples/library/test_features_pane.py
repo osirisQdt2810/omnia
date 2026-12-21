@@ -141,6 +141,7 @@ class TestItsTabs:
             ("thread_view", "Conversation View"),
             ("study_path", "Study Path"),
             ("step_through", "Step-through"),
+            ("wordweb_voice", "Wordweb by voice"),
         ]
         assert all(tab.has_guide and tab.description for tab in tabs)
 
@@ -195,7 +196,8 @@ class TestOneStoredValueTwoViews:
         repo = FakeRepo(_installed("ankivocabulary", catalog=catalog))
         panes = _panes(catalog, tmp_path, repo)
         vocab = catalog.get("ankivocabulary")
-        assert panes.payload(vocab)["features"] == []
+        # Its own feature (Wordweb by voice) is listed: it declares it.
+        assert [f["id"] for f in panes.payload(vocab)["features"]] == ["wordweb_voice"]
         entry = {
             "enabled": True,
             "question_field": "Word",
@@ -213,9 +215,12 @@ class TestOneStoredValueTwoViews:
         # A blank where the default is not blank is a choice, and is kept (NoteTypeMap).
         assert stored == {**entry, "fallback_field": ""}
         payload = panes.payload(vocab, choices=_CHOICES)
-        assert [f["id"] for f in payload["features"]] == ["thread_view"]
+        assert [f["id"] for f in payload["features"]] == [
+            "wordweb_voice",
+            "thread_view",
+        ]
         assert payload["featuresNote"] == ""
-        assert _rows(payload["features"][0])[_VOCAB]["question_field"] == "Word"
+        assert _rows(payload["features"][1])[_VOCAB]["question_field"] == "Word"
 
     def test_removing_it_takes_the_feature_off_its_sample_pane(self, catalog, tmp_path):
         sections = _installed("ankivocabulary", catalog=catalog)
@@ -223,7 +228,8 @@ class TestOneStoredValueTwoViews:
         repo = FakeRepo(sections)
         panes = _panes(catalog, tmp_path, repo)
         vocab = catalog.get("ankivocabulary")
-        assert [f["id"] for f in panes.payload(vocab)["features"]] == ["thread_view"]
+        listed = [f["id"] for f in panes.payload(vocab)["features"]]
+        assert listed == ["wordweb_voice", "thread_view"]
 
         panes.save_feature(
             panes.feature("thread_view"),
@@ -231,7 +237,7 @@ class TestOneStoredValueTwoViews:
         )
 
         assert repo.sections["thread_view"]["note_types"] == {}
-        assert panes.payload(vocab)["features"] == []
+        assert [f["id"] for f in panes.payload(vocab)["features"]] == ["wordweb_voice"]
 
     def test_a_feature_added_to_a_sample_not_installed_is_not_listed_there(
         self, catalog, tmp_path
@@ -241,7 +247,7 @@ class TestOneStoredValueTwoViews:
 
         payload = _panes(catalog, tmp_path, repo).payload(catalog.get("ankivocabulary"))
 
-        assert payload["features"] == []
+        assert [f["id"] for f in payload["features"]] == ["wordweb_voice"]
 
 
 class TestTodaysSettingsAfterTheUpdate:

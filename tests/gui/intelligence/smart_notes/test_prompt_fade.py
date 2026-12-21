@@ -112,12 +112,13 @@ def test_a_user_tool_that_declares_nothing_keeps_reading_the_prompt(monkeypatch)
 
 
 def test_the_sample_tools_declare_what_they_read_and_call(sample_tools):
-    # Each reads only the fields its params name, and only the speaking one calls the row's
+    # Each reads only the fields its params name, and only the speaking ones call the row's
     # provider: so a leftover prompt on their rows is dead text, and so are the Provider /
     # Model / Voice cells of every row but a spoken one.
+    speaking = ("speak-first-item", "family-cloze-audio")
     for slug in sample_tools.tools:
         cls = get_tool(f"user:{slug}")
-        assert cls.uses_provider is (slug == "speak-first-item"), slug
+        assert cls.uses_provider is (slug in speaking), slug
         assert cls.reads_prompt({"source_field": "Synonyms"}) is False, slug
     assert get_tool("user:pick-relation").reads_prompt({"source_field": ""}) is False
 

@@ -3,7 +3,9 @@ answers given on a card as core events, the web-asset injector, ``window.omniaCa
 (:mod:`.card_facts`) and Anki's replay handed to a template's ``window.omniaReplay``
 (:mod:`.template_replay`), both installed with the injector, and where reviewer widgets sit (Anki's
 bottom bar in :mod:`.bottom_bar`, a card template's slot in :mod:`.placement`, with the
-corners).
+corners). A card is answered by voice through :mod:`.voice_input` (a spoken answer to what the
+card declared) and :mod:`.spoken_answer` (one answer heard and scored for a feature that asks
+the card itself, ADR-124).
 
 Modules:
 

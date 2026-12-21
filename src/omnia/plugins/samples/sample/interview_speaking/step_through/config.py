@@ -60,6 +60,7 @@ class StepThroughNoteType(PersistedModel):
     )
     parts_field: str = Field(
         DEFAULT_PARTS_FIELD,
+        requires="enabled",
         title=Text(
             "Field with the answer's parts", "Field chứa các phần của câu trả lời"
         ),
@@ -88,6 +89,7 @@ class StepThroughNoteType(PersistedModel):
     )
     answer_field: str = Field(
         DEFAULT_ANSWER_FIELD,
+        requires="enabled",
         title=Text("Field with the whole answer", "Field chứa cả câu trả lời"),
         renders_as="note_field",
         description=Help(
@@ -111,6 +113,7 @@ class StepThroughNoteType(PersistedModel):
     )
     key_phrases_field: str = Field(
         DEFAULT_KEY_PHRASES_FIELD,
+        requires="enabled",
         title=Text("Key phrases field", "Field cụm từ khóa"),
         renders_as="note_field",
         description=Help(

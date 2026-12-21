@@ -296,20 +296,9 @@ class FeatureSettings:
         the map's edit, ``{"entries": {note type: entry}, "removed": [note type]}``; a bundle's
         form posts each member's switch under :data:`MEMBER_KEY` instead.
         """
+        rows = self._posted_rows(values)
         edit = values.get(NOTE_TYPES_KEY)
-        entries = edit.get("entries") if isinstance(edit, Mapping) else None
         removed = edit.get("removed") if isinstance(edit, Mapping) else None
-        rows = {
-            str(name): dict(entry)
-            for name, entry in (entries.items() if isinstance(entries, Mapping) else ())
-            if isinstance(entry, Mapping)
-        }
-        # A bundle member's switch (``members_payload``): its note type's row, its switch only.
-        rows.update(
-            (key[len(MEMBER_KEY) :], {ENABLED_KEY: value})
-            for key, value in values.items()
-            if key.startswith(MEMBER_KEY) and isinstance(value, bool)
-        )
         form = {
             key: value
             for key, value in values.items()
@@ -317,6 +306,18 @@ class FeatureSettings:
         }
         gone = [str(name) for name in removed] if isinstance(removed, list) else []
         return self.save(form, rows, gone)
+
+    def refusal(self, values: Mapping[str, Any]) -> str:
+        """Why the posted form may not be saved because a note type is being switched on, or
+        ``""``: the feature's own :meth:`~SampleFeature.refusal` for each switch turned on.
+        """
+        for name, row in self._posted_rows(values).items():
+            was_on = bool(self._rows.get(name, {}).get(ENABLED_KEY))
+            if row.get(ENABLED_KEY) is True and not was_on:
+                reason = self.feature.refusal(name)
+                if reason:
+                    return reason
+        return ""
 
     def save(
         self,
@@ -361,6 +362,24 @@ class FeatureSettings:
         return ""
 
     # --- internals -------------------------------------------------------------------------
+    @staticmethod
+    def _posted_rows(values: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+        """Every note type's row the page posted: the map's entries, and a bundle member's
+        switch (``members_payload``) as its note type's row, its switch only."""
+        edit = values.get(NOTE_TYPES_KEY)
+        entries = edit.get("entries") if isinstance(edit, Mapping) else None
+        rows = {
+            str(name): dict(entry)
+            for name, entry in (entries.items() if isinstance(entries, Mapping) else ())
+            if isinstance(entry, Mapping)
+        }
+        rows.update(
+            (key[len(MEMBER_KEY) :], {ENABLED_KEY: value})
+            for key, value in values.items()
+            if key.startswith(MEMBER_KEY) and isinstance(value, bool)
+        )
+        return rows
+
     def _posted(self, name: str, row: Mapping[str, Any]) -> dict[str, Any]:
         """What ``name``'s row writes: all of it when new, its changes (and ``enabled``) else."""
         shown = self._rows.get(name)

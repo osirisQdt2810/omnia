@@ -470,7 +470,7 @@ class TestWhatAnUpdateBrings:
 
 class TestItsFeatures:
     def test_a_sample_with_none_says_so(self, catalog, tmp_path):
-        payload = _panes(catalog, tmp_path).payload(catalog.get("ankivocabulary"))
+        payload = _panes(catalog, tmp_path).payload(catalog.get("learning-quiz"))
 
         assert payload["features"] == []
         assert payload["featuresNote"].startswith(

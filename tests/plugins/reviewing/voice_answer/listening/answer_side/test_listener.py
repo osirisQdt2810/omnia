@@ -484,6 +484,8 @@ class TestTheCardsOwnSpeechModel:
 RIGHT_MOVES_ON = VoiceAnswerSettings(move_on_when_right=True)
 #: "Say it again when it was wrong" on, at most 3 tries (the default).
 WRONG_AGAIN = VoiceAnswerSettings(say_again_when_wrong=True)
+#: Saying it again, and a match moving on by itself.
+AGAIN_THEN_ON = VoiceAnswerSettings(say_again_when_wrong=True, move_on_when_right=True)
 
 
 #: Each verdict's clips, by file name.
@@ -569,7 +571,7 @@ class TestMoveOnWhenItWasRight:
 
 class TestSayItAgainWhenItWasWrong:
     def test_a_match_says_correct_then_moves_on(self):
-        rig = _Rig(WRONG_AGAIN, first="pounds", said="pounce")
+        rig = _Rig(AGAIN_THEN_ON, first="pounds", said="pounce")
         rig.show_answer()
         rig.settle()
         assert rig.done.phase == LISTENING
@@ -587,7 +589,7 @@ class TestSayItAgainWhenItWasWrong:
         assert rig.stt.calls[0][1]["language"] == "en"
 
     def test_a_miss_says_not_quite_and_listens_again_after_the_clip(self):
-        rig = _Rig(WRONG_AGAIN, first="pounds", said="bounce")
+        rig = _Rig(AGAIN_THEN_ON, first="pounds", said="bounce")
         rig.show_answer()
         rig.settle()
 
@@ -644,7 +646,7 @@ class TestSayItAgainWhenItWasWrong:
         assert rig.done.phase == LISTENING and rig.listener.starts == 13
 
     def test_no_answer_counts_as_wrong(self):
-        rig = _Rig(WRONG_AGAIN, first="", said="pounce")
+        rig = _Rig(AGAIN_THEN_ON, first="", said="pounce")
         rig.show_answer()
         rig.settle()
 
@@ -652,6 +654,54 @@ class TestSayItAgainWhenItWasWrong:
         rig.say()
         rig.clip_plays()
         rig.bridge.fire_timers(MEDIA_GRACE_MS)
+        assert rig.bridge.default_answers == 1
+
+    def test_a_match_with_move_on_off_falls_back_to_done(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, done_enabled=True)
+        rig = _Rig(settings, first="pounds", said="pounce")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+
+        assert rig.bridge.played in ([_clip(n)] for n in _SAID[CORRECT])
+        assert rig.bridge.tooltips[-1] == "Right. Say “done” to move on."
+        assert rig.bridge.default_answers == 0
+        rig.clip_plays()
+        rig.settle()
+        assert rig.done.phase == LISTENING and rig.done.action == "done"
+        rig.say("Done.")
+        assert rig.bridge.default_answers == 1
+
+    def test_a_match_with_move_on_and_done_off_waits(self):
+        rig = _Rig(WRONG_AGAIN, first="pounds", said="pounce")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+        rig.clip_plays()
+        rig.bridge.fire_all_timers()
+
+        assert rig.bridge.tooltips[-1] == "Right. The card waits for you."
+        assert rig.done.phase == IDLE and rig.bridge.default_answers == 0
+
+    def test_out_of_tries_falls_back_to_done(self):
+        settings = VoiceAnswerSettings(
+            say_again_when_wrong=True, say_again_tries=1, done_enabled=True
+        )
+        rig = _Rig(settings, first="pounds", said="bounce")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+
+        assert rig.bridge.tooltips[-1] == (
+            "Not quite — heard: “bounce”. Say “done” to move on."
+        )
+        rig.clip_plays()
+        rig.settle()
+        assert rig.done.phase == LISTENING
+        rig.say("Done.")
         assert rig.bridge.default_answers == 1
 
     def test_done_is_not_accepted_while_it_is_on(self):

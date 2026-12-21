@@ -64,6 +64,15 @@ class SampleFeature(ABC):
         that is :meth:`idle`'s to decide.
         """
 
+    @classmethod
+    def refusal(cls, note_type: str) -> str:
+        """Why the feature may not be switched on for ``note_type`` now, or ``""``: it may.
+
+        Asked by the settings before a note type's switch is saved on; a reason refuses the
+        save (the switch stays off) and is shown. Nothing refuses by default.
+        """
+        return ""
+
     def idle(self, ctx: PluginContext) -> None:  # noqa: B027 - optional hook, a no-op
         """The feature is on for no note type at this start: the learner switched it off.
 

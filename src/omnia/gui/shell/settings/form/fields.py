@@ -403,6 +403,10 @@ def field_payloads(
             payload["control"] = "number"
             payload["inline"] = inlined
         payload.update(_requires_payload(field, by_key, owned))
+        group_switch = _group_switch(field, by_key, owned)
+        if group_switch is not None:
+            # The row's whole group is that switch's child (``Group.requires``).
+            payload["sectionRequires"] = group_switch
         if field.views is not None:
             # A way of looking at the rows below, drawn on this row; nothing is saved for it.
             payload["views"] = {
@@ -435,11 +439,20 @@ def _requires_payload(
         if "!=" in field.requires:
             # Freed by every value BUT this one.
             payload["requiresNot"] = True
-    if not field.dim_when_off:
-        # A child of its switch: hidden while the switch is off (its value kept), unless it
-        # asked to be greyed with the reason instead.
-        payload["requiresHides"] = True
+    # A child of its switch: hidden while the switch is off (its value kept), never greyed.
     return payload
+
+
+def _group_switch(
+    field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
+) -> Optional[str]:
+    """The switch ``field``'s group acts under, when it is a ``bool`` row of this form."""
+    if not field.section_requires:
+        return None
+    switch = by_key.get(field.section_requires)
+    if switch is None or switch.key in owned or switch.kind != "bool":
+        return None
+    return switch.key
 
 
 def _view_of(
@@ -521,13 +534,13 @@ def _required_switch(
 ) -> Optional[tuple[ConfigField, str]]:
     """The switch ``field`` only acts under and the value it wants (``""`` for a ``bool``).
 
-    ``None`` when it names none the page draws. The page greys ``field`` while that switch is
+    ``None`` when it names none the page draws. The page hides ``field`` while that switch is
     off, so the switch has to be a ``bool`` row of the SAME form (or a number, off at 0), or (``"<key>=<value>"``) a
     ``choice`` row of it offering that value, or a field picker offering it as a fixed entry
     (``"<key>!=<value>"``: any other value): a key
     spelt wrong, a value the choice does not
     offer, a field the plugin hides, one a track owns, or the field itself would leave the page
-    looking for a control that is not there. Not resolving costs the greying, never the field.
+    looking for a control that is not there. Not resolving costs the hiding, never the field.
     """
     key, _, wanted = field.requires.replace("!=", "=", 1).partition("=")
     switch = by_key.get(key) if key else None

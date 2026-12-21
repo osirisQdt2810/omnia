@@ -12,7 +12,7 @@ Modules:
 - ``registry``: :data:`HINTS`, the levels by the id the setting stores.
 - ``aids``: :class:`HintAids`, what a level may ask beyond the speech model (sound-alikes, the
   Scoring model).
-- ``fields``: Voice Answer's recognition settings (under Listening & recognition), declared once.
+- ``fields``: Voice Answer's recognition settings (under Recognition), declared once.
 
 One subpackage per level: ``off`` (no prompt), ``acoustic`` (no prompt, the take scored against
 the answer after), ``light`` (the card's context, the answer masked), ``lead_in`` (an example

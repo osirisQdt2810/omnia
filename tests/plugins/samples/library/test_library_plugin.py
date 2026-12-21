@@ -70,6 +70,7 @@ class TestRegistration:
             "thread_view",
             "study_path",
             "step_through",
+            "wordweb_voice",
         )
 
 

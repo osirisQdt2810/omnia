@@ -1042,6 +1042,35 @@
    "voice": "random:en"
   },
   {
+   "audio_tag": "html5",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Word (quiz)",
+     "kind": "hard",
+     "recompute": true
+    }
+   ],
+   "enabled": true,
+   "field": "Relation (family cloze audio)",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Word (quiz)}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {
+      "quiz_field": "Word (quiz)"
+     },
+     "tool": "user:family-cloze-audio"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-US-JennyNeural"
+  },
+  {
    "depends_on": [
     {
      "auto": false,

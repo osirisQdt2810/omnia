@@ -1,4 +1,4 @@
-"""Voice Answer's recognition settings (under Listening & recognition), declared once (pure).
+"""Voice Answer's recognition settings (under Recognition), declared once (pure).
 
 Each field here is assigned to its key in Voice Answer's settings model
 (:class:`~omnia.plugins.reviewing.voice_answer.config.VoiceAnswerSettings`), so the form draws
