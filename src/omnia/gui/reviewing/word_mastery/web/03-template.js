@@ -151,7 +151,7 @@
       }
       box.body.appendChild(pairList("front_swaps", ui.front_ask_from, template.swaps.front,
         extra));
-      box.body.appendChild(pairList("back_audio_swaps", ui.back_play_audio,
+      box.body.appendChild(pairList("back_swaps", ui.back_play_audio,
         template.swaps.back, []));
       return box.node;
     }
@@ -243,7 +243,10 @@
       wrap.appendChild(line(helpLink(words, key), extra.concat([add])));
       const list = el("div", "ms-pair-list");
       wrap.appendChild(list);
-      const pairs = values[key];
+      if (!Array.isArray(values[key])) { values[key] = []; }
+      const groups = values[key];
+      // A group always has its list of linked pairs (`with`), empty for none.
+      groups.forEach(function (g) { if (!Array.isArray(g.with)) { g.with = []; } });
       function usable(name) { return name !== values.answer_field; }
       function options(names, value) {
         const out = [{value: "", label: ui.field_none}].concat(names.filter(usable)
@@ -254,7 +257,7 @@
         }
         return out;
       }
-      // Under each pair, what the check found about it.
+      // Under each pair (a group's own, or one linked to it), what the check found about it.
       let slots = [];
       function drawFindings() {
         slots.forEach(function (slot) {
@@ -270,45 +273,87 @@
         });
       }
       env.pairDrawers[template.name + "\u001f" + key] = drawFindings;
+
+      /**
+       * One pair's row: its two fields, the arrow (→ one way, ↔ both ways: a click turns it),
+       * + (a group's own pair only: link another pair to it) and ✕.
+       * @param {!Object} pair `{from, to, both}`.
+       * @param {?function()} onLink Links a pair to the group (null on a linked pair).
+       * @param {function()} onRemove
+       * @param {boolean} linked A pair linked to a group: drawn one level in.
+       */
+      function pairRow(pair, onLink, onRemove, linked) {
+        const row = el("div", linked ? "ms-pair ms-pair--linked" : "ms-pair");
+        row.appendChild(select(options(Object.keys(choices), pair.from), pair.from, words,
+          function (v) {
+            pair.from = v;
+            if ((choices[v] || []).indexOf(pair.to) < 0) { pair.to = ""; }
+            draw();
+            env.edited(true);
+          }));
+        const arrow = el("button", "ms-arrow", pair.both ? "↔" : "→");  // i18n: keep (arrows)
+        arrow.type = "button";
+        arrow.title = pair.both ? ui.both_ways : ui.one_way;
+        arrow.setAttribute("aria-label", arrow.title);
+        arrow.setAttribute("aria-pressed", pair.both ? "true" : "false");
+        arrow.addEventListener("click", function () {
+          if (pair.both) { delete pair.both; } else { pair.both = true; }
+          draw();
+          env.edited(true);
+        });
+        row.appendChild(arrow);
+        row.appendChild(select(options(choices[pair.from] || [], pair.to), pair.to, words,
+          function (v) {
+            pair.to = v;
+            env.edited(true);
+          }));
+        if (onLink) {
+          const link = el("button", "ms-btn ms-link-pair", "+");  // i18n: keep (a symbol)
+          link.type = "button";
+          link.title = ui.link_pair;
+          link.setAttribute("aria-label", ui.link_pair);
+          link.addEventListener("click", onLink);
+          row.appendChild(link);
+        }
+        const drop = el("button", "ms-btn ms-remove", "✕");  // i18n: keep (a symbol)
+        drop.type = "button";
+        drop.title = ui.remove_pair;
+        drop.setAttribute("aria-label", ui.remove_pair);
+        drop.addEventListener("click", onRemove);
+        row.appendChild(drop);
+        list.appendChild(row);
+        const found = el("ul", linked ? "ms-checks ms-pair-checks ms-pair-checks--linked"
+          : "ms-checks ms-pair-checks");
+        list.appendChild(found);
+        slots.push({pair: pair, node: found});
+      }
+
       function draw() {
         list.textContent = "";
         slots = [];
-        if (!pairs.length) { list.appendChild(el("p", "ms-empty ms-pairs-empty", ui.no_pairs)); }
-        pairs.forEach(function (pair, i) {
-          const row = el("div", "ms-pair");
-          row.appendChild(select(options(Object.keys(choices), pair.from), pair.from, words,
-            function (v) {
-              pair.from = v;
-              if ((choices[v] || []).indexOf(pair.to) < 0) { pair.to = ""; }
-              draw();
-              env.edited(true);
-            }));
-          row.appendChild(el("span", "ms-arrow", "→"));  // i18n: keep (an arrow)
-          row.appendChild(select(options(choices[pair.from] || [], pair.to), pair.to, words,
-            function (v) {
-              pair.to = v;
-              env.edited(true);
-            }));
-          const drop = el("button", "ms-btn ms-remove", "✕");  // i18n: keep (a symbol)
-          drop.type = "button";
-          drop.title = ui.remove_pair;
-          drop.setAttribute("aria-label", ui.remove_pair);
-          drop.addEventListener("click", function () {
-            pairs.splice(i, 1);
+        if (!groups.length) { list.appendChild(el("p", "ms-empty ms-pairs-empty", ui.no_pairs)); }
+        groups.forEach(function (group, i) {
+          pairRow(group, function () {
+            group.with.push({from: "", to: ""});
+            draw();
+          }, function () {
+            groups.splice(i, 1);
             draw();
             env.edited(true);
+          }, false);
+          group.with.forEach(function (pair, j) {
+            pairRow(pair, null, function () {
+              group.with.splice(j, 1);
+              draw();
+              env.edited(true);
+            }, true);
           });
-          row.appendChild(drop);
-          list.appendChild(row);
-          const found = el("ul", "ms-checks ms-pair-checks");
-          list.appendChild(found);
-          slots.push({pair: pair, node: found});
         });
         drawFindings();
       }
       add.disabled = !Object.keys(choices).some(usable);
       add.addEventListener("click", function () {
-        pairs.push({from: "", to: ""});
+        groups.push({from: "", to: "", with: []});
         draw();
       });
       draw();

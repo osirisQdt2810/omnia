@@ -234,13 +234,13 @@ class TestSaving:
         self._save(form, state)
 
         typing = _stored(repo)["Vocab"]["templates"]["Typing"]
-        assert typing["front_swaps"] == [{"from": "Back", "to": "Example"}]
-        assert "back_audio_swaps" not in typing
+        assert typing["front_swaps"] == [{"from": "Back", "to": "Example", "with": []}]
+        assert "back_swaps" not in typing
 
     def test_an_incomplete_pair_alone_changes_nothing(self, repo):
         form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
         state = _state(form, "Vocab")
-        state["templates"]["Typing"]["back_audio_swaps"] = [{"from": "", "to": ""}]
+        state["templates"]["Typing"]["back_swaps"] = [{"from": "", "to": ""}]
 
         self._save(form, state)
 
@@ -252,7 +252,7 @@ class TestSaving:
         form, _ = _form(repo, {"Vocab": entry}, ["Vocab"])
         state = _state(form, "Vocab")
         assert state["templates"]["Typing"]["front_swaps"] == [
-            {"from": "Back", "to": "Example"}
+            {"from": "Back", "to": "Example", "with": []}
         ]
         state["templates"]["Typing"]["front_swaps"] = []
 
@@ -383,6 +383,13 @@ class TestCopying:
         assert _stored(repo)["Words"] == _ENTRY
         assert _stored(repo)["Vocab"] == _ENTRY
 
+    def test_a_stored_setup_switched_off_is_asked_about_too(self, repo):
+        off = {"enabled": False, "choice_below": 0.5}
+        form, _ = _form(repo, {"Vocab": _ENTRY, "Words": off}, ["Vocab", "Words"])
+
+        assert form.copy("Vocab", "Words", "en") == {"exists": "Words"}
+        assert _stored(repo)["Words"] == off
+
     def test_a_managed_target_is_asked_about_first(self, repo):
         other = {"enabled": True, "choice_below": 0.5}
         form, _ = _form(repo, {"Vocab": _ENTRY, "Words": other}, ["Vocab", "Words"])
@@ -470,7 +477,7 @@ class TestFindingsAboutOnePair:
                 "templates": {
                     "Typing": {
                         "answer_field": "Front",
-                        "back_audio_swaps": [{"from": "Back", "to": "Example"}],
+                        "back_swaps": [{"from": "Back", "to": "Example"}],
                     }
                 },
             }
@@ -487,7 +494,7 @@ class TestFindingsAboutOnePair:
         assert [line["pair"] for line in lines] == [
             {
                 "template": "Typing",
-                "side": "back_audio_swaps",
+                "side": "back_swaps",
                 "from": "Back",
                 "to": "Example",
             },

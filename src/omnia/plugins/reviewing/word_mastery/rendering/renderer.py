@@ -9,9 +9,10 @@ says, renders that copy with Anki's card-layout renderer, and copies the result 
 in place. The stored note type is never written, so mobile, AnkiWeb and every other screen show
 the template as written.
 
-* a front swap: the front asks from the pair's other field, the answer hidden in it;
+* a front swap: the front shows the group's other fields (its pair and its linked pairs, each
+  one way or both ways), the answer hidden in a text one;
 * a card that asks to type its answer and has no box for it: a ``{{type:…}}`` box is added;
-* a back audio swap: the back plays the pair's other audio;
+* a back swap: the back shows the group's other fields, whatever they hold;
 * a Level-2 round: the back shows the item asked, under its target's label, and plays only
   that item's clip: its target's Sound field, wherever the back plays it, plays the one clip
   (:data:`~.rewrite.CLIP_FILTER`), and the clip is added when the back plays none of it.
@@ -205,8 +206,8 @@ class CardRenderer:
         question, answer, boxed = qfmt, afmt, False
         if plan.front_swap is not None:
             pair = plan.front_swap
-            swap = FieldSwap.companions(
-                names, pair.source, pair.target, kinds=kinds, mask=spec.swap_mask
+            swap = FieldSwap.of_group(
+                pair, names, kinds=kinds, mask=spec.swap_mask
             ).held_by(fields)
             question = self._rewriter.swap(question, swap)
         if plan.asks:
@@ -215,9 +216,7 @@ class CardRenderer:
             question = self._rewriter.add_type_box(question, field)
         if plan.back_swap is not None:
             pair = plan.back_swap
-            swap = FieldSwap.companions(
-                names, pair.source, pair.target, kinds=kinds, audio_only=True
-            ).held_by(fields)
+            swap = FieldSwap.of_group(pair, names, kinds=kinds).held_by(fields)
             answer = self._rewriter.swap(answer, swap)
         round_ = plan.round
         if plan.asks and round_ is not None and round_.level == 2 and round_.item:

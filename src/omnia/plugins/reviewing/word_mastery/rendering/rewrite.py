@@ -3,9 +3,10 @@
 Pure: no ``aqt``/``anki`` imports. The stored note type is never written: the renderer
 (:mod:`.renderer`) hands the rewritten copy to Anki's card-layout renderer for one showing.
 
-* :class:`FieldSwap` — which field stands in for which: the field asked from, and its
-  companions (``Definition (audio filename)`` for ``Definition``), each to the same companion
-  of the other field when the note type has one.
+* :class:`FieldSwap` — which field stands in for which on one showing: a swap group's pair and
+  its linked pairs, each one way or both ways (every pair replaced at once, so ``A ↔ B`` puts
+  each in the other's place). A group stored before linked pairs also takes the companions of
+  its pair (``Definition (audio)`` for ``Definition``), to the same companion of the other.
 * :class:`TemplateRewriter` — the rewrite itself, tag by tag: ``{{Field}}`` with any filters,
   and the ``{{#Field}}``/``{{^Field}}``/``{{/Field}}`` sections that test it. A use through
   ``type:`` or ``cloze:`` is left alone: that box or deletion asks for the field itself.
@@ -18,6 +19,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    IMPLIED_AUDIO,
+)
+from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    SwapPair as SwapGroup,
+)
 
 #: The filter that hides the answer in a swapped-in text field; answered by the renderer's
 #: ``field_filter`` hook, during the renders it makes, and by nothing else.
@@ -28,6 +35,10 @@ CLIP_FILTER = "omnia_clip"
 ITEM_FILTER = "omnia_item"
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
 _SECTION_MARKS = "#^/"
+#: A ``<script>`` element, and an HTML tag (its attributes): a field used inside either is
+#: markup, not content (:meth:`TemplateRewriter.markup_fields`).
+_SCRIPT = re.compile(r"<script\b.*?</script\s*>", re.S | re.I)
+_HTML_TAG = re.compile(r"<[A-Za-z][^<>]*>")
 #: Uses that ask for the field itself (a typing box, a cloze deletion): never swapped.
 _FIXED = frozenset({"type", "cloze"})
 
@@ -43,6 +54,53 @@ class FieldSwap:
 
     pairs: tuple[tuple[str, str], ...] = ()
     masked: frozenset[str] = frozenset()
+
+    @classmethod
+    def of_group(
+        cls,
+        pair: SwapGroup,
+        fields: Sequence[str],
+        *,
+        kinds: Mapping[str, str | None],
+        mask: bool = False,
+    ) -> FieldSwap:
+        """The fields ``pair`` (a swap group) puts in place of others on one showing.
+
+        Its pair and each linked pair, in each direction they swap; a group stored before linked
+        pairs takes its pair's companions instead (:meth:`companions`). ``mask``: hide the answer
+        in the targets that hold text.
+        """
+        if pair.implied:
+            implied = cls.companions(
+                fields,
+                pair.source,
+                pair.target,
+                kinds=kinds,
+                audio_only=pair.implied == IMPLIED_AUDIO,
+                mask=mask,
+            )
+            if pair.both:
+                reverse = tuple((b, a) for a, b in implied.pairs)
+                return cls._of(implied.pairs + reverse, kinds, mask)
+            return implied
+        names = set(fields)
+        pairs = [
+            (a, b)
+            for row in pair.rows()
+            for a, b in row.mapping()
+            if a in names and b in names
+        ]
+        return cls._of(tuple(pairs), kinds, mask)
+
+    @classmethod
+    def _of(
+        cls,
+        pairs: tuple[tuple[str, str], ...],
+        kinds: Mapping[str, str | None],
+        mask: bool,
+    ) -> FieldSwap:
+        masked = frozenset(b for _a, b in pairs if mask and kinds.get(b) == KIND_TEXT)
+        return cls(pairs, masked)
 
     @classmethod
     def companions(
@@ -176,6 +234,23 @@ class TemplateRewriter:
         if self.has_type_box(source, answer_field):
             return source
         return f"{source}\n{{{{type:{answer_field}}}}}"
+
+    @staticmethod
+    def markup_fields(source: str) -> set[str]:
+        """The fields ``source`` uses inside markup: a tag's attribute (``<audio
+        src="{{Clip}}">``) or a ``<script>``, where only the kind it holds now can work.
+        """
+        spans = [m.span() for m in _SCRIPT.finditer(source)]
+        spans += [m.span() for m in _HTML_TAG.finditer(source)]
+        found: set[str] = set()
+        for match in _TAG.finditer(source):
+            stripped = match.group(1).strip()
+            if not stripped or stripped[0] in _SECTION_MARKS:
+                continue
+            name = stripped.split(":")[-1].strip()
+            if any(start <= match.start() < end for start, end in spans):
+                found.add(name)
+        return found
 
     @staticmethod
     def shown_fields(source: str) -> list[str]:

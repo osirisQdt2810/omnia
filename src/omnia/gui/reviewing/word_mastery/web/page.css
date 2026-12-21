@@ -128,6 +128,7 @@ select:disabled { opacity: .5; }
 /* "Copy this setup to…" under the block's name, and its "Replace?" question. */
 .ms-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .ms-copy-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--t-help); }
+.ms-copy-ask[hidden] { display: none; }
 .ms-checks .ms-block { color: var(--danger, #c0392b); }
 .ms-checks .ms-block::marker { color: var(--danger, #c0392b); }
 .ms-penalties > summary { cursor: pointer; padding: 6px 0; }
@@ -169,16 +170,25 @@ select:disabled { opacity: .5; }
 .ms-pair-list { display: flex; flex-direction: column; gap: 4px; padding: 0 0 6px 14px; }
 .ms-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ms-pairs-empty { margin: 0; font-size: var(--t-help); }
-.ms-remove { height: 24px; padding: 0 8px; }
+.ms-remove, .ms-link-pair { height: 24px; padding: 0 8px; }
+/* A pair linked to a group: one level in, its findings in the same column. */
+.ms-pair--linked { margin-left: 24px; }
 .ms-add { height: 24px; padding: 0 10px; }
 .ms-mask { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-help); }
-.ms-arrow { color: var(--fg-muted); }
+/* The arrow between a pair's fields is a button: → one way, ↔ both ways. */
+.ms-arrow {
+  min-width: 28px; height: 24px; padding: 0 6px; border: 1px solid transparent;
+  border-radius: 6px; background: none; color: var(--fg-muted); font: inherit; cursor: pointer;
+}
+.ms-arrow:hover { border-color: var(--hairline); color: var(--fg); }
+.ms-arrow[aria-pressed="true"] { color: var(--accent, var(--fg)); font-weight: 650; }
 .ms-control { flex-wrap: wrap; }
 .ms-global { display: flex; flex-direction: column; }
 .ms-global > .ms-row:first-child { border-top: 0; }
 /* A finding about one swap pair, in small text under that pair. */
 .ms-pair-checks { margin: 0 0 2px; padding-left: 18px; }
 .ms-pair-checks[hidden] { display: none; }
+.ms-pair-checks--linked { padding-left: 42px; }
 
 /* The card templates: one tab each, in a strip that never wraps. Tabs that do not fit scroll
    sideways, an edge with more beyond it fading out; a long name ends in "…" (the tab's tooltip

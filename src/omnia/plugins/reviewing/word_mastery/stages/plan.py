@@ -12,8 +12,8 @@ by themselves:
 3. **the swaps** — once the memory reaches the template's swap thresholds (by default Level 1's
    type level: the note type's Type thresholds, whatever the ticks), with the template's
    ``swap_share``, the front asks from one of its ``front_swaps`` and, drawn apart, the back
-   plays one of its ``back_audio_swaps`` (ADR-093), each pair picked at random among those whose
-   target this note fills. A Level-2 round swaps nothing.
+   shows one of its ``back_swaps`` (ADR-093), each group picked at random among those whose
+   pair's target this note fills; a group swaps its linked pairs with it. A Level-2 round swaps nothing.
 
 Level 1 and Level 2 each have their own ticks (:meth:`~.template_spec.TemplateSpec.ticks`).
 """
@@ -149,9 +149,7 @@ class ShowPlanner:
         front = back = None
         if self._swaps_now(spec, memory) and (round_ is None or round_.level == 1):
             front = _pick(spec.front_swaps, spec.swap_share, fields, f"{seed}\x1ffront")
-            back = _pick(
-                spec.back_audio_swaps, spec.swap_share, fields, f"{seed}\x1fback"
-            )
+            back = _pick(spec.back_swaps, spec.swap_share, fields, f"{seed}\x1fback")
         forms = (
             spec.ticks(round_.level).order(round_.wanted) if round_ is not None else ()
         )

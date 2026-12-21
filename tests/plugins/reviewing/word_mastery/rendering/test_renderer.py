@@ -146,7 +146,7 @@ class TestWhatIsRendered:
         ],
     )
     def test_the_back_plays_the_picked_pair(self, monkeypatch, picked, played):
-        spec = TemplateSpec("Card 1", back_audio_swaps=(picked,) if picked else ())
+        spec = TemplateSpec("Card 1", back_swaps=(picked,) if picked else ())
         plan = ShowPlan(1, 0, spec, None, back_swap=picked)
         env = _Env(monkeypatch, plan, qfmt="{{Front}}", afmt="{{Definition (audio)}}")
         env.render()
@@ -157,7 +157,7 @@ class TestWhatIsRendered:
 
     def test_an_asking_card_swaps_its_back_too(self, monkeypatch):
         pair = SwapPair("Definition (audio)", "Example 1 (audio)")
-        plan = _plan(back_audio_swaps=(pair,))
+        plan = _plan(back_swaps=(pair,))
         plan = replace(plan, back_swap=pair)
         env = _Env(monkeypatch, plan, afmt="{{Front}}{{Definition (audio)}}")
         env.render()

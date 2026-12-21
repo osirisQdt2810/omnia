@@ -44,8 +44,8 @@ shows a random card's journey (see the guide).
 | **Advanced: Keep options apart by** | a wrong option never shares this field's value with the card, so a near-right answer is never offered as wrong. *Word (family)*: "resilience" is never an option for "resilient". Only options added from other notes are kept apart: those written in **Choices from** stay as written | none |
 | **Swaps: Swap when** S ≥ … · R ≥ … | from both, the card's swaps may apply; a new, learning or relearning card and a Level-2 round never swap. **Same as Type** follows the note type's **Type** line again | the **Type** line (7 days, 85%) |
 | **Swap share** | the share of reviews past **Swap when** that swap: 70% use a pair's second field, 30% keep the first; before it the first is always used. The front and the back each decide on their own | 70% |
-| **Front: ask from** | pairs *field shown on the front* → *another field of the same kind* (text, audio, image); a review that swaps asks from one of them, picked at random with the same chance among those the note fills, with the answer hidden (**hide the answer**). You still answer the **Answer field**: a swap only changes the clue. **+ Add** a pair, ✕ removes it | none |
-| **Back: play audio** | pairs *audio played on the back* → *another audio field*; a review that swaps plays one of them instead | none |
+| **Front swaps** | groups: *field shown on the front* → *any other field*, whatever it holds; a review that swaps uses one group, picked at random with the same chance among those whose second field the note fills, with the answer hidden in text (**hide the answer**). You still answer the **Answer field**: a swap only changes the clue. Click the arrow to turn **→** (one way) into **↔** (both ways: each takes the other's place); **+** links another pair that swaps with the group (a sentence and its audio); **+ Add** a group, ✕ removes a pair. Two kinds of content are said, and refused inside an HTML tag or a script | none |
+| **Back swaps** | the same groups for the back: *a field the back shows* → *any other field*, often its audio; the answer field may only change places (↔) | none |
 
 ### Level 2
 
@@ -94,7 +94,7 @@ templates (*Tools → Manage Note Types* → **Cards…**):
 - **Card 2:** front `{{Back}}`, back `{{FrontSide}}<hr id=answer>{{Front}}`.
 
 In Memory Stages add it, set Card 2's **Answer field** to *Front*, add the pair *Back* → *Example*
-under **Front: ask from**, and set its **Card order** to *opens after Card 1*. The check says *✓ no problems*.
+under **Front swaps**, and set its **Card order** to *opens after Card 1*. The check says *✓ no problems*.
 
 ## When something looks wrong
 

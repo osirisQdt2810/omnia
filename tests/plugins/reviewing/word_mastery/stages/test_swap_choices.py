@@ -1,4 +1,4 @@
-"""The fields a card template's swap pickers offer, by side and kind (pure, ADR-093)."""
+"""The fields a card template's swap pickers offer, by side, whatever they hold (pure, ADR-093)."""
 
 from __future__ import annotations
 
@@ -19,25 +19,35 @@ _NOTES = [
 _CHOICES = SwapChoices.of(_FIELDS, _NOTES)
 
 
+_FILLED = ["Word", "Definition", "Example", "Picture", "Def audio", "Ex audio"]
+
+
+def _others(name: str) -> list[str]:
+    return [f for f in _FILLED if f != name]
+
+
 class TestTheFront:
-    def test_a_shown_field_offers_the_others_of_its_kind(self):
+    def test_a_shown_field_offers_every_other_field_a_note_fills(self):
         front = "{{Definition}} {{Picture}} {{type:Word}} {{#Example}}x{{/Example}}"
         assert _CHOICES.front(front) == {
-            "Definition": ["Word", "Example"],
-            "Picture": [],
+            "Definition": _others("Definition"),
+            "Picture": _others("Picture"),
         }
 
     def test_a_field_no_note_fills_is_never_offered(self):
-        assert _CHOICES.front("{{Note}}{{Word}}") == {"Word": ["Definition", "Example"]}
+        assert _CHOICES.front("{{Note}}{{Word}}") == {"Word": _others("Word")}
 
 
 class TestTheBack:
-    def test_only_audio_both_ways(self):
+    def test_any_shown_field_whatever_it_holds(self):
         back = "{{FrontSide}}{{Definition}}{{text:Def audio}}"
-        assert _CHOICES.back(back) == {"Def audio": ["Ex audio"]}
+        assert _CHOICES.back(back) == {
+            "Definition": _others("Definition"),
+            "Def audio": _others("Def audio"),
+        }
 
-    def test_a_back_with_no_audio_offers_nothing(self):
-        assert _CHOICES.back("{{Definition}}") == {}
+    def test_a_back_showing_no_note_field_offers_nothing(self):
+        assert _CHOICES.back("{{FrontSide}}{{Note}}") == {}
 
 
 class TestWithoutNotes:

@@ -13,10 +13,12 @@ per card template (ADR-091)::
     cue_style = "random"              # or a HintStyle value
     group_field = ""                  # wrong options from the same group first
     distinct_field = ""               # never a wrong option sharing this value
-    front_swaps = [{from = "Definition", to = "Example 1"}]  # at the type level, the
-                                      # front asks from another field (one pair, at random) ...
-    back_audio_swaps = [{from = "Definition (audio)", to = "Example 1 (audio)"}]  # ... and
-                                      # the back plays other audio
+    front_swaps = [{from = "Definition", to = "Example 1",   # at the type level, the front
+                    with = [{from = "Definition (audio)",   # asks from another field (one
+                             to = "Example 1 (audio)"}]}]  # group, at random), the linked
+                                      # pairs (``with``) swapped with it ...
+    back_swaps = [{from = "Example 1", to = "Example 2", both = true, with = []}]  # ... and
+                                      # the back too; ``both``: each takes the other's place
     swap_share = 0.70                 # ... this share of the reviews, each side on its own
     swap_by_type = true               # swaps at the note type's type level (its Type
                                       # thresholds); false: from these two instead
@@ -29,7 +31,12 @@ per card template (ADR-091)::
                                       # with its own ``forms`` (absent: Level 1's)
 
 Everything is optional; anything unreadable reads as its default and stays stored as written
-(ADR-010, ADR-024). ``answer_mode`` and ``cue_phrases_field``, written by an older Omnia (a
+(ADR-010, ADR-024). Any field may stand in for any other, whatever each holds; the setup check
+says when the kinds differ, and blocks it where the template uses the field inside markup
+(:mod:`.setup_checks`). A group stored before linked pairs (no ``with`` key) swaps the fields
+named like ``<from> (x)`` with it, as it always did (``SwapPair.implied``), until the settings
+page saves it with those pairs written out; ``back_audio_swaps``, the back's list before it took
+any kind, is read when ``back_swaps`` is absent. ``answer_mode`` and ``cue_phrases_field``, written by an older Omnia (a
 spoken answer and its key phrases), stay stored and are ignored: a card with an answer field is
 always answered in one box, which Voice Answer may fill. An entry in the shape before ADR-091 is translated on read
 (:class:`~.legacy_entry.LegacyEntry`), one way only, and so are a table's swap keys before
@@ -87,43 +94,141 @@ DEFAULT_SWAP_STABILITY_DAYS = 7.0
 DEFAULT_SWAP_RETRIEVABILITY = 0.85
 
 
-@dataclass(frozen=True)
-class SwapPair:
-    """One field that may stand in for another on a card's side: ``source -> target``.
+#: How a group stored before linked pairs swaps the fields named after its own: every
+#: ``<from> (x)`` (the front's), or only those holding audio (the back's old audio list).
+IMPLIED_ANY = "any"
+IMPLIED_AUDIO = "audio"
 
-    Stored as ``{from = "<source>", to = "<target>"}`` in a template's ``front_swaps`` or
-    ``back_audio_swaps`` list.
+
+def _bool(value: Any) -> bool:
+    return value is True
+
+
+@dataclass(frozen=True)
+class SwapLink:
+    """One field standing in for another: ``source -> target``, or both ways (``both``).
+
+    Both ways, each takes the other's place where the side shows it, so neither shows twice.
     """
 
     source: str
     target: str
+    both: bool = False
 
     @classmethod
-    def read_list(cls, value: Any) -> tuple[SwapPair, ...]:
-        """The complete pairs of a stored list, in order, once each.
-
-        A pair missing a side, naming one field twice, or that is not a table is skipped; a
-        value that is not a list reads as no pairs.
-        """
-        if not isinstance(value, Sequence) or isinstance(value, str):
-            return ()
-        pairs: list[SwapPair] = []
-        for item in value:
-            if not isinstance(item, Mapping):
-                continue
-            pair = cls(_text(item.get("from")), _text(item.get("to")))
-            if pair.is_complete and pair not in pairs:
-                pairs.append(pair)
-        return tuple(pairs)
+    def of(cls, item: Any) -> SwapLink | None:
+        """A stored ``{from, to, both}`` table, or None when it is not a complete one."""
+        if not isinstance(item, Mapping):
+            return None
+        link = cls(
+            _text(item.get("from")), _text(item.get("to")), _bool(item.get("both"))
+        )
+        return link if link.is_complete else None
 
     @property
     def is_complete(self) -> bool:
         """Both fields named, and not the same one."""
         return bool(self.source and self.target and self.source != self.target)
 
-    def stored(self) -> dict[str, str]:
-        """The pair as a stored table."""
-        return {"from": self.source, "to": self.target}
+    def mapping(self) -> list[tuple[str, str]]:
+        """What it replaces: ``source -> target``, and back when ``both``."""
+        out = [(self.source, self.target)]
+        if self.both:
+            out.append((self.target, self.source))
+        return out
+
+    def stored(self) -> dict[str, Any]:
+        """The link as a stored table (``both`` only when set)."""
+        out: dict[str, Any] = {"from": self.source, "to": self.target}
+        if self.both:
+            out["both"] = True
+        return out
+
+
+@dataclass(frozen=True)
+class SwapPair:
+    """One swap group of a card's side: its pair (``source -> target``, or both ways) and the
+    pairs linked to it (``links``), swapped together whenever the group is drawn.
+
+    Stored as ``{from, to, both, with = [{from, to, both}, …]}`` in a template's
+    ``front_swaps`` or ``back_swaps`` list. A field is named once in a group: a link naming one
+    the group names already is dropped.
+
+    Attributes:
+        implied: Stored before linked pairs (no ``with``): the fields named ``<from> (x)`` swap
+            with it, :data:`IMPLIED_ANY` or :data:`IMPLIED_AUDIO` (only those holding audio).
+    """
+
+    source: str
+    target: str
+    both: bool = False
+    links: tuple[SwapLink, ...] = ()
+    implied: str = ""
+
+    @classmethod
+    def read_list(cls, value: Any, implied: str = IMPLIED_ANY) -> tuple[SwapPair, ...]:
+        """The complete groups of a stored list, in order, once each.
+
+        A group missing a side, naming one field twice, or that is not a table is skipped; a
+        value that is not a list reads as no groups. A group with no ``with`` key reads as
+        ``implied`` (stored before linked pairs).
+        """
+        if not isinstance(value, Sequence) or isinstance(value, str):
+            return ()
+        pairs: list[SwapPair] = []
+        for item in value:
+            head = SwapLink.of(item)
+            if head is None:
+                continue
+            stored = item.get("with")
+            links: list[SwapLink] = []
+            named = {head.source, head.target}
+            for each in (
+                stored
+                if isinstance(stored, Sequence) and not isinstance(stored, str)
+                else ()
+            ):
+                link = SwapLink.of(each)
+                if link is None or {link.source, link.target} & named:
+                    continue
+                named |= {link.source, link.target}
+                links.append(link)
+            pair = cls(
+                head.source,
+                head.target,
+                head.both,
+                tuple(links),
+                "" if "with" in item else implied,
+            )
+            if pair not in pairs:
+                pairs.append(pair)
+        return tuple(pairs)
+
+    @property
+    def is_complete(self) -> bool:
+        """Both fields named, and not the same one."""
+        return self.head.is_complete
+
+    @property
+    def head(self) -> SwapLink:
+        """The group's own pair."""
+        return SwapLink(self.source, self.target, self.both)
+
+    def rows(self) -> tuple[SwapLink, ...]:
+        """The group's pair, then its links, in order."""
+        return (self.head, *self.links)
+
+    def fields(self) -> list[str]:
+        """Every field the group names, in order."""
+        return [name for row in self.rows() for name in (row.source, row.target)]
+
+    def with_links(self, links: Sequence[SwapLink]) -> SwapPair:
+        """This group with ``links`` written out (no longer implied)."""
+        return SwapPair(self.source, self.target, self.both, tuple(links))
+
+    def stored(self) -> dict[str, Any]:
+        """The group as a stored table, its links written out (``with``, empty for none)."""
+        return {**self.head.stored(), "with": [link.stored() for link in self.links]}
 
 
 @dataclass(frozen=True)
@@ -137,7 +242,7 @@ class TemplateSpec:
     distinct_field: str = ""
     cue_style: str = RANDOM
     front_swaps: tuple[SwapPair, ...] = ()
-    back_audio_swaps: tuple[SwapPair, ...] = ()
+    back_swaps: tuple[SwapPair, ...] = ()
     swap_share: float = 0.70
     swap_mask: bool = True
     unlocks_after: str = ""
@@ -167,10 +272,17 @@ class TemplateSpec:
                 if "front_swaps" in entry
                 else LegacySwaps.front(entry)
             ),
-            back_audio_swaps=SwapPair.read_list(
-                entry["back_audio_swaps"]
-                if "back_audio_swaps" in entry
-                else LegacySwaps.back(entry)
+            back_swaps=(
+                SwapPair.read_list(entry["back_swaps"])
+                if "back_swaps" in entry
+                else SwapPair.read_list(
+                    (
+                        entry["back_audio_swaps"]
+                        if "back_audio_swaps" in entry
+                        else LegacySwaps.back(entry)
+                    ),
+                    IMPLIED_AUDIO,
+                )
             ),
             swap_share=_share(entry.get("swap_share"), 0.70),
             swap_mask=mask if isinstance(mask, bool) else True,
@@ -204,15 +316,15 @@ class TemplateSpec:
 
     @property
     def swaps(self) -> bool:
-        """At the type level the card may ask from another field or play other audio."""
-        return bool(self.front_swaps or self.back_audio_swaps)
+        """At the type level the card may show other fields on its front or its back."""
+        return bool(self.front_swaps or self.back_swaps)
 
     def swap_fields(self) -> list[str]:
-        """Every field the swap lists name, in order, once each."""
+        """Every field the swap groups name, their links' too, in order, once each."""
         names = [
             name
-            for pair in (*self.front_swaps, *self.back_audio_swaps)
-            for name in (pair.source, pair.target)
+            for pair in (*self.front_swaps, *self.back_swaps)
+            for name in pair.fields()
         ]
         return list(dict.fromkeys(names))
 

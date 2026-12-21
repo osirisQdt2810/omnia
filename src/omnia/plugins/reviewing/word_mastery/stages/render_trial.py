@@ -61,7 +61,7 @@ class RenderTrial:
         found: list[SetupWarning] = []
         for pair in spec.front_swaps:
             found += self._front(spec, replace(plan, front_swap=pair), pair, notes)
-        for pair in spec.back_audio_swaps:
+        for pair in spec.back_swaps:
             found += self._back(spec, replace(plan, back_swap=pair), pair, notes)
         return found
 

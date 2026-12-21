@@ -295,7 +295,7 @@
               "enabled": true,
               "templates": {
                 "word2mean": {
-                  "back_audio_swaps": [
+                  "back_swaps": [
                     {
                       "from": "Definition (audio)",
                       "to": "Example 1 (audio)"
@@ -360,7 +360,7 @@
               "enabled": true,
               "templates": {
                 "word2mean": {
-                  "back_audio_swaps": [
+                  "back_swaps": [
                     {
                       "from": "Definition (audio)",
                       "to": "Example 1 (audio)"
@@ -412,7 +412,7 @@
           "enabled": true,
           "templates": {
             "word2mean": {
-              "back_audio_swaps": [
+              "back_swaps": [
                 {
                   "from": "Definition (audio)",
                   "to": "Example 1 (audio)"

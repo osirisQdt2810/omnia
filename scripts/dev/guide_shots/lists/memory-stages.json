@@ -22,6 +22,24 @@
         }
       ],
       "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
+    },
+    {
+      "name": "Vocab+Audio",
+      "fields": [
+        "Word",
+        "Definition",
+        "Definition (audio)",
+        "Example 1",
+        "Example 1 (audio)"
+      ],
+      "templates": [
+        {
+          "name": "Card 1",
+          "front": "<div class=prompt>{{Definition}}<br>{{Example 1}}</div>{{Definition (audio)}}{{Example 1 (audio)}}",
+          "back": "{{FrontSide}}<hr id=answer>{{Word}}"
+        }
+      ],
+      "css": ".card { font-family: -apple-system, 'Segoe UI', sans-serif; font-size: 22px; text-align: center; }\n.prompt { margin-top: 24px; }"
     }
   ],
   "notes": [
@@ -234,6 +252,17 @@
         "Synonyms": "recover; rally"
       },
       "suspended": true
+    },
+    {
+      "key": "vocab_audio",
+      "note_type": "Vocab+Audio",
+      "fields": {
+        "Word": "resilient",
+        "Definition": "able to recover quickly after something difficult",
+        "Definition (audio)": "[sound:resilient-definition.mp3]",
+        "Example 1": "She was resilient after the loss.",
+        "Example 1 (audio)": "[sound:resilient-example.mp3]"
+      }
     }
   ],
   "enable": [
@@ -342,6 +371,60 @@
       ],
       "crop": {
         "selector": ".ms-templates",
+        "in": "frame",
+        "pad": 8
+      }
+    },
+    {
+      "id": "18-swap-groups",
+      "surface": "settings",
+      "pane": "word_mastery",
+      "config": {
+        "word_mastery": {
+          "note_types": {
+            "Vocab+Audio": {
+              "enabled": true,
+              "templates": {
+                "Card 1": {
+                  "answer_field": "Word",
+                  "front_swaps": [
+                    {
+                      "from": "Definition",
+                      "to": "Example 1",
+                      "both": true,
+                      "with": [
+                        {
+                          "from": "Definition (audio)",
+                          "to": "Example 1 (audio)",
+                          "both": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "steps": [
+        {
+          "do": "wait_for",
+          "in": "frame",
+          "js": "!!document.querySelector('.ms-swaps')"
+        },
+        {
+          "do": "js",
+          "in": "frame",
+          "code": "(function(){var g=document.querySelector('.ms-swaps');var t=g.querySelector('.ms-group-toggle,[aria-expanded=\"false\"]');if(t&&t.getAttribute('aria-expanded')==='false'){t.click();}g.scrollIntoView({block:'start'});return true;})()"
+        },
+        {
+          "do": "wait",
+          "ms": 400
+        }
+      ],
+      "crop": {
+        "selector": ".ms-swaps",
         "in": "frame",
         "pad": 8
       }

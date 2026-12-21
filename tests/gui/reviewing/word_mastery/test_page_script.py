@@ -220,7 +220,7 @@ class TestWhatItDraws:
             "out.push(keys(rows()[0])); out.push(keys(rows()[2]));",
         )
 
-        for swaps in ("swap_when", "front_swaps", "back_audio_swaps", "swap_share"):
+        for swaps in ("swap_when", "front_swaps", "back_swaps", "swap_share"):
             assert f"setting:{swaps}" in typing and f"setting:{swaps}" in recall
         for asking in ("answer_levels", "forms_choice", "choices_field", "cue_style"):
             assert f"setting:{asking}" in typing
@@ -347,7 +347,7 @@ class TestTheSwapLists:
         assert froms == ["", "Back"]
         # The answer field (Front) is never offered.
         assert tos == ["", "Example"]
-        assert saved == [{"from": "Back", "to": "Example"}]
+        assert saved == [{"from": "Back", "to": "Example", "with": []}]
 
     def test_a_pair_is_removed(self, run_in_page, payloads):
         (saved,) = _run(
@@ -360,6 +360,57 @@ class TestTheSwapLists:
         )
 
         assert saved == 0
+
+    def test_the_arrow_turns_both_ways_and_back(self, run_in_page, payloads):
+        arrows, saved = _run(
+            run_in_page,
+            payloads,
+            "const list = rows()[0].querySelectorAll('.ms-pairs')[0];"
+            "fire(list.querySelectorAll('.ms-add')[0], 'click');"
+            "const pickers = () => list.querySelectorAll('select');"
+            "pickers()[0].value = 'Back'; fire(pickers()[0], 'change');"
+            "pickers()[1].value = 'Example'; fire(pickers()[1], 'change');"
+            "const arrow = () => list.querySelectorAll('.ms-arrow')[0];"
+            "const shown = [arrow().textContent];"
+            "fire(arrow(), 'click'); shown.push(arrow().textContent,"
+            " arrow().getAttribute('aria-pressed'));"
+            "const both = saves().pop().data.edit.noteTypes.Vocab.templates.Typing.front_swaps;"
+            "fire(arrow(), 'click'); shown.push(arrow().textContent); out.push(shown);"
+            "out.push(both);",
+        )
+
+        assert arrows == ["→", "↔", "true", "→"]
+        assert saved == [{"from": "Back", "to": "Example", "with": [], "both": True}]
+
+    def test_plus_links_a_pair_drawn_one_level_in(self, run_in_page, payloads):
+        drawn, saved, after = _run(
+            run_in_page,
+            payloads,
+            "const list = rows()[0].querySelectorAll('.ms-pairs')[0];"
+            "fire(list.querySelectorAll('.ms-add')[0], 'click');"
+            "const pickers = () => list.querySelectorAll('select');"
+            "pickers()[0].value = 'Back'; fire(pickers()[0], 'change');"
+            "pickers()[1].value = 'Example'; fire(pickers()[1], 'change');"
+            "fire(list.querySelectorAll('.ms-link-pair')[0], 'click');"
+            "out.push(list.querySelectorAll('.ms-pair').map(function (r) {"
+            " return [r.className, r.querySelectorAll('.ms-link-pair').length]; }));"
+            "pickers()[2].value = 'Back'; fire(pickers()[2], 'change');"
+            "pickers()[3].value = 'Example'; fire(pickers()[3], 'change');"
+            "out.push(saves().pop().data.edit.noteTypes.Vocab.templates.Typing.front_swaps);"
+            "fire(list.querySelectorAll('.ms-remove')[1], 'click');"
+            "out.push(list.querySelectorAll('.ms-pair').length);",
+        )
+
+        # The group's own row has + ; a linked one, one level in, does not.
+        assert drawn == [["ms-pair", 1], ["ms-pair ms-pair--linked", 0]]
+        assert saved == [
+            {
+                "from": "Back",
+                "to": "Example",
+                "with": [{"from": "Back", "to": "Example"}],
+            }
+        ]
+        assert after == 1
 
     def test_a_side_with_nothing_to_offer_cannot_add(self, run_in_page, payloads):
         (disabled,) = _run(
@@ -663,7 +714,7 @@ class TestATemplatesGroups:
                     "forms_type",
                 ],
             ],
-            ["Swaps", ["swap_when", "swap_share", "front_swaps", "back_audio_swaps"]],
+            ["Swaps", ["swap_when", "swap_share", "front_swaps", "back_swaps"]],
             ["Advanced", ["group_field", "distinct_field"]],
         ]
         assert folded == [True, True]
@@ -676,7 +727,7 @@ class TestATemplatesGroups:
 
         assert drawn == [
             ["Answer", ["answer_field"]],
-            ["Swaps", ["swap_when", "swap_share", "front_swaps", "back_audio_swaps"]],
+            ["Swaps", ["swap_when", "swap_share", "front_swaps", "back_swaps"]],
         ]
 
     def test_a_groups_title_folds_and_unfolds_it(self, run_in_page, payloads):

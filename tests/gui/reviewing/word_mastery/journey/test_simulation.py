@@ -213,8 +213,8 @@ class TestASwap:
 
 
 class TestASelfAskingTemplate:
-    def test_it_has_no_form_and_its_back_audio_swaps_at_the_type_level(self):
-        spec = TemplateSpec("Recall", back_audio_swaps=(SwapPair("Audio", "Audio 2"),))
+    def test_it_has_no_form_and_its_back_swaps_at_the_type_level(self):
+        spec = TemplateSpec("Recall", back_swaps=(SwapPair("Audio", "Audio 2"),))
 
         steps = _goods(_journey(spec), 8)
 

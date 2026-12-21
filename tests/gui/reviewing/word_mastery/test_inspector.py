@@ -116,9 +116,17 @@ class TestTheSwapChoices:
 
         choices = NoteTypeInspector().swap_choices("Vocab")
 
-        assert choices["Card 1"]["back"] == {"Def audio": ["Ex audio"]}
-        assert choices["Card 2"]["front"] == {"Definition": ["Word", "Example"]}
-        assert choices["Card 2"]["back"] == {}
+        # Any kind may stand in for any other: each shown field offers every other.
+        assert choices["Card 1"]["back"] == {
+            "Definition": ["Word", "Example", "Def audio", "Ex audio"],
+            "Def audio": ["Word", "Definition", "Example", "Ex audio"],
+        }
+        assert choices["Card 2"]["front"] == {
+            "Definition": ["Word", "Example", "Def audio", "Ex audio"]
+        }
+        assert choices["Card 2"]["back"] == {
+            "Word": ["Definition", "Example", "Def audio", "Ex audio"]
+        }
 
     def test_a_note_type_that_cannot_be_read_offers_nothing(self, monkeypatch):
         monkeypatch.setattr(anki_compat, "note_type_field_names", _fail)

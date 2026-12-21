@@ -38,12 +38,18 @@ once Card 1 is known well.
    **Level 2** tabs appear, each with its own **Forms**. On **Level 1** keep the three ticks:
    **Choice — pick from options** (with **Choices from** beside it), **Cue — answer from a hint**
    (with its **Hint**) and **Type — answer with no help**. Under **Swaps**, **Swap when** shows
-   the Type line (S ≥ 7 days · R ≥ 85%) until you set your own; press **+ Add** beside **Front:
-   ask from** and choose *Back* → *Example*; keep **Swap share** at 70% and **hide the answer**.
+   the Type line (S ≥ 7 days · R ≥ 85%) until you set your own; press **+ Add** beside **Front
+   swaps** and choose *Back* → *Example*; keep **Swap share** at 70% and **hide the answer**.
    **Advanced** (folded) holds how the wrong options of a choice are picked. Card 1 asks nothing
    itself: leave its **Answer field** at *(none)*, and its **Answer** section shows nothing else.
 
    ![Card 2's panel: Answer with its Level 1 forms, Swaps with Swap when, Advanced](images/03-template-tabs.png)
+
+   A swap can carry more than one field: click the arrow to turn **→** into **↔** (each field
+   takes the other's place, so nothing shows or plays twice), and press **+** to link another pair
+   that swaps with it, such as a sentence's audio. Any field may stand in for any other.
+
+   ![Front swaps: Definition ↔ Example 1, with Definition (audio) ↔ Example 1 (audio) linked under it](images/18-swap-groups.png)
 4. **Open Card 2 after Card 1.** In the note type's **Unlocking** group, under **Card order**, set
    Card 2 to *opens after Card 1*. Its tab now shows 🔒, and the line under the tabs reads *🔒 Opens
    when Card 1 is secure*, with the chain *Card 1 → Card 2*; Card 1's tab shows ● (always open).

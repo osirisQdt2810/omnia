@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.10.1",
+  "version": "1.11.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.11.0",
+      "en": [
+        "Memory Stages' swaps are written out as groups: mean2word's front shows Example 1 in place of the Definition with its audio and cloze fields linked, and word2mean's back plays an example in place of the definition; edit them under Memory Stages › Swaps (→ one way, ↔ both ways, + to link a pair)."
+      ],
+      "vi": [
+        "Các cặp đổi của Memory Stages được ghi thành nhóm: mặt trước mean2word hiện Example 1 thay cho Definition, kèm các field audio và cloze được liên kết, còn mặt sau word2mean phát một ví dụ thay cho định nghĩa; chỉnh chúng ở Memory Stages › Đổi (→ một chiều, ↔ hai chiều, + để liên kết một cặp)."
+      ]
+    },
     {
       "version": "1.10.1",
       "en": [
@@ -411,14 +420,16 @@
   "word_mastery": {
     "templates": {
       "word2mean": {
-        "back_audio_swaps": [
+        "back_swaps": [
           {
             "from": "Definition (audio)",
-            "to": "Example 1 (audio)"
+            "to": "Example 1 (audio)",
+            "with": []
           },
           {
             "from": "Definition (audio)",
-            "to": "Example 2 (audio)"
+            "to": "Example 2 (audio)",
+            "with": []
           }
         ]
       },
@@ -429,7 +440,21 @@
         "front_swaps": [
           {
             "from": "Definition",
-            "to": "Example 1"
+            "to": "Example 1",
+            "with": [
+              {
+                "from": "Definition (audio)",
+                "to": "Example 1 (audio)"
+              },
+              {
+                "from": "Definition (cloze)",
+                "to": "Example 1 (cloze)"
+              },
+              {
+                "from": "Definition (cloze audio)",
+                "to": "Example 1 (cloze audio)"
+              }
+            ]
           }
         ],
         "swap_share": 0.7,
@@ -1704,7 +1729,7 @@
     </div></div>
 
     <div class="centerCol">
-        <div class="word">{{type:Word}}</div>
+        <div class="word word--typed">{{type:Word}}</div>
         <div class="spaceSmall"></div>
 
         {{#Word (part of speech)}}
@@ -4019,7 +4044,7 @@ input#typeans {
 .typeGood{color: #2ed85a;font-weight:bold;} 
 /* The comparison after a typed or spoken answer, compact: "given → word" on one line, so the
    back's own blocks (word family, phrasal verbs) stay in view. */
-.word:has(#typeans) { padding: 4px 14px; font-size: 115%; }
+.word--typed { padding: 4px 14px; font-size: 115%; }
 .word #typeans { padding-top: 0; max-width: none; font-size: 100%; }
 .word #typeans br { display: none; }
 .word #typeans #typearrow { display: inline-block; transform: rotate(-90deg); margin: 0 0.35em; }
