@@ -1,9 +1,19 @@
   /**
    * Answer Grading stats panel — part 5 of 6 of the panel IIFE (load order matters).
-   * The section tabs (Typing, Choice) and the Choice tab: how often a choice or a quiz was
-   * answered right, the median time per question, the choice/quiz split and a row per note
-   * type, for the same deck and range as the Typing tab (`choice_query`).
+   * The section tabs (Typing, Choice) and the Choice tab, for the same deck and range as the
+   * Typing tab (`choice_query`): a donut of the share picked right (the Typing tab's drawing),
+   * the median time per question, the choice/quiz split, and one bar per note type. The bars
+   * stop at `CHOICE_BARS`, with "+N more" to scroll through the rest inside the same box, so a
+   * collection with many note types never grows the card.
    */
+
+  /** How many note-type bars show before "+N more". */
+  const CHOICE_BARS = 5;
+
+  const choiceView = {
+    expanded: false,
+    rows: [],
+  };
 
   /**
    * The tab on screen: "typing" or "choice".
@@ -54,14 +64,81 @@
   }
 
   /**
-   * One cell of the table, its text set safely.
+   * A `<span>` with a class and its text set safely.
+   * @param {string} cls
    * @param {string} text
    * @return {!Element}
    */
-  function cell(text) {
-    const td = document.createElement("td");
-    td.textContent = text;
-    return td;
+  function span(cls, text) {
+    const el = document.createElement("span");
+    el.className = cls;
+    el.textContent = text;
+    return el;
+  }
+
+  /**
+   * One note type's bar: its name, the share right as the bar's fill, the share and the answers.
+   * @param {!Object} row `{note_type, answers, accuracy, median_ms}`.
+   * @return {!Element}
+   */
+  function choiceBar(row) {
+    const answers = Number(row.answers || 0);
+    const accuracy = Math.max(0, Math.min(100, Number(row.accuracy || 0)));
+    const el = document.createElement("div");
+    el.className = "ta-bar-row";
+    el.title = t(
+        "{name}: {pct} right of {answers} answers, median {median} a question",
+        "{name}: đúng {pct} trên {answers} câu trả lời, trung vị {median} mỗi câu", {
+          name: String(row.note_type),
+          pct: fmtPct(accuracy),
+          answers: fmtInt(answers),
+          median: fmtSeconds(row.median_ms),
+        });
+    el.appendChild(span("ta-bar-name", String(row.note_type)));
+    const track = span("ta-bar-track", "");
+    const fill = span("ta-bar-fill", "");
+    fill.style.width = accuracy.toFixed(1) + "%";
+    track.appendChild(fill);
+    el.appendChild(track);
+    el.appendChild(span("ta-bar-pct", fmtPct(accuracy)));
+    el.appendChild(span("ta-bar-n", fmtInt(answers)));
+    return el;
+  }
+
+  /** Draw the note-type bars: the first `CHOICE_BARS`, or all of them in a scrolling box. */
+  function renderChoiceBars() {
+    const box = document.getElementById("ta_ch_bars");
+    const more = document.getElementById("ta_ch_more");
+    if (!box) {
+      return;
+    }
+    const rows = choiceView.rows;
+    const hidden = Math.max(0, rows.length - CHOICE_BARS);
+    const shown = choiceView.expanded ? rows : rows.slice(0, CHOICE_BARS);
+    box.textContent = "";
+    for (const row of shown) {
+      box.appendChild(choiceBar(row));
+    }
+    box.classList.toggle("ta-bars-scroll", choiceView.expanded && hidden > 0);
+    if (more) {
+      more.hidden = hidden === 0;
+      more.textContent = choiceView.expanded ?
+        t("Show fewer", "Thu gọn") :
+        t("+{n} more", "+{n} nữa", {n: fmtInt(hidden)});
+    }
+  }
+
+  /** Wire "+N more" once (idempotent via a per-element guard flag). */
+  function bindChoiceOnce() {
+    const more = document.getElementById("ta_ch_more");
+    if (!more || more.__taBound) {
+      return;
+    }
+    more.__taBound = true;
+    more.addEventListener("click", () => {
+      choiceView.expanded = !choiceView.expanded;
+      renderChoiceBars();
+    });
   }
 
   /**
@@ -69,24 +146,29 @@
    * @param {!Object} data `{answers, accuracy, median_ms, kinds, by_note_type}`.
    */
   function renderChoice(data) {
+    bindChoiceOnce();
     const answers = Number(data.answers || 0);
+    const accuracy = Math.max(0, Math.min(100, Number(data.accuracy || 0)));
     setText("ta_ch_answers", fmtInt(answers));
-    setText("ta_ch_accuracy", answers ? fmtPct(data.accuracy) : "—");
+    setText("ta_ch_accuracy", answers ? fmtPct(accuracy) : "—");
+    setText("ta_ch_right_pct", answers ? fmtPct(accuracy) : "—");
+    setText("ta_ch_wrong_pct", answers ? fmtPct(100 - accuracy) : "—");
     setText("ta_ch_median", answers ? fmtSeconds(data.median_ms) : "—");
     const kinds = data.kinds || {};
     setText("ta_ch_clicks", fmtInt(Number(kinds.choice || 0)));
     setText("ta_ch_quizzes", fmtInt(Number(kinds.quiz || 0)));
-    const body = document.getElementById("ta_ch_rows");
+    const donut = document.getElementById("ta_ch_donut");
+    if (donut) {
+      renderDonut(donut, answers ? [
+        {value: accuracy, color: "#00c853"},
+        {value: 100 - accuracy, color: "#ff1744"},
+      ] : []);
+    }
+    choiceView.rows = data.by_note_type || [];
+    renderChoiceBars();
+    const body = document.getElementById("ta_ch_body");
     if (body) {
-      body.textContent = "";
-      for (const row of data.by_note_type || []) {
-        const tr = document.createElement("tr");
-        tr.appendChild(cell(String(row.note_type)));
-        tr.appendChild(cell(fmtInt(Number(row.answers || 0))));
-        tr.appendChild(cell(fmtPct(row.accuracy)));
-        tr.appendChild(cell(fmtSeconds(row.median_ms)));
-        body.appendChild(tr);
-      }
+      body.hidden = answers === 0;
     }
     const empty = document.getElementById("ta_ch_empty");
     if (empty) {
