@@ -148,3 +148,20 @@ class TestLeftAlone:
         table = ScopeSwitchAdoption(_KEY).adopt(section)
         assert table["junk"] == "x"
         assert section[OVERRIDES_KEY]["1"]["values"] == {_KEY: False}
+
+
+class TestFeatureWide:
+    """The key's feature-wide value: ``false`` becomes ``run_unlisted = false``."""
+
+    def test_false_becomes_run_unlisted_off(self):
+        assert ScopeSwitchAdoption(_KEY).feature_wide({_KEY: False}) == {
+            "run_unlisted": False
+        }
+
+    def test_a_stored_run_unlisted_wins(self):
+        section = {_KEY: False, "run_unlisted": True}
+        assert ScopeSwitchAdoption(_KEY).feature_wide(section) == {}
+
+    def test_true_absent_or_not_a_bool_is_nothing(self):
+        for section in ({_KEY: True}, {}, {_KEY: "no"}):
+            assert ScopeSwitchAdoption(_KEY).feature_wide(section) is None

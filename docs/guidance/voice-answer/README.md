@@ -41,6 +41,8 @@ You study a [speaking card](terms.md#speaking-card):
      same everywhere.
    - **Only one card of a note type by voice:** switch the note type off with its **On/Off**
      icon, then add its card (for example *mean2word*) and switch it on. Settings are kept.
+   - **Only the note types you list:** at the foot of **Note types / cards**, switch **Run on
+     other note types** off. Voice Answer then answers only the note types and cards listed.
 4. **Meet the card.** It asks *Describe your morning routine.* Its **KeyPhrases** field lists the
    four points to cover.
 
@@ -306,8 +308,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 #### What it cannot do
 
-- **Only the cards answered by voice:** a card whose note type (or the card itself) has **Voice
-  Answer** switched off is not recorded.
+- **Only the cards answered by voice:** a card with **Voice Answer** switched off (its own switch,
+  else its note type's) is not recorded.
 - **Something to grade by:** key phrases, or an answer of up to 15 words. A long answer without
   key phrases is shown, never graded.
 - **Choice cards:** saying the option's letter, number or words picks it; Voice Answer does not

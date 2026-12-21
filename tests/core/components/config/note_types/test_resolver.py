@@ -403,3 +403,51 @@ class TestScopeSwitch:
             _Settings, _section(**{"42": _switched_off(back=True)})
         )
         assert settings.enabled_on(_Card(42, "back")) is False
+
+
+def _unlisted_off(**overrides) -> dict:
+    return {**_section(**overrides), "run_unlisted": False}
+
+
+class TestRunUnlisted:
+    """``run_unlisted = false``: a note type the feature stores nothing for is off."""
+
+    def test_an_unlisted_note_type_and_its_cards_are_off(self):
+        settings = NoteTypeSettings(_Settings, _unlisted_off())
+        assert settings.enabled_on(_Card(7)) is False
+        assert settings.enabled_for(7) is False
+        assert settings.enabled_for(7, "Card 1") is False
+        assert settings.enabled_for(None) is True
+
+    def test_a_listed_note_type_follows_its_own_switch(self):
+        stored = {"42": _carded(), "43": {**_switched_off(), "name": "Off"}}
+        settings = NoteTypeSettings(_Settings, _unlisted_off(**stored))
+        assert settings.enabled_on(_Card(42)) is True
+        assert settings.enabled_on(_Card(43)) is False
+        assert settings.enabled_on(_Card(7)) is False
+
+    def test_a_card_switch_wins_and_a_card_without_one_follows_its_note_type(self):
+        stored = {"42": _switched_off(back=True, front=None)}
+        settings = NoteTypeSettings(_Settings, _unlisted_off(**stored))
+        assert settings.enabled_on(_Card(42, "back")) is True
+        assert settings.enabled_on(_Card(42, "front")) is False
+        assert settings.enabled_on(_Card(42, "x")) is False
+
+    def test_a_stored_card_under_an_unlisted_note_type_is_listed(self):
+        stored = {"42": {"name": "V", "cards": {"back": {"values": {"delay": 1.0}}}}}
+        settings = NoteTypeSettings(_Settings, _unlisted_off(**stored))
+        back, front = _Card(42, "back"), _Card(42, "front")
+        assert settings.enabled_on(back) is True
+        assert settings.enabled_on(front) is False
+        assert back.templates_read == 1
+
+    def test_on_or_unreadable_keeps_the_fast_path(self, monkeypatch):
+        def untouchable(_card):
+            raise AssertionError("anki_compat read")
+
+        monkeypatch.setattr(anki_compat, "card_note_type_id", untouchable)
+        for value in (True, "no", None):
+            section = {**_section(**{"42": _carded()}), "run_unlisted": value}
+            settings = NoteTypeSettings(_Settings, section)
+            assert settings.enabled_on(object()) is True
+            assert settings.enabled_for(7) is True

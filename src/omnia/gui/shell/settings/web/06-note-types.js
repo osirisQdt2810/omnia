@@ -24,7 +24,9 @@
    * greyer, and its page's banner says so. Copy to opens a popover of every other note type and
    * card (`note-type` `targets`); picking one copies the row's stored settings onto it (`copy`),
    * with Undo in the toast. One that has settings of its own already asks first ("Replace …?")
-   * and is replaced only on Replace.
+   * and is replaced only on Replace. A switch at the popover's foot, "Run on other note types"
+   * (`note-type` `unlisted`), says whether the feature runs on the note types it lists nothing
+   * for: off, it runs only on the ones listed (and their cards), with Undo in the toast.
    *
    * Nothing here saves as it changes: Save for this note type / card (or Ctrl+S / ⌘S) keeps a
    * full copy of the values on screen, with Undo in the toast (enabled at once for one not saved
@@ -50,6 +52,7 @@
     power: "M12 2v10 M18.36 6.64a9 9 0 1 1-12.73 0",
     copy: "M9 9h11v11H9z M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
     remove: "M18 6 6 18 M6 6l12 12",
+    info: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 16v-5 M12 8h.01",
   };
 
   /**
@@ -177,8 +180,72 @@
       enterNoteType(id, byLabel[label].id, byLabel[label].card, true);
     }, t("Add a note type or card…", "Thêm note type hoặc thẻ…"));
     box.appendChild(adder.node);
+    box.appendChild(unlistedRow(id, listing));
     layer.element.appendChild(box);
     layer.place(box);
+  }
+
+  /**
+   * The popover's foot: a switch saying whether the feature runs on the note types it lists
+   * nothing for (`runUnlisted`), with an (i) naming what off means.
+   * @param {string} id The feature's id.
+   * @param {{runUnlisted: boolean}} listing What Python sent.
+   * @return {!Element}
+   */
+  function unlistedRow(id, listing) {
+    const row = el("div", "omnia-nt-unlisted");
+    row.appendChild(el("span", "omnia-nt-unlisted-text", t(
+      "Run on other note types", "Chạy trên các note type khác"
+    )));
+    const info = rowAction("omnia-nt-info", NT_ICONS.info, t(
+      "Off: only the note types and cards listed above",
+      "Tắt: chỉ các note type và thẻ trong danh sách trên"
+    ), function () {});
+    row.appendChild(info);
+    const toggle = el("label", "omnia-switch");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.className = "omnia-nt-unlisted-box";
+    input.checked = listing.runUnlisted !== false;
+    input.setAttribute("aria-label", t(
+      "Run on note types not listed", "Chạy trên note type chưa có trong danh sách"
+    ));
+    input.addEventListener("change", function () { switchUnlisted(id, input.checked); });
+    toggle.appendChild(input);
+    toggle.appendChild(el("span", "omnia-slider"));
+    row.appendChild(toggle);
+    return row;
+  }
+
+  /**
+   * Run feature `id` on the note types it lists nothing for, or not (the popover's foot). The
+   * popover is drawn again from the answer (as stored: a refusal draws it as it was).
+   * @param {string} id
+   * @param {boolean} on
+   */
+  function switchUnlisted(id, on) {
+    send("note-type", {id: id, action: "unlisted", on: on}, function (res) {
+      if (!res || res.error) {
+        if (res && res.error) { toast(res.error); }
+        send("note-type", {id: id, action: "list"}, function (listing) {
+          if (listing && !listing.error && ntPopover && ntPopover.id === id) {
+            drawNoteTypes(ntPopover.button, id, listing);
+          }
+        });
+        return;
+      }
+      if (ntPopover && ntPopover.id === id) {
+        drawNoteTypes(ntPopover.button, id, res);
+      }
+      if (noteType && noteType.id === id) {
+        if (noteType.editing) {
+          followSwitch();
+        } else {
+          reopenNoteType();
+        }
+      }
+      toast(res.switched, function () { undoNoteType(id, null, "", true); });
+    });
   }
 
   /**
@@ -679,12 +746,15 @@
   }
 
   /**
-   * Take the last note-type save (or removal) back, and draw what is stored now.
+   * Take the last note-type save (or removal) back, and draw what is stored now. The back of a
+   * switch keeps a page being edited, as the switch did: only its banner follows.
    * @param {string} id
-   * @param {string} noteTypeId
+   * @param {?string} noteTypeId The scope it changed; null: every page of the feature (the
+   *     foot's "Run on other note types").
    * @param {string} card
+   * @param {boolean=} switched It took a switch back.
    */
-  function undoNoteType(id, noteTypeId, card) {
+  function undoNoteType(id, noteTypeId, card, switched) {
     send("undo-config", {}, function (res) {
       if (!res) {
         return;
@@ -701,9 +771,13 @@
           }
         }
       });
-      if (noteType && noteType.id === id && noteType.noteTypeId === noteTypeId &&
-          (!card || noteType.card === card)) {
-        reopenNoteType();
+      if (noteType && noteType.id === id && (noteTypeId === null ||
+          (noteType.noteTypeId === noteTypeId && (!card || noteType.card === card)))) {
+        if (switched && noteType.editing) {
+          followSwitch();
+        } else {
+          reopenNoteType();
+        }
       }
       toast(t("Undone", "Đã hoàn tác"));
     });
@@ -763,7 +837,7 @@
           reopenNoteType();
         }
       }
-      toast(res.switched, function () { undoNoteType(id, row.id, row.card); });
+      toast(res.switched, function () { undoNoteType(id, row.id, row.card, true); });
     });
   }
 

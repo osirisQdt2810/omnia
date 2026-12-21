@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, Optional
 
-from omnia.core.components.config.note_types import OVERRIDES_KEY
+from omnia.core.components.config.note_types import OVERRIDES_KEY, RUN_UNLISTED_KEY
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import t
 from omnia.gui.shell.settings.form import panel_payload, stored_values
@@ -252,14 +252,14 @@ class ConfigOps:
                     reason=rejected,
                 )
             }
-        if isinstance(values, dict) and OVERRIDES_KEY in values:
+        if isinstance(values, dict) and (
+            OVERRIDES_KEY in values or RUN_UNLISTED_KEY in values
+        ):
             from omnia.gui.shell.settings.note_types import NoteTypeOps
 
-            repo = self._window._manager.config
+            stored = self._window._manager.config.raw_section(plugin.id)
             taken = NoteTypeOps(self._window).refuses(
-                plugin,
-                repo.raw_section(plugin.id).get(OVERRIDES_KEY),
-                values[OVERRIDES_KEY],
+                plugin, stored, {**stored, **values}
             )
             if taken:
                 return {

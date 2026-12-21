@@ -1120,6 +1120,21 @@ class TestSwitch:
         assert unsaved is False  # Save is offered: an edit is on screen
         assert after == [2, "edit", False, False, "true"]
 
+    def test_undo_of_a_switch_keeps_the_edits_on_screen(self, run_in_page):
+        payload = _note_type_payload({"mode": "auto"})
+        (after,) = _run_switch(
+            run_in_page,
+            _edit() + "pickSemiAuto();"
+            " fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-switch'), 'click');"
+            " fire(document.querySelector('.omnia-toast-undo'), 'click');"
+            " out.push([sent('undo-config').length, state().mode, save.disabled,"
+            " ntFields.querySelectorAll('.omnia-choice')[1].getAttribute('aria-checked')]);",
+            opened=payload,
+        )
+
+        assert after == [1, "edit", False, "true"]
+
 
 class TestTheBanner:
     def test_it_has_no_copy_button(self, run_in_page):
@@ -1160,3 +1175,94 @@ class TestTheBanner:
         )
 
         assert mode == "edit"
+
+
+#: What ``unlisted`` answers: the listing with the feature off on the note types not listed.
+_UNLISTED_OFF = {
+    **_LISTING,
+    "runUnlisted": False,
+    "switched": "Auto Flip runs only on the note types listed",
+}
+
+
+def _run_unlisted(run_in_page, *steps: str) -> list:
+    bridge = (
+        _bridge()
+        .replace(
+            "const ANSWERS = ",
+            "const UNLISTED = {unlisted: " + json.dumps(_UNLISTED_OFF) + "};\n"
+            "const ANSWERS = ",
+        )
+        .replace(
+            "  if (cb) { cb(ANSWERS[key] || {}); }",
+            "  if (cb) { cb(UNLISTED[key] || ANSWERS[key] || {}); }",
+        )
+    )
+    return run_in_page(_PAGE, _PANE, _script(), bridge, *steps)
+
+
+def _unlisted_box() -> str:
+    return "document.querySelector('.omnia-nt-unlisted-box')"
+
+
+class TestRunOnOtherNoteTypes:
+    def test_the_foot_draws_the_switch_on_by_default_with_its_tip(self, run_in_page):
+        (drawn,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " const foot = document.querySelector('.omnia-nt-unlisted');"
+            " out.push([foot.querySelector('.omnia-nt-unlisted-text').textContent,"
+            f" {_unlisted_box()}.checked,"
+            " foot.querySelector('.omnia-nt-tip').textContent]);",
+        )
+
+        assert drawn == [
+            "Run on other note types",
+            True,
+            "Off: only the note types and cards listed above",
+        ]
+
+    def test_turning_it_off_sends_the_op_and_draws_the_answer(self, run_in_page):
+        sent_, checked, said = _run_unlisted(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            " out.push(sent('note-type', 'unlisted').map(function (m) { return m.data; }));",
+            f"out.push({_unlisted_box()}.checked);",
+            "out.push(document.getElementById('omnia-toast')"
+            ".querySelector('.omnia-toast-text').textContent);",
+        )
+
+        assert sent_ == [{"id": "va", "action": "unlisted", "on": False}]
+        assert checked is False
+        assert said == "Auto Flip runs only on the note types listed"
+
+    def test_a_refusal_draws_it_as_stored(self, run_in_page):
+        (checked,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge().replace(
+                "  if (cb) { cb(ANSWERS[key] || {}); }",
+                "  if (cb) { cb(key === 'unlisted' ? {error: 'Taken.'}"
+                " : (ANSWERS[key] || {})); }",
+            ),
+            "fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            f" out.push({_unlisted_box()}.checked);",
+        )
+
+        assert checked is True
+
+    def test_undo_draws_an_open_page_again(self, run_in_page):
+        (opens,) = _run_unlisted(
+            run_in_page,
+            _view() + "fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            " const before = sent('note-type', 'open').length;"
+            " fire(document.querySelector('.omnia-toast-undo'), 'click');"
+            " out.push([before, sent('note-type', 'open').length,"
+            " sent('undo-config').length]);",
+        )
+
+        assert opens[2] == 1 and opens[1] == opens[0] + 1

@@ -473,9 +473,71 @@ class TestAFormerScopeSwitch:
             assert entry["values"]["delay_question_seconds"] == 9.0
             assert "mode" in entry["values"]
             assert "delay_question_seconds" in entry["cards"]["c"]["values"]
-            assert seen["section"]["flip_here"] is True  # feature-wide: left, logged
-            assert "flip_here" in caplog.text
+            # Feature-wide true changes nothing: left as stored, no run_unlisted written.
+            assert seen["section"]["flip_here"] is True
+            assert "run_unlisted" not in seen["section"]
             assert calls == ["adopt", "complete"]
+        finally:
+            mgr.teardown()
+
+    @staticmethod
+    def _register_flip_here(seen):
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+
+        @registry.register("auto_flip")
+        class Fake(FeaturePlugin):
+            config_model = AutoFlipSettings
+            former_scope_switch = "flip_here"
+
+            def on_enable(self, ctx):
+                seen["section"] = ctx.config.raw_section(self.id)
+
+            def on_disable(self, ctx):
+                pass
+
+    def test_a_feature_wide_false_runs_only_on_the_listed_note_types(
+        self, make_manager
+    ):
+        from omnia.core.components.config.note_types import (
+            OVERRIDES_KEY,
+            NoteTypeOverrides,
+        )
+
+        seen = {}
+        self._register_flip_here(seen)
+        mgr, repo = make_manager()
+        stored = {"42": {"name": "B", "values": {"flip_here": True}}}
+        repo.update_section("auto_flip", {"flip_here": False, OVERRIDES_KEY: stored})
+        repo.set_enabled("auto_flip", True)
+        try:
+            mgr.setup()
+            section = seen["section"]
+            assert section["run_unlisted"] is False
+            assert "flip_here" not in section
+            overrides = NoteTypeOverrides.of_section(section)
+            assert overrides.enabled("42") is True
+            assert overrides.enabled("7") is False
+        finally:
+            mgr.teardown()
+        # A second start finds nothing to move.
+        mgr, repo = make_manager()
+        before = repo.raw_section("auto_flip")
+        try:
+            mgr.setup()
+            assert repo.raw_section("auto_flip") == before
+        finally:
+            mgr.teardown()
+
+    def test_a_stored_run_unlisted_wins_over_a_feature_wide_false(self, make_manager):
+        seen = {}
+        self._register_flip_here(seen)
+        mgr, repo = make_manager()
+        repo.update_section("auto_flip", {"flip_here": False, "run_unlisted": True})
+        repo.set_enabled("auto_flip", True)
+        try:
+            mgr.setup()
+            assert seen["section"]["run_unlisted"] is True
+            assert "flip_here" not in seen["section"]
         finally:
             mgr.teardown()
 

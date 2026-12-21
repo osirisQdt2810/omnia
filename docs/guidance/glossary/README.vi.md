@@ -345,17 +345,19 @@ chờ riêng của deck vẫn được ưu tiên.
 **Là gì**
 
 Mỗi dòng trong danh sách **Note type / thẻ** có bốn biểu tượng, hiện tên khi bạn trỏ chuột vào:
-**Sửa**, **Bật / Tắt**, **Sao chép sang…** và **Gỡ** (×). Khi **Tắt**, note type hoặc thẻ vẫn giữ
+**Sửa**, công tắc (**Đang bật ở đây: tắt** hoặc **Đang tắt ở đây: bật**), **Sao chép sang…** và
+**Gỡ** (×). Khi **Tắt**, note type hoặc thẻ vẫn giữ
 [cài đặt theo note type](#cài-đặt-theo-note-type), nhưng tính năng không chạy trên các thẻ của nó:
 dòng của nó xám hơn, và trang của nó ghi "Đang tắt ở đây". Bạn vẫn sửa được nó. Một thẻ theo công
-tắc của note type, trừ khi bạn bật/tắt riêng thẻ đó.
+tắc của note type, trừ khi bạn bật/tắt riêng thẻ đó. Tắt **Chạy trên các note type khác** ở cuối
+danh sách thì tính năng dừng trên mọi note type không có trong danh sách.
 
 ![Speaking (demo) đang bật; Vocab (demo) › Synonym đã tắt, xám hơn, công tắc ghi "Đang tắt ở đây: bật"](images/18-note-type-rows.vi.png)
 
 **Ví dụ**
 
-Auto Flip có 2 giây riêng cho *Vocab › Synonym*. Muốn tạm dừng nó ở đó, nhấn biểu tượng **Bật /
-Tắt** trên dòng: dòng chuyển xám, và 2 giây vẫn được giữ cho lúc bạn bật lại.
+Auto Flip có 2 giây riêng cho *Vocab › Synonym*. Muốn tạm dừng nó ở đó, nhấn biểu tượng **Đang bật
+ở đây: tắt** trên dòng: dòng chuyển xám, và 2 giây vẫn được giữ cho lúc bạn bật lại.
 
 ### Sao chép cài đặt theo note type
 

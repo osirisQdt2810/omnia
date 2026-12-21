@@ -40,6 +40,8 @@ Bạn học một thẻ luyện nói:
      giống nhau ở mọi nơi.
    - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tắt note type bằng biểu tượng
      **Bật/Tắt**, rồi thêm thẻ của nó (ví dụ *mean2word*) và bật thẻ đó. Cài đặt vẫn được giữ.
+   - **Chỉ các note type bạn liệt kê:** ở cuối **Note type / thẻ**, tắt **Chạy trên các note type
+     khác**. Khi đó Voice Answer chỉ trả lời các note type và thẻ trong danh sách.
 4. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê bốn
    ý cần nói.
 
@@ -303,8 +305,8 @@ Answer Grading đo thêm chính tả.
 
 #### Những gì nó không làm được
 
-- **Chỉ những thẻ trả lời bằng giọng nói:** thẻ mà note type của nó (hoặc chính thẻ) tắt Voice
-  Answer ở **Note type / thẻ** thì không được ghi âm.
+- **Chỉ những thẻ trả lời bằng giọng nói:** thẻ tắt Voice Answer (công tắc riêng của thẻ, nếu
+  không có thì của note type) không được ghi âm.
 - **Phải có gì đó để chấm:** cụm từ khóa, hoặc đáp án tối đa 15 từ. Đáp án dài mà không có cụm từ
   khóa thì chỉ được hiện ra, không bao giờ được chấm.
 - **Thẻ có lựa chọn:** nói chữ cái, số hoặc nội dung của lựa chọn thì lựa chọn đó được chọn; Voice

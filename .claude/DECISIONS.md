@@ -5862,3 +5862,27 @@ One seam instead of per-feature flags; the learner's settings survive pausing.
 - A read-time translation of `answer_by_voice`: copies carrying the key would re-trigger it.
 - A switch on the feature page per note type: duplicated the popover.
 
+## ADR-127: A feature may run only on the note types it lists (`run_unlisted`)
+
+**Date:** 2026-12-22
+**Status:** Accepted (amends ADR-126)
+
+### Context
+ADR-126 made an unlisted note type always on. A retired feature-wide default of `false` (Voice Answer's `answer_by_voice` used as an allow-list) could not be expressed, so upgrading turned the feature on for every unlisted note type.
+
+### Decision
+- A per-feature key `run_unlisted` (default true) beside `note_type_overrides`: off ⇒ a note type with no stored scope, and its unscoped cards, are off. Stored scopes follow their own switch; a card stored under an unstored note type counts as listed.
+- Core reads it in `NoteTypeOverrides.enabled` / `NoteTypeSettings`, so every per-note-type feature gets it with no feature code; the O(1) path holds while it is on and nothing is stored.
+- `ScopeSwitchAdoption.feature_wide`: a retired feature-wide `false` becomes `run_unlisted = false` and the key is dropped (a stored `run_unlisted` wins).
+- The popover's `unlisted` op and Undo refuse turning it on when that frees a taken card (ADR-124); switching a taken card off is allowed.
+
+### Rationale
+Keeps the learner's allow-list through the upgrade with one generic setting rather than a Voice Answer special case.
+
+### Consequences
+- (+) Every feature can be limited to the note types it lists.
+- (−) One more setting in the popover.
+
+### Alternatives considered
+- Writing an off scope for every other note type: floods the list and misses note types added later.
+

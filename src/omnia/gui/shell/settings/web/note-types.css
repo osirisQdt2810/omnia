@@ -153,3 +153,10 @@
   border-radius: 6px;
   transition: outline-color 0.3s;
 }
+
+/* The popover's foot: whether the feature runs on the note types it lists nothing for. */
+.omnia-nt-unlisted {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 4px 0 8px;
+  border-top: 1px solid var(--hairline);
+}
+.omnia-nt-unlisted-text { flex: 1; min-width: 0; font-size: var(--t-help); color: var(--fg-muted); }

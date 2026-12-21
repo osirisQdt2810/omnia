@@ -501,6 +501,20 @@ class TestATakenCard:
             "error": "Taken by voice."
         }
 
+    def test_switching_it_off_is_allowed(self, window):
+        from omnia.core.components.services import TakenCards
+
+        # Saved (and on) before the card was taken: switching it off frees nothing.
+        _send(window, "save", noteType="7", card="mean2word", values={})
+        self._take()
+        try:
+            answer = _send(window, "enable", noteType="7", card="mean2word", on=False)
+        finally:
+            TakenCards.withdraw("wordweb_voice")
+
+        assert "error" not in answer
+        assert _stored(window)["7"]["cards"]["mean2word"]["enabled"] is False
+
     @staticmethod
     def _vocab_off(window) -> dict:
         """Vocab stored and switched off: its taken card, with no switch of its own, is off."""
@@ -784,3 +798,65 @@ class TestItemSources:
         assert ops._missing_fields(plugin, {"key_phrases_field": "Gone"}, "Vocab") == [
             "Key phrases field"
         ]
+
+
+class TestUnlisted:
+    """``unlisted``: whether the feature runs on the note types it stores nothing for."""
+
+    def test_off_is_stored_and_answers_the_listing(self, window):
+        assert _send(window, "list")["runUnlisted"] is True
+
+        answer = _send(window, "unlisted", on=False)
+
+        assert answer["runUnlisted"] is False
+        assert answer["switched"] == (
+            "Answer Grading runs only on the note types listed"
+        )
+        assert window._manager.config.raw_section(_ID)["run_unlisted"] is False
+        assert window._manager.reloaded == [_ID]
+        # An unlisted note type's form says it is off.
+        assert _send(window, "open", noteType="42")["noteType"]["enabled"] is False
+
+    def test_undo_puts_it_back(self, window):
+        _send(window, "unlisted", on=False)
+
+        assert "error" not in window._on_undo_config({})
+
+        assert window._manager.config.raw_section(_ID)["run_unlisted"] is True
+
+    @pytest.mark.parametrize("on", [None, "false", 0])
+    def test_a_value_that_is_not_a_bool_is_refused(self, window, on):
+        assert "error" in _send(window, "unlisted", on=on)
+        assert "run_unlisted" not in window._manager.config.raw_section(_ID)
+
+    def test_turning_it_on_over_a_taken_card_is_refused(self, window):
+        from omnia.core.components.services import TakenCards
+
+        _send(window, "unlisted", on=False)
+        window._manager.reloaded.clear()
+        TestATakenCard._take()
+        try:
+            answer = _send(window, "unlisted", on=True)
+            undo = window._on_undo_config({})
+        finally:
+            TakenCards.withdraw("wordweb_voice")
+
+        assert answer == {"error": "Taken by voice."}
+        assert undo == {"error": "Not undone — Taken by voice."}
+        assert window._manager.config.raw_section(_ID)["run_unlisted"] is False
+        assert window._manager.reloaded == []
+
+    def test_turning_it_on_is_allowed_when_the_taken_card_stays_off(self, window):
+        from omnia.core.components.services import TakenCards
+
+        stored = {"7": {"name": "Vocab", "values": {}, "enabled": False}}
+        window._manager.config.update_section(
+            _ID, {OVERRIDES_KEY: stored, "run_unlisted": False}
+        )
+        TestATakenCard._take()
+        try:
+            answer = _send(window, "unlisted", on=True)
+        finally:
+            TakenCards.withdraw("wordweb_voice")
+
+        assert answer["runUnlisted"] is True

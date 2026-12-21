@@ -17,15 +17,18 @@ several actions (``data["action"]``):
   when asked again with ``data["replace"]`` (the page asks the learner first);
 - ``enable``: switch a stored scope on or off (``data["on"]``, a bool): a switched-off scope
   keeps its settings, but the feature does not run on its cards (``NoteTypeOverrides.enabled``);
+- ``unlisted``: whether the feature runs on the note types it stores nothing for
+  (``data["on"]``, a bool; the section's ``run_unlisted``); answers the listing like ``list``;
 - ``item-rule``: one rule of an ``item_sources`` setting (``data["key"]``) checked on the note
   type's notes, a Python one stored once it passes (:meth:`ItemSourceOps.check`);
 - ``item-preview``: the items each of that setting's sources on screen (``data["sources"]``)
   reads from one note (:meth:`ItemSourceOps.preview`).
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
-answered by voice) is not opened, rendered or saved: the page is told why (ADR-124). Nor is it
-turned back on by a switch or a removal of its note type's (or its own) settings, nor by an
-Undo (:meth:`NoteTypeOps.refuses`).
+answered by voice) is not opened, rendered, saved or switched on: the page is told why
+(ADR-124); switching it off is allowed (it frees nothing). Nor is it
+turned back on by a switch, by running on the note types not listed, by a removal of its note
+type's (or its own) settings, nor by an Undo (:meth:`NoteTypeOps.refuses`).
 
 A save writes the feature's whole override map, merged onto what is stored, through the same
 write, reload and Undo as a form save (``ConfigOps.write``, ``SettingsUndo``). Nothing here is
@@ -34,11 +37,13 @@ saved as it changes: note-type mode saves on Save (ADR-090).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.config.note_types import (
     OVERRIDES_KEY,
+    RUN_UNLISTED_KEY,
     NoteTypeOverrides,
     NoteTypeSettings,
     Scope,
@@ -94,6 +99,8 @@ class NoteTypeOps:
         action = str(data.get("action", ""))
         if action == "list":
             return self._list(plugin)
+        if action == "unlisted":
+            return self._unlisted(plugin, data.get("on"))
         note_type_id = str(data.get("noteType", "")).strip()
         card = data.get("card", "") or ""
         values = data.get("values")
@@ -110,6 +117,9 @@ class NoteTypeOps:
                     "Thẻ này không có trong note type này.",
                 )
             }
+        if action == "enable" and data.get("on") is False:
+            # Switching a taken card off frees nothing: only turning it on is refused.
+            return self._enable(plugin, note_type_id, card, False)
         taken = self._taken(plugin, note_type_id, card)
         if taken:
             return {"error": taken}
@@ -140,19 +150,29 @@ class NoteTypeOps:
         reason = TakenCards.now().reason_for(plugin.id, name, card)
         return tr(reason) if reason else ""
 
-    def refuses(self, plugin: Component, before: Any, after: Any) -> str:
-        """Why replacing the stored override map ``before`` with ``after`` is refused: it turns
-        on a card another component takes (``TakenCards``, ADR-124), or ``""``.
+    def refuses(
+        self, plugin: Component, before: Mapping[str, Any], after: Mapping[str, Any]
+    ) -> str:
+        """Why replacing the stored section ``before`` with ``after`` (each read for its
+        override map and ``run_unlisted``) is refused: it turns on a card another component
+        takes (``TakenCards``, ADR-124), or ``""``.
 
-        For a write that does not come through this op (Undo puts a remembered map back).
+        For a write that does not come through this op (Undo puts remembered keys back).
         """
-        then = NoteTypeOverrides(before)
-        now = NoteTypeOverrides(after)
-        listing = self._listing(plugin, then)
-        for note_type_id in dict.fromkeys((*then.raw(), *now.raw())):
-            reason = self._frees_taken(
-                plugin, listing, then, now.raw(), str(note_type_id)
-            )
+        then = NoteTypeOverrides.of_section(before)
+        now = NoteTypeOverrides.of_section(after)
+        return self._frees_any(plugin, then, now)
+
+    def _frees_any(
+        self, plugin: Component, before: NoteTypeOverrides, after: NoteTypeOverrides
+    ) -> str:
+        """Why going from ``before`` to ``after`` is refused, over every note type either
+        stores and every note type of the collection (``run_unlisted`` reaches those).
+        """
+        listing = self._listing(plugin, before)
+        ids = (*before.raw(), *after.raw(), *listing.note_type_ids())
+        for note_type_id in dict.fromkeys(str(key) for key in ids):
+            reason = self._frees_taken(plugin, listing, before, after, note_type_id)
             if reason:
                 return reason
         return ""
@@ -162,12 +182,11 @@ class NoteTypeOps:
         plugin: Component,
         listing: NoteTypeListing,
         before: NoteTypeOverrides,
-        after: dict[str, Any],
+        now: NoteTypeOverrides,
         note_type_id: str,
     ) -> str:
-        """Why storing ``after`` is refused: it turns on a card of the note type that another
+        """Why storing ``now`` is refused: it turns on a card of the note type that another
         component takes (``TakenCards``, ADR-124), or ``""``."""
-        now = NoteTypeOverrides(after)
         name = listing.name_of(note_type_id)
         taken = TakenCards.now()
         cards = dict.fromkeys(
@@ -449,7 +468,8 @@ class NoteTypeOps:
         )
         if present:
             stored = overrides.without(note_type_id, card)
-            taken = self._frees_taken(plugin, listing, overrides, stored, note_type_id)
+            after = NoteTypeOverrides(stored, run_unlisted=overrides.run_unlisted)
+            taken = self._frees_taken(plugin, listing, overrides, after, note_type_id)
             if taken:
                 return {"error": taken}
             problem = self._write(plugin, overrides, stored)
@@ -480,7 +500,8 @@ class NoteTypeOps:
                 )
             }
         stored = overrides.with_enabled(note_type_id, on, card=card)
-        taken = self._frees_taken(plugin, listing, overrides, stored, note_type_id)
+        after = NoteTypeOverrides(stored, run_unlisted=overrides.run_unlisted)
+        taken = self._frees_taken(plugin, listing, overrides, after, note_type_id)
         if taken:
             return {"error": taken}
         problem = self._write(plugin, overrides, stored)
@@ -502,6 +523,44 @@ class NoteTypeOps:
                     "{feature} đã tắt cho {name}",
                     feature=feature,
                     name=label,
+                )
+            ),
+        }
+
+    def _unlisted(self, plugin: Component, on: Any) -> dict[str, Any]:
+        """Run the feature on the note types it stores nothing for, or not (Undo).
+
+        Refused, writing nothing, when turning it on reaches a card another component takes.
+        """
+        if not isinstance(on, bool):
+            return {"error": t("No switch chosen.", "Chưa chọn bật hay tắt.")}
+        overrides = self._overrides(plugin)
+        if on != overrides.run_unlisted:
+            after = NoteTypeOverrides(overrides.raw(), run_unlisted=on)
+            taken = self._frees_any(plugin, overrides, after)
+            if taken:
+                return {"error": taken}
+            undo = self._window._undo
+            undo.remember_before(
+                {plugin.id: {RUN_UNLISTED_KEY: overrides.run_unlisted}}
+            )
+            problem = self._window._config_ops.write(plugin, {RUN_UNLISTED_KEY: on})
+            if problem:
+                return problem
+        feature = plugin.name or plugin.id
+        return {
+            **self._listing(plugin).payload(),
+            "switched": (
+                t(
+                    "{feature} runs on note types not listed",
+                    "{feature} chạy trên note type chưa có trong danh sách",
+                    feature=feature,
+                )
+                if on
+                else t(
+                    "{feature} runs only on the note types listed",
+                    "{feature} chỉ chạy trên các note type trong danh sách",
+                    feature=feature,
                 )
             ),
         }

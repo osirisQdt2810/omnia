@@ -20,6 +20,11 @@ are kept, but the feature does not run on its cards. A note type stores ``"enabl
 switch. A card's own bool wins, else its note type's switch, else on. Only a literal bool on a
 stored scope counts (a note type's ``true`` changes nothing); anything else reads as unset.
 
+A section may also say whether the feature runs where nothing is stored
+(:data:`RUN_UNLISTED_KEY`, beside the map; on when absent): off, a note type with no stored
+scope is off, and so is every card of it without a scope of its own. A stored scope (a note type,
+or a card under a note type that is not stored) follows its own switch as above.
+
 Read leniently: a map, an entry, a ``values``, a ``cards`` or a card that is not a table counts
 as absent, and nothing is rewritten on load. Written by merging: every other entry, every other
 card, and every key of an entry or value this build does not know, is kept as stored
@@ -39,6 +44,8 @@ from typing import Any
 OVERRIDES_KEY = "note_type_overrides"
 #: The key of a scope's on/off switch, beside its ``values``.
 ENABLED_KEY = "enabled"
+#: The section's key: whether the feature runs on a note type it stores nothing for.
+RUN_UNLISTED_KEY = "run_unlisted"
 #: The key of an entry's card scopes.
 _CARDS = "cards"
 #: The key of a scope's values.
@@ -69,15 +76,27 @@ class NoteTypeOverrides:
 
     Args:
         stored: The map as stored. Anything but a table is no map at all.
+        run_unlisted: Whether the feature runs on a note type the map stores nothing for.
     """
 
-    def __init__(self, stored: Any) -> None:
+    def __init__(self, stored: Any, *, run_unlisted: bool = True) -> None:
         self._map: dict[str, Any] = dict(stored) if isinstance(stored, Mapping) else {}
+        self._run_unlisted = run_unlisted
 
     @classmethod
     def of_section(cls, section: Mapping[str, Any]) -> NoteTypeOverrides:
-        """The override map of a feature's raw section."""
-        return cls(section.get(OVERRIDES_KEY))
+        """The override map of a feature's raw section, with its :data:`RUN_UNLISTED_KEY`."""
+        return cls(section.get(OVERRIDES_KEY), run_unlisted=cls.runs_unlisted(section))
+
+    @staticmethod
+    def runs_unlisted(section: Mapping[str, Any]) -> bool:
+        """The section's :data:`RUN_UNLISTED_KEY`: only a literal ``false`` is off."""
+        return section.get(RUN_UNLISTED_KEY) is not False
+
+    @property
+    def run_unlisted(self) -> bool:
+        """Whether the feature runs on a note type the map stores nothing for."""
+        return self._run_unlisted
 
     def entries(self) -> list[OverrideEntry]:
         """Every stored scope: a note type's own (when stored), then its cards, in stored order.
@@ -120,16 +139,22 @@ class NoteTypeOverrides:
 
     def enabled(self, note_type_id: int | str, card: str = "") -> bool:
         """Whether the feature runs on the scope: the card's own bool, else its note type's
-        switch (a stored ``false`` is off), else on. A scope not stored has no switch.
+        switch (a stored ``false`` is off), else on. A scope not stored has no switch: a card
+        without one follows its note type, and a note type without one reads
+        :attr:`run_unlisted` (a stored card under it is listed, so it reads on).
         """
         key = str(note_type_id)
         if card and self.has(key, card):
             own = self._switch(self._cards(self._map.get(key)).get(card))
-            if own is not None:
-                return own
+            return own if own is not None else self._inherited(key)
         if not self.has(key):
-            return True
-        return self._switch(self._map.get(key)) is not False
+            return self._run_unlisted
+        return self._inherited(key)
+
+    def _inherited(self, key: str) -> bool:
+        """What a stored card without a bool of its own reads: its note type's switch, on
+        when the note type is not stored."""
+        return not self.has(key) or self._switch(self._map.get(key)) is not False
 
     def with_enabled(
         self, note_type_id: int | str, on: bool, *, card: str = ""
@@ -155,7 +180,7 @@ class NoteTypeOverrides:
         if card:
             cards = entry[_CARDS] = dict(entry[_CARDS])
             scope = cards[card] = dict(cards[card])
-            unset = on == self.enabled(key)
+            unset = on == self._inherited(key)
         else:
             scope = entry
             unset = on

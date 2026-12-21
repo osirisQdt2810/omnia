@@ -1741,7 +1741,7 @@ class TestSwitchedOff:
     _card = staticmethod(TestPerNoteType._card)
 
     @staticmethod
-    def _enabled(monkeypatch, schedule, overrides):
+    def _enabled(monkeypatch, schedule, overrides, **extra):
         from omnia.core.components.config.note_types import OVERRIDES_KEY
 
         _fake_mw(monkeypatch, schedule, [])
@@ -1750,6 +1750,7 @@ class TestSwitchedOff:
             "delay_question_seconds": 3,
             "wait_for_audio": False,
             OVERRIDES_KEY: overrides,
+            **extra,
         }
         ctx = types.SimpleNamespace(
             plugin_id="auto_flip",
@@ -1762,7 +1763,14 @@ class TestSwitchedOff:
         plugin._on_toggle(True)
         return plugin, ctx
 
-    _OFF_TYPE = {"42": {"name": "Listening", "values": {}, "enabled": False}}
+    # Off with settings of its own (9 s), kept but not read: nothing arms at all.
+    _OFF_TYPE = {
+        "42": {
+            "name": "Listening",
+            "values": {"delay_question_seconds": 9},
+            "enabled": False,
+        }
+    }
 
     def test_an_off_note_type_arms_nothing_and_another_flips(
         self, gui_hooks, monkeypatch
@@ -1774,6 +1782,9 @@ class TestSwitchedOff:
         gui_hooks.reviewer_did_show_answer.fire(self._card(42))
         assert schedule == []
         assert plugin._delays_for(self._card(42)) == (False, 0, 0)
+        # Its own 9 s are kept for when it is switched back on.
+        kept = plugin._per_type.for_card(self._card(42))
+        assert kept.delay_question_seconds == 9
         gui_hooks.reviewer_did_show_question.fire(self._card(7))
         assert schedule[-1][0] == 3000
         plugin.on_disable(ctx)
@@ -1818,6 +1829,19 @@ class TestSwitchedOff:
         gui_hooks.reviewer_did_show_question.fire(self._card(42, "Reverse"))
         assert schedule == []
         gui_hooks.reviewer_did_show_question.fire(self._card(42, "Card 1"))
+        assert schedule[-1][0] == 3000
+        plugin.on_disable(ctx)
+
+    def test_run_unlisted_off_arms_nothing_on_an_unlisted_note_type(
+        self, gui_hooks, monkeypatch
+    ):
+        listed = {"7": {"name": "Vocab", "values": {}}}
+        schedule: list = []
+        plugin, ctx = self._enabled(monkeypatch, schedule, listed, run_unlisted=False)
+
+        gui_hooks.reviewer_did_show_question.fire(self._card(42))
+        assert schedule == []
+        gui_hooks.reviewer_did_show_question.fire(self._card(7))
         assert schedule[-1][0] == 3000
         plugin.on_disable(ctx)
 

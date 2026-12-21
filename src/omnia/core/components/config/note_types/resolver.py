@@ -17,7 +17,9 @@ card scopes. Each scope's settings are parsed once; what a feature builds from t
 rule) is built once per scope too.
 
 A scope may be switched off (:meth:`enabled_on`): the feature keeps its settings but does not
-run on its cards. Equally cheap: with no switch stored, every card is on without being read.
+run on its cards. So may every note type the feature stores nothing for (the section's
+``run_unlisted``, read here, so no feature reads it). Equally cheap: with no switch stored and
+``run_unlisted`` on, every card is on without being read.
 
 Pure: no ``aqt``/``anki`` import (``anki_compat`` is imported, lazily, only to read a card's note
 type and template).
@@ -87,6 +89,11 @@ class NoteTypeSettings(Generic[M]):
             if entry.enabled is not None
         )
         self._switched_cards = frozenset(ntid for ntid, card in self._switched if card)
+        # Off where nothing is stored: a card's template is read wherever a card is stored.
+        self._run_unlisted = self._overrides.run_unlisted
+        self._held_cards = frozenset(
+            entry.note_type_id for entry in self._overrides.entries() if entry.card
+        )
         self._cache: dict[str, M] = {}
         # Keyed by the settings object's identity: every one is held by this object (``_base``,
         # ``_cache``), so an id is never reused while the memo lives.
@@ -197,26 +204,31 @@ class NoteTypeSettings(Generic[M]):
         return note_type_id, template if stored else ""
 
     def enabled_for(self, note_type_id: int | str | None, card: str = "") -> bool:
-        """Whether the feature runs on the note type, or its card ``card`` (None: on)."""
-        if note_type_id is None or not self._switched:
+        """Whether the feature runs on the note type, or its card ``card`` (None: on).
+
+        A note type with nothing stored reads the section's ``run_unlisted``.
+        """
+        if note_type_id is None or (not self._switched and self._run_unlisted):
             return True
         return self._overrides.enabled(note_type_id, card)
 
     def enabled_on(self, card: Any) -> bool:
         """Whether the feature runs on ``card``: its card's switch, else its note type's.
 
-        Nothing is read when no switch is stored; the template only for a note type with a
-        card switch. A card whose note type or template cannot be read is on, or follows its
-        note type.
+        Nothing is read when no switch is stored and ``run_unlisted`` is on; the template only
+        for a note type with a card switch (or, ``run_unlisted`` off, with a stored card). A
+        card whose note type cannot be read is on; one whose template cannot be read follows
+        its note type.
         """
-        if not self._switched:
+        if not self._switched and self._run_unlisted:
             return True
         from omnia.core.system import anki_compat
 
         note_type_id = anki_compat.card_note_type_id(card)
         if note_type_id is None:
             return True
-        if str(note_type_id) not in self._switched_cards:
+        carded = self._switched_cards if self._run_unlisted else self._held_cards
+        if str(note_type_id) not in carded:
             return self.enabled_for(note_type_id)
         try:
             template = anki_compat.card_template_name(card)

@@ -190,17 +190,23 @@ class NoteTypeListing:
         """Whether the collection's note type has a card template of that name."""
         return card in self._templates.get(note_type_id, ())
 
+    def note_type_ids(self) -> list[str]:
+        """Every note type of the collection, by id (none when it cannot be read)."""
+        return list(self._names)
+
     def templates_of(self, note_type_id: str) -> tuple[str, ...]:
         """The collection's card templates of the note type, in order (none when it lacks it)."""
         return self._templates.get(note_type_id, ())
 
     def payload(self) -> dict[str, Any]:
-        """What the popover draws: its rows, what it can add, and the badge count."""
+        """What the popover draws: its rows, what it can add, the badge count, and whether
+        the feature runs on the note types not listed (``runUnlisted``)."""
         rows = self.rows()
         return {
             "rows": [asdict(row) for row in rows],
             "addable": self.addable(),
             "count": sum(1 for row in rows if row.stored),
+            "runUnlisted": self._overrides.run_unlisted,
         }
 
     @staticmethod
