@@ -30,6 +30,11 @@
  *   - A plugin's re-sync forces a re-report to it: the Python side resets its busy flag on
  *     every new side, so a still-playing element must re-assert busy and a clean side must not
  *     inherit a stale one.
+ *   - The hold (MediaWatch.hold_script): while window.__omniaHoldMedia is set, a play() the
+ *     template asks for is deferred, in order, until release() (or the hold's own safety
+ *     timeout), so something Anki's player says first (Voice Answer's spoken verdict and its
+ *     pause) is not talked over by the card's own audio. A deferred play reaches the tracker
+ *     only when it really starts, so busy/idle stay true to what is heard.
  */
 (function (plugin) {
   "use strict";
@@ -128,8 +133,39 @@
     // Path 1: wrap play() so detached elements (new Audio()) are tracked before they start.
     var origPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
+      var el = this, args = arguments;
+      if (window.__omniaHoldMedia) {
+        // Held: this play waits for release(), and keeps its place after the earlier ones.
+        return new Promise(function (resolve, reject) {
+          W.deferred.push(function () {
+            track(el);
+            Promise.resolve(origPlay.apply(el, args)).then(resolve, reject);
+          });
+        });
+      }
       track(this);
       return origPlay.apply(this, arguments);
+    };
+    W.deferred = [];
+    W.holdTimer = null;
+    // Hold the template's plays for at most `ms` (the safety: a card never stays silent).
+    W.hold = function (ms) {
+      window.__omniaHoldMedia = true;
+      if (W.holdTimer) {
+        clearTimeout(W.holdTimer);
+      }
+      W.holdTimer = setTimeout(W.release, ms);
+    };
+    // Let the held plays go, in the order they were asked for.
+    W.release = function () {
+      window.__omniaHoldMedia = false;
+      if (W.holdTimer) {
+        clearTimeout(W.holdTimer);
+        W.holdTimer = null;
+      }
+      W.deferred.splice(0, W.deferred.length).forEach(function (start) {
+        start();
+      });
     };
 
     // Path 2: capture-phase document listener for in-DOM playback that bypasses JS play()
@@ -165,5 +201,7 @@
       }
     };
   }
-  W.listen(plugin);
+  if (plugin) {
+    W.listen(plugin);
+  }
 })(__PLUGIN__);
