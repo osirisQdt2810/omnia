@@ -1506,3 +1506,97 @@ class TestPerNoteType:
         )
 
         assert ctx.ease.compute_ease(fake_mw.card, 3) == 2
+
+
+class TestSwitchedOff:
+    """A note type or card switched off grades and logs nothing; its settings are kept."""
+
+    _OFF = {"5": {"name": "Quiz", "values": {}, "enabled": False}}
+
+    @staticmethod
+    def _enabled(overrides):
+        import dataclasses
+
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+        from omnia.plugins.grading.answer_grading.config import AnswerGradingSettings
+
+        section = {OVERRIDES_KEY: overrides}
+        config = types.SimpleNamespace(raw_section=lambda _id: section)
+        ctx = dataclasses.replace(
+            _context(AnswerGradingSettings(threshold=0.7, pass_ease="good")),
+            config=config,
+        )
+        plugin = AnswerGradingPlugin()
+        plugin.on_enable(ctx)
+        return ctx, plugin
+
+    @staticmethod
+    def _of(card, note_type_id: int):
+        card.note_type = lambda: {"id": note_type_id}
+        return card
+
+    @staticmethod
+    def _rated(ctx):
+        return ctx.web._router.dispatch(
+            build_message(
+                "answer_grading",
+                "rated",
+                {"ratio": 0.95, "hasGood": True, "hasBad": False, "hasMiss": False},
+            ),
+            None,
+        )[1]
+
+    def test_a_typed_answer_there_stages_and_logs_nothing(self, fake_mw):
+        ctx, plugin = self._enabled(self._OFF)
+        card = self._of(fake_mw.card, 5)
+
+        assert self._rated(ctx) == {"ok": True, "skipped": "off"}
+        assert ctx.ease.compute_ease(card, 1) == 1  # the learner's own press stands
+        tables = {
+            row[0] for row in fake_mw.conn.execute("SELECT name FROM sqlite_master")
+        }
+        assert "answer_grading_typed_log" not in tables
+        plugin.on_disable(ctx)
+
+    def test_a_choice_there_grades_nothing(self, fake_mw):
+        ctx, plugin = self._enabled(self._OFF)
+        card = self._of(fake_mw.card, 5)
+
+        assert plugin._on_answer(card, AnswerEvent(42, QUIZ, 4, 4)) == {"ease": None}
+        ctx.answers.publish(card, CHOICE, 1, 1, 900)
+        assert ctx.ease.decide(card, 1, ease_max=4).final == 1
+        assert _choice_rows(fake_mw.conn) == []
+        plugin.on_disable(ctx)
+
+    def test_its_status_is_off_here(self, fake_mw):
+        ctx, plugin = self._enabled(self._OFF)
+
+        status = plugin._status(self._of(fake_mw.card, 5))
+        assert (status.applies, status.state) == (False, "off here")
+        plugin.on_disable(ctx)
+
+    def test_another_note_type_grades_as_before(self, fake_mw):
+        ctx, plugin = self._enabled(self._OFF)
+        card = self._of(fake_mw.card, 6)
+
+        assert self._rated(ctx) == {"ok": True}
+        assert ctx.ease.compute_ease(card, 1) == 3
+        assert _logged_rows(fake_mw.conn) == [(42, 7, 7, RESULT_GOOD)]
+        plugin.on_disable(ctx)
+
+    def test_a_card_switched_off_under_an_on_note_type(self, fake_mw):
+        overrides = {
+            "5": {
+                "name": "Quiz",
+                "values": {},
+                "cards": {"Reverse": {"values": {}, "enabled": False}},
+            }
+        }
+        ctx, plugin = self._enabled(overrides)
+        card = self._of(fake_mw.card, 5)
+        card.template = lambda: {"name": "Reverse"}
+
+        assert self._rated(ctx) == {"ok": True, "skipped": "off"}
+        card.template = lambda: {"name": "Forward"}
+        assert self._rated(ctx) == {"ok": True}
+        plugin.on_disable(ctx)

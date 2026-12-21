@@ -489,3 +489,70 @@ class TestTrustedAnswersSettings:
 
         keys = NoteTypeSettings.overridable_keys(OverdueGuardSettings)
         assert {"trust_typed", "trust_spoken", "trust_choice"} <= keys
+
+
+class TestSwitchedOff:
+    """A note type or card switched off is never capped; its rule is kept."""
+
+    @staticmethod
+    def _enabled(overrides: dict):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        section = {OVERRIDES_KEY: overrides}
+        ease = EasePipeline()
+        ctx = types.SimpleNamespace(
+            plugin_id="overdue_guard",
+            settings=OverdueGuardSettings(),
+            ease=ease,
+            config=types.SimpleNamespace(raw_section=lambda _id: section),
+        )
+        plugin = OverdueGuardPlugin()
+        plugin.on_enable(ctx)
+        return plugin, ease
+
+    _OFF = {"42": {"name": "Verbs", "values": {"ratio": 0.5}, "enabled": False}}
+    _on = staticmethod(TestPerNoteType._on)
+
+    def test_a_late_card_there_keeps_its_grade_and_notes_no_cap(self, monkeypatch):
+        card = _late(monkeypatch)  # 1.2× late: over the feature's 0.8×
+        plugin, ease = self._enabled(self._OFF)
+        ease.compute_ease(self._on(card, 7), 3)  # an on card noted first
+        assert plugin._rescheduler._expected is not None
+
+        assert ease.compute_ease(self._on(card, 42), 3) == 3
+        assert plugin._rescheduler._expected is None
+
+    def test_another_note_type_is_capped_as_before(self, monkeypatch):
+        card = _late(monkeypatch)
+        plugin, ease = self._enabled(self._OFF)
+
+        assert ease.compute_ease(self._on(card, 7), 3) == 2
+        assert plugin._rescheduler._expected[:2] == (1, 10.0)
+
+    def test_its_status_is_off_here(self, monkeypatch):
+        card = _late(monkeypatch)
+        _plugin, ease = self._enabled(self._OFF)
+
+        [status] = ease.describe_all(self._on(card, 42))
+        assert (status.applies, status.state, status.label) == (
+            False,
+            "off here",
+            "Overdue",
+        )
+        assert ease.describe_all(self._on(card, 7))[0].state != "off here"
+
+    def test_a_card_switched_off_under_an_on_note_type(self, monkeypatch):
+        overrides = {
+            "42": {
+                "name": "Verbs",
+                "values": {},
+                "cards": {"Reverse": {"values": {}, "enabled": False}},
+            }
+        }
+        card = self._on(_late(monkeypatch), 42)
+        _plugin, ease = self._enabled(overrides)
+
+        card.template = lambda: {"name": "Reverse"}
+        assert ease.compute_ease(card, 3) == 3
+        card.template = lambda: {"name": "Card 1"}
+        assert ease.compute_ease(card, 3) == 2

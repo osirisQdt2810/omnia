@@ -652,3 +652,91 @@ class TestPerNoteType:
         _action(anki, "Omnia · Audio: speed up").callback(False)
 
         assert config.writes[-1] == ("audio_speed", {"rate": 1.25, "answer_rate": 1.25})
+
+
+class TestSwitchedOff:
+    """A note type or card switched off plays at 1×, its shortcuts do nothing; kept rates."""
+
+    @staticmethod
+    def _section(enabled: bool = False) -> dict:
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        return {
+            "rate": 1.25,
+            "answer_rate": 1.25,
+            OVERRIDES_KEY: {
+                "42": {"name": "Listening", "values": {"rate": 1.5}, "enabled": enabled}
+            },
+        }
+
+    _card = staticmethod(TestPerNoteType._card)
+
+    def _enabled(self, anki, section):
+        web = _Web()
+        config = _StoredConfig(section)
+        AudioSpeedPlugin().on_enable(
+            _ctx(web=web, config=config, rate=1.25, answer_rate=1.25)
+        )
+        return web.dynamic["audio_speed"], config
+
+    def test_an_off_card_plays_at_one_and_stands_the_page_down(self, anki):
+        providers, _config = self._enabled(anki, self._section())
+        anki.mpv.clear()
+
+        assert providers["question"](self._card(42)) == (
+            AudioSpeedPlugin.push_rate_js(0.0)
+        )
+        assert providers["answer"](self._card(42)) == (
+            AudioSpeedPlugin.push_rate_js(0.0)
+        )
+        assert anki.mpv == [1.0, 1.0]
+
+    def test_its_shortcuts_say_so_and_write_nothing(self, anki):
+        providers, config = self._enabled(anki, self._section())
+        providers["question"](self._card(42))
+        anki.mpv.clear()
+        anki.evals.clear()
+
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+        _action(anki, "Omnia · Audio: reset speed").callback(False)
+
+        assert anki.tooltips[-2:] == ["Audio Speed is off for this card"] * 2
+        assert (config.writes, anki.mpv, anki.evals) == ([], [], [])
+
+    def test_the_next_on_card_reapplies_its_rate(self, anki):
+        providers, config = self._enabled(anki, self._section())
+        providers["question"](self._card(42))
+        anki.mpv.clear()
+
+        assert providers["question"](self._card(7)) == (
+            AudioSpeedPlugin.push_rate_js(1.25)
+        )
+        assert anki.mpv == [1.25]
+        _action(anki, "Omnia · Audio: speed up").callback(False)
+        assert config.writes[-1][1]["rate"] == pytest.approx(1.35)
+
+    def test_switched_on_it_plays_its_own_rate(self, anki):
+        providers, _config = self._enabled(anki, self._section(enabled=True))
+
+        assert providers["question"](self._card(42)) == (
+            AudioSpeedPlugin.push_rate_js(1.5)
+        )
+
+    def test_a_card_switched_off_under_an_on_note_type(self, anki):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        section = self._section(enabled=True)
+        section[OVERRIDES_KEY]["42"]["cards"] = {
+            "back": {"values": {}, "enabled": False}
+        }
+        providers, _config = self._enabled(anki, section)
+
+        def card(template):
+            return SimpleNamespace(
+                note_type=lambda: {"id": 42}, template=lambda: {"name": template}
+            )
+
+        assert providers["question"](card("back")) == AudioSpeedPlugin.push_rate_js(0.0)
+        assert providers["question"](card("front")) == (
+            AudioSpeedPlugin.push_rate_js(1.5)
+        )

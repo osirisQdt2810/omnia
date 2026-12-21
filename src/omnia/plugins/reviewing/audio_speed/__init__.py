@@ -152,6 +152,9 @@ class AudioSpeedPlugin(FeaturePlugin):
         # rendered can be made to sound different right now, so this decides what mpv and the
         # live page are told. Starts on the question side because that is what a card opens on.
         self._side = QUESTION
+        # The card on screen is in a scope switched off: its audio plays at 1× and the
+        # shortcuts do nothing, until a card of a scope that is on is shown.
+        self._off_here = False
 
     def status_summary(
         self,
@@ -270,6 +273,7 @@ class AudioSpeedPlugin(FeaturePlugin):
         self._key = ""
         self._per_type = None
         self._side = QUESTION
+        self._off_here = False
         self._ctx = None
 
     @staticmethod
@@ -324,6 +328,14 @@ class AudioSpeedPlugin(FeaturePlugin):
         def handler(_checked: bool = False) -> None:
             speeds = self._speeds
             if speeds is None:
+                return
+            if self._off_here:
+                anki_compat.show_tooltip(
+                    t(
+                        "Audio Speed is off for this card",
+                        "Audio Speed đang tắt cho thẻ này",
+                    )
+                )
                 return
             before = speeds.rates()
             getattr(speeds, move)(target)
@@ -443,11 +455,20 @@ class AudioSpeedPlugin(FeaturePlugin):
         Anki restarts mpv when it dies (``MpvManager.on_init`` exists for exactly that), so a
         rate set once at enable time can quietly go back to 1× mid-session. Re-setting it here
         is one local IPC call on a hop Anki already makes.
+
+        On a card whose scope is switched off, both players play at 1× instead.
         """
         if self._speeds is None:
             return ""
-        self._speeds = self._speeds_for(card, self._speeds)
         self._side = side
+        per_type = self._per_type
+        self._off_here = per_type is not None and not per_type.enabled_on(card)
+        if self._off_here:
+            # Switched off here: both players back to 1×, the page's applier stood down (a
+            # later positive rate re-arms it). Its rates stay stored for when it is on again.
+            anki_compat.set_mpv_speed(1.0)
+            return self.push_rate_js(0.0)
+        self._speeds = self._speeds_for(card, self._speeds)
         rate = self._speeds.rate_for(side)
         anki_compat.set_mpv_speed(rate)
         return self.push_rate_js(rate)
