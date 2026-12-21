@@ -49,6 +49,12 @@ class TestTheVerdict:
     def test_a_short_answer_said_exactly_is_correct_case_and_punctuation_aside(self):
         assert _JUDGE.judge(_short("Pounce.")) == CORRECT
 
+    def test_a_compound_split_or_joined_is_the_same_answer(self):
+        # "nail brush" heard for "nailbrush" kept "Say it again" waiting for a "done".
+        assert VerdictJudge().judge(_short("Nail brush.", "nailbrush")) == CORRECT
+        assert VerdictJudge().judge(_short("icecream", "ice-cream")) == CORRECT
+        assert VerdictJudge().judge(_short("nail", "nailbrush")) != CORRECT
+
     def test_another_form_of_the_word_is_not_correct(self):
         assert _JUDGE.judge(_short("pounced")) == INCORRECT
 
