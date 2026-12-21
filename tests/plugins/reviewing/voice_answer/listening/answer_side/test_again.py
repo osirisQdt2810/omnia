@@ -17,10 +17,47 @@ from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 _SETTINGS = VoiceAnswerSettings()
 
 
-def _again(tries: int = 3, answer: str = "pounce") -> SayAgain:
+def _again(
+    tries: int = 3, answer: str = "pounce", *, move_on=True, done=False
+) -> SayAgain:
     first = VoiceResult(7, "pounds", answer=ModelAnswer(answer), language="en")
     checker = AnswerChecker(_SETTINGS, embedder=lambda: None, llm=lambda: None)
-    return SayAgain(first, checker, NoHint(HintCard()), _SETTINGS, tries)
+    return SayAgain(
+        first,
+        checker,
+        NoHint(HintCard()),
+        _SETTINGS,
+        tries,
+        move_on=move_on,
+        done=done,
+    )
+
+
+class TestWhenTheLoopIsOver:
+    """ "done" is the fallback once nothing moves on by itself."""
+
+    def test_a_match_with_move_on_off_hands_over_to_done(self):
+        outcome = _again(move_on=False, done=True).outcome("Pounce.", "Pounce.")
+
+        assert (outcome.move_on, outcome.then_done, outcome.clip) == (
+            False,
+            True,
+            CORRECT,
+        )
+
+    def test_with_done_off_too_the_card_waits(self):
+        outcome = _again(move_on=False, done=False).outcome("Pounce.", "Pounce.")
+
+        assert (outcome.then_done, outcome.stop) == (False, True)
+
+    def test_out_of_tries_hands_over_to_done(self):
+        outcome = _again(tries=1, done=True).outcome("bounce", "bounce")
+
+        assert (outcome.then_done, outcome.stop, outcome.clip) == (
+            True,
+            False,
+            INCORRECT,
+        )
 
 
 class TestWhatATakeComesTo:

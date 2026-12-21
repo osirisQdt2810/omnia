@@ -177,6 +177,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         within=group.within if group is not None else "",
         section_help=group.description if group is not None else "",
         section_info=group.info if group is not None else "",
+        section_requires=group.requires if group is not None else "",
         requires=requires if isinstance(requires, str) else "",
         allow_new=allow_new is True,
         blank_label=blank_label if isinstance(blank_label, str) else "",

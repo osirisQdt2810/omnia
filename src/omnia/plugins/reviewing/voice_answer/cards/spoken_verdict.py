@@ -1,7 +1,8 @@
 """Saying the verdict out loud when the answer shows, for eyes-free review (pure).
 
-Three settings in After answering, which a note type or one card of it may have its own of
-(Note types / cards), drawn as switches and a number:
+Three settings in the "On the answer" view of How recording starts (under Listening, beside the
+other answer-side rows), which a note type or one card of it may have its own of (Note types /
+cards), drawn as switches and a number:
 
 * **Say the verdict when the answer shows** (``say_verdict``, off by default): a voice says
   whether the spoken answer was right before the card's own answer audio plays;
@@ -26,6 +27,9 @@ from pydantic import Field
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import sections
 
+#: The Mode row's "On the answer" view (``listening.answer_side.fields.ON_THE_ANSWER``): the
+#: rows of what the answer side does, beside "Say “done” to move on".
+_ON_THE_ANSWER = "mode=answer"
 #: The pause's default, and its bounds.
 PAUSE_S = 1.0
 _PAUSE_MIN_S = 0.3
@@ -35,7 +39,8 @@ SAY_VERDICT = Field(
     False,
     per_note_type=True,
     title=Text("Say the verdict when the answer shows", "Đọc kết quả khi hiện đáp án"),
-    section=sections.AFTER,
+    section=sections.LISTENING,
+    view=_ON_THE_ANSWER,
     description=Help(
         what=Text(
             "A voice says whether your spoken answer was right as the answer side shows.",
@@ -84,7 +89,8 @@ PAUSE = Field(
     step=0.1,
     unit=Text("s", "giây"),
     title=Text("Pause before the answer audio", "Khoảng nghỉ trước audio đáp án"),
-    section=sections.AFTER,
+    section=sections.LISTENING,
+    view=_ON_THE_ANSWER,
     requires="say_verdict",
     description=Help(
         what=Text(
@@ -109,7 +115,8 @@ WHEN_CORRECT = Field(
     False,
     per_note_type=True,
     title=Text("Also say when correct", "Đọc cả khi trả lời đúng"),
-    section=sections.AFTER,
+    section=sections.LISTENING,
+    view=_ON_THE_ANSWER,
     requires="say_verdict",
     description=Help(
         what=Text(

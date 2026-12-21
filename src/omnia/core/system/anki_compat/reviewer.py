@@ -227,6 +227,15 @@ def replay_audio_file(path: str) -> None:
     av_player.play_file(path)
 
 
+def play_audio_files(paths: list[str]) -> None:
+    """Play the audio files at absolute ``paths`` one after another through Anki's player,
+    in place of what it was playing (its ``av_player_did_end_playing`` fires after each).
+    """
+    from aqt.sound import av_player
+
+    av_player.play_tags([sound_tag(path) for path in paths])
+
+
 def sound_tag(path: str) -> Any:
     """What Anki's player queues for the audio file at absolute ``path`` (a
     ``SoundOrVideoTag``), e.g. to put in front of the sounds a side is about to play."""

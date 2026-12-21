@@ -1,0 +1,153 @@
+{
+  "guide": "wordweb-by-voice",
+  "samples": [
+    "ankivocabulary"
+  ],
+  "media": [
+    "omnia-demo-tone.wav"
+  ],
+  "notes": [
+    {
+      "key": "web",
+      "note_type": "AnkiVocabulary",
+      "fields": {
+        "Word": "resilient",
+        "Word (ipa)": "rɪˈzɪliənt",
+        "Word (part of speech)": "adjective",
+        "Word (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Word (pattern)": "(someone) is resilient to (something)",
+        "Definition": "able to recover quickly after something difficult or unpleasant",
+        "Definition (cloze)": "able to recover quickly after something difficult or unpleasant",
+        "Meaning (vi)": "kiên cường, mau phục hồi",
+        "Example 1": "Children are often more resilient to change than adults.",
+        "Example 1 (vi)": "Trẻ em thường thích nghi với thay đổi tốt hơn người lớn.",
+        "Example 1 (cloze)": "Children are often more r_ _ _ _ _ _ _t to change than adults.",
+        "Example 2": "The small shop stayed resilient through two hard winters.",
+        "Example 2 (vi)": "Cửa hàng nhỏ vẫn trụ vững qua hai mùa đông khó khăn.",
+        "Synonyms": "<ul><li>tough (tʌf) (cứng cỏi): bears hardship without breaking</li><li>hardy (ˈhɑrdi) (dẻo dai): survives hard conditions</li><li>strong (strɔŋ) (mạnh mẽ): more general</li></ul>",
+        "Antonyms": "<ul><li>fragile (ˈfrædʒəl) (mong manh): breaks easily</li><li>weak (wik) (yếu): lacks strength</li></ul>",
+        "Word (family)": "<ul><li>Noun: resilience (sự kiên cường)</li><li>Adverb: resiliently (một cách kiên cường)</li></ul>",
+        "Relation (family)": "resilience",
+        "Word (quiz)": "{\"syn\": {\"answer\": \"tough\", \"vi\": \"cứng cỏi\", \"options\": [\"tough\", \"fragile\", \"polite\", \"sudden\"]}, \"ant\": {\"answer\": \"fragile\", \"vi\": \"mong manh\", \"options\": [\"fragile\", \"tough\", \"honest\", \"narrow\"]}, \"family\": {\"sentence\": \"Her ___ after the accident surprised everyone.\", \"answer\": \"resilience\", \"pos\": \"noun\", \"options\": [\"resilience\", \"resident\", \"residence\", \"resistance\"]}, \"usage\": {\"answer\": \"resilient\", \"options\": [\"resilient\", \"resilience\", \"stubborn\", \"curious\"]}}",
+        "Word (pattern audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Definition (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Meaning (vi, audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Example 1 (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>",
+        "Example 2 (audio)": "<audio src=\"omnia-demo-tone.wav\" preload=\"none\"></audio>"
+      },
+      "templates": [
+        "wordweb"
+      ]
+    }
+  ],
+  "enable": [],
+  "config": {
+    "sample_library": {
+      "installed": {
+        "ankivocabulary": {
+          "version": "1.10.0",
+          "note_type": "AnkiVocabulary",
+          "tools": {}
+        }
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01-asking",
+      "surface": "reviewer",
+      "cards": [
+        "web"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!(window.wwVoice && document.querySelector('.wwBlank'))"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "js",
+          "code": "window.wwVoice.mark('syn', 'right', ''); window.wwVoice.mark('ant', 'ask', '');"
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".wwCard",
+        "pad": 16
+      }
+    },
+    {
+      "id": "02-heard",
+      "surface": "reviewer",
+      "cards": [
+        "web"
+      ],
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!(window.wwVoice && document.querySelector('.wwBlank'))"
+        },
+        {
+          "do": "wait",
+          "ms": 800
+        },
+        {
+          "do": "js",
+          "code": {
+            "en": "window.wwVoice.mark('syn', 'right', ''); window.wwVoice.mark('ant', 'wrong', 'heard “strong”'); window.wwVoice.mark('fam', 'right', ''); window.wwVoice.status('≈ 100% · ≠ 0% · ⟲ 90% → 63% · Hard');",
+            "vi": "window.wwVoice.mark('syn', 'right', ''); window.wwVoice.mark('ant', 'wrong', 'đã nghe “strong”'); window.wwVoice.mark('fam', 'right', ''); window.wwVoice.status('≈ 100% · ≠ 0% · ⟲ 90% → 63% · Hard');"
+          }
+        },
+        {
+          "do": "wait",
+          "ms": 300
+        }
+      ],
+      "crop": {
+        "selector": ".wwCard",
+        "pad": 16
+      }
+    },
+    {
+      "id": "03-settings",
+      "surface": "settings",
+      "pane": "sample:ankivocabulary",
+      "steps": [
+        {
+          "do": "wait_for",
+          "js": "!!document.querySelector('.omnia-sample-feature[data-feature=\"wordweb_voice\"] .omnia-map-form [data-key=\"enabled\"] input')"
+        },
+        {
+          "do": "js",
+          "code": "var box=document.querySelector('.omnia-sample-feature[data-feature=\"wordweb_voice\"] .omnia-map-form [data-key=\"enabled\"] input');if(box&&!box.checked){box.click();}"
+        },
+        {
+          "do": "js",
+          "code": "document.querySelector('.omnia-sample-feature[data-feature=\"wordweb_voice\"]').scrollIntoView({block: 'start'})"
+        },
+        {
+          "do": "wait",
+          "ms": 900
+        },
+        {
+          "do": "js",
+          "code": "var t=document.getElementById('omnia-toast');if(t){t.hidden=true;}"
+        },
+        {
+          "do": "wait",
+          "ms": 500
+        }
+      ],
+      "crop": {
+        "selector": ".omnia-sample-feature[data-feature=\"wordweb_voice\"]",
+        "pad": 12
+      }
+    }
+  ]
+}

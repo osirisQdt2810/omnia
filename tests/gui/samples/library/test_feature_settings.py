@@ -307,3 +307,41 @@ class TestTheFeaturesPanesForm:
         )
 
         assert error == "" and repo.writes == []
+
+
+class TestASwitchTheFeatureRefuses:
+    """A note type switched on is refused, with the reason, while the feature says so; a switch
+    already on, or turned off, never is (ADR-124)."""
+
+    class _Refusing(ConversationViewFeature):
+        refused: tuple[str, ...] = ()
+
+        @classmethod
+        def refusal(cls, note_type: str) -> str:
+            return "Not now." if note_type in cls.refused else ""
+
+    def _form(self, catalog, repo, refused):
+        declarations = FeatureDeclarations(catalog, repo, [_INTERVIEW, "Basic"])
+        feature = type("Refusing", (self._Refusing,), {"refused": refused})
+        return FeatureSettings(feature, declarations, repo)
+
+    def test_turning_it_on_is_refused_and_nothing_is_written(self, catalog):
+        repo = FakeRepo({"thread_view": {"note_types": {"Basic": {"enabled": False}}}})
+        form = self._form(catalog, repo, ("Basic",))
+        posted = {"note_types": {"entries": {"Basic": {"enabled": True}}}}
+
+        assert form.refusal(posted) == "Not now."
+
+    def test_a_switch_left_as_it_was_is_not_asked(self, catalog):
+        repo = FakeRepo()
+        form = self._form(catalog, repo, (_INTERVIEW,))
+        # Interview Speaking is on already (its sample's declaration).
+        posted = {"note_types": {"entries": {_INTERVIEW: {"enabled": True}}}}
+
+        assert form.refusal(posted) == ""
+
+    def test_turning_it_off_is_never_refused(self, catalog):
+        form = self._form(catalog, FakeRepo(), (_INTERVIEW,))
+        posted = {"note_types": {"entries": {_INTERVIEW: {"enabled": False}}}}
+
+        assert form.refusal(posted) == ""

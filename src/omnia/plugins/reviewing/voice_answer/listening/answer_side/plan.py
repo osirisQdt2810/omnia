@@ -12,8 +12,11 @@ judge of the first answer:
 * otherwise, "Say “done” to move on" (``done_enabled``) listens for "done" (:data:`DONE`), and
   with that off too the card waits for a key or Auto Flip (:data:`WAIT`).
 
-A verdict whose own switch is on never accepts "done"; one whose switch is off accepts it only
-when "Say “done” to move on" is on. A card not answered by voice has no verdict: "done" only.
+A verdict whose own switch is on does not accept "done" while that switch acts; one whose switch
+is off accepts it only when "Say “done” to move on" is on. "done" is the fallback once nothing
+moves on by itself: a say-it-again loop that matched with "Move on when it was right" off, or
+ran out of tries, listens for "done" from then (:class:`~.again.SayAgain`). A card not answered
+by voice has no verdict: "done" only.
 
 Pure: no ``aqt``/``anki`` imports.
 """

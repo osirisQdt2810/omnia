@@ -74,8 +74,8 @@ You learn the word *resilient*:
 
    ![mean2word from Example 1, the word hidden, and the box](images/07-mean2word-swap.png)
 8. **wordweb: recall from a hint.** It stays [suspended](../../guidance/glossary/README.md#suspended)
-   until mean2word is secure. Each blank shows its first letter and the Vietnamese gloss. Recall
-   the word silently; click a blank to see it. Turn the card over and grade yourself.
+   until mean2word is secure. The front plays the definition; each blank shows its first letter
+   and the Vietnamese gloss. Recall the word silently (click a blank to see it), then grade yourself.
 
    ![wordweb as a hint: t____, f______ and r__________](images/08-wordweb-cued.png)
 9. **Locked cards wait.** In the Browser, a note's mean2word and wordweb stay suspended until the
@@ -134,7 +134,7 @@ The days follow your answers. An Again puts that card back on the first row unti
 |---|---|
 | A wrong word was graded Good on mean2word | Answer Grading is off, or **Answer shown for** is 0. |
 | The grade is not the button you pressed | A measured grade replaced it. To grade typed cards yourself, set Answer Grading's bands (**Good band**…) to *No*. |
-| wordweb got a plain Good, though you made mistakes | Its hints are not scored: your button grades it, and Auto Flip's Good lands if you do not press one. Use *Semi-auto: move on only*, or press Hard or Again yourself. |
+| wordweb got a plain Good, though you made mistakes | Its hints are not scored: your button grades it, and Auto Flip's Good lands if you do not press one. Use *Semi-auto: flip only* (the answer side then waits for your press), press Hard or Again yourself, or answer it by voice with [Wordweb by voice](../../guidance/wordweb-by-voice/README.md). |
 | After a break, word2mean cards are recorded as Again | That is Overdue Guard on long intervals. With FSRS, set **Again when Hard would wait over** to *Never*. |
 | A card keeps asking with choices | Its recall is below **Choice when recall is below** (0.70 by default), or you answered it Again today. |
 | mean2word or wordweb never shows up | Memory Stages is off or AnkiVocabulary is not in its note types; the card before it is not secure yet (21 days' stability and 0.85 recall by default); the day's **Notes unlocked per day** are spent; or, for wordweb, **Synonyms** is empty. |

@@ -22,9 +22,21 @@ The map and its operations live in ``registry``; callers import :func:`provide`,
 published under a name prefix (contributions a consumer cannot name, ADR-089).
 ``card_holds`` builds one convention on that: :class:`CardHolds`, the marks every component that
 suspends cards declares, so none unsuspends a card another still holds (ADR-107).
+``taken_cards`` another: :class:`TakenCards`, the card templates a component asks itself, whose
+own settings in another feature are then refused with the reason (ADR-124).
 """
 
 from omnia.core.components.services.card_holds import CardHolds, HoldMark
 from omnia.core.components.services.registry import lookup, provide, provided, revoke
+from omnia.core.components.services.taken_cards import TakenCard, TakenCards
 
-__all__ = ["CardHolds", "HoldMark", "lookup", "provide", "provided", "revoke"]
+__all__ = [
+    "CardHolds",
+    "HoldMark",
+    "TakenCard",
+    "TakenCards",
+    "lookup",
+    "provide",
+    "provided",
+    "revoke",
+]

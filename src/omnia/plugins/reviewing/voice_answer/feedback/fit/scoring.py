@@ -7,7 +7,7 @@ sent to the Scoring model off the Qt thread (:meth:`FitScoring.weigh`) while the
 and the panel is drawn again when it comes. A transcript that says every target as it is needs
 no score. A new take is a new :class:`FitScoring`.
 
-The Scoring model is Voice Answer's own (Listening & recognition → Scoring model), through the
+The Scoring model is Voice Answer's own (Recognition → Scoring model), through the
 same :class:`~omnia.plugins.reviewing.voice_answer.listening.recognition.HintAids` scorer the
 Acoustic check calls (a Whisper model or, from omnia-infer 1.4, the sounds model, which weighs
 each target's phonemes against the take's); with none chosen, every card says where to choose

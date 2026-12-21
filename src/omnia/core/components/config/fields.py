@@ -183,7 +183,9 @@ class Group:
     is drawn inside the section of that heading when it directly follows it (Voice Answer's
     "Advanced ›" inside After answering); otherwise it stands on its own. ``description`` is one line
     under the heading: the group's role on the page; ``info`` is the whole explanation behind an
-    ⓘ at that line's end.
+    ⓘ at that line's end. With ``requires`` (a switch's key, as :attr:`ConfigField.requires`
+    names one) the whole group is that switch's child: drawn one level under it, its rows one
+    level deeper again, and hidden with every row while the switch is off (TODO 52).
 
     Attributes:
         title: The heading (a ``Text`` pair).
@@ -191,6 +193,7 @@ class Group:
         within: The heading of the section it sits inside (a ``Text`` pair), or ``""``.
         description: One line under the heading (a ``Text`` pair), or ``""``.
         info: The explanation behind the group's ⓘ (a ``Text`` pair), or ``""``.
+        requires: The switch the whole group acts under, or ``""``.
     """
 
     title: str
@@ -198,6 +201,7 @@ class Group:
     within: str = ""
     description: str = ""
     info: str = ""
+    requires: str = ""
 
 
 @dataclass(frozen=True)
@@ -232,6 +236,7 @@ class ConfigField:
             or ``""``.
         section_help: The line under that group's heading (:attr:`Group.description`), or ``""``.
         section_info: The explanation behind that group's ⓘ (:attr:`Group.info`), or ``""``.
+        section_requires: The switch that group acts under (:attr:`Group.requires`), or ``""``.
         requires: The key of a ``bool`` field (or a number, off at 0) in the same form that
             this one only acts under,
             or ``"<key>=<value>"`` for a ``choice`` field and the one value it acts under
@@ -346,6 +351,7 @@ class ConfigField:
     within: str = ""
     section_help: str = ""
     section_info: str = ""
+    section_requires: str = ""
     requires: str = ""
     allow_new: bool = False
     blank_label: str = ""

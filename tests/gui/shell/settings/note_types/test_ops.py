@@ -334,3 +334,31 @@ class TestRemove:
         window._on_undo_config({})
 
         assert _stored(window)["42"]["values"]["threshold"] == 0.9
+
+
+class TestATakenCard:
+    """A card another component asks itself is not opened for this feature (ADR-124)."""
+
+    @pytest.fixture
+    def taken(self):
+        from omnia.core.components.services import TakenCard, TakenCards
+
+        TakenCards.declare(
+            "wordweb_voice",
+            [TakenCard("wordweb_voice", _ID, "Vocab", "mean2word", "Taken by voice.")],
+        )
+        yield
+        TakenCards.withdraw("wordweb_voice")
+
+    def test_picking_it_says_why_and_opens_nothing(self, window, taken):
+        assert _send(window, "open", noteType="7", card="mean2word") == {
+            "error": "Taken by voice."
+        }
+        assert "error" in _send(
+            window, "save", noteType="7", card="mean2word", values={}
+        )
+        assert _stored(window) == {}
+
+    def test_its_note_type_and_other_cards_still_open(self, window, taken):
+        assert "error" not in _send(window, "open", noteType="7")
+        assert "error" not in _send(window, "open", noteType="7", card="word2mean")

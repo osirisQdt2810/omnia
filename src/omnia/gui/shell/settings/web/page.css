@@ -853,6 +853,12 @@ body[data-kind="embedded"] .omnia-content {
    a field that requires one is hidden, never greyed, while the parent is off — its value
    kept. */
 .omnia-field[data-child] { padding-left: calc(16px + 18px * var(--omnia-depth, 1)); }
+/* A group that is a switch's child (Group.requires): its heading and line one level under the
+   switch, its rows (each `data-child`) indented by their own depth. */
+.omnia-section[data-child] > .omnia-section-head,
+.omnia-section[data-child] > .omnia-section-help {
+  padding-left: calc(18px * var(--omnia-depth, 1));
+}
 .omnia-field[data-child]::before {
   content: ""; position: absolute; left: calc(18px * var(--omnia-depth, 1)); top: -1px;
   width: 9px; height: 22px;

@@ -444,14 +444,25 @@
       }
       return field.view && rows[field.view] ? field.view : null;
     };
+    // A row of a group that is a switch's child sits at least one level under that group.
+    const floorOf = function (field, seen) {
+      const key = field.sectionRequires;
+      return key && rows[key] && key !== field.key ? depthOf(key, seen) + 2 : 0;
+    };
     const depthOf = function (key, seen) {
       const field = byKey[key];
-      const parent = field ? parentOf(field) : null;
-      if (!parent || seen[key]) {
+      if (!field || seen[key]) {
         return 0;
       }
       seen[key] = true;
-      return depthOf(parent, seen) + 1;
+      const parent = parentOf(field);
+      const own = parent ? depthOf(parent, seen) + 1 : 0;
+      return Math.max(own, floorOf(field, seen));
+    };
+    const mark = function (node, depth) {
+      node.setAttribute("data-child", "");
+      node.setAttribute("data-depth", String(depth));
+      node.style.setProperty("--omnia-depth", String(depth));
     };
     fields.forEach(function (field) {
       const depth = depthOf(field.key, {});
@@ -459,8 +470,14 @@
       if (!depth || !row || !row.node) {
         return;
       }
-      row.node.setAttribute("data-depth", String(depth));
-      row.node.style.setProperty("--omnia-depth", String(depth));
+      mark(row.node, depth);
+      // The group a switch's child row sits in is drawn one level under that switch.
+      const group = row.node.parentNode;
+      if (field.sectionRequires && group && group.getAttribute &&
+          group.getAttribute("data-requires") === field.sectionRequires &&
+          !group.hasAttribute("data-depth")) {
+        mark(group, Math.max(1, depth - 1));
+      }
     });
   }
 
@@ -504,18 +521,40 @@
         groups.push(group);
       }
     });
+    // The groups a switch's child rows sit in (`sectionRequires`): hidden while it is off.
+    const switched = [];
+    fields.forEach(function (field) {
+      const key = field.sectionRequires;
+      const row = rows[field.key];
+      const group = row && row.node ? row.node.parentNode : null;
+      if (key && rows[key] && group && group.getAttribute &&
+          group.getAttribute("data-requires") === key &&
+          !switched.some(function (s) { return s.node === group; })) {
+        switched.push({node: group, key: key});
+      }
+    });
     const follow = function () {
       dependents.forEach(function (field) {
         rows[field.key].setAvailable(available(field.key, {}));
       });
+      const off = switched.filter(function (s) {
+        return !(rows[s.key].read() && available(s.key, {}));
+      }).map(function (s) { return s.node; });
       groups.forEach(function (group) {
-        group.hidden = !Array.prototype.some.call(group.children, function (child) {
-          return child.classList.contains("omnia-field") && !child.hidden;
-        });
+        group.hidden = off.indexOf(group) >= 0 ||
+          !Array.prototype.some.call(group.children, function (child) {
+            return child.classList.contains("omnia-field") && !child.hidden;
+          });
+      });
+      switched.forEach(function (s) {
+        if (groups.indexOf(s.node) < 0) {
+          s.node.hidden = off.indexOf(s.node) >= 0;
+        }
       });
     };
     const switches = {};
     dependents.forEach(function (field) { switches[field.requires] = rows[field.requires]; });
+    switched.forEach(function (s) { switches[s.key] = rows[s.key]; });
     Object.keys(switches).forEach(function (key) {
       // `input`: a number switch (0 is off) follows its slider as it moves.
       ["change", "click", "keyup", "input"].forEach(function (type) {
@@ -587,41 +626,76 @@
     if (group && group.getAttribute("data-section") !== name && parent &&
         parent.getAttribute("data-section") === name) {
       group = parent;  // back in the section the nested group sat in
+      sectionHelpOnce(group, field);
     } else if (!group || group.getAttribute("data-section") !== name) {
       const within = field.within || "";
       // The section the previous row is in: its group, or the section that group sits in.
       const outer = parent || open;
-      const host =
+      let host =
         within && outer && outer.parentNode === container &&
         outer.getAttribute("data-section") === within
           ? outer
           : container;
-      // The run of rows before a section ends here: framed at its foot like any last row.
-      const before = host.lastChild;
-      if (before && before.classList && before.classList.contains("omnia-field")) {
-        before.classList.add("omnia-field-end");
+      if (within && host === container) {
+        // A nested group that opens its section (Grading's Answer match comes before the
+        // section's own rows): the section is drawn first, its line added by its first row.
+        endRun(container);
+        host = el("section", "omnia-section");
+        host.setAttribute("data-section", within);
+        host.appendChild(el("h3", "omnia-section-head", within));
+        container.appendChild(host);
       }
+      // The run of rows before a section ends here: framed at its foot like any last row.
+      endRun(host);
       group = el("section", "omnia-section");
       group.setAttribute("data-section", name);
+      // A group that acts only under a switch (`Group.requires`): that switch's child, hidden
+      // with it (linkRequires) and drawn one level under it (markDepths).
+      if (field.sectionRequires) {
+        group.setAttribute("data-requires", field.sectionRequires);
+      }
       if (host !== container) {
         group.classList.add("omnia-section-nested");
       }
       group.appendChild(
         field.collapsible ? groupToggle(group, name) : el("h3", "omnia-section-head", name)
       );
-      if (field.sectionHelp || field.sectionInfo) {
-        const help = el("p", "omnia-section-help", field.sectionHelp || "");
-        if (field.sectionInfo) {
-          help.appendChild(omniaInfoMarker(name, field.sectionInfo));
-        }
-        group.appendChild(help);
-        // Folded, a heading with a line under it keeps its gap to it (page.css).
-        group.setAttribute("data-help", "");
-      }
+      sectionHelpOnce(group, field);
       host.appendChild(group);
     }
     group.appendChild(row);
     return group;
+  }
+
+  /**
+   * Frame the last row of a run at its foot: a section starts after it.
+   * @param {!Element} host Where the run is.
+   */
+  function endRun(host) {
+    const before = host.lastChild;
+    if (before && before.classList && before.classList.contains("omnia-field")) {
+      before.classList.add("omnia-field-end");
+    }
+  }
+
+  /**
+   * The line under a group's heading (`sectionHelp`, with its ⓘ `sectionInfo`), right under the
+   * heading, once: a section drawn before its own first row gets it from that row.
+   * @param {!Element} group The group's element.
+   * @param {!Object} field The field payload of a row of it.
+   */
+  function sectionHelpOnce(group, field) {
+    if (group.hasAttribute("data-help") || !(field.sectionHelp || field.sectionInfo)) {
+      return;
+    }
+    const help = el("p", "omnia-section-help", field.sectionHelp || "");
+    if (field.sectionInfo) {
+      help.appendChild(omniaInfoMarker(field.section || "", field.sectionInfo));
+    }
+    const head = group.firstChild;
+    group.insertBefore(help, head ? head.nextSibling : null);
+    // Folded, a heading with a line under it keeps its gap to it (page.css).
+    group.setAttribute("data-help", "");
   }
 
   // Where a collapsible group's open state is kept: this page's own storage, never config.

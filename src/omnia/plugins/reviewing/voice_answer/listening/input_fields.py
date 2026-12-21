@@ -1,4 +1,4 @@
-"""The settings of what is listened to (under Listening & recognition), declared once (pure).
+"""The settings of what is listened to (under Listening), declared once (pure).
 
 Each field is assigned to its key in Voice Answer's settings model (:class:`~omnia.plugins.
 reviewing.voice_answer.config.VoiceAnswerSettings`), just before the Mode row, so the form draws

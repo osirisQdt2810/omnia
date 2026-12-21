@@ -93,12 +93,19 @@ class SampleOps:
         (``undo-sample-feature``).
 
         Returns:
-            ``{}``, or ``{"error": ...}`` when nothing was written.
+            ``{}``, or ``{"error": ...}`` when nothing was written; a switch the feature
+            refuses to turn on also answers the pane as stored (as Undo does), so it is drawn
+            off again.
         """
         feature = self._window._samples.feature(str(data.get("feature", "")))
         values = data.get("values")
         if feature is None or not isinstance(values, dict):
             return {"error": t("Nothing to save.", "Không có gì để lưu.")}
+        # A switch the feature refuses to turn on stays off: the pane is drawn again as stored,
+        # with the reason (ADR-124).
+        refusal = self._window._samples.feature_refusal(feature, values)
+        if refusal:
+            return {"error": refusal, **self._pane_now()}
         # Broad at the UI boundary: what a failed config write raises depends on the storage
         # backend, and the learner must see that nothing was saved.
         try:
@@ -129,6 +136,11 @@ class SampleOps:
         if undone is None:
             return {"error": t("Nothing to undo.", "Không có gì để hoàn tác.")}
         self.restart_sample_features()
+        return self._pane_now()
+
+    def _pane_now(self) -> dict[str, Any]:
+        """The pane on screen as it now stands: ``{"sampleFeatures": payload}`` for the
+        Features pane, ``{"sample": payload}`` for a sample's, else ``{}``."""
         if self._window._pane == SAMPLE_FEATURES_PANE.id:
             return {"sampleFeatures": self.features_payload()}
         sample = self._window._samples.sample_of_pane(self._window._pane)

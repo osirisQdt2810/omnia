@@ -13,7 +13,8 @@ hosts it, and the learner switches it on per note type in the library:
 * :mod:`.host` — :class:`SampleFeatureHost`, which attaches and detaches them all;
 * :mod:`.interview_speaking` — the Interview Speaking sample's: Conversation View, the first
   sample feature, Step-through, and the merge of its notes made before 1.6.0;
-* :mod:`.interview_prep` — the Interview Prep bundle's: Study Path (ADR-107).
+* :mod:`.interview_prep` — the Interview Prep bundle's: Study Path (ADR-107);
+* :mod:`.ankivocabulary` — the AnkiVocabulary sample's: Answer wordweb by voice (ADR-124).
 
 The modules here are shared by every sample; what one sample owns lives in its own subpackage
 (ADR-108). A sample with no Python of its own has none.
@@ -58,6 +59,9 @@ from omnia.plugins.samples.sample.interview_prep.study_path import (  # isort: s
 from omnia.plugins.samples.sample.interview_speaking.step_through import (  # isort: skip
     StepThroughFeature,
 )
+from omnia.plugins.samples.sample.ankivocabulary.wordweb_voice import (  # isort: skip
+    WordwebVoiceFeature,
+)
 
 __all__ = [
     "SAMPLE_FEATURE_REGISTRY",
@@ -69,6 +73,7 @@ __all__ = [
     "SampleFeatureHost",
     "StepThroughFeature",
     "StudyPathFeature",
+    "WordwebVoiceFeature",
     "register_sample_feature",
     "registered_sample_features",
 ]

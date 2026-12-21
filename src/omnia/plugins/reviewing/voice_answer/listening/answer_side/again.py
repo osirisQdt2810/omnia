@@ -5,13 +5,17 @@ the answer once more, and each take is judged exactly as the first one was, by t
 verdict (:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`) over the
 answer check's first tier, against what the first answer was compared with:
 
-* **right**: the "Correct" clip, then the card moves on, as Enter would (so the grade the first
-  answer measured stands: a retry is practice, never a grade);
+* **right**: the "Correct" clip, then the card moves on, as Enter would, when "Move on when it was
+  right" is on (so the grade the first answer measured stands: a retry is practice, never a
+  grade); with it off, the loop is over and "done" moves on from then (below);
 * **wrong**: the "Not quite" clip, then it listens again, until "at most [N] tries" have missed
-  (0: no limit); then the card waits for a key or Auto Flip;
+  (0: no limit);
 * **nothing said**: it quietly listens again, as for "done" (no try is counted).
 
-"done" is never what it listens for here: it would be one more wrong answer. The card's own
+"done" is never what it listens for while the loop runs: it would be one more wrong answer. Once
+the loop is over with nothing moving on by itself (matched with "Move on when it was right"
+off, or out of tries), "done" is the fallback: the back listens for it when "Say “done” to move
+on" is on (``Outcome.then_done``), else the card waits for a key or Auto Flip. The card's own
 audio is not replayed between tries; only the clip is said.
 """
 
@@ -48,7 +52,9 @@ class SayAgain:
         checker: The answer check, with the settings the card reads.
         hint: How the speech model is hinted, as for the card's own answer.
         settings: The settings the card reads (the back's timings and the answer's).
-        tries: At most this many misses before listening stops (0: no limit).
+        tries: At most this many misses before the loop ends (0: no limit).
+        move_on: "Move on when it was right": a match moves on; off, it ends the loop.
+        done: "Say “done” to move on": once the loop is over, "done" moves on.
     """
 
     def __init__(
@@ -58,6 +64,9 @@ class SayAgain:
         hint: RecognitionHint,
         settings: Any,
         tries: int,
+        *,
+        move_on: bool = True,
+        done: bool = False,
     ) -> None:
         self._first = first
         self._checker = checker
@@ -69,6 +78,8 @@ class SayAgain:
             Endpointing.from_settings(settings), start_timeout_ms=REARM_MS
         )
         self._tries = tries
+        self._move_on = move_on
+        self._done = done
         self._misses = 0
         self._judge = VerdictJudge()
 
@@ -111,17 +122,28 @@ class SayAgain:
         )
 
     def outcome(self, text: str, shown: str) -> Outcome:
-        """Right: "Correct" and move on; wrong: "Not quite", and again or stop."""
+        """Right: "Correct", then move on (or "done" from then); wrong: "Not quite", and again,
+        or, out of tries, "done" from then (or the card waits)."""
         if not text:
             return Outcome()
         if self._right(text):
-            return Outcome(move_on=True, clip=CORRECT)
+            if self._move_on:
+                return Outcome(move_on=True, clip=CORRECT)
+            return self._over(
+                CORRECT,
+                t("Right. Say “done” to move on.", "Đúng. Hãy nói “done” để qua thẻ."),
+                t("Right. The card waits for you.", "Đúng. Thẻ chờ bạn."),
+            )
         self._misses += 1
         if self._tries and self._misses >= self._tries:
-            return Outcome(
-                clip=INCORRECT,
-                stop=True,
-                message=t(
+            return self._over(
+                INCORRECT,
+                t(
+                    "Not quite — heard: “{text}”. Say “done” to move on.",
+                    "Chưa đúng — đã nghe: “{text}”. Hãy nói “done” để qua thẻ.",
+                    text=shown,
+                ),
+                t(
                     "Not quite — heard: “{text}”. The card waits for you.",
                     "Chưa đúng — đã nghe: “{text}”. Thẻ chờ bạn.",
                     text=shown,
@@ -135,6 +157,12 @@ class SayAgain:
                 text=shown,
             ),
         )
+
+    def _over(self, clip: str, with_done: str, waiting: str) -> Outcome:
+        """The loop is over and nothing moves on by itself: "done" from now on, or a wait."""
+        if self._done:
+            return Outcome(clip=clip, then_done=True, message=with_done)
+        return Outcome(clip=clip, stop=True, message=waiting)
 
     def _right(self, text: str) -> bool:
         """Whether ``text`` is right by the spoken verdict's rule (the check's first tier)."""

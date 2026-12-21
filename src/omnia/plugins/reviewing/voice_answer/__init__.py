@@ -56,7 +56,9 @@ card, and in ``listening.recognition`` the prompt the speech model is sent),
 :mod:`.matching` (pure: the model answer, the three check tiers and the pluggable
 answer-matching strategies, the coverage grade),
 :mod:`.feedback` (what the learner is told about the take, the pronunciation check, and the
-spoken practice it lends another feature while on),
+spoken practice it lends another feature while on), ``listening.lent`` (one answer at a time
+heard for a feature that asks a card's question itself: the core ``SpokenAnswers`` seam's
+provider, ADR-124),
 :mod:`.panel` (the card scripts and the 🎤 button), :mod:`.reviewer` (the reviewer bridge over
 ``anki_compat``, the record key), :mod:`.config` (the settings model; :mod:`.cards` one card's),
 ``gui/reviewing/voice_answer/web`` (the script and stylesheet). This module is the plugin and nothing
@@ -124,6 +126,7 @@ from omnia.plugins.reviewing.voice_answer.listening.audio_gate import (
 from omnia.plugins.reviewing.voice_answer.listening.hands_free import (
     HandsFreeController,
 )
+from omnia.plugins.reviewing.voice_answer.listening.lent import LentAnswers
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintAids,
     HintAvailability,
@@ -325,6 +328,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
         self._verdict: Optional[VerdictAnnouncer] = None
         self._check: Optional[PronunciationCheck] = None
         self._practice: Optional[SpokenPractice] = None
+        # One answer at a time lent to a feature that asks a card itself (ADR-124).
+        self._lent: Optional[LentAnswers] = None
         self._settings = VoiceAnswerSettings()
         self._bridge = ReviewerBridge()
         self._scoped = NoteTypeSettings(VoiceAnswerSettings, {})
@@ -564,6 +569,21 @@ class VoiceAnswerPlugin(FeaturePlugin):
             pin=lambda: controller.card.speech_pin(self._bridge.current_card()),
         )
         services.provide(PRACTICE, self._practice)
+        # A feature that asks a card's question itself (AnkiVocabulary's wordweb, a blank at a
+        # time) hears each answer through the core seam, as the card's own settings say
+        # (ADR-124).
+        self._lent = LentAnswers(
+            reader=controller.card,
+            scoped=self._scoped,
+            bridge=self._bridge,
+            recorder=recorder,
+            listener=listener,
+            transcriber=lambda **pin: ctx.providers.stt(**pin),
+            checker=checker,
+            clips=clips,
+            before=self._drop_own_takes,
+        )
+        self._lent.publish()
         # Any note type or card that listens hands-free (its own mode, or the global one) on
         # the question, and any whose back may move on by itself.
         hands_free = any(ModelAnswerResolver(scope).hands_free for scope in every)
@@ -651,6 +671,10 @@ class VoiceAnswerPlugin(FeaturePlugin):
             if services.lookup(PRACTICE) is self._practice:
                 services.revoke(PRACTICE)
         self._practice = None
+        if self._lent is not None:
+            self._lent.cancel()
+            self._lent.withdraw()
+        self._lent = None
         ctx.web.remove(self.id)
         ctx.bar.remove_button(self.id)
         ctx.ease.remove_transformer(self.id)
@@ -691,6 +715,13 @@ class VoiceAnswerPlugin(FeaturePlugin):
         if self._done is not None:
             self._done.on_answer(card)
 
+    def _drop_own_takes(self) -> None:
+        """A lent answer takes the microphone: the question's and the back's takes stop."""
+        if self._done is not None:
+            self._done.cancel()
+        if self._controller is not None:
+            self._controller.cancel()
+
     def _on_answered(self, *_args: Any) -> None:
         """The card was answered (a key, Auto Flip, or a "done"): its "done" take is over."""
         if self._done is not None:
@@ -711,6 +742,8 @@ class VoiceAnswerPlugin(FeaturePlugin):
             self._check.undone()
 
     def _on_review_end(self) -> None:
+        if self._lent is not None:
+            self._lent.cancel()
         if self._done is not None:
             self._done.cancel()
         if self._check is not None:

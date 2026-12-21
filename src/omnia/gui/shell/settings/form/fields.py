@@ -403,6 +403,10 @@ def field_payloads(
             payload["control"] = "number"
             payload["inline"] = inlined
         payload.update(_requires_payload(field, by_key, owned))
+        group_switch = _group_switch(field, by_key, owned)
+        if group_switch is not None:
+            # The row's whole group is that switch's child (``Group.requires``).
+            payload["sectionRequires"] = group_switch
         if field.views is not None:
             # A way of looking at the rows below, drawn on this row; nothing is saved for it.
             payload["views"] = {
@@ -437,6 +441,18 @@ def _requires_payload(
             payload["requiresNot"] = True
     # A child of its switch: hidden while the switch is off (its value kept), never greyed.
     return payload
+
+
+def _group_switch(
+    field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
+) -> Optional[str]:
+    """The switch ``field``'s group acts under, when it is a ``bool`` row of this form."""
+    if not field.section_requires:
+        return None
+    switch = by_key.get(field.section_requires)
+    if switch is None or switch.key in owned or switch.kind != "bool":
+        return None
+    return switch.key
 
 
 def _view_of(

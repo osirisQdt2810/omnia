@@ -138,6 +138,12 @@ a score from 0% to 100%:
 The **Grade bands for spoken answers** then turn it into a grade (by default: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
 Easy). Grading Status shows how the score was worked out, factor by factor.
 
+In **Grading**, **Answer match ›** and **Key phrases ›** come first: they also decide the spoken
+verdict and moving on by voice, so they act with grading off too. **Spoken score ›** and **Grade
+bands** are indented under **Grade spoken answers** and show only while it is on.
+
+![Grading: Answer match and Key phrases, then Grade spoken answers with Spoken score and Grade bands under it](images/16-grading.png)
+
 #### 1. Listen
 
 Hands-free, listening starts once the card's audio has ended and **Start listening after** (1 s)
@@ -507,15 +513,15 @@ How it listens:
 With a headset you can review without looking: as the back of the card shows, a voice says
 whether your spoken answer was right, then the card's own answer audio plays.
 
-1. **Switch it on.** On Voice Answer's page, under **After answering**, turn on **Say the verdict
-   when the answer shows**. Like every Voice Answer setting, a note type or a card can have its
+1. **Switch it on.** On Voice Answer's page, under **Listening**, pick **On the answer** at the
+   right of **How recording starts**, then turn on **Say the verdict when the answer shows**. Like every Voice Answer setting, a note type or a card can have its
    own (**Note types / cards**).
 2. **Set the pause.** **Pause before the answer audio** (1.0 s by default, 0.3 to 3 s)<!-- setting: voice_answer.verdict_pause_seconds --> is the
    silence between the verdict and the card's audio.
 3. **Choose what is said.** Off by default, **Also say when correct** keeps right answers quiet:
    only a wrong or a missing answer is said. Turn it on to hear right answers too.
 
-   ![After answering: Say the verdict when the answer shows on, with Pause before the answer audio and Also say when correct under it](images/12-verdict.png)
+   ![On the answer: Say the verdict when the answer shows on, with Pause before the answer audio and Also say when correct under it](images/12-verdict.png)
 
 What you hear:
 
@@ -546,18 +552,19 @@ After a spoken answer, the back of the card can move on without a key. Voice Ans
 first answer as the spoken verdict does (right, wrong, or nothing heard), then does what its
 switch says:
 
-1. **Switch them on.** On Voice Answer's page, under **After answering**:
+1. **Switch them on.** On Voice Answer's page, under **Listening**, in **How recording starts** →
+   **On the answer**, beside **Say “done” to move on**:
    - **Move on when it was right**: a right answer moves on at once, once the verdict and the
      card's own audio have played.
    - **Say it again when it was wrong**: after a wrong answer, or none, it listens for the answer
-     again. A miss says *Not quite* and listens again; a match says *Correct* and moves on.
-     **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries --> stops it after that many misses; switched off, there is no limit.
-     Then the card waits for a key or Auto Flip.
+     again. A miss says *Not quite* and listens again; a match says *Correct*, and moves on when
+     **Move on when it was right** is on. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries --> stops it after
+     that many misses; switched off, there is no limit.
 
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).
 
-   ![After answering: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
+   ![On the answer: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
 2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
    verdict when the answer shows**), the card's audio plays.
 3. **Right:** the next card comes. **Wrong:** say the answer again until you hear *Correct*.
@@ -566,8 +573,10 @@ Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quit
 audio. You say *pounce*: *Correct*, and the next card.
 
 - **The grade is your first answer's:** moving on is Enter; saying it again is practice.
-- **“done”** is not listened for while that verdict's switch is on; with it off, “done” works
-  when **Say “done” to move on** is on.
+- **“done” is the fallback:** with **Say “done” to move on** on, it works whenever nothing moves
+  on by itself: a right answer with **Move on when it was right** off, a wrong one with **Say it
+  again when it was wrong** off, and once saying it again is over (matched with **Move on when it
+  was right** off, or out of tries). Otherwise the card waits for a key or Auto Flip.
 - **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
 - **Auto Flip** is not paused: whichever moves on first wins. Use *Semi-auto: flip only* to leave
   the answer side to your voice.
@@ -673,9 +682,10 @@ audio. You say *pounce*: *Correct*, and the next card.
 
 - *Tools → Omnia* → **Voice Answer**, under **Reviewing**: its switch and settings, top to
   bottom in the order an answer flows: **Listening**, **Recognition**, **The card's answer**,
-  **Grading** (**Answer match ›**, **Key phrases ›**, **Spoken score ›**, **Grade bands**) and
-  **After answering**. A group with › opens by its title and stays as
-  you left it.
+  **Grading** (**Answer match ›** and **Key phrases ›**, which also decide the spoken verdict
+  and moving on by voice, then **Grade spoken answers** with **Spoken score ›** and **Grade
+  bands** under it, shown only while it is on) and **After answering**. A group with › opens by
+  its title and stays as you left it.
 - **Note types / cards**, beside **Guide** on its page: a note type's or a card's own settings,
   its own **Speech model** and **Scoring model** included.
 - Grading Status › **Grading order**: whether Answer Grading or Voice Answer decides.

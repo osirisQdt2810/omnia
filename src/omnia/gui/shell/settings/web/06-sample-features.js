@@ -57,6 +57,13 @@
       save: function (values, done) {
         send("save-sample-feature", {feature: feature.id, values: values}, function (res) {
           done((res && res.error) || "");
+          // A switch the feature refused to turn on: drawn again as stored (off), the reason
+          // kept on screen, on its tab.
+          if (res && res.error && res.sampleFeatures && sampleFeatures === open) {
+            openSampleFeatures(open.id, res.sampleFeatures);
+            refuse(open.pane, res.error);
+            showTab(open.pane, feature.id);
+          }
         });
       },
       saved: function (before, after) {

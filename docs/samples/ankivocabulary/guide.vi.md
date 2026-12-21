@@ -73,8 +73,8 @@ Bạn học từ *resilient*:
 
    ![mean2word từ Example 1, từ bị che, và ô gõ](images/07-mean2word-swap.vi.png)
 8. **wordweb: nhớ lại theo gợi ý.** Nó [tạm hoãn](../../guidance/glossary/README.vi.md#tạm-hoãn)
-   tới khi mean2word đã vững. Mỗi ô trống hiện chữ cái đầu và nghĩa tiếng Việt. Nhớ thầm từ đó; bấm
-   vào ô để xem. Lật thẻ rồi tự chấm.
+   tới khi mean2word đã vững. Mặt trước phát định nghĩa; mỗi ô trống hiện chữ cái đầu và nghĩa
+   tiếng Việt. Nhớ thầm từ đó (bấm vào ô để xem), rồi tự chấm.
 
    ![wordweb dạng gợi ý: t____, f______ và r__________](images/08-wordweb-cued.vi.png)
 9. **Thẻ bị khóa thì chờ.** Trong Browser, mean2word và wordweb của một note vẫn tạm hoãn tới khi
@@ -133,7 +133,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 |---|---|
 | Một từ sai được chấm Good ở mean2word | Answer Grading đang tắt, hoặc **Đáp án hiện trong** bằng 0. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. Muốn tự chấm thẻ gõ, đặt các dải của Answer Grading (**Dải Good**…) là *Không*. |
-| wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động: chỉ tự qua thẻ*, hoặc tự bấm Hard hay Again. |
+| wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động: chỉ tự lật* (mặt đáp án khi đó chờ bạn bấm), tự bấm Hard hay Again, hoặc trả lời bằng giọng nói với [Wordweb by voice](../../guidance/wordweb-by-voice/README.vi.md). |
 | Sau kỳ nghỉ, thẻ word2mean bị ghi Again | Đó là Overdue Guard với interval dài. Với FSRS, đặt **Again khi Hard vẫn chờ quá** là *Không bao giờ*. |
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
 | mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Synonyms** trống. |

@@ -136,6 +136,12 @@ từ 0% đến 100%:
 Rồi **Các dải điểm cho câu trả lời nói** đổi nó thành một mức (mặc định: Again < 50% ≤ Hard < 80% ≤ Good < 95% ≤
 Easy). Grading Status cho thấy điểm được tính thế nào, từng yếu tố một.
 
+Trong **Chấm điểm**, **Khớp đáp án ›** và **Cụm từ khóa ›** đứng trước: chúng cũng quyết định câu
+đọc kết quả và việc qua thẻ bằng giọng nói, nên vẫn có tác dụng khi tắt chấm điểm. **Điểm câu trả
+lời nói ›** và **Các dải điểm** thụt vào dưới **Chấm câu trả lời nói** và chỉ hiện khi nó bật.
+
+![Chấm điểm: Khớp đáp án và Cụm từ khóa, rồi Chấm câu trả lời nói với Điểm câu trả lời nói và Các dải điểm bên dưới](images/16-grading.vi.png)
+
 #### 1. Nghe
 
 Ở chế độ rảnh tay, việc nghe bắt đầu khi audio của thẻ đã phát xong và qua **Bắt đầu nghe sau**
@@ -500,15 +506,15 @@ Nó nghe thế nào:
 Đeo tai nghe, bạn có thể ôn mà không cần nhìn: khi mặt sau của thẻ hiện ra, một giọng đọc cho biết
 câu trả lời nói của bạn đúng hay sai, rồi audio đáp án của thẻ mới phát.
 
-1. **Bật nó lên.** Trên trang của Voice Answer, trong **Sau khi trả lời**, bật **Đọc kết quả khi
-   hiện đáp án**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt
+1. **Bật nó lên.** Trên trang của Voice Answer, trong **Nghe**, chọn **Ở đáp án** bên phải **Cách
+   bắt đầu ghi âm**, rồi bật **Đọc kết quả khi hiện đáp án**. Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt
    riêng (**Note type / thẻ**).
 2. **Đặt khoảng nghỉ.** **Khoảng nghỉ trước audio đáp án** (mặc định 1,0 giây, từ 0,3 tới 3
    giây)<!-- setting: voice_answer.verdict_pause_seconds --> là khoảng lặng giữa câu đọc kết quả và audio của thẻ.
 3. **Chọn đọc những gì.** Mặc định tắt, **Đọc cả khi trả lời đúng** giữ yên lặng khi bạn trả lời
    đúng: chỉ câu sai hoặc thiếu được đọc. Bật lên để nghe cả khi đúng.
 
-   ![Sau khi trả lời: Đọc kết quả khi hiện đáp án đang bật, bên dưới là Khoảng nghỉ trước audio đáp án và Đọc cả khi trả lời đúng](images/12-verdict.vi.png)
+   ![Ở đáp án: Đọc kết quả khi hiện đáp án đang bật, bên dưới là Khoảng nghỉ trước audio đáp án và Đọc cả khi trả lời đúng](images/12-verdict.vi.png)
 
 Bạn sẽ nghe:
 
@@ -539,18 +545,19 @@ Sau một câu trả lời nói, mặt sau của thẻ có thể tự qua mà kh
 giá câu trả lời đầu tiên của bạn như câu đọc kết quả (đúng, sai, hoặc không nghe thấy gì), rồi
 làm theo công tắc của nó:
 
-1. **Bật chúng lên.** Trên trang của Voice Answer, trong **Sau khi trả lời**:
+1. **Bật chúng lên.** Trên trang của Voice Answer, trong **Nghe**, ở **Cách bắt đầu ghi âm** →
+   **Ở đáp án**, cạnh **Nói “done” để qua thẻ**:
    - **Qua thẻ khi trả lời đúng**: câu trả lời đúng thì qua thẻ ngay, khi câu đọc kết quả và
      audio của thẻ đã phát xong.
    - **Nói lại khi trả lời sai**: sau câu trả lời sai, hoặc không có câu trả lời, nó nghe lại đáp
-     án. Nói sai thì nghe *Not quite* và nó nghe tiếp; nói đúng thì nghe *Correct* và qua thẻ.
-     **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries --> dừng nó sau
-     ngần ấy lần sai; khi tắt thì không giới hạn. Sau đó thẻ chờ bạn nhấn phím hoặc Auto Flip.
+     án. Nói sai thì nghe *Not quite* và nó nghe tiếp; nói đúng thì nghe *Correct*, và qua thẻ
+     nếu bật **Qua thẻ khi trả lời đúng**. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries --> dừng
+     nó sau ngần ấy lần sai; khi tắt thì không giới hạn.
 
    Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng (**Note
    type / thẻ**).
 
-   ![Sau khi trả lời: Qua thẻ khi trả lời đúng và Nói lại khi trả lời sai đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
+   ![Ở đáp án: Qua thẻ khi trả lời đúng và Nói lại khi trả lời sai đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
 3. **Đúng:** thẻ tiếp theo đến. **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
@@ -559,8 +566,10 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 *pounce*: *Correct*, rồi thẻ tiếp theo.
 
 - **Mức điểm là của câu trả lời đầu tiên:** qua thẻ như nhấn Enter; nói lại chỉ là luyện tập.
-- **“done”** không được nghe khi công tắc của kết quả đó bật; khi tắt, “done” dùng được nếu bật
-  **Nói “done” để qua thẻ**.
+- **“done” là phương án dự phòng:** khi bật **Nói “done” để qua thẻ**, nó dùng được mỗi khi không
+  có gì tự qua thẻ: câu đúng khi tắt **Qua thẻ khi trả lời đúng**, câu sai khi tắt **Nói lại khi
+  trả lời sai**, và khi việc nói lại đã xong (đúng mà tắt **Qua thẻ khi trả lời đúng**, hoặc hết
+  số lần thử). Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
 - **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.
 - **Auto Flip** không tạm dừng: bên nào qua thẻ trước thì thắng. Dùng *Bán tự động: chỉ tự lật*
   để mặt đáp án chỉ do giọng nói quyết định.
@@ -666,8 +675,10 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 
 - *Tools → Omnia* → **Voice Answer**, trong mục **Ôn tập**: công tắc và các cài đặt, từ trên
   xuống theo thứ tự một câu trả lời đi qua: **Nghe**, **Nhận dạng**, **Đáp án của thẻ**, **Chấm
-  điểm** (**Khớp đáp án ›**, **Cụm từ khóa ›**, **Điểm câu trả lời nói ›**, **Các dải điểm**) và
-  **Sau khi trả lời**. Nhóm có › mở bằng tiêu đề và giữ như bạn để lại.
+  điểm** (**Khớp đáp án ›** và **Cụm từ khóa ›**, cũng quyết định câu đọc kết quả và việc qua
+  thẻ bằng giọng nói, rồi **Chấm câu trả lời nói** với **Điểm câu trả lời nói ›** và **Các dải
+  điểm** bên dưới, chỉ hiện khi nó bật) và **Sau khi trả lời**. Nhóm có › mở bằng tiêu đề và giữ
+  như bạn để lại.
 - **Note type / thẻ**, cạnh **Hướng dẫn** trên trang của nó: cài đặt riêng của một note type hoặc
   một thẻ, kể cả **Model giọng nói** và **Model chấm điểm** riêng.
 - Grading Status › **Thứ tự chấm**: Answer Grading hay Voice Answer quyết định.

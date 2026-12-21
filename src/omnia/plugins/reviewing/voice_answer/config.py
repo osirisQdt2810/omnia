@@ -420,7 +420,15 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
-    # On the answer side: saying "done" moves on (``listening.answer_side``), its own rows.
+    # On the answer side (the Mode row's "On the answer" view): the verdict said as the answer
+    # shows, moving on after it (TODO 48), then saying "done", the fallback. New keys
+    # (ADR-010): an older build ignores them.
+    say_verdict: bool = spoken_verdict.SAY_VERDICT
+    verdict_pause_seconds: float = spoken_verdict.PAUSE
+    verdict_when_correct: bool = spoken_verdict.WHEN_CORRECT
+    move_on_when_right: bool = back_fields.MOVE_ON_WHEN_RIGHT
+    say_again_when_wrong: bool = back_fields.SAY_AGAIN
+    say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     done_enabled: bool = back_fields.ENABLED
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
@@ -469,38 +477,6 @@ class VoiceAnswerSettings(PersistedModel):
     key_phrases_field: str = note_type_fields.KEY_PHRASES_FIELD
 
     # --- Grading: how what was said is matched and becomes the grade.
-    # The key keeps its first name (ADR-010); only its words changed (ADR-095).
-    grade_from_coverage: bool = Field(
-        False,
-        per_note_type=True,
-        title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
-        section=_GRADING,
-        description=Help(
-            what=Text(
-                "On any card where an answer was heard, the spoken score grades the "
-                "card, not the button you press, by the Grade bands below.",
-                "Ở mọi thẻ mà câu trả lời được nghe thấy, điểm câu trả lời nói chấm "
-                "điểm thẻ, không phải nút bạn nhấn, theo Các dải điểm bên dưới.",
-            ),
-            why=Text(
-                "Your grade comes from what you said: its key phrases, or how closely "
-                "you said a short answer.",
-                "Điểm của bạn đến từ những gì bạn nói: các cụm từ khóa, hoặc mức bạn "
-                "nói khớp một đáp án ngắn.",
-            ),
-            details=Text(
-                "On a typing-box or choice card, Answer Grading measures it too: the "
-                "grader lower in Grading Status › Grading order wins.",
-                "Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng "
-                "thấp hơn trong Grading Status › Thứ tự chấm quyết định.",
-            ),
-            watch_out=Text(
-                "Off: what you said is only shown; your own press grades the card.",
-                "Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm "
-                "thẻ.",
-            ),
-        ),
-    )
     # Answer match: the whole model answer, word by word (folded).
     word_match: float = match_fields.WORD_MATCH
     # New keys (ADR-010): an older build ignores them and checks as it always did.
@@ -637,6 +613,40 @@ class VoiceAnswerSettings(PersistedModel):
             ),
         ),
     )
+    # Grade spoken answers, after the matching it grades by; the spoken score and the grade
+    # bands below are its children (TODO 52). The key keeps its first name (ADR-010); only its
+    # words changed (ADR-095).
+    grade_from_coverage: bool = Field(
+        False,
+        per_note_type=True,
+        title=Text("Grade spoken answers", "Chấm câu trả lời nói"),
+        section=_GRADING,
+        description=Help(
+            what=Text(
+                "On any card where an answer was heard, the spoken score grades the "
+                "card, not the button you press, by the Grade bands below.",
+                "Ở mọi thẻ mà câu trả lời được nghe thấy, điểm câu trả lời nói chấm "
+                "điểm thẻ, không phải nút bạn nhấn, theo Các dải điểm bên dưới.",
+            ),
+            why=Text(
+                "Your grade comes from what you said: its key phrases, or how closely "
+                "you said a short answer.",
+                "Điểm của bạn đến từ những gì bạn nói: các cụm từ khóa, hoặc mức bạn "
+                "nói khớp một đáp án ngắn.",
+            ),
+            details=Text(
+                "On a typing-box or choice card, Answer Grading measures it too: the "
+                "grader lower in Grading Status › Grading order wins.",
+                "Ở thẻ có ô gõ hoặc ở choice, Answer Grading cũng đo nó: bộ chấm đứng "
+                "thấp hơn trong Grading Status › Thứ tự chấm quyết định.",
+            ),
+            watch_out=Text(
+                "Off: what you said is only shown; your own press grades the card.",
+                "Tắt: những gì bạn nói chỉ được hiển thị; nút bạn tự nhấn chấm điểm "
+                "thẻ.",
+            ),
+        ),
+    )
     # Spoken score (``matching.score``, folded): speed, hesitation, self-correction.
     grace_seconds: float = score_setup.GRACE_SECONDS
     grace_per_extra_phrase_seconds: float = score_setup.GRACE_PER_PHRASE
@@ -739,14 +749,6 @@ class VoiceAnswerSettings(PersistedModel):
     # --- After answering: what the card does next, and how it moves on.
     submit_after_transcribing: bool = note_type_fields.SUBMIT_AFTER_TRANSCRIBING
     on_silence: str = note_type_fields.ON_SILENCE
-    # New keys (ADR-010): an older build ignores them. The verdict said as the answer shows.
-    say_verdict: bool = spoken_verdict.SAY_VERDICT
-    verdict_pause_seconds: float = spoken_verdict.PAUSE
-    verdict_when_correct: bool = spoken_verdict.WHEN_CORRECT
-    # New keys (ADR-010): an older build ignores them. Moving on after the verdict (TODO 48).
-    move_on_when_right: bool = back_fields.MOVE_ON_WHEN_RIGHT
-    say_again_when_wrong: bool = back_fields.SAY_AGAIN
-    say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     # A new key (ADR-010): an older build ignores it.
     check_shortcut: str = Field(
         "Ctrl+Shift+K",

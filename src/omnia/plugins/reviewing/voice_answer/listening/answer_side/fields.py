@@ -5,12 +5,12 @@ Each field here is assigned to its key in Voice Answer's settings model
 live beside the listener they configure (:mod:`.listener`). Every one may differ per note type
 and per card (``per_note_type=True``).
 
-- Saying "done" (``done_*``, under Listening), right after the question's own listening rows:
-  on the form they are the "On the answer" view of the Mode row's switch (:data:`VIEWS`,
-  ``view=``); the question's rows are its "On the question" view.
-- Moving on after the spoken verdict (TODO 48, under After answering): "Move on when it was
-  right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
-  (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`).
+- Everything the answer side does is the "On the answer" view of the Mode row's switch
+  (:data:`VIEWS`, ``view=``, under Listening; the question's rows are its "On the question"
+  view): the spoken verdict (``cards.spoken_verdict``), moving on after it (TODO 48): "Move on
+  when it was right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
+  (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`), then saying "done"
+  (``done_*``), the fallback.
 
 New keys (ADR-010): an older build ignores them and never listens on the answer side.
 
@@ -30,7 +30,7 @@ from omnia.core.intelligence.speech.listening.endpointing import (
 )
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import MODE_LABELS
-from omnia.plugins.reviewing.voice_answer.cards.sections import AFTER, LISTENING
+from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     AUTO,
     MANUAL,
@@ -48,7 +48,7 @@ VIEWS = Views(
 )
 #: Declared on the question's own listening rows, and on these.
 ON_THE_QUESTION = f"mode={QUESTION}"
-_ON_THE_ANSWER = f"mode={ANSWER}"
+ON_THE_ANSWER = f"mode={ANSWER}"
 _SECONDS = Text("s", "giây")
 #: "Start listening after" acts only while "done" is listened for by itself.
 _IN_AUTO = f"done_mode={AUTO}"
@@ -60,7 +60,7 @@ ENABLED = Field(
     per_note_type=True,
     title=Text("Say “done” to move on", "Nói “done” để qua thẻ"),
     section=LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     description=Help(
         what=Text(
             "On the back of a card, saying “done” moves on exactly as Enter does.",
@@ -127,7 +127,7 @@ MODE = Field(
         ),
     },
     section=LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     requires=_ON,
     description=Help(
         what=Text(
@@ -161,7 +161,7 @@ LISTEN_AFTER = Field(
     title=Text("Start listening after", "Bắt đầu nghe sau"),
     unit=_SECONDS,
     section=LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     requires=_IN_AUTO,
     description=Help(
         what=Text(
@@ -188,7 +188,7 @@ END_SILENCE = Field(
     title=Text("End after a pause of", "Kết thúc sau khi ngừng nói"),
     unit=_SECONDS,
     section=LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     requires=_ON,
     description=Help(
         what=Text(
@@ -218,7 +218,7 @@ SENSITIVITY = Field(
         HIGH: Text("High", "Cao"),
     },
     section=LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     requires=_ON,
     description=Help(
         what=Text(
@@ -243,7 +243,7 @@ IDLE_MINUTES = Field(
     title=Text("Stop after no speech for", "Dừng sau khi không nói trong"),
     unit=Text("min", "phút"),
     section=LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     requires=_ON,
     description=Help(
         what=Text(
@@ -266,7 +266,8 @@ MOVE_ON_WHEN_RIGHT = Field(
     False,
     per_note_type=True,
     title=Text("Move on when it was right", "Qua thẻ khi trả lời đúng"),
-    section=AFTER,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
     description=Help(
         what=Text(
             "When your spoken answer was right, the card moves on by itself once the "
@@ -311,7 +312,8 @@ SAY_AGAIN = Field(
     False,
     per_note_type=True,
     title=Text("Say it again when it was wrong", "Nói lại khi trả lời sai"),
-    section=AFTER,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
     description=Help(
         what=Text(
             "When your spoken answer was wrong, or nothing was heard, it listens for the "
@@ -361,7 +363,8 @@ SAY_AGAIN_TRIES = Field(
     unit=Text("tries", "lần"),
     off_label=Text("No limit", "Không giới hạn"),
     on_value=3,
-    section=AFTER,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
     requires="say_again_when_wrong",
     description=Help(
         what=Text(

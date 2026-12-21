@@ -98,10 +98,7 @@ class TestTheBlock:
 
     def test_no_scoring_model_is_one_line_saying_where_to_choose_one(self):
         block = FitReport().no_scorer()
-        assert (
-            block["meters"] == []
-            and "Listening & recognition → Scoring model" in block["hint"]
-        )
+        assert block["meters"] == [] and "Recognition → Scoring model" in block["hint"]
 
     def test_on_its_way_and_failed_say_so(self):
         assert (

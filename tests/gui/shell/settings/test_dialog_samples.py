@@ -212,6 +212,28 @@ class TestItsFeatures:
         assert dialog.repo.sections["thread_view"]["thread_prefix"] == "thread::"
         assert "error" in dialog._on_undo_sample_feature({})
 
+    def test_a_switch_the_feature_refuses_is_not_saved_and_the_pane_redrawn(
+        self, dialog, monkeypatch
+    ):
+        from omnia.plugins.samples.sample import WordwebVoiceFeature
+
+        monkeypatch.setattr(
+            WordwebVoiceFeature, "refusal", classmethod(lambda cls, _nt: "Not now.")
+        )
+        dialog._on_open_pane({"id": "samples:features"})
+
+        answer = dialog._on_save_sample_feature(
+            {
+                "feature": "wordweb_voice",
+                "values": {"note_types": {"entries": {"X": {"enabled": True}}}},
+            }
+        )
+
+        assert answer["error"] == "Not now."
+        # Drawn again as stored: the switch shows off.
+        assert answer["sampleFeatures"]["features"][-1]["id"] == "wordweb_voice"
+        assert dialog.repo.writes == [] and dialog.reloaded == []
+
     def test_a_feature_no_sample_brings_is_not_saved(self, dialog):
         answer = dialog._on_save_sample_feature(
             {"feature": "auto_flip", "values": {"enabled": False}}
@@ -236,6 +258,7 @@ class TestTheSamplesCategorysPanes:
             "thread_view",
             "study_path",
             "step_through",
+            "wordweb_voice",
         ]
         # The collection's Interview Speaking was not installed by the library.
         assert answer["sampleFeatures"]["note"]

@@ -569,6 +569,16 @@ class SamplePanes:
         """The sample feature ``feature_id`` (each has a form on the Features pane), or None."""
         return registered_sample_features().get(feature_id)
 
+    def feature_refusal(
+        self, feature: type[SampleFeature], values: Mapping[str, Any]
+    ) -> str:
+        """Why the feature's form may not be saved because it switches a note type on that
+        the feature refuses now, or ``""`` (:meth:`SampleFeature.refusal`)."""
+        declarations = FeatureDeclarations(
+            self._catalog, self._repo, self._reader.note_types()
+        )
+        return FeatureSettings(feature, declarations, self._repo).refusal(values)
+
     def save_feature(
         self, feature: type[SampleFeature], values: Mapping[str, Any]
     ) -> str:

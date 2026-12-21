@@ -177,19 +177,27 @@ class CardReader:
     def _aids_of(self, settings: VoiceAnswerSettings) -> HintAids:
         return self._aids.scoring_with(settings.scoring_choice())
 
-    def hint(self, card: Any, strength: Optional[str] = None) -> RecognitionHint:
+    def hint(
+        self,
+        card: Any,
+        strength: Optional[str] = None,
+        expected: Optional[str] = None,
+    ) -> RecognitionHint:
         """How the speech model is hinted before it hears an answer to ``card``: its Hint
-        strength (or ``strength``, a level tried on the same take), over its expected answer,
-        key phrases, context and lead-ins (no hint when the note cannot be read)."""
+        strength (or ``strength``, a level tried on the same take), over its expected answer
+        (or ``expected``, one answer another feature asks for, with no key phrases), key
+        phrases, context and lead-ins (no hint when the note cannot be read)."""
         if card is None:
             return NoHint(HintCard())
         try:
             settings = self.settings(card)
             view = self._bridge.card_view(card)
             read = HintCard(
-                expected=self.expected(card),
+                expected=self.expected(card) if expected is None else expected,
                 language=self.language(card),
-                key_phrases=self.model_answer(card).key_phrases,
+                key_phrases=(
+                    self.model_answer(card).key_phrases if expected is None else ()
+                ),
                 context=ContextFields(settings.context_fields).text(view.fields),
                 neighbours=int(settings.neighbours),
                 accept_ratio=float(settings.acoustic_ratio),

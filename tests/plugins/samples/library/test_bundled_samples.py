@@ -1088,7 +1088,7 @@ class TestAnkiVocabularyHtml5Audio:
     def test_every_spoken_row_writes_html5_audio(self, catalog):
         rows = catalog.get("ankivocabulary").smart_notes_entry["fields"]
         spoken = [r for r in rows if r["type"] == "tts"]
-        assert len(spoken) == 11
+        assert len(spoken) == 12
         assert all(r.get("audio_tag") == "html5" for r in spoken)
 
     def test_each_retired_filename_field_hands_over_to_its_audio_field(self, catalog):

@@ -352,7 +352,11 @@ class TestMovingOnWhenItWasRight:
         assert review.rev.graded == [(1, 2)]
 
 
-@pytest.mark.parametrize("review", [{"say_again_when_wrong": True}], indirect=True)
+@pytest.mark.parametrize(
+    "review",
+    [{"say_again_when_wrong": True, "move_on_when_right": True}],
+    indirect=True,
+)
 class TestSayingItAgainWhenItWasWrong:
     def test_a_match_says_correct_moves_on_and_the_first_grade_stands(
         self, review, played, gui_hooks
