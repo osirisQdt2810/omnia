@@ -28,7 +28,7 @@ from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import sections
 
 #: The Mode row's "On the answer" view (``listening.answer_side.fields.ON_THE_ANSWER``): the
-#: rows of what the answer side does, beside "Say “done” to move on".
+#: rows of what the answer side does, beside "Say a word to move on".
 _ON_THE_ANSWER = "mode=answer"
 #: The pause's default, and its bounds.
 PAUSE_S = 1.0

@@ -10,7 +10,7 @@ and per card (``per_note_type=True``).
   view): the spoken verdict (``cards.spoken_verdict``), moving on after it (TODO 48): "Move on
   when it was right" (:data:`MOVE_ON_WHEN_RIGHT`), and "Say it again when it was wrong"
   (:data:`SAY_AGAIN`) with its "Tries at most" (:data:`SAY_AGAIN_TRIES`), then saying "done"
-  (``done_*``), the fallback.
+  or any item of the fields listed (``done_*``), the fallback.
 
 New keys (ADR-010): an older build ignores them and never listens on the answer side.
 
@@ -54,17 +54,21 @@ _SECONDS = Text("s", "giây")
 _IN_AUTO = f"done_mode={AUTO}"
 #: The other rows act in either mode (Manual listens the same way once pressed).
 _ON = "done_enabled"
+#: The ``user_files`` folder the learner's Python rules for the items are kept in.
+RULES_FOLDER = "voice_answer"
 
 ENABLED = Field(
     False,
     per_note_type=True,
-    title=Text("Say “done” to move on", "Nói “done” để qua thẻ"),
+    title=Text("Say a word to move on", "Nói một từ để qua thẻ"),
     section=LISTENING,
     view=ON_THE_ANSWER,
     description=Help(
         what=Text(
-            "On the back of a card, saying “done” moves on exactly as Enter does.",
-            "Ở mặt sau của thẻ, nói “done” sẽ qua thẻ y như nhấn Enter.",
+            "On the back of a card, saying “done”, or any item of the fields you list in "
+            "Fields whose items move on, moves on exactly as Enter does.",
+            "Ở mặt sau của thẻ, nói “done”, hoặc bất kỳ mục nào của các field bạn liệt kê "
+            "ở Field có mục để qua thẻ, sẽ qua thẻ y như nhấn Enter.",
         ),
         why=Text(
             "Review hands-free: move on without touching the keyboard.",
@@ -79,9 +83,9 @@ ENABLED = Field(
             ),
             Text(
                 "Another word: a tooltip says what was heard, and it listens again "
-                "until it hears “done” or you move on.",
+                "until it hears “done” (or an item) or you move on.",
                 "Từ khác: một tooltip cho biết đã nghe gì, và nó nghe tiếp tới khi "
-                "nghe thấy “done” hoặc bạn qua thẻ.",
+                "nghe thấy “done” (hoặc một mục) hoặc bạn qua thẻ.",
             ),
             Text(
                 "A key press works as always.",
@@ -90,8 +94,10 @@ ENABLED = Field(
         ),
         watch_out=(
             Text(
-                "Only the word “done” counts, and nothing is graded from it.",
-                "Chỉ từ “done” được tính, và không có gì được chấm từ nó.",
+                "Only the word “done” and the listed items count, and nothing is graded "
+                "from them.",
+                "Chỉ từ “done” và các mục đã liệt kê được tính, và không có gì được chấm "
+                "từ chúng.",
             ),
             Text(
                 "Not after a right answer while Move on when it was right is on, nor "
@@ -99,6 +105,82 @@ ENABLED = Field(
                 "Không dùng sau câu trả lời đúng khi bật Qua thẻ khi trả lời đúng, cũng "
                 "không dùng sau câu sai khi bật Nói lại khi trả lời sai.",
             ),
+        ),
+    ),
+)
+ITEMS = Field(
+    default_factory=list,
+    per_note_type=True,
+    scoped_only=True,
+    title=Text("Fields whose items move on", "Field có mục để qua thẻ"),
+    renders_as="item_sources",
+    rules_folder=RULES_FOLDER,
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires=_ON,
+    description=Help(
+        what=Text(
+            "Fields of this note type that list items: on the back, saying any item of "
+            "any of them moves on, as “done” does.",
+            "Các field của note type này liệt kê các mục: ở mặt sau, nói bất kỳ mục nào "
+            "của chúng sẽ qua thẻ, như nói “done”.",
+        ),
+        why=Text(
+            "Say one more answer aloud before you go on: practise the other items, not "
+            "just a word that moves on.",
+            "Nói thêm một đáp án trước khi qua thẻ: luyện các mục khác, không chỉ một "
+            "từ để qua thẻ.",
+        ),
+        example=Text(
+            "Synonyms and Antonyms on a word2mean card: saying “brave” or “cowardly” "
+            "moves on.",
+            "Synonyms và Antonyms trên thẻ word2mean: nói “brave” hoặc “cowardly” sẽ "
+            "qua thẻ.",
+        ),
+        details=(
+            Text(
+                "Each field is split into items by its rules (Auto, a pattern or your "
+                "own Python), as Memory Stages reads its targets; an item is heard in "
+                "the card's answer language and matched as a short answer is.",
+                "Mỗi field được tách thành các mục theo quy tắc của nó (Tự động, một "
+                "mẫu hoặc Python của bạn), như Memory Stages đọc các mục tiêu; một mục "
+                "được nghe theo ngôn ngữ đáp án của thẻ và so khớp như một câu trả lời "
+                "ngắn.",
+            ),
+            Text(
+                "Another word: a tooltip says what was heard, and it listens again.",
+                "Từ khác: một tooltip cho biết đã nghe gì, và nó nghe tiếp.",
+            ),
+        ),
+        watch_out=Text(
+            "A blank field has no items: then only “done” moves on.",
+            "Field trống thì không có mục: khi đó chỉ “done” qua thẻ.",
+        ),
+    ),
+)
+WORD_TOO = Field(
+    True,
+    per_note_type=True,
+    title=Text("“done” moves on too", "“done” cũng qua thẻ"),
+    section=LISTENING,
+    view=ON_THE_ANSWER,
+    requires=_ON,
+    description=Help(
+        what=Text(
+            "On a card with items to say, the word “done” moves on as well.",
+            "Trên thẻ có mục để nói, từ “done” cũng qua thẻ.",
+        ),
+        why=Text(
+            "Off: you must say an item to go on, so every card ends with one more "
+            "answer said aloud.",
+            "Tắt: bạn phải nói một mục mới qua thẻ được, nên thẻ nào cũng kết thúc "
+            "bằng thêm một đáp án nói thành tiếng.",
+        ),
+        details=Text(
+            "A card with no items always listens for “done”; after Say it again runs "
+            "out of tries, “next” always moves on.",
+            "Thẻ không có mục luôn nghe “done”; sau khi Nói lại hết lượt thử, “next” "
+            "luôn qua thẻ.",
         ),
     ),
 )

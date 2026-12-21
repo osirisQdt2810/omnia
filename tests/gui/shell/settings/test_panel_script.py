@@ -357,7 +357,9 @@ class TestTheShippedPanel:
             # Bias recognition is not Acoustic check: the scoring rows wait under it.
             "scoring_method",
             "scoring_model",
-            # "Say “done” to move on" is off: its rows wait under it.
+            # "Say a word to move on" is off: its rows wait under it.
+            "done_items",
+            "done_word_too",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -674,6 +676,8 @@ class TestTheShippedPanel:
         "say_again_tries",
         "say_again_practise",
         "done_enabled",
+        "done_items",
+        "done_word_too",
         "done_mode",
         "done_listen_after_seconds",
         "done_end_silence_seconds",

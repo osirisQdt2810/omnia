@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from pydantic import Field, root_validator
+from pydantic import Field, root_validator, validator
 
 from omnia.core.components.config.base import PersistedModel
 from omnia.core.intelligence.providers.presets import AIChoice
@@ -431,6 +431,8 @@ class VoiceAnswerSettings(PersistedModel):
     say_again_tries: int = back_fields.SAY_AGAIN_TRIES
     say_again_practise: bool = back_fields.SAY_AGAIN_PRACTISE
     done_enabled: bool = back_fields.ENABLED
+    done_items: list[Any] = back_fields.ITEMS
+    done_word_too: bool = back_fields.WORD_TOO
     done_mode: str = back_fields.MODE
     done_listen_after_seconds: float = back_fields.LISTEN_AFTER
     done_end_silence_seconds: float = back_fields.END_SILENCE
@@ -889,6 +891,16 @@ class VoiceAnswerSettings(PersistedModel):
     def by_sounds(self) -> bool:
         """Whether the Scoring method is By sounds (a phoneme model); else By words."""
         return self.scoring_method == recognition_fields.BY_SOUNDS
+
+    # pydantic v1's validator is untyped, so mypy calls the decorated method untyped.
+    @validator("done_items", pre=True)  # type: ignore[misc]
+    @classmethod
+    def _keep_the_tables(cls, value: Any) -> list[Any]:
+        """Only the tables of a stored list (anything else: none): a synced value of another
+        shape costs the items, never the section (ADR-010)."""
+        if not isinstance(value, list):
+            return []
+        return [entry for entry in value if isinstance(entry, dict)]
 
     # pydantic v1's root_validator is untyped, so mypy calls the decorated method untyped.
     @root_validator(pre=True)  # type: ignore[misc]

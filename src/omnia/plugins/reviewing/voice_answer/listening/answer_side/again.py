@@ -64,7 +64,7 @@ class SayAgain:
         settings: The settings the card reads (the back's timings and the answer's).
         tries: At most this many misses before the loop ends (0: no limit).
         move_on: "Move on when it was right": a match moves on; off, it ends the loop.
-        done: "Say “done” to move on": once the loop is over, "done" moves on.
+        done: "Say a word to move on": once the loop is over, "done" moves on.
         practise: "Keep practising when it is right": a right try keeps it listening, and
             "done" moves on from then.
     """

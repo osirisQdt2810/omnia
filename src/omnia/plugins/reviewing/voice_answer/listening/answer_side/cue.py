@@ -30,7 +30,7 @@ class Outcome:
         message: A tooltip saying what was heard (``""``: none).
         stop: Listening ends here and the card waits for a key or Auto Flip.
         then_done: The loop is over (matched, or out of tries) and nothing moves on by itself:
-            from now on the back listens for "done" when "Say “done” to move on" is on, else it
+            from now on the back listens for "done" when "Say a word to move on" is on, else it
             waits for a key or Auto Flip.
         then_word: The word listened for after :attr:`then_done`: "done", or "next" when the
             tries ran out without the answer.
