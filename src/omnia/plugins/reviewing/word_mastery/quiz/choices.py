@@ -6,11 +6,11 @@ import json
 from collections.abc import Iterable
 from typing import Any, Optional
 
+from omnia.core.language.notes.text import normalize
 from omnia.plugins.reviewing.word_mastery.quiz.text import (
     PIPE_SPLIT,
     SPACES,
     AnswerText,
-    normalize,
 )
 
 

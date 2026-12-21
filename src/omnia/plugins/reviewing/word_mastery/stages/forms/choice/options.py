@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from typing import Optional
 
+from omnia.core.language.notes.text import normalize
 from omnia.plugins.reviewing.word_mastery.quiz import (
     DISTRACTOR_COUNT,
     ChoiceList,
     is_sentence,
-    normalize,
     seeded_order,
 )
 from omnia.plugins.reviewing.word_mastery.stages.forms.form import (

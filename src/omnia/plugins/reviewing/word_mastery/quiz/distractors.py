@@ -9,13 +9,13 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from omnia.core.language.notes.text import normalize
 from omnia.plugins.reviewing.word_mastery.quiz.text import (
     DISTRACTOR_COUNT,
     SENTENCE_WORDS,
     SENTENCE_WORDS_SLACK,
     SPACES,
     AnswerText,
-    normalize,
 )
 
 

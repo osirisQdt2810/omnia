@@ -27,8 +27,8 @@ from dataclasses import replace
 from typing import Any, Optional
 
 from omnia.core.language.i18n import tr
+from omnia.core.language.notes.items import ItemReader
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
 from omnia.plugins.reviewing.word_mastery.overlay.answer import (
     CLEAR_JS,
     OVERLAY_CSS,

@@ -7,18 +7,17 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Optional
 
+from omnia.core.language.notes.text import APOSTROPHES, normalize
 from omnia.core.language.notes.word_forms import (
     DEFAULT_DEINFLECTOR,
     UNAMBIGUOUS_IRREGULAR,
     Deinflector,
 )
 from omnia.plugins.reviewing.word_mastery.quiz.text import (
-    APOSTROPHES,
     JOINER,
     TOKEN,
     AnswerText,
     letters_hint,
-    normalize,
 )
 
 

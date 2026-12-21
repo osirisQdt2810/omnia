@@ -4,7 +4,7 @@ Pure: no ``aqt``/``anki`` imports. A card is at Level 2 when its template has ta
 card is strong: not new, not (re)learning nor failed today, and its stability and recall at or
 above the template's entry. Each showing then:
 
-1. reads every target's items in the note (:class:`~....extraction.ItemReader`), leaving out an
+1. reads every target's items in the note (:class:`~omnia.core.language.notes.items.ItemReader`), leaving out an
    item that is the card's own answer; a target with none is skipped, and with none left the
    card stays at Level 1;
 2. picks one of the targets left, each with the same chance, and one of its items to pin
@@ -21,9 +21,9 @@ import hashlib
 from dataclasses import replace
 from typing import Optional
 
-from omnia.core.language.notes.text import strip_markup
-from omnia.plugins.reviewing.word_mastery.extraction import Item, ItemReader
-from omnia.plugins.reviewing.word_mastery.quiz import AnswerText, normalize
+from omnia.core.language.notes.items import Item, ItemReader
+from omnia.core.language.notes.text import normalize, strip_markup
+from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
 from omnia.plugins.reviewing.word_mastery.stages.levels.level import (
     AnswerLevel,
     Round,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.plugins.reviewing.word_mastery.extraction import ExtractionRule
+from omnia.core.language.notes.items import ExtractionRule
 from omnia.plugins.reviewing.word_mastery.stages.forms import FormTicks
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
     MAX_TARGETS,

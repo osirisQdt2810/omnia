@@ -33,8 +33,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any, Optional
 
-from omnia.plugins.reviewing.word_mastery.extraction import ExtractionRule
-from omnia.plugins.reviewing.word_mastery.extraction.sound import SoundFallback
+from omnia.core.language.notes.items import ExtractionRule
+from omnia.plugins.reviewing.word_mastery.sound import SoundFallback
 from omnia.plugins.reviewing.word_mastery.stages.forms.ticks import FORMS_KEY, FormTicks
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two.ladder import Ladder
 

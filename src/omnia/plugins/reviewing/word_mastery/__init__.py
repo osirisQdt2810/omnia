@@ -12,7 +12,8 @@ Works for any note type, set up per card template (ADR-091):
    custom data (:mod:`.stages.levels`, ADR-110). The card template ticks the forms it allows, and
    an unticked form falls to the next harder ticked one, else the nearest easier
    (:mod:`.stages.forms`). Level 2's items are read from a field by Auto, Regex or the learner's
-   own Python rules, each item with its clip from a Sound field (:mod:`.extraction`).
+   own Python rules (:mod:`omnia.core.language.notes.items`), each item with its clip from a Sound
+   field, else a spoken copy (:mod:`.sound`).
 
 2. **Rendering.** The card the reviewer shows is drawn from an in-memory copy of its template
    (:mod:`.rendering`): at Level 1's type level the front may ask from another field, with the
@@ -43,7 +44,7 @@ Works for any note type, set up per card template (ADR-091):
    asks it (:class:`~.stages.forms.FormDecision`, ADR-019).
 
 By what the code does: :mod:`.stages` (pure: memory, levels, forms, each template's setup, the
-setup checks), :mod:`.extraction` (Level 2's items, rules and sounds), :mod:`.quiz` (the
+setup checks), :mod:`.sound` (a Level-2 item's sound when no clip is its), :mod:`.quiz` (the
 question text: answers, cues, hints, options), :mod:`.rendering` (the template copy),
 :mod:`.overlay` (the answer panel and what a round does at review), :mod:`.relations` (the
 unlock chain and its sweeps), :mod:`.config` (the settings model), ``gui/reviewing/word_mastery``
@@ -59,6 +60,11 @@ from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.components.services import CardHolds
 from omnia.core.language.i18n import Text, t
+from omnia.core.language.notes.items import ItemReader
+from omnia.core.language.notes.items.custom_rules import (
+    CodeLoader,
+    CodeStore,
+)
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import CHOICE
@@ -70,12 +76,6 @@ from omnia.core.reviewer.ease_pipeline import (
 )
 from omnia.core.system import anki_compat
 from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
-from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
-from omnia.plugins.reviewing.word_mastery.extraction.sound.speech import ItemSpeech
-from omnia.plugins.reviewing.word_mastery.extraction.user_code import (
-    CodeLoader,
-    CodeStore,
-)
 from omnia.plugins.reviewing.word_mastery.overlay.answer import AnswerOverlay
 from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
 from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
@@ -87,6 +87,7 @@ from omnia.plugins.reviewing.word_mastery.relations.schedule import (
 )
 from omnia.plugins.reviewing.word_mastery.relations.sweeper import HOLD, CardReader
 from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
+from omnia.plugins.reviewing.word_mastery.sound.speech import ItemSpeech
 from omnia.plugins.reviewing.word_mastery.stages.forms import (
     FORMS_CAPABILITY,
     AnswerForm,

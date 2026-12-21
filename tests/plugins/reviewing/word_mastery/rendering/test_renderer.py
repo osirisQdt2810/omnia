@@ -308,7 +308,7 @@ class TestWhichCardsItRewrites:
 
 
 def _level_two_plan(clip: str = "tough.mp3", sound_field: str = "Synonyms (audio)"):
-    from omnia.plugins.reviewing.word_mastery.extraction import Item
+    from omnia.core.language.notes.items import Item
     from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
     from omnia.plugins.reviewing.word_mastery.stages.levels import Round
 

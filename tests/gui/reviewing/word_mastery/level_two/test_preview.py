@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from omnia.core.language.notes.items import ItemReader
 from omnia.gui.reviewing.word_mastery.level_two import ItemPreview
-from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import LevelTwoSpec
 
 _SPEC = LevelTwoSpec.of(

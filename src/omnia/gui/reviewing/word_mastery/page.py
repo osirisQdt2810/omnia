@@ -12,7 +12,7 @@ answers the page's ops:
   after simulated review, on the edit
   (:class:`~omnia.gui.reviewing.word_mastery.journey.JourneyPreview`);
 * ``rule_check`` — a Level-2 target's custom rule (Regex, Python) checked on real notes, a
-  Python one stored on this computer once it passes (:class:`~.level_two.RuleCheck`);
+  Python one stored on this computer once it passes (:class:`~omnia.gui.shell.settings.form.controls.item_rules.RuleCheck`);
 * ``level_preview`` — Level 2's live preview: a note's items per target, on the edit
   (:class:`~.level_two.ItemPreview`); ``play`` plays one item's sound;
 * ``help`` — a setting's explanation, read in the page;
@@ -41,11 +41,16 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
 from omnia.core.language.i18n import t
+from omnia.core.language.notes.items import ExtractionRule, ItemReader
+from omnia.core.language.notes.items.custom_rules import (
+    CodeLoader,
+    CodeStore,
+)
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
 from omnia.gui.reviewing.word_mastery.help import HELP_PAGE
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
 from omnia.gui.reviewing.word_mastery.journey import JourneyPreview
-from omnia.gui.reviewing.word_mastery.level_two import ItemPreview, RuleCheck
+from omnia.gui.reviewing.word_mastery.level_two import ItemPreview
 from omnia.gui.shell.kit.assets import (
     auto_save,
     note_type_list,
@@ -57,12 +62,8 @@ from omnia.gui.shell.kit.assets import (
 )
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.shell.settings.categories import feature_style
-from omnia.plugins.reviewing.word_mastery.extraction import ExtractionRule, ItemReader
-from omnia.plugins.reviewing.word_mastery.extraction.sound.speech import ItemSpeech
-from omnia.plugins.reviewing.word_mastery.extraction.user_code import (
-    CodeLoader,
-    CodeStore,
-)
+from omnia.gui.shell.settings.form.controls.item_rules import RuleCheck
+from omnia.plugins.reviewing.word_mastery.sound.speech import ItemSpeech
 
 #: The learner's own Python rules, under the add-on's ``user_files`` (as the plugin reads them).
 CODE_FOLDER = "memory_stages"

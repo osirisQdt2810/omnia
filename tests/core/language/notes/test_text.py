@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnia.core.language.notes.text import as_field_html, strip_markup
+from omnia.core.language.notes.text import as_field_html, normalize, strip_markup
 
 
 class TestTagsAndEntities:
@@ -105,3 +105,15 @@ class TestEveryEntityIsDecoded:
         # A soft hyphen inside a word makes a word-boundary match miss it silently.
         assert strip_markup("sur&shy;vived") == "survived"
         assert strip_markup("zero​width") == "zerowidth"
+
+
+class TestNormalize:
+    def test_case_punctuation_and_spaces_are_ignored(self):
+        assert normalize("  Give   UP! ") == "give up"
+
+    def test_an_apostrophe_is_dropped_not_spaced(self):
+        assert normalize("Don’t") == "dont"
+
+    def test_accents_are_kept(self):
+        assert normalize("Café") == "café"
+        assert normalize("cafe") != normalize("café")

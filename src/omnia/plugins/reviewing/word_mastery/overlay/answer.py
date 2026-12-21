@@ -17,10 +17,10 @@ from typing import Any, Optional
 
 import omnia.gui.reviewing.word_mastery as _wm_gui
 from omnia.core.components.logs import get_logger
+from omnia.core.language.notes.items import ItemReader
 from omnia.core.reviewer.answer_events import reports_quiz
 from omnia.core.system import anki_compat
 from omnia.gui.shell.kit.assets import read_asset
-from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
 from omnia.plugins.reviewing.word_mastery.overlay.builder import (
     PANEL_CHOICE,
     OverlayBuilder,
