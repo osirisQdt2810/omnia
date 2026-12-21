@@ -126,6 +126,11 @@ function walk(container, heading, visit) {
     if (child.classList.contains("omnia-section-help")) {
       return;
     }
+    // A switch's frame (frameSwitchGroups) is no section: its rows and groups are its section's.
+    if (child.classList.contains("omnia-switch-frame")) {
+      walk(child.children, heading, visit);
+      return;
+    }
     if (child.classList.contains("omnia-section")) {
       const head = child.children[0];
       const name = head.querySelector(".omnia-section-name");
@@ -226,18 +231,20 @@ class TestTheShippedPanel:
             _script(),
             _open(voice_payload),
             "out.push(fields.querySelectorAll('.omnia-section-nested').map(function (c) {"
-            "  return [c.parentNode.getAttribute('data-section'),"
+            "  const p = c.parentNode;"
+            "  return [p.getAttribute('data-section') || p.getAttribute('data-switch'),"
             "          c.getAttribute('data-section'), c.getAttribute('data-open')];"
             "}));",
         )
 
-        # Grading's four sub-groups, one after another inside it; the matchings and the
-        # spoken score folded until opened (remembered per viewer).
+        # Grading's four sub-groups inside it; the two that act under Grade spoken answers sit
+        # in that switch's frame. The matchings and the spoken score fold until opened
+        # (remembered per viewer).
         assert nested == [
             ["Grading", "Answer match", "false"],
             ["Grading", "Key phrases", "false"],
-            ["Grading", "Spoken score", "false"],
-            ["Grading", "Grade bands", None],
+            ["grade_from_coverage", "Spoken score", "false"],
+            ["grade_from_coverage", "Grade bands", None],
         ]
 
     def test_the_five_sections_follow_a_take(self, run_in_page, voice_payload):
