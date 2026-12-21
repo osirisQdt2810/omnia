@@ -510,6 +510,32 @@ class TestWord2meanSynonymAndAntonymToggles:
         assert pressed == [False, True]
 
 
+class TestMean2wordFrontAsksFromTheDefinitionAlone:
+    """1.9.0: the question neither shows nor reads the Vietnamese meaning."""
+
+    def test_its_template_holds_no_vietnamese_meaning(self):
+        sample = SampleDocument.read(
+            REPO_ROOT / "docs" / "samples" / "ankivocabulary" / DOCUMENT_FILE
+        )
+        assert sample.note_type is not None
+        (mean2word,) = (
+            t for t in sample.note_type["templates"] if t["name"] == "mean2word"
+        )
+
+        assert "Meaning (vi" not in mean2word["front"]
+        assert "Meaning (vi)" in mean2word["back"]
+
+    def test_the_rendered_front_shows_no_meaning(self, run_in_page, cards):
+        (shown,) = run_in_page(
+            *_front(
+                cards["mean2word"],
+                "out.push(document.querySelectorAll('.nghia').length);",
+            )
+        )
+
+        assert shown == 0
+
+
 class TestMean2wordBackIsUnchanged:
     @pytest.mark.parametrize(
         ("pattern", "expected"),
@@ -1215,7 +1241,8 @@ class TestTheCardsPlayTheirOwnAudio:
         [
             ("word2mean", ["word.mp3"]),
             ("wordweb", ["word.mp3"]),
-            ("mean2word", ["definition.mp3", "meaning-vi.mp3"]),
+            # 1.9.0: the Vietnamese meaning waits for the back.
+            ("mean2word", ["definition.mp3"]),
         ],
     )
     def test_each_front_plays_by_itself(self, run_in_page, cards, name, expected):
