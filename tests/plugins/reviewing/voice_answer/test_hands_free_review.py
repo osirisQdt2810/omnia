@@ -380,12 +380,12 @@ class TestSayingItAgainWhenItWasWrong:
         assert review.rev.graded == [(1, 2)]
         assert review.rev.card.id == 2
 
-    def test_auto_flip_waits_while_it_is_said_again(self, review, played):
+    def test_auto_flip_moving_on_first_stops_the_loop(self, review, played):
         _answer(review, _WRONG)
         review.rev.fire(1000)
         assert review.voice._done.phase == "listening"
 
-        review.rev.fire(ANSWER_DELAY_MS)  # Auto Flip's answer timer is held by the loop
+        review.rev.fire(ANSWER_DELAY_MS)  # Auto Flip's answer timer: no pause, it wins
 
-        assert review.rev.graded == []
-        assert review.voice._done.phase == "listening" and played == []
+        assert review.rev.graded == [(1, 2)]
+        assert review.voice._done.phase == "idle" and played == []

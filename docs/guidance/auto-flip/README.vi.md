@@ -53,9 +53,9 @@ Bạn ôn một deck luyện nghe, rảnh tay:
   chấm điểm: xem [Grading Status](../grading-status/README.md).
 - **Thẻ gõ:** ở chế độ *Tự động*, đồng hồ lật thẻ trong lúc bạn đang gõ. Dùng *Bán tự động: chỉ
   tự qua thẻ*, hoặc bỏ chọn **Tự lật trong deck này** cho deck đó.
-- **Qua thẻ bằng giọng nói:** trong lúc Voice Answer nghe bạn nói lại đáp án (**Nói lại khi trả lời
-  sai**), Auto Flip chờ, và đếm giờ lại khi việc nói lại đã xong. Ngoài lúc đó (**Qua thẻ khi trả lời
-  đúng**, *“done”*) nó không tạm dừng: bên nào qua thẻ trước thì thắng, bên kia dừng lại. Dùng *Bán
+- **Qua thẻ bằng giọng nói:** với **Qua thẻ khi trả lời đúng**, **Nói lại khi trả lời sai** hay
+  *“done”* của Voice Answer, Auto Flip không tạm dừng: bên nào qua thẻ trước thì thắng, bên kia dừng
+  lại. Nếu nó qua thẻ trước khi bạn kịp nói lại, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán
   tự động: chỉ tự lật* để mặt đáp án chỉ do giọng nói của bạn quyết định.
 - **Bảng trả lời của Memory Stages:** lựa chọn (choice) giữ câu hỏi lại cho tới khi bạn chọn. Gợi ý
   (cue) và [ô gõ](../glossary/README.vi.md#ô-gõ) thì không chờ.

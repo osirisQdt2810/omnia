@@ -709,19 +709,14 @@ class TestSayItAgainWhenItWasWrong:
         rig.say("Next.")
         assert rig.bridge.default_answers == 1
 
-    def test_auto_flip_waits_while_it_is_said_again(self):
-        settings = VoiceAnswerSettings(say_again_when_wrong=True, say_again_tries=1)
+    def test_auto_flip_is_never_held_by_saying_it_again(self):
+        settings = VoiceAnswerSettings(
+            say_again_when_wrong=True, say_again_tries=1, done_enabled=True
+        )
         rig = _Rig(settings, first="pounds", said="bounce")
         rig.show_answer()
-
-        assert rig.bridge.answer_holds == [("hold", int(rig.bridge.card.id))]
         rig.settle()
         rig.say()
-        assert rig.bridge.answer_holds[-1] == ("release", int(rig.bridge.card.id))
-
-    def test_auto_flip_is_not_held_when_nothing_is_said_again(self):
-        rig = _Rig(VoiceAnswerSettings(say_again_when_wrong=True), first="pounce")
-        rig.show_answer()
 
         assert rig.bridge.answer_holds == []
 
