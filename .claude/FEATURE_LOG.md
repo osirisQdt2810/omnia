@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-22 — A feature may run only on the note types it lists (`run_unlisted`)
+
+- **What:** a per-feature switch at the foot of **Note types / cards**, "Run on other note types" (`run_unlisted`, default on). Off: a note type with no stored scope, and its cards, are off; stored scopes follow their own switch.
+- **Why:** after ADR-126 a learner whose Voice Answer `answer_by_voice` was false feature-wide (an allow-list) had Voice Answer on every unlisted note type.
+- **Files:** core `note_types/{overrides,resolver,switches}.py`, `manager.py`, `repository/facade.py` (`drop_section_keys`); settings `note_types/{ops,listing}.py` (`unlisted` op, taken-card guard, Undo), `ops/config.py`, `06-note-types.js`, `note-types.css`; glossary + voice-answer guides.
+- **How to verify:** Voice Answer with a stored feature-wide `answer_by_voice=false` starts with `run_unlisted=false` and the key gone; a Basic card is not listened to.
+- **Notes / rollback:** a taken card may now be switched off (only switching it on is refused).
+
 ## 2026-12-22 — A note type or card may be switched off; note-type rows are icons; Answer by voice retired
 
 - **What:** every feature with per-note-type settings can be switched off for one note type or one card from **Note types / cards**: the settings are kept, the feature does not run there. Rows show Edit, On/Off, Copy to and ✕ as icons (names on hover); an off row is greyer. Voice Answer's per-scope `answer_by_voice` becomes this switch.
