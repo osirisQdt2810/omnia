@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from omnia.plugins.reviewing.word_mastery.stages.forms.form import AnswerForm
 
 if TYPE_CHECKING:
-    from omnia.plugins.reviewing.word_mastery.extraction import Item
+    from omnia.core.language.notes.items import Item
     from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
     from omnia.plugins.reviewing.word_mastery.stages.forms import FormPolicy
     from omnia.plugins.reviewing.word_mastery.stages.memory import CardMemory

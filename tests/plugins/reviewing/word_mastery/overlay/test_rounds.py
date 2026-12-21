@@ -6,10 +6,10 @@ import json
 import types
 from typing import Optional
 
+from omnia.core.language.notes.items import Item
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.reviewer.web_injector import WebInjector
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.extraction import Item
 from omnia.plugins.reviewing.word_mastery.overlay.builder import OverlayQuestion
 from omnia.plugins.reviewing.word_mastery.overlay.rounds import ReviewRound
 from omnia.plugins.reviewing.word_mastery.quiz import AnswerText

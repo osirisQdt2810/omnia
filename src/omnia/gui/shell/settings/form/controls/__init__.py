@@ -9,6 +9,8 @@ that need the host or a Qt dialog (what a picker offers is in ``form/choices``):
   it reads);
 * ``note_type_map`` — a setting kept per note type: the rows the page draws, and the merge of a
   save onto the stored table (pure).
+* ``item_rules`` — a field's custom item rule checked on real notes before a save, and the
+  skeleton a Python one starts from (pure).
 
 Nothing is re-exported, because the Qt glue imports ``aqt`` at load. Import from each module.
 """

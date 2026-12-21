@@ -14,7 +14,11 @@ several actions (``data["action"]``):
 - ``targets``: where the scope's settings can be copied (every other note type and card);
 - ``copy``: copy the scope's stored settings onto ``data["to"]`` (``{noteType, card}``). A
   target with settings of its own already answers ``{"exists": label}`` and is replaced only
-  when asked again with ``data["replace"]`` (the page asks the learner first).
+  when asked again with ``data["replace"]`` (the page asks the learner first);
+- ``item-rule``: one rule of an ``item_sources`` setting (``data["key"]``) checked on the note
+  type's notes, a Python one stored once it passes (:meth:`ItemSourceOps.check`);
+- ``item-preview``: the items each of that setting's sources on screen (``data["sources"]``)
+  reads from one note (:meth:`ItemSourceOps.preview`).
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
 answered by voice) is not opened, rendered or saved: the page is told why (ADR-124).
@@ -26,6 +30,7 @@ saved as it changes: note-type mode saves on Save (ADR-090).
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Optional
 
 from omnia.core.components.config.note_types import (
@@ -38,14 +43,17 @@ from omnia.core.components.config.note_types import (
 from omnia.core.components.logs import get_logger
 from omnia.core.components.services import TakenCards
 from omnia.core.language.i18n import t, tr
+from omnia.core.language.notes.items import ItemSource
 from omnia.core.system import anki_compat
 from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
 from omnia.gui.shell.settings.form.choices.model import ModelChoices
 from omnia.gui.shell.settings.form.controls.feature_models import FeatureModels
+from omnia.gui.shell.settings.note_types.item_sources import ItemSourceOps
 from omnia.gui.shell.settings.note_types.listing import NoteTypeCards, NoteTypeListing
 from omnia.gui.shell.settings.note_types.panel import NoteTypePanel
 
 if TYPE_CHECKING:
+    from omnia.core.components.config.fields import ConfigField
     from omnia.core.plugin import Component
     from omnia.gui.shell.settings.dialog import SettingsDialog
 
@@ -56,10 +64,18 @@ _MAX_CARD = 200
 
 
 class NoteTypeOps:
-    """Answers the ``note-type`` op for the settings window, holding no state of its own."""
+    """Answers the ``note-type`` op for the settings window, holding no state of its own.
 
-    def __init__(self, window: SettingsDialog) -> None:
+    Args:
+        window: The settings window (its manager, config writes and Undo).
+        item_sources: What ``item_sources`` rows need (the add-on's ``user_files`` by default).
+    """
+
+    def __init__(
+        self, window: SettingsDialog, item_sources: Optional[ItemSourceOps] = None
+    ) -> None:
         self._window = window
+        self._items = item_sources or ItemSourceOps(_user_files)
 
     def answer(self, data: dict[str, Any]) -> dict[str, Any]:
         """Answer one ``note-type`` message (see the module docstring for its actions)."""
@@ -93,6 +109,8 @@ class NoteTypeOps:
         taken = self._taken(plugin, note_type_id, card)
         if taken:
             return {"error": taken}
+        if action in ("item-rule", "item-preview"):
+            return self._item_source(plugin, action, note_type_id, data)
         if action == "targets":
             return {"targets": self._listing(plugin).targets(note_type_id, card)}
         if action == "copy":
@@ -115,6 +133,28 @@ class NoteTypeOps:
         name = self._listing(plugin).name_of(note_type_id)
         reason = TakenCards.now().reason_for(plugin.id, name, card)
         return tr(reason) if reason else ""
+
+    def _item_source(
+        self, plugin: Component, action: str, note_type_id: str, data: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Check one rule of the ``item_sources`` setting ``data["key"]``, or preview it."""
+        field = self._item_fields(plugin).get(str(data.get("key", "")))
+        if field is None:
+            return {
+                "error": t(
+                    "That setting is no longer available.",
+                    "Cài đặt này không còn nữa.",
+                )
+            }
+        name = self._listing(plugin).name_of(note_type_id)
+        if action == "item-rule":
+            return self._items.check(field, name, data)
+        return self._items.preview(field, name, data)
+
+    def _item_fields(self, plugin: Component) -> dict[str, ConfigField]:
+        """The feature's ``item_sources`` fields, by key."""
+        fields = plugin.config_schema(self._window._manager.config)
+        return {f.key: f for f in fields if f.kind == "item_sources"}
 
     def _list(self, plugin: Component) -> dict[str, Any]:
         """The popover: the note types with settings of their own, and the ones to add."""
@@ -172,6 +212,11 @@ class NoteTypeOps:
         if section is not None:
             rows = section.place(rows, repo, models)
         payload["fields"] = panel.flagged(panel.stand_in(rows))
+        items = self._item_fields(plugin)
+        scope = {"id": plugin.id, "noteType": note_type_id, "card": card}
+        for row in payload["fields"]:
+            if row.get("kind") == "item_sources" and row.get("key") in items:
+                self._items.decorate(row, items[row["key"]], scope)
         return payload
 
     def _save(
@@ -300,16 +345,41 @@ class NoteTypeOps:
     def _missing_fields(
         self, plugin: Component, values: dict[str, Any], note_type: str
     ) -> list[str]:
-        """The labels of the copied field settings naming a field ``note_type`` lacks."""
+        """The labels of the copied field settings naming a field ``note_type`` lacks.
+
+        A field picker's value names its fields, never its fixed entries (Voice Answer's "None"
+        key phrases); an ``item_sources`` value names each source's.
+        """
         choices = CollectionChoices.read()
         fields = plugin.config_schema(self._window._manager.config)
-        pickers = [f for f in fields if f.kind in ("note_field", "note_fields")]
-        missing = ScopeCopy.missing_fields(
-            values,
-            [f.key for f in pickers],
-            choices.fields_of(note_type) if choices else (),
-        )
-        return [tr(f.label) for f in pickers if f.key in missing]
+        target = choices.fields_of(note_type) if choices else ()
+        fixed = {
+            f.key: set(f.choice_labels or {})
+            for f in fields
+            if f.kind in ("note_field", "note_fields")
+        }
+        named = {
+            key: ",".join(
+                name
+                for name in str(values.get(key) or "").split(",")
+                if name.strip() not in entries
+            )
+            for key, entries in fixed.items()
+        }
+        missing = set(ScopeCopy.missing_fields(named, list(fixed), target))
+        # Like ``ScopeCopy.missing_fields``: an unknown target flags nothing.
+        have = {str(name).casefold() for name in target}
+        missing |= {
+            f.key
+            for f in fields
+            if f.kind == "item_sources"
+            and have
+            and any(
+                source.field.casefold() not in have
+                for source in ItemSource.all_of(values.get(f.key))
+            )
+        }
+        return [tr(f.label) for f in fields if f.key in missing]
 
     def _remove(
         self, plugin: Component, note_type_id: str, card: str = ""
@@ -391,3 +461,10 @@ class NoteTypeOps:
             (note_type_id, name, choices.templates_of(name))
             for note_type_id, name in pairs
         ]
+
+
+def _user_files() -> Path:
+    """The add-on's ``user_files`` folder, resolved when a rule is used."""
+    from omnia import addon_user_files_dir
+
+    return addon_user_files_dir()

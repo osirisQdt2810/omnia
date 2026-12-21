@@ -448,5 +448,51 @@ class TestAnswerChecker:
             checker.meaning(CoverageReport(), "t", _ANSWER)
 
 
+#: The items of a word's Synonyms and Antonyms that move its card on.
+_ITEMS = ("brave", "nail brush", "courageous", "cowardly")
+
+
+class TestSaidAny:
+    """Which item a take on the back said, as a short answer is matched."""
+
+    @staticmethod
+    def _said(transcript: str, items=_ITEMS, *, stem: bool = True):
+        checker = AnswerChecker(VoiceAnswerSettings(), embedder=_unused, llm=_unused)
+        return checker.said_any(transcript, items, "en", stem=stem)
+
+    @pytest.mark.parametrize(
+        ("transcript", "item"),
+        [
+            ("brave", "brave"),
+            ("Cowardly.", "cowardly"),
+            # A compound joined or split, either way round.
+            ("nailbrush", "nail brush"),
+            ("nail brush", "nail brush"),
+            # A small misspelling, and a filler before the item.
+            ("corageous", "courageous"),
+            ("um brave", "brave"),
+        ],
+    )
+    def test_an_item_said_is_found(self, transcript, item):
+        assert self._said(transcript) == item
+
+    def test_a_joined_item_is_found_said_split(self):
+        assert self._said("nail brush", ("nailbrush",)) == "nailbrush"
+
+    def test_another_word_or_nothing_is_none(self):
+        assert self._said("timid") is None
+        assert self._said("") is None
+        assert self._said("brave", ()) is None
+
+    def test_another_form_counts_only_while_words_are_stemmed(self):
+        assert self._said("braves") == "brave"
+        assert self._said("braves", stem=False) is None
+
+    def test_an_item_too_long_for_one_target_is_never_said(self):
+        long = " ".join(["word"] * 16)
+
+        assert self._said(long, (long,)) is None
+
+
 def _unused():
     raise AssertionError("this tier must not be built")

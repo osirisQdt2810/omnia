@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from omnia.core.language.notes.items import ItemReader
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
 from omnia.plugins.reviewing.word_mastery.overlay.pools import PoolSource
 from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (

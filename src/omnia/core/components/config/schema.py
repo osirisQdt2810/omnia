@@ -53,12 +53,16 @@ module introspects a model's ``__fields__`` and emits the equivalent :class:`Con
 * ``Field(..., renders_as="note_type_map", entry_model=<model>)`` on a ``dict`` -> a
   ``{note type: entry}`` table, each entry drawn from ``entry_model``'s own schema
   (``required=True`` on an entry field: a blank leaves the entry incomplete),
+* ``Field(..., renders_as="item_sources", rules_folder="<folder>")`` on a ``list`` -> fields of
+  the note type whose items count, each with its rules, its Python rules kept in that
+  ``user_files`` folder,
 * ``ge``/``le`` -> ``minimum``/``maximum``,
 * the field's default -> ``default``.
 
 Complex fields (typed lists/dicts and nested models, e.g. ``per_deck`` / ``note_types`` /
 ``fields``) are SKIPPED — they are edited by bespoke dialogs, not the generic form — unless the
-field declares itself a note-type map, which the generic form draws. Pure
+field declares itself a note-type map or a list of item sources, which the generic form
+draws. Pure
 module: no ``aqt``/``anki`` imports, so it unit-tests headless.
 """
 
@@ -120,7 +124,7 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
     """Map one Pydantic field to a :class:`ConfigField`, or None to skip it."""
     field_info = model_field.field_info
     rendered = _rendered_kind(field_info.extra.get("renders_as"))
-    if _is_complex(model_field) and rendered != _NOTE_TYPE_MAP:
+    if _is_complex(model_field) and rendered not in _DRAWN_COMPLEX:
         return None
 
     kind, choices = _kind_and_choices(name, model_field)
@@ -243,6 +247,13 @@ def _field_to_config(name: str, model_field: ModelField) -> ConfigField | None:
         shared_note=(
             note if isinstance(note := field_info.extra.get("shared_note"), str) else ""
         ),
+        # Not presentation: an item_sources field without it has nowhere to keep its Python
+        # rules, which ConfigField refuses, so a wrong declaration fails loudly here.
+        rules_folder=(
+            folder
+            if isinstance(folder := field_info.extra.get("rules_folder"), str)
+            else ""
+        ),
     )
 
 
@@ -266,8 +277,10 @@ def _read(reader: object) -> Mapping[str, str] | None:
 
 #: The ``renders_as`` value that names no kind on purpose: "a plain value", the type decides.
 _SCALAR = "scalar"
-#: The one complex kind the generic form draws: a ``{note type: entry}`` table.
+#: A complex kind the generic form draws: a ``{note type: entry}`` table.
 _NOTE_TYPE_MAP = "note_type_map"
+#: The complex kinds the generic form draws: that table, and a list of item sources.
+_DRAWN_COMPLEX = (_NOTE_TYPE_MAP, "item_sources")
 
 
 def _entry_fields(entry_model: object, rendered: str | None) -> tuple[ConfigField, ...]:

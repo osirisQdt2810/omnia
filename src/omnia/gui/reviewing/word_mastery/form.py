@@ -59,24 +59,21 @@ from omnia.gui.reviewing.word_mastery.help import (
     HelpText,
 )
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
-from omnia.gui.reviewing.word_mastery.level_two import (
-    SKELETONS,
-    LevelTwoEdit,
-    RuleCheck,
-)
+from omnia.gui.reviewing.word_mastery.level_two import LevelTwoEdit
 from omnia.gui.reviewing.word_mastery.note_type_edit import NoteTypeEdit
 from omnia.gui.shell.guides.markdown import GuideMarkdown
+from omnia.gui.shell.settings.form.controls.item_rules import SKELETONS, RuleCheck
 from omnia.plugins.reviewing.word_mastery.config import (
     NoteTypeMap,
     WordMasterySettings,
 )
-from omnia.plugins.reviewing.word_mastery.extraction.sound import NO_CLIP_CHOICES
 from omnia.plugins.reviewing.word_mastery.quiz import (
     RANDOM,
     CuePenalties,
     HintStyle,
 )
 from omnia.plugins.reviewing.word_mastery.rendering.rewrite import FieldSwap
+from omnia.plugins.reviewing.word_mastery.sound import NO_CLIP_CHOICES
 from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
     MAX_STREAK,
@@ -531,8 +528,9 @@ class MemoryStagesForm:
                     "Hãy chọn note type khác trong bộ sưu tập này.",
                 )
             }
-        # A note type with a setup stored, managed or not: replacing it is asked first.
-        if self._map.entry(target) and not replace:
+        # A note type with a setup stored, managed or not, even an empty one: replacing it is
+        # asked first.
+        if target in self._map.names() and not replace:
             return {"exists": target}
         entry = json.loads(json.dumps(self._map.entry(source)))
         entry["enabled"] = True

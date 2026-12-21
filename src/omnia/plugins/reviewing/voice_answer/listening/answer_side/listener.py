@@ -10,9 +10,10 @@ after the first answer's spoken verdict (today's
   for the answer again (:class:`~.again.SayAgain`), "Not quite" after a miss and again, until
   it is right ("Correct", then the card moves on when "Move on when it was right" is on) or the
   tries run out; a loop over with nothing moving on by itself falls back to "done" ("next"
-  once the tries ran out) when "Say “done” to move on" is on, else the card waits;
-* **"done"** (any other card, with "Say “done” to move on"): a take that says the word "done"
-  (:class:`~.setup.DoneSetup`) moves on;
+  once the tries ran out) when "Say a word to move on" is on, else the card waits;
+* **"done"** (any other card, with "Say a word to move on"): a take that says the word "done"
+  (:class:`~.setup.DoneSetup`), or any item of the note's fields listed in "Fields whose items
+  move on" (read with the core :class:`~omnia.core.language.notes.items.ItemReader`), moves on;
 * otherwise it does nothing: the card waits for a key or Auto Flip.
 
 Moving on is exactly Enter / Space: the reviewer's default ease (Good), through its own answer,
@@ -39,7 +40,7 @@ transcribed on its own:
 
 It **stops** when it moves on, the card is answered (a key, Auto Flip), the card or side
 changes, Voice Answer or its switch is turned off, the tries of saying it again run out with
-"Say “done” to move on" off (on, it listens for "next" instead), or no speech at all was heard for "Turn the mic off if you’re away for" (the core :class:`~omnia.core.
+"Say a word to move on" off (on, it listens for "next" instead), or no speech at all was heard for "Turn the mic off if you’re away for" (the core :class:`~omnia.core.
 intelligence.speech.listening.Rearm`): then it says "Listening paused" and a press starts it
 again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing the panel resumes
 it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,
@@ -56,6 +57,8 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from functools import partial
+from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
@@ -66,6 +69,7 @@ from omnia.core.intelligence.speech.listening.pipelines import (
 )
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
+from omnia.core.language.notes.items import ItemReader, ItemSource
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback, short
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
@@ -74,6 +78,9 @@ from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.again import SayAgain
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Cue
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    RULES_FOLDER,
+)
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
     DONE,
     MOVE_ON,
@@ -128,6 +135,8 @@ class BackListener:
         result_for: The card's first spoken answer (None: not answered by voice), whose
             verdict decides what the back does.
         clips: The verdict clips said between tries (None: none are said).
+        user_files: The add-on's ``user_files``, where the learner's Python rules for "Fields
+            whose items move on" are kept (None: a Python rule reads the Auto way).
     """
 
     def __init__(
@@ -146,6 +155,7 @@ class BackListener:
         checker: AnswerChecker,
         result_for: Callable[[Any], Any] = lambda _card: None,
         clips: Optional[VerdictClips] = None,
+        user_files: Optional[Path] = None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -167,6 +177,11 @@ class BackListener:
         self._result_for = result_for
         self._checker = checker
         self._clips = clips
+        self._items = (
+            ItemReader.in_folder(user_files, RULES_FOLDER)
+            if user_files is not None
+            else ItemReader()
+        )
         self._judge = VerdictJudge()
         self._cleaner = TranscriptCleaner()
         self._phase = IDLE
@@ -184,6 +199,8 @@ class BackListener:
         self._action = WAIT
         self._cue: Cue = DoneSetup()
         self._plan = BackPlan()
+        # How this back listens for "done", with the note's items that move on too.
+        self._done = DoneSetup()
         self._ready_for: Optional[int] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
@@ -277,6 +294,7 @@ class BackListener:
         plan = BackPlan.of(self._card.settings(card))
         self._plan = plan
         self._action = plan.action(self._judge.judge(self._result_for(card)))
+        self._done = self._done_of(card, plan.done)
         self._cue = self._cue_of(card, plan)
         self._ready_for = int(card.id)
         return plan
@@ -285,7 +303,7 @@ class BackListener:
         """What a take on ``card``'s back listens for: the answer again, or "done"."""
         first = self._result_for(card)
         if self._action != SAY_AGAIN or first is None:
-            return plan.done
+            return self._done
         settings = self._card.settings(card)
         return SayAgain(
             first,
@@ -294,9 +312,43 @@ class BackListener:
             settings,
             plan.tries,
             move_on=plan.when_right,
-            done=plan.done.enabled,
+            done=self._done,
             practise=plan.practise,
         )
+
+    def _done_of(self, card: Any, done: DoneSetup) -> DoneSetup:
+        """``done``, moving on as well when a take says an item of ``card``'s note in the
+        fields its settings list; ``done`` itself when there are none, or they cannot be read.
+        """
+        if not done.enabled:
+            return done
+        settings = self._card.settings(card)
+        sources = ItemSource.all_of(settings.done_items)
+        if not sources:
+            return done
+        try:
+            fields = self._bridge.note_fields(card)
+            answers: list[str] = []
+            seen: set[str] = set()
+            for source in sources:
+                for item in source.read(self._items, fields):
+                    if item.answer.casefold() not in seen:
+                        seen.add(item.answer.casefold())
+                        answers.append(item.answer)
+            # The items' own language: an English word card answered in Vietnamese lists
+            # English synonyms.
+            language = DoneSetup.items_language(answers, self._card.language(card))
+        # Boundary: a note that cannot be read costs its items, never "done".
+        except Exception:
+            logger.exception("voice_answer: could not read the items that move on")
+            return done
+        said = partial(
+            self._checker.using(settings).said_any,
+            answers=tuple(answers),
+            language=language,
+            stem=settings.stem is not False,
+        )
+        return done.with_items(tuple(answers), language, said)
 
     # --- waiting for the back's own audio ---------------------------------------------
     def _await_audio(self, card: Any) -> None:
@@ -514,8 +566,8 @@ class BackListener:
         in Auto; in Manual from the next press).
         """
         self._action = DONE
-        self._cue = self._plan.done.saying(word)
-        if not self._plan.done.hands_free:
+        self._cue = self._done.saying(word)
+        if not self._done.hands_free:
             self._started = False
             self._reset()
             self._feedback.push(IDLE, "", self._feedback.idle_state().title)

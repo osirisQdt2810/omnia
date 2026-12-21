@@ -285,20 +285,12 @@ select:disabled { opacity: .5; }
 .ms-target-adding { display: flex; align-items: center; gap: 6px; }
 .ms-target-ask { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ms-target-ask[hidden], .ms-add[hidden] { display: none; }
-.ms-target-label, .ms-target-label-new, .ms-rule-pattern { min-width: 0; width: 220px; max-width: 100%; }
+.ms-target-label, .ms-target-label-new { min-width: 0; width: 220px; max-width: 100%; }
 
-/* A custom rule: its way (Regex or Python), its pattern or code, what the check found. */
-.ms-rule-custom { padding-bottom: 6px; }
-.ms-rule-pattern { width: 100%; font-family: var(--mono); }
-.ms-rule-code {
-  display: block; box-sizing: border-box; width: 100%; min-height: 150px; margin: 4px 0; padding: 6px 8px;
-  font: 12px/1.45 var(--mono); color: var(--fg); background: var(--control-bg);
-  border: 1px solid var(--control-border); border-radius: var(--r-ctl); resize: vertical;
-}
-.ms-rule-bar { display: flex; align-items: center; gap: 8px; }
-.ms-rule-said { font-size: var(--t-help); color: var(--ok); }
-.ms-rule-results { margin: 4px 0 0; padding-left: 18px; font: 12px/1.45 var(--mono); color: var(--fg-muted); overflow-wrap: anywhere; }
-.ms-rule-problems { margin: 4px 0 0; }
+/* A target's rules (the shared editor, gui/shell/kit/web/item-rule.css): its lines ruled like
+   the target's other rows. */
+.ms-target-body .omnia-ir-line { border-top: 1px solid var(--hairline); }
+.ms-target-body .omnia-ir-custom .omnia-ir-line { border-top: 0; }
 
 /* Level 2's live preview: one note's items per answer, each with its sound. */
 .ms-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

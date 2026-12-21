@@ -39,6 +39,9 @@ def _field(**kw) -> ConfigField:
         # A model choice is refused without its kind and where its provider is stored.
         base.setdefault("model_kind", "stt")
         base.setdefault("provider_key", "k_provider")
+    if base["kind"] == "item_sources":
+        # A list of item sources is refused without a folder for its Python rules.
+        base.setdefault("rules_folder", "sample_rules")
     return ConfigField(**base)
 
 

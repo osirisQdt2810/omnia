@@ -55,7 +55,7 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   ├── components/         # what every component is built with: sections/ (Section, SectionSetting, SectionFacility),
 │   │                       #   services/ (cross-plugin capabilities), config/ (typed config, repository/, storage/), logs/
 │   ├── language/           # words Omnia reads and shows: i18n/ (EN/VI Text pairs), notes/ (field text, language guess,
-│   │                       #   word forms — the user-tool surface), guides/ (GuideCatalog, GuideSections)
+│   │                       #   word forms — the user-tool surface; items/: a field's items — rules, reader, custom rules), guides/ (GuideCatalog, GuideSections)
 │   ├── system/             # Anki and the machine: anki_compat/ (version shims), concurrency/, network/ (transport/, limiter),
 │   │                       #   native_runtimes/ (NativeRuntime base + registry; venvs/, audio_codec/, omnia_infer/ — ADR-079)
 │   ├── intelligence/       # models and what Omnia builds on them

@@ -17,8 +17,8 @@ from three of its fields, so everything here works on the PLAIN text of a field
 Everything random is SEEDED: the same card on the same review shows the same options in the
 same order, however often it is redrawn, while the next review changes them.
 
-- ``text``: :class:`AnswerText` and the plain-text helpers every part shares (normalizing,
-  word counts, the seeded order).
+- ``text``: :class:`AnswerText` and the plain-text helpers every part shares (word counts,
+  the seeded order; normalizing is :func:`omnia.core.language.notes.text.normalize`).
 - ``cues``: :class:`CueMasker`, hiding the answer inside a hint.
 - ``choices``: :class:`ChoiceList`, a field of written wrong options.
 - ``distractors``: :class:`DistractorPool` and :class:`ScopedPool`, wrong options picked from
@@ -53,7 +53,6 @@ from omnia.plugins.reviewing.word_mastery.quiz.text import (
     SENTENCE_WORDS,
     AnswerText,
     is_sentence,
-    normalize,
     seeded_order,
     word_count,
 )
@@ -73,7 +72,6 @@ __all__ = [
     "HintStyle",
     "ScopedPool",
     "is_sentence",
-    "normalize",
     "seeded_order",
     "word_count",
 ]

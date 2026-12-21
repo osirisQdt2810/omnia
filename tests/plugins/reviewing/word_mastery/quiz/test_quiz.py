@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from omnia.core.language.notes.text import normalize
 from omnia.plugins.reviewing.word_mastery.quiz import (
     AnswerText,
     ChoiceList,
@@ -11,7 +12,6 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     DistractorPool,
     ScopedPool,
     is_sentence,
-    normalize,
     seeded_order,
 )
 

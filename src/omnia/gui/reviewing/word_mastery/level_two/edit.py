@@ -5,7 +5,7 @@ it whole: ``{entry_stability_days, entry_retrievability, move_up_after, move_dow
 forms, targets: [{id, label, field, items, answer_part, sound_field, no_clip}]}``. Level 2 has its own form ticks; a template stored before it had them
 shows Level 1's, and they stay unstored while they still equal Level 1's (so a template the
 learner never touched writes nothing); once the two differ, Level 2's are stored. A Python rule is posted by the name its check stored it under, never
-as code (:class:`~.rules.RuleCheck`). Nothing is written while the posted setup reads the same as
+as code (:class:`~omnia.gui.shell.settings.form.controls.item_rules.RuleCheck`). Nothing is written while the posted setup reads the same as
 the stored one; otherwise the whole table is written, over the stored one's keys, so a key a
 newer Omnia added there stays (ADR-010). An entry threshold the learner did not touch is written
 back exactly as stored.

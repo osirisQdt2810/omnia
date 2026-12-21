@@ -357,7 +357,9 @@ class TestTheShippedPanel:
             # Bias recognition is not Acoustic check: the scoring rows wait under it.
             "scoring_method",
             "scoring_model",
-            # "Say “done” to move on" is off: its rows wait under it.
+            # "Say a word to move on" is off: its rows wait under it.
+            "done_items",
+            "done_word_too",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -547,6 +549,89 @@ class TestTheShippedPanel:
         assert [row["indent"] for row in drawn] == [0, 1, 2, 1, 0]
         assert [row["child"] for row in drawn] == [False, True, True, True, False]
 
+    #: A switch that is itself a child, a plain row that needs it, and a group under it.
+    _NESTED_SWITCH = (
+        "const frame = fields.querySelector('.omnia-switch-frame');\n"
+        "const at = function (n) { return [n.getAttribute('data-key') ||"
+        " n.getAttribute('data-section'), n.getAttribute('data-depth'),"
+        " n.style['--omnia-depth']]; };\n"
+        "out.push([frame.getAttribute('data-depth'), frame.style['--omnia-depth']]);\n"
+        "out.push(frame.children.map(at));\n"
+        "out.push(at(fields.querySelector('[data-key=\"tries\"]')));\n"
+        "out.push(fields.querySelector('[data-key=\"plain\"]').parentNode === frame);"
+    )
+
+    def _nested_switch(self) -> dict:
+        return panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                ConfigField("grand", "Grandparent", "bool", default=True),
+                ConfigField("parent", "Parent", "bool", default=True, requires="grand"),
+                ConfigField("plain", "Plain", "int", default=1, requires="parent"),
+                ConfigField(
+                    "tries",
+                    "Tries",
+                    "int",
+                    default=1,
+                    section="Under it",
+                    section_requires="parent",
+                ),
+            ],
+            values={},
+        )
+
+    def test_a_switchs_frame_holds_its_groups_never_a_plain_row_that_needs_it(
+        self, run_in_page
+    ):
+        *_, held, _tries, plain_framed = run_in_page(
+            _PAGE, _script(), _open(self._nested_switch()), self._NESTED_SWITCH
+        )
+
+        assert [key for key, *_ in held] == ["parent", "Under it"]
+        assert plain_framed is False
+
+    @pytest.mark.parametrize("value, hidden", [(0, True), (2, False)])
+    def test_a_group_under_a_number_is_hidden_while_it_is_0(
+        self, run_in_page, value, hidden
+    ):
+        payload = panel_payload(
+            plugin_id="va",
+            name="Kit",
+            fields=[
+                ConfigField("tries", "Tries", "int", default=0, minimum=0, maximum=5),
+                ConfigField(
+                    "wait",
+                    "Wait",
+                    "int",
+                    default=1,
+                    section="Retry",
+                    section_requires="tries",
+                ),
+            ],
+            values={"tries": value},
+        )
+
+        (group,) = run_in_page(
+            _PAGE,
+            _script(),
+            _open(payload),
+            "out.push(!!fields.querySelector('[data-section=\"Retry\"]').hidden);",
+        )
+
+        assert group is hidden
+
+    def test_a_nested_switchs_frame_is_indented_as_deep_as_its_row(self, run_in_page):
+        frame, held, tries, _plain = run_in_page(
+            _PAGE, _script(), _open(self._nested_switch()), self._NESTED_SWITCH
+        )
+
+        # The frame sits one level in, like its switch; inside it, each indent is counted from
+        # the frame's edge (the row's own depth is still its chain's length).
+        assert frame == ["1", "1"]
+        assert held == [["parent", "1", "0"], ["Under it", "2", "1"]]
+        assert tries == ["tries", "3", "2"]
+
     @pytest.mark.parametrize("component", _WITH_SWITCHED_ROWS)
     def test_every_switchs_children_sit_one_level_under_it_and_hide_when_off(
         self, run_in_page, component
@@ -674,6 +759,8 @@ class TestTheShippedPanel:
         "say_again_tries",
         "say_again_practise",
         "done_enabled",
+        "done_items",
+        "done_word_too",
         "done_mode",
         "done_listen_after_seconds",
         "done_end_silence_seconds",

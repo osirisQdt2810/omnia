@@ -182,6 +182,27 @@ class AnswerChecker:
             result = replace(result, said=" ".join(heard.tokens[i] for i in kept))
         return result
 
+    def said_any(
+        self,
+        transcript: str,
+        answers: Sequence[str],
+        language: str = "",
+        *,
+        stem: bool = True,
+    ) -> Optional[str]:
+        """The first of ``answers`` the ``match_strategy`` accepts in ``transcript`` (None:
+        none).
+
+        Each is judged alone, as :meth:`attempt` judges a short answer (a compound joined or
+        split, a small misspelling, fillers around it); one longer than
+        :data:`MAX_TARGET_TOKENS` words is never said.
+        """
+        for answer in answers:
+            result = self.attempt(transcript, ModelAnswer(answer, stem=stem), language)
+            if result is not None and result.accepted:
+                return answer
+        return None
+
     def meaning(
         self, report: CoverageReport, transcript: str, answer: ModelAnswer
     ) -> CoverageReport:

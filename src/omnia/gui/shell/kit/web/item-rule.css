@@ -1,0 +1,66 @@
+/* The rule editor (item-rule.js): how a field's items, or each item's answer part, are read.
+   Drawn on Omnia's design tokens, so it looks the same in both themes on every page. */
+.omnia-ir { min-width: 0; }
+/* A line: the rule's name, then its [Auto | Custom] on the right (wrapping below when narrow). */
+.omnia-ir-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 12px; min-height: 34px; padding: 3px 0;
+}
+.omnia-ir-line > :first-child { flex: 0 0 auto; max-width: 100%; }
+.omnia-ir-control {
+  flex: 0 1 auto; min-width: 0; margin-left: auto; display: inline-flex; align-items: center;
+  justify-content: flex-end; gap: 6px;
+}
+.omnia-ir-how { font-size: var(--t-help); color: var(--fg-muted); }
+
+/* A choice of two, pressed in place: a raised neutral thumb. */
+.omnia-ir-seg {
+  display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
+  border: 1px solid var(--hairline); background: var(--seg-bg);
+}
+.omnia-ir-seg-btn {
+  height: 24px; padding: 0 12px; font: inherit; font-weight: 500; white-space: nowrap;
+  color: var(--fg-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+}
+.omnia-ir-seg-btn:hover { color: var(--fg); }
+.omnia-ir-seg-btn[aria-pressed="true"] {
+  color: var(--fg); background: var(--raised); cursor: default;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .14), 0 0 0 .5px rgba(0, 0, 0, .06);
+}
+.omnia-ir-seg-btn:focus-visible, .omnia-ir-check:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 2px;
+}
+
+/* A custom rule: indented under its choice on a guide line, as a child row is. */
+.omnia-ir-custom { position: relative; padding: 0 0 6px 18px; }
+.omnia-ir-custom::before {
+  content: ""; position: absolute; left: 5px; top: 4px; bottom: 4px; width: 1.5px;
+  border-radius: 1px; background: var(--hairline-strong); pointer-events: none;
+}
+.omnia-ir-pattern, .omnia-ir-code {
+  display: block; box-sizing: border-box; width: 100%; font: 12px/1.45 var(--mono);
+  color: var(--fg); background: var(--control-bg);
+  border: 1px solid var(--control-border); border-radius: var(--r-ctl);
+}
+.omnia-ir-pattern { height: 28px; padding: 0 8px; }
+.omnia-ir-code { min-height: 150px; margin: 4px 0; padding: 6px 8px; resize: vertical; }
+.omnia-ir-pattern:focus, .omnia-ir-code:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+.omnia-ir-bar { display: flex; align-items: center; gap: 8px; }
+.omnia-ir-check {
+  height: 26px; padding: 0 12px; font: inherit; color: var(--fg); cursor: pointer;
+  border-radius: var(--r-ctl); border: 1px solid var(--control-border);
+  background: var(--control-bg); box-shadow: var(--control-shadow);
+}
+.omnia-ir-check:hover { background: var(--surface-2); }
+.omnia-ir-said { font-size: var(--t-help); color: var(--ok); }
+.omnia-ir-missing { margin: 4px 0; font-size: var(--t-help); color: var(--warn); }
+.omnia-ir-missing[hidden] { display: none; }
+.omnia-ir-problems, .omnia-ir-results { margin: 4px 0 0; padding-left: 18px; font-size: var(--t-help); }
+.omnia-ir-problems:empty, .omnia-ir-results:empty { display: none; }
+.omnia-ir-problems li { color: var(--danger); }
+.omnia-ir-results { font: 12px/1.45 var(--mono); color: var(--fg-muted); overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .omnia-ir-custom { padding-left: 8px; }
+  .omnia-ir-custom::before { left: 2px; }
+  .omnia-ir-control { margin-left: 0; justify-content: flex-start; }
+}

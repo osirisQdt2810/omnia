@@ -47,6 +47,9 @@ CONTROLS = (
     "fields_picker",
     "note_type_map",
     "model_source",
+    # Fields of the note type whose items count, each with its rules (Auto, Regex, Python),
+    # checked and previewed on the note type's notes (``note_types/item_sources``).
+    "item_sources",
     # A feature's own model for one kind of AI work, placed among its rows by
     # ``FeatureModels.place`` (never from a field: it is stored in ``[ai_presets]``).
     "ai_model",
@@ -103,6 +106,8 @@ def control_for(field: ConfigField) -> str:
         return "note_type_map"
     if kind == "model_source":
         return "model_source"
+    if kind == "item_sources":
+        return "item_sources"
     # ``field_map`` is drawn by Note Maintenance's page, whose form builds its payload itself.
     return "text"
 

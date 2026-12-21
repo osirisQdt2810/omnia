@@ -41,7 +41,7 @@ from omnia.plugins.reviewing.word_mastery.stages.levels import (
 from omnia.plugins.reviewing.word_mastery.stages.memory import CardMemory
 
 if TYPE_CHECKING:
-    from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
+    from omnia.core.language.notes.items import ItemReader
     from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
         SwapPair,
         TemplateSpec,
@@ -103,7 +103,7 @@ class ShowPlanner:
     Args:
         policy: The note type's thresholds.
         hints: Draws cue hints.
-        reader: Reads Level-2 targets' items (None: an :class:`~..extraction.ItemReader` of
+        reader: Reads Level-2 targets' items (None: an :class:`~omnia.core.language.notes.items.ItemReader` of
             its own, with no Python rules).
         levels: The levels, tried in order (injected in tests; by default Level 2, then 1).
     """

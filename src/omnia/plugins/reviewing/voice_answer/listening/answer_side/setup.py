@@ -1,12 +1,22 @@
 """How one card listens for "done" on its back, read from the settings it reads (pure).
 
 :class:`DoneSetup` turns the ``done_*`` settings (card > note type > global) into what the
-listener acts on: whether it listens at all ("Say “done” to move on", on a card answered by
+listener acts on: whether it listens at all ("Say a word to move on", on a card answered by
 voice), by itself or from a press, how long after the back's audio, each take's timings, when
 it gives up for lack of speech, and the prompt the speech model is sent (the word "done", while
 the scope's Bias recognition sends a prompt at all: Light, Lead-in, Sound-alikes or Full). It is
 the "done" :class:`~.cue.Cue` of the back's listener: what a take is heard in, and what it
-comes to (only the word "done" moves on).
+comes to (the word "done" moves on).
+
+When the card lists fields whose items move on ("Fields whose items move on"), the listener
+hands it the note's items (:meth:`DoneSetup.with_items`): saying any of them moves on, as
+"done" does, and "done" still does while "“done” moves on too" is on. The items are matched as
+a short answer is (:meth:`~omnia.plugins.reviewing.voice_answer.matching.checker.AnswerChecker.
+said_any`) in their own language (:meth:`DoneSetup.items_language`: an English word card
+answered in Vietnamese lists English synonyms). A take is heard in that language, unless the
+word "done" (English) is accepted beside items in another: then the provider detects it.
+Every line that tells the learner how to move on is :meth:`DoneSetup.move_on_line` (the 🎤's
+title, and Say it again's words once its loop is over).
 
 Two timings are not settings: a take lasts :data:`TAKE_MS` at most (a "done" is one word), and a
 listen that hears nothing for :data:`REARM_MS` simply starts again (the listener keeps listening
@@ -17,15 +27,20 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
-from typing import Any
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field, replace
+from typing import Any, Optional
 
+from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.language.i18n import t
+from omnia.core.language.notes import LanguageGuess
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Outcome
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import (
     DONE,
     DONE_LANGUAGE,
+    NEXT,
     DoneWord,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
@@ -36,7 +51,10 @@ from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     NoHint,
     RecognitionHint,
 )
+from omnia.plugins.reviewing.voice_answer.listening.recognition.hint import fit
 from omnia.plugins.reviewing.voice_answer.matching.answer_source import AUTO
+
+logger = get_logger("voice_answer")
 
 #: The longest one take runs, from the start of speech.
 TAKE_MS = 3000
@@ -44,6 +62,10 @@ TAKE_MS = 3000
 REARM_MS = 10_000
 #: A take's timings before any settings are read.
 _TAKE = Endpointing(start_timeout_ms=REARM_MS, max_speech_ms=TAKE_MS)
+#: The most characters of the items the 🎤's title names.
+ITEMS_ROOM = 60
+#: The languages :class:`~omnia.core.language.notes.LanguageGuess` tells apart.
+_GUESSED = ("en", "vi")
 
 
 @dataclass(frozen=True)
@@ -51,7 +73,7 @@ class DoneSetup:
     """What one card's back does about "done".
 
     Attributes:
-        enabled: It listens for "done" ("Say “done” to move on", and "Answer by voice").
+        enabled: It listens for "done" ("Say a word to move on", and "Answer by voice").
         hands_free: Auto: it starts by itself once the back's audio has ended (Manual: on the
             first press); either way it then listens until "done".
         settle_ms: How long after that audio it starts listening.
@@ -59,6 +81,10 @@ class DoneSetup:
         idle_ms: No speech for this long: listening pauses until a press.
         biased: The speech model is told to expect "done" (the scope's Bias recognition prompts).
         word: The word listened for: "done", or "next" once Say it again ran out of tries.
+        word_too: The word moves on even when the card has items ("“done” moves on too").
+        items: The answers of the note's items that move on (``()``: only the word).
+        item_language: The items' own language (:meth:`items_language`).
+        said_item: Which of :attr:`items` a transcript said (None: none); set with them.
     """
 
     enabled: bool = False
@@ -68,6 +94,12 @@ class DoneSetup:
     idle_ms: int = 300_000
     biased: bool = True
     word: str = DONE
+    word_too: bool = True
+    items: tuple[str, ...] = ()
+    item_language: str = ""
+    said_item: Optional[Callable[[str], Optional[str]]] = field(
+        default=None, compare=False, repr=False
+    )
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -85,38 +117,129 @@ class DoneSetup:
             ),
             idle_ms=_ms(float(settings.done_idle_minutes) * 60),
             biased=HintStrength.of(settings.hint_strength) in PROMPTED,
+            word_too=settings.done_word_too is not False,
         )
 
     def saying(self, word: str) -> DoneSetup:
-        """This setup, listening for ``word`` instead."""
+        """This setup, listening for ``word`` instead (its items kept)."""
         return replace(self, word=word)
+
+    def with_items(
+        self,
+        items: tuple[str, ...],
+        language: str,
+        said_item: Callable[[str], Optional[str]],
+    ) -> DoneSetup:
+        """This setup, moving on as well when a take says one of ``items`` (``said_item``
+        says which), heard in ``language``; itself when there are none."""
+        if not items:
+            return self
+        return replace(
+            self, items=tuple(items), item_language=language, said_item=said_item
+        )
+
+    @staticmethod
+    def items_language(items: Sequence[str], card_language: str) -> str:
+        """The language ``items`` are in: guessed from them (English or Vietnamese), the
+        card's answer language when the guess agrees with it (``en-GB`` kept) or when the card
+        is in a language the guess cannot tell."""
+        base = _base(card_language)
+        if card_language and base not in _GUESSED:
+            return card_language
+        guess = LanguageGuess.of(" ".join(items), fallback=base or DONE_LANGUAGE)
+        return card_language if guess == base else guess
+
+    @property
+    def accepts_word(self) -> bool:
+        """Whether :attr:`word` moves on: always without items, with them while
+        :attr:`word_too` is on, and always "next" (the tries ran out)."""
+        return not self.items or self.word_too or self.word == NEXT
 
     @property
     def hint(self) -> RecognitionHint:
-        """What the speech model is told: :attr:`word` while :attr:`biased`, else nothing."""
-        card = HintCard(expected=self.word, language=DONE_LANGUAGE)
+        """What the speech model is told: the word it accepts, then the items, while
+        :attr:`biased`, else nothing (the word first: a long list is cut at its end)."""
+        expected = (self.word, *self.items) if self.accepts_word else self.items
+        card = HintCard(expected="\n".join(expected), language=self.language)
         return AnswerHint(card) if self.biased else NoHint(card)
 
     @property
     def language(self) -> str:
-        """English, whatever the card's answers are in: only the word "done" is listened for."""
-        return DONE_LANGUAGE
+        """What a take is heard in: English with no items (only the word "done" is listened
+        for); the items' own language when it is English too, or the word is not accepted;
+        else ``""``, so the provider detects which of the two was said."""
+        if not self.items:
+            return DONE_LANGUAGE
+        if not self.accepts_word or _base(self.item_language) == DONE_LANGUAGE:
+            return self.item_language
+        return ""
 
     def prompt(self, shortcut: str) -> tuple[str, str]:
-        """The 🎤's words while it listens for "done", and its title."""
-        return t("Say “{word}”…", "Hãy nói “{word}”…", word=self.word), t(
-            "Say “{word}” to move on. {shortcut}: check now.",
-            "Hãy nói “{word}” để qua thẻ. {shortcut}: kiểm tra ngay.",
-            word=self.word,
+        """The 🎤's words while it listens for "done" (or the items), and its title."""
+        if self.items:
+            label = t("Say an item…", "Hãy nói một mục…")
+        else:
+            label = t("Say “{word}”…", "Hãy nói “{word}”…", word=self.word)
+        return label, t(
+            "{line} {shortcut}: check now.",
+            "{line} {shortcut}: kiểm tra ngay.",
+            line=self.move_on_line(),
             shortcut=shortcut,
         )
 
+    def move_on_line(self) -> str:
+        """How the learner moves on: say :attr:`word`, one of the items, or either."""
+        if not self.items:
+            return t(
+                "Say “{word}” to move on.",
+                "Hãy nói “{word}” để qua thẻ.",
+                word=self.word,
+            )
+        if self.accepts_word:
+            return t(
+                "Say one of: {items}, or “{word}”, to move on.",
+                "Hãy nói một trong: {items}, hoặc “{word}”, để qua thẻ.",
+                items=self._named(),
+                word=self.word,
+            )
+        return t(
+            "Say one of: {items}, to move on.",
+            "Hãy nói một trong: {items}, để qua thẻ.",
+            items=self._named(),
+        )
+
+    def _named(self) -> str:
+        """The items as the title names them, cut at a word to :data:`ITEMS_ROOM`."""
+        joined = ", ".join(self.items)
+        cut = fit(joined, ITEMS_ROOM)
+        return joined if cut == joined else f"{cut}…"
+
+    def moves_on(self, text: str) -> bool:
+        """Whether ``text`` says :attr:`word` (while accepted) or one of :attr:`items`."""
+        if self.accepts_word and DoneWord.heard_in(text, self.word):
+            return True
+        if text and self.items and self.said_item is not None:
+            item = self.said_item(text)
+            if item is not None:
+                logger.debug("voice_answer: the item %r moves on", item)
+                return True
+        return False
+
     def outcome(self, text: str, shown: str) -> Outcome:
-        """:attr:`word` moves on; another says what was heard, and it listens again."""
-        if DoneWord.heard_in(text, self.word):
+        """:attr:`word` (while accepted) or one of :attr:`items` moves on; another says what
+        was heard, and it listens again."""
+        if self.moves_on(text):
             return Outcome(move_on=True)
         if not text:
             return Outcome()
+        if self.items:
+            return Outcome(
+                message=t(
+                    "Not one of them — heard: “{text}”",
+                    "Không phải mục nào — đã nghe: “{text}”",
+                    text=shown,
+                )
+            )
         return Outcome(
             message=t(
                 "Say “{word}” to go on — heard: “{text}”",
@@ -125,6 +248,11 @@ class DoneSetup:
                 text=shown,
             )
         )
+
+
+def _base(language: str) -> str:
+    """``language``'s base code, lower-case (``en-GB`` → ``en``)."""
+    return re.split(r"[-_]", language)[0].casefold()
 
 
 def _ms(seconds: float) -> int:

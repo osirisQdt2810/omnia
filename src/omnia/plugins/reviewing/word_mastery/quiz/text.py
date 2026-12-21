@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import re
-import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
+
+from omnia.core.language.notes.text import APOSTROPHES, normalize
 
 #: How many wrong options a multiple choice shows.
 DISTRACTOR_COUNT = 3
@@ -37,19 +38,11 @@ _VARIANT_SPLIT = re.compile(r";|\s/\s")
 PIPE_SPLIT = re.compile(r"\s*\|\|\s*")
 
 
-# Typographic apostrophes are read as the plain one everywhere.
-APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
-
-
 # A word, apostrophes inside it included: "don't", "l'homme", "rock'n'roll".
 TOKEN = re.compile(r"\w+(?:'\w+)*", re.UNICODE)
 
 
 SPACES = re.compile(r"\s+")
-
-
-# Anything but a letter, a digit or a space (``\w`` minus the underscore): punctuation.
-_NOT_A_LETTER = re.compile(r"[^\w\s]|_", re.UNICODE)
 
 
 # What may stand between two words of a multi-word answer found inside a hint: spaces or a
@@ -69,18 +62,6 @@ def seeded_order(items: Iterable[str], seed: str) -> list[str]:
     return sorted(
         items, key=lambda item: hashlib.sha1(f"{seed}\x1f{item}".encode()).hexdigest()
     )
-
-
-def normalize(text: str) -> str:
-    """``text`` as compared: case-folded, accents kept, punctuation dropped, spaces collapsed.
-
-    Accents are KEPT (``café`` is not ``cafe``): in Vietnamese or French an accent is a
-    different word. Punctuation is dropped so "give up!" and "give up" are the same answer, and
-    an apostrophe is removed rather than spaced, so "don't" stays one word ("dont").
-    """
-    folded = unicodedata.normalize("NFC", text).translate(APOSTROPHES).casefold()
-    letters = _NOT_A_LETTER.sub(" ", folded.replace("'", ""))
-    return SPACES.sub(" ", letters).strip()
 
 
 def word_count(text: str) -> int:

@@ -5811,3 +5811,29 @@ AnkiVocabulary's wordweb card should be answered by voice, a blank at a time (TO
 - (+) Every settings page follows one rule: a toggle shows its children only while on, nested by depth.
 - (−) The wordweb card's listening is tuned at the AnkiVocabulary note type in Voice Answer (its card scope is taken while the feature is on).
 - (−) The word family's sentence audio needs one Smart Notes run over existing notes (the field is added empty by the sample's Update).
+
+## ADR-125: A field's items are a core note-text seam; custom item rules import only frozen core paths; "move on" on the back may be any item of chosen fields
+
+**Date:** 2026-12-22
+**Status:** Accepted (amends ADR-019's Memory Stages ownership of item extraction)
+
+### Context
+Voice Answer needed to move on from a card's back when the learner says any item of chosen fields (e.g. a synonym), read by the same Auto / Regex / Python rules Memory Stages' Level 2 uses. Item extraction lived inside the Memory Stages plugin, so a second feature could only reuse it through a plugin→plugin import, and learner rules imported a plugin path.
+
+### Decision
+- Item extraction moves to `core/language/notes/items/` (rule, reader, source, splitting, answer_part, custom_rules). Both features use it; core names neither.
+- Learner Python rules may import only `omnia.core.language.notes.items.splitting`, `.items.answer_part` and `omnia.core.language.notes.text`; these paths are frozen from now on. Rules importing the old plugin path are refused with a message naming the new path (no shim: experimental phase).
+- A settings field kind `item_sources` (stored `{field, items, answer_part}` like a Level-2 target), with `rules_folder` naming where its Python rules live; the note-type ops `item-rule` / `item-preview` serve every feature that declares one.
+- Voice Answer's back accepts any item of `done_items` (loose matching, `AnswerChecker.said_any`), "done" too while `done_word_too` is on, "next" always after Say it again runs out.
+
+### Rationale
+One implementation of a field's items, one rule editor, one guard; the seam is pure and headless-testable.
+
+### Consequences
+- (+) A future feature listing a field's items reuses the kind, the ops and the editor with no new code path.
+- (−) Rules saved before this change must be re-saved with the new import line.
+
+### Alternatives considered
+- Keep extraction in Memory Stages and let Voice Answer import it: breaks ADR-019.
+- A shim that rewrites the old import: kept the old path alive for no current users.
+

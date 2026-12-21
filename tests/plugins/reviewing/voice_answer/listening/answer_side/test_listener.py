@@ -17,11 +17,15 @@ from omnia.core.intelligence.speech.listening.turn import (
     SPEECH_STARTED,
     TURN_ENDED,
 )
+from omnia.core.language.notes.items import ItemReader, ItemSource
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     CORRECT,
     INCORRECT,
     VerdictClips,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    RULES_FOLDER,
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
     MEDIA_GRACE_MS,
@@ -42,6 +46,7 @@ from omnia.plugins.reviewing.voice_answer.panel.view import (
 )
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeBridge,
+    FakeCard,
     FakeGate,
     FakeListener,
     FakeRecorder,
@@ -482,7 +487,7 @@ class TestTheCardsOwnSpeechModel:
         assert rig.pins == [{"provider": "custom:home", "model": "tiny", "mode": "cpu"}]
 
 
-#: "Move on when it was right" on, "Say “done” to move on" off.
+#: "Move on when it was right" on, "Say a word to move on" off.
 RIGHT_MOVES_ON = VoiceAnswerSettings(move_on_when_right=True)
 #: "Say it again when it was wrong" on, at most 3 tries (the default).
 WRONG_AGAIN = VoiceAnswerSettings(say_again_when_wrong=True)
@@ -761,3 +766,179 @@ class TestSayItAgainWhenItWasWrong:
         rig.say()
 
         assert rig.result is first and first.transcript == "pounds"
+
+
+#: The note type's Synonyms and Antonyms move on (only a note type or card lists them).
+_SOURCES = [{"field": "Synonyms"}, {"field": "Antonyms"}]
+
+
+def _items_rig(*, first=None, said="Done.", **values) -> _Rig:
+    """A rig on a word card whose note type lists its Synonyms and Antonyms, "Say a word to
+    move on" on, and ``values`` for every note type."""
+    values = {"done_enabled": True, **values}
+    rig = _Rig(
+        VoiceAnswerSettings(**values),
+        section=scoped_section(note_type={"done_items": _SOURCES}, **values),
+        first=first,
+        said=said,
+    )
+    rig.bridge.card = _word_card()
+    return rig
+
+
+def _word_card() -> FakeCard:
+    return FakeCard(
+        fields={
+            "Word": "brave",
+            "Synonyms": "courageous<br>fearless",
+            "Antonyms": "cowardly<br>Fearless",
+        }
+    )
+
+
+class TestItems:
+    def test_an_item_said_answers_the_card(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("cowardly")
+
+        assert rig.bridge.default_answers == 1
+
+    def test_done_still_moves_on_and_another_word_is_said_back(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("timid")
+        assert rig.bridge.default_answers == 0
+        assert rig.bridge.tooltips[-1] == "Not one of them — heard: “timid”"
+        rig.say("Done.")
+        assert rig.bridge.default_answers == 1
+
+    def test_the_prompt_names_the_items_once(self):
+        rig = _items_rig()
+        rig.show_answer()
+        rig.settle()
+
+        # "Fearless" repeats "fearless" (case-folded): it is named once.
+        assert rig.button.states[-1].title.startswith(
+            "Say one of: courageous, fearless, cowardly, or “done”"
+        )
+
+    def test_out_of_tries_keeps_the_items_and_listens_for_next(self):
+        rig = _items_rig(
+            first="pounds",
+            said="bounce",
+            say_again_when_wrong=True,
+            say_again_tries=1,
+            done_word_too=False,
+        )
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+        rig.clip_plays()
+        rig.settle()
+        assert rig.done.phase == LISTENING
+        rig.say("Done.")
+        assert rig.bridge.default_answers == 0
+        rig.say("courageous")
+        assert rig.bridge.default_answers == 1
+
+    def test_next_moves_on_once_the_tries_ran_out(self):
+        rig = _items_rig(
+            first="pounds", said="bounce", say_again_when_wrong=True, say_again_tries=1
+        )
+        rig.show_answer()
+        rig.settle()
+
+        rig.say()
+        rig.clip_plays()
+        rig.settle()
+        rig.say("Next.")
+
+        assert rig.bridge.default_answers == 1
+
+    def test_a_note_that_cannot_be_read_listens_for_done_only(self, monkeypatch):
+        rig = _items_rig()
+
+        def broken(card):
+            raise KeyError("note gone")
+
+        monkeypatch.setattr(rig.bridge, "note_fields", broken)
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("cowardly")
+        assert rig.bridge.default_answers == 0
+        assert rig.bridge.tooltips[-1] == "Say “done” to go on — heard: “cowardly”"
+        rig.say("done")
+        assert rig.bridge.default_answers == 1
+
+    def test_a_card_with_blank_fields_listens_for_done_only(self):
+        rig = _items_rig()
+        rig.bridge.card = FakeCard()  # no Synonyms or Antonyms
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("done")
+
+        assert rig.bridge.default_answers == 1
+
+    def test_the_plugins_folder_is_read_without_writing(self, tmp_path):
+        reader = ItemReader.in_folder(tmp_path, RULES_FOLDER)
+        source = ItemSource.of(_SOURCES[0])
+
+        items = source.read(reader, dict(_word_card().note().items()))
+
+        assert [item.answer for item in items] == ["courageous", "fearless"]
+        assert not (tmp_path / "voice_answer").exists()
+
+
+class TestTheItemsLanguage:
+    """A word card answered in Vietnamese lists English synonyms: they are heard as English."""
+
+    def test_english_items_on_a_vietnamese_card_are_heard_in_english(self):
+        rig = _items_rig(language="vi")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("courageous")
+
+        assert rig.bridge.default_answers == 1
+        assert rig.stt.calls[0][1]["language"] == "en"
+
+    def test_done_still_moves_on_there(self):
+        rig = _items_rig(language="vi")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Done.")
+
+        assert rig.bridge.default_answers == 1
+
+    def test_vietnamese_items_beside_done_let_the_provider_detect(self):
+        rig = _items_rig(language="en")
+        rig.bridge.card = FakeCard(
+            fields={"Synonyms": "dũng cảm<br>gan dạ", "Antonyms": "nhút nhát"}
+        )
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("gan dạ")
+
+        assert rig.bridge.default_answers == 1
+        assert rig.stt.calls[0][1]["language"] == ""
+
+    def test_vietnamese_items_alone_are_heard_in_vietnamese(self):
+        rig = _items_rig(language="en", done_word_too=False)
+        rig.bridge.card = FakeCard(fields={"Synonyms": "dũng cảm<br>gan dạ"})
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("dũng cảm")
+
+        assert rig.bridge.default_answers == 1
+        assert rig.stt.calls[0][1]["language"] == "vi"

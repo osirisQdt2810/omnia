@@ -124,6 +124,8 @@ class TestTheForm:
             "say_again_tries",
             "say_again_practise",
             "done_enabled",
+            "done_items",
+            "done_word_too",
             "done_mode",
             "done_listen_after_seconds",
             "done_end_silence_seconds",
@@ -197,6 +199,8 @@ class TestTheForm:
             "say_again_tries": "answer",
             "say_again_practise": "answer",
             "done_enabled": "answer",
+            "done_items": "answer",
+            "done_word_too": "answer",
             "done_mode": "answer",
             "done_listen_after_seconds": "answer",
             "done_end_silence_seconds": "answer",
@@ -214,6 +218,33 @@ class TestTheForm:
 
         assert (settings.done_enabled, settings.done_mode) == (False, "auto")
         assert settings.done_idle_minutes == 5
+
+    def test_no_items_move_on_and_done_does_by_default(self):
+        settings = VoiceAnswerSettings()
+
+        assert (settings.done_items, settings.done_word_too) == ([], True)
+
+    def test_the_items_row_lists_fields_with_their_rules_on_a_note_type_only(self):
+        (field,) = [
+            field
+            for field in VoiceAnswerPlugin().config_schema()
+            if field.key == "done_items"
+        ]
+
+        assert (field.kind, field.rules_folder) == ("item_sources", "voice_answer")
+        assert field.scoped_only and field.per_note_type
+
+    @pytest.mark.parametrize(
+        ("stored", "read"),
+        [
+            ([{"field": "Synonyms"}, "Antonyms", 3], [{"field": "Synonyms"}]),
+            ("Synonyms", []),
+            ({"field": "Synonyms"}, []),
+            (None, []),
+        ],
+    )
+    def test_the_items_keep_only_the_tables_of_a_list(self, stored, read):
+        assert VoiceAnswerSettings(done_items=stored).done_items == read
 
     def test_each_group_says_its_role_in_one_line(self):
         rows = _rows()
@@ -253,6 +284,8 @@ class TestTheForm:
             "voice_strictness": ("noise_handling", "robust"),
             "vad_model": ("noise_handling", "neural"),
             "speech_threshold": ("noise_handling", "neural"),
+            "done_items": ("done_enabled", ""),
+            "done_word_too": ("done_enabled", ""),
             "done_mode": ("done_enabled", ""),
             "done_listen_after_seconds": ("done_mode", "auto"),
             "done_end_silence_seconds": ("done_enabled", ""),

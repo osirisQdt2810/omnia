@@ -8,7 +8,7 @@ plan's :class:`~..stages.levels.Round`:
   a choice or a cue. Answer Grading then grades the typed answer against the closest of them,
   and Voice Answer listens for them;
 * **the item's sound** — the back plays the item's clip from the target's Sound field; with none,
-  a spoken copy when the target says so (:class:`~..extraction.sound.speech.ItemSpeech`): made
+  a spoken copy when the target says so (:class:`~..sound.speech.ItemSpeech`): made
   while the question is on screen, played when the answer shows if the card was drawn before it
   was ready;
 * **the ladder** — the round's target moves on its ladder by the answer's final grade, written
@@ -26,8 +26,8 @@ from typing import Any, Optional
 from omnia.core.components.logs import get_logger
 from omnia.core.reviewer.answer_events import AnswerEvents
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.extraction.sound.speech import ItemSpeech
 from omnia.plugins.reviewing.word_mastery.overlay.builder import OverlayQuestion
+from omnia.plugins.reviewing.word_mastery.sound.speech import ItemSpeech
 from omnia.plugins.reviewing.word_mastery.stages.levels import Round
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
     LADDER_KEY,

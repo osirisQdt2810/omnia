@@ -3,7 +3,7 @@
 Reaches Anki only through :mod:`omnia.core.system.anki_compat`. A Level-1 choice offers other
 notes' answers (the template's answer field, each with its note's group and distinct values); a
 Level-2 choice offers other notes' items of the round's target (read by the target's own rules,
-:class:`~..extraction.ItemReader`). Either is indexed into a
+:class:`~omnia.core.language.notes.items.ItemReader`). Either is indexed into a
 :class:`~..quiz.ScopedPool`, off the main thread when the panel warms up.
 """
 
@@ -14,9 +14,9 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Optional
 
+from omnia.core.language.notes.items import ItemReader
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
 from omnia.plugins.reviewing.word_mastery.quiz import ScopedPool
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import AnswerTarget
 from omnia.plugins.reviewing.word_mastery.stages.plan import ShowPlan

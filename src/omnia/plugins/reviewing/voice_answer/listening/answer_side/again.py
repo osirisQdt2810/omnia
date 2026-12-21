@@ -19,15 +19,17 @@ until "done" moves on.
 "done" is not what it listens for while the loop runs (it would be one more wrong answer), unless
 "Keep practising when it is right" is on and a try was right (above). Once
 the loop is over with nothing moving on by itself (matched with "Move on when it was right"
-off, or out of tries), "done" is the fallback: the back listens for it when "Say “done” to move
-on" is on (``Outcome.then_done``), else the card waits for a key or Auto Flip. The card's own
-audio is not replayed between tries; only the clip is said.
+off, or out of tries), "done" is the fallback: the back listens for it when "Say a word to move
+on" is on (``Outcome.then_done``), else the card waits for a key or Auto Flip. What moves on
+then, and the words that say so, are the back's :class:`~.setup.DoneSetup`'s (the items of
+"Fields whose items move on", and "done" while it is accepted). The card's own audio is not
+replayed between tries; only the clip is said.
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any
+from typing import Any, Optional
 
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
 from omnia.core.language.i18n import t
@@ -44,7 +46,6 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import (
     DONE,
     NEXT,
-    DoneWord,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     RecognitionHint,
@@ -64,9 +65,10 @@ class SayAgain:
         settings: The settings the card reads (the back's timings and the answer's).
         tries: At most this many misses before the loop ends (0: no limit).
         move_on: "Move on when it was right": a match moves on; off, it ends the loop.
-        done: "Say “done” to move on": once the loop is over, "done" moves on.
+        done: How the back moves on once the loop is over (its items, and "done" while it is
+            accepted), when it is enabled ("Say a word to move on"); disabled, the card waits.
         practise: "Keep practising when it is right": a right try keeps it listening, and
-            "done" moves on from then.
+            what ``done`` accepts moves on from then ("done" itself when it is disabled).
     """
 
     def __init__(
@@ -78,7 +80,7 @@ class SayAgain:
         tries: int,
         *,
         move_on: bool = True,
-        done: bool = False,
+        done: Optional[DoneSetup] = None,
         practise: bool = False,
     ) -> None:
         self._first = first
@@ -92,7 +94,7 @@ class SayAgain:
         )
         self._tries = tries
         self._move_on = move_on
-        self._done = done
+        self._done = done or DoneSetup()
         self._practise = practise
         # Practising: said right once, so "done" moves on and a miss is no try.
         self._got_it = False
@@ -142,24 +144,26 @@ class SayAgain:
         or, out of tries, "next" from then (or the card waits)."""
         if not text:
             return Outcome()
-        if self._got_it and DoneWord.heard_in(text):
+        if self._got_it and self._done.moves_on(text):
             return Outcome(move_on=True)
         if self._practise and self._right(text):
             self._got_it = True
             return Outcome(
                 clip=CORRECT,
                 message=t(
-                    "Right. Say it again to practise, or “done” to move on.",
-                    "Đúng. Hãy nói lại để luyện, hoặc nói “done” để qua thẻ.",
+                    "Right. Say it again to practise. {then}",
+                    "Đúng. Hãy nói lại để luyện. {then}",
+                    then=self._done.move_on_line(),
                 ),
             )
         if self._got_it:
             return Outcome(
                 clip=INCORRECT,
                 message=t(
-                    "Not quite — heard: “{text}”. Say it again, or “done” to move on.",
-                    "Chưa đúng — đã nghe: “{text}”. Hãy nói lại, hoặc nói “done” để qua thẻ.",
+                    "Not quite — heard: “{text}”. Say it again. {then}",
+                    "Chưa đúng — đã nghe: “{text}”. Hãy nói lại. {then}",
                     text=shown,
+                    then=self._done.move_on_line(),
                 ),
             )
         if self._right(text):
@@ -167,7 +171,7 @@ class SayAgain:
                 return Outcome(move_on=True, clip=CORRECT)
             return self._over(
                 CORRECT,
-                t("Right. Say “done” to move on.", "Đúng. Hãy nói “done” để qua thẻ."),
+                t("Right. {then}", "Đúng. {then}", then=self._then(DONE)),
                 t("Right. The card waits for you.", "Đúng. Thẻ chờ bạn."),
             )
         self._misses += 1
@@ -175,9 +179,10 @@ class SayAgain:
             return self._over(
                 INCORRECT,
                 t(
-                    "Not quite — heard: “{text}”. Say “next” to move on.",
-                    "Chưa đúng — đã nghe: “{text}”. Hãy nói “next” để qua thẻ.",
+                    "Not quite — heard: “{text}”. {then}",
+                    "Chưa đúng — đã nghe: “{text}”. {then}",
                     text=shown,
+                    then=self._then(NEXT),
                 ),
                 t(
                     "Not quite — heard: “{text}”. The card waits for you.",
@@ -199,9 +204,13 @@ class SayAgain:
         self, clip: str, with_done: str, waiting: str, word: str = DONE
     ) -> Outcome:
         """The loop is over and nothing moves on by itself: ``word`` from now on, or a wait."""
-        if self._done:
+        if self._done.enabled:
             return Outcome(clip=clip, then_done=True, then_word=word, message=with_done)
         return Outcome(clip=clip, stop=True, message=waiting)
+
+    def _then(self, word: str) -> str:
+        """How the back moves on once the loop is over, listening for ``word``."""
+        return self._done.saying(word).move_on_line()
 
     def _right(self, text: str) -> bool:
         """Whether ``text`` is right by the spoken verdict's rule (the check's first tier)."""

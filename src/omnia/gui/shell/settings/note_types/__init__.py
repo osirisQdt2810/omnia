@@ -7,8 +7,11 @@
 - ``panel``: :class:`NoteTypePanel`, the feature's form edited for one note type or card: its
   rows, their values and the full copy a save keeps (pure).
 - ``ops``: :class:`NoteTypeOps`, the ``note-type`` op that answers the page.
+- ``item_sources``: :class:`ItemSourceOps`, what an ``item_sources`` row needs on a scope's
+  form: its rules' code, checked and previewed on the note type's notes.
 """
 
+from omnia.gui.shell.settings.note_types.item_sources import ItemSourceOps
 from omnia.gui.shell.settings.note_types.listing import (
     NoteTypeCards,
     NoteTypeListing,
@@ -18,6 +21,7 @@ from omnia.gui.shell.settings.note_types.ops import NoteTypeOps
 from omnia.gui.shell.settings.note_types.panel import NoteTypePanel
 
 __all__ = [
+    "ItemSourceOps",
     "NoteTypeCards",
     "NoteTypeListing",
     "NoteTypeOps",

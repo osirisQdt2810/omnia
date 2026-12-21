@@ -6,6 +6,7 @@ import pytest
 
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Outcome
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
     REARM_MS,
     TAKE_MS,
@@ -100,3 +101,138 @@ class TestScopes:
         assert (card.enabled, card.hands_free, card.biased) == (True, True, False)
         assert (other.enabled, other.hands_free, other.biased) == (True, False, True)
         assert elsewhere.enabled is False
+
+
+#: The items a word card's Synonyms and Antonyms list, said back by a fake matcher.
+_ITEMS = ("brave", "courageous", "cowardly")
+
+
+def _said(text: str):
+    return next((item for item in _ITEMS if item in text.casefold()), None)
+
+
+def _with_items(**settings) -> DoneSetup:
+    return DoneSetup.of(VoiceAnswerSettings(done_enabled=True, **settings)).with_items(
+        _ITEMS, "en-GB", _said
+    )
+
+
+class TestItems:
+    def test_none_leave_the_setup_as_it_was(self):
+        setup = DoneSetup.of(VoiceAnswerSettings(done_enabled=True))
+
+        assert setup.with_items((), "en", _said) is setup
+
+    def test_an_item_moves_on(self):
+        assert _with_items().outcome("Courageous.", "Courageous.").move_on
+
+    def test_done_moves_on_too_while_its_switch_is_on(self):
+        assert _with_items().outcome("done", "done").move_on
+        assert not _with_items(done_word_too=False).outcome("done", "done").move_on
+
+    def test_another_word_says_it_is_not_one_of_them(self):
+        outcome = _with_items().outcome("timid", "timid")
+
+        assert not outcome.move_on
+        assert outcome.message == "Not one of them — heard: “timid”"
+
+    def test_nothing_heard_says_nothing(self):
+        assert _with_items().outcome("", "") == Outcome()
+
+    def test_without_items_the_words_are_todays(self):
+        setup = DoneSetup.of(
+            VoiceAnswerSettings(done_enabled=True, hint_strength="full")
+        )
+
+        assert setup.language == "en"
+        assert setup.prompt("Space") == (
+            "Say “done”…",
+            "Say “done” to move on. Space: check now.",
+        )
+        assert setup.outcome("timid", "timid").message == (
+            "Say “done” to go on — heard: “timid”"
+        )
+
+    def test_english_ones_are_heard_in_their_language_and_named_after_the_word(self):
+        setup = _with_items(hint_strength="full")
+
+        assert setup.language == "en-GB"
+        # The word first: a long list of items is cut at its end, never the word.
+        assert setup.hint.card.answers == ("done", *_ITEMS)
+        assert setup.hint.card.language == "en-GB"
+        assert (
+            _with_items(hint_strength="full", done_word_too=False).hint.card.answers
+            == _ITEMS
+        )
+
+    def test_the_prompt_names_the_items_and_the_word_it_accepts(self):
+        assert _with_items().prompt("Space") == (
+            "Say an item…",
+            "Say one of: brave, courageous, cowardly, or “done”, to move on. Space: "
+            "check now.",
+        )
+        assert _with_items(done_word_too=False).prompt("Space")[1] == (
+            "Say one of: brave, courageous, cowardly, to move on. Space: check now."
+        )
+
+    def test_many_items_are_cut_in_the_prompt(self):
+        items = tuple(f"synonym{n}" for n in range(20))
+        setup = DoneSetup(enabled=True).with_items(items, "en", _said)
+
+        title = setup.prompt("Space")[1]
+
+        assert "synonym0, synonym1" in title and "synonym19" not in title
+        assert "…, or “done”" in title
+
+    def test_next_keeps_the_items_and_is_always_accepted(self):
+        setup = _with_items(done_word_too=False).saying("next")
+
+        assert setup.items == _ITEMS
+        assert setup.outcome("Next!", "Next!").move_on
+        assert setup.outcome("brave", "brave").move_on
+        assert not setup.outcome("done", "done").move_on
+
+
+class TestTheItemsLanguage:
+    def test_english_items_on_a_vietnamese_card_are_english(self):
+        assert DoneSetup.items_language(["brave", "fearless"], "vi") == "en"
+
+    def test_the_cards_own_code_is_kept_when_the_guess_agrees(self):
+        assert DoneSetup.items_language(["brave"], "en-GB") == "en-GB"
+        assert DoneSetup.items_language(["dũng cảm"], "vi") == "vi"
+
+    def test_vietnamese_items_on_an_english_card_are_vietnamese(self):
+        assert DoneSetup.items_language(["dũng cảm", "gan dạ"], "en") == "vi"
+
+    def test_a_card_in_a_language_it_cannot_tell_keeps_it(self):
+        assert DoneSetup.items_language(["mutig"], "de") == "de"
+
+    def test_english_items_are_heard_in_english_beside_done(self):
+        setup = DoneSetup(enabled=True).with_items(_ITEMS, "en", _said)
+
+        assert setup.language == "en"
+
+    def test_items_in_another_language_beside_done_let_the_provider_detect(self):
+        setup = DoneSetup(enabled=True).with_items(("dũng cảm",), "vi", _said)
+
+        assert setup.language == ""
+        assert setup.hint.card.language == ""
+
+    def test_items_alone_are_heard_in_their_language(self):
+        setup = DoneSetup(enabled=True, word_too=False).with_items(
+            ("dũng cảm",), "vi", _said
+        )
+
+        assert setup.language == "vi"
+        assert setup.saying("next").language == ""
+
+
+class TestTheMoveOnLine:
+    def test_it_names_the_word_the_items_or_both(self):
+        assert DoneSetup().move_on_line() == "Say “done” to move on."
+        assert _with_items().move_on_line() == (
+            "Say one of: brave, courageous, cowardly, or “done”, to move on."
+        )
+        assert _with_items(done_word_too=False).move_on_line() == (
+            "Say one of: brave, courageous, cowardly, to move on."
+        )

@@ -12,7 +12,8 @@ Works for any note type, set up per card template (ADR-091):
    custom data (:mod:`.stages.levels`, ADR-110). The card template ticks the forms it allows, and
    an unticked form falls to the next harder ticked one, else the nearest easier
    (:mod:`.stages.forms`). Level 2's items are read from a field by Auto, Regex or the learner's
-   own Python rules, each item with its clip from a Sound field (:mod:`.extraction`).
+   own Python rules (:mod:`omnia.core.language.notes.items`), each item with its clip from a Sound
+   field, else a spoken copy (:mod:`.sound`).
 
 2. **Rendering.** The card the reviewer shows is drawn from an in-memory copy of its template
    (:mod:`.rendering`): at Level 1's type level the front may ask from another field, with the
@@ -43,7 +44,7 @@ Works for any note type, set up per card template (ADR-091):
    asks it (:class:`~.stages.forms.FormDecision`, ADR-019).
 
 By what the code does: :mod:`.stages` (pure: memory, levels, forms, each template's setup, the
-setup checks), :mod:`.extraction` (Level 2's items, rules and sounds), :mod:`.quiz` (the
+setup checks), :mod:`.sound` (a Level-2 item's sound when no clip is its), :mod:`.quiz` (the
 question text: answers, cues, hints, options), :mod:`.rendering` (the template copy),
 :mod:`.overlay` (the answer panel and what a round does at review), :mod:`.relations` (the
 unlock chain and its sweeps), :mod:`.config` (the settings model), ``gui/reviewing/word_mastery``
@@ -59,6 +60,7 @@ from omnia.core.components import services
 from omnia.core.components.logs import get_logger
 from omnia.core.components.services import CardHolds
 from omnia.core.language.i18n import Text, t
+from omnia.core.language.notes.items import ItemReader
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import CHOICE
@@ -69,12 +71,10 @@ from omnia.core.reviewer.ease_pipeline import (
     HelpPenalty,
 )
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
-from omnia.plugins.reviewing.word_mastery.extraction import ItemReader
-from omnia.plugins.reviewing.word_mastery.extraction.sound.speech import ItemSpeech
-from omnia.plugins.reviewing.word_mastery.extraction.user_code import (
-    CodeLoader,
-    CodeStore,
+from omnia.plugins.reviewing.word_mastery.config import (
+    CODE_FOLDER,
+    NoteTypeMap,
+    WordMasterySettings,
 )
 from omnia.plugins.reviewing.word_mastery.overlay.answer import AnswerOverlay
 from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
@@ -87,6 +87,7 @@ from omnia.plugins.reviewing.word_mastery.relations.schedule import (
 )
 from omnia.plugins.reviewing.word_mastery.relations.sweeper import HOLD, CardReader
 from omnia.plugins.reviewing.word_mastery.rendering import CardRenderer
+from omnia.plugins.reviewing.word_mastery.sound.speech import ItemSpeech
 from omnia.plugins.reviewing.word_mastery.stages.forms import (
     FORMS_CAPABILITY,
     AnswerForm,
@@ -104,8 +105,6 @@ _EASE_GOOD = 3
 HINT = Text("cue hint", "gợi ý cue")
 SPOKEN_AT_CHOICE = Text("spoken at a choice", "nói ở choice")
 LEVEL_TWO = Text("Memory Stages Level 2", "Memory Stages Level 2")
-#: The learner's own Python rules on this computer, under ``user_files``.
-CODE_FOLDER = "memory_stages"
 
 
 @register("word_mastery")
@@ -207,8 +206,7 @@ class WordMasteryPlugin(FeaturePlugin):
             for name, setup in self._setups.items()
         }
         self._plans.clear()
-        store = CodeStore(ctx.paths.user_files_dir / CODE_FOLDER)
-        self._reader = ItemReader(CodeLoader(store))
+        self._reader = ItemReader.in_folder(ctx.paths.user_files_dir, CODE_FOLDER)
         overlay = AnswerOverlay(self._setups, self._plan_for, reader=self._reader)
         self._overlay = OverlayOps(overlay, self._on_pick) if overlay.active else None
         self._rounds = ReviewRound(

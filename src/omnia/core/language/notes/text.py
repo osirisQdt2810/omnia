@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import html
 import re
+import unicodedata
 
 # Anki's media/markup syntaxes. A media REFERENCE must never survive into text: it is a
 # filename, so a voice would happily read "4000B6 plunge dot mp3" out loud.
@@ -40,6 +41,11 @@ _INLINE_SPACE_RE = re.compile(r"[^\S\n]+")
 _BLANK_LINES_RE = re.compile(r"\n{2,}")
 # Soft hyphen, zero-width space/non-joiner/joiner, word joiner, BOM.
 _INVISIBLE_RE = re.compile(r"[\u00ad\u200b\u200c\u200d\u2060\ufeff]")
+#: Typographic apostrophes are read as the plain one everywhere.
+APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
+# Anything but a letter, a digit or a space (``\w`` minus the underscore): punctuation.
+_NOT_A_LETTER_RE = re.compile(r"[^\w\s]|_", re.UNICODE)
+_SPACES_RE = re.compile(r"\s+")
 
 
 def strip_markup(value: str, *, keep_line_breaks: bool = True) -> str:
@@ -106,3 +112,15 @@ def as_field_html(text: str) -> str:
         The text as storable field HTML.
     """
     return html.escape(text, quote=False).replace("\n", "<br>")
+
+
+def normalize(text: str) -> str:
+    """``text`` as compared: case-folded, accents kept, punctuation dropped, spaces collapsed.
+
+    Accents are KEPT (``café`` is not ``cafe``): in Vietnamese or French an accent is a
+    different word. Punctuation is dropped so "give up!" and "give up" are the same answer, and
+    an apostrophe is removed rather than spaced, so "don't" stays one word ("dont").
+    """
+    folded = unicodedata.normalize("NFC", text).translate(APOSTROPHES).casefold()
+    letters = _NOT_A_LETTER_RE.sub(" ", folded.replace("'", ""))
+    return _SPACES_RE.sub(" ", letters).strip()

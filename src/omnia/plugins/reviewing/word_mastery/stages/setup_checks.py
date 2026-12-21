@@ -38,9 +38,9 @@ from typing import Any
 
 from omnia.core.language.notes.card_template import asks_typing
 from omnia.core.language.notes.field_kind import KIND_TEXT, FieldKind
+from omnia.core.language.notes.items import REGEX, ItemReader
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.reviewer.answer_events import reports_quiz
-from omnia.plugins.reviewing.word_mastery.extraction import REGEX, ItemReader
 from omnia.plugins.reviewing.word_mastery.quiz import (
     AnswerText,
     ChoiceList,

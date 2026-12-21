@@ -5,7 +5,10 @@ from __future__ import annotations
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import CORRECT, INCORRECT
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.again import SayAgain
-from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
+    REARM_MS,
+    DoneSetup,
+)
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     HintCard,
     NoHint,
@@ -18,7 +21,13 @@ _SETTINGS = VoiceAnswerSettings()
 
 
 def _again(
-    tries: int = 3, answer: str = "pounce", *, move_on=True, done=False, practise=False
+    tries: int = 3,
+    answer: str = "pounce",
+    *,
+    move_on=True,
+    done=False,
+    practise=False,
+    back=None,
 ) -> SayAgain:
     first = VoiceResult(7, "pounds", answer=ModelAnswer(answer), language="en")
     checker = AnswerChecker(_SETTINGS, embedder=lambda: None, llm=lambda: None)
@@ -29,7 +38,7 @@ def _again(
         _SETTINGS,
         tries,
         move_on=move_on,
-        done=done,
+        done=back or DoneSetup(enabled=done),
         practise=practise,
     )
 
@@ -148,3 +157,47 @@ class TestKeepPractising:
             False,
         )
         assert again.misses == 0
+
+
+def _items_back(*, word_too: bool) -> DoneSetup:
+    """The back with the item "leap" moving on ("done" too while ``word_too``)."""
+    return DoneSetup(enabled=True, word_too=word_too).with_items(
+        ("leap",), "en", lambda text: "leap" if "leap" in text else None
+    )
+
+
+class TestWithItems:
+    """Once the loop is over, the words say what the back accepts: its items, "done" only
+    while it is accepted."""
+
+    def test_a_match_names_the_items_and_not_done_when_it_is_off(self):
+        again = _again(move_on=False, back=_items_back(word_too=False))
+
+        outcome = again.outcome("Pounce.", "Pounce.")
+
+        assert outcome.message == "Right. Say one of: leap, to move on."
+
+    def test_a_match_names_done_too_while_it_is_on(self):
+        again = _again(move_on=False, back=_items_back(word_too=True))
+
+        outcome = again.outcome("Pounce.", "Pounce.")
+
+        assert outcome.message == "Right. Say one of: leap, or “done”, to move on."
+
+    def test_out_of_tries_names_the_items_and_next(self):
+        again = _again(tries=1, back=_items_back(word_too=False))
+
+        outcome = again.outcome("bounce", "bounce")
+
+        assert outcome.message == (
+            "Not quite — heard: “bounce”. Say one of: leap, or “next”, to move on."
+        )
+
+    def test_practising_moves_on_by_an_item_not_by_done_when_it_is_off(self):
+        again = _again(practise=True, back=_items_back(word_too=False))
+
+        right = again.outcome("pounce", "pounce")
+
+        assert "done" not in right.message and "leap" in right.message
+        assert again.outcome("done", "done").move_on is False
+        assert again.outcome("leap", "leap").move_on is True

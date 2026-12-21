@@ -390,6 +390,12 @@ class TestCopying:
         assert form.copy("Vocab", "Words", "en") == {"exists": "Words"}
         assert _stored(repo)["Words"] == off
 
+    def test_a_stored_empty_setup_is_asked_about_too(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY, "Words": {}}, ["Vocab", "Words"])
+
+        assert form.copy("Vocab", "Words", "en") == {"exists": "Words"}
+        assert _stored(repo)["Words"] == {}
+
     def test_a_managed_target_is_asked_about_first(self, repo):
         other = {"enabled": True, "choice_below": 0.5}
         form, _ = _form(repo, {"Vocab": _ENTRY, "Words": other}, ["Vocab", "Words"])

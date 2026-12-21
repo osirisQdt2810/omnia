@@ -29,6 +29,8 @@ USER_TOOL_SURFACE = (
     "omnia.core.system.native_runtimes.audio_codec",
     "omnia.core.language.notes",
     "omnia.core.language.notes.text",
+    "omnia.core.language.notes.items.splitting",
+    "omnia.core.language.notes.items.answer_part",
     "omnia.plugins.intelligence.smart_notes.config",
     "omnia.plugins.intelligence.smart_notes.engine",
     "omnia.plugins.intelligence.smart_notes.engine.generators",
