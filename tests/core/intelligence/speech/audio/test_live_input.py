@@ -76,8 +76,11 @@ class _Signal:
     def connect(self, slot) -> None:
         self.slots.append(slot)
 
+    def disconnect(self) -> None:
+        self.slots = []
+
     def emit(self, *args) -> None:
-        for slot in self.slots:
+        for slot in list(self.slots):
             slot(*args)
 
 
@@ -201,6 +204,26 @@ class TestStart:
         mic.stop()
 
         assert stopped == [] and not mic.active
+
+
+class TestAfterStop:
+    def test_a_ready_read_queued_before_stop_never_touches_the_deleted_stream(self, qt):
+        # Qt can deliver a readyRead already queued when stop() ran; reading the stream then
+        # (deleted with its source) crashed Anki natively.
+        chunks: list = []
+        mic = LiveMicInput()
+        mic.start(chunks.append)
+        stream = qt.sources[-1].stream
+        queued = list(stream.readyRead.slots)
+        stream.readAll = lambda: (_ for _ in ()).throw(
+            AssertionError("read after stop")
+        )
+
+        mic.stop()
+        for slot in queued:
+            slot()
+
+        assert chunks == [] and stream.readyRead.slots == []
 
 
 class TestTheChosenMicrophone:
