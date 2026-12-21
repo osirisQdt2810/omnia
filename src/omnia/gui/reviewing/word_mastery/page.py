@@ -36,16 +36,14 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Any, Optional
 
 from omnia.core.components.logs import get_logger
 from omnia.core.language import i18n
 from omnia.core.language.i18n import t
 from omnia.core.language.notes.items import ExtractionRule, ItemReader
-from omnia.core.language.notes.items.custom_rules import (
-    CodeLoader,
-    CodeStore,
-)
+from omnia.core.language.notes.items.custom_rules import CodeStore
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
 from omnia.gui.reviewing.word_mastery.help import HELP_PAGE
 from omnia.gui.reviewing.word_mastery.inspector import NoteTypeInspector
@@ -64,10 +62,9 @@ from omnia.gui.shell.kit.assets import (
 from omnia.gui.shell.kit.embedded import EmbeddedPage, FrameHost, PageOp
 from omnia.gui.shell.settings.categories import feature_style
 from omnia.gui.shell.settings.form.controls.item_rules import RuleCheck
+from omnia.plugins.reviewing.word_mastery.config import CODE_FOLDER
 from omnia.plugins.reviewing.word_mastery.sound.speech import ItemSpeech
 
-#: The learner's own Python rules, under the add-on's ``user_files`` (as the plugin reads them).
-CODE_FOLDER = "memory_stages"
 #: The page's script, in the order it is joined (one IIFE: the first piece opens it, the last
 #: closes it).
 SCRIPTS = (
@@ -93,8 +90,9 @@ class MemoryStagesPage(EmbeddedPage):
         answers_graded: Whether something grades typed and chosen answers now (the setup
             check warns when nothing does).
         providers: The provider hub, for an item the preview speaks (None: nothing is spoken).
-        code_folder: Where the learner's Python rules are kept (the add-on's ``user_files``
-            by default).
+        user_files: Where the learner's Python rules are kept, in its
+            :data:`~omnia.plugins.reviewing.word_mastery.config.CODE_FOLDER` (the add-on's
+            ``user_files`` by default).
     """
 
     def __init__(
@@ -106,14 +104,14 @@ class MemoryStagesPage(EmbeddedPage):
         before_write: Optional[Callable[[Mapping[str, Any]], None]] = None,
         answers_graded: Callable[[], bool] = lambda: True,
         providers: Optional[Callable[[], Any]] = None,
-        code_folder: Optional[Any] = None,
+        user_files: Optional[Path] = None,
     ) -> None:
         self._repo = repo
         self._answers_graded = answers_graded
-        store = CodeStore(code_folder or _code_folder())
-        self._rules = RuleCheck(store)
+        folder = user_files or _user_files()
+        self._rules = RuleCheck(CodeStore(folder / CODE_FOLDER))
         self._preview = ItemPreview(
-            ItemReader(CodeLoader(store)),
+            ItemReader.in_folder(folder, CODE_FOLDER),
             ItemSpeech(providers) if providers is not None else None,
         )
         self._host = host
@@ -372,8 +370,8 @@ def page_script() -> str:
     return "\n".join(read_asset(__file__, "web", name) for name in SCRIPTS)
 
 
-def _code_folder() -> Any:
-    """``user_files/memory_stages`` of the installed add-on (read when the page is built)."""
+def _user_files() -> Path:
+    """``user_files`` of the installed add-on (read when the page is built)."""
     from omnia import addon_user_files_dir
 
-    return addon_user_files_dir() / CODE_FOLDER
+    return addon_user_files_dir()

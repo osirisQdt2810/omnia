@@ -9,7 +9,9 @@
  * checked when Check is pressed. A check's problems and its results ("sample → a · b") are
  * listed under it. A Python rule is stored only once its check passes: what the check answers
  * (`{mode: "python", code}`) becomes the rule. Code the stored rule names but this computer
- * lacks is said above the editor.
+ * lacks is said above the editor. Only the latest check's answer counts: one that comes back
+ * after another check, or after a mode was picked, is dropped. Picking a mode keeps the rule's
+ * other keys.
  *
  * The page owns the words (`labels`), the row's name (`title`, an element it builds: a link to
  * its explanation, or a plain label), the sending of a check (`check`) and what a change means
@@ -37,6 +39,9 @@ function omniaItemRule(options) {
   var code = stored.source || options.skeleton || "";
   var missing = !!stored.missing;
   var wait = null;
+  // Each check sent and each mode picked counts: only the latest check's answer is used, so a
+  // late answer never undoes a mode picked since.
+  var asked = 0;
 
   function make(tag, cls, text) {
     var node = document.createElement(tag);
@@ -91,7 +96,9 @@ function omniaItemRule(options) {
   }
 
   function check(posted, then) {
+    var mine = ++asked;
     options.check(posted, function (out) {
+      if (mine !== asked) { return; }
       show(out);
       if (out && out.ok && then) { then(out.rule); }
     });
@@ -100,6 +107,18 @@ function omniaItemRule(options) {
   function change(rule, now) {
     current = rule;
     options.onChange(rule, now);
+  }
+
+  /** The stored rule in another mode: its other keys kept, the mode's own one emptied. */
+  function inMode(mode) {
+    var next = {};
+    Object.keys(current).forEach(function (key) {
+      if (key !== "mode" && key !== "pattern" && key !== "code") { next[key] = current[key]; }
+    });
+    next.mode = mode;
+    if (mode === "regex") { next.pattern = ""; }
+    if (mode === "python") { next.code = ""; }
+    return next;
   }
 
   function regexBox(inner) {
@@ -150,13 +169,15 @@ function omniaItemRule(options) {
   }
 
   function draw() {
+    asked += 1;
+    window.clearTimeout(wait);
     node.textContent = "";
     var mode = current.mode === "regex" || current.mode === "python" ? "custom" : "auto";
     node.appendChild(line(options.title, segmented(
       [{value: "auto", label: labels.auto}, {value: "custom", label: labels.custom}], mode,
       function (picked) {
         show(null);
-        change(picked === "auto" ? {mode: "auto"} : {mode: "regex", pattern: ""}, true);
+        change(inMode(picked === "auto" ? "auto" : "regex"), true);
         draw();
       })));
     if (mode !== "custom") { return; }
@@ -166,8 +187,7 @@ function omniaItemRule(options) {
       [{value: "regex", label: labels.regex}, {value: "python", label: labels.python}], way,
       function (picked) {
         show(null);
-        change(picked === "regex" ? {mode: "regex", pattern: ""} : {mode: "python", code: ""},
-          true);
+        change(inMode(picked), true);
         draw();
       })));
     if (way === "regex") { regexBox(inner); } else { pythonBox(inner); }

@@ -26,7 +26,7 @@ from omnia.core.language.notes.items import (
     ItemReader,
     ItemSource,
 )
-from omnia.core.language.notes.items.custom_rules import CodeLoader, CodeStore
+from omnia.core.language.notes.items.custom_rules import CodeStore
 from omnia.core.system import anki_compat
 from omnia.gui.shell.settings.form.controls.item_rules import (
     NOTES,
@@ -141,7 +141,7 @@ class ItemSourceOps:
         posted = data.get("sources")
         entries = posted if isinstance(posted, list) else []
         notes = self._notes(note_type)
-        reader = ItemReader(CodeLoader(self._store(field)))
+        reader = ItemReader.in_folder(self._user_files(), field.rules_folder)
         shown = []
         for entry in entries:
             source = ItemSource.of(entry)

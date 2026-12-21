@@ -1,8 +1,9 @@
 """What picks the answer part of an item: :class:`AnswerPicker`, the interface.
 
 Pure: no ``aqt``/``anki`` imports. A learner's own Python rule is a subclass of this class, so
-its import path is part of what a learner's code names: it never moves. The exact signature is
-checked before the rule is saved.
+its import path is part of what a learner's code names: ``omnia.core.language.notes.items.answer_part`` is frozen from now
+on (the path a rule imported before the move to core is refused with this one named). The exact
+signature is checked before the rule is saved.
 """
 
 from __future__ import annotations

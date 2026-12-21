@@ -70,7 +70,6 @@ from omnia.core.intelligence.speech.listening.pipelines import (
 from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
 from omnia.core.language.notes.items import ItemReader, ItemSource
-from omnia.core.language.notes.items.custom_rules import CodeLoader, CodeStore
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback, short
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
@@ -136,8 +135,8 @@ class BackListener:
         result_for: The card's first spoken answer (None: not answered by voice), whose
             verdict decides what the back does.
         clips: The verdict clips said between tries (None: none are said).
-        items: Reads the items of the fields whose items move on (None: one without the
-            learner's Python rules).
+        user_files: The add-on's ``user_files``, where the learner's Python rules for "Fields
+            whose items move on" are kept (None: a Python rule reads the Auto way).
     """
 
     def __init__(
@@ -156,7 +155,7 @@ class BackListener:
         checker: AnswerChecker,
         result_for: Callable[[Any], Any] = lambda _card: None,
         clips: Optional[VerdictClips] = None,
-        items: Optional[ItemReader] = None,
+        user_files: Optional[Path] = None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -178,7 +177,11 @@ class BackListener:
         self._result_for = result_for
         self._checker = checker
         self._clips = clips
-        self._items = items or ItemReader()
+        self._items = (
+            ItemReader.in_folder(user_files, RULES_FOLDER)
+            if user_files is not None
+            else ItemReader()
+        )
         self._judge = VerdictJudge()
         self._cleaner = TranscriptCleaner()
         self._phase = IDLE
@@ -200,13 +203,6 @@ class BackListener:
         self._done = DoneSetup()
         self._ready_for: Optional[int] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
-
-    @staticmethod
-    def item_reader(user_files: Path) -> ItemReader:
-        """The reader of the items that move on, with the learner's Python rules kept in
-        ``user_files`` on this computer (the folder "Fields whose items move on" names).
-        """
-        return ItemReader(CodeLoader(CodeStore(user_files / RULES_FOLDER)))
 
     @property
     def phase(self) -> str:
@@ -316,7 +312,7 @@ class BackListener:
             settings,
             plan.tries,
             move_on=plan.when_right,
-            done=plan.done.enabled,
+            done=self._done,
             practise=plan.practise,
         )
 
@@ -339,7 +335,9 @@ class BackListener:
                     if item.answer.casefold() not in seen:
                         seen.add(item.answer.casefold())
                         answers.append(item.answer)
-            language = self._card.language(card)
+            # The items' own language: an English word card answered in Vietnamese lists
+            # English synonyms.
+            language = DoneSetup.items_language(answers, self._card.language(card))
         # Boundary: a note that cannot be read costs its items, never "done".
         except Exception:
             logger.exception("voice_answer: could not read the items that move on")

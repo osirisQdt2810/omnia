@@ -554,7 +554,7 @@ class VoiceAnswerPlugin(FeaturePlugin):
             checker=checker,
             result_for=controller.result_for,
             clips=clips,
-            items=BackListener.item_reader(ctx.paths.user_files_dir),
+            user_files=ctx.paths.user_files_dir,
         )
         # Another feature's spoken practice (Conversation View's whole interview) borrows the
         # same microphone, speech model and key-phrase check while Voice Answer is on: the

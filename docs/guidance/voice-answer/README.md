@@ -675,9 +675,10 @@ audio. You say *pounce*: *Correct*, and the next card.
 - **“done” on the back** listens in English whatever the card's **Language you answer in**, and tells the
   speech model to expect “done” only while **Bias recognition** is **Light**, **Lead-in**,
   **Sound-alikes** or **Full**. Its rows (**On the answer**) are separate from the question's.
-- **Items on the back are heard in the card's answer language** (**Language you answer in**),
-  and only on a card answered by voice (**Answer by voice** on). Only the items move on:
-  nothing said on the back is graded.
+- **Items on the back are heard in their own language** (English or Vietnamese, told from the
+  items; otherwise the card's **Language you answer in**): English synonyms move on even on a
+  card you answer in Vietnamese. Only on a card answered by voice (**Answer by voice** on).
+  Only the items move on: nothing said on the back is graded.
 - **Python rules stay on this computer:** a field read by your own **Python** is read the
   **Auto** way on another computer, and its card says so.
 - **Headphones are not needed in Auto mode:** it starts listening only after the card's own

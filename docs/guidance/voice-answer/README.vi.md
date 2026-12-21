@@ -669,9 +669,11 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 - **“done” ở mặt sau** được nghe bằng tiếng Anh, dù **Ngôn ngữ bạn trả lời** của thẻ là gì, và chỉ báo cho
   model nhận dạng chờ “done” khi **Nghiêng nhận dạng** là **Nhẹ**, **Câu dẫn**, **Từ nghe giống** hoặc
   **Đầy đủ**. Các hàng của nó (**Ở đáp án**) tách riêng khỏi các hàng của câu hỏi.
-- **Các mục ở mặt sau được nghe bằng ngôn ngữ đáp án của thẻ** (**Ngôn ngữ bạn trả lời**), và
-  chỉ trên thẻ trả lời bằng giọng nói (bật **Trả lời bằng giọng nói**). Các mục chỉ để qua thẻ:
-  không có gì nói ở mặt sau được chấm.
+- **Các mục ở mặt sau được nghe bằng ngôn ngữ của chính chúng** (tiếng Anh hoặc tiếng Việt,
+  nhận ra từ các mục; nếu không thì theo **Ngôn ngữ bạn trả lời** của thẻ): từ đồng nghĩa tiếng
+  Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ trả lời bằng giọng
+  nói (bật **Trả lời bằng giọng nói**). Các mục chỉ để qua thẻ: không có gì nói ở mặt sau được
+  chấm.
 - **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
   theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
 - **Ở chế độ Tự động không cần tai nghe:** nó chỉ bắt đầu nghe sau khi audio của thẻ phát xong

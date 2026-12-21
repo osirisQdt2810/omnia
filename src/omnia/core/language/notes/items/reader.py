@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional, TypeVar, Union
 
 from omnia.core.components.logs import get_logger
@@ -26,7 +27,7 @@ from omnia.core.language.notes.items.answer_part import (
     RegexPicker,
 )
 from omnia.core.language.notes.items.clip_matcher import ClipMatcher
-from omnia.core.language.notes.items.custom_rules import CodeLoader
+from omnia.core.language.notes.items.custom_rules import CodeLoader, CodeStore
 from omnia.core.language.notes.items.custom_rules.deadline import Deadline
 from omnia.core.language.notes.items.rule import (
     PYTHON,
@@ -41,7 +42,7 @@ from omnia.core.language.notes.items.splitting import (
 )
 from omnia.core.language.notes.text import normalize, strip_markup
 
-logger = get_logger("word_mastery")
+logger = get_logger("notes.items")
 
 #: How many fields' readings are kept before they are all forgotten.
 _CACHE_SIZE = 4096
@@ -86,6 +87,12 @@ class ItemReader:
         self._matcher = ClipMatcher()
         self._cache: dict[tuple[object, ...], tuple[Item, ...]] = {}
         self._failed: set[ExtractionRule] = set()
+
+    @classmethod
+    def in_folder(cls, user_files: Path, folder: str) -> ItemReader:
+        """A reader whose Python rules are the learner's, kept in ``user_files/folder`` on
+        this computer (each feature keeps its own folder)."""
+        return cls(CodeLoader(CodeStore(user_files / folder)))
 
     def items(
         self,
@@ -202,7 +209,7 @@ class ItemReader:
         except Exception:
             if rule not in self._failed:
                 logger.exception(
-                    "word_mastery: a custom %s rule failed; reading the Auto way",
+                    "notes.items: a custom %s rule failed; reading the Auto way",
                     rule.mode,
                 )
             self._failed.add(rule)

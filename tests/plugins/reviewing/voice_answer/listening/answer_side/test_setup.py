@@ -153,11 +153,12 @@ class TestItems:
             "Say “done” to go on — heard: “timid”"
         )
 
-    def test_they_are_heard_in_the_cards_language_and_named_in_the_hint(self):
+    def test_english_ones_are_heard_in_their_language_and_named_after_the_word(self):
         setup = _with_items(hint_strength="full")
 
         assert setup.language == "en-GB"
-        assert setup.hint.card.answers == (*_ITEMS, "done")
+        # The word first: a long list of items is cut at its end, never the word.
+        assert setup.hint.card.answers == ("done", *_ITEMS)
         assert setup.hint.card.language == "en-GB"
         assert (
             _with_items(hint_strength="full", done_word_too=False).hint.card.answers
@@ -190,3 +191,48 @@ class TestItems:
         assert setup.outcome("Next!", "Next!").move_on
         assert setup.outcome("brave", "brave").move_on
         assert not setup.outcome("done", "done").move_on
+
+
+class TestTheItemsLanguage:
+    def test_english_items_on_a_vietnamese_card_are_english(self):
+        assert DoneSetup.items_language(["brave", "fearless"], "vi") == "en"
+
+    def test_the_cards_own_code_is_kept_when_the_guess_agrees(self):
+        assert DoneSetup.items_language(["brave"], "en-GB") == "en-GB"
+        assert DoneSetup.items_language(["dũng cảm"], "vi") == "vi"
+
+    def test_vietnamese_items_on_an_english_card_are_vietnamese(self):
+        assert DoneSetup.items_language(["dũng cảm", "gan dạ"], "en") == "vi"
+
+    def test_a_card_in_a_language_it_cannot_tell_keeps_it(self):
+        assert DoneSetup.items_language(["mutig"], "de") == "de"
+
+    def test_english_items_are_heard_in_english_beside_done(self):
+        setup = DoneSetup(enabled=True).with_items(_ITEMS, "en", _said)
+
+        assert setup.language == "en"
+
+    def test_items_in_another_language_beside_done_let_the_provider_detect(self):
+        setup = DoneSetup(enabled=True).with_items(("dũng cảm",), "vi", _said)
+
+        assert setup.language == ""
+        assert setup.hint.card.language == ""
+
+    def test_items_alone_are_heard_in_their_language(self):
+        setup = DoneSetup(enabled=True, word_too=False).with_items(
+            ("dũng cảm",), "vi", _said
+        )
+
+        assert setup.language == "vi"
+        assert setup.saying("next").language == ""
+
+
+class TestTheMoveOnLine:
+    def test_it_names_the_word_the_items_or_both(self):
+        assert DoneSetup().move_on_line() == "Say “done” to move on."
+        assert _with_items().move_on_line() == (
+            "Say one of: brave, courageous, cowardly, or “done”, to move on."
+        )
+        assert _with_items(done_word_too=False).move_on_line() == (
+            "Say one of: brave, courageous, cowardly, to move on."
+        )

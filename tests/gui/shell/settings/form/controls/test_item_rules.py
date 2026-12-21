@@ -84,6 +84,22 @@ class TestAPythonRule:
         assert "line 1" in out["problems"][0]
         assert not list(tmp_path.glob("*.py"))
 
+    def test_a_rule_importing_the_old_path_is_told_the_new_one(self, tmp_path):
+        old = SKELETONS["items"].replace(
+            "omnia.core.language.notes.items.splitting",
+            "omnia.plugins.reviewing.word_mastery.extraction.items",
+        )
+
+        out = _check(tmp_path).check(
+            "items", {"mode": "python", "source": old}, _FIELDS, ExtractionRule()
+        )
+
+        assert out["ok"] is False
+        assert (
+            "imports a module that moved: use omnia.core.language.notes.items.splitting"
+            in out["problems"][0]
+        )
+
     def test_a_rule_this_computer_lacks_says_so(self, tmp_path):
         rule = ExtractionRule.of({"mode": "python", "code": "items-0123456789abcdef"})
 

@@ -82,3 +82,23 @@ class TestACustomRuleThatFails:
         rule = ExtractionRule("python", code="items-0000000000000000")
         reader = ItemReader(CodeLoader(CodeStore(tmp_path)))
         assert [i.answer for i in reader.items("a; b", rule, _AUTO)] == ["a", "b"]
+
+
+_WORDS = """
+from omnia.core.language.notes.items.splitting import ItemSplitter
+
+
+class Words(ItemSplitter):
+    def split(self, field: str) -> list[str]:
+        return field.split()
+"""
+
+
+class TestInAFolder:
+    def test_its_python_rules_are_the_ones_in_that_folder(self, tmp_path):
+        slug = CodeStore(tmp_path / "my_feature").write(ITEMS, _WORDS)
+        rule = ExtractionRule("python", code=slug)
+
+        items = ItemReader.in_folder(tmp_path, "my_feature").items("a b", rule, _AUTO)
+
+        assert [item.answer for item in items] == ["a", "b"]

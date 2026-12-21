@@ -178,3 +178,61 @@ class TestThePython:
 
         assert before == "Not on this computer."
         assert after is None
+
+
+class TestLateAnswers:
+    def test_a_check_answered_after_a_mode_was_picked_is_dropped(self, run_in_page):
+        changed, shown = _run(
+            run_in_page,
+            "let later = null;"
+            "const built = omniaItemRule({kind: 'items', rule: {mode: 'python', code: ''},"
+            " stored: {}, skeleton: '', labels: " + json.dumps(_LABELS) + ","
+            " title: document.createElement('span'),"
+            " check: function (posted, done) { later = done; },"
+            " onChange: function (next, now) { changes.push([next, now]); }});"
+            "const node = built.node;"
+            "fire(node.querySelector('.omnia-ir-check'), 'click');"
+            "fire(seg(node, 'Auto'), 'click');"
+            "later({ok: true, problems: ['late'], rule: {mode: 'python', code: 'x'},"
+            " results: []});"
+            "out.push(changes);"
+            "out.push(node.querySelectorAll('.omnia-ir-problem').length);",
+        )
+
+        assert changed == [[{"mode": "auto"}, True]]
+        assert shown == 0
+
+    def test_only_the_latest_check_is_answered(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "const waiting = [];"
+            "const built = omniaItemRule({kind: 'items', rule: {mode: 'regex', pattern: ''},"
+            " stored: {}, skeleton: '', labels: " + json.dumps(_LABELS) + ","
+            " title: document.createElement('span'),"
+            " check: function (posted, done) { waiting.push(done); },"
+            " onChange: function () {}});"
+            "const box = built.node.querySelector('.omnia-ir-pattern');"
+            "box.value = 'a'; fire(box, 'input'); tick();"
+            "box.value = 'ab'; fire(box, 'input'); tick();"
+            "waiting[1]({ok: true, problems: ['new'], results: []});"
+            "waiting[0]({ok: true, problems: ['old'], results: []});"
+            "out.push(built.node.querySelectorAll('.omnia-ir-problem').map(function (l) {"
+            " return l.textContent; }));",
+        )
+
+        assert shown == ["new"]
+
+
+class TestOtherKeys:
+    def test_picking_a_mode_keeps_the_rules_other_keys(self, run_in_page):
+        regex, python, auto = _run(
+            run_in_page,
+            "const node = editor({mode: 'auto', flags: 'i'}, {});"
+            "fire(seg(node, 'Custom'), 'click'); out.push(changes.pop()[0]);"
+            "fire(seg(node, 'Python'), 'click'); out.push(changes.pop()[0]);"
+            "fire(seg(node, 'Auto'), 'click'); out.push(changes.pop()[0]);",
+        )
+
+        assert regex == {"mode": "regex", "pattern": "", "flags": "i"}
+        assert python == {"mode": "python", "code": "", "flags": "i"}
+        assert auto == {"mode": "auto", "flags": "i"}

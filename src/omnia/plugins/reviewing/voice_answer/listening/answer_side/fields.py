@@ -141,10 +141,12 @@ ITEMS = Field(
             Text(
                 "Each field is split into items by its rules (Auto, a pattern or your "
                 "own Python), as Memory Stages reads its targets; an item is heard in "
-                "the card's answer language and matched as a short answer is.",
+                "its own language (English or Vietnamese, else the card's answer "
+                "language) and matched as a short answer is.",
                 "Mỗi field được tách thành các mục theo quy tắc của nó (Tự động, một "
                 "mẫu hoặc Python của bạn), như Memory Stages đọc các mục tiêu; một mục "
-                "được nghe theo ngôn ngữ đáp án của thẻ và so khớp như một câu trả lời "
+                "được nghe theo ngôn ngữ của chính nó (tiếng Anh hoặc tiếng Việt, nếu "
+                "không thì theo ngôn ngữ đáp án của thẻ) và so khớp như một câu trả lời "
                 "ngắn.",
             ),
             Text(

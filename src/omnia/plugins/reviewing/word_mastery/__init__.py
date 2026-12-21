@@ -61,10 +61,6 @@ from omnia.core.components.logs import get_logger
 from omnia.core.components.services import CardHolds
 from omnia.core.language.i18n import Text, t
 from omnia.core.language.notes.items import ItemReader
-from omnia.core.language.notes.items.custom_rules import (
-    CodeLoader,
-    CodeStore,
-)
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
 from omnia.core.registry import register
 from omnia.core.reviewer.answer_events import CHOICE
@@ -75,7 +71,11 @@ from omnia.core.reviewer.ease_pipeline import (
     HelpPenalty,
 )
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.config import NoteTypeMap, WordMasterySettings
+from omnia.plugins.reviewing.word_mastery.config import (
+    CODE_FOLDER,
+    NoteTypeMap,
+    WordMasterySettings,
+)
 from omnia.plugins.reviewing.word_mastery.overlay.answer import AnswerOverlay
 from omnia.plugins.reviewing.word_mastery.overlay.ops import OverlayOps
 from omnia.plugins.reviewing.word_mastery.overlay.pick import ChoicePick
@@ -105,8 +105,6 @@ _EASE_GOOD = 3
 HINT = Text("cue hint", "gợi ý cue")
 SPOKEN_AT_CHOICE = Text("spoken at a choice", "nói ở choice")
 LEVEL_TWO = Text("Memory Stages Level 2", "Memory Stages Level 2")
-#: The learner's own Python rules on this computer, under ``user_files``.
-CODE_FOLDER = "memory_stages"
 
 
 @register("word_mastery")
@@ -208,8 +206,7 @@ class WordMasteryPlugin(FeaturePlugin):
             for name, setup in self._setups.items()
         }
         self._plans.clear()
-        store = CodeStore(ctx.paths.user_files_dir / CODE_FOLDER)
-        self._reader = ItemReader(CodeLoader(store))
+        self._reader = ItemReader.in_folder(ctx.paths.user_files_dir, CODE_FOLDER)
         overlay = AnswerOverlay(self._setups, self._plan_for, reader=self._reader)
         self._overlay = OverlayOps(overlay, self._on_pick) if overlay.active else None
         self._rounds = ReviewRound(

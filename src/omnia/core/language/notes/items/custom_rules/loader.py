@@ -18,10 +18,30 @@ from omnia.core.system.user_code import CodeGuard, UserCodeError, UserModule
 
 _Base = TypeVar("_Base", bound=type)
 _MODULE_PREFIX = "omnia_item_rule_"
+#: Where a rule's base classes were before they moved to core, and where they are now (most
+#: specific first): an import of the old path is refused with the new one named.
+_MOVED = (
+    (
+        "omnia.plugins.reviewing.word_mastery.extraction.items",
+        "omnia.core.language.notes.items.splitting",
+    ),
+    (
+        "omnia.plugins.reviewing.word_mastery.extraction.answer_part",
+        "omnia.core.language.notes.items.answer_part",
+    ),
+    (
+        "omnia.plugins.reviewing.word_mastery.extraction",
+        "omnia.core.language.notes.items",
+    ),
+)
 
 
 class RuleGuard(CodeGuard):
-    """What a custom rule may import: text tools, and the base classes it subclasses."""
+    """What a custom rule may import: text tools, and the base classes it subclasses.
+
+    A rule written before those classes moved to core (it imports them from Memory Stages'
+    ``extraction`` package) is refused with the module to import instead.
+    """
 
     allowed = frozenset(
         {
@@ -37,10 +57,23 @@ class RuleGuard(CodeGuard):
             "string",
             "typing",
             "unicodedata",
-            "omnia.core.language.notes",
+            "omnia.core.language.notes.items.answer_part",
+            "omnia.core.language.notes.items.splitting",
+            "omnia.core.language.notes.text",
         }
     )
     who = Text("the custom rule", "quy tắc tự viết")
+
+    def _check_module(self, module: str) -> None:
+        for old, new in _MOVED:
+            if module == old or module.startswith(old + "."):
+                raise self.error(
+                    Text(
+                        "{who} imports a module that moved: use {new} instead of {old}",
+                        "{who} import một module đã chuyển chỗ: hãy dùng {new} thay cho {old}",
+                    ).format(who=self.who, new=new, old=module)
+                )
+        super()._check_module(module)
 
 
 class CodeLoader:

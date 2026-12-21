@@ -29,6 +29,10 @@ from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
 )
 
+#: The learner's own Python rules on this computer, under ``user_files`` (the plugin and its
+#: settings page read the same folder).
+CODE_FOLDER = "memory_stages"
+
 
 class WordMasterySettings(PersistedModel):
     """Settings for the Memory Stages feature."""

@@ -17,12 +17,15 @@ from omnia.core.intelligence.speech.listening.turn import (
     SPEECH_STARTED,
     TURN_ENDED,
 )
-from omnia.core.language.notes.items import ItemSource
+from omnia.core.language.notes.items import ItemReader, ItemSource
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
     CORRECT,
     INCORRECT,
     VerdictClips,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    RULES_FOLDER,
 )
 from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
     MEDIA_GRACE_MS,
@@ -884,11 +887,58 @@ class TestItems:
 
         assert rig.bridge.default_answers == 1
 
-    def test_the_plugins_reader_reads_the_items_without_writing(self, tmp_path):
-        reader = BackListener.item_reader(tmp_path)
+    def test_the_plugins_folder_is_read_without_writing(self, tmp_path):
+        reader = ItemReader.in_folder(tmp_path, RULES_FOLDER)
         source = ItemSource.of(_SOURCES[0])
 
         items = source.read(reader, dict(_word_card().note().items()))
 
         assert [item.answer for item in items] == ["courageous", "fearless"]
         assert not (tmp_path / "voice_answer").exists()
+
+
+class TestTheItemsLanguage:
+    """A word card answered in Vietnamese lists English synonyms: they are heard as English."""
+
+    def test_english_items_on_a_vietnamese_card_are_heard_in_english(self):
+        rig = _items_rig(language="vi")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("courageous")
+
+        assert rig.bridge.default_answers == 1
+        assert rig.stt.calls[0][1]["language"] == "en"
+
+    def test_done_still_moves_on_there(self):
+        rig = _items_rig(language="vi")
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("Done.")
+
+        assert rig.bridge.default_answers == 1
+
+    def test_vietnamese_items_beside_done_let_the_provider_detect(self):
+        rig = _items_rig(language="en")
+        rig.bridge.card = FakeCard(
+            fields={"Synonyms": "dũng cảm<br>gan dạ", "Antonyms": "nhút nhát"}
+        )
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("gan dạ")
+
+        assert rig.bridge.default_answers == 1
+        assert rig.stt.calls[0][1]["language"] == ""
+
+    def test_vietnamese_items_alone_are_heard_in_vietnamese(self):
+        rig = _items_rig(language="en", done_word_too=False)
+        rig.bridge.card = FakeCard(fields={"Synonyms": "dũng cảm<br>gan dạ"})
+        rig.show_answer()
+        rig.settle()
+
+        rig.say("dũng cảm")
+
+        assert rig.bridge.default_answers == 1
+        assert rig.stt.calls[0][1]["language"] == "vi"
