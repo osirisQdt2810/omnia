@@ -496,7 +496,7 @@ decides. Saying “done” is never graded itself.
 
 It keeps listening until it hears “done”. It stops only when the card is answered (a key
 press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
-or after **Stop after no speech for** (5 min) with nothing said at all: then it shows
+or after **Turn the mic off if you’re away for** (5 min) with nothing said at all: then it shows
 *Listening paused: press 🎤 to listen again*. While the **Pronunciation check** is open it
 does not listen, and it starts again when you close it. A key press always works as usual.
 
@@ -560,8 +560,9 @@ switch says:
      again. A miss says *Not quite* and listens again; a match says *Correct*, and moves on when
      **Move on when it was right** is on. **Tries at most** (3 by default)<!-- setting: voice_answer.say_again_tries --> stops it after
      that many misses; switched off, there is no limit. **Keep practising when it is right** (off by default)<!-- setting: voice_answer.say_again_practise -->
-     keeps the card after a match: say the answer again to practise its pronunciation, or *“done”*
-     to move on.
+     keeps the card after a match, even with **Move on when it was right** on: say the answer
+     again to practise its pronunciation, or *“done”* to move on. Misses after that match are not
+     counted in **Tries at most**.
 
    Like every Voice Answer setting, a note type or a card can have its own (**Note types /
    cards**).

@@ -489,7 +489,7 @@ không bao giờ được chấm.
    không). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
-cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc sau **Dừng sau khi không nói trong**
+cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc sau **Tắt micro nếu bạn vắng mặt quá**
 (5 phút) mà không nói gì cả: khi đó nó hiện *Đã tạm dừng nghe: nhấn 🎤 để nghe lại*. Khi **Kiểm
 tra phát âm** đang mở, nó không nghe, và nghe lại khi bạn đóng nó. Nhấn phím vẫn hoạt động như
 thường.
@@ -553,7 +553,9 @@ làm theo công tắc của nó:
      án. Nói sai thì nghe *Not quite* và nó nghe tiếp; nói đúng thì nghe *Correct*, và qua thẻ
      nếu bật **Qua thẻ khi trả lời đúng**. **Số lần thử tối đa** (mặc định 3)<!-- setting: voice_answer.say_again_tries --> dừng
      nó sau ngần ấy lần sai; khi tắt thì không giới hạn. **Tiếp tục luyện khi đã nói đúng** (mặc định tắt)<!-- setting: voice_answer.say_again_practise -->
-     giữ thẻ lại sau khi nói đúng: nói lại đáp án để luyện phát âm, hoặc nói *“done”* để qua thẻ.
+     giữ thẻ lại sau khi nói đúng, kể cả khi bật **Qua thẻ khi trả lời đúng**: nói lại đáp án để
+     luyện phát âm, hoặc nói *“done”* để qua thẻ. Những lần nói sai sau đó không tính vào **Số lần
+     thử tối đa**.
 
    Như mọi cài đặt của Voice Answer, một note type hoặc một thẻ có thể có cài đặt riêng (**Note
    type / thẻ**).

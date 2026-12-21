@@ -16,7 +16,8 @@ With "Keep practising when it is right" on, a right try does not end the loop: "
 keeps listening, the answer said again for practice (right or wrong, no try counted any more)
 until "done" moves on.
 
-"done" is never what it listens for while the loop runs: it would be one more wrong answer. Once
+"done" is not what it listens for while the loop runs (it would be one more wrong answer), unless
+"Keep practising when it is right" is on and a try was right (above). Once
 the loop is over with nothing moving on by itself (matched with "Move on when it was right"
 off, or out of tries), "done" is the fallback: the back listens for it when "Say “done” to move
 on" is on (``Outcome.then_done``), else the card waits for a key or Auto Flip. The card's own
@@ -110,7 +111,7 @@ class SayAgain:
 
     @property
     def idle_ms(self) -> int:
-        """The back's "Stop after no speech for"."""
+        """The back's "Turn the mic off if you’re away for"."""
         return self._back.idle_ms
 
     @property
