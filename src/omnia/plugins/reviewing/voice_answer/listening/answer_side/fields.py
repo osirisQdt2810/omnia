@@ -240,23 +240,37 @@ IDLE_MINUTES = Field(
     per_note_type=True,
     ge=1,
     le=60,
-    title=Text("Stop after no speech for", "Dừng sau khi không nói trong"),
+    title=Text("Turn the mic off if you’re away for", "Tắt micro nếu bạn vắng mặt quá"),
     unit=Text("min", "phút"),
     section=LISTENING,
     view=ON_THE_ANSWER,
     requires=_ON,
     description=Help(
         what=Text(
-            "Nothing said at all for this long (you walked away): listening pauses.",
-            "Không nói gì trong suốt khoảng này (bạn đã rời đi): việc nghe tạm dừng.",
+            "If you say nothing at all for this long (you walked away), the back stops "
+            "listening and turns the microphone off.",
+            "Nếu bạn không nói gì trong suốt khoảng này (bạn đã rời đi), mặt sau ngừng nghe "
+            "và tắt micro.",
         ),
         why=Text(
             "The microphone does not stay open while nobody is there.",
             "Micro không mở mãi khi không có ai ở đó.",
         ),
-        details=Text(
-            "It listens again once you press the 🎤 or the record shortcut.",
-            "Nó nghe lại khi bạn nhấn nút 🎤 hoặc phím ghi âm.",
+        details=(
+            Text(
+                "Not the same as End after a pause of: that ends one take a few seconds "
+                "after you stop speaking. Until you speak, the back keeps listening quietly; "
+                "this is how long it keeps doing so with nothing said.",
+                "Khác với Kết thúc sau khi ngừng nói: cài đặt đó kết thúc một lần nghe vài giây "
+                "sau khi bạn ngừng nói. Khi bạn chưa nói, mặt sau vẫn lặng lẽ nghe tiếp; đây là "
+                "thời gian nó nghe như vậy mà không ai nói gì.",
+            ),
+            Text(
+                "Each time you speak it starts counting again. It listens again once you "
+                "press the 🎤 or the record shortcut.",
+                "Mỗi lần bạn nói, nó đếm lại từ đầu. Nó nghe lại khi bạn nhấn nút 🎤 hoặc "
+                "phím ghi âm.",
+            ),
         ),
     ),
 )

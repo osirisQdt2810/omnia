@@ -40,7 +40,7 @@ transcribed on its own:
 
 It **stops** when it moves on, the card is answered (a key, Auto Flip), the card or side
 changes, Voice Answer or its switch is turned off, the tries of saying it again run out with
-"Say “done” to move on" off (on, it listens for "next" instead), or no speech at all was heard for "Stop after no speech for" (the core :class:`~omnia.core.
+"Say “done” to move on" off (on, it listens for "next" instead), or no speech at all was heard for "Turn the mic off if you’re away for" (the core :class:`~omnia.core.
 intelligence.speech.listening.Rearm`): then it says "Listening paused" and a press starts it
 again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing the panel resumes
 it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,

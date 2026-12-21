@@ -496,7 +496,7 @@ decides. Saying “done” is never graded itself.
 
 It keeps listening until it hears “done”. It stops only when the card is answered (a key
 press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
-or after **Stop after no speech for** (5 min) with nothing said at all: then it shows
+or after **Turn the mic off if you’re away for** (5 min) with nothing said at all: then it shows
 *Listening paused: press 🎤 to listen again*. While the **Pronunciation check** is open it
 does not listen, and it starts again when you close it. A key press always works as usual.
 

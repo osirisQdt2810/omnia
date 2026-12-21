@@ -489,7 +489,7 @@ không bao giờ được chấm.
    không). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
-cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc sau **Dừng sau khi không nói trong**
+cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc sau **Tắt micro nếu bạn vắng mặt quá**
 (5 phút) mà không nói gì cả: khi đó nó hiện *Đã tạm dừng nghe: nhấn 🎤 để nghe lại*. Khi **Kiểm
 tra phát âm** đang mở, nó không nghe, và nghe lại khi bạn đóng nó. Nhấn phím vẫn hoạt động như
 thường.

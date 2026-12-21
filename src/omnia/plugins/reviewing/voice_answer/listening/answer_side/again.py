@@ -110,7 +110,7 @@ class SayAgain:
 
     @property
     def idle_ms(self) -> int:
-        """The back's "Stop after no speech for"."""
+        """The back's "Turn the mic off if you’re away for"."""
         return self._back.idle_ms
 
     @property
