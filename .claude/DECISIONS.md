@@ -5837,3 +5837,28 @@ One implementation of a field's items, one rule editor, one guard; the seam is p
 - Keep extraction in Memory Stages and let Voice Answer import it: breaks ADR-019.
 - A shim that rewrites the old import: kept the old path alive for no current users.
 
+## ADR-126: A scope (note type or card) may be switched off; the switch replaces Voice Answer's `answer_by_voice`
+
+**Date:** 2026-12-22
+**Status:** Accepted (amends ADR-090, ADR-098, ADR-124)
+
+### Context
+A feature could not be paused for one note type or card while keeping its settings there. Voice Answer worked around it with its own per-scope bool `answer_by_voice`, which ADR-124's wordweb rule read.
+
+### Decision
+- A stored scope holds `enabled` beside `values` (note type: only `false` counts; card: a bool, stored only where it differs from its note type). A card's own bool wins, else its note type's, else on. Copy to does not copy it.
+- `NoteTypeSettings.enabled_on(card)` / `enabled_for(...)` is the one question every plugin asks at its decision points (O(1) when nothing is stored); graders answer `GraderStatus.off_here`.
+- A retired per-scope bool setting is adopted once at startup through `Component.former_scope_switch` (`ScopeSwitchAdoption`), before completion; a card bool is adopted only when its note type had no switch yet, so an older build's re-filled default never turns a card back on.
+- The popover's `enable` op, `remove` and Undo refuse any change that would switch a feature back on for a card another component has taken (ADR-124).
+
+### Rationale
+One seam instead of per-feature flags; the learner's settings survive pausing.
+
+### Consequences
+- (+) Every per-note-type feature gets the switch with no feature code beyond one check.
+- (−) Older builds read a switched-off scope as on: upgrade every machine together. A feature-wide `answer_by_voice=false` is not translated.
+
+### Alternatives considered
+- A read-time translation of `answer_by_voice`: copies carrying the key would re-trigger it.
+- A switch on the feature page per note type: duplicated the popover.
+

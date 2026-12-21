@@ -19,6 +19,14 @@ Format for each entry:
 **Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
 ```
 
+## 2026-12-22 — A note type or card may be switched off; note-type rows are icons; Answer by voice retired
+
+- **What:** every feature with per-note-type settings can be switched off for one note type or one card from **Note types / cards**: the settings are kept, the feature does not run there. Rows show Edit, On/Off, Copy to and ✕ as icons (names on hover); an off row is greyer. Voice Answer's per-scope `answer_by_voice` becomes this switch.
+- **Why:** the maintainer wanted one way to keep a scope's settings while pausing a feature on it, the same in every feature, instead of Voice Answer's own setting.
+- **Files:** core `note_types/{overrides,resolver,switches}.py`, `plugin.py` (`former_scope_switch`), `manager.py` (`_adopt_scope_switches`), `ease_pipeline/status/description.py` (`off_here`); Auto Flip, Audio Speed, Answer Grading, Overdue Guard, Voice Answer (`card_reader.runs_on`, lent provider); samples `declarations.switches()` + ledger; settings `note_types/{listing,ops}.py` (`enable`, taken-card guard incl. remove and Undo), `06-note-types.js`, `note-types.css`, `panes.py`; glossary term + shot 18.
+- **How to verify:** switch a note type off in Auto Flip's Note types / cards: no timer on its cards, Grading Status says "off here"; Voice Answer: a stored `answer_by_voice=false` becomes the switch at startup and the key is gone.
+- **Notes / rollback:** upgrade every machine together: an older build reads a switched-off scope as on. A feature-wide `answer_by_voice=false` is not translated (logged).
+
 ## 2026-12-22 — Voice Answer: say any item of chosen fields to move on; item extraction is a core seam
 
 **What:** A field's items (`ExtractionRule`, `ItemReader` (+`in_folder`), `ItemSource` ({field, items, answer_part}), splitting/, answer_part/, custom_rules/ with one `RuleGuard`) moved from Memory Stages to `core/language/notes/items/`; custom rules import only the frozen paths `omnia.core.language.notes.items.{splitting,answer_part}` and `notes.text`, and the old plugin paths are refused with a message naming the new one. A config field kind `item_sources` (`ConfigField.rules_folder`), drawn by `itemSourcesControl` on note-type pages, with `item-rule` / `item-preview` note-type ops (`ItemSourceOps`); the rule editor is one kit piece (`omniaItemRule`) shared with Memory Stages' Level 2. Voice Answer: `done_enabled` retitled **Say a word to move on**; `done_items` (scoped only) + `done_word_too` let the learner move on from the back by saying any item of chosen fields; `DoneSetup.with_items` / `move_on_line` is the one source of the back's move-on wording, and `AnswerChecker.said_any` matches loosely.
