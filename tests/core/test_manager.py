@@ -416,6 +416,104 @@ class TestNoteTypeSettingsCompletion:
             mgr.teardown()
 
 
+class TestAFormerScopeSwitch:
+    """``former_scope_switch``: a retired per-scope bool becomes the scopes' switches."""
+
+    def test_adoption_runs_before_completion(self, make_manager, monkeypatch, caplog):
+        from omnia.core.components.config.note_types import (
+            OVERRIDES_KEY,
+            OverrideCompletion,
+            ScopeSwitchAdoption,
+        )
+        from omnia.plugins.reviewing.auto_flip.config import AutoFlipSettings
+
+        seen = {}
+        calls = []
+        adopt, complete = ScopeSwitchAdoption.adopt, OverrideCompletion.complete
+
+        def adopting(self, section):
+            calls.append("adopt")
+            return adopt(self, section)
+
+        def completing(self, section):
+            calls.append("complete")
+            return complete(self, section)
+
+        monkeypatch.setattr(ScopeSwitchAdoption, "adopt", adopting)
+        monkeypatch.setattr(OverrideCompletion, "complete", completing)
+
+        @registry.register("auto_flip")
+        class Fake(FeaturePlugin):
+            config_model = AutoFlipSettings
+            former_scope_switch = "flip_here"
+
+            def on_enable(self, ctx):
+                seen["section"] = ctx.config.raw_section(self.id)
+
+            def on_disable(self, ctx):
+                pass
+
+        mgr, repo = make_manager()
+        stored = {
+            "42": {
+                "name": "B",
+                "values": {"flip_here": False, "delay_question_seconds": 9.0},
+                "cards": {"c": {"values": {"flip_here": True}}},
+            }
+        }
+        repo.update_section("auto_flip", {"flip_here": True, OVERRIDES_KEY: stored})
+        repo.set_enabled("auto_flip", True)
+        try:
+            mgr.setup()
+            entry = seen["section"][OVERRIDES_KEY]["42"]
+            assert entry["enabled"] is False
+            assert entry["cards"]["c"]["enabled"] is True
+            # Completed after the key left: every flagged key, and no retired one.
+            assert "flip_here" not in entry["values"]
+            assert entry["values"]["delay_question_seconds"] == 9.0
+            assert "mode" in entry["values"]
+            assert "delay_question_seconds" in entry["cards"]["c"]["values"]
+            assert seen["section"]["flip_here"] is True  # feature-wide: left, logged
+            assert "flip_here" in caplog.text
+            assert calls == ["adopt", "complete"]
+        finally:
+            mgr.teardown()
+
+    def test_a_failing_adoption_is_logged_and_startup_continues(
+        self, make_manager, monkeypatch, caplog
+    ):
+        from omnia.core.components.config.note_types import (
+            OVERRIDES_KEY,
+            ScopeSwitchAdoption,
+        )
+
+        @registry.register("switched")
+        class Switched(FeaturePlugin):
+            former_scope_switch = "here"
+            enabled_by_default = True
+
+            def on_enable(self, ctx):
+                pass
+
+            def on_disable(self, ctx):
+                pass
+
+        def broken(self, section):
+            raise ValueError("boom")
+
+        monkeypatch.setattr(ScopeSwitchAdoption, "adopt", broken)
+        mgr, repo = make_manager()
+        stored = {"1": {"name": "A", "values": {"here": False}}}
+        repo.update_section("switched", {OVERRIDES_KEY: stored})
+        try:
+            mgr.setup()
+            assert mgr.is_active("switched") is True
+            assert repo.raw_section("switched")[OVERRIDES_KEY] == stored
+            assert "Could not move switched's here" in caplog.text
+        finally:
+            mgr.teardown()
+
+
 class TestASettingNoLongerPerMachine:
     """A key that dropped ``per_machine`` leaves ``machine.toml`` before anything starts."""
 

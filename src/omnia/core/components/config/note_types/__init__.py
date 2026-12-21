@@ -7,7 +7,10 @@
   section (:data:`OVERRIDES_KEY`): full copies per note type and per card template, read
   leniently and written by merging.
 - ``resolver``: :class:`NoteTypeSettings`, a feature's settings as they read on a note type or
-  a card: its section, the note type's own values on top, the card's on top of those.
+  a card: its section, the note type's own values on top, the card's on top of those; and
+  whether the feature runs there at all (a scope's switch, :data:`ENABLED_KEY`).
+- ``switches``: :class:`ScopeSwitchAdoption`, which moves a retired per-scope bool setting
+  into the scopes' own switches (run once at startup for ``Component.former_scope_switch``).
 
 Pure: no ``aqt``/``anki`` import.
 """
@@ -15,13 +18,16 @@ Pure: no ``aqt``/``anki`` import.
 from omnia.core.components.config.note_types.completion import OverrideCompletion
 from omnia.core.components.config.note_types.copying import Scope, ScopeCopy
 from omnia.core.components.config.note_types.overrides import (
+    ENABLED_KEY,
     OVERRIDES_KEY,
     NoteTypeOverrides,
     OverrideEntry,
 )
 from omnia.core.components.config.note_types.resolver import NoteTypeSettings
+from omnia.core.components.config.note_types.switches import ScopeSwitchAdoption
 
 __all__ = [
+    "ENABLED_KEY",
     "OVERRIDES_KEY",
     "NoteTypeOverrides",
     "NoteTypeSettings",
@@ -29,4 +35,5 @@ __all__ = [
     "OverrideEntry",
     "Scope",
     "ScopeCopy",
+    "ScopeSwitchAdoption",
 ]

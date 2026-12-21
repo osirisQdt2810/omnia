@@ -17,7 +17,11 @@ from collections.abc import Iterable, Sequence
 from typing import Optional
 
 from omnia.core.components.config import ConfigRepository
-from omnia.core.components.config.note_types import OVERRIDES_KEY, OverrideCompletion
+from omnia.core.components.config.note_types import (
+    OVERRIDES_KEY,
+    OverrideCompletion,
+    ScopeSwitchAdoption,
+)
 from omnia.core.components.logs import get_logger
 from omnia.core.intelligence.providers import ProviderHub
 from omnia.core.intelligence.providers.presets import AIConsumer
@@ -71,6 +75,7 @@ class PluginManager:
         self._answers.install()
         self._adopt_renamed_sections()
         self._release_machine_keys()
+        self._adopt_scope_switches()
         self._complete_note_type_overrides()
         for plugin_id, cls in get_registered().items():
             self._components[plugin_id] = cls()
@@ -110,6 +115,33 @@ class PluginManager:
                 logger.exception(
                     "Could not move %s's settings out of machine.toml", plugin_id
                 )
+
+    def _adopt_scope_switches(self) -> None:
+        """Move a retired per-scope bool setting into the scopes' switches, once.
+
+        For each component naming one (``former_scope_switch``). Before the scopes are
+        completed, so the retired key is gone before completion would freeze it. A feature-wide
+        value of the key is not translated (it has no scope): it is said in the log. A failure
+        is logged and that component starts on what it finds, for the next start to try again.
+        """
+        for plugin_id, cls in get_registered().items():
+            key = str(getattr(cls, "former_scope_switch", "") or "")
+            if not key:
+                continue
+            try:
+                section = self._config.raw_section(plugin_id)
+                if key in section:
+                    logger.warning(
+                        "%s: its feature-wide %r is not moved into a switch",
+                        plugin_id,
+                        key,
+                    )
+                adopted = ScopeSwitchAdoption(key).adopt(section)
+                if adopted is not None:
+                    self._config.update_section(plugin_id, {OVERRIDES_KEY: adopted})
+                    logger.info("%s: %s moved into the scope switches", plugin_id, key)
+            except Exception:  # plugin-isolation boundary — see module docstring
+                logger.exception("Could not move %s's %s into switches", plugin_id, key)
 
     def _complete_note_type_overrides(self) -> None:
         """Fill every stored note type or card scope with the settings it lacks (ADR-098).

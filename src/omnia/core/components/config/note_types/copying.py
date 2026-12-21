@@ -6,6 +6,7 @@ target's own full copy, through :meth:`NoteTypeOverrides.with_entry`: everything
 kept (the target's other level, the other entries, keys this build does not know). Only a
 stored source is copied (a scope with nothing of its own has nothing to copy), and a target
 with settings of its own already is replaced only when asked (:meth:`ScopeCopy.replaces`).
+A scope's on/off switch is not copied: a replaced target keeps its own.
 
 Pure: no ``aqt``/``anki`` import.
 """

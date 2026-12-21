@@ -199,3 +199,116 @@ class TestCardScopes:
         stored = {"1": "junk"}
         assert NoteTypeOverrides(stored).without(1, "x") == stored
         assert NoteTypeOverrides(stored).without(2, "x") == stored
+
+
+def _switched() -> dict:
+    """Note type 42 is off; its card "back" is on of its own; "front" follows it."""
+    return {
+        "42": {
+            "name": "Vocab",
+            "values": {"delay": 5.0},
+            "enabled": False,
+            "cards": {
+                "front": {"values": {"delay": 1.0}},
+                "back": {"values": {"delay": 2.0}, "enabled": True},
+            },
+        },
+        "7": {"name": "Basic", "values": {"delay": 3.0}},
+    }
+
+
+class TestSwitch:
+    def test_a_card_bool_wins_else_the_note_types_switch_else_on(self):
+        overrides = NoteTypeOverrides(_switched())
+        assert overrides.enabled(42) is False
+        assert overrides.enabled(42, "front") is False
+        assert overrides.enabled(42, "back") is True
+        assert overrides.enabled(42, "unknown card") is False
+        assert overrides.enabled(7) is True and overrides.enabled(7, "x") is True
+        assert overrides.enabled(99) is True
+
+    def test_only_a_literal_bool_on_a_stored_scope_counts(self):
+        overrides = NoteTypeOverrides(
+            {
+                "1": {"name": "A", "values": {}, "enabled": 0},
+                "2": {"name": "B", "values": {}, "enabled": "false"},
+                "3": {"name": "C", "enabled": False, "cards": {"c": {"values": {}}}},
+                "4": {
+                    "name": "D",
+                    "values": {},
+                    "enabled": False,
+                    "cards": {"c": {"values": {}, "enabled": "yes"}},
+                },
+            }
+        )
+        assert overrides.enabled(1) and overrides.enabled(2)
+        assert overrides.enabled(3) and overrides.enabled(3, "c")
+        assert overrides.enabled(4, "c") is False
+
+    def test_entries_carry_their_own_switch(self):
+        entries = {
+            (e.note_type_id, e.card): e.enabled
+            for e in NoteTypeOverrides(_switched()).entries()
+        }
+        assert entries == {
+            ("42", ""): False,
+            ("42", "front"): None,
+            ("42", "back"): True,
+            ("7", ""): None,
+        }
+
+    def test_a_note_type_off_stores_false_and_on_removes_the_key(self):
+        overrides = NoteTypeOverrides(_switched())
+        off = overrides.with_enabled(7, False)
+        assert off["7"] == {"name": "Basic", "values": {"delay": 3.0}, "enabled": False}
+        on = NoteTypeOverrides(off).with_enabled("7", True)
+        assert on["7"] == {"name": "Basic", "values": {"delay": 3.0}}
+        assert on["42"] == _switched()["42"]
+
+    def test_a_card_stores_a_bool_only_where_it_differs_from_its_note_type(self):
+        overrides = NoteTypeOverrides(_switched())
+        same = overrides.with_enabled(42, False, card="back")
+        assert same["42"]["cards"]["back"] == {"values": {"delay": 2.0}}
+        differs = overrides.with_enabled(42, True, card="front")
+        assert differs["42"]["cards"]["front"] == {
+            "values": {"delay": 1.0},
+            "enabled": True,
+        }
+        assert differs["42"]["enabled"] is False
+        assert differs["42"]["cards"]["back"]["enabled"] is True
+
+    def test_a_card_of_a_note_type_on_stores_only_off(self):
+        stored = {"7": {"name": "B", "values": {}, "cards": {"c": {"values": {}}}}}
+        off = NoteTypeOverrides(stored).with_enabled(7, False, card="c")
+        assert off["7"]["cards"]["c"] == {"values": {}, "enabled": False}
+        back = NoteTypeOverrides(off).with_enabled(7, True, card="c")
+        assert back == stored
+
+    def test_with_enabled_keeps_unknown_keys_and_is_a_deep_copy(self):
+        stored = {"7": {"name": "B", "values": {"x": [1]}, "colour": "blue"}}
+        result = NoteTypeOverrides(stored).with_enabled(7, False)
+        assert result["7"]["colour"] == "blue"
+        result["7"]["values"]["x"].append(2)
+        assert stored["7"] == {"name": "B", "values": {"x": [1]}, "colour": "blue"}
+
+    @pytest.mark.parametrize(
+        ("stored", "card"),
+        [
+            ({}, ""),
+            ({"1": {"name": "A", "cards": {"c": {"values": {}}}}}, ""),
+            ({"1": {"name": "A", "values": {}}}, "c"),
+            ({"1": {"name": "A", "values": {}, "cards": "junk"}}, "c"),
+        ],
+    )
+    def test_only_a_stored_scope_is_switched(self, stored, card):
+        with pytest.raises(ValueError):
+            NoteTypeOverrides(stored).with_enabled(1, False, card=card)
+
+    def test_with_entry_keeps_a_scopes_switch(self):
+        overrides = NoteTypeOverrides(_switched())
+        note_type = overrides.with_entry(42, "Vocab", {"delay": 9.0}, known=_KNOWN)
+        assert note_type["42"]["enabled"] is False
+        card = overrides.with_entry(
+            42, "Vocab", {"delay": 9.0}, known=_KNOWN, card="back"
+        )
+        assert card["42"]["cards"]["back"]["enabled"] is True

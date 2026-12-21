@@ -9,6 +9,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from omnia.core.language.i18n import t
+
 
 @dataclass(frozen=True)
 class GraderStatus:
@@ -69,6 +71,21 @@ class GraderStatus:
         for cutoff, grade in steps:
             words += f" < {cutoff * 100:g}% ≤ {grade}"
         return words
+
+    @classmethod
+    def off_here(cls, plugin_id: str, name: str, label: str) -> GraderStatus:
+        """The status of a feature switched off for this card's note type or card."""
+        return cls(
+            plugin_id,
+            name,
+            label,
+            t("off here", "tắt ở đây"),
+            t(
+                "Switched off for this note type or card (Note types / cards).",
+                "Đã tắt cho note type hoặc thẻ này (Note type / thẻ).",
+            ),
+            applies=False,
+        )
 
     def intervals_by_ease(self) -> dict[int, int]:
         """:attr:`intervals` keyed by ease, in a fresh dict the caller may change."""

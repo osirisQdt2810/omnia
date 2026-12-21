@@ -147,6 +147,10 @@ class Component:
     # section and its switch) is moved to :attr:`id` once, before any component is built, so a
     # renamed component starts with the learner's settings. Empty for one never renamed.
     former_ids: ClassVar[tuple[str, ...]] = ()
+    # A retired bool setting a note type or card once had of its own to say "not here" (a key
+    # of a scope's ``values``). It is moved into the scopes' own on/off switch once, before any
+    # component is built (``ScopeSwitchAdoption``). Empty for a component that never had one.
+    former_scope_switch: ClassVar[str] = ""
 
     @classmethod
     def config_sections(cls) -> tuple[str, ...]:

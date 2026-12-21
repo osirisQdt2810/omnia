@@ -155,3 +155,22 @@ class TestComplete:
         )  # a plain value is never changed
         again = {**section, OVERRIDES_KEY: table}
         assert OverrideCompletion(AnswerGradingSettings).complete(again) is None
+
+
+class TestTheSwitchIsKept:
+    def test_completing_a_switched_off_scope_keeps_its_switch(self):
+        section = _section(
+            {
+                "42": {
+                    "name": "B",
+                    "values": {"delay": 9.0},
+                    "enabled": False,
+                    "cards": {"c": {"values": {"mode": "auto"}, "enabled": True}},
+                }
+            }
+        )
+        table = OverrideCompletion(_Settings).complete(section)
+        assert table["42"]["enabled"] is False
+        assert table["42"]["values"] == {"delay": 9.0, "mode": "auto"}
+        assert table["42"]["cards"]["c"]["enabled"] is True
+        assert set(table["42"]["cards"]["c"]["values"]) == {"delay", "mode"}
