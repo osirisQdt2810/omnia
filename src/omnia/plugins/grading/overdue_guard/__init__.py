@@ -161,12 +161,19 @@ class OverdueGuardPlugin(FeaturePlugin):
         pipeline = ctx.ease
 
         def transform(card: Any, ease: int, *, apply: bool = True) -> Optional[int]:
+            if not per_type.enabled_on(card):
+                # Switched off here: no forced grade, and no cap noted for this answer.
+                if apply:
+                    rescheduler.expect(None, None, None)
+                return None
             rule, cap = per_type.derived(card, self._rules_of)
             return self._forced_ease(
                 rule, rescheduler, card, ease, apply=apply, cap=cap
             )
 
         def describe(card: Any) -> GraderStatus:
+            if not per_type.enabled_on(card):
+                return GraderStatus.off_here(self.id, self.name, overdue_label())
             rule, cap = per_type.derived(card, self._rules_of)
             return self._status(rule, cap, pipeline, card)
 

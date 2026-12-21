@@ -112,6 +112,7 @@ class TestListAndOpen:
             "name": "Basic",
             "label": "Basic",
             "parent": False,
+            "enabled": True,
         }
         assert payload["stored"] is False and payload["changed"] == []
         assert payload["defaults"]["threshold"] == 0.7
@@ -401,17 +402,84 @@ class TestRemove:
         assert _stored(window)["42"]["values"]["threshold"] == 0.9
 
 
+class TestEnable:
+    def test_off_keeps_the_settings_and_answers_the_listing(self, window):
+        _send(window, "save", noteType="42", values={"threshold": 0.9})
+
+        answer = _send(window, "enable", noteType="42", on=False)
+
+        assert answer["switched"] == "Answer Grading is off for Basic"
+        assert answer["rows"][0]["enabled"] is False and answer["count"] == 1
+        assert _stored(window)["42"]["enabled"] is False
+        assert _stored(window)["42"]["values"]["threshold"] == 0.9
+
+    def test_on_again_drops_the_key(self, window):
+        _send(window, "save", noteType="42", values={})
+        _send(window, "enable", noteType="42", on=False)
+
+        answer = _send(window, "enable", noteType="42", on=True)
+
+        assert answer["switched"] == "Answer Grading is on for Basic"
+        assert "enabled" not in _stored(window)["42"]
+
+    def test_a_card_switches_on_its_own(self, window):
+        _send(window, "save", noteType="7", card="word2mean", values={})
+
+        _send(window, "enable", noteType="7", card="word2mean", on=False)
+
+        assert _stored(window)["7"]["cards"]["word2mean"]["enabled"] is False
+
+    def test_undo_switches_it_back(self, window):
+        _send(window, "save", noteType="42", values={})
+        _send(window, "enable", noteType="42", on=False)
+
+        window._on_undo_config({})
+
+        assert "enabled" not in _stored(window)["42"]
+
+    def test_the_open_payload_carries_the_switch(self, window):
+        _send(window, "save", noteType="7", values={})
+        _send(window, "enable", noteType="7", on=False)
+
+        assert _send(window, "open", noteType="7")["noteType"]["enabled"] is False
+        # A card not stored follows its note type.
+        card = _send(window, "open", noteType="7", card="word2mean")
+        assert card["noteType"]["enabled"] is False
+
+    def test_a_scope_not_stored_has_no_switch(self, window):
+        answer = _send(window, "enable", noteType="42", on=False)
+
+        assert answer == {
+            "error": "Save Basic first: it has no settings of its own to switch."
+        }
+        assert _stored(window) == {} and window._manager.reloaded == []
+
+    @pytest.mark.parametrize("on", [None, "false", 0])
+    def test_a_switch_that_is_not_a_bool_is_refused(self, window, on):
+        _send(window, "save", noteType="42", values={})
+        before = _stored(window)
+
+        assert "error" in _send(window, "enable", noteType="42", on=on)
+        assert _stored(window) == before
+
+
 class TestATakenCard:
     """A card another component asks itself is not opened for this feature (ADR-124)."""
 
-    @pytest.fixture
-    def taken(self):
+    @staticmethod
+    def _take() -> None:
         from omnia.core.components.services import TakenCard, TakenCards
 
         TakenCards.declare(
             "wordweb_voice",
             [TakenCard("wordweb_voice", _ID, "Vocab", "mean2word", "Taken by voice.")],
         )
+
+    @pytest.fixture
+    def taken(self):
+        from omnia.core.components.services import TakenCards
+
+        self._take()
         yield
         TakenCards.withdraw("wordweb_voice")
 
@@ -427,6 +495,81 @@ class TestATakenCard:
     def test_its_note_type_and_other_cards_still_open(self, window, taken):
         assert "error" not in _send(window, "open", noteType="7")
         assert "error" not in _send(window, "open", noteType="7", card="word2mean")
+
+    def test_its_own_switch_is_refused(self, window, taken):
+        assert _send(window, "enable", noteType="7", card="mean2word", on=True) == {
+            "error": "Taken by voice."
+        }
+
+    @staticmethod
+    def _vocab_off(window) -> dict:
+        """Vocab stored and switched off: its taken card, with no switch of its own, is off."""
+        window._manager.config.update_section(
+            _ID,
+            {OVERRIDES_KEY: {"7": {"name": "Vocab", "values": {}, "enabled": False}}},
+        )
+        window._manager.reloaded.clear()
+        return _stored(window)
+
+    def test_switching_its_note_type_on_is_refused_and_writes_nothing(
+        self, window, taken
+    ):
+        before = self._vocab_off(window)
+
+        answer = _send(window, "enable", noteType="7", on=True)
+
+        assert answer == {"error": "Taken by voice."}
+        assert _stored(window) == before and window._manager.reloaded == []
+
+    def test_its_note_type_switches_on_when_the_card_keeps_its_own_off(
+        self, window, taken
+    ):
+        before = self._vocab_off(window)
+        before["7"]["cards"] = {"mean2word": {"values": {}, "enabled": False}}
+        window._manager.config.update_section(_ID, {OVERRIDES_KEY: before})
+
+        assert "error" not in _send(window, "enable", noteType="7", on=True)
+        assert _stored(window)["7"]["cards"]["mean2word"]["enabled"] is False
+
+    def test_removing_its_note_type_is_refused_and_writes_nothing(self, window, taken):
+        before = self._vocab_off(window)
+
+        assert _send(window, "remove", noteType="7") == {"error": "Taken by voice."}
+        assert _stored(window) == before and window._manager.reloaded == []
+
+    def test_undo_that_turns_it_back_on_is_refused_and_writes_nothing(self, window):
+        from omnia.core.components.services import TakenCards
+
+        # Vocab saved and switched off before the card was taken; Undo would turn it on.
+        _send(window, "save", noteType="7", values={})
+        _send(window, "enable", noteType="7", on=False)
+        before = _stored(window)
+        window._manager.reloaded.clear()
+        self._take()
+        try:
+            answer = window._on_undo_config({})
+        finally:
+            TakenCards.withdraw("wordweb_voice")
+
+        assert answer == {"error": "Not undone — Taken by voice."}
+        assert _stored(window) == before and window._manager.reloaded == []
+
+    def test_undo_that_leaves_it_off_still_works(self, window, taken):
+        _send(window, "save", noteType="7", values={})
+        _send(window, "enable", noteType="7", on=False)
+        _send(window, "save", noteType="7", values={"threshold": 0.9})
+
+        assert "error" not in window._on_undo_config({})
+        assert _stored(window)["7"]["enabled"] is False
+
+    def test_switching_its_note_type_off_and_removing_an_on_one_are_allowed(
+        self, window, taken
+    ):
+        _send(window, "save", noteType="7", values={})
+        assert "error" not in _send(window, "remove", noteType="7")
+
+        _send(window, "save", noteType="7", values={})
+        assert "error" not in _send(window, "enable", noteType="7", on=False)
 
 
 @pytest.fixture
@@ -592,6 +735,16 @@ class TestItemSources:
             "Word field",
         ]
         assert ops._missing_fields(sources_plugin, values, "Unknown") == []
+
+    def test_a_source_whose_field_differs_only_in_case_is_named(
+        self, window, sources_plugin, tmp_path
+    ):
+        # A note's items are read by the field's exact name: "synonyms" reads nothing.
+        ops = _ops(window, tmp_path)
+
+        assert ops._missing_fields(
+            sources_plugin, {"move_on": [{"field": "synonyms"}]}, "Vocab"
+        ) == ["Move on"]
 
     def test_the_copy_answer_names_the_fields_the_target_lacks(
         self, window, sources_plugin, tmp_path

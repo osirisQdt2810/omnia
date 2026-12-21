@@ -9,14 +9,16 @@ judge of the first answer:
 * **Say it again when it was wrong** (``say_again_when_wrong``, at most ``say_again_tries``
   tries, 0 = no limit): an *incorrect* answer, or none heard, is listened for again, the answer
   said once more, until it is right or the tries run out (:data:`SAY_AGAIN`);
-* otherwise, "Say a word to move on" (``done_enabled``) listens for "done" (:data:`DONE`), and
-  with that off too the card waits for a key or Auto Flip (:data:`WAIT`).
+* otherwise, "Say a word to move on" (``done_enabled``) listens for "done", or any item of the
+  note's fields chosen to move on (:class:`~.setup.DoneSetup`, :data:`DONE`), and with that off
+  too the card waits for a key or Auto Flip (:data:`WAIT`).
 
 A verdict whose own switch is on does not accept "done" while that switch acts; one whose switch
 is off accepts it only when "Say a word to move on" is on. "done" is the fallback once nothing
 moves on by itself: a say-it-again loop that matched with "Move on when it was right" off, or
 ran out of tries, listens for "done" from then (:class:`~.again.SayAgain`). A card not answered
-by voice has no verdict: "done" only.
+by voice has no verdict: "done" only. A card Voice Answer does not run on (switched off) has
+no plan at all: the listener reads :class:`BackPlan` ``()`` for it.
 
 Pure: no ``aqt``/``anki`` imports.
 """
@@ -66,10 +68,9 @@ class BackPlan:
     @classmethod
     def of(cls, settings: Any) -> BackPlan:
         """The plan ``settings`` ask for (Voice Answer's, as one card reads them)."""
-        by_voice = settings.answer_by_voice is not False
         return cls(
-            when_right=by_voice and settings.move_on_when_right is True,
-            say_again=by_voice and settings.say_again_when_wrong is True,
+            when_right=settings.move_on_when_right is True,
+            say_again=settings.say_again_when_wrong is True,
             tries=max(0, int(settings.say_again_tries)),
             practise=settings.say_again_practise is True,
             done=DoneSetup.of(settings),

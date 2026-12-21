@@ -329,11 +329,15 @@ class WordwebReviewer:
         self._ask_next(card, walk)
 
     def _ended(self, card: Any, walk: BlankWalk) -> None:
-        """No blank is left: say the scores and the grade, then turn the card over."""
+        """No blank is left: say the scores and the grade, then turn the card over.
+
+        A page that reported no blank is turned over too (Auto Flip's timer is held, so nothing
+        else would); a walk stopped with blanks left (a turn that could not listen) is not.
+        """
         self._announce()
-        if not walk.finished:
+        if walk.blanks and not walk.finished:
             return
-        if self._grader is not None:
+        if self._grader is not None and walk.finished:
             anki_compat.reviewer_eval(
                 WordwebPage.status_js(self._grader.line(card, walk))
             )
@@ -367,17 +371,19 @@ class WordwebReviewer:
         """Why the feature may not be switched on for ``note_type`` now (``""``: it may).
 
         Only while Voice Answer itself answers that note type's wordweb card by voice: two
-        features must not both listen on one card. A Voice Answer that is off, or set not to
-        answer that card, does not stand in the way.
+        features must not both listen on one card. A Voice Answer that is off, or switched off
+        for that card (or its note type) in its Note types / cards, does not stand in the way.
         """
         provider = voice()
         if provider is None or not provider.answers_card(note_type, WORDWEB):
             return ""
         return t(
-            "Voice Answer answers {note_type} › {card} by voice. Turn off Answer by voice "
-            "for that card in Voice Answer › Note types / cards, then switch this on.",
-            "Voice Answer đang trả lời {note_type} › {card} bằng giọng nói. Hãy tắt Trả lời "
-            "bằng giọng nói cho thẻ đó ở Voice Answer › Note type / thẻ, rồi bật mục này.",
+            "Voice Answer answers {note_type} › {card} by voice. Switch Voice Answer off for "
+            "that card with its On/Off icon in Voice Answer › Note types / cards, then switch "
+            "this on.",
+            "Voice Answer đang trả lời {note_type} › {card} bằng giọng nói. Hãy tắt Voice "
+            "Answer cho thẻ đó bằng biểu tượng Bật/Tắt ở Voice Answer › Note type / thẻ, rồi "
+            "bật mục này.",
             note_type=note_type,
             card=WORDWEB,
         )

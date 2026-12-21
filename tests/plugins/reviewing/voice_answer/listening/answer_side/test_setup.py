@@ -52,13 +52,6 @@ class TestTheSettings:
 
         assert setup.hands_free is False
 
-    def test_a_card_not_answered_by_voice_does_not_listen(self):
-        setup = DoneSetup.of(
-            VoiceAnswerSettings(done_enabled=True, answer_by_voice=False)
-        )
-
-        assert setup.enabled is False
-
 
 class TestTheHint:
     @pytest.mark.parametrize("strength", ["light", "sound_alikes", "full"])
@@ -203,6 +196,9 @@ class TestTheItemsLanguage:
 
     def test_vietnamese_items_on_an_english_card_are_vietnamese(self):
         assert DoneSetup.items_language(["dũng cảm", "gan dạ"], "en") == "vi"
+
+    def test_an_accented_english_item_stays_english(self):
+        assert DoneSetup.items_language(["café"], "en") == "en"
 
     def test_a_card_in_a_language_it_cannot_tell_keeps_it(self):
         assert DoneSetup.items_language(["mutig"], "de") == "de"

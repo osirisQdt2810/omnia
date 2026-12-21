@@ -336,3 +336,70 @@ class TestAScopedOnlyField:
         settings = NoteTypeSettings(_Fields, {}, base=_Fields(delay=1.0, field="Back"))
 
         assert (settings.base.delay, settings.base.field) == (1.0, "")
+
+
+def _switched_off(**cards) -> dict:
+    """Note type 42 stores a full copy and is switched off; ``cards`` map name → switch."""
+    return {
+        "name": "Vocab",
+        "values": {"delay": 5.0, "mode": "auto"},
+        "enabled": False,
+        "cards": {
+            name: {"values": {"delay": 1.0}, **({} if on is None else {"enabled": on})}
+            for name, on in cards.items()
+        },
+    }
+
+
+class TestScopeSwitch:
+    def test_nothing_stored_is_on_without_reading_the_card(self, monkeypatch):
+        def untouchable(_card):
+            raise AssertionError("anki_compat read")
+
+        monkeypatch.setattr(anki_compat, "card_note_type_id", untouchable)
+        monkeypatch.setattr(anki_compat, "card_template_name", untouchable)
+        bare = NoteTypeSettings(_Settings, {"delay": 2.0})
+        unswitched = NoteTypeSettings(_Settings, _section(**{"42": _carded(a={})}))
+        for settings in (bare, unswitched):
+            assert settings.enabled_on(object()) is True
+            assert settings.enabled_for(42) is True
+            assert settings.enabled_for(42, "a") is True
+
+    def test_a_note_type_switched_off_is_off_on_its_cards(self):
+        settings = NoteTypeSettings(_Settings, _section(**{"42": _switched_off()}))
+        off, other = _Card(42), _Card(7)
+        assert settings.enabled_on(off) is False
+        assert settings.enabled_on(other) is True
+        assert off.templates_read == 0  # no card switch: the template is not read
+        assert settings.enabled_for(42) is False and settings.enabled_for(None)
+
+    def test_a_cards_own_switch_wins(self):
+        settings = NoteTypeSettings(
+            _Settings, _section(**{"42": _switched_off(back=True, front=None)})
+        )
+        back, front, other = _Card(42, "back"), _Card(42, "front"), _Card(42, "x")
+        assert settings.enabled_on(back) is True
+        assert settings.enabled_on(front) is False
+        assert settings.enabled_on(other) is False
+        assert back.templates_read == 1
+        assert settings.enabled_for(42, "back") is True
+
+    def test_a_switch_counts_on_a_scope_whose_values_hold_no_known_key(self):
+        stored = {"42": {"name": "B", "values": {"future": 1}, "enabled": False}}
+        settings = NoteTypeSettings(_Settings, _section(**stored))
+        assert settings.for_card(_Card(42)) is settings.base
+        assert settings.enabled_on(_Card(42)) is False
+
+    def test_an_unreadable_note_type_is_on(self):
+        settings = NoteTypeSettings(_Settings, _section(**{"42": _switched_off()}))
+        assert settings.enabled_on(object()) is True
+
+    def test_an_unreadable_template_follows_the_note_type(self, monkeypatch):
+        def broken(_card):
+            raise KeyError("name")
+
+        monkeypatch.setattr(anki_compat, "card_template_name", broken)
+        settings = NoteTypeSettings(
+            _Settings, _section(**{"42": _switched_off(back=True)})
+        )
+        assert settings.enabled_on(_Card(42, "back")) is False

@@ -272,9 +272,17 @@ class TestWordMasteryEntryKeys:
         assert entry["templates"]["B"] == ["newer", "shape"]
         assert entry["templates"]["C"] == {"unlocks_after": "B"}
 
-    def test_a_setting_held_under_its_older_name_is_never_filled_again(self):
-        # The learner kept one back swap under the older key: a sample's back_swaps would
-        # win over it on read, so it is not added.
+    @pytest.mark.parametrize(
+        "held",
+        [
+            {"back_audio_swaps": [{"from": "A", "to": "B"}], "swap_from": "D"},
+            {"back_audio": ["A", "", "B"], "swap_to": "F"},
+        ],
+    )
+    def test_a_setting_held_under_its_older_name_is_never_filled_again(self, held):
+        # The learner kept a back swap and a front swap under older keys (either front key
+        # alone stands for the pair): a sample's lists would win over them on read, so
+        # neither is added.
         sample = WordMasteryEntry.from_dict(
             {
                 "templates": {
@@ -288,20 +296,12 @@ class TestWordMasteryEntryKeys:
                 }
             }
         )
-        stored = {
-            "templates": {
-                "T": {
-                    "back_audio_swaps": [{"from": "A", "to": "B"}],
-                    "swap_from": "D",
-                    "swap_to": "F",
-                }
-            }
-        }
+        stored = {"templates": {"T": dict(held)}}
 
         table = sample.merged_into(stored)["templates"]["T"]
 
         assert "back_swaps" not in table and "front_swaps" not in table
-        assert table["back_audio_swaps"] == [{"from": "A", "to": "B"}]
+        assert table == held
 
     def test_the_restated_keys_are_memory_stages_own(self):
         import dataclasses
@@ -418,12 +418,9 @@ class TestTheVoiceAnswerLink:
             VOICE_ANSWER_KEYS,
             VOICE_CARD_KEYS,
         )
-        from omnia.plugins.samples.library.catalog.declarations import (
-            ANSWER_BY_VOICE,
-        )
 
         scopable = NoteTypeSettings.overridable_keys(VoiceAnswerSettings)
-        assert {*VOICE_ANSWER_KEYS, *VOICE_CARD_KEYS, ANSWER_BY_VOICE} <= scopable
+        assert {*VOICE_ANSWER_KEYS, *VOICE_CARD_KEYS} <= scopable
 
 
 class TestTheVoiceAnswerLinkPerCard:
@@ -433,21 +430,19 @@ class TestTheVoiceAnswerLinkPerCard:
         cards={"m2w": {"key_phrases_field": "Word", "stem": False}}
     )
 
-    def test_the_note_type_is_off_and_each_named_card_on(self):
+    def test_the_note_type_is_switched_off_and_each_named_card_on(self):
         repo = FakeRepo()
 
         assert _scope_link(repo).write("V", self.CARDS)
 
         assert repo.sections["voice_answer"]["note_type_overrides"]["22"] == {
             "name": "V",
-            "values": {"answer_by_voice": False},
+            "values": {},
+            "enabled": False,
             "cards": {
                 "m2w": {
-                    "values": {
-                        "answer_by_voice": True,
-                        "key_phrases_field": "Word",
-                        "stem": False,
-                    }
+                    "values": {"key_phrases_field": "Word", "stem": False},
+                    "enabled": True,
                 }
             },
         }
@@ -467,7 +462,7 @@ class TestTheVoiceAnswerLinkPerCard:
             "note_type_overrides": {
                 "22": {
                     "name": "V",
-                    "values": {"answer_by_voice": True},
+                    "values": {"stem": True},
                     "cards": {
                         "m2w": {"values": {"stem": True}},
                         "w2m": {"values": {"language": "en"}},
@@ -480,17 +475,43 @@ class TestTheVoiceAnswerLinkPerCard:
         _scope_link(repo).write("V", self.CARDS)
 
         entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
-        assert entry["values"] == {"answer_by_voice": True}
+        # The learner's scopes keep their switches (none stored: on), whatever the preset says.
+        assert entry["values"] == {"stem": True} and "enabled" not in entry
         assert entry["cards"] == {
-            "m2w": {
-                "values": {
-                    "answer_by_voice": True,
-                    "key_phrases_field": "Word",
-                    "stem": True,
-                }
-            },
+            "m2w": {"values": {"key_phrases_field": "Word", "stem": True}},
             "w2m": {"values": {"language": "en"}},
         }
+
+    def test_only_a_scope_this_write_creates_gets_its_switch(self):
+        # The learner's note type is switched on (nothing stored); the card is new.
+        stored = {"note_type_overrides": {"22": {"name": "V", "values": {}}}}
+        repo = FakeRepo({"voice_answer": stored})
+
+        _scope_link(repo).write("V", self.CARDS)
+
+        entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
+        assert "enabled" not in entry
+        # On, as its note type is: a card stores only how it differs.
+        assert "enabled" not in entry["cards"]["m2w"]
+
+    def test_a_learners_switch_is_never_touched(self):
+        stored = {
+            "note_type_overrides": {
+                "22": {
+                    "name": "V",
+                    "values": {},
+                    "enabled": False,
+                    "cards": {"m2w": {"values": {}, "enabled": False}},
+                }
+            }
+        }
+        repo = FakeRepo({"voice_answer": stored})
+
+        _scope_link(repo).write("V", self.CARDS)
+
+        entry = repo.sections["voice_answer"]["note_type_overrides"]["22"]
+        assert entry["enabled"] is False
+        assert entry["cards"]["m2w"]["enabled"] is False
 
 
 class TestAWholeInstall:
@@ -785,6 +806,22 @@ class TestRetiredFieldsInAStoredEntry:
         assert merged["templates"]["word2mean"]["back_audio_swaps"] == [
             {"from": "Definition (audio)", "to": "Example 1 (audio)"}
         ]
+
+    def test_the_swaps_before_adr_093_are_renamed_too(self):
+        stored = {
+            "templates": {
+                "word2mean": {
+                    "swap_from": "Definition (audio filename)",
+                    "swap_to": "Kept",
+                    "back_audio": ["Example 1 (audio filename)", "", 3],
+                }
+            }
+        }
+
+        table = self._SEED.merged_into(stored)["templates"]["word2mean"]
+
+        assert (table["swap_from"], table["swap_to"]) == ("Definition (audio)", "Kept")
+        assert table["back_audio"] == ["Example 1 (audio)", "", 3]
 
     def test_swaps_and_field_keys_are_renamed_and_the_rest_kept(self):
         merged = self._SEED.merged_into(self._STORED)

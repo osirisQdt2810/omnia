@@ -41,6 +41,8 @@ class NoteTypeRow:
             or deleted): its settings are kept, and it can only be removed.
         differs: How many of its rows differ from the feature's default now.
         stored: False only for a heading (the note type is not stored, some of its cards are).
+        enabled: Whether the feature runs on the scope (``NoteTypeOverrides.enabled``): a
+            switched-off one keeps its settings. True for a heading.
     """
 
     id: str
@@ -50,6 +52,7 @@ class NoteTypeRow:
     missing: bool
     differs: int
     stored: bool
+    enabled: bool = True
 
 
 class NoteTypeListing:
@@ -90,6 +93,7 @@ class NoteTypeListing:
                     missing,
                     self._differs(values) if stored else 0,
                     stored,
+                    self._overrides.enabled(note_type_id) if stored else True,
                 )
             )
             templates = self._templates.get(note_type_id, ())
@@ -106,6 +110,7 @@ class NoteTypeListing:
                         missing or card not in templates,
                         self._differs(self._overrides.values_for(note_type_id, card)),
                         True,
+                        self._overrides.enabled(note_type_id, card),
                     )
                 )
         return rows
@@ -184,6 +189,10 @@ class NoteTypeListing:
     def has_card(self, note_type_id: str, card: str) -> bool:
         """Whether the collection's note type has a card template of that name."""
         return card in self._templates.get(note_type_id, ())
+
+    def templates_of(self, note_type_id: str) -> tuple[str, ...]:
+        """The collection's card templates of the note type, in order (none when it lacks it)."""
+        return self._templates.get(note_type_id, ())
 
     def payload(self) -> dict[str, Any]:
         """What the popover draws: its rows, what it can add, and the badge count."""

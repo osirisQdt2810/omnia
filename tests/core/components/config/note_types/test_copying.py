@@ -38,6 +38,32 @@ class TestCopy:
 
         assert copier.values_of(Scope("1", "c")) == {"a": 1, "b": 9}
 
+    def test_a_card_source_copies_its_values_over_its_note_types(self):
+        copier = _copier(
+            {
+                "1": {
+                    "name": "One",
+                    "values": {"a": 1, "b": 2},
+                    "cards": {"c": {"values": {"b": 9}}},
+                }
+            }
+        )
+
+        stored = copier.copy(Scope("1", "c"), Scope("2"), "Two")
+
+        assert stored["2"] == {"name": "Two", "values": {"a": 1, "b": 9}}
+
+    def test_a_card_target_whose_stored_cards_is_not_a_table_is_refused(self):
+        copier = _copier(
+            {
+                "1": {"name": "One", "values": {"a": 1}},
+                "2": {"name": "Two", "values": {}, "cards": "junk"},
+            }
+        )
+
+        with pytest.raises(ValueError):
+            copier.copy(Scope("1"), Scope("2", "c"), "Two")
+
     def test_the_targets_other_level_and_unknown_keys_are_kept(self):
         copier = _copier(
             {
@@ -82,3 +108,26 @@ class TestMissingFields:
 
     def test_unknown_fields_flag_nothing(self):
         assert ScopeCopy.missing_fields({"field": "X"}, ["field"], []) == []
+
+
+class TestTheSwitchIsNotCopied:
+    def test_a_copy_neither_brings_the_sources_switch_nor_drops_the_targets(self):
+        copier = _copier(
+            {
+                "1": {"name": "One", "values": {"a": 1}, "enabled": False},
+                "2": {
+                    "name": "Two",
+                    "values": {"a": 5},
+                    "cards": {"c": {"values": {"a": 6}, "enabled": True}},
+                },
+            }
+        )
+
+        onto_note_type = copier.copy(Scope("1"), Scope("2"), "Two")
+        onto_card = copier.copy(Scope("1"), Scope("2", "c"), "Two")
+        onto_new = copier.copy(Scope("1"), Scope("3"), "Three")
+
+        assert "enabled" not in onto_note_type["2"]
+        assert onto_note_type["2"]["values"] == {"a": 1}
+        assert onto_card["2"]["cards"]["c"] == {"values": {"a": 1}, "enabled": True}
+        assert onto_new["3"] == {"name": "Three", "values": {"a": 1}}

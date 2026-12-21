@@ -239,8 +239,8 @@ local_model = ""                     # legacy: an old build's local Whisper size
 # Every key below may differ per note type and card (Settings → Voice Answer → Note types /
 # cards), stored under note_type_overrides; a card reads its own, else its note type's, else these.
 # Its answer and key phrases fields are set ONLY there (answer_fields, key_phrases_field): there
-# is no value here; blank = worked out from the card.
-answer_by_voice = true               # false: these cards are not answered by voice
+# is no value here; blank = worked out from the card. A scope may hold enabled = false (beside
+# its values): its settings are kept, but Voice Answer does not answer its cards.
 stem = true                          # word forms match (invest / invested)
 language = "en"                      # two-letter code; empty = detect. ja/zh/th: no key-phrase check
 submit_after_transcribing = true     # typing card: fill + answer; speaking card: flip

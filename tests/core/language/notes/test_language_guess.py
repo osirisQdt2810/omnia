@@ -48,5 +48,14 @@ class TestLanguageGuess:
         # #269 re-review): a vocabulary add-on is exactly where accented head-words live.
         assert LanguageGuess.of(text) == "en"
 
+    @pytest.mark.parametrize("text", ["café", "résumé", "piñata", "naïve café"])
+    def test_a_lone_loan_word_is_english(self, text):
+        # A note's item is often one word: its accents alone do not make it Vietnamese.
+        assert LanguageGuess.of(text) == "en"
+
+    @pytest.mark.parametrize("text", ["cá", "người", "nghiêng", "khuyến", "đi"])
+    def test_a_lone_vietnamese_word_is_vietnamese(self, text):
+        assert LanguageGuess.of(text) == "vi"
+
     def test_a_text_with_no_letters_keeps_the_fallback(self):
         assert LanguageGuess.of("603?", fallback="vi") == "vi"

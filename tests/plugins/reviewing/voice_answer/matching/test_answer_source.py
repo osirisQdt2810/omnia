@@ -14,7 +14,6 @@ from omnia.plugins.reviewing.voice_answer.matching.answer_source import (
     CardView,
     ModelAnswerResolver,
 )
-from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.samples.library.catalog.document import SampleDocument
 from tests.conftest import REPO_ROOT
 
@@ -166,11 +165,9 @@ class TestKeyPhrases:
 class TestTheCardsOwnSwitches:
     _FIELDS = {"Front": "Q", "Back": "A", "Word": "resilience"}
 
-    def test_answer_by_voice_off_answers_nothing(self):
-        resolver = _resolver(answer_by_voice=False, mode="auto")
-
-        assert not resolver.runs and not resolver.hands_free
-        assert resolver.answer(_card(fields=self._FIELDS)) == ModelAnswer()
+    def test_hands_free_is_the_mode_alone(self):
+        assert _resolver(mode="auto").hands_free
+        assert not _resolver(mode="manual").hands_free
 
     def test_stem_off_reaches_the_answer(self):
         answer = _resolver(key_phrases_field="Word", stem=False).answer(

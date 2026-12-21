@@ -19,7 +19,7 @@ One toggle drives it, from the shortcut or the 🎤 button:
      with the key-phrase check, unless the template draws it itself.
 
 Only a card Voice Answer runs on is recorded (:meth:`~.card_reader.CardReader.runs_on`: its
-"Answer by voice"). Every per-card setting is read as the card reads it (card > note type >
+note type or card is not switched off). Every per-card setting is read as the card reads it (card > note type >
 global).
 
 An answer may be empty: a hands-free take (:mod:`.hands_free`, which extends this controller)
@@ -272,10 +272,10 @@ class VoiceController:
         if not self._card.runs_on(card):
             self._bridge.tooltip(
                 t(
-                    "Voice Answer is not set up for this card: turn on Answer by voice for it "
+                    "Voice Answer is off for this card: switch it on with the On/Off icon "
                     "under Voice Answer → Note types / cards.",
-                    "Voice Answer chưa được thiết lập cho thẻ này: hãy bật Trả lời bằng giọng "
-                    "nói cho nó trong Voice Answer → Note type / thẻ.",
+                    "Voice Answer đang tắt cho thẻ này: hãy bật nó bằng biểu tượng Bật/Tắt "
+                    "trong Voice Answer → Note type / thẻ.",
                 )
             )
             return

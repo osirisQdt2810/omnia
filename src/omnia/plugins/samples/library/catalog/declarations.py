@@ -195,8 +195,8 @@ class FieldRenameSeed:
     ``Definition (audio filename) -> Example 1 (audio filename)`` copied from an older version
     of the sample). Left alone it would name fields that are gone, and the sample's own
     swaps would never be filled in over it (``merged_into`` keeps what the learner has). Each
-    ``*_field`` value and each side of each swap is renamed to its successor; every other key
-    is kept as stored. Written with ``NoteTypeEntryLink`` only when an entry exists.
+    ``*_field`` value and each side of each swap (the older ``swap_from``/``swap_to`` and
+    ``back_audio`` slots too) is renamed to its successor; every other key is kept as stored. Written with ``NoteTypeEntryLink`` only when an entry exists.
     """
 
     def __init__(self, renames: Mapping[str, str]) -> None:
@@ -231,6 +231,17 @@ class FieldRenameSeed:
             pairs = out.get(key)
             if isinstance(pairs, list):
                 out[key] = [self._pair(pair) for pair in pairs]
+        # The swaps before ADR-093: a front pair as two names, the back as three slots.
+        for key in ("swap_from", "swap_to"):
+            value = out.get(key)
+            if isinstance(value, str) and value in self._renames:
+                out[key] = self._renames[value]
+        slots = out.get("back_audio")
+        if isinstance(slots, list):
+            out["back_audio"] = [
+                self._renames.get(slot, slot) if isinstance(slot, str) else slot
+                for slot in slots
+            ]
         level_two = out.get(TEMPLATE_LEVEL_TWO_KEY)
         if isinstance(level_two, Mapping) and isinstance(
             level_two.get("targets"), list
@@ -421,9 +432,6 @@ VOICE_CARD_KEYS = (*VOICE_ANSWER_KEYS, "language", "mode", "stem")
 #: The manifest's key for per-card presets, and its "every card" preset.
 _CARDS = "cards"
 _ALL_CARDS = "*"
-#: Voice Answer's "Answer by voice" switch (restated, like the keys above): a preset that names
-#: cards turns it off on the note type and on for each card it names.
-ANSWER_BY_VOICE = "answer_by_voice"
 
 
 @dataclass(frozen=True)
@@ -434,8 +442,9 @@ class VoiceAnswerFields:
     setting its note type, or one card of it, may have its own of (Note types / cards), so the
     sample presets them for its own (the manifest's ``voice_answer`` object): either the keys
     alone, for every card, or ``cards``, one preset per card template it answers by voice
-    (``"*"``: every card). :meth:`scopes` says what each scope gets. The learner can still
-    change them in Voice Answer's settings: an install only fills in what a scope lacks.
+    (``"*"``: every card). :meth:`scopes` says what each scope gets, and :meth:`switches`
+    which of them Voice Answer runs on. The learner can still change them in Voice Answer's
+    settings: an install only fills in what a scope lacks.
 
     Attributes:
         values: ``{key: value}`` for the keys of :data:`VOICE_ANSWER_KEYS` the manifest sets.
@@ -470,17 +479,28 @@ class VoiceAnswerFields:
     def scopes(self) -> dict[str, dict[str, Any]]:
         """``{scope: values}``: ``""`` for the note type, else a card template's name.
 
-        The keys alone, or ``"*"``, are the note type's. Naming cards answers only those by
-        voice: the note type's "Answer by voice" is off, and each named card's is on.
+        The keys alone, or ``"*"``, are the note type's. Naming cards gives the note type a
+        scope of its own too (nothing preset in it), so it can be switched off
+        (:meth:`switches`).
         """
         if not self.cards:
             return {"": dict(self.values)} if self.values else {}
         if _ALL_CARDS in self.cards:
             return {"": dict(self.cards[_ALL_CARDS])}
-        scopes: dict[str, dict[str, Any]] = {"": {ANSWER_BY_VOICE: False}}
+        scopes: dict[str, dict[str, Any]] = {"": {}}
         for name, preset in self.cards.items():
-            scopes[name] = {ANSWER_BY_VOICE: True, **preset}
+            scopes[name] = dict(preset)
         return scopes
+
+    def switches(self) -> dict[str, bool]:
+        """``{scope: on}``: whether Voice Answer runs on each scope of :meth:`scopes`.
+
+        Naming cards answers only those by voice: the note type is switched off, and each named
+        card on. Otherwise every card is answered (``{}``: no switch).
+        """
+        if not self.cards or _ALL_CARDS in self.cards:
+            return {}
+        return {"": False, **{name: True for name in self.cards}}
 
     @classmethod
     def from_dict(cls, data: Any) -> VoiceAnswerFields:

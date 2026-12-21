@@ -316,6 +316,38 @@
         {"do": "js", "code": "(function () { var toast = document.getElementById('omnia-toast'); if (toast) { toast.hidden = true; } })(); document.querySelector('.omnia-main').scrollTop = 0"},
         {"do": "wait", "ms": 400}
       ]
+    },
+    {
+      "id": "18-note-type-rows",
+      "surface": "settings",
+      "pane": "auto_flip",
+      "enable": ["auto_flip"],
+      "steps": [
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"auto_flip\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Speaking (demo)'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-pane[data-nt=\"edit\"] .omnia-nt-fields .omnia-stepper-btn')"},
+        {"do": "click", "selector": ".omnia-nt-fields .omnia-stepper-btn", "index": 3},
+        {"do": "click", "selector": ".omnia-nt-save"},
+        {"do": "wait_for", "js": "document.querySelector('.omnia-nt-badge').textContent === '1'"},
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"auto_flip\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-map-add-input')"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-map-add-input"},
+        {"do": "js", "code": "Array.prototype.filter.call(document.querySelectorAll('.omnia-drop-floating .omnia-drop-item'), function (b) { return b.textContent.trim() === 'Vocab (demo) \u203a Synonym'; })[0].click()"},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-editing') && document.querySelector('.omnia-nt-editing').textContent.indexOf('Synonym') >= 0"},
+        {"do": "click", "selector": ".omnia-nt-fields .omnia-stepper-btn", "index": 3},
+        {"do": "click", "selector": ".omnia-nt-save"},
+        {"do": "wait_for", "js": "document.querySelector('.omnia-nt-badge').textContent === '2'"},
+        {"do": "click", "selector": ".omnia-nt-back"},
+        {"do": "click", "selector": ".omnia-pane[data-pane=\"auto_flip\"] .omnia-nt-button"},
+        {"do": "wait_for", "js": "document.querySelectorAll('.omnia-nt-pop .omnia-nt-switch').length === 2"},
+        {"do": "click", "selector": ".omnia-nt-pop .omnia-nt-switch", "index": 1},
+        {"do": "wait_for", "js": "!!document.querySelector('.omnia-nt-pop .omnia-nt-row[data-off]')"},
+        {"do": "js", "code": "(function () { var toast = document.getElementById('omnia-toast'); if (toast) { toast.hidden = true; } var b = document.querySelector('.omnia-nt-pop .omnia-nt-row[data-off] .omnia-nt-switch'); b.dispatchEvent(new MouseEvent('mouseenter')); b.querySelector('.omnia-nt-tip').style.opacity = '1'; })()"},
+        {"do": "wait", "ms": 400}
+      ],
+      "crop": {"selector": ".omnia-nt-pop", "pad": 16}
     }
   ]
 }

@@ -299,6 +299,8 @@ class AnswerGradingPlugin(FeaturePlugin):
 
     def _status(self, card: Any) -> Optional[GraderStatus]:
         """Describer: the Choice section once a choice or quiz is on the card, else Typing."""
+        if self._off_on(card):
+            return GraderStatus.off_here(self.id, self.name, self.name)
         event = self._answers.latest(card) if self._answers is not None else None
         front, back = anki_compat.card_template_sources(card)
         bands = self._choice_bands_for(card)
@@ -329,6 +331,10 @@ class AnswerGradingPlugin(FeaturePlugin):
             return AdjustedScore.unchanged(score)
         return self._ease.adjust(card, source, score)
 
+    def _off_on(self, card: Any) -> bool:
+        """``card``'s note type or card is switched off: nothing is graded or logged there."""
+        return self._per_type is not None and not self._per_type.enabled_on(card)
+
     def _bands_for(self, card: Any) -> GradingBands:
         """The Typing bands ``card``'s note type grades by (its own, or the feature's)."""
         if self._per_type is None:
@@ -346,8 +352,11 @@ class AnswerGradingPlugin(FeaturePlugin):
 
         ``0`` of ``0`` grades nothing: the press decides. A grade staged here keeps the
         card's typing box out (a pick typed into a hidden box is not typing). The grade goes
-        back to a template that reported, so it can say how the card was graded.
+        back to a template that reported, so it can say how the card was graded. A card
+        switched off grades nothing.
         """
+        if self._off_on(card):
+            return {"ease": None}
         bands = self._choice_bands_for(card)
         graded = bands.grade(event)
         ease: Optional[int] = None
@@ -381,6 +390,9 @@ class AnswerGradingPlugin(FeaturePlugin):
             # it in), which is no typed answer to grade or log.
             return {"ok": True, "skipped": "chose"}  # i18n: keep
         card = anki_compat.current_card()
+        if self._off_on(card):
+            # Switched off here: the learner's own press stands, and nothing is logged.
+            return {"ok": True, "skipped": "off"}  # i18n: keep
         # The accuracy, with the adjustments declared for a typed answer (a hint's penalty,
         # a Level-2 reward, ADR-112): the adjusted score is the one graded, explained and
         # carried by the measured ease.

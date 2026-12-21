@@ -38,8 +38,8 @@ Bạn học một thẻ luyện nói:
      **Cách bắt đầu ghi âm** tới **Điểm câu trả lời nói**, và cả **Model giọng nói** lẫn **Model chấm điểm**
      ([Model riêng cho từng note type](#model-riêng-cho-từng-note-type)); phím tắt và nút 🎤
      giống nhau ở mọi nơi.
-   - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tùy chỉnh note type với **Trả lời bằng
-     giọng nói** tắt, rồi tùy chỉnh thẻ của nó (ví dụ *mean2word*) với mục đó bật.
+   - **Chỉ một thẻ của note type trả lời bằng giọng nói:** tắt note type bằng biểu tượng
+     **Bật/Tắt**, rồi thêm thẻ của nó (ví dụ *mean2word*) và bật thẻ đó. Cài đặt vẫn được giữ.
 4. **Gặp thẻ.** Thẻ hỏi *Describe your morning routine.* Field **KeyPhrases** của nó liệt kê bốn
    ý cần nói.
 
@@ -303,8 +303,8 @@ Answer Grading đo thêm chính tả.
 
 #### Những gì nó không làm được
 
-- **Chỉ những thẻ trả lời bằng giọng nói:** thẻ mà note type của nó (hoặc cài đặt riêng của thẻ)
-  tắt **Trả lời bằng giọng nói** thì không được ghi âm.
+- **Chỉ những thẻ trả lời bằng giọng nói:** thẻ mà note type của nó (hoặc chính thẻ) tắt Voice
+  Answer ở **Note type / thẻ** thì không được ghi âm.
 - **Phải có gì đó để chấm:** cụm từ khóa, hoặc đáp án tối đa 15 từ. Đáp án dài mà không có cụm từ
   khóa thì chỉ được hiện ra, không bao giờ được chấm.
 - **Thẻ có lựa chọn:** nói chữ cái, số hoặc nội dung của lựa chọn thì lựa chọn đó được chọn; Voice
@@ -487,7 +487,8 @@ chấm.
      xong và qua **Bắt đầu nghe sau** (1 giây). Nói “done” khi audio còn phát thì không được tính.
    - *Thủ công*: nhấn phím ghi âm hoặc nút 🎤 một lần ở mặt sau; sau đó nó nghe y như vậy.
 3. **Nói “done”.** Chỉ đúng từ đó được tính (“Done.”, “okay, done” được; “down” hay “dawn” thì
-   không). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
+   không), cùng các từ của chính note khi note type của nó liệt kê chúng (*Qua thẻ bằng cách nói
+   một từ của note*, bên dưới). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
 cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc khi bạn không nói gì suốt **Tắt micro
@@ -518,8 +519,8 @@ thúc bằng thêm một từ nói thành tiếng.
    được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*), rồi **Lưu cho
    note type này**.
 3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
-   cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được: thẻ nào cũng
-   kết thúc bằng một đáp án nói thành tiếng.
+   cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
+   nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
 
    ![Trang của một note type, Ở đáp án: Nói một từ để qua thẻ đang bật, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập](images/17-words.vi.png)
 
@@ -595,7 +596,7 @@ làm theo công tắc của nó:
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
 3. **Đúng:** thẻ tiếp theo đến (khi bật **Tiếp tục luyện khi đã nói đúng**, thẻ ở lại cho tới
-   khi bạn nói *“done”*). **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
+   khi bạn nói *“done”*, hoặc một từ của note khi note type của nó liệt kê chúng). **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
 
 Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
 *pounce*: *Correct*, rồi thẻ tiếp theo.
@@ -672,8 +673,8 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   **Đầy đủ**. Các hàng của nó (**Ở đáp án**) tách riêng khỏi các hàng của câu hỏi.
 - **Các mục ở mặt sau được nghe bằng ngôn ngữ của chính chúng** (tiếng Anh hoặc tiếng Việt,
   nhận ra từ các mục; nếu không thì theo **Ngôn ngữ bạn trả lời** của thẻ): từ đồng nghĩa tiếng
-  Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ trả lời bằng giọng
-  nói (bật **Trả lời bằng giọng nói**). Các mục chỉ để qua thẻ: không có gì nói ở mặt sau được
+  Anh vẫn qua thẻ được cả trên thẻ bạn trả lời bằng tiếng Việt. Chỉ trên thẻ mà Voice
+  Answer đang bật. Các mục chỉ để qua thẻ: không có gì nói ở mặt sau được
   chấm.
 - **Quy tắc Python chỉ ở trên máy tính này:** một field đọc bằng **Python** của bạn sẽ được đọc
   theo cách **Tự động** trên máy khác, và thẻ của nó cho biết điều đó.
@@ -698,7 +699,7 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 | Câu trả lời không kết thúc khi quạt hoặc tiếng rè vẫn kêu | Với *Tiêu chuẩn*, tiếng ồn nghe như giọng nói. Đặt **Cách xử lý tiếng ồn** thành *Chống ồn*, và tăng **Độ khắt khe với giọng nói** nếu nó vẫn chờ. |
 | Tai nghe nghe như đang gọi điện khi nó lắng nghe | Micro của tai nghe đã mở ở chế độ gọi. Chọn micro có sẵn của máy ở **Micro**. |
 | Nó chuyển sang *nhấn để dừng* | Omnia không nghe trực tiếp được micro. Kiểm tra thiết bị thu âm, hoặc thử thiết bị khác (tai nghe Bluetooth có thể gây ra điều này), rồi nhấn phím tắt hoặc 🎤 để kết thúc câu trả lời: nó vẫn được ghi âm và chấm như bình thường. |
-| *"Voice Answer chưa được thiết lập cho thẻ này"* | **Trả lời bằng giọng nói** đang tắt cho thẻ này hoặc note type của nó. Mở **Note type / thẻ**, chọn thẻ, **Tùy chỉnh**, rồi bật nó. |
+| *"Voice Answer đang tắt cho thẻ này"* | Thẻ, hoặc note type của nó, đang bị tắt ở **Note type / thẻ**. Mở nó ở đó và bật lại bằng biểu tượng **Bật/Tắt** của nó. |
 | Một thẻ không bao giờ được chấm | **Chấm câu trả lời nói** đang tắt cho thẻ đó, hoặc thẻ không có cụm từ khóa và đáp án dài hơn 15 từ. Mở **Note type / thẻ**, thêm note type của nó và chọn **Field cụm từ khóa**. |
 | Một dạng của từ bạn đã nói bị đánh ✗ | **Đưa về từ gốc** của thẻ đang tắt: chỉ đúng từ đó mới được tính. Bật nó lên nếu một dạng khác cũng nên được tính. |
 | Lời bạn nói bị so với sai đoạn chữ | Mở **Note type / thẻ**, thêm [note type](../glossary/README.vi.md#note-type) và chọn **Field đáp án mẫu** của nó. |

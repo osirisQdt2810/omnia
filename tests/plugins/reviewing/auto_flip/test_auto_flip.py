@@ -1733,3 +1733,98 @@ class TestPerNoteType:
         gui_hooks.reviewer_did_show_question.fire(self._card(7))
         assert schedule[-1][0] == 3000
         plugin.on_disable(ctx)
+
+
+class TestSwitchedOff:
+    """A note type or card switched off is never flipped; its settings are kept."""
+
+    _card = staticmethod(TestPerNoteType._card)
+
+    @staticmethod
+    def _enabled(monkeypatch, schedule, overrides):
+        from omnia.core.components.config.note_types import OVERRIDES_KEY
+
+        _fake_mw(monkeypatch, schedule, [])
+        _record_reviewer_eval(monkeypatch)
+        section = {
+            "delay_question_seconds": 3,
+            "wait_for_audio": False,
+            OVERRIDES_KEY: overrides,
+        }
+        ctx = types.SimpleNamespace(
+            plugin_id="auto_flip",
+            ease=EasePipeline(),
+            settings=AutoFlipSettings.parse_obj(section),
+            config=types.SimpleNamespace(raw_section=lambda _id: section),
+        )
+        plugin = AutoFlipPlugin()
+        plugin.on_enable(ctx)
+        plugin._on_toggle(True)
+        return plugin, ctx
+
+    _OFF_TYPE = {"42": {"name": "Listening", "values": {}, "enabled": False}}
+
+    def test_an_off_note_type_arms_nothing_and_another_flips(
+        self, gui_hooks, monkeypatch
+    ):
+        schedule: list = []
+        plugin, ctx = self._enabled(monkeypatch, schedule, self._OFF_TYPE)
+
+        gui_hooks.reviewer_did_show_question.fire(self._card(42))
+        gui_hooks.reviewer_did_show_answer.fire(self._card(42))
+        assert schedule == []
+        assert plugin._delays_for(self._card(42)) == (False, 0, 0)
+        gui_hooks.reviewer_did_show_question.fire(self._card(7))
+        assert schedule[-1][0] == 3000
+        plugin.on_disable(ctx)
+
+    def test_the_runtime_neither_flips_nor_grades_an_off_card(
+        self, gui_hooks, monkeypatch
+    ):
+        from omnia.core.components import services
+        from omnia.plugins.reviewing.auto_flip import RUNTIME_SERVICE
+
+        plugin, ctx = self._enabled(monkeypatch, [], self._OFF_TYPE)
+        runtime = services.lookup(RUNTIME_SERVICE)
+
+        assert not runtime.flips_question(self._card(42))
+        assert not runtime.grades(self._card(42))
+        assert runtime.grades(self._card(7))
+        plugin.on_disable(ctx)
+
+    def test_its_status_is_off_here(self, gui_hooks, monkeypatch):
+        plugin, ctx = self._enabled(monkeypatch, [], self._OFF_TYPE)
+
+        status = plugin._status(self._card(42))
+        assert (status.applies, status.state, status.presses) == (
+            False,
+            "off here",
+            None,
+        )
+        assert plugin._status(self._card(7)).state == "will grade Good"
+        plugin.on_disable(ctx)
+
+    def test_a_card_switched_off_under_an_on_note_type(self, gui_hooks, monkeypatch):
+        overrides = {
+            "42": {
+                "name": "Listening",
+                "values": {},
+                "cards": {"Reverse": {"values": {}, "enabled": False}},
+            }
+        }
+        schedule: list = []
+        plugin, ctx = self._enabled(monkeypatch, schedule, overrides)
+
+        gui_hooks.reviewer_did_show_question.fire(self._card(42, "Reverse"))
+        assert schedule == []
+        gui_hooks.reviewer_did_show_question.fire(self._card(42, "Card 1"))
+        assert schedule[-1][0] == 3000
+        plugin.on_disable(ctx)
+
+    def test_nothing_stored_flips_as_before(self, gui_hooks, monkeypatch):
+        schedule: list = []
+        plugin, ctx = self._enabled(monkeypatch, schedule, {})
+
+        gui_hooks.reviewer_did_show_question.fire(self._card(42))
+        assert schedule[-1][0] == 3000
+        plugin.on_disable(ctx)

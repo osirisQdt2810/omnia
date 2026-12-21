@@ -213,6 +213,12 @@ class CoverageGrader:
             return None
         return self.status(plugin_id, name, report, spoken=spoken, adjust=adjust)
 
+    @staticmethod
+    def label() -> str:
+        """The grader's tag in Grading Status, beside Typing's "Gõ"."""
+        # A spoken answer, not a TTS "Voice" ("Giọng").
+        return t("Voice", "Nói")  # i18n: keep
+
     def status(
         self,
         plugin_id: str,
@@ -224,8 +230,7 @@ class CoverageGrader:
     ) -> GraderStatus:
         """What grading will do to the card on screen (waiting, or the measured grade, with
         its breakdown: "correct 100% × speed 0.92 = 92% → Good")."""
-        # The grader's tag beside Typing → "Gõ": a spoken answer, not a TTS "Voice" ("Giọng").
-        label = t("Voice", "Nói")  # i18n: keep
+        label = self.label()
         if report is None or report.grade_score is None:
             return GraderStatus(
                 plugin_id,
@@ -290,7 +295,7 @@ class CoverageGrader:
         return GraderStatus(
             plugin_id,
             name,
-            t("Voice", "Nói"),  # i18n: keep
+            CoverageGrader.label(),
             t("measured: {grade}", "đã đo: {grade}", grade=EASE_NAMES[ease]),
             t(
                 "Nothing was said; this replaces the button you press.",

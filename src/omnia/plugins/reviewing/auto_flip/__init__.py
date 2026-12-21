@@ -412,6 +412,10 @@ class AutoFlipPlugin(FeaturePlugin):
 
     def _status(self, card: Any) -> GraderStatus:
         """Describer: will the timer grade ``card`` Good, and if not, why not."""
+        if self._per_type is not None and not self._per_type.enabled_on(card):
+            return GraderStatus.off_here(
+                self.id, self.name, i18n.t("Auto-flip", "Tự lật")
+            )
         deck_enabled, q_delay, a_delay = self._delays_for(card)
         state = FlipState(
             active=self._active,
@@ -444,9 +448,9 @@ class AutoFlipPlugin(FeaturePlugin):
 
         A deck's own row wins over the card's own delays, which win over its note type's,
         which win over the feature's (ADR-090, ADR-098); a row that defers to the global delays
-        reads the card's or note type's.
+        reads the card's or note type's. A card whose scope is switched off never flips.
         """
-        if self._per_type is None:
+        if self._per_type is None or not self._per_type.enabled_on(card):
             return (False, 0, 0)
         # Filtered/cram cards: key the override off the original (home) deck, not the
         # temporary filtered deck — matching how Anki resolves per-deck config.

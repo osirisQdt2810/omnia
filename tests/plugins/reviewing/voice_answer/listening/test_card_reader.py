@@ -16,6 +16,7 @@ from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
 from omnia.plugins.reviewing.voice_answer.listening.recognition import HintAids
 from omnia.plugins.reviewing.voice_answer.matching.grading import CoverageGrader
+from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
 from omnia.plugins.reviewing.voice_answer.matching.score import ScoreOptions
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     FakeBridge,
@@ -72,13 +73,25 @@ class TestThePrecedence:
 
     def test_only_one_card_of_a_note_type_answered_by_voice(self):
         section = scoped_section(
-            {"answer_by_voice": False}, {"Card 2": {"answer_by_voice": True}}
+            {}, {"Card 2": {}}, switches={"": False, "Card 2": True}
         )
         reader = _reader(section)
 
         assert not reader.runs_on(_CARD_1)
         assert reader.runs_on(_CARD_2)
         assert reader.runs_on(_OTHER)
+
+    def test_a_card_switched_off_has_no_answer_and_is_not_hands_free(self):
+        section = scoped_section(
+            {"mode": "auto"}, {"Card 2": {}}, switches={"": False, "Card 2": True}
+        )
+        reader = _reader(section)
+
+        assert not reader.hands_free(_CARD_1)
+        assert reader.hands_free(_CARD_2)
+        assert reader.model_answer(_CARD_1) == ModelAnswer()
+        # Its settings are kept: they still read as stored.
+        assert reader.settings(_CARD_1).mode == "auto"
 
     def test_without_scopes_every_card_reads_the_global_settings(self):
         reader = CardReader(VoiceAnswerSettings(language="de"), FakeBridge())

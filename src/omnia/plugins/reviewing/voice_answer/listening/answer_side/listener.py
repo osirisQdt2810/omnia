@@ -290,8 +290,13 @@ class BackListener:
 
     # --- what this back does ------------------------------------------------------------
     def _ready(self, card: Any) -> BackPlan:
-        """Work out what ``card``'s back does, after its first answer's verdict."""
-        plan = BackPlan.of(self._card.settings(card))
+        """Work out what ``card``'s back does, after its first answer's verdict (nothing on a
+        card Voice Answer does not run on)."""
+        plan = (
+            BackPlan.of(self._card.settings(card))
+            if self._card.runs_on(card)
+            else BackPlan()
+        )
         self._plan = plan
         self._action = plan.action(self._judge.judge(self._result_for(card)))
         self._done = self._done_of(card, plan.done)

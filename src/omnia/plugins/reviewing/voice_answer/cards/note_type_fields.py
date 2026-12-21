@@ -7,10 +7,8 @@ shared Note types / cards button; ADR-090, ADR-098), in the group of the flow it
 itself, is customised there; the two field settings have none (``scoped_only``): only a note
 type or card names its own fields, and blank detects them from the card.
 
-- Whether Voice Answer listens on the card at all (``answer_by_voice``, Listening): off on a
-  note type and on for one of its cards answers that card only.
-- Stemming (Word match), its model answer fields (Answer matching) and its key phrases field
-  (Key phrase matching).
+- Its model answer fields and its key phrases field (The card's answer), and stemming (Answer
+  match, under Grading).
 - What the card does once an answer is written down (After answering,
   :mod:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing`).
 
@@ -57,36 +55,6 @@ ONLY_WITH_KEY_PHRASES = Text(
     "Only for note types with key phrases", "Chỉ cho note type có cụm từ khóa"
 )
 
-ANSWER_BY_VOICE = Field(
-    True,
-    per_note_type=True,
-    title=Text("Answer by voice", "Trả lời bằng giọng nói"),
-    section=sections.LISTENING,
-    description=Help(
-        what=Text(
-            "Whether Voice Answer listens on these cards.",
-            "Voice Answer có nghe trên các thẻ này hay không.",
-        ),
-        why=Text(
-            "Answer only the cards you want to say aloud by voice.",
-            "Chỉ trả lời bằng giọng nói những thẻ bạn muốn nói ra.",
-        ),
-        example=Text(
-            "To answer only one card of a note type by voice: Note types / cards → "
-            "the note type → turn this off; then its card (for example mean2word) → "
-            "Customise → switch it on.",
-            "Để chỉ trả lời một thẻ của note type bằng giọng nói: Note type / thẻ → "
-            "note type đó → tắt mục này; rồi thẻ của nó (ví dụ mean2word) → Tùy chỉnh "
-            "→ bật mục này.",
-        ),
-        watch_out=Text(
-            "Off: the 🎤 and the shortcut say the card is not set up; nothing is heard "
-            "or graded.",
-            "Tắt: nút 🎤 và phím tắt báo thẻ chưa được thiết lập; không nghe và không "
-            "chấm gì.",
-        ),
-    ),
-)
 ANSWER_FIELDS = Field(
     "",
     per_note_type=True,

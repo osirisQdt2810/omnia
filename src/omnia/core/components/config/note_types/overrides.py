@@ -14,6 +14,12 @@ but no ``values`` table means only those cards have settings of their own, not t
 ``name`` is for display (a renamed note type keeps its id). The map is synced with the
 section, and an older build keeps it as an unknown key (ADR-010).
 
+A stored scope may be switched off (:data:`ENABLED_KEY`, beside its ``values``): its settings
+are kept, but the feature does not run on its cards. A note type stores ``"enabled": false``
+(on is the key's absence); a card stores a bool only where it differs from its note type's
+switch. A card's own bool wins, else its note type's switch, else on. Only a literal bool on a
+stored scope counts (a note type's ``true`` changes nothing); anything else reads as unset.
+
 Read leniently: a map, an entry, a ``values``, a ``cards`` or a card that is not a table counts
 as absent, and nothing is rewritten on load. Written by merging: every other entry, every other
 card, and every key of an entry or value this build does not know, is kept as stored
@@ -31,6 +37,8 @@ from typing import Any
 
 #: The key of the override map inside a feature's section.
 OVERRIDES_KEY = "note_type_overrides"
+#: The key of a scope's on/off switch, beside its ``values``.
+ENABLED_KEY = "enabled"
 #: The key of an entry's card scopes.
 _CARDS = "cards"
 #: The key of a scope's values.
@@ -46,12 +54,14 @@ class OverrideEntry:
         name: The note type's name when it was saved: shown for one the collection lacks.
         values: The settings the scope has of its own (a full copy since ADR-098).
         card: ``""`` for the note type itself, else the card template's name.
+        enabled: The scope's own switch as stored, or None when it stores no bool.
     """
 
     note_type_id: str
     name: str
     values: Mapping[str, Any]
     card: str = ""
+    enabled: bool | None = None
 
 
 class NoteTypeOverrides:
@@ -83,11 +93,18 @@ class NoteTypeOverrides:
             label = name if isinstance(name, str) else ""
             values = self._values(str(key))
             if values is not None:
-                found.append(OverrideEntry(str(key), label, values))
+                found.append(
+                    OverrideEntry(str(key), label, values, enabled=self._switch(entry))
+                )
+            cards = self._cards(entry)
             for card in self.cards_of(key):
                 found.append(
                     OverrideEntry(
-                        str(key), label, self._values(str(key), card) or {}, card
+                        str(key),
+                        label,
+                        self._values(str(key), card) or {},
+                        card,
+                        self._switch(cards.get(card)),
                     )
                 )
         return found
@@ -100,6 +117,69 @@ class NoteTypeOverrides:
     def has(self, note_type_id: int | str, card: str = "") -> bool:
         """Whether the scope is stored: its ``values`` is a table (an empty one counts)."""
         return self._values(str(note_type_id), card) is not None
+
+    def enabled(self, note_type_id: int | str, card: str = "") -> bool:
+        """Whether the feature runs on the scope: the card's own bool, else its note type's
+        switch (a stored ``false`` is off), else on. A scope not stored has no switch.
+        """
+        key = str(note_type_id)
+        if card and self.has(key, card):
+            own = self._switch(self._cards(self._map.get(key)).get(card))
+            if own is not None:
+                return own
+        if not self.has(key):
+            return True
+        return self._switch(self._map.get(key)) is not False
+
+    def with_enabled(
+        self, note_type_id: int | str, on: bool, *, card: str = ""
+    ) -> dict[str, Any]:
+        """The whole map, with one stored scope switched ``on`` or off (a deep copy).
+
+        A note type switched off stores ``"enabled": false``; switched on, the key goes. A card
+        stores its bool only where it differs from its note type's switch; else the key goes.
+        So a note type's switch also drops each of its cards' bools that now equals it.
+        Everything else stored (other entries, the scope's values and other keys) is kept.
+
+        Raises:
+            ValueError: The scope is not stored (nothing to switch), or its note type's stored
+                ``cards`` is not a table.
+        """
+        key = str(note_type_id)
+        if not self.has(key, card):
+            raise ValueError(
+                f"note type {key}{'/' + card if card else ''}: not stored, so no switch"
+            )
+        result = self.raw()
+        entry = result[key] = dict(result[key])
+        if card:
+            cards = entry[_CARDS] = dict(entry[_CARDS])
+            scope = cards[card] = dict(cards[card])
+            unset = on == self.enabled(key)
+        else:
+            scope = entry
+            unset = on
+        if unset:
+            scope.pop(ENABLED_KEY, None)
+        else:
+            scope[ENABLED_KEY] = on
+        if not card:
+            self._drop_agreeing_cards(entry, on)
+        return result
+
+    @classmethod
+    def _drop_agreeing_cards(cls, entry: dict[str, Any], on: bool) -> None:
+        """Drop each card bool of ``entry`` (copied as it goes) that equals ``on``."""
+        cards = entry.get(_CARDS)
+        if not isinstance(cards, Mapping):
+            return
+        agreeing = [name for name, scope in cards.items() if cls._switch(scope) is on]
+        if not agreeing:
+            return
+        cards = entry[_CARDS] = dict(cards)
+        for name in agreeing:
+            scope = cards[name] = dict(cards[name])
+            scope.pop(ENABLED_KEY)
 
     def cards_of(self, note_type_id: int | str) -> list[str]:
         """The card templates of the note type with a readable scope, in stored order."""
@@ -198,6 +278,14 @@ class NoteTypeOverrides:
             else {}
         )
         return {**kept, **deepcopy(dict(values))}
+
+    @staticmethod
+    def _switch(scope: Any) -> bool | None:
+        """A scope's stored switch: a literal bool, else None (unset)."""
+        if not isinstance(scope, Mapping):
+            return None
+        value = scope.get(ENABLED_KEY)
+        return value if isinstance(value, bool) else None
 
     @staticmethod
     def _cards(entry: Any) -> Mapping[str, Any]:

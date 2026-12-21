@@ -154,6 +154,11 @@ class TestRegistration:
         assert cls.enabled_by_default is False
         assert cls.config_model is VoiceAnswerSettings
 
+    def test_its_former_answer_by_voice_becomes_the_scope_switch(self):
+        # Core moves a stored "answer_by_voice" into the scopes' switches once, at startup.
+        assert VoiceAnswerPlugin.former_scope_switch == "answer_by_voice"
+        assert "answer_by_voice" not in VoiceAnswerSettings.__fields__
+
 
 class TestWhatItSays:
     """No word of the deleted local speech engine (§5.1): a model is picked, in EN and VI."""
@@ -453,6 +458,18 @@ class TestGrading:
         real = ease.decide(card, 3, ease_max=4)
         assert real.final == 2
         assert ease.decide(card, 3, ease_max=4).final == 3  # consumed
+
+    def test_a_card_switched_off_is_off_here_and_not_graded(self, env):
+        env.enable(
+            section=scoped_section({}, switches={"": False}), grade_from_coverage=True
+        )
+        card = env.bridge.card
+        env.plugin._controller.toggle()
+
+        assert env.ctx.ease.decide(card, 3, ease_max=4).final == 3
+        status = env.plugin._status(card)
+        assert status is not None and not status.applies
+        assert status.state == "off here"
 
     def test_a_card_another_feature_asks_itself_is_not_graded_here(self, env):
         env.enable(grade_from_coverage=True)
@@ -1168,6 +1185,8 @@ class TestPronunciationCheckWiring:
         js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
         # The button, not the speaking card's panel (whose script fires "omnia:voice").
         assert "omnia-pron-open" not in js and len(self._takes(env)) == 1
+        (pron,) = [s for s in env.ctx.bar.specs() if s["plugin"] == "voice_answer.pron"]
+        assert pron["enabled"] is True
 
     def test_a_card_never_answered_by_voice_offers_nothing(self, env):
         env.enable()
@@ -1190,7 +1209,9 @@ class TestPronunciationCheckWiring:
         env.hooks.reviewer_did_show_question.fire(FakeCard(8))
         env.hooks.state_did_undo.fire(object())
         env.hooks.reviewer_did_show_question.fire(FakeCard(7))
-        assert env.plugin._check._check is not None  # the take is back for the bar's 🗣
+        # The take is back for the bar's 🗣, and it is card 7's.
+        assert env.plugin._check._check is not None
+        assert env.plugin._check._check.card_id == 7
 
     def test_a_question_after_undo_of_another_card_lets_the_take_go(self, env):
         env.enable()

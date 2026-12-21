@@ -68,6 +68,37 @@ class TestRows:
         assert all(row.missing for row in rows)
 
 
+class TestEnabled:
+    def test_each_row_says_whether_the_feature_runs_there_and_a_heading_is_on(self):
+        stored = {
+            "42": {"name": "Basic", "values": {}, "enabled": False},
+            "7": {
+                "name": "Vocab",
+                "values": {},
+                "enabled": False,
+                "cards": {
+                    "word2mean": {"values": {}, "enabled": True},
+                    "mean2word": {"values": {}},
+                },
+            },
+            "8": {"name": "Pairs", "cards": {"b": {"values": {}, "enabled": False}}},
+        }
+        rows = NoteTypeListing(NoteTypeOverrides(stored), _COLLECTION).rows()
+
+        assert [(row.label, row.stored, row.enabled) for row in rows] == [
+            ("Basic", True, False),
+            ("Pairs", False, True),  # a heading: its note type has no switch
+            ("Pairs › b", True, False),
+            ("Vocab", True, False),
+            ("Vocab › word2mean", True, True),  # its own switch wins
+            ("Vocab › mean2word", True, False),  # it follows its note type
+        ]
+
+    def test_templates_of_are_the_collections_in_order(self):
+        assert _listing().templates_of("7") == ("word2mean", "mean2word")
+        assert _listing().templates_of("1234") == ()
+
+
 class TestAddable:
     def test_unstored_note_types_and_cards_of_note_types_with_two_templates(self):
         assert _listing().addable() == [
@@ -91,6 +122,7 @@ class TestAddable:
             "missing": False,
             "differs": 2,
             "stored": True,
+            "enabled": True,
         }
 
     def test_names_and_labels_prefer_the_live_name(self):

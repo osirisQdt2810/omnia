@@ -3,8 +3,8 @@
 - ``after_transcribing``: What a card does once a spoken answer is written down, and when
   nothing is heard (:class:`AfterTranscribing`).
 - ``match_fields``: The words of the answer-matching settings, and their fields.
-- ``note_type_fields``: The card settings (whether it is answered by voice, its answer and key
-  phrases fields, stemming, the Advanced group) and the choice tables the settings share.
+- ``note_type_fields``: The card settings (its answer and key phrases fields, stemming, the
+  Advanced group) and the choice tables the settings share.
 - ``score_setup``: The words of the spoken score's settings, and their fields.
 - ``scoring_form``: What the form says of the Scoring method on one page
   (:class:`ScoringFormNotes`: the method in use).
