@@ -288,12 +288,19 @@ class TestWordMasteryEntryKeys:
             ManifestError,
         )
 
-        pairs = [{"from": "A", "to": "B"}, {"from": "A", "to": "C"}]
+        pairs = [
+            {"from": "A", "to": "B"},
+            {"from": "A", "to": "C", "both": True, "with": [{"from": "D", "to": "E"}]},
+        ]
         good = WordMasteryEntry.from_dict(
-            {"templates": {"T": {"swap_share": 0.7, "back_audio_swaps": pairs}}}
+            {"templates": {"T": {"swap_share": 0.7, "back_swaps": pairs}}}
         )
-        assert good.templates["T"]["back_audio_swaps"] == pairs
-        assert good.field_names() == {"A", "B", "C"}
+        # Written out: every group with its linked pairs (``with``, empty for none).
+        assert good.templates["T"]["back_swaps"] == [
+            {"from": "A", "to": "B", "with": []},
+            {"from": "A", "to": "C", "both": True, "with": [{"from": "D", "to": "E"}]},
+        ]
+        assert good.field_names() == {"A", "B", "C", "D", "E"}
         for bad in (
             {"core_templates": ["T"]},
             {"templates": {"T": {"unknown": 1}}},
@@ -709,7 +716,7 @@ class TestRetiredFieldsInAStoredEntry:
         "threshold": 3,
         "templates": {
             "word2mean": {
-                "back_audio_swaps": [
+                "back_swaps": [
                     {
                         "from": "Definition (audio filename)",
                         "to": "Example 1 (audio filename)",
@@ -732,7 +739,7 @@ class TestRetiredFieldsInAStoredEntry:
         merged = self._SEED.merged_into(self._STORED)
 
         table = merged["templates"]["word2mean"]
-        assert table["back_audio_swaps"] == [
+        assert table["back_swaps"] == [
             {"from": "Definition (audio)", "to": "Example 1 (audio)"}
         ]
         assert table["answer_field"] == "Definition (audio)"
@@ -754,7 +761,7 @@ class TestRetiredFieldsInAStoredEntry:
         assert link.has_entry("Vocab")
         assert link.write("Vocab", self._SEED)
         stored = repo.sections["word_mastery"]["note_types"]["Vocab"]
-        assert stored["templates"]["word2mean"]["back_audio_swaps"][0]["to"] == (
+        assert stored["templates"]["word2mean"]["back_swaps"][0]["to"] == (
             "Example 1 (audio)"
         )
 

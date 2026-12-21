@@ -34,7 +34,7 @@ _BACK = SwapPair("Def audio", "Ex audio")
 
 
 def _spec(**values) -> TemplateSpec:
-    pairs = {"front_swaps": (_FRONT,), "back_audio_swaps": (_BACK,)}
+    pairs = {"front_swaps": (_FRONT,), "back_swaps": (_BACK,)}
     return TemplateSpec("mean2word", answer_field="Word", **{**pairs, **values})
 
 
@@ -69,7 +69,7 @@ class TestWhatIsTried:
     def test_at_most_a_few_notes_a_pair(self):
         notes = [(i, dict(_NOTES[0][1], Example="x")) for i in range(50)]
         renders = _Renders(RenderOutcome("x", "x"))
-        RenderTrial(renders).run(_spec(back_audio_swaps=()), notes)
+        RenderTrial(renders).run(_spec(back_swaps=()), notes)
         assert len(renders.asked) == NOTES_PER_PAIR
 
     def test_a_note_with_no_card_of_the_template_is_not_counted(self):
@@ -84,15 +84,15 @@ class TestWhatItFinds:
 
     def test_a_blank_front(self):
         found = RenderTrial(_Renders(RenderOutcome("[[type:Word]]", "ok"))).run(
-            _spec(back_audio_swaps=()), _NOTES
+            _spec(back_swaps=()), _NOTES
         )
         assert _codes(found) == [("front_empty", 3, 3)] and found[0].blocks
 
     def test_the_answer_still_shown_is_a_warning_only_when_it_should_be_hidden(self):
         shown = _Renders(RenderOutcome("She was resilient.", "ok"))
-        found = RenderTrial(shown).run(_spec(back_audio_swaps=()), _NOTES)
+        found = RenderTrial(shown).run(_spec(back_swaps=()), _NOTES)
         assert _codes(found) == [("front_unmasked", 3, 3)] and not found[0].blocks
-        unmasked = _spec(back_audio_swaps=(), swap_mask=False)
+        unmasked = _spec(back_swaps=(), swap_mask=False)
         assert RenderTrial(shown).run(unmasked, _NOTES) == []
 
     def test_each_finding_names_its_pair(self):

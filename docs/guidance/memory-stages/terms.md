@@ -83,11 +83,12 @@ Two weeks after learning *resilient* you type it from its definition.
 
 **What it is**
 
-Once a card reaches the type form, asking from another field than the template's own, a share of
-the reviews (**Swap share**, 70 % by default), with the answer hidden in it. You list pairs of
-fields per card template under **Front: ask from**; a review that swaps picks one pair at random
-among those whose second field the note fills. Its companion fields go along. Your card template
-is never changed.
+Once a card reaches the type form, showing another field in place of one the template shows, a
+share of the reviews (**Swap share**, 70 % by default), with the answer hidden in it. You list
+groups per card template under **Front swaps**: a pair (→ one way, ↔ both ways, each in the
+other's place) and the pairs linked to it with **+**, which swap with it (a sentence and its
+audio). A review that swaps picks one group at random among those whose second field the note
+fills. Any field may stand in for any other. Your card template is never changed.
 
 **Example**
 
@@ -99,8 +100,9 @@ second example, instead of the definition.
 **What it is**
 
 Other audio a card's back plays instead of its own, once the card reaches the
-[type form](#type-form), a share of the reviews: pairs of audio fields you list per card template
-under **Back: play audio**, one picked at random. Any card template can have them.
+[type form](#type-form), a share of the reviews: groups you list per card template under **Back
+swaps**, one picked at random; a back swap may show any other field too. Any card template can
+have them.
 
 **Example**
 

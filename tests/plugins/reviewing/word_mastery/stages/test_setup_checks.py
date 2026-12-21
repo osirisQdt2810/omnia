@@ -11,6 +11,7 @@ from omnia.plugins.reviewing.word_mastery.stages.setup_checks import (
 )
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
+    SwapLink,
     SwapPair,
     TemplateSpec,
 )
@@ -74,7 +75,7 @@ def _front(source: str, target: str) -> tuple[SwapPair, ...]:
 
 
 def _card1_audio(source: str, target: str) -> TemplateSpec:
-    return TemplateSpec("Card 1", back_audio_swaps=(SwapPair(source, target),))
+    return TemplateSpec("Card 1", back_swaps=(SwapPair(source, target),))
 
 
 class TestAGoodSetup:
@@ -108,21 +109,25 @@ class TestBlocking:
             "swap_to_answer"
         ]
 
-    def test_kind_mismatch(self):
-        assert _codes(_run(_card2(front_swaps=_front("Back", "Audio")))) == [
-            "kind_mismatch"
-        ]
-
-    def test_not_audio_on_the_back(self):
-        found = _run(_card1_audio("Back", "Audio 2"))
-        assert _codes(found) == ["not_audio"] and found[0].blocks
-        assert _codes(_run(_card1_audio("Audio", "Picture"))) == ["not_audio"]
+    def test_another_kind_inside_markup(self):
+        # The front uses Back in an attribute: audio there cannot work.
+        front = TemplateFront(
+            "Card 2", '<div title="{{Back}}">{{Back}}</div>', "{{FrontSide}}{{Front}}"
+        )
+        found = _run(
+            _card2(front_swaps=_front("Back", "Audio")), fronts=(_CARD1, front)
+        )
+        assert _codes(found) == ["kind_in_markup"] and found[0].blocks
 
     def test_a_back_pair_to_the_answer(self):
         spec = TemplateSpec(
-            "Card 2", answer_field="Front", back_audio_swaps=_front("Audio", "Front")
+            "Card 2", answer_field="Front", back_swaps=_front("Audio", "Front")
         )
-        assert _codes(_run(spec)) == ["swap_to_answer"]
+        assert "swap_to_answer" in _codes(_run(spec))
+
+    def test_a_front_pair_moving_the_answer_both_ways(self):
+        both = (SwapPair("Front", "Example", both=True),)
+        assert _codes(_run(_card2(front_swaps=both))) == ["swap_to_answer"]
 
     def test_field_empty_all(self):
         notes = [{**note, "Example": ""} for note in _NOTES]
@@ -135,8 +140,7 @@ class TestBlocking:
             "template_missing",
             "unlock_cycle",
             "swap_to_answer",
-            "kind_mismatch",
-            "not_audio",
+            "kind_in_markup",
             "field_empty_all",
             # The trial render's (stages/render_trial.py, tested there).
             "render_failed",
@@ -196,9 +200,28 @@ class TestWarnings:
         found = _run(_card2(front_swaps=_front("Example", "Back")))
         assert _codes(found) == ["swap_not_on_front"]
 
-    def test_audio_not_on_back(self):
+    def test_swap_not_on_back(self):
         found = _run(_card1_audio("Audio 2", "Audio"))
-        assert _codes(found) == ["audio_not_on_back"] and not found[0].blocks
+        assert _codes(found) == ["swap_not_on_back"] and not found[0].blocks
+
+    def test_another_kind_is_said_not_refused(self):
+        found = _run(_card2(front_swaps=_front("Back", "Audio")))
+        assert _codes(found) == ["kind_differs"] and not found[0].blocks
+        # The back too: any field may stand in for any other.
+        back = _run(_card1_audio("Back", "Audio 2"))
+        assert _codes(back) == ["kind_differs"]
+
+    def test_the_answer_may_change_places_on_the_back(self):
+        spec = TemplateSpec(
+            "Card 2",
+            answer_field="Front",
+            back_swaps=(SwapPair("Front", "Example", both=True),),
+        )
+        assert "swap_to_answer" not in _codes(_run(spec))
+
+    def test_a_linked_pair_is_checked_like_the_groups_own(self):
+        group = SwapPair("Back", "Example", links=(SwapLink("Back", "Front"),))
+        assert _codes(_run(_card2(front_swaps=(group,)))) == ["swap_to_answer"]
 
     def test_every_pair_is_checked(self):
         spec = _card2(
@@ -239,7 +262,8 @@ class TestSentences:
             "field_empty_some",
             "mask_unmatched",
             "swap_not_on_front",
-            "audio_not_on_back",
+            "swap_not_on_back",
+            "kind_differs",
             "choices_unreadable",
             "template_reports",
             "overlay_cloze",
@@ -256,7 +280,7 @@ class TestTheFindingsPair:
         "Basic+Example",
         templates={
             "Card 1": TemplateSpec(
-                "Card 1", back_audio_swaps=(SwapPair("Audio", "Audio 2"),)
+                "Card 1", back_swaps=(SwapPair("Audio", "Audio 2"),)
             ),
             "Card 2": _card2(
                 front_swaps=(SwapPair("Back", "Example"), SwapPair("Back", "Front"))
@@ -276,9 +300,9 @@ class TestTheFindingsPair:
         }
 
     def test_a_back_finding_names_its_back_pair(self):
-        assert self._pair("not_audio", template="Card 1", field="Audio 2") == {
+        assert self._pair("back_render_failed", template="Card 1", field="Audio 2") == {
             "template": "Card 1",
-            "side": "back_audio_swaps",
+            "side": "back_swaps",
             "from": "Audio",
             "to": "Audio 2",
         }
@@ -290,13 +314,38 @@ class TestTheFindingsPair:
     def test_the_answer_field_empty_is_no_pairs(self):
         assert self._pair("field_empty_all", template="Card 2", field="Front") is None
         found = self._pair("field_empty_some", template="Card 1", field="Audio 2")
-        assert found is not None and found["side"] == "back_audio_swaps"
+        assert found is not None and found["side"] == "back_swaps"
 
     def test_a_finding_about_no_pair_names_none(self):
         assert self._pair("overlay_cloze") is None
         assert self._pair("choices_unreadable", template="Card 2", field="Back") is None
-        assert self._pair("kind_mismatch", template="Card 9", field="Example") is None
-        assert self._pair("not_audio", template="Card 2", field="Example") is None
+        assert self._pair("kind_differs", template="Card 9", field="Example") is None
+        assert (
+            self._pair("swap_not_on_back", template="Card 2", field="Example") is None
+        )
+
+    def test_a_finding_on_a_linked_pair_names_that_pair_on_its_side(self):
+        setup = NoteTypeSetup(
+            "Basic+Example",
+            templates={
+                "Card 2": _card2(
+                    front_swaps=(
+                        SwapPair(
+                            "Back", "Example", links=(SwapLink("Audio", "Audio 2"),)
+                        ),
+                    )
+                )
+            },
+        )
+        warning = SetupWarning.of(
+            "kind_differs", template="Card 2", field="Audio 2", side="front_swaps"
+        )
+        assert warning.pair(setup) == {
+            "template": "Card 2",
+            "side": "front_swaps",
+            "from": "Audio",
+            "to": "Audio 2",
+        }
 
 
 class TestAnAnswerFieldOfIds:

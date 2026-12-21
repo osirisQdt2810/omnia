@@ -8,12 +8,17 @@ language files (``ui["warn_<code>"]``), so a check never carries display text. M
 only look wrong and are saved with the warning said; some make the setup unusable as written
 (:data:`BLOCKING`), and a change that brings one about is not saved.
 
-The rules for the swaps (ADR-093): a pair's ``from`` is a field its side of the card template
-shows; its ``to`` is never the answer field, holds the same kind of content (text, audio, image;
-audio on the back) and has data in the notes (a note that leaves it empty keeps the original
-field); on the front the answer is hidden in it, and a note where it cannot be found is counted;
-the back always still shows the answer. The page also renders each pair on a few notes
-(:class:`~.render_trial.RenderTrial`): a pair that breaks the card or blanks its front blocks.
+The rules for the swaps (ADR-093), for each pair of a group (its own and each linked one): its
+``from`` is a field its side of the card template shows (else it changes nothing, said); on the
+front the answer field never takes another's place, nor goes where it was (both ways), and the
+answer is hidden in a text ``to`` (a note where it cannot be found is counted); on the back the
+answer field may only change places (both ways), so the back still shows the answer. Any kind of
+content may stand in for any other: a pair whose two fields hold different kinds is said
+(``kind_differs``), and blocks where the side uses the field inside markup, an HTML tag's
+attribute or a ``<script>`` (``kind_in_markup``: ``<audio src="{{Clip}}">`` fed text). A target
+must have data in the notes (a note that leaves it empty keeps the original field). The page
+also renders each group on a few notes (:class:`~.render_trial.RenderTrial`): a group that
+breaks the card or blanks its front blocks.
 
 Level 2 (ADR-110): a target's field must be a field of the note type (``field_missing``, which
 blocks), a Regex rule must compile (``regex_invalid``, which blocks), and a target that lists no
@@ -32,7 +37,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.language.notes.card_template import asks_typing
-from omnia.core.language.notes.field_kind import KIND_AUDIO, KIND_TEXT, FieldKind
+from omnia.core.language.notes.field_kind import KIND_TEXT, FieldKind
 from omnia.core.language.notes.text import strip_markup
 from omnia.core.reviewer.answer_events import reports_quiz
 from omnia.plugins.reviewing.word_mastery.extraction import REGEX, ItemReader
@@ -45,6 +50,7 @@ from omnia.plugins.reviewing.word_mastery.rendering.masking import AnswerMask
 from omnia.plugins.reviewing.word_mastery.rendering.rewrite import TemplateRewriter
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
+    SwapLink,
     SwapPair,
     TemplateSpec,
 )
@@ -65,8 +71,7 @@ BLOCKING = frozenset(
         "field_missing",
         "template_missing",
         "swap_to_answer",
-        "kind_mismatch",
-        "not_audio",
+        "kind_in_markup",
         "field_empty_all",
         "unlock_cycle",
         "render_failed",
@@ -81,16 +86,17 @@ BLOCKING = frozenset(
 _FRONT_PAIR = frozenset(
     {
         "swap_not_on_front",
-        "kind_mismatch",
         "mask_unmatched",
         "render_failed",
         "front_empty",
         "front_unmasked",
     }
 )
-_BACK_PAIR = frozenset({"audio_not_on_back", "not_audio", "back_render_failed"})
+_BACK_PAIR = frozenset({"swap_not_on_back", "back_render_failed"})
 _EITHER_PAIR = frozenset({"field_empty_all", "field_empty_some", "field_missing"})
-_SWAP_LISTS = ("front_swaps", "back_audio_swaps")
+#: Findings that say on which side they were found (``side``).
+_SIDED = frozenset({"kind_differs", "kind_in_markup"})
+_SWAP_LISTS = ("front_swaps", "back_swaps")
 
 # One template tag: ``{{Field}}``, ``{{type:Field}}``, ``{{edit:hint:Field}}``, ``{{#Field}}``.
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
@@ -128,16 +134,18 @@ class SetupWarning:
 
         Returns:
             ``{"template", "side", "from", "to"}``: the card template, its list
-            (``front_swaps`` or ``back_audio_swaps``) and the first pair there naming the
-            field the finding quotes, on either side of the arrow.
+            (``front_swaps`` or ``back_swaps``) and the first pair there (a group's own, or one
+            linked to it) naming the field the finding quotes, on either side of the arrow.
         """
         params = dict(self.params)
         spec = setup.spec(str(params.get("template", "")))
         name = params.get("field")
         if spec is None or not name:
             return None
-        if self.code in _FRONT_PAIR:
-            sides: tuple[str, ...] = _SWAP_LISTS[:1]
+        if self.code in _SIDED and params.get("side") in _SWAP_LISTS:
+            sides: tuple[str, ...] = (str(params["side"]),)
+        elif self.code in _FRONT_PAIR:
+            sides = _SWAP_LISTS[:1]
         elif self.code in _BACK_PAIR:
             sides = _SWAP_LISTS[1:]
         elif self.code == "swap_to_answer" or (
@@ -148,8 +156,14 @@ class SetupWarning:
             return None
         for side in sides:
             for pair in getattr(spec, side):
-                if name in (pair.source, pair.target):
-                    return {"template": spec.name, "side": side, **pair.stored()}
+                for row in pair.rows():
+                    if name in (row.source, row.target):
+                        return {
+                            "template": spec.name,
+                            "side": side,
+                            "from": row.source,
+                            "to": row.target,
+                        }
         return None
 
 
@@ -227,7 +241,7 @@ class SetupChecks:
             found += [
                 *self.missing_fields(spec),
                 *self.swap(spec),
-                *self.back_audio(spec),
+                *self.back(spec),
                 *self.kinds(spec),
                 *self.empty_fields(spec),
                 *self.choices(spec),
@@ -268,69 +282,79 @@ class SetupChecks:
         ]
 
     def swap(self, spec: TemplateSpec) -> list[SetupWarning]:
-        """The front pairs: never to the answer, shown on the front, the answer hidden."""
+        """The front's pairs: never moving the answer, shown on the front, the answer hidden."""
         found = []
         front = self.model.front(spec.name)
         shown = TemplateRewriter.shown_fields(front.source) if front else None
-        for pair in spec.front_swaps:
-            if self._to_answer(spec, pair):
+        for row in self._rows(spec.front_swaps):
+            moved = self._moves_answer(spec, row)
+            if moved:
                 found.append(
-                    SetupWarning.of(
-                        "swap_to_answer", template=spec.name, field=pair.target
-                    )
+                    SetupWarning.of("swap_to_answer", template=spec.name, field=moved)
                 )
                 continue
-            if shown is not None and pair.source not in shown:
+            if shown is not None and not self._applies(row, shown):
                 found.append(
                     SetupWarning.of(
-                        "swap_not_on_front", template=spec.name, field=pair.source
+                        "swap_not_on_front", template=spec.name, field=row.source
                     )
                 )
-            if spec.asks and spec.swap_mask and self._kind(pair.target) == KIND_TEXT:
-                found += self._unmasked(spec, pair.target)
+            if spec.asks and spec.swap_mask:
+                for _source, target in row.mapping():
+                    if self._kind(target) == KIND_TEXT:
+                        found += self._unmasked(spec, target)
         return found
 
-    def back_audio(self, spec: TemplateSpec) -> list[SetupWarning]:
-        """The back pairs: audio both sides, shown on the back, never to the answer."""
+    def back(self, spec: TemplateSpec) -> list[SetupWarning]:
+        """The back's pairs: shown on the back; the answer only ever changes places."""
         found = []
         front = self.model.front(spec.name)
         shown = (
             TemplateRewriter.shown_fields(front.back) if front and front.back else None
         )
-        for pair in spec.back_audio_swaps:
-            if self._to_answer(spec, pair):
+        for row in self._rows(spec.back_swaps):
+            if spec.asks and row.target == spec.answer_field and not row.both:
                 found.append(
                     SetupWarning.of(
-                        "swap_to_answer", template=spec.name, field=pair.target
+                        "swap_to_answer", template=spec.name, field=row.target
                     )
                 )
                 continue
-            if shown is not None and pair.source not in shown:
+            if shown is not None and not self._applies(row, shown):
                 found.append(
                     SetupWarning.of(
-                        "audio_not_on_back", template=spec.name, field=pair.source
+                        "swap_not_on_back", template=spec.name, field=row.source
                     )
                 )
-            for name in (pair.source, pair.target):
-                kind = self._kind(name)
-                if kind and kind != KIND_AUDIO:
-                    found.append(
-                        SetupWarning.of("not_audio", template=spec.name, field=name)
-                    )
         return found
 
     def kinds(self, spec: TemplateSpec) -> list[SetupWarning]:
-        """A field swapped in on the front holds another kind of content than its source."""
+        """A pair whose two fields hold different kinds of content (text, audio, image): said,
+        and blocking where its side uses a field it replaces inside markup."""
         found = []
-        for pair in spec.front_swaps:
-            a, b = self._kind(pair.source), self._kind(pair.target)
-            if a and b and a != b:
+        front = self.model.front(spec.name)
+        sides = (
+            ("front_swaps", spec.front_swaps, front.source if front else ""),
+            ("back_swaps", spec.back_swaps, front.back if front else ""),
+        )
+        for side, pairs, source in sides:
+            in_markup = TemplateRewriter.markup_fields(source or "")
+            for row in self._rows(pairs):
+                a, b = self._kind(row.source), self._kind(row.target)
+                if not (a and b and a != b):
+                    continue
+                code = (
+                    "kind_in_markup"
+                    if {s for s, _t in row.mapping()} & in_markup
+                    else "kind_differs"
+                )
                 found.append(
                     SetupWarning.of(
-                        "kind_mismatch",
+                        code,
                         template=spec.name,
-                        field=pair.target,
-                        source=pair.source,
+                        field=row.target,
+                        source=row.source,
+                        side=side,
                     )
                 )
         return found
@@ -338,7 +362,11 @@ class SetupChecks:
     def empty_fields(self, spec: TemplateSpec) -> list[SetupWarning]:
         """A field asked for (or swapped in) is empty in every note checked, or in some."""
         names = [spec.answer_field]
-        names += [p.target for p in (*spec.front_swaps, *spec.back_audio_swaps)]
+        names += [
+            name
+            for row in self._rows((*spec.front_swaps, *spec.back_swaps))
+            for _source, name in row.mapping()
+        ]
         found = []
         for name in dict.fromkeys(n for n in names if n):
             if name not in self.model.fields or not self.notes:
@@ -434,8 +462,25 @@ class SetupChecks:
 
     # --- helpers ------------------------------------------------------------------------------
     @staticmethod
-    def _to_answer(spec: TemplateSpec, pair: SwapPair) -> bool:
-        return spec.asks and pair.target == spec.answer_field
+    def _rows(pairs: Sequence[SwapPair]) -> list[SwapLink]:
+        """Every pair of ``pairs``' groups: each group's own, then its linked ones."""
+        return [row for pair in pairs for row in pair.rows()]
+
+    @staticmethod
+    def _moves_answer(spec: TemplateSpec, row: SwapLink) -> str:
+        """The answer field, when the front's ``row`` puts another in its place or moves it."""
+        if not spec.asks:
+            return ""
+        if row.target == spec.answer_field or (
+            row.both and row.source == spec.answer_field
+        ):
+            return spec.answer_field
+        return ""
+
+    @staticmethod
+    def _applies(row: SwapLink, shown: Sequence[str]) -> bool:
+        """The side shows a field ``row`` replaces (either one, both ways)."""
+        return any(source in shown for source, _target in row.mapping())
 
     def _unmasked(self, spec: TemplateSpec, target: str) -> list[SetupWarning]:
         """The notes where the answer cannot be found in ``target``, when too many."""

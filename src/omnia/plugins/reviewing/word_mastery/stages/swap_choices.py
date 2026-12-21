@@ -3,10 +3,11 @@
 Pure: no ``aqt``/``anki`` imports. The rules are the setup check's (:mod:`.setup_checks`), so the
 page offers only what the check would let through:
 
-* a front pair's ``from`` is a field the template's front shows where a swap reaches it; its
-  ``to`` is another field holding the same kind of content (text, audio, image);
-* a back pair's ``from`` is an audio field the template's back shows; its ``to`` is another
-  audio field.
+* a pair's ``from`` (a group's own, or one linked to it) is a field its side of the template
+  shows where a swap reaches it;
+* its ``to`` is any other field, whatever kind of content it holds (text, audio, image): the
+  check says when the two differ, and refuses it only where the template uses the field
+  inside markup.
 
 A field's kind is read from a sample of the notes (:class:`~omnia.core.language.notes.FieldKind`);
 one no note fills is never offered, since swapping to or from it changes nothing. With no notes
@@ -20,7 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Optional
 
-from omnia.core.language.notes.field_kind import KIND_AUDIO, FieldKind
+from omnia.core.language.notes.field_kind import FieldKind
 from omnia.plugins.reviewing.word_mastery.rendering.rewrite import TemplateRewriter
 
 
@@ -53,30 +54,18 @@ class SwapChoices:
         """``{from: [to, ...]}`` for a front template ``source``, in the note type's order."""
         shown = TemplateRewriter.shown_fields(source)
         return {
-            name: self._like(name, self.kinds.get(name))
+            name: self._others(name)
             for name in self.fields
             if name in shown and self._usable(name)
         }
 
     def back(self, source: str) -> dict[str, list[str]]:
-        """``{from: [to, ...]}`` for a back template ``source``: audio fields only."""
-        shown = TemplateRewriter.shown_fields(source)
-        return {
-            name: self._like(name, KIND_AUDIO)
-            for name in self.fields
-            if name in shown and self._is(name, KIND_AUDIO)
-        }
+        """``{from: [to, ...]}`` for a back template ``source``."""
+        return self.front(source)
 
     def _usable(self, name: str) -> bool:
         return not self.has_notes or self.kinds.get(name) is not None
 
-    def _is(self, name: str, kind: str) -> bool:
-        return not self.has_notes or self.kinds.get(name) == kind
-
-    def _like(self, source: str, kind: Optional[str]) -> list[str]:
-        """The other fields of ``kind`` (every other field while kinds are unknown)."""
-        return [
-            name
-            for name in self.fields
-            if name != source and (not self.has_notes or self.kinds.get(name) == kind)
-        ]
+    def _others(self, source: str) -> list[str]:
+        """Every other field a note fills (every other field while none was read)."""
+        return [name for name in self.fields if name != source and self._usable(name)]

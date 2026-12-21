@@ -208,7 +208,7 @@ TEMPLATE_SETTINGS = (
     "group_field",
     "distinct_field",
     "front_swaps",
-    "back_audio_swaps",
+    "back_swaps",
     "swap_share",
     "swap_when",
     "unlocks_after",

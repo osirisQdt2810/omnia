@@ -226,7 +226,7 @@ class NoteTypeInspector:
             spec.answer_field,
             spec.swap_mask,
             spec.front_swaps,
-            spec.back_audio_swaps,
+            spec.back_swaps,
         )
         if key not in self._trials:
             self._trials[key] = RenderTrial(self._render_for(spec.name)).run(

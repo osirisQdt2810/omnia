@@ -37,11 +37,13 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any, Optional
 
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.components.logs import get_logger
 from omnia.core.language.i18n import message_of, t
+from omnia.core.language.notes.field_kind import FieldKind
 from omnia.gui.reviewing.word_mastery.fields import (
     GLOBAL_ROWS,
     NOTE_TYPE_ROWS,
@@ -74,6 +76,7 @@ from omnia.plugins.reviewing.word_mastery.quiz import (
     CuePenalties,
     HintStyle,
 )
+from omnia.plugins.reviewing.word_mastery.rendering.rewrite import FieldSwap
 from omnia.plugins.reviewing.word_mastery.stages.legacy_entry import LegacyEntry
 from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
     MAX_STREAK,
@@ -81,7 +84,10 @@ from omnia.plugins.reviewing.word_mastery.stages.levels.level_two import (
 )
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
+    IMPLIED_AUDIO,
     NoteTypeSetup,
+    SwapLink,
+    SwapPair,
     TemplateSpec,
 )
 
@@ -202,6 +208,9 @@ class MemoryStagesForm:
         templates = self._inspector.templates(name)
         choices = self._inspector.swap_choices(name)
         cards = self._inspector.open_cards(name)
+        written = _WrittenOut.of(
+            self._inspector.fields(name), self._inspector.sample_notes(name)
+        )
         penalties = CuePenalties.of(entry.get("cue_penalties"))
         return {
             "name": name,
@@ -222,7 +231,7 @@ class MemoryStagesForm:
                 {
                     "name": spec.name,
                     "stale": spec.name not in templates,
-                    "values": self._values(spec),
+                    "values": self._values(spec, written),
                     "swaps": choices.get(spec.name, {"front": {}, "back": {}}),
                     "cards": list(cards.get(spec.name, (0, 0))),
                     "sources": self._sources(spec),
@@ -247,16 +256,21 @@ class MemoryStagesForm:
         return self._setup_of(name, edit)
 
     @staticmethod
-    def _values(spec: TemplateSpec) -> dict[str, Any]:
-        """One template's values as the page edits them."""
+    def _values(
+        spec: TemplateSpec, written: Optional[_WrittenOut] = None
+    ) -> dict[str, Any]:
+        """One template's values as the page edits them: a swap group stored before linked
+        pairs has the pairs it swaps with it written out (``written``), so the page shows them.
+        """
+        out = written or _WrittenOut((), {})
         return {
             "answer_field": spec.answer_field,
             "choices_field": spec.choices_field,
             "cue_style": spec.cue_style,
             "group_field": spec.group_field,
             "distinct_field": spec.distinct_field,
-            "front_swaps": [pair.stored() for pair in spec.front_swaps],
-            "back_audio_swaps": [pair.stored() for pair in spec.back_audio_swaps],
+            "front_swaps": [out.group(pair).stored() for pair in spec.front_swaps],
+            "back_swaps": [out.group(pair).stored() for pair in spec.back_swaps],
             "swap_share": Unit.PERCENT.shown(spec.swap_share),
             "swap_mask": spec.swap_mask,
             "swap_by_type": spec.swap_by_type,
@@ -517,7 +531,8 @@ class MemoryStagesForm:
                     "Hãy chọn note type khác trong bộ sưu tập này.",
                 )
             }
-        if self._map.is_enabled(target) and not replace:
+        # A note type with a setup stored, managed or not: replacing it is asked first.
+        if self._map.entry(target) and not replace:
             return {"exists": target}
         entry = json.loads(json.dumps(self._map.entry(source)))
         entry["enabled"] = True
@@ -553,7 +568,8 @@ class MemoryStagesForm:
                     error=message_of(exc),
                 )
             }
-        lines = [w.text(text.ui) for w in found]
+        # A finding about one swap pair is shown under that pair on the redrawn page.
+        lines = [w.text(text.ui) for w in found if w.pair(setup) is None]
         warning = (
             t(
                 "Copied, but it looks wrong — {problems}",
@@ -684,3 +700,48 @@ class MemoryStagesForm:
             suffix=text.units[row.unit.value],
         )
         return entry
+
+
+@dataclass(frozen=True)
+class _WrittenOut:
+    """Writes out the pairs a swap group stored before linked pairs swaps with it.
+
+    Such a group swaps the fields named after its own (``Definition (audio)`` with
+    ``Definition``, :meth:`FieldSwap.companions`); the page shows them as the group's linked
+    pairs, and saving the group stores them so.
+
+    Attributes:
+        fields: The note type's fields, in order.
+        kinds: Each field's kind in the sample of notes (None: no note fills it).
+    """
+
+    fields: tuple[str, ...]
+    kinds: Mapping[str, Optional[str]]
+
+    @classmethod
+    def of(
+        cls, fields: Sequence[str], notes: Sequence[Mapping[str, str]]
+    ) -> _WrittenOut:
+        kinds = {
+            name: FieldKind.dominant(str(note.get(name, "") or "") for note in notes)
+            for name in fields
+        }
+        return cls(tuple(fields), kinds)
+
+    def group(self, pair: SwapPair) -> SwapPair:
+        """``pair`` with what it swaps written out as linked pairs (as it is when it has them)."""
+        if not pair.implied or not self.fields:
+            return pair
+        swap = FieldSwap.companions(
+            self.fields,
+            pair.source,
+            pair.target,
+            kinds=self.kinds,
+            audio_only=pair.implied == IMPLIED_AUDIO,
+        )
+        links = [
+            SwapLink(a, b, pair.both)
+            for a, b in swap.pairs
+            if (a, b) != (pair.source, pair.target)
+        ]
+        return pair.with_links(links)

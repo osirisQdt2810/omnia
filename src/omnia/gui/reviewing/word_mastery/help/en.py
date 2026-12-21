@@ -279,46 +279,50 @@ _SETTINGS = {
             """),
     ),
     "front_swaps": SettingHelp(
-        label="Front: ask from",
+        label="Front swaps",
         what=_md("""
-            Pairs of fields: once the card reaches [Swap when](setting:swap_when), the front
-            sometimes asks from the second field of one pair instead of the first
-            ([swap](terms.md#swap)),
+            Groups of fields: once the card reaches [Swap when](setting:swap_when), the front
+            sometimes shows another field in place of one it shows ([swap](terms.md#swap)),
             with the answer hidden in it. You always answer the answer field: a swap only
-            changes the clue the front shows. Only fields the front shows can be picked first,
-            and only a field holding the same kind of content (text, audio, image) second.
+            changes the clue the front shows. Any field may stand in for any other, whatever
+            it holds. The arrow between two fields is a button: → puts the second in place of
+            the first; ↔ swaps both ways, so each takes the other's place where the front
+            shows it. **+** links another pair to the group: it is swapped whenever the group
+            is, so a sentence and its audio change together.
             """),
         effect=_md("""
-            With several pairs, each review that swaps picks one of the pairs whose second
-            field the note fills, at random, each with the same chance. Fields that belong to
-            it go along (Definition (audio) → Example 1 (audio)). Add as many pairs as you
-            like; the answer field is never offered. Before a change is saved, each pair is
-            tried on up to 20 of your notes: one that breaks the card or leaves its front blank
-            is refused, and one where the answer still shows is a warning. An error in the
-            template's own script cannot be seen this way.
+            With several groups, each review that swaps picks one of the groups whose second
+            field the note fills, at random, each with the same chance, and swaps all its
+            pairs. Two fields holding different kinds (text, audio, image) are said; inside an
+            HTML tag or a script, where only one kind can work, they are refused. Before a
+            change is saved, each group is tried on up to 20 of your notes: one that breaks the
+            card or leaves its front blank is refused, and one where the answer still shows is
+            a warning. An error in the template's own script cannot be seen this way.
             """),
         example=_md("""
-            Definition → Example 1 and Definition → Example 2: a swapping review shows one of
-            the two example sentences, the word hidden.
+            Definition → Example 1, with Definition (audio) → Example 1 (audio) linked: a
+            swapping review shows the example sentence, the word hidden, and plays its audio.
             """),
     ),
-    "back_audio_swaps": SettingHelp(
-        label="Back: play audio",
+    "back_swaps": SettingHelp(
+        label="Back swaps",
         what=_md("""
-            Pairs of audio fields: once the card reaches [Swap when](setting:swap_when), the
-            back sometimes plays the second field of one pair instead of the first
-            ([back audio](terms.md#back-audio)). Only audio the back plays can be picked
-            first, and only another audio field second.
+            Groups of fields, as on the front, for the back: once the card reaches
+            [Swap when](setting:swap_when), the back sometimes shows or plays another field in
+            place of one it shows ([back audio](terms.md#back-audio) is the usual case). → puts
+            the second in place of the first, ↔ swaps both ways, **+** links another pair that
+            changes with it.
             """),
         effect=_md("""
-            Each review that swaps picks one of the pairs whose second field the note fills,
-            at random, each with the same chance; a note that leaves it empty plays the first.
-            Before a change is saved, each pair is tried on up to 20 of your notes: one that
-            breaks the card is refused.
+            Each review that swaps picks one of the groups whose second field the note fills,
+            at random, each with the same chance; a note that leaves it empty shows the first.
+            The answer field may only change places (↔): the back always still shows the
+            answer. Before a change is saved, each group is tried on up to 20 of your notes:
+            one that breaks the card is refused.
             """),
         example=_md("""
-            Definition (audio) → Example 1 (audio) and → Example 2 (audio): a word you can
-            type plays one of its examples about 7 times in 10.
+            Example 1 (audio) ↔ Example 2 (audio): about 7 times in 10 the back plays the two
+            examples the other way round, each once.
             """),
     ),
     "swap_share": SettingHelp(
@@ -715,8 +719,8 @@ TEXT = HelpText(
         "choices_from": "Choices from",
         "hint_style": "Hint",
         "swap_share_label": "Swap share",
-        "front_ask_from": "Front: ask from",
-        "back_play_audio": "Back: play audio",
+        "front_ask_from": "Front swaps",
+        "back_play_audio": "Back swaps",
         "group_entry": "Entry",
         "entry_label": "Level 2 from",
         "entry_from_s": "Level 2 from stability",
@@ -786,6 +790,9 @@ TEXT = HelpText(
         "same_as_type_tip": "Follow the note type's Type thresholds again",
         "add_pair": "+ Add",
         "remove_pair": "Remove this pair",
+        "one_way": "One way: the second field in place of the first. Click: both ways.",
+        "both_ways": "Both ways: each in the other's place. Click: one way.",
+        "link_pair": "Link a pair that is swapped with this one",
         "no_pairs": "none",
         "advanced": "Advanced",
         "style_random": "Random",
@@ -808,9 +815,13 @@ TEXT = HelpText(
             "{template}: the type form cannot ask from “{field}”, the answer "
             "field itself."
         ),
-        "warn_kind_mismatch": (
+        "warn_kind_differs": (
             "{template}: “{field}” holds another kind of content (text, audio, "
-            "image) than “{source}”."
+            "image) than “{source}”; check the card shows it as you want."
+        ),
+        "warn_kind_in_markup": (
+            "{template}: “{source}” is used inside an HTML tag or a script, where "
+            "“{field}”, another kind of content, cannot work."
         ),
         "warn_field_empty_all": (
             "{template}: “{field}” is empty in every note checked."
@@ -843,12 +854,9 @@ TEXT = HelpText(
             "{template}: “{field}” is not shown on the front (or only in a typing box, a "
             "cloze or a condition), so asking from another field changes nothing."
         ),
-        "warn_audio_not_on_back": (
-            "{template}: “{field}” is not played on the back, so swapping its audio changes "
-            "nothing."
-        ),
-        "warn_not_audio": (
-            "{template}: “{field}” does not hold audio; the back swaps audio fields only."
+        "warn_swap_not_on_back": (
+            "{template}: “{field}” is not shown on the back (or only in a condition), so "
+            "swapping it changes nothing."
         ),
         "warn_choices_unreadable": (
             "{template}: the choices field “{field}” cannot be read in {percent} % "

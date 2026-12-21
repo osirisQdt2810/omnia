@@ -35,8 +35,8 @@ TEXT_KEYS = (
     "distinct_field",
     "unlocks_after",
 )
-#: A template's swap lists: each stores its complete pairs as ``[{from, to}]``.
-SWAP_KEYS = ("front_swaps", "back_audio_swaps")
+#: A template's swap lists: each stores its complete groups as ``[{from, to, both, with}]``.
+SWAP_KEYS = ("front_swaps", "back_swaps")
 _MAX_DAYS = 36_500.0
 #: When a template swaps, if not at the type level: each number in the learner's unit.
 SWAP_THRESHOLDS = (

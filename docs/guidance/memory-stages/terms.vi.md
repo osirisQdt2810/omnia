@@ -83,10 +83,12 @@ Hai tuần sau khi học *resilient* bạn gõ nó từ định nghĩa.
 
 **Là gì**
 
-Khi thẻ tới dạng gõ, hỏi từ một field khác field của template, trong một phần số lượt ôn (**Tỉ lệ
-đổi**, mặc định 70 %), có che đáp án. Bạn liệt kê các cặp field cho từng card template ở **Mặt
-trước: hỏi từ**; lượt ôn có đổi chọn ngẫu nhiên một cặp trong các cặp mà note có điền field thứ
-hai. Các field đi kèm đổi theo. Card template của bạn không bao giờ bị sửa.
+Khi thẻ tới dạng gõ, hiện một field khác thay cho field template đang hiện, trong một phần số lượt
+ôn (**Tỉ lệ đổi**, mặc định 70 %), có che đáp án. Bạn liệt kê các nhóm cho từng card template ở
+**Đổi ở mặt trước**: một cặp (→ một chiều, ↔ hai chiều, mỗi field vào chỗ field kia) và các cặp
+liên kết với nó bằng **+**, đổi cùng nó (một câu và audio của nó). Lượt ôn có đổi chọn ngẫu nhiên
+một nhóm trong các nhóm mà note có điền field thứ hai. Field nào cũng thay được cho field nào. Card
+template của bạn không bao giờ bị sửa.
 
 **Ví dụ**
 
@@ -98,8 +100,8 @@ ví dụ thứ hai, thay cho định nghĩa.
 **Là gì**
 
 Audio khác mà mặt sau phát thay cho audio của nó, khi thẻ đã tới [dạng gõ](#dạng-gõ), trong một
-phần số lượt ôn: các cặp field audio bạn liệt kê cho từng card template ở **Mặt sau: phát audio**,
-chọn ngẫu nhiên một cặp. Card template nào cũng có thể có.
+phần số lượt ôn: các nhóm bạn liệt kê cho từng card template ở **Đổi ở mặt sau**, chọn ngẫu nhiên
+một nhóm; đổi ở mặt sau cũng có thể hiện bất kỳ field nào khác. Card template nào cũng có thể có.
 
 **Ví dụ**
 

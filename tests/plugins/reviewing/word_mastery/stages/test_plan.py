@@ -100,7 +100,7 @@ class TestShowPlanner:
         )
 
     def test_a_self_asking_card_swaps_by_the_same_test(self):
-        spec = TemplateSpec("word2mean", back_audio_swaps=(_AUDIO,), swap_share=1.0)
+        spec = TemplateSpec("word2mean", back_swaps=(_AUDIO,), swap_share=1.0)
         typed = self._plan(memory_at(10, 0.92), spec=spec)
         assert typed.form is None and typed.back_swap == _AUDIO
         assert self._plan(memory_at(3, 0.9), spec=spec).back_swap is None
@@ -112,7 +112,7 @@ class TestShowPlanner:
             "t",
             answer_field="Word",
             front_swaps=(_DEF_EX1,),
-            back_audio_swaps=(_AUDIO,),
+            back_swaps=(_AUDIO,),
         )
         plans = [
             self._plan(memory_at(10, 0.92), card_id=i, spec=spec) for i in range(400)

@@ -41,8 +41,9 @@ TEMPLATE_FIELD_KEYS = (
 
 TEMPLATE_TEXT_KEYS = (*TEMPLATE_FIELD_KEYS, "cue_style", "unlocks_after")
 
-#: The swap lists: each a list of ``{"from": field, "to": field}`` (ADR-093).
-TEMPLATE_SWAP_KEYS = ("front_swaps", "back_audio_swaps")
+#: The swap lists: each a list of groups ``{"from": field, "to": field, "both": bool,
+#: "with": [{"from", "to", "both"}, …]}`` (ADR-093; ``both`` and ``with`` optional).
+TEMPLATE_SWAP_KEYS = ("front_swaps", "back_swaps")
 
 
 #: The forms a card template ticks (``{"choice": bool, "cue": bool, "type": bool}``).
@@ -124,7 +125,8 @@ class WordMasteryEntry:
             )
             for key in TEMPLATE_SWAP_KEYS:
                 for pair in table.get(key, ()):
-                    names.update((pair["from"], pair["to"]))
+                    for row in (pair, *pair.get("with", ())):
+                        names.update((row["from"], row["to"]))
             for target in table.get(TEMPLATE_LEVEL_TWO_KEY, {}).get("targets", ()):
                 names.update(target[k] for k in _TARGET_FIELDS if target.get(k))
         return names
@@ -247,6 +249,9 @@ class FieldRenameSeed:
             value = renamed.get(side)
             if isinstance(value, str) and value in self._renames:
                 renamed[side] = self._renames[value]
+        links = renamed.get("with")
+        if isinstance(links, list):
+            renamed["with"] = [self._pair(link) for link in links]
         return renamed
 
 
@@ -357,24 +362,42 @@ def _level_two(name: str, value: Any) -> dict[str, Any]:
     return out
 
 
-def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, str]]:
-    """A swap list of a manifest's template table, type-checked."""
+def _swap_pairs(name: str, key: str, value: Any) -> list[dict[str, Any]]:
+    """A swap list of a manifest's template table, type-checked: its groups, written out."""
     if not isinstance(value, list):
         raise ManifestError(f"word_mastery template {name!r}: {key} must be a list")
-    pairs = []
+    groups = []
     for pair in value:
-        if (
-            not isinstance(pair, Mapping)
-            or set(pair) != {"from", "to"}
-            or not all(isinstance(pair[side], str) and pair[side] for side in pair)
-            or pair["from"] == pair["to"]
-        ):
+        head = _swap_row(name, key, pair, {"from", "to", "both", "with"})
+        links = pair.get("with", [])
+        if not isinstance(links, list):
             raise ManifestError(
-                f"word_mastery template {name!r}: each {key} entry must be "
-                '{"from": field, "to": another field}'
+                f"word_mastery template {name!r}: a {key} group's with must be a list"
             )
-        pairs.append({"from": pair["from"], "to": pair["to"]})
-    return pairs
+        head["with"] = [
+            _swap_row(name, key, link, {"from", "to", "both"}) for link in links
+        ]
+        groups.append(head)
+    return groups
+
+
+def _swap_row(name: str, key: str, row: Any, allowed: set[str]) -> dict[str, Any]:
+    """One pair of a swap group (``{from, to, both}``), type-checked."""
+    if (
+        not isinstance(row, Mapping)
+        or not {"from", "to"} <= set(row) <= allowed
+        or not all(isinstance(row[side], str) and row[side] for side in ("from", "to"))
+        or row["from"] == row["to"]
+        or not isinstance(row.get("both", False), bool)
+    ):
+        raise ManifestError(
+            f"word_mastery template {name!r}: each {key} entry must be "
+            '{"from": field, "to": another field} (optionally "both" and "with")'
+        )
+    out: dict[str, Any] = {"from": row["from"], "to": row["to"]}
+    if row.get("both"):
+        out["both"] = True
+    return out
 
 
 #: Voice Answer's settings a sample may preset for its note type, restated from its settings

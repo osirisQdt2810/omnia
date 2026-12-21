@@ -44,8 +44,8 @@ thẻ ngẫu nhiên (xem phần hướng dẫn).
 | **Nâng cao: Tách lựa chọn theo** | phương án sai không bao giờ có cùng giá trị field này với thẻ, nên đáp án gần đúng không bị đưa ra như phương án sai. *Word (family)*: "resilience" không bao giờ là lựa chọn cho "resilient". Chỉ các lựa chọn thêm từ note khác mới được tách: lựa chọn ghi sẵn trong **Lựa chọn lấy từ** giữ nguyên | không |
 | **Đổi: Đổi khi** S ≥ … · R ≥ … | đạt cả hai thì các cặp đổi field của thẻ có thể áp dụng; thẻ mới, đang học hoặc học lại và lượt Level 2 không bao giờ đổi. **Giống mức Gõ** theo lại dòng **Gõ** của note type | dòng **Gõ** (7 ngày, 85%) |
 | **Tỉ lệ đổi** | tỉ lệ lượt ôn sau mốc **Đổi khi** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; trước mốc đó luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
-| **Mặt trước: hỏi từ** | các cặp *field hiện ở mặt trước* → *field khác cùng loại nội dung* (chữ, audio, ảnh); lượt ôn có đổi hỏi từ một cặp, chọn ngẫu nhiên với cơ hội như nhau trong các cặp mà note có điền, có che đáp án (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. **+ Thêm** một cặp, ✕ để gỡ | không |
-| **Mặt sau: phát audio** | các cặp *audio phát ở mặt sau* → *field audio khác*; lượt ôn có đổi phát một trong số đó thay vào | không |
+| **Đổi ở mặt trước** | các nhóm: *field hiện ở mặt trước* → *bất kỳ field nào khác*, dù chứa gì; lượt ôn có đổi dùng một nhóm, chọn ngẫu nhiên với cơ hội như nhau trong các nhóm mà note có điền field thứ hai, có che đáp án trong chữ (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. Nhấn mũi tên để chuyển **→** (một chiều) thành **↔** (hai chiều: mỗi field vào chỗ field kia); **+** liên kết thêm một cặp đổi cùng nhóm (một câu và audio của nó); **+ Thêm** một nhóm, ✕ để gỡ một cặp. Hai loại nội dung khác nhau thì được cảnh báo, và bị từ chối khi nằm trong thẻ HTML hay script | không |
+| **Đổi ở mặt sau** | các nhóm như vậy cho mặt sau: *field mặt sau hiện* → *bất kỳ field nào khác*, thường là audio; field câu trả lời chỉ được đổi chỗ (↔) | không |
 
 ### Level 2
 
@@ -94,7 +94,7 @@ Tạo note type *Basic+Example* với các field *Front*, *Back* và *Example*, 
 - **Card 2:** mặt trước `{{Back}}`, mặt sau `{{FrontSide}}<hr id=answer>{{Front}}`.
 
 Trong Memory Stages, thêm nó, đặt **Field câu trả lời** của Card 2 là *Front*, thêm cặp *Back* →
-*Example* ở **Mặt trước: hỏi từ**, và đặt **Thứ tự thẻ** của nó là *mở sau Card 1*. Phần kiểm tra ghi *✓ không có
+*Example* ở **Đổi ở mặt trước**, và đặt **Thứ tự thẻ** của nó là *mở sau Card 1*. Phần kiểm tra ghi *✓ không có
 lỗi*.
 
 ## Khi có gì đó không đúng

@@ -271,45 +271,48 @@ _SETTINGS = {
             """),
     ),
     "front_swaps": SettingHelp(
-        label="Mặt trước: hỏi từ",
+        label="Đổi ở mặt trước",
         what=_md("""
-            Các cặp field: khi thẻ tới [Đổi khi](setting:swap_when), mặt trước thỉnh thoảng hỏi
-            từ field thứ hai của một cặp thay cho field thứ nhất ([đổi field](terms.md#swap)), có che
+            Các nhóm field: khi thẻ tới [Đổi khi](setting:swap_when), mặt trước thỉnh thoảng
+            hiện một field khác thay cho field nó đang hiện ([đổi field](terms.md#swap)), có che
             đáp án trong đó. Bạn luôn trả lời field câu trả lời: đổi field chỉ thay manh mối
-            mặt trước hiện ra. Field thứ nhất chỉ chọn được trong các field mặt trước hiện ra;
-            field thứ hai phải chứa cùng loại nội dung (chữ, audio, ảnh).
+            mặt trước hiện ra. Field nào cũng thay được cho field nào, dù chứa gì. Mũi tên giữa
+            hai field là một nút: → đặt field thứ hai vào chỗ field thứ nhất; ↔ đổi hai chiều,
+            mỗi field vào chỗ của field kia ở nơi mặt trước hiện nó. **+** liên kết thêm một cặp
+            vào nhóm: nó được đổi mỗi khi nhóm được đổi, nên câu và audio của nó đổi cùng nhau.
             """),
         effect=_md("""
-            Khi có nhiều cặp, mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có
-            điền field thứ hai, cặp nào cũng có cơ hội như nhau. Các field đi kèm đổi theo
-            (Definition (audio) → Example 1 (audio)). Thêm bao nhiêu cặp tùy ý; field câu trả
-            lời không bao giờ được đưa ra để chọn. Trước khi lưu một thay đổi, mỗi cặp được thử
-            trên tối đa 20 note của bạn: cặp làm hỏng thẻ hoặc làm mặt trước trống bị từ chối,
-            cặp mà đáp án vẫn hiện thì có cảnh báo. Lỗi trong script riêng của template không
-            phát hiện được theo cách này.
+            Khi có nhiều nhóm, mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các nhóm mà note có
+            điền field thứ hai, nhóm nào cũng có cơ hội như nhau, và đổi mọi cặp của nhóm. Hai
+            field chứa loại nội dung khác nhau (chữ, audio, ảnh) được cảnh báo; nằm trong thẻ
+            HTML hay script, nơi chỉ một loại dùng được, thì bị từ chối. Trước khi lưu một thay
+            đổi, mỗi nhóm được thử trên tối đa 20 note của bạn: nhóm làm hỏng thẻ hoặc làm mặt
+            trước trống bị từ chối, nhóm mà đáp án vẫn hiện thì có cảnh báo. Lỗi trong script
+            riêng của template không phát hiện được theo cách này.
             """),
         example=_md("""
-            Definition → Example 1 và Definition → Example 2: lượt ôn có đổi hiện một trong hai
-            câu ví dụ, từ bị che.
+            Definition → Example 1, liên kết thêm Definition (audio) → Example 1 (audio): lượt
+            ôn có đổi hiện câu ví dụ, từ bị che, và phát audio của nó.
             """),
     ),
-    "back_audio_swaps": SettingHelp(
-        label="Mặt sau: phát audio",
+    "back_swaps": SettingHelp(
+        label="Đổi ở mặt sau",
         what=_md("""
-            Các cặp field audio: khi thẻ tới [Đổi khi](setting:swap_when), mặt sau thỉnh thoảng
-            phát field thứ hai của một cặp thay cho field thứ nhất ([audio mặt sau](terms.md#back-audio)).
-            Field thứ nhất chỉ chọn được trong các audio mặt sau phát; field thứ hai phải là một
-            field audio khác.
+            Các nhóm field, như ở mặt trước, cho mặt sau: khi thẻ tới [Đổi khi](setting:swap_when),
+            mặt sau thỉnh thoảng hiện hoặc phát một field khác thay cho field nó đang hiện
+            ([audio mặt sau](terms.md#back-audio) là trường hợp thường gặp). → đặt field thứ hai
+            vào chỗ field thứ nhất, ↔ đổi hai chiều, **+** liên kết thêm một cặp đổi cùng nó.
             """),
         effect=_md("""
-            Mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các cặp mà note có điền field thứ hai,
-            cặp nào cũng có cơ hội như nhau; note để trống field đó thì phát field thứ nhất.
-            Trước khi lưu một thay đổi, mỗi cặp được thử trên tối đa 20 note của bạn: cặp làm
-            hỏng thẻ bị từ chối.
+            Mỗi lượt ôn có đổi chọn ngẫu nhiên một trong các nhóm mà note có điền field thứ hai,
+            nhóm nào cũng có cơ hội như nhau; note để trống field đó thì hiện field thứ nhất.
+            Field câu trả lời chỉ được đổi chỗ (↔): mặt sau luôn vẫn hiện đáp án. Trước khi lưu
+            một thay đổi, mỗi nhóm được thử trên tối đa 20 note của bạn: nhóm làm hỏng thẻ bị
+            từ chối.
             """),
         example=_md("""
-            Definition (audio) → Example 1 (audio) và → Example 2 (audio): một từ bạn gõ được
-            phát một trong các ví dụ của nó khoảng 7/10 lần.
+            Example 1 (audio) ↔ Example 2 (audio): khoảng 7/10 lần mặt sau phát hai ví dụ theo
+            thứ tự ngược lại, mỗi cái một lần.
             """),
     ),
     "swap_share": SettingHelp(
@@ -700,8 +703,8 @@ TEXT = HelpText(
         "choices_from": "Lựa chọn lấy từ",
         "hint_style": "Gợi ý",
         "swap_share_label": "Tỉ lệ đổi",
-        "front_ask_from": "Mặt trước: hỏi từ",
-        "back_play_audio": "Mặt sau: phát audio",
+        "front_ask_from": "Đổi ở mặt trước",
+        "back_play_audio": "Đổi ở mặt sau",
         "group_entry": "Điều kiện vào",
         "entry_label": "Level 2 từ",
         "entry_from_s": "Level 2 từ stability",
@@ -771,6 +774,9 @@ TEXT = HelpText(
         "same_as_type_tip": "Theo lại ngưỡng Gõ của note type",
         "add_pair": "+ Thêm",
         "remove_pair": "Gỡ cặp này",
+        "one_way": "Một chiều: field thứ hai vào chỗ field thứ nhất. Nhấn: hai chiều.",
+        "both_ways": "Hai chiều: mỗi field vào chỗ field kia. Nhấn: một chiều.",
+        "link_pair": "Liên kết một cặp được đổi cùng cặp này",
         "no_pairs": "không có",
         "advanced": "Nâng cao",
         "style_random": "Ngẫu nhiên",
@@ -792,9 +798,13 @@ TEXT = HelpText(
         "warn_swap_to_answer": (
             "{template}: dạng gõ không thể hỏi từ “{field}”, chính là field đáp " "án."
         ),
-        "warn_kind_mismatch": (
+        "warn_kind_differs": (
             "{template}: “{field}” chứa loại nội dung (chữ, audio, ảnh) khác với "
-            "“{source}”."
+            "“{source}”; hãy xem thẻ có hiện đúng như bạn muốn không."
+        ),
+        "warn_kind_in_markup": (
+            "{template}: “{source}” nằm trong một thẻ HTML hoặc script, nơi "
+            "“{field}”, loại nội dung khác, không dùng được."
         ),
         "warn_field_empty_all": ("{template}: “{field}” trống ở mọi note đã kiểm tra."),
         "warn_field_empty_some": (
@@ -825,12 +835,9 @@ TEXT = HelpText(
             "{template}: “{field}” không hiện ở mặt trước (hoặc chỉ trong ô gõ, cloze hay "
             "điều kiện), nên hỏi từ field khác không đổi được gì."
         ),
-        "warn_audio_not_on_back": (
-            "{template}: “{field}” không được phát ở mặt sau, nên đổi audio của nó không đổi "
-            "được gì."
-        ),
-        "warn_not_audio": (
-            "{template}: “{field}” không chứa audio; mặt sau chỉ đổi các field audio."
+        "warn_swap_not_on_back": (
+            "{template}: “{field}” không hiện ở mặt sau (hoặc chỉ trong điều kiện), nên đổi "
+            "nó không đổi được gì."
         ),
         "warn_choices_unreadable": (
             "{template}: không đọc được field lựa chọn “{field}” ở {percent} % số "

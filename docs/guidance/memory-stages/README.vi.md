@@ -35,12 +35,18 @@ khi từ câu ví dụ, và chỉ mở khi Card 1 đã nhớ chắc.
    **Level 1** và **Level 2** hiện ra, mỗi tab có **Dạng hỏi** riêng. Ở **Level 1** giữ cả ba dấu
    chọn: **Choice — chọn trong các lựa chọn** (kèm **Lựa chọn lấy từ** bên cạnh), **Cue — trả lời
    từ gợi ý** (kèm **Gợi ý**) và **Gõ — trả lời không trợ giúp**. Trong **Đổi**, **Đổi khi** hiện
-   dòng Gõ (S ≥ 7 ngày · R ≥ 85%) cho tới khi bạn đặt mốc riêng; bấm **+ Thêm** cạnh **Mặt trước:
-   hỏi từ**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. **Nâng cao** (đang
+   dòng Gõ (S ≥ 7 ngày · R ≥ 85%) cho tới khi bạn đặt mốc riêng; bấm **+ Thêm** cạnh **Đổi ở mặt
+   trước**, chọn *Back* → *Example*; giữ **Tỉ lệ đổi** 70% và **che đáp án**. **Nâng cao** (đang
    thu gọn) chứa cách chọn các phương án sai của choice. Card 1 tự nó không hỏi gì: để **Field câu
    trả lời** là *(không)*, và mục **Đáp án** của nó không hiện gì thêm.
 
    ![Phần của Card 2: Đáp án với dạng hỏi Level 1, Đổi với Đổi khi, Nâng cao](images/03-template-tabs.vi.png)
+
+   Một lần đổi có thể mang theo nhiều field: nhấn mũi tên để chuyển **→** thành **↔** (mỗi field
+   vào chỗ field kia, nên không gì hiện hay phát hai lần), và nhấn **+** để liên kết thêm một cặp
+   đổi cùng nó, ví dụ audio của câu. Field nào cũng thay được cho field nào.
+
+   ![Đổi ở mặt trước: Definition ↔ Example 1, liên kết Definition (audio) ↔ Example 1 (audio) bên dưới](images/18-swap-groups.vi.png)
 4. **Mở Card 2 sau Card 1.** Trong nhóm **Mở khóa** của note type, ở **Thứ tự thẻ**, đặt Card 2
    là *mở sau Card 1*. Thẻ chọn của nó giờ hiện 🔒, và dòng dưới các thẻ chọn ghi *🔒 Mở khi Card
    1 vững*, kèm chuỗi *Card 1 → Card 2*; thẻ chọn Card 1 hiện ● (luôn mở). Khi một số note đã mở

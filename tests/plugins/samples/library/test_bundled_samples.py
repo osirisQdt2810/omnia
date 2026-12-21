@@ -464,21 +464,27 @@ class TestTheShippedLibrary:
         tables = catalog.get("ankivocabulary").manifest.word_mastery.templates
 
         assert tables["word2mean"] == {
-            "back_audio_swaps": [
-                {
-                    "from": "Definition (audio)",
-                    "to": "Example 1 (audio)",
-                },
-                {
-                    "from": "Definition (audio)",
-                    "to": "Example 2 (audio)",
-                },
+            "back_swaps": [
+                {"from": "Definition (audio)", "to": "Example 1 (audio)", "with": []},
+                {"from": "Definition (audio)", "to": "Example 2 (audio)", "with": []},
             ]
         }
         assert tables["mean2word"]["answer_field"] == "Word"
         assert tables["mean2word"]["choices_field"] == "Word (quiz)"
+        # The definition's audio and cloze go with it, written out as linked pairs.
         assert tables["mean2word"]["front_swaps"] == [
-            {"from": "Definition", "to": "Example 1"}
+            {
+                "from": "Definition",
+                "to": "Example 1",
+                "with": [
+                    {"from": "Definition (audio)", "to": "Example 1 (audio)"},
+                    {"from": "Definition (cloze)", "to": "Example 1 (cloze)"},
+                    {
+                        "from": "Definition (cloze audio)",
+                        "to": "Example 1 (cloze audio)",
+                    },
+                ],
+            }
         ]
         assert tables["mean2word"]["unlocks_after"] == "word2mean"
         assert tables["wordweb"] == {"unlocks_after": "mean2word"}
@@ -679,7 +685,7 @@ class TestTheRolesParseWithWordMasterysOwnModel:
             "wordweb": "mean2word",
         }
         assert [t for t, spec in setup.templates.items() if spec.asks] == ["mean2word"]
-        assert setup.templates["word2mean"].back_audio_swaps
+        assert setup.templates["word2mean"].back_swaps
         assert not setup.templates["word2mean"].front_swaps
 
 

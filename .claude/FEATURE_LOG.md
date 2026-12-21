@@ -10,6 +10,14 @@ shared seam). Skip tiny edits, typo fixes, and pure docs — those belong in `JO
 Format for each entry:
 
 ```
+## 2026-12-21 — Memory Stages swaps: groups of any kind, one way or both ways, linked pairs
+
+- A swap is a group (`SwapPair`): its pair (`SwapLink`, `both` = ↔) and the pairs linked to it (`with`), swapped together whenever the group is drawn. Stored `{from, to, both, with}` in `front_swaps` / `back_swaps` (the back's list is no longer audio-only; `back_audio_swaps` is read when `back_swaps` is absent).
+- No more implied companions: a group stored before `with` (no key) keeps swapping its `<from> (x)` fields at runtime (`implied`), and the settings page writes them out as linked pairs, so saving stores them explicitly. AnkiVocabulary 1.11.0 ships its groups written out.
+- `FieldSwap.of_group` builds one mapping (reverse added for ↔); `TemplateRewriter.swap` replaces every pair at once, so A ↔ B exchanges places.
+- Any kind may stand in for any other: `kind_differs` warns; `kind_in_markup` blocks when the side uses a replaced field inside an HTML tag or a `<script>` (`TemplateRewriter.markup_fields`). Findings name the row (group or linked pair) they are about.
+- Page: the arrow is a toggle (→ / ↔), + links a pair (drawn one level in, findings in its column).
+
 ## 2026-12-21 — Copy a note type's / card's settings to another; Say it again: keep practising
 
 - New pure `ScopeCopy` (`core/components/config/note_types/copying.py`): one scope's own settings (a card's over its note type's) stored as another scope's full copy through `NoteTypeOverrides.with_entry`; a target with its own is replaced only when asked.
