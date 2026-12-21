@@ -1,0 +1,76 @@
+"""``listening/answer_side/plan``: what the back does after the first answer's verdict."""
+
+from __future__ import annotations
+
+import pytest
+
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    CORRECT,
+    INCORRECT,
+    NO_ANSWER,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
+    DONE,
+    MOVE_ON,
+    SAY_AGAIN,
+    WAIT,
+    BackPlan,
+)
+
+
+def _plan(**values) -> BackPlan:
+    return BackPlan.of(VoiceAnswerSettings(**values))
+
+
+class TestTheAction:
+    def test_right_moves_on_while_its_switch_is_on(self):
+        assert _plan(move_on_when_right=True).action(CORRECT) == MOVE_ON
+
+    @pytest.mark.parametrize("verdict", [INCORRECT, NO_ANSWER])
+    def test_wrong_or_nothing_heard_is_said_again_while_its_switch_is_on(self, verdict):
+        assert _plan(say_again_when_wrong=True).action(verdict) == SAY_AGAIN
+
+    def test_a_switch_on_never_accepts_done(self):
+        plan = _plan(
+            move_on_when_right=True, say_again_when_wrong=True, done_enabled=True
+        )
+
+        assert (plan.action(CORRECT), plan.action(INCORRECT)) == (MOVE_ON, SAY_AGAIN)
+
+    def test_a_switch_off_accepts_done_only_with_its_own_switch(self):
+        assert _plan(done_enabled=True).action(CORRECT) == DONE
+        assert (
+            _plan(done_enabled=True, move_on_when_right=True).action(INCORRECT) == DONE
+        )
+        assert _plan().action(INCORRECT) == WAIT
+
+    def test_a_card_not_answered_by_voice_has_done_only(self):
+        plan = _plan(move_on_when_right=True, say_again_when_wrong=True)
+
+        assert plan.action(None) == WAIT
+        assert _plan(done_enabled=True, say_again_when_wrong=True).action(None) == DONE
+
+    def test_a_card_not_answered_by_voice_at_all_does_nothing(self):
+        plan = _plan(
+            answer_by_voice=False, move_on_when_right=True, say_again_when_wrong=True
+        )
+
+        assert plan.action(CORRECT) == WAIT and not plan.watches_back
+
+
+class TestTheTries:
+    def test_three_by_default_and_zero_is_no_limit(self):
+        assert _plan().tries == 3
+        assert _plan(say_again_tries=0).tries == 0
+
+
+class TestWatchingTheBack:
+    def test_any_switch_that_acts_by_itself_follows_the_backs_audio(self):
+        assert _plan(move_on_when_right=True).watches_back
+        assert _plan(say_again_when_wrong=True).watches_back
+        assert _plan(done_enabled=True).watches_back
+
+    def test_manual_done_alone_does_not(self):
+        assert not _plan(done_enabled=True, done_mode="manual").watches_back
+        assert not _plan().watches_back

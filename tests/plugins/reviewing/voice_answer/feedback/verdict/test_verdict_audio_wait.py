@@ -149,7 +149,7 @@ def test_auto_flip_paused_never_arms_regardless(tmp_path):
 
 
 def test_the_done_listener_also_waits_through_every_clip(tmp_path):
-    """Voice Answer's own "done" (:mod:`...listening.done`) reads the same gate: it must not
+    """Voice Answer's own "done" (:mod:`...listening.answer_side`) reads the same gate: it must not
     start listening until the verdict, its pause and the card's own clips have all ended.
     """
     import aqt.sound

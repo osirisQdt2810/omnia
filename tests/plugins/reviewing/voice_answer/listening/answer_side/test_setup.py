@@ -5,8 +5,11 @@ from __future__ import annotations
 import pytest
 
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
-from omnia.plugins.reviewing.voice_answer.listening.done import DoneSetup
-from omnia.plugins.reviewing.voice_answer.listening.done.setup import REARM_MS, TAKE_MS
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneSetup
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
+    REARM_MS,
+    TAKE_MS,
+)
 from tests.plugins.reviewing.voice_answer.voice_fakes import (
     CARD_1,
     FakeCard,

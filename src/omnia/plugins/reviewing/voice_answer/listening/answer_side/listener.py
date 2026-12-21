@@ -1,37 +1,52 @@
-"""Say "done" on the answer side to move on: a key press by voice, never a grade (ADR-106).
+"""Moving on from the back of a card by voice (TODO 48, ADR-106): never a grade.
 
-On the back of a card whose "Say “done” to move on" is on (:class:`~.setup.DoneSetup`), a
-take that says the word "done" (:class:`~.word.DoneWord`) answers the card exactly as Enter /
-Space does: the reviewer's default ease (Good), through its own answer, so the ease pipeline
-folds it as any key press and a grade measured from the spoken answer on the question side
-replaces Good by the Grading order. Nothing is scored or matched, no ``VoiceResult`` is kept,
-nothing is typed, and the take is not kept for the Pronunciation check.
+When a back is shown, :class:`BackListener` asks the card's :class:`~.plan.BackPlan` what to do
+after the first answer's spoken verdict (today's
+:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`):
 
-It **starts** by itself in Auto, once ALL of the back's own audio has ended (the shared side
+* **move on** (right, with "Move on when it was right"): once ALL of the back's own audio has
+  ended (the verdict said, the card's audio played), the card is answered at once;
+* **say it again** (wrong or nothing heard, with "Say it again when it was wrong"): it listens
+  for the answer again (:class:`~.again.SayAgain`), "Not quite" after a miss and again, until
+  it is right ("Correct", then the card moves on) or the tries run out (the card waits);
+* **"done"** (any other card, with "Say “done” to move on"): a take that says the word "done"
+  (:class:`~.setup.DoneSetup`) moves on;
+* otherwise it does nothing: the card waits for a key or Auto Flip.
+
+Moving on is exactly Enter / Space: the reviewer's default ease (Good), through its own answer,
+so the ease pipeline folds it as any key press and a grade measured from the spoken answer on
+the question side replaces Good by the Grading order. A take on the back is never scored for
+the grade, never kept as a ``VoiceResult``, nothing is typed, and it is not kept for the
+Pronunciation check. Auto Flip is not paused: whichever moves first wins, and the other stands
+down (this listener stops when the card is answered; Auto Flip drops its timer).
+
+A listen **starts** by itself once ALL of the back's own audio has ended (the shared side
 audio gate: its ``[sound:]`` clips and the template's HTML5 audio) and "Start listening after"
-has passed; in Manual, on the first press of the record shortcut or the 🎤 on the back. From
-then on it **keeps listening until it hears "done"**, one short take after another, each
-endpointed like a hands-free answer (Anki's recorder records, the turn listener ends the take
-after a pause, :data:`~.setup.TAKE_MS` at most) and transcribed on its own:
+has passed; "done" in Manual waits for the first press of the record shortcut or the 🎤 instead.
+From then on it **keeps listening**, one short take after another, each endpointed like a
+hands-free answer (Anki's recorder records, the turn listener ends the take after a pause) and
+transcribed on its own:
 
-* another word: a tooltip says what was heard, and it listens again at once;
+* a take that does not move on: a tooltip says what was heard (after a wrong answer, a clip
+  says "Not quite" first, and it listens once the clip has played), and it listens again;
 * nothing said within :data:`~.setup.REARM_MS`: it quietly listens again;
 * the back's audio starting again (R, or the template's): the take is dropped and it waits for
-  the audio to end, so a "done" said over it never counts;
+  the audio to end, so nothing said over it counts;
 * a press while it listens checks what was said so far.
 
-It **stops** only when "done" is heard, the card is answered (a key, Auto Flip), the card or
-side changes, Voice Answer or its switch is turned off, or no speech at all was heard for
-"Stop after no speech for" (the core :class:`~omnia.core.intelligence.speech.listening.Rearm`): then it says "Listening paused" and a
-press starts it again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing
-the panel resumes it (:meth:`resume`). A failure (no microphone, a failed transcription) stops
-it with a message, never a loop.
+It **stops** when it moves on, the card is answered (a key, Auto Flip), the card or side
+changes, Voice Answer or its switch is turned off, the tries of saying it again run out, or no
+speech at all was heard for "Stop after no speech for" (the core :class:`~omnia.core.
+intelligence.speech.listening.Rearm`): then it says "Listening paused" and a press starts it
+again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing the panel resumes
+it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,
+never a loop.
 
 Each take is one core hands-free listen (:class:`~omnia.core.intelligence.speech.listening.
 HandsFreePipeline`, with no early input check, and a stream that measured nothing is a silence
 like any other). The question's controller owns the microphone while its own take runs
-(``busy``): a "done" is listened for only once it is idle. No ``aqt`` import: the reviewer is reached through the
-bridge.
+(``busy``): the back is listened to only once it is idle. No ``aqt`` import: the reviewer is
+reached through the bridge.
 """
 
 from __future__ import annotations
@@ -50,12 +65,25 @@ from omnia.core.intelligence.speech.listening.turn import TurnEvent
 from omnia.core.language.i18n import shortcut_label, t
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.feedback.take import TakeFeedback, short
-from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
-from omnia.plugins.reviewing.voice_answer.listening.done.setup import DoneSetup
-from omnia.plugins.reviewing.voice_answer.listening.done.word import (
-    DONE_LANGUAGE,
-    DoneWord,
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import (
+    VerdictClips,
+    VerdictJudge,
 )
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.again import SayAgain
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Cue
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.plan import (
+    DONE,
+    MOVE_ON,
+    SAY_AGAIN,
+    WAIT,
+    BackPlan,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import DoneSetup
+from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
+from omnia.plugins.reviewing.voice_answer.listening.spoken_typing import (
+    TranscriptCleaner,
+)
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
 from omnia.plugins.reviewing.voice_answer.panel.record_button import RecordButton
 from omnia.plugins.reviewing.voice_answer.panel.view import (
     IDLE,
@@ -71,10 +99,15 @@ logger = get_logger("voice_answer")
 #: The recorder writes its file ~0.5 s after stop; past this a take that never came back is
 #: dropped.
 STOP_WATCHDOG_MS = 10_000
+#: Before moving on by itself, how long the back's own template audio has to say it started
+#: (it reports over the bridge a moment after the side is drawn); not a delay the learner sets.
+MEDIA_GRACE_MS = 400
+#: What the back listens for after each plan: an answer said again, or the word "done".
+_LISTENS = (DONE, SAY_AGAIN)
 
 
-class DoneListener:
-    """Listens for "done" on the back of the card on screen (see the module docstring).
+class BackListener:
+    """Moves on from the back of the card on screen by voice (see the module docstring).
 
     Args:
         settings: The plugin's settings snapshot (its shortcut is named in the words).
@@ -88,6 +121,10 @@ class DoneListener:
         button: The 🎤 button, which says what the take is doing.
         busy: Whether the question's controller holds the microphone (its take runs).
         clock: Seconds, monotonic, for the idle limit.
+        checker: The answer check a take said again is judged with.
+        result_for: The card's first spoken answer (None: not answered by voice), whose
+            verdict decides what the back does.
+        clips: The verdict clips said between tries (None: none are said).
     """
 
     def __init__(
@@ -103,6 +140,9 @@ class DoneListener:
         button: RecordButton,
         busy: Callable[[], bool] = lambda: False,
         clock: Callable[[], float] = time.monotonic,
+        checker: AnswerChecker,
+        result_for: Callable[[Any], Any] = lambda _card: None,
+        clips: Optional[VerdictClips] = None,
     ) -> None:
         self._settings = settings
         self._bridge = bridge
@@ -121,16 +161,26 @@ class DoneListener:
         self._feedback = TakeFeedback(settings, button, bridge)
         self._busy = busy
         self._idle = Rearm(clock=clock)
+        self._result_for = result_for
+        self._checker = checker
+        self._clips = clips
+        self._judge = VerdictJudge()
+        self._cleaner = TranscriptCleaner()
         self._phase = IDLE
         self._take = 0
         self._card_id: Optional[int] = None
-        # Listening is on for this back (Auto, or Manual once pressed) until it stops.
+        # Listening is on for this back (by itself, or once pressed) until it stops.
         self._started = False
+        # The back moves on once its audio has ended, without listening.
+        self._moving_on = False
         # The Pronunciation check's panel is open.
         self._paused = False
         # The take is with the speech provider (no longer waiting for the recorder).
         self._transcribing = False
-        self._setup = DoneSetup()
+        # What this back does, for the card it was worked out on (``_ready``).
+        self._action = WAIT
+        self._cue: Cue = DoneSetup()
+        self._ready_for: Optional[int] = None
         gate.subscribe(self._audio_quiet, self._audio_busy)
 
     @property
@@ -138,12 +188,23 @@ class DoneListener:
         """``idle`` / ``waiting`` / ``listening`` / ``recording`` / ``transcribing``."""
         return self._phase
 
+    @property
+    def action(self) -> str:
+        """What the back on screen does (:data:`~.plan.MOVE_ON`, ``say_again``, ``done``,
+        ``wait``), as last worked out."""
+        return self._action
+
     # --- what the plugin calls --------------------------------------------------------
     def on_answer(self, card: Any) -> None:
-        """A back was shown: Auto starts, waiting for its audio; Manual waits for a press."""
+        """A back was shown: move on, say it again or "done" start by themselves, waiting for
+        its audio; Manual "done" waits for a press; nothing else listens."""
         self._abandon()
-        setup = self._setup_of(card)
-        self._started = setup.enabled and setup.hands_free
+        plan = self._ready(card)
+        self._moving_on = self._action == MOVE_ON
+        self._started = self._action in (MOVE_ON, SAY_AGAIN) or (
+            self._action == DONE and plan.done.hands_free
+        )
+        logger.info("voice_answer: the back of card %s: %s", card.id, self._action)
         if self._started:
             self._idle.heard()
             if not self._paused:
@@ -151,66 +212,101 @@ class DoneListener:
 
     def cancel(self) -> None:
         """Leaving the card, a key press, Auto Flip answering, or switched off: stop."""
-        self._started = False
+        self._started = self._moving_on = False
         if self._phase == IDLE:
             return
         self._abandon()
         self._feedback.push(IDLE, "", self._feedback.idle_state().title)
 
     def pause(self) -> None:
-        """The Pronunciation check's panel opened: nothing is listened for until it closes."""
+        """The Pronunciation check's panel opened: nothing happens on the back until it closes."""
         self._paused = True
         if self._phase != IDLE:
             self._abandon()
             self._feedback.push(IDLE, "", self._feedback.idle_state().title)
 
     def resume(self) -> None:
-        """The panel closed: listening goes on where it had started, from the back's audio."""
+        """The panel closed: the back goes on where it had started, from its audio."""
         if not self._paused:
             return
         self._paused = False
         card = self._bridge.current_card()
         on_back = self._bridge.side() == "answer" and card is not None
-        if self._started and on_back and self._setup_of(card).enabled:
+        if self._started and on_back and self._ready_for == int(card.id):
             self._idle.heard()
             self._await_audio(card)
 
     def claims(self) -> bool:
-        """Whether the record shortcut / 🎤 is for "done" now (not the question's take)."""
-        if self._phase != IDLE:
+        """Whether the record shortcut / 🎤 is for the back now (not the question's take)."""
+        if self._phase != IDLE or self._moving_on:
             return True
         if self._paused or self._busy() or self._bridge.side() != "answer":
             return False
-        return self._setup_of(self._bridge.current_card()).enabled
+        card = self._bridge.current_card()
+        if card is None:
+            return False
+        if self._ready_for != int(card.id):
+            self._ready(card)
+        return self._action in _LISTENS
 
     def toggle(self) -> None:
-        """A press: start listening now (Manual's start, or after a pause); while a take runs,
-        check what was said so far."""
+        """A press: start listening now ("done" in Manual, after a pause, or saying it again
+        once more after the tries ran out); while a take runs, check what was said so far.
+        """
+        if self._moving_on:
+            return  # the back moves on by itself once its audio ends
         if self._phase == WAITING:
             self._listen()
         elif self._phase in (LISTENING, RECORDING):
             self._stop()
         elif self._phase == IDLE:
+            card = self._bridge.current_card()
+            if card is not None and self._ready_for != int(card.id):
+                self._ready(card)
             self._started = True
             self._idle.heard()
             self._listen()
+
+    # --- what this back does ------------------------------------------------------------
+    def _ready(self, card: Any) -> BackPlan:
+        """Work out what ``card``'s back does, after its first answer's verdict."""
+        plan = BackPlan.of(self._card.settings(card))
+        self._action = plan.action(self._judge.judge(self._result_for(card)))
+        self._cue = self._cue_of(card, plan)
+        self._ready_for = int(card.id)
+        return plan
+
+    def _cue_of(self, card: Any, plan: BackPlan) -> Cue:
+        """What a take on ``card``'s back listens for: the answer again, or "done"."""
+        first = self._result_for(card)
+        if self._action != SAY_AGAIN or first is None:
+            return plan.done
+        settings = self._card.settings(card)
+        return SayAgain(
+            first,
+            self._checker.using(settings),
+            self._card.hint(card),
+            settings,
+            plan.tries,
+        )
 
     # --- waiting for the back's own audio ---------------------------------------------
     def _await_audio(self, card: Any) -> None:
         self._take += 1
         self._phase = WAITING
         self._card_id = int(card.id)
-        self._setup = self._setup_of(card)
         if self._gate.quiet:
             self._settle(self._take)
 
     def _settle(self, take: int) -> None:
-        self._bridge.single_shot(
-            self._setup.settle_ms, lambda: self._listen_after_audio(take)
-        )
+        wait = MEDIA_GRACE_MS if self._moving_on else self._cue.settle_ms
+        self._bridge.single_shot(wait, lambda: self._after_audio(take))
 
-    def _listen_after_audio(self, take: int) -> None:
+    def _after_audio(self, take: int) -> None:
         if take != self._take or self._phase != WAITING or not self._gate.quiet:
+            return
+        if self._moving_on:
+            self._move_on()
             return
         if self._busy():
             # The question's take still has the microphone: look again a moment later.
@@ -231,6 +327,22 @@ class DoneListener:
         self._take += 1
         self._phase = WAITING
 
+    def _move_on(self) -> None:
+        """The card on the back moves on, as Enter would (the reviewer's default ease)."""
+        card = self._bridge.current_card()
+        if (
+            card is None
+            or int(card.id) != self._card_id
+            or self._bridge.side() != "answer"
+        ):
+            self._reset()
+            return
+        logger.info("voice_answer: card %s moves on by voice", card.id)
+        self._started = self._moving_on = False
+        self._reset()
+        self._feedback.push(IDLE, "", self._feedback.idle_state().title)
+        self._bridge.answer_default()
+
     # --- a take -------------------------------------------------------------------------
     def _listen(self) -> None:
         """Open the microphone: the recorder records, the listener ends the take."""
@@ -242,35 +354,27 @@ class DoneListener:
             self._recorder.start()
         # Boundary: whatever the platform's recorder raises is a message, not a crash.
         except Exception as exc:
-            logger.warning("voice_answer: could not record a done: %s", exc)
+            logger.warning("voice_answer: could not record on the back: %s", exc)
             self._failed(exc)
             return
         self._take += 1
         self._card_id = int(card.id)
-        self._setup = self._setup_of(card)
         try:
             self._turns.listen(
-                self._setup.endpointing,
+                self._cue.endpointing,
                 self._hooks,
                 check_input=False,
                 deaf_is_lost=False,
             )
         # Boundary: Qt's audio input failing to open is the learner's to know, not a crash.
         except Exception as exc:
-            logger.warning("voice_answer: could not listen for done: %s", exc)
+            logger.warning("voice_answer: could not listen on the back: %s", exc)
             self._recorder.stop(lambda _data, _error: None)
             self._failed(exc)
             return
         self._phase = LISTENING
-        self._feedback.push(
-            LISTENING,
-            t("Say “done”…", "Hãy nói “done”…"),
-            t(
-                "Say “done” to move on. {shortcut}: check now.",
-                "Hãy nói “done” để qua thẻ. {shortcut}: kiểm tra ngay.",
-                shortcut=shortcut_label(self._settings.shortcut),
-            ),
-        )
+        label, title = self._cue.prompt(shortcut_label(self._settings.shortcut))
+        self._feedback.push(LISTENING, label, title)
 
     # --- what the take heard (the pipeline's hooks, main thread) ------------------------
     def _speech_started(self, _event: TurnEvent) -> None:
@@ -291,7 +395,7 @@ class DoneListener:
     def _lost(self, reason: object) -> None:
         """The live stream failed before any speech: stop with a message."""
         if self._phase == LISTENING:
-            logger.warning("voice_answer: listening for done stopped: %s", reason)
+            logger.warning("voice_answer: listening on the back stopped: %s", reason)
             self._discard()
             self._failed(reason)
 
@@ -302,13 +406,13 @@ class DoneListener:
 
     def _again(self) -> None:
         """Listen once more, or pause once no speech was heard for the idle limit."""
-        if not self._idle.again(self._setup.idle_ms):
+        if not self._idle.again(self._cue.idle_ms):
             self._idle_stop()
         else:
             self._listen()
 
     def _stop(self) -> None:
-        """End the take and check it for "done"."""
+        """End the take and check what it said."""
         self._stop_listening()
         self._phase = TRANSCRIBING
         take = self._take
@@ -333,7 +437,7 @@ class DoneListener:
         if error or not data:
             self._failed(error or t("Nothing was recorded.", "Không ghi âm được gì."))
             return
-        hint = self._setup.hint
+        hint, language = self._cue.hint, self._cue.language
         try:
             # The card's own speech model: the one its question was heard with, never a swap.
             provider = self._transcriber(
@@ -345,7 +449,7 @@ class DoneListener:
             return
         self._transcribing = True
         self._bridge.run_in_background(
-            lambda: hint.transcribe(provider, data, language=DONE_LANGUAGE).transcript,
+            lambda: hint.transcribe(provider, data, language=language).transcript,
             lambda heard: self._on_heard(take, heard),
             lambda exc: self._on_transcribe_failed(take, exc),
         )
@@ -353,11 +457,11 @@ class DoneListener:
     def _on_transcribe_failed(self, take: int, exc: Exception) -> None:
         self._transcribing = False
         if take == self._take:
-            logger.warning("voice_answer: transcribing a done failed: %s", exc)
+            logger.warning("voice_answer: transcribing on the back failed: %s", exc)
             self._failed(exc)
 
     def _on_heard(self, take: int, transcript: Any) -> None:
-        """The take's words: "done" answers the card; anything else listens again."""
+        """The take's words, read by the cue: move on, try again, or stop."""
         self._transcribing = False
         if take != self._take:
             return
@@ -369,37 +473,47 @@ class DoneListener:
         ):
             self._reset()
             return
-        text = str(getattr(transcript, "text", "") or "").strip()
-        if DoneWord.heard_in(text):
-            logger.info("voice_answer: done heard on card %s: moving on", card.id)
+        text = self._cleaner.clean(str(getattr(transcript, "text", "") or ""))
+        outcome = self._cue.outcome(text, short(text))
+        logger.info("voice_answer: a take on the back of card %s: %s", card.id, outcome)
+        if outcome.message:
+            self._bridge.tooltip(outcome.message, 3000)
+        said = bool(outcome.clip) and self._say(outcome.clip)
+        if outcome.move_on:
+            self._moving_on = True
+            if said:
+                self._await_audio(card)  # moves on once the clip has played
+            else:
+                self._move_on()
+        elif outcome.stop:
+            # The tries ran out: the card waits; a press says it again, the tries anew.
             self._started = False
+            self._ready_for = None
             self._reset()
             self._feedback.push(IDLE, "", self._feedback.idle_state().title)
-            # As Enter would: the reviewer's default ease, through the ease pipeline.
-            self._bridge.answer_default()
-            return
-        if text:
-            logger.info("voice_answer: not done on card %s: listening again", card.id)
-            self._bridge.tooltip(
-                t(
-                    "Say “done” to go on — heard: “{text}”",
-                    "Hãy nói “done” để qua thẻ — đã nghe: “{text}”",
-                    text=short(text),
-                ),
-                3000,
-            )
-        self._again()
+        elif said:
+            self._await_audio(card)  # listens again once the clip has played
+        else:
+            self._again()
+
+    def _say(self, verdict: str) -> bool:
+        """Say ``verdict``'s clip (whether one is playing now)."""
+        if self._clips is None:
+            return False
+        try:
+            self._bridge.play_file(str(self._clips.pick(verdict)))
+        # Boundary: a clip that cannot be played is no reason to stop moving on.
+        except (OSError, KeyError) as exc:
+            logger.warning("voice_answer: could not say %s: %s", verdict, exc)
+            return False
+        return True
 
     # --- state helpers ----------------------------------------------------------------
-    def _setup_of(self, card: Any) -> DoneSetup:
-        """What ``card``'s back does about "done" (nothing outside the reviewer)."""
-        if card is None:
-            return DoneSetup()
-        return DoneSetup.of(self._card.settings(card))
-
     def _idle_stop(self) -> None:
         """No speech for the idle limit (the learner walked away): pause until a press."""
-        logger.info("voice_answer: no speech for the idle limit: done listening paused")
+        logger.info(
+            "voice_answer: no speech for the idle limit: the back stops listening"
+        )
         self._started = False
         self._reset()
         message = t(
@@ -410,12 +524,12 @@ class DoneListener:
         self._bridge.tooltip(message, 5000)
 
     def _failed(self, error: object) -> None:
-        self._started = False
+        self._started = self._moving_on = False
         self._reset()
         self._feedback.failed(
             t(
-                "Could not listen for “done”: {error}",
-                "Không nghe “done” được: {error}",
+                "Could not listen on the back of the card: {error}",
+                "Không nghe được ở mặt sau của thẻ: {error}",
                 error=error,
             )
         )
@@ -428,7 +542,7 @@ class DoneListener:
 
     def _stop_listening(self) -> None:
         if self._listener.listening:
-            logger.info("voice_answer: done listen ended: %s", self._listener.summary())
+            logger.info("voice_answer: back listen ended: %s", self._listener.summary())
         self._turns.cancel()
 
     def _abandon(self) -> None:

@@ -732,6 +732,9 @@ body[data-kind="embedded"] .omnia-content {
 /* A group drawn inside the section before it (ConfigField.within): a sub-heading of it. */
 .omnia-section-nested { margin-top: 12px; }
 .omnia-section-nested > .omnia-section-head { font-size: var(--t-help); }
+/* A sub-group whose every row is hidden by its switch (Voice Answer's Key phrases on a note type
+   with none) leaves no heading behind (05-form.js linkRequires). */
+.omnia-section-nested[hidden] { display: none; }
 
 /* One option: a row of a boxed list. A run of rows is one group — framed at its ends, a hairline
    between rows — without any wrapper of its own: the first row of a run is the container's
@@ -775,7 +778,9 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-field-control {
   grid-column: 2; grid-row: 1 / 7; align-self: center; justify-self: end; min-width: 0;
 }
-.omnia-field-help, .omnia-field-reason { grid-column: 1; }
+.omnia-field-help, .omnia-field-reason, .omnia-field-shared { grid-column: 1; }
+/* Where a row acts, on the feature's own page (ConfigField.shared_note). */
+.omnia-field-shared { margin-top: 2px; font-size: var(--t-help); color: var(--fg-muted); font-style: italic; }
 /* A view switch on a row (`views`), at the right of its label: which rows below are shown. */
 .omnia-field-views { grid-column: 2; grid-row: 1; align-self: center; justify-self: end; }
 /* A row of another view, and the switch's own control away from its first view (05-form.js
@@ -794,6 +799,8 @@ body[data-kind="embedded"] .omnia-content {
   max-width: 100%;
 }
 .omnia-inline-group { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* A number on the row with a switch of its own, hidden while that switch is off. */
+.omnia-inline-group[hidden] { display: none; }
 .omnia-inline-joiner { font-size: 12.5px; color: var(--fg-muted); white-space: nowrap; }
 /* A button under a control (`action_label`): a microphone's level check. */
 .omnia-field-action { display: block; margin: 6px 0 0 auto; }

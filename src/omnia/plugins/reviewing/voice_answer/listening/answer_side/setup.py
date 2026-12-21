@@ -4,7 +4,9 @@
 listener acts on: whether it listens at all ("Say “done” to move on", on a card answered by
 voice), by itself or from a press, how long after the back's audio, each take's timings, when
 it gives up for lack of speech, and the prompt the speech model is sent (the word "done", while
-the scope's Bias recognition sends a prompt at all: Light, Lead-in, Sound-alikes or Full).
+the scope's Bias recognition sends a prompt at all: Light, Lead-in, Sound-alikes or Full). It is
+the "done" :class:`~.cue.Cue` of the back's listener: what a take is heard in, and what it
+comes to (only the word "done" moves on).
 
 Two timings are not settings: a take lasts :data:`TAKE_MS` at most (a "done" is one word), and a
 listen that hears nothing for :data:`REARM_MS` simply starts again (the listener keeps listening
@@ -19,9 +21,12 @@ from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
-from omnia.plugins.reviewing.voice_answer.listening.done.word import (
+from omnia.core.language.i18n import t
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Outcome
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import (
     DONE,
     DONE_LANGUAGE,
+    DoneWord,
 )
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     PROMPTED,
@@ -85,6 +90,33 @@ class DoneSetup:
         """What the speech model is told: "done" while :attr:`biased`, else nothing."""
         card = HintCard(expected=DONE, language=DONE_LANGUAGE)
         return AnswerHint(card) if self.biased else NoHint(card)
+
+    @property
+    def language(self) -> str:
+        """English, whatever the card's answers are in: only the word "done" is listened for."""
+        return DONE_LANGUAGE
+
+    def prompt(self, shortcut: str) -> tuple[str, str]:
+        """The 🎤's words while it listens for "done", and its title."""
+        return t("Say “done”…", "Hãy nói “done”…"), t(
+            "Say “done” to move on. {shortcut}: check now.",
+            "Hãy nói “done” để qua thẻ. {shortcut}: kiểm tra ngay.",
+            shortcut=shortcut,
+        )
+
+    def outcome(self, text: str, shown: str) -> Outcome:
+        """ "done" moves on; another word says what was heard, and it listens again."""
+        if DoneWord.heard_in(text):
+            return Outcome(move_on=True)
+        if not text:
+            return Outcome()
+        return Outcome(
+            message=t(
+                "Say “done” to go on — heard: “{text}”",
+                "Hãy nói “done” để qua thẻ — đã nghe: “{text}”",
+                text=shown,
+            )
+        )
 
 
 def _ms(seconds: float) -> int:

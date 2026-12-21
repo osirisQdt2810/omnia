@@ -298,6 +298,7 @@
       });
       holder.appendChild(action);
     }
+    const inlines = [];
     // A joined number may join a third the same way: one row of numbers. Each "joiner + input
     // + unit" is one group that never breaks, and the groups wrap onto the next line when the
     // row is narrow (page.css), rather than pushing over the row's title.
@@ -316,6 +317,14 @@
       group.appendChild(next.node);
       holder.appendChild(group);
       extra[member.key] = next.read;
+      // A number on this line with a switch of its own (`requires`): hidden while it is off.
+      if (member.requires) {
+        inlines.push({field: member, row: {
+          node: group,
+          read: next.read,
+          setAvailable: function (on) { group.hidden = !on; },
+        }});
+      }
     }
     // A switch and a colour chip are small enough to sit on the label's line; a control that
     // needs the row's width goes under the label and its line of help; the rest sit to the
@@ -332,6 +341,10 @@
       row.appendChild(head);
       row.appendChild(holder);
       appendHelp(row, field.help || "");
+    }
+    // On the feature's own page, a row under a note type's own switch says where it acts.
+    if (field.sharedNote) {
+      row.appendChild(el("div", "omnia-field-shared", field.sharedNote));
     }
     // Only set when Python found the switch this field depends on (`linkRequires` drives it).
     // A row hidden rather than greyed while it is off (`requiresHides`) needs no reason.
@@ -370,6 +383,8 @@
       warn: control.warn || null,
       // The row's view switch, when it carries one (`linkViews` follows it).
       views: views,
+      // The numbers on its line with a switch of their own (`linkRequires` follows them).
+      inlines: inlines,
       // Hidden while its switch is off (`requiresHides`, the default), or greyed with the
       // reason for a field that asked to be dimmed; read on save either way, so the value is
       // kept as it is.
@@ -463,9 +478,23 @@
         : (String(value) === wanted) !== !!field.requiresNot;
       return on && available(field.requires, seen);
     };
+    // The sub-groups a dependent row sits in: one whose every row is hidden goes with them.
+    const groups = [];
+    dependents.forEach(function (field) {
+      const group = rows[field.key].node.parentNode;
+      if (group && group.classList && group.classList.contains("omnia-section-nested") &&
+          groups.indexOf(group) < 0) {
+        groups.push(group);
+      }
+    });
     const follow = function () {
       dependents.forEach(function (field) {
         rows[field.key].setAvailable(available(field.key, {}));
+      });
+      groups.forEach(function (group) {
+        group.hidden = !Array.prototype.some.call(group.children, function (child) {
+          return child.classList.contains("omnia-field") && !child.hidden;
+        });
       });
     };
     const switches = {};
@@ -519,7 +548,8 @@
    * Put a row in its form, inside its section. Fields that follow one another with the same
    * `section` share one group under one heading; a field with none sits in the form itself.
    * A group drawn inside its section (`within`) gives the section back to the rows after it
-   * that name the section again.
+   * that name the section again, and the next group drawn inside the same section follows it
+   * there.
    * @param {!Element} container The form's element.
    * @param {!Element} row The built row.
    * @param {!Object} field Its payload: `section` (the heading, or none), `collapsible` (a new
@@ -542,10 +572,12 @@
       group = parent;  // back in the section the nested group sat in
     } else if (!group || group.getAttribute("data-section") !== name) {
       const within = field.within || "";
+      // The section the previous row is in: its group, or the section that group sits in.
+      const outer = parent || open;
       const host =
-        within && open && open.parentNode === container &&
-        open.getAttribute("data-section") === within
-          ? open
+        within && outer && outer.parentNode === container &&
+        outer.getAttribute("data-section") === within
+          ? outer
           : container;
       // The run of rows before a section ends here: framed at its foot like any last row.
       const before = host.lastChild;
@@ -679,6 +711,8 @@
   function buildForm(container, fields, nested) {
     const form = {readers: {}, shortcuts: {}};
     const rows = {};
+    // The numbers drawn on another row's line that a switch hides (`inline` with `requires`).
+    const switched = [];
     let group = null;
     container.textContent = "";
     fields.forEach(function (field, index) {
@@ -700,8 +734,12 @@
         form.readers[key] = built.extra[key];
       });
       group = placeRow(container, built.node, field, group);
+      built.inlines.forEach(function (inline) {
+        switched.push(inline.field);
+        rows[inline.field.key] = inline.row;
+      });
     });
-    linkRequires(fields, rows);
+    linkRequires(fields.concat(switched), rows);
     linkViews(fields, rows);
     if (!nested) {
       forms.push(form);

@@ -1,0 +1,151 @@
+"""The answer said again on the back of a card answered wrong (:class:`SayAgain`).
+
+"Say it again when it was wrong" (TODO 48): once the back's audio has played, the learner says
+the answer once more, and each take is judged exactly as the first one was, by today's spoken
+verdict (:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`) over the
+answer check's first tier, against what the first answer was compared with:
+
+* **right**: the "Correct" clip, then the card moves on, as Enter would (so the grade the first
+  answer measured stands: a retry is practice, never a grade);
+* **wrong**: the "Not quite" clip, then it listens again, until "at most [N] tries" have missed
+  (0: no limit); then the card waits for a key or Auto Flip;
+* **nothing said**: it quietly listens again, as for "done" (no try is counted).
+
+"done" is never what it listens for here: it would be one more wrong answer. The card's own
+audio is not replayed between tries; only the clip is said.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+from omnia.core.intelligence.speech.listening.endpointing import Endpointing
+from omnia.core.language.i18n import t
+from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
+    CORRECT,
+    INCORRECT,
+    VerdictJudge,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.cue import Outcome
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
+    REARM_MS,
+    DoneSetup,
+)
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    RecognitionHint,
+)
+from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+
+
+class SayAgain:
+    """Listens for the answer again on one card's back, counting the misses (a
+    :class:`~.cue.Cue`).
+
+    Args:
+        first: The first answer's result: the answer it was compared with, and its language.
+        checker: The answer check, with the settings the card reads.
+        hint: How the speech model is hinted, as for the card's own answer.
+        settings: The settings the card reads (the back's timings and the answer's).
+        tries: At most this many misses before listening stops (0: no limit).
+    """
+
+    def __init__(
+        self,
+        first: VoiceResult,
+        checker: AnswerChecker,
+        hint: RecognitionHint,
+        settings: Any,
+        tries: int,
+    ) -> None:
+        self._first = first
+        self._checker = checker
+        self._hint = hint
+        self._back = DoneSetup.of(settings)
+        # An answer's own timings; a listen that hears nothing starts again quietly, as on the
+        # back for "done".
+        self._endpointing = replace(
+            Endpointing.from_settings(settings), start_timeout_ms=REARM_MS
+        )
+        self._tries = tries
+        self._misses = 0
+        self._judge = VerdictJudge()
+
+    @property
+    def endpointing(self) -> Endpointing:
+        """An answer's timings (its card's), each listen restarted after a silence."""
+        return self._endpointing
+
+    @property
+    def settle_ms(self) -> int:
+        """The back's "Start listening after"."""
+        return self._back.settle_ms
+
+    @property
+    def idle_ms(self) -> int:
+        """The back's "Stop after no speech for"."""
+        return self._back.idle_ms
+
+    @property
+    def hint(self) -> RecognitionHint:
+        """The card's own hint, as its first answer was heard with."""
+        return self._hint
+
+    @property
+    def language(self) -> str:
+        """The language the first answer was checked in."""
+        return self._first.language
+
+    @property
+    def misses(self) -> int:
+        """The tries that missed so far."""
+        return self._misses
+
+    def prompt(self, shortcut: str) -> tuple[str, str]:
+        """The 🎤's words while it listens for the answer, and its title."""
+        return t("Say it again…", "Hãy nói lại…"), t(
+            "Say the answer again. {shortcut}: check now.",
+            "Hãy nói lại đáp án. {shortcut}: kiểm tra ngay.",
+            shortcut=shortcut,
+        )
+
+    def outcome(self, text: str, shown: str) -> Outcome:
+        """Right: "Correct" and move on; wrong: "Not quite", and again or stop."""
+        if not text:
+            return Outcome()
+        if self._right(text):
+            return Outcome(move_on=True, clip=CORRECT)
+        self._misses += 1
+        if self._tries and self._misses >= self._tries:
+            return Outcome(
+                clip=INCORRECT,
+                stop=True,
+                message=t(
+                    "Not quite — heard: “{text}”. The card waits for you.",
+                    "Chưa đúng — đã nghe: “{text}”. Thẻ chờ bạn.",
+                    text=shown,
+                ),
+            )
+        return Outcome(
+            clip=INCORRECT,
+            message=t(
+                "Not quite — heard: “{text}”. Say it again.",
+                "Chưa đúng — đã nghe: “{text}”. Hãy nói lại.",
+                text=shown,
+            ),
+        )
+
+    def _right(self, text: str) -> bool:
+        """Whether ``text`` is right by the spoken verdict's rule (the check's first tier)."""
+        first = self._first
+        report = self._checker.first(text, first.answer, first.language)
+        said = VoiceResult.taken(
+            first.card_id,
+            text,
+            None,
+            report=report,
+            answer=first.answer,
+            language=first.language,
+        )
+        return self._judge.judge(said) == CORRECT

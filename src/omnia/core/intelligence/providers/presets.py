@@ -62,7 +62,10 @@ class AINeed:
     * ``requires``: the ``bool`` switch the need is only used under (Voice Answer's AI
       feedback). The model is that switch's dependent row, shown only while it is on.
     * ``after``: the field the model's row follows, in that field's group (Phrase Check's text
-      model; Voice Answer's speech recognition). Defaults to ``requires``.
+      model). Defaults to ``requires``.
+    * ``before``: the field the model's row comes right before, in that field's group, when it
+      leads its group (Voice Answer's speech recognition, first in Recognition). Wins over
+      ``after``.
 
     Attributes:
         kind: One of :data:`AI_KINDS`.
@@ -70,6 +73,7 @@ class AINeed:
             :class:`~omnia.core.language.i18n.Text` pair.
         after: The key of the form field its model row follows; ``""``: ``requires``, or the
             end of the form when that is ``""`` too.
+        before: The key of the form field its model row precedes; ``""``: placed by ``after``.
         requires: The key of the ``bool`` field it is only used under; ``""``: always used.
 
     Raises:
@@ -81,6 +85,7 @@ class AINeed:
     purpose: str = ""
     after: str = ""
     requires: str = ""
+    before: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in AI_KINDS:

@@ -24,7 +24,7 @@ from __future__ import annotations
 from pydantic import Field
 
 from omnia.core.language.i18n import Help, Text
-from omnia.plugins.reviewing.voice_answer.cards.sections import LISTENING
+from omnia.plugins.reviewing.voice_answer.cards.sections import RECOGNITION
 from omnia.plugins.reviewing.voice_answer.listening.recognition.strength import (
     ACOUSTIC,
     FULL,
@@ -42,7 +42,7 @@ TIDY = Field(
         "Ignore capitalisation and end punctuation from speech",
         "Bỏ qua chữ hoa và dấu câu cuối từ giọng nói",
     ),
-    section=LISTENING,
+    section=RECOGNITION,
     description=Help(
         what=Text(
             "What you say is typed into a card's answer box with the card's own "
@@ -90,7 +90,7 @@ HINT_STRENGTH = Field(
     choices=STRENGTHS,
     choice_labels=LABELS,
     segmented=True,
-    section=LISTENING,
+    section=RECOGNITION,
     guide=f"voice-answer/README.md#{WHICH_MODELS_ANCHOR}",
     guide_label=WHICH_MODELS,
     description=Help(
@@ -199,7 +199,7 @@ ACCEPT_RATIO = Field(
     ),
     format="percent",
     unit=Text("as likely", "so với nghe được"),
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_ACOUSTIC,
     description=Help(
         what=Text(
@@ -261,7 +261,7 @@ SCORING_METHOD = Field(
     ),
     choices=SCORING_METHODS,
     choice_labels=SCORING_METHOD_LABELS,
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_ACOUSTIC,
     guide=f"voice-answer/README.md#{WHICH_MODELS_ANCHOR}",
     guide_label=WHICH_MODELS,
@@ -315,7 +315,7 @@ SCORING_MODEL = Field(
     model_kind="score",
     provider_key="scoring_provider",
     mode_key="scoring_mode",
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_BY_WORDS,
     description=Help(
         what=Text(
@@ -347,7 +347,7 @@ SOUNDS_SCORING_MODEL = Field(
     model_kind="phonemes",
     provider_key="sounds_scoring_provider",
     mode_key="sounds_scoring_mode",
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_BY_SOUNDS,
     description=Help(
         what=Text(
@@ -386,7 +386,7 @@ OWN_SPEECH_MODEL = Field(
     provider_key="own_speech_provider",
     mode_key="own_speech_mode",
     offers_default=True,
-    section=LISTENING,
+    section=RECOGNITION,
     description=Help(
         what=Text(
             "The model that turns answers on this note type (or card) into text.",
@@ -424,7 +424,7 @@ OWN_SCORING_MODEL = Field(
     provider_key="own_scoring_provider",
     mode_key="own_scoring_mode",
     offers_default=True,
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_BY_WORDS,
     description=Help(
         what=Text(
@@ -465,7 +465,7 @@ OWN_SOUNDS_SCORING_MODEL = Field(
     provider_key="own_sounds_scoring_provider",
     mode_key="own_sounds_scoring_mode",
     offers_default=True,
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_BY_SOUNDS,
     description=Help(
         what=Text(
@@ -496,7 +496,7 @@ CONTEXT_FIELDS = Field(
         "Definition, Meaning, Example (by name)",
         "Definition, Meaning, Example (theo tên)",
     ),
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_LIGHT,
     description=Help(
         what=Text(
@@ -543,7 +543,7 @@ LEAD_IN_FIELDS = Field(
         "Example, Sentence, Context (by name)",
         "Example, Sentence, Context (theo tên)",
     ),
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_LEAD_IN,
     description=Help(
         what=Text(
@@ -590,7 +590,7 @@ NEIGHBOURS = Field(
     ge=1,
     le=8,
     title=Text("Sound-alikes to mix in", "Số từ nghe giống trộn vào"),
-    section=LISTENING,
+    section=RECOGNITION,
     requires=_SOUND_ALIKES,
     description=Help(
         what=Text(

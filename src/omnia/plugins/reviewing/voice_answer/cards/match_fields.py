@@ -204,7 +204,7 @@ WORD_MATCH = Field(
     le=WORD_MATCH_RANGE[1],
     step=0.05,
     title=Text("Word match (spelling + sound)", "Khớp từ (chữ viết + âm)"),
-    section=sections.WORD_MATCH,
+    section=sections.ANSWER_MATCH,
     description=WORD_MATCH_HELP,
     guide=TOLERANT_GUIDE,
 )
@@ -217,7 +217,7 @@ PENALTY = Field(
     step=0.05,
     format="percent",
     title=PENALTY_TITLE,
-    section=sections.GRADING,
+    section=sections.SPOKEN_SCORE,
     requires="grade_from_coverage",
     description=PENALTY_HELP,
 )
@@ -226,7 +226,7 @@ PER_TRY = Field(
     False,
     per_note_type=True,
     title=PER_TRY_TITLE,
-    section=sections.GRADING,
+    section=sections.SPOKEN_SCORE,
     requires="self_correction_penalty",
     description=PER_TRY_HELP,
 )

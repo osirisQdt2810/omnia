@@ -1,9 +1,9 @@
 """The words of the spoken score's settings, and the fields that carry them (pure).
 
-The Spoken score group folds away right before Grading, in two rows: the grace before speed counts
-(with more per extra key phrase) and the slow score. Hesitation's row sits in Grading itself,
-beside the self-correction penalty: what each hesitation costs, the most, and how long a pause
-counts, on one row. Every factor of the spoken score
+The Spoken score group folds away inside Grading: the grace before speed counts (with more per
+extra key phrase, hidden on a note type with no key phrases), the slow score, and hesitation's
+row, beside the self-correction penalty: what each hesitation costs, the most, and how long a
+pause counts, on one row. Every factor of the spoken score
 (:mod:`~..matching.score`) always counts; a hesitation cost of 0 switches hesitation off. A note
 type or one card of it may have its own of each (``per_note_type=True``). Each tooltip carries
 an example and links the guide's "How the spoken score is worked out".
@@ -19,6 +19,9 @@ from pydantic import Field
 
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import sections
+from omnia.plugins.reviewing.voice_answer.cards.note_type_fields import (
+    WITH_KEY_PHRASES,
+)
 from omnia.plugins.reviewing.voice_answer.matching.score.hesitation import (
     CAP,
     COST,
@@ -138,14 +141,14 @@ LONG_PAUSE_TITLE = Text(
 )
 
 
-def _row(title: Text, help_text: Text, default: float, **limits: Any) -> Any:
+def _row(title: Text, help_text: Text, default: Any, **limits: Any) -> Any:
     """A row of the Spoken score group, shown while Grade spoken answers is on."""
+    limits.setdefault("requires", "grade_from_coverage")
     return Field(
         default,
         per_note_type=True,
         title=title,
         section=sections.SPOKEN_SCORE,
-        requires="grade_from_coverage",
         description=help_text,
         guide=SCORE_GUIDE,
         **limits,
@@ -172,6 +175,8 @@ GRACE_PER_PHRASE = _row(
     le=5.0,
     step=0.25,
     unit=_PER_EXTRA_PHRASE,
+    # Drawn on the grace's row; hidden there on a note type with no key phrases.
+    requires=WITH_KEY_PHRASES,
 )
 SLOW_SCORE = _row(
     SLOW_TITLE,
@@ -184,22 +189,8 @@ SLOW_SCORE = _row(
 )
 
 
-def _grading_row(title: Text, help_text: Text, default: Any, **limits: Any) -> Any:
-    """A hesitation row in Grading, beside the self-correction penalty."""
-    limits.setdefault("requires", "grade_from_coverage")
-    return Field(
-        default,
-        per_note_type=True,
-        title=title,
-        section=sections.GRADING,
-        description=help_text,
-        guide=SCORE_GUIDE,
-        **limits,
-    )
-
-
 # One row: "Hesitation: [5]% per hesitation, at most [15]%, a pause over [1.2] s counts".
-HESITATION_COST = _grading_row(
+HESITATION_COST = _row(
     HESITATION_TITLE,
     HESITATION_HELP,
     COST,
@@ -210,7 +201,7 @@ HESITATION_COST = _grading_row(
     inline_with="hesitation_cap",
     inline_joiner=Text("per hesitation, at most", "mỗi lần, tối đa"),
 )
-HESITATION_CAP = _grading_row(
+HESITATION_CAP = _row(
     CAP_TITLE,
     HESITATION_HELP,
     CAP,
@@ -221,7 +212,7 @@ HESITATION_CAP = _grading_row(
     inline_with="hesitation_long_pause_seconds",
     inline_joiner=Text(", a pause over", ", khoảng ngừng trên"),
 )
-LONG_PAUSE = _grading_row(
+LONG_PAUSE = _row(
     LONG_PAUSE_TITLE,
     HESITATION_HELP,
     LONG_PAUSE_S,

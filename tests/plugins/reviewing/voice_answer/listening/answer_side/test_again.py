@@ -1,0 +1,71 @@
+"""``listening/answer_side/again``: the answer said again after a wrong one."""
+
+from __future__ import annotations
+
+from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
+from omnia.plugins.reviewing.voice_answer.feedback.verdict import CORRECT, INCORRECT
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.again import SayAgain
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import REARM_MS
+from omnia.plugins.reviewing.voice_answer.listening.recognition import (
+    HintCard,
+    NoHint,
+)
+from omnia.plugins.reviewing.voice_answer.listening.voice_result import VoiceResult
+from omnia.plugins.reviewing.voice_answer.matching.checker import AnswerChecker
+from omnia.plugins.reviewing.voice_answer.matching.reference import ModelAnswer
+
+_SETTINGS = VoiceAnswerSettings()
+
+
+def _again(tries: int = 3, answer: str = "pounce") -> SayAgain:
+    first = VoiceResult(7, "pounds", answer=ModelAnswer(answer), language="en")
+    checker = AnswerChecker(_SETTINGS, embedder=lambda: None, llm=lambda: None)
+    return SayAgain(first, checker, NoHint(HintCard()), _SETTINGS, tries)
+
+
+class TestWhatATakeComesTo:
+    def test_the_answer_said_right_moves_on_after_correct(self):
+        outcome = _again().outcome("Pounce.", "Pounce.")
+
+        assert (outcome.move_on, outcome.clip, outcome.message) == (True, CORRECT, "")
+
+    def test_a_wrong_one_says_not_quite_and_goes_on(self):
+        outcome = _again().outcome("pounced", "pounced")
+
+        assert (outcome.move_on, outcome.clip, outcome.stop) == (
+            False,
+            INCORRECT,
+            False,
+        )
+        assert outcome.message == "Not quite — heard: “pounced”. Say it again."
+
+    def test_the_last_try_stops(self):
+        again = _again(tries=2)
+
+        first, last = (again.outcome("bounce", "bounce") for _ in range(2))
+
+        assert (first.stop, last.stop, again.misses) == (False, True, 2)
+
+    def test_zero_tries_never_stops(self):
+        again = _again(tries=0)
+
+        outcomes = [again.outcome("bounce", "bounce") for _ in range(20)]
+
+        assert not any(o.stop for o in outcomes)
+
+    def test_nothing_heard_is_no_try(self):
+        again = _again(tries=1)
+
+        outcome = again.outcome("", "")
+
+        assert outcome == type(outcome)() and again.misses == 0
+
+
+class TestHowItListens:
+    def test_in_the_first_answers_language_with_an_answers_timings(self):
+        again = _again()
+
+        assert again.language == "en"
+        assert again.endpointing.max_speech_ms == 60_000
+        assert again.endpointing.start_timeout_ms == REARM_MS
+        assert again.settle_ms == 1000 and again.idle_ms == 300_000

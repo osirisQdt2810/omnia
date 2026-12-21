@@ -608,3 +608,17 @@ def test_a_field_may_declare_a_button_under_its_control():
     assert fields["microphone"].action_label == "Check level…"
     # A wrong shape costs the button, never the field.
     assert fields["plain"].action_label == ""
+
+
+class _SharedNote(BaseModel):
+    threshold: float = Field(0.5, requires="phrases", shared_note="Only with phrases")
+    plain: float = Field(0.5, shared_note=3)
+
+
+class TestASharedNote:
+    def test_a_row_says_where_it_acts_on_the_features_own_page(self):
+        fields = {field.key: field for field in schema_from_model(_SharedNote)}
+
+        assert fields["threshold"].shared_note == "Only with phrases"
+        # A wrong shape costs the line, never the field.
+        assert fields["plain"].shared_note == ""

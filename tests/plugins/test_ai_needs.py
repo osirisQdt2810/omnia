@@ -35,8 +35,9 @@ class TestDeclaredAiNeeds:
                 continue
             fields = {field.key: field for field in plugin.config_schema()}
             for need in cls.ai_needs:
-                assert need.after or need.requires, (cls.id, need.kind)
-                if need.after:
-                    assert need.after in fields, (cls.id, need.after)
+                assert need.before or need.after or need.requires, (cls.id, need.kind)
+                for key in (need.before, need.after):
+                    if key:
+                        assert key in fields, (cls.id, key)
                 if need.requires:
                     assert fields[need.requires].kind == "bool", (cls.id, need.requires)

@@ -18,6 +18,7 @@ Modules:
 
 Subpackages: ``recognition`` (the prompt the speech model is sent, its retry and scope, and
 the Recognition settings), ``candidate_sources`` (what the Acoustic check weighs against what
-was heard: the whole answers, missed key phrases, aligned stretches) and ``done`` (saying "done"
-on the answer side to move on, and its settings).
+was heard: the whole answers, missed key phrases, aligned stretches) and ``answer_side`` (moving
+on from the answer side by voice: by itself when right, saying the answer again when wrong, or
+saying "done"; and its settings).
 """

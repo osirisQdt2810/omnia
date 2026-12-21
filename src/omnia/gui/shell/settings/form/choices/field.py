@@ -18,8 +18,9 @@ data, and the widget that shows them is thin glue over this.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from typing import Optional
 
 from omnia.core.language.i18n import Text, tr
 
@@ -48,7 +49,13 @@ class FieldChoice:
 class FieldChoices:
     """The entries a field dropdown offers for ONE note type."""
 
-    def __init__(self, fields: Sequence[str], *, blank_label: str = "") -> None:
+    def __init__(
+        self,
+        fields: Sequence[str],
+        *,
+        blank_label: str = "",
+        named: Optional[Mapping[str, str]] = None,
+    ) -> None:
         """Initialise the choices.
 
         Args:
@@ -58,9 +65,12 @@ class FieldChoices:
             blank_label: What an empty value MEANS for this option, when it means something
                 (a field map's target: "rewrite the source in place"). Left empty, no blank
                 entry is offered — except when blank is what is stored, which is still kept.
+            named: ``{value: label}`` of fixed entries offered after the blank one, values no
+                field is named (Voice Answer's Key phrases field: "None"); never stale.
         """
         self._fields = tuple(fields)
         self._blank_label = blank_label
+        self._named = dict(named or {})
 
     def entries(self, value: str) -> tuple[FieldChoice, ...]:
         """Return the dropdown entries with ``value`` guaranteed to be one of them.
@@ -69,15 +79,16 @@ class FieldChoices:
             value: The option's stored value (``""`` when it holds no field).
 
         Returns:
-            The blank entry (when the option has one, or when blank is what is stored), then
-            the note type's fields in their own order, then ``value`` as a stale entry when the
-            note type does not have it.
+            The blank entry (when the option has one, or when blank is what is stored), the
+            fixed ``named`` entries, then the note type's fields in their own order, then
+            ``value`` as a stale entry when the note type does not have it.
         """
         entries: list[FieldChoice] = []
         if self._blank_label or not value:
             entries.append(FieldChoice("", tr(self._blank_label or UNSET_LABEL)))
+        entries.extend(FieldChoice(key, label) for key, label in self._named.items())
         entries.extend(FieldChoice(name, name) for name in self._fields)
-        if value and value not in self._fields:
+        if value and value not in self._fields and value not in self._named:
             entries.append(self._stale(value))
         return tuple(entries)
 

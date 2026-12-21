@@ -110,7 +110,7 @@ class _Review:
 
 
 @pytest.fixture
-def review(request, monkeypatch, gui_hooks):
+def review(request, monkeypatch, gui_hooks, tmp_path):
     ease = EasePipeline()
     cards = [
         FakeCard(1),
@@ -170,6 +170,7 @@ def review(request, monkeypatch, gui_hooks):
         providers=types.SimpleNamespace(
             stt=lambda **_k: stt, embedder=lambda: None, llm=lambda: None
         ),
+        paths=types.SimpleNamespace(user_files_dir=tmp_path),
     )
     auto_flip.on_enable(flip_ctx)
     voice.on_enable(voice_ctx)
@@ -293,3 +294,94 @@ class TestSayingDone:
 
         assert rev.graded == [(1, 3)]
         assert review.voice._done.phase == "idle"
+
+
+#: The verdict's clips the reviewer was asked to play (Anki's player's ``play_file``).
+@pytest.fixture
+def played(monkeypatch):
+    clips: list[str] = []
+    monkeypatch.setattr(aqt.sound.av_player, "play_file", clips.append, raising=False)
+    return clips
+
+
+def _clip_plays(gui_hooks) -> None:
+    """Anki's player starts the clip and ends it, as its hooks say."""
+    gui_hooks.av_player_will_play.fire(object())
+    gui_hooks.av_player_did_end_playing.fire(object())
+
+
+def _answer(review, text: str) -> None:
+    """The learner answers the question aloud: listened to, transcribed, turned over."""
+    review.rev.next()
+    review.rev.fire(SETTLE_MS)
+    review.stt.text = text
+    review.listener.emit(SPEECH_STARTED, 400)
+    review.listener.emit(TURN_ENDED, 2600)
+    assert review.rev.state == "answer"
+
+
+#: Every key phrase said: the spoken verdict is "Correct".
+_RIGHT = "It will pay off in the long run."
+#: One key phrase of two: "Not quite", graded Hard.
+_WRONG = "It will pay off."
+
+
+@pytest.mark.parametrize("review", [{"move_on_when_right": True}], indirect=True)
+class TestMovingOnWhenItWasRight:
+    def test_right_moves_on_at_once_with_the_measured_grade(self, review):
+        from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
+            MEDIA_GRACE_MS,
+        )
+
+        _answer(review, _RIGHT)
+        assert review.voice._done.action == "move_on"
+
+        review.rev.fire(MEDIA_GRACE_MS)  # nothing plays on the back: on at once
+
+        ((card, grade),) = review.rev.graded
+        assert card == 1 and grade != 3  # the spoken score's grade, not Enter's Good
+        assert not review.rev.live(ANSWER_DELAY_MS)  # Auto Flip stood down
+        assert review.rev.card.id == 2
+
+    def test_wrong_waits_for_a_key_or_auto_flip(self, review):
+        _answer(review, _WRONG)
+        assert review.voice._done.action == "wait"
+
+        review.rev.fire(ANSWER_DELAY_MS)  # Auto Flip moves on
+
+        assert review.rev.graded == [(1, 2)]
+
+
+@pytest.mark.parametrize("review", [{"say_again_when_wrong": True}], indirect=True)
+class TestSayingItAgainWhenItWasWrong:
+    def test_a_match_says_correct_moves_on_and_the_first_grade_stands(
+        self, review, played, gui_hooks
+    ):
+        from omnia.plugins.reviewing.voice_answer.listening.answer_side.listener import (
+            MEDIA_GRACE_MS,
+        )
+
+        _answer(review, _WRONG)
+        review.rev.fire(1000)  # the back's "Start listening after"
+        assert review.voice._done.phase == "listening"
+
+        review.stt.text = _RIGHT
+        review.listener.emit(SPEECH_STARTED, 300)
+        review.listener.emit(TURN_ENDED, 2000)
+        assert len(played) == 1 and review.rev.graded == []
+        _clip_plays(gui_hooks)
+        review.rev.fire(MEDIA_GRACE_MS)
+
+        # The first answer's Hard: a retry is practice, never a grade.
+        assert review.rev.graded == [(1, 2)]
+        assert review.rev.card.id == 2
+
+    def test_auto_flip_moving_on_first_stops_the_loop(self, review, played):
+        _answer(review, _WRONG)
+        review.rev.fire(1000)
+        assert review.voice._done.phase == "listening"
+
+        review.rev.fire(ANSWER_DELAY_MS)  # Auto Flip's answer timer: no pause, it wins
+
+        assert review.rev.graded == [(1, 2)]
+        assert review.voice._done.phase == "idle" and played == []

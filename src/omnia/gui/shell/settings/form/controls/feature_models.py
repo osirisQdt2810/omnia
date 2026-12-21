@@ -181,7 +181,7 @@ class FeatureModels:
 
         A need's row follows its ``after`` field (else its ``requires`` switch), in that
         field's group, and after any model row already placed there, so the needs keep their
-        order. Under a ``requires`` that is a switch on this form the row is that switch's
+        order; one with a ``before`` field comes right before that field, in its group. Under a ``requires`` that is a switch on this form the row is that switch's
         dependent row (``requires``, ``requiresLabel``) and is hidden, not greyed, while the
         switch is off (``requiresHides``): a model for work that is not done is not a setting
         anyone needs to see. A field the form does not draw (a typo, a hidden field) costs the
@@ -206,19 +206,27 @@ class FeatureModels:
                 need.kind, canonical(preset.choice(need.kind).to_raw())
             )
             row = self._row(need, value, models, preset.choice(need.kind))
-            at = _index_of(rows, need.after or need.requires)
+            before = _index_of(rows, need.before) if need.before else None
+            at = (
+                before
+                if before is not None
+                else _index_of(rows, need.after or need.requires)
+            )
             if at is None:
                 rows.append(row)
                 continue
             row["section"] = rows[at].get("section", "")
+            # Leading its group, the row opens it: it carries the group's own words.
+            row.update({k: rows[at][k] for k in _GROUP_KEYS if k in rows[at]})
             switch = _index_of(rows, need.requires)
             if switch is not None and rows[switch].get("control") == "switch":
                 row["requires"] = need.requires
                 row["requiresLabel"] = rows[switch].get("label", "")
                 row["requiresHides"] = True
-            at += 1
-            while at < len(rows) and rows[at].get("control") == AI_MODEL_CONTROL:
+            if before is None:
                 at += 1
+                while at < len(rows) and rows[at].get("control") == AI_MODEL_CONTROL:
+                    at += 1
             rows.insert(at, row)
         return rows
 
@@ -313,6 +321,10 @@ class FeatureModels:
         if error:
             answer["error"] = error
         return answer
+
+
+#: What a row says of the group it opens (``form.fields.field_payload``).
+_GROUP_KEYS = ("collapsible", "within", "sectionHelp", "sectionInfo")
 
 
 def _index_of(rows: Sequence[Mapping[str, Any]], key: str) -> Optional[int]:

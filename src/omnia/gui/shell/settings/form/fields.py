@@ -141,7 +141,12 @@ def field_payload(
         payload["leaf"] = field.kind == "subdeck"
         payload["blankLabel"] = tr(field.blank_label)
     if control == "field_picker":
-        picker = FieldChoices(note_fields, blank_label=tr(field.blank_label))
+        picker = FieldChoices(
+            note_fields,
+            blank_label=tr(field.blank_label),
+            # A field picker's ``choice_labels``: fixed entries no field is named ("None").
+            named={k: tr(v) for k, v in (field.choice_labels or {}).items()},
+        )
         payload["options"] = _field_choices(picker.entries(payload["value"]))
     if control == "fields_picker":
         picker = FieldChoices(note_fields)
@@ -393,26 +398,11 @@ def field_payloads(
             )
         else:
             payload = bands_payload(field, group, values)
-        inlined = _inline_payload(field, inline, values)
+        inlined = _inline_payload(field, inline, values, by_key, owned)
         if inlined is not None:
             payload["control"] = "number"
             payload["inline"] = inlined
-        required = _required_switch(field, by_key, owned)
-        if required is not None:
-            switch, wanted = required
-            payload["requires"] = switch.key
-            payload["requiresLabel"] = tr(switch.label)
-            if wanted:
-                # A choice: the page frees the field while this value is chosen, and names it.
-                payload["requiresValue"] = wanted
-                payload["requiresChoice"] = _choice_labels(switch, [wanted])[0]
-                if "!=" in field.requires:
-                    # Freed by every value BUT this one.
-                    payload["requiresNot"] = True
-            if not field.dim_when_off:
-                # A child of its switch: hidden while the switch is off (its value kept),
-                # unless it asked to be greyed with the reason instead.
-                payload["requiresHides"] = True
+        payload.update(_requires_payload(field, by_key, owned))
         if field.views is not None:
             # A way of looking at the rows below, drawn on this row; nothing is saved for it.
             payload["views"] = {
@@ -424,6 +414,32 @@ def field_payloads(
             payload["view"], payload["viewValue"] = shown_in
         payloads.append(payload)
     return payloads
+
+
+def _requires_payload(
+    field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
+) -> dict[str, Any]:
+    """What the page needs to show ``field`` only under its switch (``{}``: always shown)."""
+    required = _required_switch(field, by_key, owned)
+    if required is None:
+        return {}
+    switch, wanted = required
+    payload: dict[str, Any] = {
+        "requires": switch.key,
+        "requiresLabel": tr(switch.label),
+    }
+    if wanted:
+        # A choice: the page frees the field while this value is chosen, and names it.
+        payload["requiresValue"] = wanted
+        payload["requiresChoice"] = _choice_labels(switch, [wanted])[0]
+        if "!=" in field.requires:
+            # Freed by every value BUT this one.
+            payload["requiresNot"] = True
+    if not field.dim_when_off:
+        # A child of its switch: hidden while the switch is off (its value kept), unless it
+        # asked to be greyed with the reason instead.
+        payload["requiresHides"] = True
+    return payload
 
 
 def _view_of(
@@ -452,11 +468,14 @@ def _inline_payload(
     field: ConfigField,
     inline: dict[str, ConfigField],
     values: dict[str, Any],
+    by_key: dict[str, ConfigField],
+    owned: set[str],
     seen: Optional[set[str]] = None,
 ) -> Optional[dict[str, Any]]:
     """The payload of the number ``field`` draws after its own input (its joiner with it), and
     of the one that number draws after its own, and so on; None when it draws none. A chain
-    that comes back to a number already on the row stops there."""
+    that comes back to a number already on the row stops there. A joined number with a switch
+    of its own (``requires``) is hidden on the row while that switch is off."""
     seen = (seen or set()) | {field.key}
     joined = inline.get(field.key)
     if joined is None or joined.key in seen:
@@ -465,8 +484,9 @@ def _inline_payload(
         **field_payload(joined, values.get(joined.key, joined.default)),
         "control": "number",
         "joiner": tr(field.inline_joiner),
+        **_requires_payload(joined, by_key, owned),
     }
-    further = _inline_payload(joined, inline, values, seen)
+    further = _inline_payload(joined, inline, values, by_key, owned, seen)
     if further is not None:
         payload["inline"] = further
     return payload
@@ -503,7 +523,8 @@ def _required_switch(
 
     ``None`` when it names none the page draws. The page greys ``field`` while that switch is
     off, so the switch has to be a ``bool`` row of the SAME form (or a number, off at 0), or (``"<key>=<value>"``) a
-    ``choice`` row of it offering that value (``"<key>!=<value>"``: any other value): a key
+    ``choice`` row of it offering that value, or a field picker offering it as a fixed entry
+    (``"<key>!=<value>"``: any other value): a key
     spelt wrong, a value the choice does not
     offer, a field the plugin hides, one a track owns, or the field itself would leave the page
     looking for a control that is not there. Not resolving costs the greying, never the field.
@@ -513,6 +534,8 @@ def _required_switch(
     if switch is None or switch.key == field.key or switch.key in owned:
         return None
     if wanted:
-        return (switch, wanted) if wanted in switch.choices else None
+        # A choice offers it, or a field picker as one of its fixed entries ("None").
+        offered = (*switch.choices, *(switch.choice_labels or {}))
+        return (switch, wanted) if wanted in offered else None
     # A number is a switch too: 0 is off (a penalty of 0% has nothing to pay per try).
     return (switch, "") if switch.kind in ("bool", "int", "float") else None

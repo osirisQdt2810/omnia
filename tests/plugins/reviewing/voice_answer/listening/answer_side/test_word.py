@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnia.plugins.reviewing.voice_answer.listening.done import DoneWord
+from omnia.plugins.reviewing.voice_answer.listening.answer_side import DoneWord
 
 
 class TestTheWord:

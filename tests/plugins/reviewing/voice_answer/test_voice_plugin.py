@@ -1469,6 +1469,22 @@ class TestTheSpokenVerdictWiring:
         assert env.hooks.av_player_did_end_playing.count() >= 1
         assert env.hooks.webview_did_receive_js_message.count() >= 1
 
+    def test_the_answer_side_holds_the_templates_own_audio_meanwhile(
+        self, env, monkeypatch
+    ):
+        """A template playing its own HTML5 audio waits for the verdict and its pause."""
+        monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
+        plugin = env.enable(say_verdict=True)
+        self._back(env)
+
+        assert "window.__omniaMediaWatch.hold(" in plugin._answer_js(env.bridge.card)
+
+    def test_without_the_verdict_nothing_is_held(self, env):
+        plugin = env.enable()
+        self._back(env)
+
+        assert "__omniaMediaWatch.hold(" not in plugin._answer_js(env.bridge.card)
+
     def test_disable_takes_the_hook_away(self, env, monkeypatch):
         monkeypatch.setattr(anki_compat, "sound_tag", lambda path: path)
         plugin = env.enable(say_verdict=True)
@@ -1500,12 +1516,12 @@ class TestAMicrophoneThatSendsNoSound:
 
         monkeypatch.setattr(silent_notice, "SilentMicrophoneNotice", _Notice)
         monkeypatch.setattr(
-            "omnia.plugins.reviewing.voice_answer.Microphones.names",
+            "omnia.plugins.reviewing.voice_answer.reviewer.microphone.Microphones.names",
             staticmethod(lambda: ("BT Headset", "MacBook Air Microphone")),
         )
         plugin = env.enable(mode="auto")
 
-        plugin._silent_microphone("BT Headset")
+        plugin._microphone.silent("BT Headset")
         env.bridge.fire_timers(0)
 
         ((device, instead, _use, _guide),) = shown
@@ -1517,12 +1533,10 @@ class TestAMicrophoneThatSendsNoSound:
         env.ctx.config.update_section = lambda section, values: written.append(
             (section, values)
         )
-        plugin._config = env.ctx.config
-
-        plugin._use_microphone("MacBook Air Microphone")
+        plugin._microphone.use("MacBook Air Microphone")
 
         assert written == [("voice_answer", {"microphone": "MacBook Air Microphone"})]
-        assert plugin._microphone == "MacBook Air Microphone"
+        assert plugin._microphone.name == "MacBook Air Microphone"
         assert env.bridge.tooltips[-1] == (
             "Voice Answer now listens with MacBook Air Microphone."
         )

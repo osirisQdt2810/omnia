@@ -1,7 +1,7 @@
 """When the side on screen has finished playing its own audio (glue over Anki's signals).
 
 Hands-free listening must not record the card itself, on the question (an answer) or on the
-answer (a "done", :mod:`.done`). It waits on the same signals Auto Flip's
+answer (moving on by voice, :mod:`.answer_side`). It waits on the same signals Auto Flip's
 ``wait_for_audio`` arms on, and reads them the same way:
 
 * ``reviewer_will_play_question_sounds(card, sounds)`` / ``reviewer_will_play_answer_sounds``:
@@ -22,7 +22,7 @@ learner pressed R to hear the question again) makes the side busy again, so a li
 not heard speech yet stands down until it ends.
 
 The plugin feeds the hooks and pycmd ops in; each listener (the question's controller, the
-answer's "done") is told through the two callbacks it gave :meth:`QuestionAudioGate.subscribe`.
+answer side's listener) is told through the two callbacks it gave :meth:`QuestionAudioGate.subscribe`.
 """
 
 from __future__ import annotations

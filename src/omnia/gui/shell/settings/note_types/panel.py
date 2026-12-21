@@ -201,6 +201,11 @@ class NoteTypePanel:
             )  # found above, and only the stand-in was taken out
             replaced = result[target]
             row["section"] = replaced.get("section", row.get("section", ""))
+            # In that row's place, it opens that row's group when that row did.
+            for key in ("collapsible", "within", "sectionHelp", "sectionInfo"):
+                row.pop(key, None)
+                if key in replaced:
+                    row[key] = replaced[key]
             sources = dict(row.get("sources") or {})
             chosen = _chosen(replaced)
             sources["inherit"] = {

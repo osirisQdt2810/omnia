@@ -327,6 +327,10 @@ class ConfigField:
         action_label: A button drawn under the control (a ``Text`` pair, "Check level…"):
             pressing it asks the feature's :meth:`~omnia.core.plugin.Component.field_action`
             with the value on screen (Voice Answer's microphone check). ``""``: none.
+        shared_note: For a field whose :attr:`requires` names a :attr:`scoped_only` field:
+            the line its row carries on the feature's own page, where that switch has no
+            value, so the row is shown with it rather than hidden (a ``Text`` pair, "Only for
+            note types with key phrases"). ``""``: none.
     """
 
     key: str
@@ -374,6 +378,7 @@ class ConfigField:
     listed: bool = False
     segmented: bool = False
     action_label: str = ""
+    shared_note: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in FIELD_KINDS:

@@ -44,7 +44,9 @@ class _FakeCard:
         return self._question_tags
 
 
-def _announcer(tmp_path: Path, result, requeue=None, **setup) -> VerdictAnnouncer:
+def _announcer(
+    tmp_path: Path, result, requeue=None, run_js=None, **setup
+) -> VerdictAnnouncer:
     settings = SimpleNamespace(
         say_verdict=setup.get("say", True),
         verdict_pause_seconds=setup.get("pause", 1.0),
@@ -56,6 +58,7 @@ def _announcer(tmp_path: Path, result, requeue=None, **setup) -> VerdictAnnounce
         VerdictClips(_FOLDER, tmp_path, random.Random(3)),
         lambda path: ("tag", Path(path).name),
         requeue,
+        run_js,
     )
 
 
@@ -244,3 +247,66 @@ class TestSwallowingATemplatesAutoClick:
         announcer.restore(card)
 
         assert announcer.on_js_message(self._PASS, "play:a:0", None) is self._PASS
+
+
+class TestTheTemplatesOwnAudioWaits:
+    """A template that plays its own HTML5 audio waits for the verdict and its pause."""
+
+    def _said(self, tmp_path, result=None):
+        ran: list[str] = []
+        announcer = _announcer(tmp_path, result or _short("pounced"), run_js=ran.append)
+        card = _FakeCard([])
+        announcer.answer_sounds(card, card.answer_av_tags())
+        return announcer, card, ran
+
+    def test_the_answer_side_holds_its_plays_while_the_verdict_is_said(self, tmp_path):
+        announcer, card, _ran = self._said(tmp_path)
+
+        js = announcer.answer_js(card)
+
+        # The verdict (2 s at most), the 1 s pause, and 2 s to spare: never silent for ever.
+        assert js.endswith("window.__omniaMediaWatch.hold(5000);")
+
+    def test_they_go_once_the_verdict_and_its_pause_have_ended(self, tmp_path):
+        announcer, _card, ran = self._said(tmp_path)
+
+        announcer.clip_ended()  # the verdict
+        assert ran == []
+        announcer.clip_ended()  # the pause
+
+        assert ran == [
+            "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.release(); }"
+        ]
+        announcer.clip_ended()  # the card's own clips play on, released once
+        announcer.reset()
+        assert len(ran) == 1
+
+    def test_a_new_side_lets_them_go(self, tmp_path):
+        announcer, _card, ran = self._said(tmp_path)
+
+        announcer.reset()
+
+        assert len(ran) == 1
+
+    def test_nothing_is_held_without_a_verdict(self, tmp_path):
+        ran: list[str] = []
+        announcer = _announcer(tmp_path, None, run_js=ran.append)
+        card = _FakeCard([])
+        announcer.answer_sounds(card, card.answer_av_tags())
+
+        assert announcer.answer_js(card) == ""
+        announcer.clip_ended()
+        announcer.reset()
+        assert ran == []
+
+    def test_nothing_is_held_on_another_card(self, tmp_path):
+        announcer, _card, _ran = self._said(tmp_path)
+
+        assert announcer.answer_js(_FakeCard([])) == ""
+
+    def test_without_a_way_to_run_a_script_nothing_is_held(self, tmp_path):
+        announcer = _announcer(tmp_path, _short("pounced"))
+        card = _FakeCard([])
+        announcer.answer_sounds(card, card.answer_av_tags())
+
+        assert announcer.answer_js(card) == ""

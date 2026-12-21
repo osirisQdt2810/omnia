@@ -1,0 +1,87 @@
+"""What the back of a card does once its answer shows, read from its settings (pure).
+
+Three per-card switches decide it (After answering; TODO 48), with today's spoken verdict
+(:class:`~omnia.plugins.reviewing.voice_answer.feedback.verdict.VerdictJudge`, unchanged) as the
+judge of the first answer:
+
+* **Move on when it was right** (``move_on_when_right``): a *correct* answer moves to the next
+  card as soon as the verdict and the card's own audio have played (:data:`MOVE_ON`);
+* **Say it again when it was wrong** (``say_again_when_wrong``, at most ``say_again_tries``
+  tries, 0 = no limit): an *incorrect* answer, or none heard, is listened for again, the answer
+  said once more, until it is right or the tries run out (:data:`SAY_AGAIN`);
+* otherwise, "Say “done” to move on" (``done_enabled``) listens for "done" (:data:`DONE`), and
+  with that off too the card waits for a key or Auto Flip (:data:`WAIT`).
+
+A verdict whose own switch is on never accepts "done"; one whose switch is off accepts it only
+when "Say “done” to move on" is on. A card not answered by voice has no verdict: "done" only.
+
+Pure: no ``aqt``/``anki`` imports.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Optional
+
+from omnia.plugins.reviewing.voice_answer.feedback.verdict.judge import (
+    CORRECT,
+    INCORRECT,
+    NO_ANSWER,
+)
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import DoneSetup
+
+#: What the back does: move on by itself, listen for the answer again, listen for "done", or
+#: wait for a key (or Auto Flip).
+MOVE_ON = "move_on"
+SAY_AGAIN = "say_again"
+DONE = "done"
+WAIT = "wait"
+#: The verdicts counted wrong: "Incorrect", and nothing heard (an empty answer).
+_WRONG = (INCORRECT, NO_ANSWER)
+#: The default of "at most [3] tries".
+TRIES = 3
+
+
+@dataclass(frozen=True)
+class BackPlan:
+    """What one card's back does about moving on.
+
+    Attributes:
+        when_right: "Move on when it was right" (on a card answered by voice).
+        say_again: "Say it again when it was wrong" (on a card answered by voice).
+        tries: "At most [N] tries" of saying it again; 0 is no limit.
+        done: How the back listens for "done", when it may.
+    """
+
+    when_right: bool = False
+    say_again: bool = False
+    tries: int = TRIES
+    done: DoneSetup = field(default_factory=DoneSetup)
+
+    @classmethod
+    def of(cls, settings: Any) -> BackPlan:
+        """The plan ``settings`` ask for (Voice Answer's, as one card reads them)."""
+        by_voice = settings.answer_by_voice is not False
+        return cls(
+            when_right=by_voice and settings.move_on_when_right is True,
+            say_again=by_voice and settings.say_again_when_wrong is True,
+            tries=max(0, int(settings.say_again_tries)),
+            done=DoneSetup.of(settings),
+        )
+
+    def action(self, verdict: Optional[str]) -> str:
+        """What the back does after the first answer's ``verdict`` (None: no spoken answer)."""
+        if verdict == CORRECT and self.when_right:
+            return MOVE_ON
+        if verdict in _WRONG and self.say_again:
+            return SAY_AGAIN
+        return DONE if self.done.enabled else WAIT
+
+    @property
+    def watches_back(self) -> bool:
+        """Whether the back may act by itself, so its own audio has to be followed."""
+        return (
+            self.when_right
+            or self.say_again
+            or (self.done.enabled and self.done.hands_free)
+        )
