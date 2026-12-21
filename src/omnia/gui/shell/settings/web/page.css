@@ -735,12 +735,34 @@ body[data-kind="embedded"] .omnia-content {
 /* A group drawn inside the section before it (ConfigField.within): a sub-heading of it, framed so
    its rows read as one child of the section; a group that is a switch's child (data-depth, set by
    05-form.js markDepths) is indented one level per depth under that switch. */
-.omnia-section-nested {
+.omnia-section-nested, .omnia-switch-frame {
   margin-top: 12px; margin-left: calc(18px * var(--omnia-depth, 0)); padding: 10px 12px 12px;
   border: 1px solid var(--group-line); border-radius: var(--r-group);
   background: rgba(127, 127, 127, 0.045);
 }
+/* One gap between the frames and runs of rows inside a section, whatever comes before them. */
+.omnia-section > .omnia-section-nested, .omnia-section > .omnia-switch-frame,
+.omnia-section > .omnia-section-nested + .omnia-field,
+.omnia-section > .omnia-switch-frame + .omnia-field { margin-top: 10px; }
+.omnia-switch-frame > .omnia-section-nested { margin-top: 10px; }
+/* Each level of frames its own surface: grey, then white inside it, then grey again, so frames
+   of one level read alike and a child stands apart from its parent. */
+.omnia-section-nested :is(.omnia-section-nested, .omnia-switch-frame),
+.omnia-switch-frame :is(.omnia-section-nested, .omnia-switch-frame) {
+  background: var(--surface);
+}
+:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame) {
+  background: rgba(127, 127, 127, 0.045);
+}
+/* A switch's frame (05-form.js frameSwitchGroups): the switch heads it, its groups sit inside,
+   framed by it rather than indented under it. */
+.omnia-switch-frame > .omnia-section-nested { margin-left: 0; }
+.omnia-switch-frame > .omnia-section-nested[data-child] > .omnia-section-head,
+.omnia-switch-frame > .omnia-section-nested[data-child] > .omnia-section-help { padding-left: 0; }
 .omnia-section-nested > .omnia-section-head { font-size: var(--t-help); }
+/* A folded frame ends at its line: no empty foot under it. */
+.omnia-section-collapsible[data-open="false"] > .omnia-section-help { margin-bottom: 0; }
 /* A sub-group whose every row is hidden by its switch (Voice Answer's Key phrases on a note type
    with none) leaves no heading behind (05-form.js linkRequires). */
 .omnia-section-nested[hidden] { display: none; }

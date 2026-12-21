@@ -582,9 +582,9 @@
       "pane": "voice_answer",
       "steps": [
         {"do": "wait", "ms": 300},
-        {"do": "js", "code": "var g=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"grade_from_coverage\"]').parentNode;Array.prototype.forEach.call(g.querySelectorAll('.omnia-section-collapsible[data-open=\"true\"] > .omnia-section-toggle'),function(b){b.click();});"},
+        {"do": "js", "code": "var g=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"grade_from_coverage\"]').closest('.omnia-section');Array.prototype.forEach.call(g.querySelectorAll('.omnia-section-collapsible[data-open=\"true\"] > .omnia-section-toggle'),function(b){b.click();});"},
         {"do": "wait", "ms": 300},
-        {"do": "js", "code": "var g=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"grade_from_coverage\"]').parentNode;g.scrollIntoView({block:'start'});var a=g.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(Math.min(a.height,window.innerHeight-a.top-4)+12)+'px';document.body.appendChild(d);"},
+        {"do": "js", "code": "var g=document.querySelector('.omnia-pane:not([hidden]) [data-key=\"grade_from_coverage\"]').closest('.omnia-section');g.scrollIntoView({block:'start'});var a=g.getBoundingClientRect();var d=document.createElement('div');d.id='shot-box';d.style.cssText='position:fixed;pointer-events:none;left:'+(a.left-6)+'px;top:'+(a.top-6)+'px;width:'+(a.width+12)+'px;height:'+(Math.min(a.height,window.innerHeight-a.top-4)+12)+'px';document.body.appendChild(d);"},
         {"do": "wait", "ms": 300}
       ],
       "crop": {"selector": "#shot-box"}

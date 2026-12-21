@@ -444,10 +444,17 @@
       }
       return field.view && rows[field.view] ? field.view : null;
     };
-    // A row of a group that is a switch's child sits at least one level under that group.
-    const floorOf = function (field, seen) {
+    // A row of a group that is a switch's child sits at least one level under that group. The
+    // switch's depth is measured afresh: the row's own chain may have passed through it already
+    // (its `seen` would then read it as 0); only the row itself is barred, so no loop.
+    const floorOf = function (field) {
       const key = field.sectionRequires;
-      return key && rows[key] && key !== field.key ? depthOf(key, seen) + 2 : 0;
+      if (!key || !rows[key] || key === field.key) {
+        return 0;
+      }
+      const fresh = {};
+      fresh[field.key] = true;
+      return depthOf(key, fresh) + 2;
     };
     const depthOf = function (key, seen) {
       const field = byKey[key];
@@ -457,7 +464,7 @@
       seen[key] = true;
       const parent = parentOf(field);
       const own = parent ? depthOf(parent, seen) + 1 : 0;
-      return Math.max(own, floorOf(field, seen));
+      return Math.max(own, floorOf(field));
     };
     const mark = function (node, depth) {
       node.setAttribute("data-child", "");
@@ -478,6 +485,42 @@
           !group.hasAttribute("data-depth")) {
         mark(group, Math.max(1, depth - 1));
       }
+    });
+  }
+
+  /**
+   * Draw a switch and the groups that act under it (`sectionRequires`: Grade spoken answers →
+   * Spoken score, Grade bands) in one frame of its own, the switch as its first row and the
+   * groups inside it, one level deeper (page.css colours a frame by how deep it sits). The
+   * groups keep their place in the form's order; only their parent changes.
+   * @param {!Array<!Object>} fields The field payloads.
+   * @param {!Object<string, !Object>} rows The built rows, by key.
+   */
+  function frameSwitchGroups(fields, rows) {
+    const keys = [];
+    fields.forEach(function (field) {
+      const key = field.sectionRequires;
+      if (key && rows[key] && rows[key].node && keys.indexOf(key) < 0) {
+        keys.push(key);
+      }
+    });
+    keys.forEach(function (key) {
+      const row = rows[key].node;
+      const host = row.parentNode;
+      if (!host || !host.children) {
+        return;
+      }
+      const groups = Array.prototype.filter.call(host.children, function (child) {
+        return child.getAttribute && child.getAttribute("data-requires") === key;
+      });
+      if (!groups.length) {
+        return;
+      }
+      const frame = el("div", "omnia-switch-frame");
+      frame.setAttribute("data-switch", key);
+      host.insertBefore(frame, row);
+      frame.appendChild(row);
+      groups.forEach(function (group) { frame.appendChild(group); });
     });
   }
 
@@ -833,6 +876,7 @@
     linkRequires(fields.concat(switched), rows);
     linkViews(fields, rows);
     markDepths(fields, rows);
+    frameSwitchGroups(fields, rows);
     if (!nested) {
       forms.push(form);
     }
