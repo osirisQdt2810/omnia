@@ -35,9 +35,9 @@ CLIP_FILTER = "omnia_clip"
 ITEM_FILTER = "omnia_item"
 _TAG = re.compile(r"\{\{([^{}]+?)\}\}")
 _SECTION_MARKS = "#^/"
-#: A ``<script>`` element, and an HTML tag (its attributes): a field used inside either is
-#: markup, not content (:meth:`TemplateRewriter.markup_fields`).
-_SCRIPT = re.compile(r"<script\b.*?</script\s*>", re.S | re.I)
+#: A ``<script>`` or ``<style>`` element, and an HTML tag (its attributes): a field used inside
+#: any of them is markup, not content (:meth:`TemplateRewriter.markup_fields`).
+_SCRIPT = re.compile(r"<(script|style)\b.*?</\1\s*>", re.S | re.I)
 _HTML_TAG = re.compile(r"<[A-Za-z][^<>]*>")
 #: Uses that ask for the field itself (a typing box, a cloze deletion): never swapped.
 _FIXED = frozenset({"type", "cloze"})
@@ -238,7 +238,7 @@ class TemplateRewriter:
     @staticmethod
     def markup_fields(source: str) -> set[str]:
         """The fields ``source`` uses inside markup: a tag's attribute (``<audio
-        src="{{Clip}}">``) or a ``<script>``, where only the kind it holds now can work. A use
+        src="{{Clip}}">``), a ``<script>`` or a ``<style>``, where only the kind it holds now can work. A use
         through ``type:`` or ``cloze:`` is left out: a swap leaves it as it is.
         """
         spans = [m.span() for m in _SCRIPT.finditer(source)]

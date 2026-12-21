@@ -158,9 +158,10 @@ class TestMarkupFields:
     def test_a_field_in_an_attribute_or_a_script_is_markup(self):
         source = (
             '<audio src="{{Clip}}"></audio><span>{{Text}}</span>'
-            "<script>var w = '{{Word}}';</script>{{#Clip}}x{{/Clip}}"
+            "<script>var w = '{{Word}}';</script>{{#Note}}x{{/Note}}"
+            "<style>.w::after { content: '{{Mark}}'; }</style>"
         )
-        assert TemplateRewriter.markup_fields(source) == {"Clip", "Word"}
+        assert TemplateRewriter.markup_fields(source) == {"Clip", "Word", "Mark"}
 
     def test_a_type_or_cloze_use_in_markup_is_left_out(self):
         """A swap leaves ``type:`` and ``cloze:`` uses as they are, so they block nothing."""

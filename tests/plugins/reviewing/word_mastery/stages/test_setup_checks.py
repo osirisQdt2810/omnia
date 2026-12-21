@@ -233,7 +233,7 @@ class TestWarnings:
         assert "swap_to_answer" not in _codes(_run(spec))
 
     def test_a_linked_pair_is_checked_like_the_groups_own(self):
-        group = SwapPair("Back", "Example", links=(SwapLink("Back", "Front"),))
+        group = SwapPair("Back", "Example", links=(SwapLink("Options", "Front"),))
         assert _codes(_run(_card2(front_swaps=(group,)))) == ["swap_to_answer"]
 
     def test_every_pair_is_checked(self):
