@@ -490,10 +490,10 @@ chấm.
    không). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
-cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc sau **Tắt micro nếu bạn vắng mặt quá**
-(5 phút) mà không nói gì cả: khi đó nó hiện *Đã tạm dừng nghe: nhấn 🎤 để nghe lại*. Khi **Kiểm
-tra phát âm** đang mở, nó không nghe, và nghe lại khi bạn đóng nó. Nhấn phím vẫn hoạt động như
-thường.
+cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc khi bạn không nói gì suốt **Tắt micro
+nếu bạn vắng mặt quá** (5 phút); bất cứ điều gì bạn nói đều tính lại thời gian chờ đó từ đầu. Khi
+đó nó hiện *Đã tạm dừng nghe: nhấn 🎤 để nghe lại*. Khi **Kiểm tra phát âm** đang mở, nó không
+nghe, và nghe lại khi bạn đóng nó. Nhấn phím vẫn hoạt động như thường.
 
 Nó nghe thế nào:
 
@@ -594,7 +594,8 @@ làm theo công tắc của nó:
    ![Ở đáp án: Qua thẻ khi trả lời đúng và Nói lại khi trả lời sai đang bật, Số lần thử tối đa 3](images/14-move-on.vi.png)
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
-3. **Đúng:** thẻ tiếp theo đến. **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
+3. **Đúng:** thẻ tiếp theo đến (khi bật **Tiếp tục luyện khi đã nói đúng**, thẻ ở lại cho tới
+   khi bạn nói *“done”*). **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
 
 Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
 *pounce*: *Correct*, rồi thẻ tiếp theo.

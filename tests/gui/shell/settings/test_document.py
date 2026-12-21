@@ -382,6 +382,33 @@ class TestPageAssets:
                 ), selector  # open: nothing moves it
                 assert ":not([data-help])" in selector, selector
 
+    def test_nested_frames_alternate_grey_and_white_at_every_level(self):
+        """Grey, white, grey…: a level's rule is one frame longer than the one above it, so
+        the deeper rule wins, and the colours go on alternating past the second level.
+        """
+        css = _page_css(self._page())
+        frame = r":is\(\.omnia-section-nested, \.omnia-switch-frame\)"
+        rules = re.findall(r"((?:" + frame + r"\s*)+)\{\s*background:\s*([^;]+);", css)
+        tones = {len(re.findall(frame, sel)): body.strip() for sel, body in rules}
+
+        assert sorted(tones) == [2, 3, 4, 5, 6]
+        assert [tones[level] for level in sorted(tones)] == [
+            "var(--surface)" if level % 2 == 0 else "rgba(127, 127, 127, 0.045)"
+            for level in sorted(tones)
+        ]
+
+    def test_a_folded_nested_frame_closes_as_close_below_its_line_as_above(self):
+        css = _page_css(self._page())
+
+        assert re.search(
+            r'\.omnia-section-nested\.omnia-section-collapsible\[data-open="false"\]\s*'
+            r"\{\s*padding-bottom:\s*10px",
+            css,
+        )
+        assert re.search(
+            r"\.omnia-switch-frame\s*\{[^}]*padding:\s*10px 12px 12px", css
+        )
+
     def test_reduced_motion_is_honoured(self):
         assert "prefers-reduced-motion" in _page_css(self._page())
 

@@ -342,11 +342,11 @@ IDLE_MINUTES = Field(
         ),
         details=(
             Text(
-                "Not the same as End after a pause of: that ends one take a few seconds "
-                "after you stop speaking. Until you speak, the back keeps listening quietly; "
-                "this is how long it keeps doing so with nothing said.",
-                "Khác với Kết thúc sau khi ngừng nói: cài đặt đó kết thúc một lần nghe vài giây "
-                "sau khi bạn ngừng nói. Khi bạn chưa nói, mặt sau vẫn lặng lẽ nghe tiếp; đây là "
+                "Not the same as End after a pause of: that ends one take a moment (0.8 s "
+                "by default) after you stop speaking. Until you speak, the back keeps "
+                "listening quietly; this is how long it keeps doing so with nothing said.",
+                "Khác với Kết thúc sau khi ngừng nói: cài đặt đó kết thúc một lần nghe ngay "
+                "(mặc định 0,8 giây) sau khi bạn ngừng nói. Khi bạn chưa nói, mặt sau vẫn lặng lẽ nghe tiếp; đây là "
                 "thời gian nó nghe như vậy mà không ai nói gì.",
             ),
             Text(

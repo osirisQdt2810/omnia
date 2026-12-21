@@ -10,11 +10,22 @@ shared seam). Skip tiny edits, typo fixes, and pure docs — those belong in `JO
 Format for each entry:
 
 ```
+## YYYY-MM-DD — <Feature / change title>
+
+**What:** <1–3 sentences: what now exists or changed>
+**Why:** <the goal / problem it solves>
+**Files:** <key files added/modified — paths>
+**How to verify:** <exact command(s) or steps to confirm it works>
+**Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
+```
+
 ## 2026-12-22 — Voice Answer: say any item of chosen fields to move on; item extraction is a core seam
 
-- `core/language/notes/items/` (moved from Memory Stages): `ExtractionRule`, `ItemReader` (+`in_folder`), `ItemSource` ({field, items, answer_part}), splitting/, answer_part/, custom_rules/ (one `RuleGuard`; rule imports frozen at `omnia.core.language.notes.items.{splitting,answer_part}` and `notes.text`; the old plugin paths are refused with a message naming the new one).
-- A config field kind `item_sources` (`ConfigField.rules_folder`), drawn by `itemSourcesControl` on note-type pages; `item-rule` / `item-preview` note-type ops (`ItemSourceOps`). The rule editor is one kit piece (`omniaItemRule`) shared with Memory Stages' Level 2; late check replies are dropped.
-- Voice Answer: `done_enabled` retitled **Say a word to move on**; `done_items` (scoped only) + `done_word_too`. `DoneSetup.with_items` / `move_on_line` is the one source of the back's move-on wording (Say it again's lines included); `AnswerChecker.said_any` matches loosely. Items are heard in their guessed language; with "done" also accepted and items not English, the provider detects the language.
+**What:** A field's items (`ExtractionRule`, `ItemReader` (+`in_folder`), `ItemSource` ({field, items, answer_part}), splitting/, answer_part/, custom_rules/ with one `RuleGuard`) moved from Memory Stages to `core/language/notes/items/`; custom rules import only the frozen paths `omnia.core.language.notes.items.{splitting,answer_part}` and `notes.text`, and the old plugin paths are refused with a message naming the new one. A config field kind `item_sources` (`ConfigField.rules_folder`), drawn by `itemSourcesControl` on note-type pages, with `item-rule` / `item-preview` note-type ops (`ItemSourceOps`); the rule editor is one kit piece (`omniaItemRule`) shared with Memory Stages' Level 2. Voice Answer: `done_enabled` retitled **Say a word to move on**; `done_items` (scoped only) + `done_word_too` let the learner move on from the back by saying any item of chosen fields; `DoneSetup.with_items` / `move_on_line` is the one source of the back's move-on wording, and `AnswerChecker.said_any` matches loosely.
+**Why:** Moving on by voice was limited to one word; the items a field holds were already read by Memory Stages, so the reading became a core seam both features use (ADR-125).
+**Files:** `src/omnia/core/language/notes/items/`, `src/omnia/gui/shell/settings/note_types/item_sources.py`, `src/omnia/gui/shell/settings/web/04-item-sources.js`, `src/omnia/gui/shell/kit/web/item-rule.{js,css}`, `src/omnia/plugins/reviewing/voice_answer/listening/answer_side/`, `docs/guidance/voice-answer/`.
+**How to verify:** `pytest tests/core/language/notes/items tests/gui/shell/settings/note_types tests/plugins/reviewing/voice_answer -q`; in Anki, open Voice Answer › Note types, pick fields under **Say a word to move on**, then say one of a card's items on its back.
+**Notes / rollback:** Items are heard in their guessed language; with "done" also accepted and items not English, the provider detects the language. Late rule-check replies are dropped. Rolling back restores the old plugin import paths, so custom rules written against the new paths stop loading.
 
 ## 2026-12-21 — Memory Stages swaps: groups of any kind, one way or both ways, linked pairs
 
@@ -26,10 +37,11 @@ Format for each entry:
 
 ## 2026-12-21 — Copy a note type's / card's settings to another; Say it again: keep practising
 
-- New pure `ScopeCopy` (`core/components/config/note_types/copying.py`): one scope's own settings (a card's over its note type's) stored as another scope's full copy through `NoteTypeOverrides.with_entry`; a target with its own is replaced only when asked.
-- Shared Note types panel (every feature with per-note-type settings: Voice Answer, Answer Grading, Auto Flip, Audio Speed, Overdue Guard): `note-type` `targets` / `copy` ops, a **Copy to…** banner button (view mode, stored scope) with an inline "Replace?" question, Undo in the toast, and a note when a copied field setting names a field the target lacks.
-- Grading Status' order page: `order_copy` (**Copy this order to**). Memory Stages: `copy` (**Copy this setup to…**), the whole setup after the same setup check on the target (a blocking finding writes nothing).
-- Voice Answer: **Keep practising when it is right** (`say_again_practise`): a right try says "Correct" and keeps listening; "done" moves on, misses after it are no tries.
+**What:** A new pure `ScopeCopy` (`core/components/config/note_types/copying.py`) stores one scope's own settings (a card's over its note type's) as another scope's full copy through `NoteTypeOverrides.with_entry`; a target with its own is replaced only when asked. The shared Note types panel (every feature with per-note-type settings: Voice Answer, Answer Grading, Auto Flip, Audio Speed, Overdue Guard) gains `note-type` `targets` / `copy` ops and a **Copy to…** banner button (view mode, stored scope) with an inline "Replace?" question, Undo in the toast, and a note when a copied field setting names a field the target lacks. Grading Status' order page: `order_copy` (**Copy this order to**). Memory Stages: `copy` (**Copy this setup to…**), the whole setup after the same setup check on the target (a blocking finding writes nothing). Voice Answer: **Keep practising when it is right** (`say_again_practise`): a right try says "Correct" and keeps listening; "done" moves on, misses after it are no tries.
+**Why:** Setting up several note types or cards alike meant entering every value again by hand.
+**Files:** `src/omnia/core/components/config/note_types/copying.py`, `src/omnia/gui/shell/settings/note_types/ops.py`, `src/omnia/gui/shell/settings/web/06-note-types.js`, `src/omnia/gui/grading/settings/grading_status/page.py`, `src/omnia/gui/reviewing/word_mastery/form.py`, `src/omnia/plugins/reviewing/voice_answer/listening/answer_side/again.py`.
+**How to verify:** `pytest tests/core/components/config/note_types/test_copying.py tests/gui/shell/settings/note_types/test_ops.py tests/gui/reviewing/word_mastery tests/gui/grading/settings/grading_status -q`; in Anki, save a note type's settings, press **Copy to…**, pick another, and see its page show the copied values (Undo takes them back).
+**Notes / rollback:** New ops and one new Voice Answer key only; stored settings keep their shape, so reverting the commit leaves copies as ordinary per-note-type settings.
 
 ## 2026-12-20 — Auto Flip's wait-for-audio tracks a clip actually playing, not just av_player's queue (TODO 44)
 
@@ -43,15 +55,6 @@ Format for each entry:
 - word2mean back: Definition / Example 1 / Example 2 are on/off switches like Pattern and ≈/≠ (localStorage, per device); a switched-off clip is skipped even when Memory Stages swaps it in.
 - ⓘ odds tip on every weighted rotation (≈/≠ chips; Interview Speaking Run follow-up, now seeded by card + review). A 2000-review replay test confirms the draw matches the formula (word 1 settles near 36 % because REPEAT grows with each showing).
 - All template-only: cards keep working without Omnia.
-
-## YYYY-MM-DD — <Feature / change title>
-
-**What:** <1–3 sentences: what now exists or changed>
-**Why:** <the goal / problem it solves>
-**Files:** <key files added/modified — paths>
-**How to verify:** <exact command(s) or steps to confirm it works>
-**Notes / rollback:** <gotchas, follow-ups, how to undo if needed>
-```
 
 ## 2026-12-21 — Answer wordweb by voice (AnkiVocabulary 1.10.0) through a core SpokenAnswers seam; a toggle's children disappear and nest by depth (ADR-124, TODO 51–52)
 
@@ -299,7 +302,6 @@ Format for each entry:
 **Files:** `core/intelligence/speech/pronunciation/check/{options,sounds_picker,listener}.py`, `core/system/native_runtimes/omnia_infer/report/{runtime_usage,capabilities,job,reasons,model_row,model_family,library}.py`, `core/intelligence/providers/infer/admin/client.py` (`catalog(engines=)`, `usage`), `gui/intelligence/settings/controllers/{installs/download.py,installs/removal.py,model_library.py,speech/}`, `gui/intelligence/settings/web/{02-speech-test,03-keys,04-model-library,05-installed-models}.js`, `gui/shell/kit/web/{model-list,pronunciation-panel}.*`, `plugins/reviewing/voice_answer/{__init__.py,feedback/}`, guides (omnia-infer, AI settings, local server, glossary, Pronunciation check; EN/VI), `o03-models` screenshots.
 **How to verify:** `pytest tests/core/system/native_runtimes/omnia_infer/report tests/core/intelligence/speech/pronunciation/check tests/gui/intelligence/settings tests/plugins/reviewing/voice_answer -q`.
 **Notes / rollback:** omnia-infer removes a model's files for every mode at once, so a mode whose other mode keeps the files frees nothing on disk (the mode is un-installed by dropping its engine record); a mode whose files and runtime are both still used cannot be removed alone. `pending_pick` entries now carry the two sizes (7 fields; older entries are dropped, no migration). Engine names appear only in the Keys card's ⓘ (pickers never ask for `diagnostics`). Revert the PR to restore Prepare on Local models and pick + Save downloads.
-
 
 ## 2026-12-16 — Voice Answer settings cleanup (PR #408)
 
@@ -3850,7 +3852,6 @@ machine's numbers.
   code until it opens the panel.
 - Rollback: the feature is inert with sharing off. Removing the header action hides it entirely.
 
-
 ## 2026-09-13 — The interval label reflects the typing grade, not an ungraded Good
 
 **What:** display_interval publishes `display_interval.interval_label` (an object with
@@ -3898,7 +3899,6 @@ module docstring with the two-line shape that does it. Both publishes go through
 `_intervals_js(payload)` builder, so a field added to the prepend cannot go missing from the
 correction.
 
-
 ## 2026-09-13 — Builtin tools are not editable (the Edit path is removed)
 
 **What:** the Edit / Restore built-in buttons, the three `builtin_tool_*` ops, the
@@ -3931,7 +3931,6 @@ again — they were opened only so a copy of a shipped tool could pass the guard
 saved an override keeps the file; it is simply never read, and the shipped tool runs. Deleting
 `user_files/tools/builtin/` by hand tidies it up. The feature is recoverable in one command
 (`git revert` of this revert) if the decision changes.
-
 
 ## 2026-09-12 — A failure names the field it happened to and the tool that gave up
 

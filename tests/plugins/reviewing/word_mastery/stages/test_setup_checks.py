@@ -119,6 +119,19 @@ class TestBlocking:
         )
         assert _codes(found) == ["kind_in_markup"] and found[0].blocks
 
+    def test_another_kind_used_inside_markup_only_through_type_is_no_block(self):
+        # `{{type:Back}}` in a script is left as it is by the swap: the kinds only differ.
+        front = TemplateFront(
+            "Card 2",
+            "<script>var a = '{{type:Back}}';</script>{{Back}}",
+            "{{FrontSide}}{{Front}}",
+        )
+        found = _run(
+            _card2(front_swaps=_front("Back", "Audio")), fronts=(_CARD1, front)
+        )
+        assert "kind_in_markup" not in _codes(found)
+        assert "kind_differs" in _codes(found)
+
     def test_a_back_pair_to_the_answer(self):
         spec = TemplateSpec(
             "Card 2", answer_field="Front", back_swaps=_front("Audio", "Front")

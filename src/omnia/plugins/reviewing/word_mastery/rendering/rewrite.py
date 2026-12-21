@@ -238,7 +238,8 @@ class TemplateRewriter:
     @staticmethod
     def markup_fields(source: str) -> set[str]:
         """The fields ``source`` uses inside markup: a tag's attribute (``<audio
-        src="{{Clip}}">``) or a ``<script>``, where only the kind it holds now can work.
+        src="{{Clip}}">``) or a ``<script>``, where only the kind it holds now can work. A use
+        through ``type:`` or ``cloze:`` is left out: a swap leaves it as it is.
         """
         spans = [m.span() for m in _SCRIPT.finditer(source)]
         spans += [m.span() for m in _HTML_TAG.finditer(source)]
@@ -247,7 +248,10 @@ class TemplateRewriter:
             stripped = match.group(1).strip()
             if not stripped or stripped[0] in _SECTION_MARKS:
                 continue
-            name = stripped.split(":")[-1].strip()
+            *mods, name = stripped.split(":")
+            name = name.strip()
+            if _FIXED & {m.strip() for m in mods}:
+                continue
             if any(start <= match.start() < end for start, end in spans):
                 found.add(name)
         return found

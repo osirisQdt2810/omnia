@@ -493,7 +493,9 @@
    * Draw a switch and the groups that act under it (`sectionRequires`: Grade spoken answers →
    * Spoken score, Grade bands) in one frame of its own, the switch as its first row and the
    * groups inside it, one level deeper (page.css colours a frame by how deep it sits). The
-   * groups keep their place in the form's order; only their parent changes.
+   * groups keep their place in the form's order; only their parent changes. A switch that is
+   * itself a child (`data-depth`) gets a frame indented as deep as its row, and what the frame
+   * holds is indented from the frame's edge, not again from the form's.
    * @param {!Array<!Object>} fields The field payloads.
    * @param {!Object<string, !Object>} rows The built rows, by key.
    */
@@ -505,23 +507,58 @@
         keys.push(key);
       }
     });
+    const frames = [];
     keys.forEach(function (key) {
       const row = rows[key].node;
       const host = row.parentNode;
       if (!host || !host.children) {
         return;
       }
+      // Only the switch's groups: a plain row that needs the switch carries `data-requires`
+      // too, and stays where it is.
       const groups = Array.prototype.filter.call(host.children, function (child) {
-        return child.getAttribute && child.getAttribute("data-requires") === key;
+        return child.classList && child.classList.contains("omnia-section") &&
+          child.getAttribute("data-requires") === key;
       });
       if (!groups.length) {
         return;
       }
       const frame = el("div", "omnia-switch-frame");
       frame.setAttribute("data-switch", key);
+      if (row.hasAttribute("data-depth")) {
+        frame.setAttribute("data-depth", row.getAttribute("data-depth"));
+      }
       host.insertBefore(frame, row);
       frame.appendChild(row);
       groups.forEach(function (group) { frame.appendChild(group); });
+      frames.push(frame);
+    });
+    frames.forEach(indentInFrame);
+  }
+
+  /**
+   * Indent a switch's frame and everything in it that has a depth, each by its depth under the
+   * switch frame it sits in (the form's edge for an outermost frame): a nested switch's frame is
+   * drawn at its row's level, and its rows are not indented twice.
+   * @param {!Element} frame A switch's frame (frameSwitchGroups).
+   */
+  function indentInFrame(frame) {
+    const depth = function (node) { return Number(node.getAttribute("data-depth") || 0); };
+    const outer = function (node) {
+      for (let up = node.parentNode; up; up = up.parentNode) {
+        if (up.classList && up.classList.contains("omnia-switch-frame")) {
+          return up;
+        }
+      }
+      return null;
+    };
+    const nodes = [frame].concat(
+      Array.prototype.slice.call(frame.querySelectorAll("[data-depth]")));
+    nodes.forEach(function (node) {
+      if (node.hasAttribute("data-depth")) {
+        const around = outer(node);
+        node.style.setProperty("--omnia-depth", String(depth(node) - (around ? depth(around) : 0)));
+      }
     });
   }
 

@@ -497,9 +497,9 @@ graded itself.
 
 It keeps listening until it hears “done”. It stops only when the card is answered (a key
 press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
-or after **Turn the mic off if you’re away for** (5 min) with nothing said at all: then it shows
-*Listening paused: press 🎤 to listen again*. While the **Pronunciation check** is open it
-does not listen, and it starts again when you close it. A key press always works as usual.
+or once you have said nothing for **Turn the mic off if you’re away for** (5 min); anything you
+say starts that wait over. Then it shows *Listening paused: press 🎤 to listen again*. While
+the **Pronunciation check** is open it does not listen, and it starts again when you close it. A key press always works as usual.
 
 How it listens:
 
@@ -601,7 +601,8 @@ switch says:
    ![On the answer: Move on when it was right and Say it again when it was wrong on, Tries at most 3](images/14-move-on.png)
 2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
    verdict when the answer shows**), the card's audio plays.
-3. **Right:** the next card comes. **Wrong:** say the answer again until you hear *Correct*.
+3. **Right:** the next card comes (with **Keep practising when it is right** on, the card stays
+   until you say *“done”*). **Wrong:** say the answer again until you hear *Correct*.
 
 Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
 audio. You say *pounce*: *Correct*, and the next card.

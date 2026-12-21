@@ -302,11 +302,18 @@ class TestCopy:
     def test_a_scope_is_not_copied_onto_itself_nor_to_a_missing_card(self, window):
         _send(window, "save", noteType="42", values={"threshold": 0.9})
 
+        before = _stored(window)
+
         assert "error" in _send(window, "copy", noteType="42", to={"noteType": "42"})
         assert "error" in _send(
             window, "copy", noteType="42", to={"noteType": "7", "card": "nope"}
         )
         assert "error" in _send(window, "copy", noteType="42", to="7")
+        assert (
+            _stored(window)
+            == before
+            == {"42": {"name": "Basic", "values": _full(window, threshold=0.9)}}
+        )
 
     def test_undo_takes_the_copy_back(self, window):
         _send(window, "save", noteType="42", values={"threshold": 0.9})
@@ -585,3 +592,42 @@ class TestItemSources:
             "Word field",
         ]
         assert ops._missing_fields(sources_plugin, values, "Unknown") == []
+
+    def test_the_copy_answer_names_the_fields_the_target_lacks(
+        self, window, sources_plugin, tmp_path
+    ):
+        saved = _ask(
+            window,
+            tmp_path,
+            "save",
+            values={"move_on": [{"field": "Synonyms"}], "word_field": "Word"},
+        )
+        assert saved.get("stored") is True, saved
+
+        answer = _ask(window, tmp_path, "copy", to={"noteType": "42"})
+
+        assert answer["copied"] == "Basic"
+        assert answer["missingFields"] == ["Move on", "Word field"]
+
+    def test_a_pickers_fixed_entry_names_no_field(self, window, tmp_path, monkeypatch):
+        """Voice Answer's "None" key phrases is a choice of the picker, not a field."""
+        from omnia.gui.shell.settings.form.choices.collection import CollectionChoices
+
+        plugin = get_registered()["voice_answer"]()
+        ops = _ops(window, tmp_path)
+        monkeypatch.setattr(
+            CollectionChoices,
+            "read",
+            classmethod(
+                lambda cls: cls(
+                    note_types=("Vocab",), fields_by_note_type={"Vocab": ("Word",)}
+                )
+            ),
+        )
+
+        assert (
+            ops._missing_fields(plugin, {"key_phrases_field": "{none}"}, "Vocab") == []
+        )
+        assert ops._missing_fields(plugin, {"key_phrases_field": "Gone"}, "Vocab") == [
+            "Key phrases field"
+        ]

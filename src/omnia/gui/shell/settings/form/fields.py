@@ -452,11 +452,16 @@ def _requires_payload(
 def _group_switch(
     field: ConfigField, by_key: dict[str, ConfigField], owned: set[str]
 ) -> Optional[str]:
-    """The switch ``field``'s group acts under, when it is a ``bool`` row of this form."""
+    """The switch ``field``'s group acts under, when it is a ``bool`` row of this form (or a
+    number, off at 0, as :attr:`ConfigField.requires` reads one)."""
     if not field.section_requires:
         return None
     switch = by_key.get(field.section_requires)
-    if switch is None or switch.key in owned or switch.kind != "bool":
+    if (
+        switch is None
+        or switch.key in owned
+        or switch.kind not in ("bool", "int", "float")
+    ):
         return None
     return switch.key
 

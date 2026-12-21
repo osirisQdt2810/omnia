@@ -347,13 +347,26 @@ class NoteTypeOps:
     ) -> list[str]:
         """The labels of the copied field settings naming a field ``note_type`` lacks.
 
-        A field picker's value names its fields; an ``item_sources`` value, each source's.
+        A field picker's value names its fields, never its fixed entries (Voice Answer's "None"
+        key phrases); an ``item_sources`` value names each source's.
         """
         choices = CollectionChoices.read()
         fields = plugin.config_schema(self._window._manager.config)
         target = choices.fields_of(note_type) if choices else ()
-        pickers = [f.key for f in fields if f.kind in ("note_field", "note_fields")]
-        missing = set(ScopeCopy.missing_fields(values, pickers, target))
+        fixed = {
+            f.key: set(f.choice_labels or {})
+            for f in fields
+            if f.kind in ("note_field", "note_fields")
+        }
+        named = {
+            key: ",".join(
+                name
+                for name in str(values.get(key) or "").split(",")
+                if name.strip() not in entries
+            )
+            for key, entries in fixed.items()
+        }
+        missing = set(ScopeCopy.missing_fields(named, list(fixed), target))
         # Like ``ScopeCopy.missing_fields``: an unknown target flags nothing.
         have = {str(name).casefold() for name in target}
         missing |= {

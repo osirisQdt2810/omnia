@@ -745,15 +745,34 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-section > .omnia-section-nested + .omnia-field,
 .omnia-section > .omnia-switch-frame + .omnia-field { margin-top: 10px; }
 .omnia-switch-frame > .omnia-section-nested { margin-top: 10px; }
-/* Each level of frames its own surface: grey, then white inside it, then grey again, so frames
-   of one level read alike and a child stands apart from its parent. */
-.omnia-section-nested :is(.omnia-section-nested, .omnia-switch-frame),
-.omnia-switch-frame :is(.omnia-section-nested, .omnia-switch-frame) {
+/* Each level of frames its own surface: grey, then white inside it, then grey again, and so on
+   to six levels deep, so frames of one level read alike and a child stands apart from its
+   parent. Each level's selector is one frame longer than the one before, so it wins over it
+   (no :has() on the QtWebEngine floor to count levels otherwise). */
+:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame) {
   background: var(--surface);
 }
 :is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
   :is(.omnia-section-nested, .omnia-switch-frame) {
   background: rgba(127, 127, 127, 0.045);
+}
+:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame) {
+  background: var(--surface);
+}
+:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame) {
+  background: rgba(127, 127, 127, 0.045);
+}
+:is(.omnia-section-nested, .omnia-switch-frame) :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame)
+  :is(.omnia-section-nested, .omnia-switch-frame) {
+  background: var(--surface);
 }
 /* A switch's frame (05-form.js frameSwitchGroups): the switch heads it, its groups sit inside,
    framed by it rather than indented under it. */
@@ -761,8 +780,9 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-switch-frame > .omnia-section-nested[data-child] > .omnia-section-head,
 .omnia-switch-frame > .omnia-section-nested[data-child] > .omnia-section-help { padding-left: 0; }
 .omnia-section-nested > .omnia-section-head { font-size: var(--t-help); }
-/* A folded frame ends at its line: no empty foot under it. */
+/* A folded frame ends at its line: no empty foot under it, the same gap below as above. */
 .omnia-section-collapsible[data-open="false"] > .omnia-section-help { margin-bottom: 0; }
+.omnia-section-nested.omnia-section-collapsible[data-open="false"] { padding-bottom: 10px; }
 /* A sub-group whose every row is hidden by its switch (Voice Answer's Key phrases on a note type
    with none) leaves no heading behind (05-form.js linkRequires). */
 .omnia-section-nested[hidden] { display: none; }

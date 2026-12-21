@@ -162,6 +162,14 @@ class TestMarkupFields:
         )
         assert TemplateRewriter.markup_fields(source) == {"Clip", "Word"}
 
+    def test_a_type_or_cloze_use_in_markup_is_left_out(self):
+        """A swap leaves ``type:`` and ``cloze:`` uses as they are, so they block nothing."""
+        source = (
+            "<script>var t = '{{type:Word}}', c = '{{cloze:Text}}';</script>"
+            '<div title="{{text:Clip}}"></div>'
+        )
+        assert TemplateRewriter.markup_fields(source) == {"Clip"}
+
 
 class TestSwap:
     def test_fields_sections_filters_and_attributes(self):

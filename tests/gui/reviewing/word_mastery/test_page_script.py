@@ -370,7 +370,7 @@ class TestTheSwapLists:
         assert saved == 0
 
     def test_the_arrow_turns_both_ways_and_back(self, run_in_page, payloads):
-        arrows, saved = _run(
+        arrows, saved, back = _run(
             run_in_page,
             payloads,
             "const list = rows()[0].querySelectorAll('.ms-pairs')[0];"
@@ -384,11 +384,14 @@ class TestTheSwapLists:
             " arrow().getAttribute('aria-pressed'));"
             "const both = saves().pop().data.edit.noteTypes.Vocab.templates.Typing.front_swaps;"
             "fire(arrow(), 'click'); shown.push(arrow().textContent); out.push(shown);"
-            "out.push(both);",
+            "out.push(both);"
+            "out.push(saves().pop().data.edit.noteTypes.Vocab.templates.Typing.front_swaps);",
         )
 
         assert arrows == ["→", "↔", "true", "→"]
         assert saved == [{"from": "Back", "to": "Example", "with": [], "both": True}]
+        # Turned back, the pair is saved one way again.
+        assert back == [{"from": "Back", "to": "Example", "with": []}]
 
     def test_plus_links_a_pair_drawn_one_level_in(self, run_in_page, payloads):
         drawn, saved, after = _run(

@@ -26,10 +26,10 @@ from pydantic import Field
 
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import sections
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.fields import (
+    ON_THE_ANSWER,
+)
 
-#: The Mode row's "On the answer" view (``listening.answer_side.fields.ON_THE_ANSWER``): the
-#: rows of what the answer side does, beside "Say a word to move on".
-_ON_THE_ANSWER = "mode=answer"
 #: The pause's default, and its bounds.
 PAUSE_S = 1.0
 _PAUSE_MIN_S = 0.3
@@ -40,7 +40,7 @@ SAY_VERDICT = Field(
     per_note_type=True,
     title=Text("Say the verdict when the answer shows", "Đọc kết quả khi hiện đáp án"),
     section=sections.LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     description=Help(
         what=Text(
             "A voice says whether your spoken answer was right as the answer side shows.",
@@ -90,7 +90,7 @@ PAUSE = Field(
     unit=Text("s", "giây"),
     title=Text("Pause before the answer audio", "Khoảng nghỉ trước audio đáp án"),
     section=sections.LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     requires="say_verdict",
     description=Help(
         what=Text(
@@ -116,7 +116,7 @@ WHEN_CORRECT = Field(
     per_note_type=True,
     title=Text("Also say when correct", "Đọc cả khi trả lời đúng"),
     section=sections.LISTENING,
-    view=_ON_THE_ANSWER,
+    view=ON_THE_ANSWER,
     requires="say_verdict",
     description=Help(
         what=Text(

@@ -528,8 +528,9 @@ class MemoryStagesForm:
                     "Hãy chọn note type khác trong bộ sưu tập này.",
                 )
             }
-        # A note type with a setup stored, managed or not: replacing it is asked first.
-        if self._map.entry(target) and not replace:
+        # A note type with a setup stored, managed or not, even an empty one: replacing it is
+        # asked first.
+        if target in self._map.names() and not replace:
             return {"exists": target}
         entry = json.loads(json.dumps(self._map.entry(source)))
         entry["enabled"] = True

@@ -245,3 +245,28 @@ class TestItemSources:
         (payload,) = field_payloads([field], {})
 
         assert payload["options"] == [] and payload["value"] == []
+
+
+class TestAGroupUnderASwitch:
+    @pytest.mark.parametrize(
+        "kind, value", [("bool", False), ("int", 0), ("float", 0.0)]
+    )
+    def test_a_bool_or_a_number_is_the_groups_switch(self, kind, value):
+        fields = [
+            ConfigField("switch", "Switch", kind, value),
+            ConfigField("child", "Child", "text", "", section_requires="switch"),
+        ]
+
+        _switch, child = field_payloads(fields, {})
+
+        assert child["sectionRequires"] == "switch"
+
+    def test_a_text_row_is_no_switch(self):
+        fields = [
+            ConfigField("switch", "Switch", "text", ""),
+            ConfigField("child", "Child", "text", "", section_requires="switch"),
+        ]
+
+        _switch, child = field_payloads(fields, {})
+
+        assert "sectionRequires" not in child
