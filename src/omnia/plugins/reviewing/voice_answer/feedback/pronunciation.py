@@ -284,9 +284,8 @@ class PronunciationCheck:
         )
         if self._on_screen(card_id) and self._bridge.side() == "answer":
             logger.info(
-                "voice_answer: Pronunciation check button drawn (card %s)", card_id
+                "voice_answer: Pronunciation check available (card %s)", card_id
             )
-            self._bridge.eval(self._view.button_js())
             self._on_available(True)
 
     def on_question(self, card: Any) -> None:
@@ -338,16 +337,16 @@ class PronunciationCheck:
         self._bridge.eval(self._view.remove_js())
 
     def answer_js(self, card: Any) -> str:
-        """On a card answered by voice: the button, and the panel when it was open."""
+        """On a card answered by voice: the panel when it was open. The check opens from the
+        bottom bar's 🗣 (no button on the card itself: it pushed the card's own content down).
+        """
         check = self._check
         if check is None or not self._take.holds(_id(card)):
             self._on_available(False)
             return ""
-        logger.info(
-            "voice_answer: Pronunciation check button drawn (card %s)", _id(card)
-        )
+        logger.info("voice_answer: Pronunciation check available (card %s)", _id(card))
         self._on_available(True)
-        js = self._view.button_js()
+        js = ""
         if check.open:
             self._hold(check)
             js += self._view.render_js(self._payload(check))

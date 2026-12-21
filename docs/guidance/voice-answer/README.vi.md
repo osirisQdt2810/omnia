@@ -68,10 +68,10 @@ Bạn học một thẻ luyện nói:
      khi thẻ lật.
 
    ![Mặt sau: Bạn đã nói, 3/4 cụm từ khóa (75%), "listen to a podcast" bị thiếu](images/05-result.vi.png)
-7. **Kiểm tra một từ bị nghe sai.** Nhấn **🗣 Kiểm tra phát âm** dưới những gì bạn đã nói. Nó cho
+7. **Kiểm tra một từ bị nghe sai.** Nhấn nút **🗣** trên thanh dưới cùng. Nó cho
    biết từ sai là do bạn hay do model nhận dạng: xem [Pronunciation check](pronunciation-check.md).
 
-   ![Nút 🗣 Kiểm tra phát âm](images/06-pronunciation-button.vi.png)
+   ![Nút 🗣 Kiểm tra phát âm trên thanh dưới cùng](images/06-pronunciation-button.vi.png)
 
 ### Ai chấm một câu trả lời nói
 
@@ -569,10 +569,12 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
 - **“done” là phương án dự phòng:** khi bật **Nói “done” để qua thẻ**, nó dùng được mỗi khi không
   có gì tự qua thẻ: câu đúng khi tắt **Qua thẻ khi trả lời đúng**, câu sai khi tắt **Nói lại khi
   trả lời sai**, và khi việc nói lại đã xong (đúng mà tắt **Qua thẻ khi trả lời đúng**, hoặc hết
-  số lần thử). Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
+  số lần thử). Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”*: bạn chưa nói đúng,
+  nên chỉ bỏ qua sang thẻ sau. Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
 - **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.
-- **Auto Flip** không tạm dừng: bên nào qua thẻ trước thì thắng. Dùng *Bán tự động: chỉ tự lật*
-  để mặt đáp án chỉ do giọng nói quyết định.
+- **Auto Flip** chờ trong lúc bạn nói lại đáp án, và đếm giờ lại khi việc nói lại đã xong. Ngoài
+  lúc đó nó không tạm dừng: bên nào qua thẻ trước thì thắng. Dùng *Bán tự động: chỉ tự lật* để mặt
+  đáp án chỉ do giọng nói quyết định.
 
 ## Lưu ý
 

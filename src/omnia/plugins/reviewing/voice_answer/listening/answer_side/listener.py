@@ -9,8 +9,8 @@ after the first answer's spoken verdict (today's
 * **say it again** (wrong or nothing heard, with "Say it again when it was wrong"): it listens
   for the answer again (:class:`~.again.SayAgain`), "Not quite" after a miss and again, until
   it is right ("Correct", then the card moves on when "Move on when it was right" is on) or the
-  tries run out; a loop over with nothing moving on by itself falls back to "done" when "Say
-  “done” to move on" is on, else the card waits;
+  tries run out; a loop over with nothing moving on by itself falls back to "done" ("next"
+  once the tries ran out) when "Say “done” to move on" is on, else the card waits;
 * **"done"** (any other card, with "Say “done” to move on"): a take that says the word "done"
   (:class:`~.setup.DoneSetup`) moves on;
 * otherwise it does nothing: the card waits for a key or Auto Flip.
@@ -19,8 +19,10 @@ Moving on is exactly Enter / Space: the reviewer's default ease (Good), through 
 so the ease pipeline folds it as any key press and a grade measured from the spoken answer on
 the question side replaces Good by the Grading order. A take on the back is never scored for
 the grade, never kept as a ``VoiceResult``, nothing is typed, and it is not kept for the
-Pronunciation check. Auto Flip is not paused: whichever moves first wins, and the other stands
-down (this listener stops when the card is answered; Auto Flip drops its timer).
+Pronunciation check. While it says the answer again, Auto Flip's answer timer is held (its tries
+take longer than that timer) until the loop is over; otherwise Auto Flip is not paused: whichever
+moves first wins, and the other stands down (this listener stops when the card is answered; Auto
+Flip drops its timer).
 
 A listen **starts** by itself once ALL of the back's own audio has ended (the shared side
 audio gate: its ``[sound:]`` clips and the template's HTML5 audio) and "Start listening after"
@@ -37,8 +39,8 @@ transcribed on its own:
 * a press while it listens checks what was said so far.
 
 It **stops** when it moves on, the card is answered (a key, Auto Flip), the card or side
-changes, Voice Answer or its switch is turned off, the tries of saying it again run out, or no
-speech at all was heard for "Stop after no speech for" (the core :class:`~omnia.core.
+changes, Voice Answer or its switch is turned off, the tries of saying it again run out with
+"Say “done” to move on" off (on, it listens for "next" instead), or no speech at all was heard for "Stop after no speech for" (the core :class:`~omnia.core.
 intelligence.speech.listening.Rearm`): then it says "Listening paused" and a press starts it
 again. The Pronunciation check's open panel pauses it (:meth:`pause`); closing the panel resumes
 it (:meth:`resume`). A failure (no microphone, a failed transcription) stops it with a message,
@@ -173,6 +175,8 @@ class BackListener:
         self._card_id: Optional[int] = None
         # Listening is on for this back (by itself, or once pressed) until it stops.
         self._started = False
+        # The card whose answer Auto Flip leaves alone while it is said again (None: none).
+        self._held: Optional[int] = None
         # The back moves on once its audio has ended, without listening.
         self._moving_on = False
         # The Pronunciation check's panel is open.
@@ -202,7 +206,15 @@ class BackListener:
         """A back was shown: move on, say it again or "done" start by themselves, waiting for
         its audio; Manual "done" waits for a press; nothing else listens."""
         self._abandon()
+        self._held = (
+            None  # a new back: Auto Flip let go of the last card's once it was answered
+        )
         plan = self._ready(card)
+        if self._action == SAY_AGAIN:
+            # Saying it again takes longer than Auto Flip's answer timer: it waits until the
+            # loop is over (or the card is answered), as for the Pronunciation check.
+            self._held = int(card.id)
+            self._bridge.hold_auto_flip_answer(self._held)
         self._moving_on = self._action == MOVE_ON
         self._started = self._action in (MOVE_ON, SAY_AGAIN) or (
             self._action == DONE and plan.done.hands_free
@@ -387,6 +399,8 @@ class BackListener:
         if self._phase == LISTENING:
             self._phase = RECORDING
             self._idle.heard()
+            # As on the question: Listening → Recording → Transcribing, never a jump.
+            self._feedback.push(RECORDING, t("Recording…", "Đang ghi âm…"))
 
     def _turn_over(self) -> None:
         """A pause after speech, the take's maximum, or the stream lost while recording."""
@@ -492,9 +506,11 @@ class BackListener:
             else:
                 self._move_on()
         elif outcome.then_done:
-            self._switch_to_done(card, said)
+            self._let_auto_flip_go()
+            self._switch_to_done(card, said, outcome.then_word)
         elif outcome.stop:
             # The tries ran out: the card waits; a press says it again, the tries anew.
+            self._let_auto_flip_go()
             self._started = False
             self._ready_for = None
             self._reset()
@@ -504,12 +520,19 @@ class BackListener:
         else:
             self._again()
 
-    def _switch_to_done(self, card: Any, said: bool) -> None:
-        """Saying it again is over and nothing moves on by itself: "done" is listened for from
-        now on, once the clip has played (by itself in Auto; in Manual from the next press).
+    def _let_auto_flip_go(self) -> None:
+        """Saying it again is over: Auto Flip times the answer again."""
+        if self._held is not None:
+            self._bridge.release_auto_flip_answer(self._held)
+            self._held = None
+
+    def _switch_to_done(self, card: Any, said: bool, word: str) -> None:
+        """Saying it again is over and nothing moves on by itself: ``word`` ("done", or "next"
+        when the tries ran out) is listened for from now on, once the clip has played (by itself
+        in Auto; in Manual from the next press).
         """
         self._action = DONE
-        self._cue = self._plan.done
+        self._cue = self._plan.done.saying(word)
         if not self._plan.done.hands_free:
             self._started = False
             self._reset()

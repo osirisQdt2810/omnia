@@ -312,6 +312,8 @@ class TestManual:
         rig.done.toggle()
         rig.listener.emit(SPEECH_STARTED, 300)
         assert rig.done.phase == RECORDING
+        # The button says so too: Listening → Recording → Transcribing, as on the question.
+        assert rig.button.states[-1].phase == RECORDING
 
         rig.done.toggle()
 
@@ -685,7 +687,7 @@ class TestSayItAgainWhenItWasWrong:
         assert rig.bridge.tooltips[-1] == "Right. The card waits for you."
         assert rig.done.phase == IDLE and rig.bridge.default_answers == 0
 
-    def test_out_of_tries_falls_back_to_done(self):
+    def test_out_of_tries_falls_back_to_next(self):
         settings = VoiceAnswerSettings(
             say_again_when_wrong=True, say_again_tries=1, done_enabled=True
         )
@@ -696,13 +698,32 @@ class TestSayItAgainWhenItWasWrong:
         rig.say()
 
         assert rig.bridge.tooltips[-1] == (
-            "Not quite — heard: “bounce”. Say “done” to move on."
+            "Not quite — heard: “bounce”. Say “next” to move on."
         )
         rig.clip_plays()
         rig.settle()
         assert rig.done.phase == LISTENING
         rig.say("Done.")
+        assert rig.bridge.default_answers == 0
+        assert rig.bridge.tooltips[-1] == "Say “next” to go on — heard: “Done”"
+        rig.say("Next.")
         assert rig.bridge.default_answers == 1
+
+    def test_auto_flip_waits_while_it_is_said_again(self):
+        settings = VoiceAnswerSettings(say_again_when_wrong=True, say_again_tries=1)
+        rig = _Rig(settings, first="pounds", said="bounce")
+        rig.show_answer()
+
+        assert rig.bridge.answer_holds == [("hold", int(rig.bridge.card.id))]
+        rig.settle()
+        rig.say()
+        assert rig.bridge.answer_holds[-1] == ("release", int(rig.bridge.card.id))
+
+    def test_auto_flip_is_not_held_when_nothing_is_said_again(self):
+        rig = _Rig(VoiceAnswerSettings(say_again_when_wrong=True), first="pounce")
+        rig.show_answer()
+
+        assert rig.bridge.answer_holds == []
 
     def test_done_is_not_accepted_while_it_is_on(self):
         settings = VoiceAnswerSettings(say_again_when_wrong=True, done_enabled=True)

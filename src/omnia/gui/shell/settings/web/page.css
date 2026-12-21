@@ -704,6 +704,9 @@ body[data-kind="embedded"] .omnia-content {
 /* A section: the fields a plugin groups under one heading (ConfigField.section). The heading is
    quiet, so it orders the panel without competing with the rows. */
 .omnia-section { display: flex; flex-direction: column; }
+/* A group hidden while its switch is off (05-form.js `sectionRequires`): `display` above wins
+   over the user-agent `[hidden]` rule, so it is restated. */
+.omnia-section[hidden] { display: none; }
 .omnia-section + .omnia-section, .omnia-field + .omnia-section { margin-top: 24px; }
 .omnia-section-head {
   margin: 0 2px 8px; font-size: var(--t-body); font-weight: 650; color: var(--fg);
@@ -729,8 +732,14 @@ body[data-kind="embedded"] .omnia-content {
 .omnia-section-collapsible[data-open="false"]:not([data-help]) > .omnia-section-toggle {
   margin-bottom: 0;
 }
-/* A group drawn inside the section before it (ConfigField.within): a sub-heading of it. */
-.omnia-section-nested { margin-top: 12px; }
+/* A group drawn inside the section before it (ConfigField.within): a sub-heading of it, framed so
+   its rows read as one child of the section; a group that is a switch's child (data-depth, set by
+   05-form.js markDepths) is indented one level per depth under that switch. */
+.omnia-section-nested {
+  margin-top: 12px; margin-left: calc(18px * var(--omnia-depth, 0)); padding: 10px 12px 12px;
+  border: 1px solid var(--group-line); border-radius: var(--r-group);
+  background: rgba(127, 127, 127, 0.045);
+}
 .omnia-section-nested > .omnia-section-head { font-size: var(--t-help); }
 /* A sub-group whose every row is hidden by its switch (Voice Answer's Key phrases on a note type
    with none) leaves no heading behind (05-form.js linkRequires). */

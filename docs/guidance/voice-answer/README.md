@@ -70,10 +70,10 @@ You study a [speaking card](terms.md#speaking-card):
      words before the card turns.
 
    ![The back: You said, 3/4 key phrases (75%), "listen to a podcast" missed](images/05-result.png)
-7. **Check a misheard word.** Press **🗣 Pronunciation check** under what you said. It tells you
+7. **Check a misheard word.** Press the **🗣** in the bottom bar. It tells you
    whether a wrong word was you or the speech model: see [Pronunciation check](pronunciation-check.md).
 
-   ![The 🗣 Pronunciation check button](images/06-pronunciation-button.png)
+   ![The 🗣 Pronunciation check in the bottom bar](images/06-pronunciation-button.png)
 
 ### Who grades a spoken answer
 
@@ -576,10 +576,12 @@ audio. You say *pounce*: *Correct*, and the next card.
 - **“done” is the fallback:** with **Say “done” to move on** on, it works whenever nothing moves
   on by itself: a right answer with **Move on when it was right** off, a wrong one with **Say it
   again when it was wrong** off, and once saying it again is over (matched with **Move on when it
-  was right** off, or out of tries). Otherwise the card waits for a key or Auto Flip.
+  was right** off, or out of tries). Out of tries, the word is *“next”* instead of *“done”*: the
+  answer was not got, so you skip on. Otherwise the card waits for a key or Auto Flip.
 - **Between tries** only the clip is said, the card's audio is not replayed; silence is no try.
-- **Auto Flip** is not paused: whichever moves on first wins. Use *Semi-auto: flip only* to leave
-  the answer side to your voice.
+- **Auto Flip** waits while you say the answer again, and times the answer again once that is
+  over. Otherwise it is not paused: whichever moves on first wins. Use *Semi-auto: flip only* to
+  leave the answer side to your voice.
 
 ## Watch out
 

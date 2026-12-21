@@ -19,3 +19,8 @@ class TestTheWord:
     )
     def test_anything_else_is_a_miss(self, heard):
         assert not DoneWord.heard_in(heard)
+
+    def test_next_is_its_own_word(self):
+        assert DoneWord.heard_in("Next.", "next")
+        assert not DoneWord.heard_in("done", "next")
+        assert not DoneWord.heard_in("next")

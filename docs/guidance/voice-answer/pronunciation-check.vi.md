@@ -6,9 +6,8 @@ Kiểm tra phát âm cho biết từ bị nghe sai là do bạn hay do model nh�
 
 Bạn vừa trả lời một thẻ luyện nói bằng giọng nói, và một từ bạn nói bị đánh sai:
 
-1. **Mở bảng.** Ở mặt sau, nhấn **🗣 Kiểm tra phát âm** dưới những gì bạn đã nói. Nút 🗣 trên thanh
-   dưới cùng, hoặc `Ctrl+Shift+K` (**Phím kiểm tra phát âm**), cũng làm vậy. Nó mở thành một bảng
-   bên phải, cạnh thẻ.
+1. **Mở bảng.** Ở mặt sau, nhấn nút 🗣 trên thanh dưới cùng, hoặc `Ctrl+Shift+K` (**Phím kiểm tra
+   phát âm**). Nó mở thành một bảng bên phải, cạnh thẻ.
    - Kéo cạnh trái của bảng để làm nó rộng hơn hay hẹp hơn; lần sau nó giữ độ rộng đó. **✕** hoặc
      `Esc` đóng bảng.
    - Hàng trên cùng: **▶ Nghe lại giọng tôi** phát lại bản ghi âm của bạn, **🔊 Nghe đáp án** đọc
@@ -165,7 +164,6 @@ thay model nhận dạng của Voice Answer.
 
 | Bạn thấy | Nên làm gì |
 |---|---|
-| Không có nút **Kiểm tra phát âm** | Nút chỉ hiện ở mặt sau của thẻ bạn trả lời bằng giọng nói, tới thẻ tiếp theo. Dùng nút 🗣 trên thanh dưới cùng hoặc `Ctrl+Shift+K`. |
 | Nút 🗣 trên thanh dưới cùng bị mờ | Chưa có gì để kiểm tra: trả lời thẻ bằng giọng nói, rồi hiện đáp án. |
 | *"Không còn bản ghi của thẻ này"* | Bản ghi âm đã bị bỏ khi thẻ đổi. Trả lời lại thẻ bằng giọng nói. |
 | **🔊** hoặc *Do tôi hay do model?* báo lỗi về giọng đọc | Đặt một giọng mặc định ở *Cài đặt AI* → **Âm thanh**, rồi nhấn **Chạy thử** ở đó. |
@@ -183,8 +181,7 @@ thay model nhận dạng của Voice Answer.
 
 ## Ở đâu
 
-- Ở mặt sau của thẻ bạn trả lời bằng giọng nói: **🗣 Kiểm tra phát âm**, nút 🗣 trên thanh dưới
-  cùng, hoặc `Ctrl+Shift+K`.
+- Ở mặt sau của thẻ bạn trả lời bằng giọng nói: nút 🗣 trên thanh dưới cùng, hoặc `Ctrl+Shift+K`.
 - Ngay trong bảng: **▶ Nghe lại giọng tôi**, **🔊 Nghe đáp án**, **↺ Chạy lại trên bản ghi này**,
   **↻ Thử lại** và **Nghe** (Từ hay Âm) ở trên cùng; **Khớp với đáp án** trong mỗi thẻ, kèm **Mức
   gợi ý** ở thẻ bản ghi của bạn; **Kiểm tra lại bằng** và **Gợi ý đáp án**, **Model nghe âm** và

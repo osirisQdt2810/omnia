@@ -36,6 +36,7 @@ from omnia.plugins.reviewing.voice_answer.listening.answer_side.setup import (
     REARM_MS,
     DoneSetup,
 )
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import DONE, NEXT
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     RecognitionHint,
 )
@@ -123,7 +124,7 @@ class SayAgain:
 
     def outcome(self, text: str, shown: str) -> Outcome:
         """Right: "Correct", then move on (or "done" from then); wrong: "Not quite", and again,
-        or, out of tries, "done" from then (or the card waits)."""
+        or, out of tries, "next" from then (or the card waits)."""
         if not text:
             return Outcome()
         if self._right(text):
@@ -139,8 +140,8 @@ class SayAgain:
             return self._over(
                 INCORRECT,
                 t(
-                    "Not quite — heard: “{text}”. Say “done” to move on.",
-                    "Chưa đúng — đã nghe: “{text}”. Hãy nói “done” để qua thẻ.",
+                    "Not quite — heard: “{text}”. Say “next” to move on.",
+                    "Chưa đúng — đã nghe: “{text}”. Hãy nói “next” để qua thẻ.",
                     text=shown,
                 ),
                 t(
@@ -148,6 +149,7 @@ class SayAgain:
                     "Chưa đúng — đã nghe: “{text}”. Thẻ chờ bạn.",
                     text=shown,
                 ),
+                word=NEXT,
             )
         return Outcome(
             clip=INCORRECT,
@@ -158,10 +160,12 @@ class SayAgain:
             ),
         )
 
-    def _over(self, clip: str, with_done: str, waiting: str) -> Outcome:
-        """The loop is over and nothing moves on by itself: "done" from now on, or a wait."""
+    def _over(
+        self, clip: str, with_done: str, waiting: str, word: str = DONE
+    ) -> Outcome:
+        """The loop is over and nothing moves on by itself: ``word`` from now on, or a wait."""
         if self._done:
-            return Outcome(clip=clip, then_done=True, message=with_done)
+            return Outcome(clip=clip, then_done=True, then_word=word, message=with_done)
         return Outcome(clip=clip, stop=True, message=waiting)
 
     def _right(self, text: str) -> bool:

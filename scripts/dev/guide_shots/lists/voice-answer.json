@@ -90,7 +90,7 @@
           "transcript": "I wake up around seven, eat breakfast quickly and then I take the bus to work."
         }
       ],
-      "crop": {"selector": "#omnia-pron-open", "pad": 24}
+      "crop": "bar"
     },
     {
       "id": "07-mode-auto",
