@@ -50,13 +50,19 @@ class TestWhenTheLoopIsOver:
 
         assert (outcome.then_done, outcome.stop) == (False, True)
 
-    def test_out_of_tries_hands_over_to_done(self):
+    def test_a_match_hands_over_to_the_word_done(self):
+        outcome = _again(move_on=False, done=True).outcome("Pounce.", "Pounce.")
+
+        assert outcome.then_word == "done"
+
+    def test_out_of_tries_hands_over_to_the_word_next(self):
         outcome = _again(tries=1, done=True).outcome("bounce", "bounce")
 
-        assert (outcome.then_done, outcome.stop, outcome.clip) == (
+        assert (outcome.then_done, outcome.stop, outcome.clip, outcome.then_word) == (
             True,
             False,
             INCORRECT,
+            "next",
         )
 
 

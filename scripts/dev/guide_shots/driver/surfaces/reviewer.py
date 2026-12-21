@@ -196,8 +196,8 @@ class ReviewerSurface:
         pump(1200)
 
     def _pronunciation(self) -> None:
-        """Open the Pronunciation check from its button under what was heard."""
-        self._card.click("#omnia-pron-open")
+        """Open the Pronunciation check from its 🗣 in the bottom bar."""
+        self._bar.click("[data-plugin='voice_answer.pron']")
         self._card.wait_for("document.getElementById('omnia-pron-panel')")
         pump(1500)
         self._card.run(

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
+from omnia.plugins.reviewing.voice_answer.listening.answer_side.word import DONE
 from omnia.plugins.reviewing.voice_answer.listening.recognition import (
     RecognitionHint,
 )
@@ -31,6 +32,8 @@ class Outcome:
         then_done: The loop is over (matched, or out of tries) and nothing moves on by itself:
             from now on the back listens for "done" when "Say “done” to move on" is on, else it
             waits for a key or Auto Flip.
+        then_word: The word listened for after :attr:`then_done`: "done", or "next" when the
+            tries ran out without the answer.
     """
 
     move_on: bool = False
@@ -38,6 +41,7 @@ class Outcome:
     message: str = ""
     stop: bool = False
     then_done: bool = False
+    then_word: str = DONE
 
 
 class Cue(Protocol):

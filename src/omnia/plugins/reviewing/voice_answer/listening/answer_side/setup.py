@@ -17,7 +17,7 @@ Pure: no ``aqt``/``anki`` imports.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from omnia.core.intelligence.speech.listening.endpointing import Endpointing
@@ -58,6 +58,7 @@ class DoneSetup:
         endpointing: Each take's timings and sensitivity.
         idle_ms: No speech for this long: listening pauses until a press.
         biased: The speech model is told to expect "done" (the scope's Bias recognition prompts).
+        word: The word listened for: "done", or "next" once Say it again ran out of tries.
     """
 
     enabled: bool = False
@@ -66,6 +67,7 @@ class DoneSetup:
     endpointing: Endpointing = _TAKE
     idle_ms: int = 300_000
     biased: bool = True
+    word: str = DONE
 
     @classmethod
     def of(cls, settings: Any) -> DoneSetup:
@@ -85,10 +87,14 @@ class DoneSetup:
             biased=HintStrength.of(settings.hint_strength) in PROMPTED,
         )
 
+    def saying(self, word: str) -> DoneSetup:
+        """This setup, listening for ``word`` instead."""
+        return replace(self, word=word)
+
     @property
     def hint(self) -> RecognitionHint:
-        """What the speech model is told: "done" while :attr:`biased`, else nothing."""
-        card = HintCard(expected=DONE, language=DONE_LANGUAGE)
+        """What the speech model is told: :attr:`word` while :attr:`biased`, else nothing."""
+        card = HintCard(expected=self.word, language=DONE_LANGUAGE)
         return AnswerHint(card) if self.biased else NoHint(card)
 
     @property
@@ -98,22 +104,24 @@ class DoneSetup:
 
     def prompt(self, shortcut: str) -> tuple[str, str]:
         """The 🎤's words while it listens for "done", and its title."""
-        return t("Say “done”…", "Hãy nói “done”…"), t(
-            "Say “done” to move on. {shortcut}: check now.",
-            "Hãy nói “done” để qua thẻ. {shortcut}: kiểm tra ngay.",
+        return t("Say “{word}”…", "Hãy nói “{word}”…", word=self.word), t(
+            "Say “{word}” to move on. {shortcut}: check now.",
+            "Hãy nói “{word}” để qua thẻ. {shortcut}: kiểm tra ngay.",
+            word=self.word,
             shortcut=shortcut,
         )
 
     def outcome(self, text: str, shown: str) -> Outcome:
-        """ "done" moves on; another word says what was heard, and it listens again."""
-        if DoneWord.heard_in(text):
+        """:attr:`word` moves on; another says what was heard, and it listens again."""
+        if DoneWord.heard_in(text, self.word):
             return Outcome(move_on=True)
         if not text:
             return Outcome()
         return Outcome(
             message=t(
-                "Say “done” to go on — heard: “{text}”",
-                "Hãy nói “done” để qua thẻ — đã nghe: “{text}”",
+                "Say “{word}” to go on — heard: “{text}”",
+                "Hãy nói “{word}” để qua thẻ — đã nghe: “{text}”",
+                word=self.word,
                 text=shown,
             )
         )

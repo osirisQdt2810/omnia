@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.10.0",
+  "version": "1.10.1",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.10.1",
+      "en": [
+        "The answer box after typing or speaking is smaller: what you gave → the word on one line, so the card's word family and phrasal verbs show without scrolling."
+      ],
+      "vi": [
+        "Ô so đáp án sau khi gõ hoặc nói nhỏ lại: điều bạn đưa ra → từ đúng trên một dòng, nên word family và cụm động từ của thẻ hiện ra mà không phải cuộn."
+      ]
+    },
     {
       "version": "1.10.0",
       "en": [
@@ -4008,6 +4017,12 @@ input#typeans {
 .typeBad {color: #dc322f;font-weight:bold;font-size: 100%;}
 .typeMissed, .typePass { color: #268bd2;font-weight:bold;font-size: 100%;}
 .typeGood{color: #2ed85a;font-weight:bold;} 
+/* The comparison after a typed or spoken answer, compact: "given → word" on one line, so the
+   back's own blocks (word family, phrasal verbs) stay in view. */
+.word:has(#typeans) { padding: 4px 14px; font-size: 115%; }
+.word #typeans { padding-top: 0; max-width: none; font-size: 100%; }
+.word #typeans br { display: none; }
+.word #typeans #typearrow { display: inline-block; transform: rotate(-90deg); margin: 0 0.35em; }
 
 
 .type {

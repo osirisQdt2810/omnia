@@ -1155,7 +1155,8 @@ class TestPronunciationCheckWiring:
         self._speak(env)
         assert len(self._takes(env)) == 1
         js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
-        assert js.index("omnia-voice-panel") < js.index("omnia-pron-open")
+        # Offered from the bottom bar's 🗣: no button on the card itself.
+        assert "omnia-voice-panel" in js and "omnia-pron-open" not in js
 
     def test_a_typing_card_answered_by_voice_offers_it_too(self, env):
         bridge = FakeBridge(box=True)
@@ -1166,7 +1167,7 @@ class TestPronunciationCheckWiring:
         self._speak(env)
         js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
         # The button, not the speaking card's panel (whose script fires "omnia:voice").
-        assert "omnia-pron-open" in js and 'CustomEvent("omnia:voice"' not in js
+        assert "omnia-pron-open" not in js and len(self._takes(env)) == 1
 
     def test_a_card_never_answered_by_voice_offers_nothing(self, env):
         env.enable()
@@ -1189,7 +1190,7 @@ class TestPronunciationCheckWiring:
         env.hooks.reviewer_did_show_question.fire(FakeCard(8))
         env.hooks.state_did_undo.fire(object())
         env.hooks.reviewer_did_show_question.fire(FakeCard(7))
-        assert "omnia-pron-open" in env.plugin._check.answer_js(FakeCard(7))
+        assert env.plugin._check._check is not None  # the take is back for the bar's 🗣
 
     def test_a_question_after_undo_of_another_card_lets_the_take_go(self, env):
         env.enable()

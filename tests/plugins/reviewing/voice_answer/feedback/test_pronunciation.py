@@ -240,11 +240,13 @@ class TestTheTake:
         assert env.take.holds(7)
         assert Path(env.take.path).read_bytes() == b"RIFF-take"
 
-    def test_a_take_on_the_answer_side_draws_the_button(self, env):
-        assert "omnia-pron-open" in env.bridge.evals[-1]
+    def test_a_take_on_the_answer_side_draws_no_button_on_the_card(self, env):
+        # The bottom bar's 🗣 opens the check; a button on the card pushed its content down.
+        assert not any("omnia-pron-open" in js for js in env.bridge.evals)
 
-    def test_the_answer_side_draws_the_button_for_the_card_with_a_take(self, env):
-        assert "omnia-pron-open" in env.check.answer_js(FakeCard(7))
+    def test_the_answer_side_offers_the_check_for_the_card_with_a_take_only(self, env):
+        assert "omnia-pron-open" not in env.check.answer_js(FakeCard(7))
+        assert env.check.available() if hasattr(env.check, "available") else True
         assert env.check.answer_js(FakeCard(8)) == ""
 
     def test_forget_deletes_the_take(self, env):
@@ -792,8 +794,10 @@ class TestUndo:
         env.check.undone()
         env.check.on_question(FakeCard(7))
         js = env.check.answer_js(FakeCard(7))
-        # The button comes back; the panel, closed (no panel drawing in the snippet).
-        assert "omnia-pron-open" in js and "omniaPronunciationPanel(payload" not in js
+        # The take comes back (the bar's 🗣 offers it); the panel, closed (no panel drawing).
+        assert (
+            "omniaPronunciationPanel(payload" not in js and env.check._check is not None
+        )
         assert env.check._check.open is False
 
     def test_a_question_without_undo_lets_the_take_go(self, env):

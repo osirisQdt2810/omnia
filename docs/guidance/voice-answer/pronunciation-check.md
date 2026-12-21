@@ -6,9 +6,8 @@ The Pronunciation check shows whether a misheard word was you or the speech mode
 
 You answered a [speaking card](terms.md#speaking-card) by voice, and a word you said is marked wrong:
 
-1. **Open the panel.** On the back, press **🗣 Pronunciation check** under what you said. The 🗣 in
-   the bottom bar, or `Ctrl+Shift+K` (**Pronunciation check shortcut**), does the same. It opens as
-   a panel on the right, beside the card.
+1. **Open the panel.** On the back, press the 🗣 in the bottom bar, or `Ctrl+Shift+K`
+   (**Pronunciation check shortcut**). It opens as a panel on the right, beside the card.
    - Drag its left edge to make it wider or narrower; it keeps that width next time. **✕** or
      `Esc` closes it.
    - The row at the top: **▶ Replay mine** plays your own recording, **🔊 Hear the answer** says
@@ -170,7 +169,6 @@ replaces Voice Answer's speech model.
 
 | You see | What to do |
 |---|---|
-| No **Pronunciation check** button | It shows only on the back of a card you answered by voice, until the next card. Use the 🗣 in the bottom bar or `Ctrl+Shift+K`. |
 | The 🗣 in the bottom bar is dimmed | Nothing to check yet: answer the card by voice, then show the answer. |
 | *"No recording of this card is kept"* | The recording was let go when the card changed. Answer the card by voice again. |
 | **🔊** or *Is it me or the model?* shows a voice error | Set a default voice in *AI settings* → **Sound**, and press **Run test** there. |
@@ -188,8 +186,7 @@ replaces Voice Answer's speech model.
 
 ## Where
 
-- On the back of a card you answered by voice: **🗣 Pronunciation check**, the 🗣 in the bottom bar,
-  or `Ctrl+Shift+K`.
+- On the back of a card you answered by voice: the 🗣 in the bottom bar, or `Ctrl+Shift+K`.
 - In the panel itself: **▶ Replay mine**, **🔊 Hear the answer**, **↺ Re-run on this audio**,
   **↻ Try again** and **Listen to** (Words or Sounds) at the top; **Fit to the answer** in each
   card, with **Bias recognition** on your recording's card; **Re-check with** and

@@ -72,6 +72,14 @@ class TestTheHint:
 
         assert setup.biased is False and setup.hint.prompt().text == ""
 
+    def test_next_is_named_once_the_tries_ran_out(self):
+        setup = DoneSetup.of(VoiceAnswerSettings(hint_strength="full")).saying("next")
+
+        assert setup.hint.prompt().text == "next."
+        assert setup.prompt("Space")[0] == "Say “next”…"
+        assert setup.outcome("Next!", "Next!").move_on
+        assert not setup.outcome("done", "done").move_on
+
     def test_the_former_switch_still_reads(self):
         assert DoneSetup.of(VoiceAnswerSettings(bias_recognition=False)).biased is False
 
