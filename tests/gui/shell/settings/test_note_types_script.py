@@ -1120,6 +1120,21 @@ class TestSwitch:
         assert unsaved is False  # Save is offered: an edit is on screen
         assert after == [2, "edit", False, False, "true"]
 
+    def test_undo_of_a_switch_keeps_the_edits_on_screen(self, run_in_page):
+        payload = _note_type_payload({"mode": "auto"})
+        (after,) = _run_switch(
+            run_in_page,
+            _edit() + "pickSemiAuto();"
+            " fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-switch'), 'click');"
+            " fire(document.querySelector('.omnia-toast-undo'), 'click');"
+            " out.push([sent('undo-config').length, state().mode, save.disabled,"
+            " ntFields.querySelectorAll('.omnia-choice')[1].getAttribute('aria-checked')]);",
+            opened=payload,
+        )
+
+        assert after == [1, "edit", False, "true"]
+
 
 class TestTheBanner:
     def test_it_has_no_copy_button(self, run_in_page):
@@ -1238,3 +1253,16 @@ class TestRunOnOtherNoteTypes:
         )
 
         assert checked is True
+
+    def test_undo_draws_an_open_page_again(self, run_in_page):
+        (opens,) = _run_unlisted(
+            run_in_page,
+            _view() + "fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            " const before = sent('note-type', 'open').length;"
+            " fire(document.querySelector('.omnia-toast-undo'), 'click');"
+            " out.push([before, sent('note-type', 'open').length,"
+            " sent('undo-config').length]);",
+        )
+
+        assert opens[2] == 1 and opens[1] == opens[0] + 1

@@ -308,8 +308,8 @@ Grace 2 s, wait 6 s, slow score 0.75, default bands.
 
 #### What it cannot do
 
-- **Only the cards answered by voice:** a card whose note type (or the card itself) has **Voice
-  Answer** switched off is not recorded.
+- **Only the cards answered by voice:** a card with **Voice Answer** switched off (its own switch,
+  else its note type's) is not recorded.
 - **Something to grade by:** key phrases, or an answer of up to 15 words. A long answer without
   key phrases is shown, never graded.
 - **Choice cards:** saying the option's letter, number or words picks it; Voice Answer does not

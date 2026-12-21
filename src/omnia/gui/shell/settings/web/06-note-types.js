@@ -244,7 +244,7 @@
           reopenNoteType();
         }
       }
-      toast(res.switched, function () { undoNoteType(id, "", ""); });
+      toast(res.switched, function () { undoNoteType(id, null, "", true); });
     });
   }
 
@@ -746,12 +746,15 @@
   }
 
   /**
-   * Take the last note-type save (or removal) back, and draw what is stored now.
+   * Take the last note-type save (or removal) back, and draw what is stored now. The back of a
+   * switch keeps a page being edited, as the switch did: only its banner follows.
    * @param {string} id
-   * @param {string} noteTypeId
+   * @param {?string} noteTypeId The scope it changed; null: every page of the feature (the
+   *     foot's "Run on other note types").
    * @param {string} card
+   * @param {boolean=} switched It took a switch back.
    */
-  function undoNoteType(id, noteTypeId, card) {
+  function undoNoteType(id, noteTypeId, card, switched) {
     send("undo-config", {}, function (res) {
       if (!res) {
         return;
@@ -768,9 +771,13 @@
           }
         }
       });
-      if (noteType && noteType.id === id && noteType.noteTypeId === noteTypeId &&
-          (!card || noteType.card === card)) {
-        reopenNoteType();
+      if (noteType && noteType.id === id && (noteTypeId === null ||
+          (noteType.noteTypeId === noteTypeId && (!card || noteType.card === card)))) {
+        if (switched && noteType.editing) {
+          followSwitch();
+        } else {
+          reopenNoteType();
+        }
       }
       toast(t("Undone", "Đã hoàn tác"));
     });
@@ -830,7 +837,7 @@
           reopenNoteType();
         }
       }
-      toast(res.switched, function () { undoNoteType(id, row.id, row.card); });
+      toast(res.switched, function () { undoNoteType(id, row.id, row.card, true); });
     });
   }
 

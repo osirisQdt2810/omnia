@@ -347,7 +347,8 @@ own delays still win.
 **What it is**
 
 Each row of the **Note types / cards** list has four icons, named when you point at them:
-**Edit**, **On / Off**, **Copy to…** and **Remove** (×). Switched **Off**, a note type or card
+**Edit**, the switch (**On here: turn off** or **Off here: turn on**), **Copy to…** and **Remove**
+(×). Switched **Off**, a note type or card
 keeps its [note type settings](#note-type-settings), but the feature does not run on its cards:
 its row is greyer, and its page says "Off here". You can still edit it. A card follows its note
 type's switch unless you switch the card itself. **Run on other note types**, at the foot of the
@@ -358,7 +359,7 @@ list, switched off, stops the feature on every note type the list does not name.
 **Example**
 
 Auto Flip has 2 s of its own for *Vocab › Synonym*. To stop it there for a while, press the row's
-**On / Off** icon: the row turns grey, and its 2 s are kept for when you switch it back on.
+**On here: turn off** icon: the row turns grey, and its 2 s are kept for when you switch it back on.
 
 ### Copying note type settings
 

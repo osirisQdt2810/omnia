@@ -501,6 +501,20 @@ class TestATakenCard:
             "error": "Taken by voice."
         }
 
+    def test_switching_it_off_is_allowed(self, window):
+        from omnia.core.components.services import TakenCards
+
+        # Saved (and on) before the card was taken: switching it off frees nothing.
+        _send(window, "save", noteType="7", card="mean2word", values={})
+        self._take()
+        try:
+            answer = _send(window, "enable", noteType="7", card="mean2word", on=False)
+        finally:
+            TakenCards.withdraw("wordweb_voice")
+
+        assert "error" not in answer
+        assert _stored(window)["7"]["cards"]["mean2word"]["enabled"] is False
+
     @staticmethod
     def _vocab_off(window) -> dict:
         """Vocab stored and switched off: its taken card, with no switch of its own, is off."""

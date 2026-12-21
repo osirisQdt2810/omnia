@@ -1763,7 +1763,14 @@ class TestSwitchedOff:
         plugin._on_toggle(True)
         return plugin, ctx
 
-    _OFF_TYPE = {"42": {"name": "Listening", "values": {}, "enabled": False}}
+    # Off with settings of its own (9 s), kept but not read: nothing arms at all.
+    _OFF_TYPE = {
+        "42": {
+            "name": "Listening",
+            "values": {"delay_question_seconds": 9},
+            "enabled": False,
+        }
+    }
 
     def test_an_off_note_type_arms_nothing_and_another_flips(
         self, gui_hooks, monkeypatch
@@ -1775,6 +1782,9 @@ class TestSwitchedOff:
         gui_hooks.reviewer_did_show_answer.fire(self._card(42))
         assert schedule == []
         assert plugin._delays_for(self._card(42)) == (False, 0, 0)
+        # Its own 9 s are kept for when it is switched back on.
+        kept = plugin._per_type.for_card(self._card(42))
+        assert kept.delay_question_seconds == 9
         gui_hooks.reviewer_did_show_question.fire(self._card(7))
         assert schedule[-1][0] == 3000
         plugin.on_disable(ctx)

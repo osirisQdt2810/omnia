@@ -25,7 +25,8 @@ several actions (``data["action"]``):
   reads from one note (:meth:`ItemSourceOps.preview`).
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
-answered by voice) is not opened, rendered or saved: the page is told why (ADR-124). Nor is it
+answered by voice) is not opened, rendered, saved or switched on: the page is told why
+(ADR-124); switching it off is allowed (it frees nothing). Nor is it
 turned back on by a switch, by running on the note types not listed, by a removal of its note
 type's (or its own) settings, nor by an Undo (:meth:`NoteTypeOps.refuses`).
 
@@ -116,6 +117,9 @@ class NoteTypeOps:
                     "Thẻ này không có trong note type này.",
                 )
             }
+        if action == "enable" and data.get("on") is False:
+            # Switching a taken card off frees nothing: only turning it on is refused.
+            return self._enable(plugin, note_type_id, card, False)
         taken = self._taken(plugin, note_type_id, card)
         if taken:
             return {"error": taken}
