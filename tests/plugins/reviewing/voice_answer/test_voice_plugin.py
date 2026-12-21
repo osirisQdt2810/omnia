@@ -1185,6 +1185,8 @@ class TestPronunciationCheckWiring:
         js = env.ctx.web._dynamic["voice_answer"]["answer"](env.bridge.card)
         # The button, not the speaking card's panel (whose script fires "omnia:voice").
         assert "omnia-pron-open" not in js and len(self._takes(env)) == 1
+        (pron,) = [s for s in env.ctx.bar.specs() if s["plugin"] == "voice_answer.pron"]
+        assert pron["enabled"] is True
 
     def test_a_card_never_answered_by_voice_offers_nothing(self, env):
         env.enable()
@@ -1207,7 +1209,9 @@ class TestPronunciationCheckWiring:
         env.hooks.reviewer_did_show_question.fire(FakeCard(8))
         env.hooks.state_did_undo.fire(object())
         env.hooks.reviewer_did_show_question.fire(FakeCard(7))
-        assert env.plugin._check._check is not None  # the take is back for the bar's 🗣
+        # The take is back for the bar's 🗣, and it is card 7's.
+        assert env.plugin._check._check is not None
+        assert env.plugin._check._check.card_id == 7
 
     def test_a_question_after_undo_of_another_card_lets_the_take_go(self, env):
         env.enable()

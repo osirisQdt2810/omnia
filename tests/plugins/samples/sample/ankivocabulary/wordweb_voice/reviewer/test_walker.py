@@ -330,9 +330,11 @@ class TestTheEnd:
         walker.answer_js(env.card)
 
         assert env.voice.cancels >= 1
+        # The turn dropped on the flip never lands: a late answer is ignored.
+        env.voice.answer("fragile", 1.0)
+        assert len(env.voice.asked) == 2
         decision = env.ctx.ease.decide(env.card, 3, ease_max=4)
         assert decision.final == 1  # 33% → Again
-        # The turn dropped on the flip never lands.
         assert (
             walker.walk_of(env.card)
             .outcome_of(walker.walk_of(env.card).blanks[1])
@@ -348,6 +350,18 @@ class TestTheEnd:
 
         assert env.tips == ["no microphone"]
         assert len(env.voice.asked) == 1
+        assert env.ctx.ease.decide(env.card, 3, ease_max=4).final == 3
+
+    def test_a_page_with_no_blank_turns_over_ungraded(self, env):
+        walker = _attach(env)
+
+        assert _start(env, walker, blanks=[]) == {"ok": True, "blanks": 0}
+
+        assert env.voice.asked == []
+        assert not [js for js in env.evals if "wwVoice.status(" in js]
+        ((_ms, flip),) = env.timers
+        flip()
+        assert env.flips == [7]
         assert env.ctx.ease.decide(env.card, 3, ease_max=4).final == 3
 
     def test_an_answer_for_a_card_no_longer_on_screen_is_dropped(self, env):

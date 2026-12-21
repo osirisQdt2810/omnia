@@ -901,6 +901,8 @@ class TestItems:
         rig.show_answer()
         rig.settle()
 
+        rig.say("cowardly")  # another note's item
+        assert rig.bridge.default_answers == 0
         rig.say("done")
 
         assert rig.bridge.default_answers == 1

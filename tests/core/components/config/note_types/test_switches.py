@@ -86,6 +86,29 @@ class TestCards:
         )
         assert table["1"]["cards"]["c"] == {"values": {}, "enabled": True}
 
+    def test_an_older_builds_fill_under_a_switched_note_type_is_only_dropped(self):
+        # This build switched the note type off; an older build's completion then filled the
+        # retired key into both scopes. The card follows its note type and stays off.
+        table = _adopt(
+            {
+                "1": {
+                    "name": "A",
+                    "values": {_KEY: True},
+                    "enabled": False,
+                    "cards": {"wordweb": {"values": {_KEY: True}}},
+                }
+            }
+        )
+        assert table == {
+            "1": {
+                "name": "A",
+                "values": {},
+                "enabled": False,
+                "cards": {"wordweb": {"values": {}}},
+            }
+        }
+        assert NoteTypeOverrides(table).enabled(1, "wordweb") is False
+
     def test_what_resolves_after_is_what_the_key_said(self):
         stored = {
             "1": {

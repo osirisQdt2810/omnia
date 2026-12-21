@@ -195,8 +195,8 @@ class FieldRenameSeed:
     ``Definition (audio filename) -> Example 1 (audio filename)`` copied from an older version
     of the sample). Left alone it would name fields that are gone, and the sample's own
     swaps would never be filled in over it (``merged_into`` keeps what the learner has). Each
-    ``*_field`` value and each side of each swap is renamed to its successor; every other key
-    is kept as stored. Written with ``NoteTypeEntryLink`` only when an entry exists.
+    ``*_field`` value and each side of each swap (the older ``swap_from``/``swap_to`` and
+    ``back_audio`` slots too) is renamed to its successor; every other key is kept as stored. Written with ``NoteTypeEntryLink`` only when an entry exists.
     """
 
     def __init__(self, renames: Mapping[str, str]) -> None:
@@ -231,6 +231,17 @@ class FieldRenameSeed:
             pairs = out.get(key)
             if isinstance(pairs, list):
                 out[key] = [self._pair(pair) for pair in pairs]
+        # The swaps before ADR-093: a front pair as two names, the back as three slots.
+        for key in ("swap_from", "swap_to"):
+            value = out.get(key)
+            if isinstance(value, str) and value in self._renames:
+                out[key] = self._renames[value]
+        slots = out.get("back_audio")
+        if isinstance(slots, list):
+            out["back_audio"] = [
+                self._renames.get(slot, slot) if isinstance(slot, str) else slot
+                for slot in slots
+            ]
         level_two = out.get(TEMPLATE_LEVEL_TWO_KEY)
         if isinstance(level_two, Mapping) and isinstance(
             level_two.get("targets"), list

@@ -35,8 +35,8 @@ Bạn học từ *resilient*:
    - **Overdue Guard:** bật. **Grading Status:** **Hiện nhãn**, để biết ai chấm thẻ.
    - **Voice Answer:** tùy chọn. Khi cài, mean2word được thiết lập cho nó, với **Field cụm từ khóa**
      Word và **Đưa về từ gốc** tắt: hãy nói từ đó, và chỉ đúng từ đó mới được tính. Khi đó nó chỉ
-     chạy trên mean2word; muốn trả lời cả word2mean hoặc wordweb bằng giọng nói, mở Voice Answer →
-     **Note type / thẻ**, thêm thẻ đó, rồi bật nó bằng biểu tượng **Bật/Tắt**. Khi bật **Chấm câu
+     chạy trên mean2word; muốn trả lời cả word2mean bằng giọng nói, mở Voice Answer → **Note type /
+     thẻ**, thêm thẻ đó, rồi bật nó bằng biểu tượng **Bật/Tắt**. Khi bật **Chấm câu
      trả lời nói** của nó, Grading Status › **Thứ tự chấm** quyết định Answer Grading (chính tả)
      hay Voice Answer (từ bạn đã nói) chấm thẻ.
 
@@ -133,7 +133,7 @@ Ngày cụ thể đi theo câu trả lời của bạn. Một lần Again đưa 
 |---|---|
 | Một từ sai được chấm Good ở mean2word | Answer Grading đang tắt, hoặc **Đáp án hiện trong** bằng 0. |
 | Điểm không phải nút bạn bấm | Điểm đã đo thay cho nó. Muốn tự chấm thẻ gõ, đặt các dải của Answer Grading (**Dải Good**…) là *Không*. |
-| wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động: chỉ tự lật* (mặt đáp án khi đó chờ bạn bấm), tự bấm Hard hay Again, hoặc trả lời bằng giọng nói với [Wordweb by voice](../../guidance/wordweb-by-voice/README.vi.md). |
+| wordweb chỉ được Good, dù bạn làm sai | Gợi ý của nó không được chấm điểm: nút bạn bấm chấm thẻ, và Good của Auto Flip được ghi nếu bạn không bấm. Dùng *Bán tự động: chỉ tự lật* (mặt đáp án khi đó chờ bạn bấm), tự bấm Hard hay Again, hoặc trả lời bằng giọng nói với [Wordweb by voice](../../guidance/wordweb-by-voice/README.vi.md): nó cần Voice Answer đang bật, và **Relation (family cloze audio)** đã được tạo bằng Smart Notes cho câu word family. |
 | Sau kỳ nghỉ, thẻ word2mean bị ghi Again | Đó là Overdue Guard với interval dài. Với FSRS, đặt **Again khi Hard vẫn chờ quá** là *Không bao giờ*. |
 | Một thẻ cứ hỏi dạng lựa chọn | Khả năng nhớ của nó dưới **Choice khi khả năng nhớ dưới** (mặc định 0.70), hoặc hôm nay bạn đã trả lời nó Again. |
 | mean2word hay wordweb không bao giờ xuất hiện | Memory Stages đang tắt hoặc AnkiVocabulary không có trong note type của nó; thẻ trước nó chưa vững (mặc định stability 21 ngày và khả năng nhớ 0.85); đã hết **Số note mở mỗi ngày** của hôm nay; hoặc, với wordweb, **Synonyms** trống. |

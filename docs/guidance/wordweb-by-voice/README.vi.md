@@ -42,7 +42,7 @@ phát lên, “The bridge was built to last, its ___ was tested”, với tiến
   dòng ngắn cho biết cần Voice Answer.
 - **Chỉ đúng từ có chữ cái đầu đang hiện mới được tính.** Một từ đồng nghĩa khác, hay một dạng khác
   của từ, là sai: chỗ trống hỏi đúng một từ đó.
-- **Cách bạn được nghe là của Voice Answer.** Micro, [Bias recognition](../voice-answer/README.vi.md),
+- **Cách bạn được nghe là của Voice Answer.** Micro, [Nghiêng nhận dạng](../voice-answer/README.vi.md#nghiêng-nhận-dạng),
   câu đọc kết quả (“Not quite”, kèm khoảng nghỉ) và các dải điểm theo cài đặt của Voice Answer cho
   note type AnkiVocabulary.
 - **Mỗi thẻ một người nghe.** Không bật được mục này, kèm lý do, khi chính Voice Answer đang trả

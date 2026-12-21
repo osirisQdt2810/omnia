@@ -893,6 +893,20 @@ class TestCopyTo:
         ]
         assert copied == [["7", "", "42", False]]
 
+    @pytest.mark.parametrize("key", ["Enter", " "])
+    def test_a_target_is_a_button_to_the_keyboard(self, run_in_page, key):
+        shape, copied = _run_copy(
+            run_in_page,
+            _copy_from(0),
+            "const row = document.querySelector('.omnia-nt-copy-pop')"
+            ".querySelectorAll('.omnia-nt-row')[0];"
+            " out.push([row.getAttribute('role'), row.getAttribute('tabindex')]);"
+            f" fire(row, 'keydown', {{key: {key!r}}});" + _copies(),
+        )
+
+        assert shape == ["button", "0"]
+        assert copied == [["7", "", "42", False]]
+
     def test_a_target_with_its_own_asks_before_replacing(self, run_in_page):
         asked, after_cancel, replaced = _run_copy(
             run_in_page,
@@ -934,7 +948,7 @@ class TestRowButtons:
             ["omnia-nt-act omnia-nt-edit", "Edit", "Edit", True, None],
             [
                 "omnia-nt-act omnia-nt-switch",
-                "On here: turn off",
+                "On here",
                 "On here: turn off",
                 True,
                 "true",
@@ -959,12 +973,14 @@ class TestRowButtons:
             " out.push(document.querySelectorAll('.omnia-nt-row').map(function (r) {"
             " const s = r.querySelector('.omnia-nt-switch');"
             " return [r.hasAttribute('data-off'), s ? s.getAttribute('aria-pressed') : null,"
-            " s ? s.getAttribute('aria-label') : null]; }));",
+            " s ? s.getAttribute('aria-label') : null,"
+            " s ? s.querySelector('.omnia-nt-tip').textContent : null]; }));",
         )
 
+        # A toggle's name stays put: aria-pressed carries its state, the tip says both.
         assert shown[:2] == [
-            [False, "true", "On here: turn off"],
-            [True, "false", "Off here: turn on"],
+            [False, "true", "On here", "On here: turn off"],
+            [True, "false", "On here", "Off here: turn on"],
         ]
 
     def test_the_tip_is_placed_under_its_button_on_hover(self, run_in_page):
@@ -979,6 +995,23 @@ class TestRowButtons:
         )
 
         assert placed == ["6px", "74px"]
+
+    def test_a_scroll_of_the_list_hides_the_tip_until_pointed_at_again(
+        self, run_in_page
+    ):
+        (seen,) = _run(
+            run_in_page,
+            "fire(ntButton, 'click');"
+            " const edit = document.querySelector('.omnia-nt-edit');"
+            " const tip = edit.querySelector('.omnia-nt-tip');"
+            " fire(edit, 'mouseenter'); const before = tip.style.visibility;"
+            " fire(document.querySelector('.omnia-nt-list'), 'scroll');"
+            " const scrolled = tip.style.visibility;"
+            " fire(edit, 'mouseenter');"
+            " out.push([before, scrolled, tip.style.visibility]);",
+        )
+
+        assert seen == ["", "hidden", ""]
 
     def test_a_buttons_press_does_not_view_the_row(self, run_in_page):
         (opened,) = _run(
@@ -1066,6 +1099,26 @@ class TestSwitch:
         )
 
         assert opens == 2
+
+    def test_switching_a_scope_being_edited_keeps_the_edits_on_screen(
+        self, run_in_page
+    ):
+        payload = _note_type_payload({"mode": "auto"})
+        unsaved, after = _run_switch(
+            run_in_page,
+            _edit() + "pickSemiAuto(); out.push(save.disabled);",
+            # The page now reads the scope off: only its banner says so.
+            "ANSWERS.open.noteType.enabled = false;"
+            " fire(ntButton, 'click');"
+            " fire(document.querySelector('.omnia-nt-switch'), 'click');"
+            " out.push([sent('note-type', 'open').length, state().mode,"
+            " save.disabled, offNote.hidden,"
+            " ntFields.querySelectorAll('.omnia-choice')[1].getAttribute('aria-checked')]);",
+            opened=payload,
+        )
+
+        assert unsaved is False  # Save is offered: an edit is on screen
+        assert after == [2, "edit", False, False, "true"]
 
 
 class TestTheBanner:

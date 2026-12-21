@@ -492,8 +492,9 @@ graded itself.
    - *Manual*: press the record shortcut or the 🎤 once on the back; it then listens the same
      way.
 3. **Say “done”.** Only that exact word counts (“Done.”, “okay, done” work; “down” or “dawn” do
-   not). Another word shows *Say “done” to go on — heard: “…”*, and it listens again straight
-   away.
+   not), and the note's own words when its note type lists them (*Move on by saying one of the
+   note's words*, below). Another word shows *Say “done” to go on — heard: “…”*, and it listens
+   again straight away.
 
 It keeps listening until it hears “done”. It stops only when the card is answered (a key
 press or Auto Flip, whichever comes first), when you leave the card, when you switch it off,
@@ -525,8 +526,9 @@ said aloud.
    your notes. Add as many fields as you like (e.g. *Antonyms* too), then **Save for this note
    type**.
 3. **Keep “done” or not.** **“done” moves on too** (on by default)<!-- setting: voice_answer.done_word_too -->
-   lets “done” move on beside the items. Turn it off and only an item moves on: every card
-   then ends with an answer said aloud.
+   lets “done” move on beside the items. Turn it off and only an item moves on when the note
+   has one, so its card ends with an answer said aloud; a note whose fields are blank still
+   listens for “done”.
 
    ![A note type's page, On the answer: Say a word to move on is on, the Synonyms card is open with 3 items (e.g. fearless · courageous · bold) and the Antonyms card is folded](images/17-words.png)
 
@@ -602,7 +604,7 @@ switch says:
 2. **Answer the card aloud**, as always. The back shows, the verdict is said (with **Say the
    verdict when the answer shows**), the card's audio plays.
 3. **Right:** the next card comes (with **Keep practising when it is right** on, the card stays
-   until you say *“done”*). **Wrong:** say the answer again until you hear *Correct*.
+   until you say *“done”*, or one of the note's words when its note type lists them). **Wrong:** say the answer again until you hear *Correct*.
 
 Example: the card asks for *pounce*. You say *pounds*: the back shows, *Not quite*, the card's
 audio. You say *pounce*: *Correct*, and the next card.

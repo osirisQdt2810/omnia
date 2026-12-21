@@ -40,7 +40,11 @@ SAYS = VoiceAnswerSettings(language="en", say_verdict=True, verdict_when_correct
 
 
 class FakeQueue:
-    """Records what it is asked to say; ``hold`` keeps the callback for the test to run."""
+    """Records what it is asked to say; ``hold`` keeps the callback for the test to run.
+
+    Like ``ClipQueue``, it holds one callback at a time: a new ``play`` replaces the one
+    waiting, and ``cancel`` drops it.
+    """
 
     def __init__(self) -> None:
         self.said: list[tuple[str, ...]] = []
@@ -51,12 +55,14 @@ class FakeQueue:
     def play(self, paths, then) -> None:
         self.said.append(tuple(paths))
         if self.hold:
-            self.waiting.append(then)
+            self.waiting = [then]
         else:
+            self.waiting = []
             then()
 
     def cancel(self) -> None:
         self.cancels += 1
+        self.waiting = []
 
     def finish(self) -> None:
         waiting, self.waiting = self.waiting, []

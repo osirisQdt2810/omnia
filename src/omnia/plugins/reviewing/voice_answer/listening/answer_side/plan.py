@@ -9,8 +9,9 @@ judge of the first answer:
 * **Say it again when it was wrong** (``say_again_when_wrong``, at most ``say_again_tries``
   tries, 0 = no limit): an *incorrect* answer, or none heard, is listened for again, the answer
   said once more, until it is right or the tries run out (:data:`SAY_AGAIN`);
-* otherwise, "Say a word to move on" (``done_enabled``) listens for "done" (:data:`DONE`), and
-  with that off too the card waits for a key or Auto Flip (:data:`WAIT`).
+* otherwise, "Say a word to move on" (``done_enabled``) listens for "done", or any item of the
+  note's fields chosen to move on (:class:`~.setup.DoneSetup`, :data:`DONE`), and with that off
+  too the card waits for a key or Auto Flip (:data:`WAIT`).
 
 A verdict whose own switch is on does not accept "done" while that switch acts; one whose switch
 is off accepts it only when "Say a word to move on" is on. "done" is the fallback once nothing

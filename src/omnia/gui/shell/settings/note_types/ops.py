@@ -24,7 +24,8 @@ several actions (``data["action"]``):
 
 A card another component asks itself (``TakenCards``: AnkiVocabulary's wordweb while it is
 answered by voice) is not opened, rendered or saved: the page is told why (ADR-124). Nor is it
-turned back on by a switch or a removal of its note type's (or its own) settings.
+turned back on by a switch or a removal of its note type's (or its own) settings, nor by an
+Undo (:meth:`NoteTypeOps.refuses`).
 
 A save writes the feature's whole override map, merged onto what is stored, through the same
 write, reload and Undo as a form save (``ConfigOps.write``, ``SettingsUndo``). Nothing here is
@@ -138,6 +139,23 @@ class NoteTypeOps:
         name = self._listing(plugin).name_of(note_type_id)
         reason = TakenCards.now().reason_for(plugin.id, name, card)
         return tr(reason) if reason else ""
+
+    def refuses(self, plugin: Component, before: Any, after: Any) -> str:
+        """Why replacing the stored override map ``before`` with ``after`` is refused: it turns
+        on a card another component takes (``TakenCards``, ADR-124), or ``""``.
+
+        For a write that does not come through this op (Undo puts a remembered map back).
+        """
+        then = NoteTypeOverrides(before)
+        now = NoteTypeOverrides(after)
+        listing = self._listing(plugin, then)
+        for note_type_id in dict.fromkeys((*then.raw(), *now.raw())):
+            reason = self._frees_taken(
+                plugin, listing, then, now.raw(), str(note_type_id)
+            )
+            if reason:
+                return reason
+        return ""
 
     def _frees_taken(
         self,
@@ -399,15 +417,16 @@ class NoteTypeOps:
             for key, entries in fixed.items()
         }
         missing = set(ScopeCopy.missing_fields(named, list(fixed), target))
-        # Like ``ScopeCopy.missing_fields``: an unknown target flags nothing.
-        have = {str(name).casefold() for name in target}
+        # Like ``ScopeCopy.missing_fields``: an unknown target flags nothing. Exactly, though:
+        # a note's items are read by the field's exact name, so "synonyms" reads nothing.
+        have = {str(name) for name in target}
         missing |= {
             f.key
             for f in fields
             if f.kind == "item_sources"
             and have
             and any(
-                source.field.casefold() not in have
+                source.field not in have
                 for source in ItemSource.all_of(values.get(f.key))
             )
         }

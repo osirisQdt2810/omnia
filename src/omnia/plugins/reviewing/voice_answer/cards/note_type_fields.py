@@ -7,8 +7,8 @@ shared Note types / cards button; ADR-090, ADR-098), in the group of the flow it
 itself, is customised there; the two field settings have none (``scoped_only``): only a note
 type or card names its own fields, and blank detects them from the card.
 
-- Stemming (Word match), its model answer fields (Answer matching) and its key phrases field
-  (Key phrase matching).
+- Its model answer fields and its key phrases field (The card's answer), and stemming (Answer
+  match, under Grading).
 - What the card does once an answer is written down (After answering,
   :mod:`~omnia.plugins.reviewing.voice_answer.cards.after_transcribing`).
 

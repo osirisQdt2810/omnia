@@ -487,7 +487,8 @@ chấm.
      xong và qua **Bắt đầu nghe sau** (1 giây). Nói “done” khi audio còn phát thì không được tính.
    - *Thủ công*: nhấn phím ghi âm hoặc nút 🎤 một lần ở mặt sau; sau đó nó nghe y như vậy.
 3. **Nói “done”.** Chỉ đúng từ đó được tính (“Done.”, “okay, done” được; “down” hay “dawn” thì
-   không). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
+   không), cùng các từ của chính note khi note type của nó liệt kê chúng (*Qua thẻ bằng cách nói
+   một từ của note*, bên dưới). Từ khác sẽ hiện *Hãy nói “done” để qua thẻ — đã nghe: “…”*, và nó nghe tiếp ngay.
 
 Nó nghe mãi tới khi nghe thấy “done”. Nó chỉ dừng khi thẻ được trả lời (nhấn phím hoặc Auto Flip,
 cái nào tới trước), khi bạn rời thẻ, khi bạn tắt nó, hoặc khi bạn không nói gì suốt **Tắt micro
@@ -518,8 +519,8 @@ thúc bằng thêm một từ nói thành tiếng.
    được từ một note của bạn. Thêm bao nhiêu field cũng được (ví dụ thêm *Antonyms*), rồi **Lưu cho
    note type này**.
 3. **Giữ “done” hay không.** **“done” cũng qua thẻ** (mặc định bật)<!-- setting: voice_answer.done_word_too -->
-   cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được: thẻ nào cũng
-   kết thúc bằng một đáp án nói thành tiếng.
+   cho “done” qua thẻ bên cạnh các mục. Tắt nó thì chỉ một mục mới qua thẻ được khi note có mục,
+   nên thẻ đó kết thúc bằng một đáp án nói thành tiếng; note có các field trống vẫn nghe “done”.
 
    ![Trang của một note type, Ở đáp án: Nói một từ để qua thẻ đang bật, thẻ Synonyms đang mở với 3 mục (ví dụ fearless · courageous · bold) và thẻ Antonyms đang gập](images/17-words.vi.png)
 
@@ -595,7 +596,7 @@ làm theo công tắc của nó:
 2. **Trả lời thẻ thành tiếng**, như mọi khi. Mặt sau hiện, câu đọc kết quả được đọc (khi bật
    **Đọc kết quả khi hiện đáp án**), audio của thẻ phát.
 3. **Đúng:** thẻ tiếp theo đến (khi bật **Tiếp tục luyện khi đã nói đúng**, thẻ ở lại cho tới
-   khi bạn nói *“done”*). **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
+   khi bạn nói *“done”*, hoặc một từ của note khi note type của nó liệt kê chúng). **Sai:** nói lại đáp án cho tới khi nghe *Correct*.
 
 Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quite*, audio của thẻ. Bạn nói
 *pounce*: *Correct*, rồi thẻ tiếp theo.

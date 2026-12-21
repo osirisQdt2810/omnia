@@ -284,6 +284,27 @@ class TestSwitch:
         back = NoteTypeOverrides(off).with_enabled(7, True, card="c")
         assert back == stored
 
+    def test_a_note_type_switch_drops_the_card_bools_that_now_agree(self):
+        # Vocab off with "back" on of its own; switching Vocab on makes "back" agree.
+        on = NoteTypeOverrides(_switched()).with_enabled(42, True)
+        assert "enabled" not in on["42"]
+        assert on["42"]["cards"]["back"] == {"values": {"delay": 2.0}}
+        # Switched off again, "back" follows it: the learner's earlier "on" is not revived.
+        off = NoteTypeOverrides(on).with_enabled(42, False)
+        assert off["42"]["enabled"] is False
+        assert off["42"]["cards"]["back"] == {"values": {"delay": 2.0}}
+        assert NoteTypeOverrides(off).enabled(42, "back") is False
+
+    def test_a_note_type_switch_keeps_the_card_bools_that_still_differ(self):
+        cards = {"off": {"values": {}, "enabled": False}, "on": {"values": {}}}
+        stored = {"7": {"name": "B", "values": {}, "cards": cards}}
+        off = NoteTypeOverrides(stored).with_enabled(7, False)
+        assert off["7"]["cards"]["off"] == {"values": {}}
+        stored["7"]["enabled"] = False
+        stored["7"]["cards"]["on"]["enabled"] = True
+        still = NoteTypeOverrides(stored).with_enabled(7, False)
+        assert still["7"]["cards"]["on"]["enabled"] is True
+
     def test_with_enabled_keeps_unknown_keys_and_is_a_deep_copy(self):
         stored = {"7": {"name": "B", "values": {"x": [1]}, "colour": "blue"}}
         result = NoteTypeOverrides(stored).with_enabled(7, False)

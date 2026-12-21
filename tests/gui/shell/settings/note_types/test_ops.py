@@ -466,14 +466,20 @@ class TestEnable:
 class TestATakenCard:
     """A card another component asks itself is not opened for this feature (ADR-124)."""
 
-    @pytest.fixture
-    def taken(self):
+    @staticmethod
+    def _take() -> None:
         from omnia.core.components.services import TakenCard, TakenCards
 
         TakenCards.declare(
             "wordweb_voice",
             [TakenCard("wordweb_voice", _ID, "Vocab", "mean2word", "Taken by voice.")],
         )
+
+    @pytest.fixture
+    def taken(self):
+        from omnia.core.components.services import TakenCards
+
+        self._take()
         yield
         TakenCards.withdraw("wordweb_voice")
 
@@ -530,6 +536,31 @@ class TestATakenCard:
 
         assert _send(window, "remove", noteType="7") == {"error": "Taken by voice."}
         assert _stored(window) == before and window._manager.reloaded == []
+
+    def test_undo_that_turns_it_back_on_is_refused_and_writes_nothing(self, window):
+        from omnia.core.components.services import TakenCards
+
+        # Vocab saved and switched off before the card was taken; Undo would turn it on.
+        _send(window, "save", noteType="7", values={})
+        _send(window, "enable", noteType="7", on=False)
+        before = _stored(window)
+        window._manager.reloaded.clear()
+        self._take()
+        try:
+            answer = window._on_undo_config({})
+        finally:
+            TakenCards.withdraw("wordweb_voice")
+
+        assert answer == {"error": "Not undone — Taken by voice."}
+        assert _stored(window) == before and window._manager.reloaded == []
+
+    def test_undo_that_leaves_it_off_still_works(self, window, taken):
+        _send(window, "save", noteType="7", values={})
+        _send(window, "enable", noteType="7", on=False)
+        _send(window, "save", noteType="7", values={"threshold": 0.9})
+
+        assert "error" not in window._on_undo_config({})
+        assert _stored(window)["7"]["enabled"] is False
 
     def test_switching_its_note_type_off_and_removing_an_on_one_are_allowed(
         self, window, taken
@@ -704,6 +735,16 @@ class TestItemSources:
             "Word field",
         ]
         assert ops._missing_fields(sources_plugin, values, "Unknown") == []
+
+    def test_a_source_whose_field_differs_only_in_case_is_named(
+        self, window, sources_plugin, tmp_path
+    ):
+        # A note's items are read by the field's exact name: "synonyms" reads nothing.
+        ops = _ops(window, tmp_path)
+
+        assert ops._missing_fields(
+            sources_plugin, {"move_on": [{"field": "synonyms"}]}, "Vocab"
+        ) == ["Move on"]
 
     def test_the_copy_answer_names_the_fields_the_target_lacks(
         self, window, sources_plugin, tmp_path

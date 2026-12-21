@@ -1,14 +1,16 @@
 """Moving a retired per-scope on/off setting into the scopes' own switch, once.
 
 Before a scope could be switched off (:data:`~.overrides.ENABLED_KEY`), a feature that wanted
-"not on this note type" offered a bool setting per scope (Voice Answer's ``answer_by_voice``).
-A feature that retires one names it in ``Component.former_scope_switch``, and the manager runs
+"not on this note type" offered a bool setting per scope of its own. A feature that retires one names it in ``Component.former_scope_switch``, and the manager runs
 :class:`ScopeSwitchAdoption` over its section at startup:
 
 - a note type whose values hold the key ``false`` is switched off (``"enabled": false``);
 - a card whose values hold a bool that differs from its note type's switch (as it reads after
   the note type step) stores that bool; one that agrees stores nothing;
-- a scope that already stores a bool switch keeps it;
+- a scope that already stores a bool switch keeps it, and so does every card of a note type
+  that stored one before this pass: the switches were set by this build, so a key found beside
+  them was filled back in by an older build (its completion copies the feature's value into
+  every scope) and says nothing the learner chose;
 - then the key leaves every scope's values. A value that is not a bool is left as stored.
 
 Idempotent: once no scope holds a bool under the key, nothing is written. A feature-wide value
@@ -46,6 +48,10 @@ class ScopeSwitchAdoption:
         before = overrides.raw()
         table = overrides.raw()
         entries = overrides.entries()
+        # Note types whose switch this build stored: their cards' key is an older build's fill.
+        switched_before = {
+            e.note_type_id for e in entries if not e.card and e.enabled is not None
+        }
         for entry in entries:
             if (
                 not entry.card
@@ -59,6 +65,7 @@ class ScopeSwitchAdoption:
             if (
                 entry.card
                 and entry.enabled is None
+                and entry.note_type_id not in switched_before
                 and isinstance(value, bool)
                 and value != switched.enabled(entry.note_type_id)
             ):

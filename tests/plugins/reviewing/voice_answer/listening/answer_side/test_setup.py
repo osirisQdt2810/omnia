@@ -197,6 +197,9 @@ class TestTheItemsLanguage:
     def test_vietnamese_items_on_an_english_card_are_vietnamese(self):
         assert DoneSetup.items_language(["dũng cảm", "gan dạ"], "en") == "vi"
 
+    def test_an_accented_english_item_stays_english(self):
+        assert DoneSetup.items_language(["café"], "en") == "en"
+
     def test_a_card_in_a_language_it_cannot_tell_keeps_it(self):
         assert DoneSetup.items_language(["mutig"], "de") == "de"
 

@@ -329,11 +329,15 @@ class WordwebReviewer:
         self._ask_next(card, walk)
 
     def _ended(self, card: Any, walk: BlankWalk) -> None:
-        """No blank is left: say the scores and the grade, then turn the card over."""
+        """No blank is left: say the scores and the grade, then turn the card over.
+
+        A page that reported no blank is turned over too (Auto Flip's timer is held, so nothing
+        else would); a walk stopped with blanks left (a turn that could not listen) is not.
+        """
         self._announce()
-        if not walk.finished:
+        if walk.blanks and not walk.finished:
             return
-        if self._grader is not None:
+        if self._grader is not None and walk.finished:
             anki_compat.reviewer_eval(
                 WordwebPage.status_js(self._grader.line(card, walk))
             )

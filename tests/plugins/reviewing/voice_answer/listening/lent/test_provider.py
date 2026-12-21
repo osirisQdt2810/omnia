@@ -4,6 +4,7 @@ dropped first, the grade bands of the card, whether it answers a card itself, an
 
 from __future__ import annotations
 
+from omnia.core.intelligence.speech.listening.turn import SPEECH_STARTED, TURN_ENDED
 from omnia.core.reviewer.spoken_answer import ExpectedAnswer, SpokenAnswers
 from omnia.plugins.reviewing.voice_answer.config import VoiceAnswerSettings
 from omnia.plugins.reviewing.voice_answer.listening.card_reader import CardReader
@@ -41,7 +42,14 @@ def _provider(section=None, *, dropped=None):
         queue=queue,  # type: ignore[arg-type]
         note_type_id=lambda name: NOTE_TYPE_ID if name == "Interview" else None,
     )
+    provider.listener = listener  # type: ignore[attr-defined]  # the tests' handle
     return provider, bridge, queue
+
+
+def _say(provider) -> None:
+    """The learner speaks once, to whichever turn is listening."""
+    provider.listener.emit(SPEECH_STARTED, 300)
+    provider.listener.emit(TURN_ENDED, 900)
 
 
 class TestAsking:
@@ -50,14 +58,18 @@ class TestAsking:
         provider, bridge, queue = _provider(dropped=dropped)
         first: list = []
 
+        second: list = []
         provider.ask(bridge.card, ExpectedAnswer("sturdy", ("a.mp3",)), first.append)
-        provider.ask(bridge.card, ExpectedAnswer("weak", ("b.mp3",)), lambda _o: None)
+        provider.ask(bridge.card, ExpectedAnswer("weak", ("b.mp3",)), second.append)
         queue.finish()
+        _say(provider)
 
         assert dropped == ["own take", "own take"]
         assert queue.said == [("a.mp3",), ("b.mp3",)]
-        # The first turn was dropped: it never answers.
-        assert first == []
+        # The first turn was dropped: its prompt ending starts no listening, and what is
+        # said answers the second turn only.
+        assert provider.listener.starts == 1
+        assert first == [] and len(second) == 1
 
     def test_cancel_drops_the_turn(self):
         provider, bridge, queue = _provider()
@@ -67,6 +79,8 @@ class TestAsking:
         provider.cancel()
         queue.finish()
 
+        # Its prompt ending starts no listening, so nothing it could hear answers it.
+        assert provider.listener.starts == 0
         assert heard == []
 
 

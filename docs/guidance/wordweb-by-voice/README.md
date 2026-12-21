@@ -43,7 +43,7 @@ you say *robustness* ✓ (90%). The card shows `≈ 100% · ≠ 0% · ⟲ 90% �
 - **Only the word whose first letter is shown counts.** Another synonym of the word, or another
   form of it, is wrong: the blank asks for that one word.
 - **How you are heard is Voice Answer's.** Its microphone, [Bias
-  recognition](../voice-answer/README.md), the spoken verdict (“Not quite”, with its pause) and
+  recognition](../voice-answer/README.md#bias-recognition), the spoken verdict (“Not quite”, with its pause) and
   the grade bands follow Voice Answer's settings for the AnkiVocabulary note type.
 - **One listener per card.** Turning this on is refused, with the reason, while Voice Answer
   itself answers the wordweb card by voice (Voice Answer switched on for that card in its **Note

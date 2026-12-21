@@ -138,6 +138,7 @@ class NoteTypeOverrides:
 
         A note type switched off stores ``"enabled": false``; switched on, the key goes. A card
         stores its bool only where it differs from its note type's switch; else the key goes.
+        So a note type's switch also drops each of its cards' bools that now equals it.
         Everything else stored (other entries, the scope's values and other keys) is kept.
 
         Raises:
@@ -162,7 +163,23 @@ class NoteTypeOverrides:
             scope.pop(ENABLED_KEY, None)
         else:
             scope[ENABLED_KEY] = on
+        if not card:
+            self._drop_agreeing_cards(entry, on)
         return result
+
+    @classmethod
+    def _drop_agreeing_cards(cls, entry: dict[str, Any], on: bool) -> None:
+        """Drop each card bool of ``entry`` (copied as it goes) that equals ``on``."""
+        cards = entry.get(_CARDS)
+        if not isinstance(cards, Mapping):
+            return
+        agreeing = [name for name, scope in cards.items() if cls._switch(scope) is on]
+        if not agreeing:
+            return
+        cards = entry[_CARDS] = dict(cards)
+        for name in agreeing:
+            scope = cards[name] = dict(cards[name])
+            scope.pop(ENABLED_KEY)
 
     def cards_of(self, note_type_id: int | str) -> list[str]:
         """The card templates of the note type with a readable scope, in stored order."""
