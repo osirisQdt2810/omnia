@@ -575,9 +575,9 @@ Ví dụ: thẻ hỏi *pounce*. Bạn nói *pounds*: mặt sau hiện, *Not quit
   số lần thử). Khi hết số lần thử, từ cần nói là *“next”* thay cho *“done”*: bạn chưa nói đúng,
   nên chỉ bỏ qua sang thẻ sau. Nếu không, thẻ chờ bạn nhấn phím hoặc Auto Flip.
 - **Giữa các lần thử** chỉ đọc câu ngắn, audio của thẻ không phát lại; không nói gì thì không tính.
-- **Auto Flip** chờ trong lúc bạn nói lại đáp án, và đếm giờ lại khi việc nói lại đã xong. Ngoài
-  lúc đó nó không tạm dừng: bên nào qua thẻ trước thì thắng. Dùng *Bán tự động: chỉ tự lật* để mặt
-  đáp án chỉ do giọng nói quyết định.
+- **Auto Flip** không tạm dừng: bên nào qua thẻ trước thì thắng, kể cả khi bạn đang nói lại đáp án.
+  Nếu nó qua thẻ quá sớm, hãy tăng thời gian chờ mặt sau của nó, hoặc dùng *Bán tự động: chỉ tự lật*
+  để mặt đáp án chỉ do giọng nói quyết định.
 
 ## Lưu ý
 

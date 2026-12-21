@@ -19,10 +19,9 @@ Moving on is exactly Enter / Space: the reviewer's default ease (Good), through 
 so the ease pipeline folds it as any key press and a grade measured from the spoken answer on
 the question side replaces Good by the Grading order. A take on the back is never scored for
 the grade, never kept as a ``VoiceResult``, nothing is typed, and it is not kept for the
-Pronunciation check. While it says the answer again, Auto Flip's answer timer is held (its tries
-take longer than that timer) until the loop is over; otherwise Auto Flip is not paused: whichever
-moves first wins, and the other stands down (this listener stops when the card is answered; Auto
-Flip drops its timer).
+Pronunciation check. Auto Flip is never paused by it (the two stay apart: a learner whose Auto
+Flip moves on too soon turns it off or lengthens it): whichever moves first wins, and the other
+stands down (this listener stops when the card is answered; Auto Flip drops its timer).
 
 A listen **starts** by itself once ALL of the back's own audio has ended (the shared side
 audio gate: its ``[sound:]`` clips and the template's HTML5 audio) and "Start listening after"
@@ -175,8 +174,6 @@ class BackListener:
         self._card_id: Optional[int] = None
         # Listening is on for this back (by itself, or once pressed) until it stops.
         self._started = False
-        # The card whose answer Auto Flip leaves alone while it is said again (None: none).
-        self._held: Optional[int] = None
         # The back moves on once its audio has ended, without listening.
         self._moving_on = False
         # The Pronunciation check's panel is open.
@@ -206,15 +203,7 @@ class BackListener:
         """A back was shown: move on, say it again or "done" start by themselves, waiting for
         its audio; Manual "done" waits for a press; nothing else listens."""
         self._abandon()
-        self._held = (
-            None  # a new back: Auto Flip let go of the last card's once it was answered
-        )
         plan = self._ready(card)
-        if self._action == SAY_AGAIN:
-            # Saying it again takes longer than Auto Flip's answer timer: it waits until the
-            # loop is over (or the card is answered), as for the Pronunciation check.
-            self._held = int(card.id)
-            self._bridge.hold_auto_flip_answer(self._held)
         self._moving_on = self._action == MOVE_ON
         self._started = self._action in (MOVE_ON, SAY_AGAIN) or (
             self._action == DONE and plan.done.hands_free
@@ -507,11 +496,9 @@ class BackListener:
             else:
                 self._move_on()
         elif outcome.then_done:
-            self._let_auto_flip_go()
             self._switch_to_done(card, said, outcome.then_word)
         elif outcome.stop:
             # The tries ran out: the card waits; a press says it again, the tries anew.
-            self._let_auto_flip_go()
             self._started = False
             self._ready_for = None
             self._reset()
@@ -520,12 +507,6 @@ class BackListener:
             self._await_audio(card)  # listens again once the clip has played
         else:
             self._again()
-
-    def _let_auto_flip_go(self) -> None:
-        """Saying it again is over: Auto Flip times the answer again."""
-        if self._held is not None:
-            self._bridge.release_auto_flip_answer(self._held)
-            self._held = None
 
     def _switch_to_done(self, card: Any, said: bool, word: str) -> None:
         """Saying it again is over and nothing moves on by itself: ``word`` ("done", or "next"
