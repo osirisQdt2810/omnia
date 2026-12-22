@@ -1,0 +1,109 @@
+{
+ "base_field": "Prompt",
+ "decks": [],
+ "fields": [
+  {
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Prompt",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "FollowUps",
+     "kind": "soft"
+    },
+    {
+     "auto": false,
+     "field": "ExamCard",
+     "kind": "soft"
+    }
+   ],
+   "enabled": true,
+   "field": "Prompt audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Prompt}}",
+   "prompt_locked": true,
+   "provider": "",
+   "tools": [
+    {
+     "params": {
+      "mode": "labelled",
+      "provider": "edge_tts",
+      "source_field": "FollowUps",
+      "when_field": "ExamCard"
+     },
+     "tool": "user:dialogue-audio"
+    },
+    {
+     "params": {
+      "mode": "labelled",
+      "provider": "edge_tts",
+      "source_field": "Prompt"
+     },
+     "tool": "user:dialogue-audio"
+    }
+   ],
+   "type": "text",
+   "voice": ""
+  },
+  {
+   "audio_tag": "html5",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Answer",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Answer audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Answer}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-GB-HollieNeural"
+  },
+  {
+   "audio_split": "items",
+   "audio_tag": "html5",
+   "depends_on": [
+    {
+     "auto": false,
+     "field": "Parts",
+     "kind": "hard"
+    }
+   ],
+   "enabled": true,
+   "field": "Parts audio",
+   "language": "en",
+   "model": "",
+   "overwrite": false,
+   "prompt": "{{Parts}}",
+   "prompt_locked": true,
+   "provider": "edge_tts",
+   "tools": [
+    {
+     "params": {},
+     "tool": "ai"
+    }
+   ],
+   "type": "tts",
+   "voice": "en-GB-HollieNeural"
+  }
+ ],
+ "node_positions": {},
+ "note_type": "IELTS Speaking"
+}

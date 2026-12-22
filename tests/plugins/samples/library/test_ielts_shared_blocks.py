@@ -213,7 +213,8 @@ class TestTheSharedBlocks:
 
 #: The other members and how many of their sides (the stylesheet is one) carry each block:
 #: Listening plays audio on all six sides, and reads a question paper on its Exam's two;
-#: Writing plays no audio and reads no question paper.
+#: Writing plays no audio and reads no question paper; Speaking plays audio on all eight sides
+#: and reads no question paper.
 _MEMBERS = {
     "ielts-listening": {
         "ielts-kit": 6,
@@ -228,6 +229,13 @@ _MEMBERS = {
     "ielts-writing": {
         "ielts-kit": 10,
         "ielts-shell": 2,
+        "ielts-base-css": 1,
+        "ielts-shell-css": 1,
+    },
+    "ielts-speaking": {
+        "ielts-kit": 8,
+        "ielts-shell": 2,
+        "ielts-audio": 8,
         "ielts-base-css": 1,
         "ielts-shell-css": 1,
     },
