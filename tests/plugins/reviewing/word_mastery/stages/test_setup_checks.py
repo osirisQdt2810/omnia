@@ -138,6 +138,14 @@ class TestBlocking:
         )
         assert "swap_to_answer" in _codes(_run(spec))
 
+    def test_a_back_pair_from_the_answer_one_way_takes_it_off_the_back(self):
+        spec = TemplateSpec(
+            "Card 2", answer_field="Front", back_swaps=_front("Front", "Example")
+        )
+        found = _run(spec)
+        assert _codes(found) == ["swap_to_answer"] and found[0].blocks
+        assert dict(found[0].params)["field"] == "Front"
+
     def test_a_front_pair_moving_the_answer_both_ways(self):
         both = (SwapPair("Front", "Example", both=True),)
         assert _codes(_run(_card2(front_swaps=both))) == ["swap_to_answer"]

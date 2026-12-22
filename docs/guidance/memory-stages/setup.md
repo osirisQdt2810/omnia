@@ -73,8 +73,8 @@ type's settings. A tab with a problem that blocks has a red dot. A change that b
 about is shown in red and not saved:
 
 - a field or card template that the note type does not have;
-- on the front, a pair that moves the **Answer field**; on the back, one that puts another field
-  in its place one way (→): there the answer may only change places (↔);
+- on the front, a pair that moves the **Answer field**; on the back, a one-way pair (→) to or
+  from it: there the answer may only change places (↔), so the back still shows it;
 - a field swapped in that holds another kind of content (text for audio, audio for an image)
   where its side uses the field it replaces inside an HTML tag or a script;
 - a field swapped in, or the **Answer field**, that is empty in every note;

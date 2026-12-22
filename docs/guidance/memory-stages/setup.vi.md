@@ -73,8 +73,8 @@ của note type. Thẻ chọn có lỗi chặn lưu có chấm đỏ. Thay đổ
 màu đỏ và không được lưu:
 
 - một field hay card template mà note type không có;
-- ở mặt trước, một cặp làm di chuyển **Field câu trả lời**; ở mặt sau, một cặp đặt field khác vào
-  chỗ của nó theo một chiều (→): ở đó đáp án chỉ được đổi chỗ (↔);
+- ở mặt trước, một cặp làm di chuyển **Field câu trả lời**; ở mặt sau, một cặp một chiều (→) tới
+  hoặc từ nó: ở đó đáp án chỉ được đổi chỗ (↔), để mặt sau vẫn hiện đáp án;
 - field được đổi sang chứa loại nội dung khác (chữ thay audio, audio thay ảnh) ở chỗ mặt của nó
   dùng field bị thay bên trong thẻ HTML hay script;
 - field được đổi sang, hoặc **Field câu trả lời**, trống ở mọi note;

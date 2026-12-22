@@ -330,12 +330,13 @@ class SetupChecks:
         shown = (
             TemplateRewriter.shown_fields(front.back) if front and front.back else None
         )
+        answer = spec.answer_field
         for row in self._rows(spec.back_swaps):
-            if spec.asks and row.target == spec.answer_field and not row.both:
+            # One way, either side: from it, another field takes its place and the back loses
+            # the answer; to it, it goes where that field was.
+            if spec.asks and answer in (row.source, row.target) and not row.both:
                 found.append(
-                    SetupWarning.of(
-                        "swap_to_answer", template=spec.name, field=row.target
-                    )
+                    SetupWarning.of("swap_to_answer", template=spec.name, field=answer)
                 )
                 continue
             if shown is not None and not self._applies(row, shown):
