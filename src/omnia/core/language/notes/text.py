@@ -43,8 +43,6 @@ _BLANK_LINES_RE = re.compile(r"\n{2,}")
 _INVISIBLE_RE = re.compile(r"[\u00ad\u200b\u200c\u200d\u2060\ufeff]")
 #: Typographic apostrophes are read as the plain one everywhere.
 APOSTROPHES = str.maketrans({"’": "'", "‘": "'", "ʼ": "'"})
-# Anything but a letter, a digit or a space (``\w`` minus the underscore): punctuation.
-_NOT_A_LETTER_RE = re.compile(r"[^\w\s]|_", re.UNICODE)
 _SPACES_RE = re.compile(r"\s+")
 
 
@@ -119,8 +117,20 @@ def normalize(text: str) -> str:
 
     Accents are KEPT (``café`` is not ``cafe``): in Vietnamese or French an accent is a
     different word. Punctuation is dropped so "give up!" and "give up" are the same answer, and
-    an apostrophe is removed rather than spaced, so "don't" stays one word ("dont").
+    an apostrophe is removed rather than spaced, so "don't" stays one word ("dont"). What is
+    kept is every letter, digit and combining mark (a Devanagari vowel sign, an accent case
+    folding left apart), composed again after the folding.
     """
-    folded = unicodedata.normalize("NFC", text).translate(APOSTROPHES).casefold()
-    letters = _NOT_A_LETTER_RE.sub(" ", folded.replace("'", ""))
+    folded = unicodedata.normalize(
+        "NFC", unicodedata.normalize("NFC", text).translate(APOSTROPHES).casefold()
+    )
+    letters = "".join(
+        char if char.isalnum() or char.isspace() or _is_mark(char) else " "
+        for char in folded.replace("'", "")
+    )
     return _SPACES_RE.sub(" ", letters).strip()
+
+
+def _is_mark(char: str) -> bool:
+    """Whether ``char`` is a combining mark (part of the letter before it, not punctuation)."""
+    return unicodedata.category(char).startswith("M")

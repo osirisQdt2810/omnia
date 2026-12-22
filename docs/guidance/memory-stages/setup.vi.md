@@ -44,7 +44,7 @@ thẻ ngẫu nhiên (xem phần hướng dẫn).
 | **Nâng cao: Tách lựa chọn theo** | phương án sai không bao giờ có cùng giá trị field này với thẻ, nên đáp án gần đúng không bị đưa ra như phương án sai. *Word (family)*: "resilience" không bao giờ là lựa chọn cho "resilient". Chỉ các lựa chọn thêm từ note khác mới được tách: lựa chọn ghi sẵn trong **Lựa chọn lấy từ** giữ nguyên | không |
 | **Đổi: Đổi khi** S ≥ … · R ≥ … | đạt cả hai thì các cặp đổi field của thẻ có thể áp dụng; thẻ mới, đang học hoặc học lại và lượt Level 2 không bao giờ đổi. **Giống mức Gõ** theo lại dòng **Gõ** của note type | dòng **Gõ** (7 ngày, 85%) |
 | **Tỉ lệ đổi** | tỉ lệ lượt ôn sau mốc **Đổi khi** có đổi: 70% dùng field thứ hai của một cặp, 30% giữ field thứ nhất; trước mốc đó luôn dùng field thứ nhất. Mặt trước và mặt sau quyết định riêng | 70% |
-| **Đổi ở mặt trước** | các nhóm: *field hiện ở mặt trước* → *bất kỳ field nào khác*, dù chứa gì; lượt ôn có đổi dùng một nhóm, chọn ngẫu nhiên với cơ hội như nhau trong các nhóm mà note có điền field thứ hai, có che đáp án trong chữ (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. Nhấn mũi tên để chuyển **→** (một chiều) thành **↔** (hai chiều: mỗi field vào chỗ field kia); **+** liên kết thêm một cặp đổi cùng nhóm (một câu và audio của nó); **+ Thêm** một nhóm, ✕ để gỡ một cặp. Hai loại nội dung khác nhau thì được cảnh báo, và bị từ chối khi nằm trong thẻ HTML hay script | không |
+| **Đổi ở mặt trước** | các nhóm: *field hiện ở mặt trước* → *bất kỳ field nào khác*, dù chứa gì; lượt ôn có đổi dùng một nhóm, chọn ngẫu nhiên với cơ hội như nhau trong các nhóm mà note có điền field thứ hai, có che đáp án trong chữ (**che đáp án**). Bạn vẫn trả lời **Field câu trả lời**: đổi field chỉ thay manh mối. Nhấn mũi tên để chuyển **→** (một chiều) thành **↔** (hai chiều: mỗi field vào chỗ field kia); **+** liên kết thêm một cặp đổi cùng nhóm (một câu và audio của nó); **+ Thêm** một nhóm; ✕ gỡ một cặp liên kết, hoặc ở dòng của chính nhóm thì gỡ cả nhóm cùng các cặp liên kết của nó. Hai loại nội dung khác nhau thì được cảnh báo, và bị từ chối khi nằm trong thẻ HTML hay script | không |
 | **Đổi ở mặt sau** | các nhóm như vậy cho mặt sau: *field mặt sau hiện* → *bất kỳ field nào khác*, thường là audio; field câu trả lời chỉ được đổi chỗ (↔) | không |
 
 ### Level 2
@@ -72,15 +72,17 @@ tên note type. Thẻ chọn có lỗi chặn lưu có chấm đỏ. Thay đổi
 một trong những điều sau hiện màu đỏ và không được lưu:
 
 - một field hay card template mà note type không có;
-- một cặp có field thứ hai là **Field câu trả lời**;
-- field được đổi sang chứa loại nội dung khác (chữ thay audio, audio thay ảnh), hoặc một cặp ở mặt
-  sau không phải audio;
+- ở mặt trước, một cặp làm di chuyển **Field câu trả lời**; ở mặt sau, một cặp đặt field khác vào
+  chỗ của nó theo một chiều (→): ở đó đáp án chỉ được đổi chỗ (↔);
+- field được đổi sang chứa loại nội dung khác (chữ thay audio, audio thay ảnh) ở chỗ mặt của nó
+  dùng field bị thay bên trong thẻ HTML hay script;
 - field được đổi sang trống ở mọi note;
 - một cặp làm hỏng thẻ, hoặc làm mặt trước trống, khi được thử trên tối đa 20 note của bạn (lỗi
   trong script riêng của template không phát hiện được theo cách này);
 - các thẻ chờ nhau thành vòng.
 
-Hiện màu vàng, và vẫn được lưu: field trống ở một số note (các note đó giữ field cũ), câu ví dụ
+Hiện màu vàng, và vẫn được lưu: field được đổi sang chứa loại nội dung khác ở mọi chỗ khác, field
+trống ở một số note (các note đó giữ field cũ), câu ví dụ
 không tìm thấy đáp án hoặc đáp án vẫn hiện trên thẻ đã thử, field thứ nhất của một cặp mà mặt của nó
 không hiện, lựa chọn không đọc được, field câu trả lời có giá trị trông như mã định danh, template có
 bài kiểm tra riêng, và note type cloze.

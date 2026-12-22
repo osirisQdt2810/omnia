@@ -1,13 +1,14 @@
 // Voice Answer's Pronunciation check, in the reviewer. Self-contained, CSP-safe snippets, one
 // per ``// ===NAME===`` section; ``plugins/reviewing/voice_answer/panel/pronunciation_view.py`` slices a
 // section out and substitutes its ``__PLACEHOLDER__`` tokens with JSON. All wording is
-// Python's; none is written here. BUTTON and RENDER start with the BOX section in place of
-// ``/*__BOX__*/``; RENDER also carries the shared drawings (``gui/shell/kit/web/speech-words.js``,
+// Python's; none is written here. BUTTON starts with the BOX section in place of
+// ``/*__BOX__*/``; RENDER carries the shared drawings (``gui/shell/kit/web/speech-words.js``,
 // ``gui/shell/kit/web/model-source.js``, ``gui/shell/kit/web/pronunciation-panel.js``,
 // ``gui/shell/kit/web/side-drawer.js``) in place of ``/*__PANEL__*/``.
 //
-// The button that opens the check sits in one box, ``#omnia-pron``, inside #qa (so the next
-// card's render removes it). The panel opens in a resizable side panel on the right,
+// The reviewer opens the check from the bottom bar's 🗣 and its shortcut. BUTTON, an in-card
+// button in one box, ``#omnia-pron``, inside #qa (so the next card's render removes it), is not
+// drawn by the reviewer. The panel opens in a resizable side panel on the right,
 // ``#omnia-pron-drawer``, built once on <body> (outside the card, so Python removes it at the
 // next question). Python runs BUTTON and RENDER only once Anki has put the answer in #qa
 // (``_queueAction``), or a back with an image would wipe them. Diagnostic only: nothing here
@@ -64,7 +65,6 @@ function omniaPronBox() {
 
 // ===RENDER===
 (function (payload) {
-  /*__BOX__*/
   /*__PANEL__*/
   function send(op, data) {
     pycmd("omnia:" + JSON.stringify({plugin: "voice_answer", op: op, data: data || {}}));
@@ -76,7 +76,6 @@ function omniaPronBox() {
     send("pron_models", request);
   };
 
-  omniaPronBox();
   var spec = payload.drawer || {};
   var drawer = omniaSideDrawer("omnia-pron-drawer", {
     width: spec.width,

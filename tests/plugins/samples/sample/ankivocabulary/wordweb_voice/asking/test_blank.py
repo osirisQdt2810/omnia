@@ -59,6 +59,18 @@ class TestParsing:
 
         assert blank.answer == "sturdy"
 
+    def test_a_tag_inside_a_word_keeps_it_whole_and_a_break_is_a_space(self):
+        inline, broken = Blank.parse_all(
+            {
+                "blanks": [
+                    {"kind": "syn", "answer": "pay<b>off</b>"},
+                    {"kind": "ant", "answer": "set<br>back"},
+                ]
+            }
+        )
+
+        assert (inline.answer, broken.answer) == ("payoff", "set back")
+
 
 class TestABlank:
     def test_its_letter_and_sign(self):

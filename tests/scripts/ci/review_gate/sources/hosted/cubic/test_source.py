@@ -216,6 +216,29 @@ class TestSummaryEntries:
         assert texts == ["Rename this helper.", "The token is logged."]
         assert source().verdict == BLOCKING
 
+    def test_a_summary_blockers_confirmation_is_posted_and_reused(self):
+        review = review_listing(("app/users.py", 6, "P1: The token is logged."))
+        pr = CubicPullRequest(reviews=[review], texts={"app/users.py": "x\n" * 30})
+        assert cubic(pr, FakeJudge("groq", FALSE))().verdict == APPROVE
+        (posted,) = pr.comments
+        assert "`app/users.py:6`" in posted["body"]
+        assert "kind=confirm" in posted["body"]
+        judge = FakeJudge("groq", REAL)  # would block, if it were asked again
+        outcome = cubic(pr, judge)()
+        assert outcome.verdict == APPROVE
+        assert judge.asked == [] and len(pr.comments) == 1
+
+    def test_a_summary_blockers_confirmation_is_asked_again_when_its_code_changes(
+        self,
+    ):
+        review = review_listing(("app/users.py", 6, "P1: The token is logged."))
+        pr = CubicPullRequest(reviews=[review], texts={"app/users.py": "x\n" * 30})
+        cubic(pr, FakeJudge("groq", FALSE))()
+        pr.texts["app/users.py"] = "y\n" * 30
+        judge = FakeJudge("groq", REAL)
+        assert cubic(pr, judge)().verdict == BLOCKING
+        assert len(judge.asked) == 1 and len(pr.comments) == 2
+
     def test_a_summary_blocker_still_blocks_when_cubic_misses_a_later_head(self):
         older = {
             **review_listing(("app/users.py", 6, "P0: The token is logged.")),

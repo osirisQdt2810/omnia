@@ -53,7 +53,11 @@ class TestTheVerdict:
         # "nail brush" heard for "nailbrush" kept "Say it again" waiting for a "done".
         assert VerdictJudge().judge(_short("Nail brush.", "nailbrush")) == CORRECT
         assert VerdictJudge().judge(_short("icecream", "ice-cream")) == CORRECT
-        assert VerdictJudge().judge(_short("nail", "nailbrush")) != CORRECT
+        assert VerdictJudge().judge(_short("nail", "nailbrush")) == INCORRECT
+
+    def test_the_same_letters_split_elsewhere_are_not_the_answer(self):
+        assert _JUDGE.judge(_short("then ail", "the nail")) == INCORRECT
+        assert _JUDGE.judge(_short("a nail brush", "a nailbrush")) == CORRECT
 
     def test_another_form_of_the_word_is_not_correct(self):
         assert _JUDGE.judge(_short("pounced")) == INCORRECT

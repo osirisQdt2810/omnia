@@ -92,6 +92,29 @@ class TestTheModes:
         assert python == [[{"mode": "python", "code": ""}, True], "class MyItems: pass"]
         assert back == [[{"mode": "auto"}, True], False]
 
+    def test_the_two_choices_have_their_own_names(self, run_in_page):
+        (names,) = _run(
+            run_in_page,
+            "const node = editor({mode: 'regex', pattern: ''}, {});"
+            "out.push(node.querySelectorAll('.omnia-ir-seg').map(function (g) {"
+            " return g.getAttribute('aria-label'); }));",
+        )
+
+        assert names == ["Items", "Custom rule"]
+
+    def test_python_again_after_regex_opens_on_the_skeleton(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "const node = editor({mode: 'python', code: 'old'},"
+            " {source: 'class Old: pass', missing: false});"
+            "const code = node.querySelector('.omnia-ir-code');"
+            "code.value = 'class Edited: pass'; fire(code, 'input');"
+            "fire(seg(node, 'Regex'), 'click'); fire(seg(node, 'Python'), 'click');"
+            "out.push(node.querySelector('.omnia-ir-code').value);",
+        )
+
+        assert shown == "class MyItems: pass"
+
     def test_pressing_the_chosen_one_changes_nothing(self, run_in_page):
         (count,) = _run(
             run_in_page,
@@ -180,7 +203,43 @@ class TestThePython:
         assert after is None
 
 
+class TestWhatIsSaid:
+    def test_editing_checked_code_takes_back_checked(self, run_in_page):
+        before, after = _run(
+            run_in_page,
+            "answer = {ok: true, problems: [], rule: {mode: 'python', code: 'x'},"
+            " results: []};"
+            "const node = editor({mode: 'python', code: ''}, {});"
+            "fire(node.querySelector('.omnia-ir-check'), 'click');"
+            "const said = node.querySelector('.omnia-ir-said');"
+            "out.push(said.textContent);"
+            "const code = node.querySelector('.omnia-ir-code');"
+            "code.value = 'class Other: pass'; fire(code, 'input');"
+            "out.push(said.textContent);",
+        )
+
+        assert (before, after) == ("Checked.", "")
+
+
 class TestLateAnswers:
+    def test_a_regex_check_answered_after_more_typing_is_dropped(self, run_in_page):
+        (shown,) = _run(
+            run_in_page,
+            "let later = null;"
+            "const built = omniaItemRule({kind: 'items', rule: {mode: 'regex', pattern: ''},"
+            " stored: {}, skeleton: '', labels: " + json.dumps(_LABELS) + ","
+            " title: document.createElement('span'),"
+            " check: function (posted, done) { later = done; },"
+            " onChange: function () {}});"
+            "const box = built.node.querySelector('.omnia-ir-pattern');"
+            "box.value = 'a'; fire(box, 'input'); tick();"
+            "box.value = 'ab'; fire(box, 'input');"
+            "later({ok: true, problems: ['stale'], results: []});"
+            "out.push(built.node.querySelectorAll('.omnia-ir-problem').length);",
+        )
+
+        assert shown == 0
+
     def test_a_check_answered_after_a_mode_was_picked_is_dropped(self, run_in_page):
         changed, shown = _run(
             run_in_page,

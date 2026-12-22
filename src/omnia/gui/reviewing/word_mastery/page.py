@@ -130,13 +130,14 @@ class MemoryStagesPage(EmbeddedPage):
         """The page, as stored now, in Omnia's language and Anki's theme."""
         return self._document()
 
-    def _document(self, note_type: str = "", tabs: Any = None) -> str:
+    def _document(self, note_type: str = "", tabs: Any = None, notice: str = "") -> str:
         """The page as stored now, on ``note_type``, each note type on its card template ``tabs``.
 
         A revert draws it on the note type that was on screen; the page selects the first of
         its list instead when that one is not in it (none was sent, or the Undo took out one
         that was only added). ``tabs`` (``{note type: card template}``) is the tab each note
-        type showed; a template it no longer has shows its first.
+        type showed; a template it no longer has shows its first. ``notice`` is said in the
+        page's status line (a copy, in a window with no settings window around it).
         """
         from aqt.theme import theme_manager
 
@@ -148,6 +149,7 @@ class MemoryStagesPage(EmbeddedPage):
                 **self._form.payload(i18n.language()),
                 "shown": note_type,
                 "tabs": shown_tabs,
+                "notice": notice,
             },
             dark=theme_manager.night_mode,
         )
@@ -337,8 +339,13 @@ class MemoryStagesPage(EmbeddedPage):
     def _on_revert(self, data: dict[str, Any]) -> dict[str, Any]:
         """The page drawn anew from what is stored, on the same note type and card templates."""
         self._form = self._read()
+        notice = data.get("notice")
         self._host.set_html(
-            self._document(str(data.get("note_type", "")), data.get("tabs"))
+            self._document(
+                str(data.get("note_type", "")),
+                data.get("tabs"),
+                notice if isinstance(notice, str) else "",
+            )
         )
         return {}
 

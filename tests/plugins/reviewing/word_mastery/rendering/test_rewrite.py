@@ -110,6 +110,19 @@ class TestCompanions:
         assert held.pairs == (("Definition", "Example 1"),)
         assert held.masked == {"Example 1"}
 
+    def test_a_two_way_exchange_with_one_side_empty_swaps_neither_way(self):
+        swap = FieldSwap(
+            (("Front", "Back"), ("Back", "Front"), ("A", "B")), frozenset()
+        )
+
+        held = swap.held_by({"Front": "", "Back": "word", "B": "x"})
+
+        assert held.pairs == (("A", "B"),)
+        assert swap.held_by({"Front": "q", "Back": "a"}).pairs == (
+            ("Front", "Back"),
+            ("Back", "Front"),
+        )
+
     def test_a_missing_field_swaps_nothing(self):
         swap = FieldSwap.companions(["A"], "A", "B", kinds={})
         assert swap.is_empty

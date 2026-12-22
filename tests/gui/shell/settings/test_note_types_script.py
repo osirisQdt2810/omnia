@@ -1185,9 +1185,9 @@ _UNLISTED_OFF = {
 }
 
 
-def _run_unlisted(run_in_page, *steps: str) -> list:
+def _run_unlisted(run_in_page, *steps: str, opened: Optional[dict] = None) -> list:
     bridge = (
-        _bridge()
+        _bridge(opened)
         .replace(
             "const ANSWERS = ",
             "const UNLISTED = {unlisted: " + json.dumps(_UNLISTED_OFF) + "};\n"
@@ -1266,3 +1266,36 @@ class TestRunOnOtherNoteTypes:
         )
 
         assert opens[2] == 1 and opens[1] == opens[0] + 1
+
+    def test_undo_keeps_the_edits_of_a_page_being_edited(self, run_in_page):
+        payload = _note_type_payload({"mode": "auto"})
+        (after,) = _run_unlisted(
+            run_in_page,
+            _edit() + "pickSemiAuto(); fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            " fire(document.querySelector('.omnia-toast-undo'), 'click');"
+            " out.push([sent('undo-config').length, state().mode, save.disabled,"
+            " ntFields.querySelectorAll('.omnia-choice')[1].getAttribute('aria-checked')]);",
+            opened=payload,
+        )
+
+        assert after == [1, "edit", False, "true"]
+
+    def test_a_switch_already_as_asked_says_nothing_and_offers_no_undo(
+        self, run_in_page
+    ):
+        (toast,) = run_in_page(
+            _PAGE,
+            _PANE,
+            _script(),
+            _bridge().replace(
+                "  if (cb) { cb(ANSWERS[key] || {}); }",
+                "  if (cb) { cb(key === 'unlisted' ? ANSWERS.list"
+                " : (ANSWERS[key] || {})); }",
+            ),
+            "fire(ntButton, 'click');"
+            f" {_unlisted_box()}.checked = false; fire({_unlisted_box()}, 'change');"
+            " out.push(!!document.querySelector('.omnia-toast-undo'));",
+        )
+
+        assert toast is False

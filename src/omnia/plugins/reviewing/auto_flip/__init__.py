@@ -45,7 +45,10 @@ from collections.abc import Callable, Mapping
 from typing import Any, Optional
 
 from omnia.core.components import services
-from omnia.core.components.config.note_types import NoteTypeSettings
+from omnia.core.components.config.note_types import (
+    NoteTypeOverrides,
+    NoteTypeSettings,
+)
 from omnia.core.language import i18n
 from omnia.core.language.i18n import Text
 from omnia.core.plugin import FeaturePlugin, FeatureTarget, PluginContext
@@ -204,11 +207,19 @@ class AutoFlipPlugin(FeaturePlugin):
         return i18n.join(" · ", parts)
 
     def describe_target(self, repo: Any, target: FeatureTarget) -> str:
-        """For the Assistant: this deck's per-deck row, or the global delays it gets."""
+        """For the Assistant: this deck's per-deck row, or the global delays it gets, and the
+        note types and cards whose own mode differs from the feature's."""
         if target.deck_id is None:
             return ""
-        settings = AutoFlipSettings.parse_obj(repo.raw_section(self.id))
-        return describe_deck(settings, target.deck_id)
+        section = repo.raw_section(self.id)
+        settings = AutoFlipSettings.parse_obj(section)
+        own = tuple(
+            f"{entry.name or entry.note_type_id}"
+            + (f" › {entry.card}" if entry.card else "")
+            for entry in NoteTypeOverrides.of_section(section).entries()
+            if entry.values.get("mode", settings.mode) != settings.mode
+        )
+        return describe_deck(settings, target.deck_id, own)
 
     def on_enable(self, ctx: PluginContext) -> None:
         settings = ctx.settings

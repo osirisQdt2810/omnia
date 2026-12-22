@@ -220,7 +220,9 @@ class LentTurn:
                 )
             )
             return
-        hint = self._reader.hint(self._card, expected=self._expected.text)
+        hint = self._reader.hint(
+            self._card, expected=self._expected.text, context=self._expected.context
+        )
         language = self._reader.language(self._card)
         try:
             provider = self._transcriber(**self._reader.speech_pin(self._card))

@@ -199,10 +199,17 @@ class TestTheAutoFlipPreview:
             "out.push({by: hero().querySelector('.omnia-af-q').getAttribute('data-by'),"
             " audio: hero().querySelectorAll('.omnia-af-audio').length,"
             " ring: hero().querySelector('.omnia-af-ring').getAttribute('data-shown'),"
+            " good: hero().querySelectorAll('.omnia-grade').length,"
             " hidden: hero().getAttribute('aria-hidden')});",
         )
 
-        assert drawn == {"by": "you", "audio": 0, "ring": "false", "hidden": "true"}
+        assert drawn == {
+            "by": "you",
+            "audio": 0,
+            "ring": "false",
+            "good": 1,
+            "hidden": "true",
+        }
 
     def test_flip_only_leaves_the_answer_to_you(self, run_in_page):
         payload = _payload(AutoFlipPlugin(), {"mode": "semi_auto_flip"})
@@ -212,10 +219,12 @@ class TestTheAutoFlipPreview:
             _open(payload),
             "out.push([hero().querySelector('.omnia-af-q').getAttribute('data-by'),"
             " hero().querySelector('.omnia-af-a').getAttribute('data-by'),"
-            " hero().querySelectorAll('.omnia-af-fill').length]);",
+            " hero().querySelectorAll('.omnia-af-fill').length,"
+            " hero().querySelectorAll('.omnia-grade').length]);",
         )
 
-        assert drawn == ["timer", "you", 0]
+        # No Good at the end: Auto Flip grades nothing here, the press or the voice does.
+        assert drawn == ["timer", "you", 0, 0]
 
     def test_it_redraws_as_a_setting_changes(self, run_in_page):
         before, after = run_in_page(

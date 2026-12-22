@@ -55,11 +55,11 @@ function omniaItemRule(options) {
   var problems = make("ul", "omnia-ir-problems");
   var results = make("ul", "omnia-ir-results");
 
-  /** One choice of two, pressed in place; `onPick` hears a different one picked. */
-  function segmented(choices, value, onPick) {
+  /** One choice of two, pressed in place, named `name`; `onPick` hears another one picked. */
+  function segmented(choices, value, name, onPick) {
     var box = make("div", "omnia-ir-seg");
     box.setAttribute("role", "group");
-    box.setAttribute("aria-label", labels.name || "");
+    box.setAttribute("aria-label", name || "");
     choices.forEach(function (choice) {
       var btn = make("button", "omnia-ir-seg-btn", choice.label);
       btn.type = "button";
@@ -128,6 +128,8 @@ function omniaItemRule(options) {
     pattern.placeholder = labels.placeholder || "";
     pattern.setAttribute("aria-label", labels.name || "");
     pattern.addEventListener("input", function () {
+      // A check still on its way was of the pattern before this keystroke: its answer is dropped.
+      asked += 1;
       // The rest of the stored rule is kept: only its pattern was typed.
       var next = {};
       Object.keys(current).forEach(function (key) { next[key] = current[key]; });
@@ -149,7 +151,11 @@ function omniaItemRule(options) {
     editor.value = code;
     editor.setAttribute("spellcheck", "false");
     editor.setAttribute("aria-label", labels.name || "");
-    editor.addEventListener("input", function () { code = editor.value; });
+    editor.addEventListener("input", function () {
+      code = editor.value;
+      // The code changed since it was checked: "checked and saved" no longer holds.
+      said.textContent = "";
+    });
     var run = make("button", "omnia-ir-check", labels.check);
     run.type = "button";
     run.addEventListener("click", function () {
@@ -175,7 +181,7 @@ function omniaItemRule(options) {
     var mode = current.mode === "regex" || current.mode === "python" ? "custom" : "auto";
     node.appendChild(line(options.title, segmented(
       [{value: "auto", label: labels.auto}, {value: "custom", label: labels.custom}], mode,
-      function (picked) {
+      labels.name, function (picked) {
         show(null);
         change(inMode(picked === "auto" ? "auto" : "regex"), true);
         draw();
@@ -185,8 +191,14 @@ function omniaItemRule(options) {
     var inner = make("div", "omnia-ir-custom");
     inner.appendChild(line(make("span", "omnia-ir-how", labels.how), segmented(
       [{value: "regex", label: labels.regex}, {value: "python", label: labels.python}], way,
-      function (picked) {
+      labels.how, function (picked) {
         show(null);
+        if (picked === "python") {
+          // A new Python rule has no code yet: the skeleton, not the code left in the editor.
+          code = options.skeleton || "";
+          missing = false;
+          said.textContent = "";
+        }
         change(inMode(picked), true);
         draw();
       })));

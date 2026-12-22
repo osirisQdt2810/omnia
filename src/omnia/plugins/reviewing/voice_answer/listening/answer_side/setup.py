@@ -173,6 +173,13 @@ class DoneSetup:
             return self.item_language
         return ""
 
+    def language_beside(self, language: str) -> str:
+        """What a take is heard in when an answer in ``language`` is listened for beside what
+        this accepts (Say it again's practice): ``language`` when this is heard in it too,
+        else ``""``, so the provider detects which of the two was said."""
+        own = self.language
+        return language if own and _base(own) == _base(language) else ""
+
     def prompt(self, shortcut: str) -> tuple[str, str]:
         """The 🎤's words while it listens for "done" (or the items), and its title."""
         if self.items:

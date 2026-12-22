@@ -21,8 +21,12 @@
  *          after `apply` ran.
  *   - `defaultPlaybackRate` is set alongside `playbackRate`: some players reset the latter to
  *     the former on `load()`, and the reset must land on OUR rate, not 1.0.
- *   - The Python side may run before this file on a given render; it then leaves the rate in
+ *   - Each render's rate comes ONLY from the Python side's snippet. The injector runs it right
+ *     after this file; were it to run first, it leaves the rate in
  *     `window.__omniaAudioSpeedPending` and the installer below consumes it. Order-independent.
+ *     This file never re-applies the rate it last stored: on a card switched off for Audio Speed
+ *     that would play the previous card's rate (and re-arm the applier) until the stand-down
+ *     that follows it.
  *   - `apply(0)` switches the applier OFF. The prototype wrap and the document listeners cannot
  *     be removed from a page that is already rendered, so disabling the plugin has to make them
  *     inert instead — otherwise a disabled speed feature would go on forcing 1.0 onto a template
@@ -72,7 +76,5 @@
   if (typeof window.__omniaAudioSpeedPending === "number") {
     S.apply(window.__omniaAudioSpeedPending);
     delete window.__omniaAudioSpeedPending;
-  } else {
-    S.apply(S.rate);
   }
 })();

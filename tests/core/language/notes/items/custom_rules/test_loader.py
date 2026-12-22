@@ -69,6 +69,11 @@ class TestMovedImports:
                 "omnia.plugins.reviewing.word_mastery.extraction.answer_part",
                 "omnia.core.language.notes.items.answer_part",
             ),
+            (
+                "omnia.plugins.reviewing.word_mastery.extraction",
+                "omnia.core.language.notes.items.splitting or"
+                " omnia.core.language.notes.items.answer_part",
+            ),
         ],
     )
     def test_the_old_path_is_refused_with_the_new_one_named(self, old, new):
@@ -80,6 +85,15 @@ class TestMovedImports:
         assert f"imports a module that moved: use {new} instead of {old}" in str(
             raised.value
         )
+
+    def test_every_module_it_names_instead_may_be_imported(self):
+        from omnia.core.language.notes.items.custom_rules.loader import (
+            _MOVED,
+            RuleGuard,
+        )
+
+        named = {name for _old, new in _MOVED for name in new.split(" or ")}
+        assert named <= RuleGuard.allowed
 
     def test_only_what_a_rule_needs_of_core_may_be_imported(self):
         allowed = "from omnia.core.language.notes.text import strip_markup\n"

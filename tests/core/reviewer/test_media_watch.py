@@ -19,13 +19,20 @@ HTMLMediaElement.prototype.play = function () {
   fire(this, "play");
   return null;
 };
+HTMLMediaElement.prototype.pause = function () {
+  this.paused = true;
+  fire(this, "pause");
+};
 function audio() {
   var el = make(document.body, "audio", {});
   el.paused = true;
   el.ended = false;
   el.play = function () { return HTMLMediaElement.prototype.play.apply(this, arguments); };
+  el.pause = function () { return HTMLMediaElement.prototype.pause.apply(this, arguments); };
   return el;
 }
+// An element with the `autoplay` attribute: it starts by itself, with no play() call.
+function autoplays(el) { el.paused = false; fire(el, "play"); }
 function stop(el) { el.paused = true; fire(el, "pause"); }
 function sent() {
   return calls.splice(0, calls.length).map(function (m) {
@@ -174,6 +181,56 @@ class TestTheHold:
         )
 
         assert heard == []
+
+    def test_a_new_side_drops_what_is_held_unplayed(self, run_in_page):
+        dropped, later = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.script("voice_answer"),
+            MediaWatch.hold_script(3.5),
+            # A play the page interrupted fails, as a browser's does.
+            "var old = named('definition'); old.play().catch(function () {});",
+            # The next side replaces the page: the old element leaves the document.
+            "old.parentNode.removeChild(old);",
+            MediaWatch.cancel_script(),
+            "tick(); out.push(started.slice());",
+            "named('word').play(); out.push(started.slice());",
+        )
+
+        # Never the previous side's audio; the next play is not held any more.
+        assert (dropped, later) == ([], ["word"])
+
+    def test_closing_the_reviewer_drops_what_is_held_still_in_the_page(
+        self, run_in_page
+    ):
+        """``reviewer_will_end`` cancels while the answer side is still the live document: its
+        held element is still in the page, and must not start as the learner leaves."""
+        (played,) = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.script("voice_answer"),
+            MediaWatch.hold_script(3.5),
+            "named('definition').play().catch(function () {});",
+            MediaWatch.cancel_script(),
+            "tick(); out.push(started.slice());",
+        )
+
+        assert played == []
+
+    def test_an_autoplaying_element_waits_its_turn_too(self, run_in_page):
+        held, released = run_in_page(
+            _MEDIA,
+            _PLAYED,
+            MediaWatch.script("voice_answer"),
+            MediaWatch.hold_script(3.5),
+            "var auto = named('autoplay'); autoplays(auto);"
+            "out.push([auto.paused, started.slice()]);",
+            MediaWatch.release_script(),
+            "out.push([auto.paused, started.slice()]);",
+        )
+
+        assert held == [True, []]
+        assert released == [False, ["autoplay"]]
 
     def test_its_limit_is_in_milliseconds(self):
         assert MediaWatch.hold_script(3.25).endswith("hold(3250);")

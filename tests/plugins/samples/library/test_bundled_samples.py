@@ -655,8 +655,29 @@ class TestTheVoiceAnswerPresetParsesWithVoiceAnswersOwnModel:
         assert (answer.key_phrases, answer.stem) == (("resilience",), False)
         scoped = self._scoped(sample)
         assert scoped.enabled_for(77, "mean2word")
-        assert not scoped.enabled_for(77, "word2mean")
+        assert scoped.enabled_for(77, "word2mean")
         assert not scoped.enabled_for(77, "wordweb")
+
+    def test_ankivocabulary_moves_word2mean_on_with_any_synonym_or_antonym(
+        self, catalog
+    ):
+        from omnia.core.language.notes.items import ItemReader, ItemSource
+        from omnia.plugins.reviewing.voice_answer.matching.answer_source import MANUAL
+
+        sample = catalog.get("ankivocabulary")
+        settings = self._scopes(sample)("word2mean")
+        fields = {field: "" for field in sample.note_type.fields}
+        fields.update(Synonyms="brave, bold", Antonyms="cowardly")
+
+        said = [
+            item.answer
+            for source in ItemSource.all_of(settings.done_items)
+            for item in source.read(ItemReader(), fields)
+        ]
+
+        assert settings.done_enabled and settings.mode == MANUAL
+        assert said == ["brave", "bold", "cowardly"]
+        assert not self._scopes(sample)("mean2word").done_items
 
     def test_installed_copies_are_offered_the_update_that_writes_it(self, catalog):
         assert catalog.get("interview-speaking").manifest.is_newer_than("1.2.0")

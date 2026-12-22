@@ -64,12 +64,16 @@ def effective_delays(
     )
 
 
-def describe_deck(settings: AutoFlipSettings, deck_id: int) -> str:
+def describe_deck(
+    settings: AutoFlipSettings, deck_id: int, own_modes: tuple[str, ...] = ()
+) -> str:
     """How Auto Flip acts on one deck, in English, for the Assistant (ADR-058).
 
     Read the way :func:`effective_delays` reads it, so the Assistant and the reviewer cannot
     disagree: a deck's own row, or the global delays. Semi-auto move on never flips the
-    question; Semi-auto flip never moves on from the answer.
+    question; Semi-auto flip never moves on from the answer. The mode said is the
+    feature-wide one: a deck holds cards of any note type, so the note types and cards with a
+    mode of their own (``own_modes``, named) are listed as acting by it instead.
     """
     enabled, question_ms, answer_ms = effective_delays(settings, deck_id)
     row = settings.per_deck.get(str(deck_id))
@@ -85,6 +89,8 @@ def describe_deck(settings: AutoFlipSettings, deck_id: int) -> str:
         if settings.grades_answer
         else f"{question}answer moved on by you (semi-auto flip mode)"
     )
+    if own_modes:
+        delays += f"; a mode of their own on {', '.join(own_modes)}"
     if row is None:
         return f"no per-deck row: the global delays apply ({delays})"
     if row.use_global:

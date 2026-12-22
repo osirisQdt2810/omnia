@@ -329,13 +329,18 @@ class AudioSpeedPlugin(FeaturePlugin):
             speeds = self._speeds
             if speeds is None:
                 return
+            if self._off_here and anki_compat.current_card() is None:
+                # The reviewer closed on a switched-off card: no card is on screen to be
+                # off for, so the shortcut moves the last scope's rates as it would anywhere.
+                self._off_here = False
             if self._off_here:
-                anki_compat.show_tooltip(
-                    t(
-                        "Audio Speed is off for this card",
-                        "Audio Speed đang tắt cho thẻ này",
+                if self._show_tooltip:
+                    anki_compat.show_tooltip(
+                        t(
+                            "Audio Speed is off for this card",
+                            "Audio Speed đang tắt cho thẻ này",
+                        )
                     )
-                )
                 return
             before = speeds.rates()
             getattr(speeds, move)(target)

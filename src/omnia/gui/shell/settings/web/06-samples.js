@@ -199,6 +199,18 @@
     const container = el("div", "omnia-config-fields");
     container.setAttribute("data-fields", feature.id);
     block.appendChild(container);
+    sample.forms.push(featureForm(pane, container, feature));
+    return block;
+  }
+
+  /**
+   * Draw a feature's form into `container`, kept saved as it changes.
+   * @param {!Element} pane
+   * @param {!Element} container
+   * @param {!Object} feature Its payload: id, fields.
+   * @return {!Object} Its saver (`autoApply`).
+   */
+  function featureForm(pane, container, feature) {
     const fields = feature.fields || [];
     const form = buildForm(container, fields);
     const names = namesOf(fields);
@@ -207,11 +219,16 @@
       save: function (values, done) {
         send("save-sample-feature", {feature: feature.id, values: values}, function (res) {
           done((res && res.error) || "");
-          // A switch the feature refused to turn on: drawn again as stored (off), the reason
-          // kept on screen.
-          if (res && res.error && res.sample && sample === open) {
-            openSample(open.id, res.sample);
-            refuse(pane, res.error);
+          // A switch the feature refused to turn on: its form alone is drawn again as stored
+          // (off), the focus back on the setting it was on; the other forms, and what they
+          // still wait to save, stay as they are. The reason stays on screen (`refused`).
+          const fresh = res && res.error && res.sample && sample === open &&
+            (res.sample.features || []).filter(function (f) { return f.id === feature.id; })[0];
+          if (fresh) {
+            const key = focusedKey(container);
+            apply.stop();
+            open.forms[open.forms.indexOf(apply)] = featureForm(pane, container, fresh);
+            refocus(container, key);
           }
         });
       },
@@ -223,8 +240,7 @@
         refuse(pane, reason);
       },
     });
-    open.forms.push(apply);
-    return block;
+    return apply;
   }
 
   /** Take the last feature save back; the pane is drawn again from what Python answers. */

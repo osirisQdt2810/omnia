@@ -11,7 +11,7 @@
   "summaries": {
     "vi": "Note type học từ vựng tiếng Anh với ba thẻ cho mỗi từ: word2mean (nghe và hiểu), mean2word (gõ lại từ) và wordweb (từ đồng nghĩa, trái nghĩa, họ từ). Smart Notes điền mọi field chỉ từ chính từ đó: định nghĩa, ví dụ, nghĩa tiếng Việt, cloze, âm thanh và hình ảnh."
   },
-  "version": "1.11.0",
+  "version": "1.12.0",
   "field_renames": [
     {
       "from": "Synonyms (explained)",
@@ -102,6 +102,15 @@
     }
   ],
   "changes": [
+    {
+      "version": "1.12.0",
+      "en": [
+        "With Voice Answer on, word2mean's back listens once its audio ends: say “done”, or any of the card's synonyms or antonyms, to go to the next card. Its front records only when you press 🎤."
+      ],
+      "vi": [
+        "Khi bật Voice Answer, mặt sau của word2mean lắng nghe khi audio phát xong: nói “done”, hoặc bất kỳ từ đồng nghĩa hay trái nghĩa nào của thẻ, để qua thẻ tiếp theo. Mặt trước chỉ ghi âm khi bạn nhấn 🎤."
+      ]
+    },
     {
       "version": "1.11.0",
       "en": [
@@ -472,6 +481,30 @@
         "answer_fields": "Word",
         "key_phrases_field": "Word",
         "stem": false
+      },
+      "word2mean": {
+        "mode": "manual",
+        "done_enabled": true,
+        "done_items": [
+          {
+            "field": "Synonyms",
+            "items": {
+              "mode": "auto"
+            },
+            "answer_part": {
+              "mode": "auto"
+            }
+          },
+          {
+            "field": "Antonyms",
+            "items": {
+              "mode": "auto"
+            },
+            "answer_part": {
+              "mode": "auto"
+            }
+          }
+        ]
       }
     }
   },
@@ -499,6 +532,12 @@
       "feature": "Voice Answer",
       "setting": "Key phrases field Word, stemming off (set up by Install); Grade spoken answers on",
       "why": "Say the word instead of typing it; only the exact word counts."
+    },
+    {
+      "card": "word2mean",
+      "feature": "Voice Answer",
+      "setting": "Say a word to move on, with the items of Synonyms and Antonyms (set up by Install)",
+      "why": "On the back, say “done” or any synonym or antonym to move on, hands-free."
     },
     {
       "card": "All cards",

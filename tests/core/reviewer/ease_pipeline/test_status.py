@@ -41,4 +41,5 @@ class TestOffHere:
             vi = GraderStatus.off_here("guard", "Overdue Guard", "Overdue")
         finally:
             i18n.set_language("en")
-        assert vi.state == "tắt ở đây" and vi.reason != status.reason
+        assert vi.state == "tắt ở đây"
+        assert vi.reason == "Đã tắt cho note type hoặc thẻ này (Note type / thẻ)."

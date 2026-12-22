@@ -162,6 +162,10 @@ class TestFeatureWide:
         section = {_KEY: False, "run_unlisted": True}
         assert ScopeSwitchAdoption(_KEY).feature_wide(section) == {}
 
+    def test_a_stored_run_unlisted_that_is_not_a_bool_wins_too(self):
+        section = {_KEY: False, "run_unlisted": "yes"}
+        assert ScopeSwitchAdoption(_KEY).feature_wide(section) == {}
+
     def test_true_absent_or_not_a_bool_is_nothing(self):
         for section in ({_KEY: True}, {}, {_KEY: "no"}):
             assert ScopeSwitchAdoption(_KEY).feature_wide(section) is None

@@ -101,14 +101,15 @@ class SampleOps:
         values = data.get("values")
         if feature is None or not isinstance(values, dict):
             return {"error": t("Nothing to save.", "Không có gì để lưu.")}
-        # A switch the feature refuses to turn on stays off: the pane is drawn again as stored,
-        # with the reason (ADR-124).
-        refusal = self._window._samples.feature_refusal(feature, values)
-        if refusal:
-            return {"error": refusal, **self._pane_now()}
-        # Broad at the UI boundary: what a failed config write raises depends on the storage
-        # backend, and the learner must see that nothing was saved.
+        # Broad at the UI boundary: what a failed config write (or the check before it)
+        # raises depends on the storage backend, and the learner must see that nothing was
+        # saved.
         try:
+            # A switch the feature refuses to turn on stays off: the pane is drawn again as
+            # stored, with the reason (ADR-124).
+            refusal = self._window._samples.feature_refusal(feature, values)
+            if refusal:
+                return {"error": refusal, **self._pane_now()}
             error = self._window._samples.save_feature(feature, values)
         except Exception:
             logger.exception("settings: saving %s failed", feature.id)

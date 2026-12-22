@@ -47,13 +47,14 @@ class ScopeSwitchAdoption:
 
     def feature_wide(self, section: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         """What the section's own ``false`` under the key becomes: ``{run_unlisted: False}``,
-        or ``{}`` when the section already stores a ``run_unlisted`` (it wins). None when the
-        section holds no ``false`` under the key (nothing to write, nothing to drop); otherwise
-        the caller writes the result and drops the key from the section.
+        or ``{}`` when the section already stores a ``run_unlisted`` (it wins, whatever it
+        holds: one that is not a bool reads as on, and stays as stored). None when the section
+        holds no ``false`` under the key (nothing to write, nothing to drop); otherwise the
+        caller writes the result and drops the key from the section.
         """
         if section.get(self._key) is not False:
             return None
-        if isinstance(section.get(RUN_UNLISTED_KEY), bool):
+        if RUN_UNLISTED_KEY in section:
             return {}
         return {RUN_UNLISTED_KEY: False}
 

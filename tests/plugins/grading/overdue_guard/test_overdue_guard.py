@@ -529,6 +529,14 @@ class TestSwitchedOff:
         assert ease.compute_ease(self._on(card, 7), 3) == 2
         assert plugin._rescheduler._expected[:2] == (1, 10.0)
 
+    def test_switched_on_again_its_kept_rule_applies(self, monkeypatch):
+        card = _late(monkeypatch, late=6.0)  # 0.6× late: under the feature's 0.8×
+        kept = {k: v for k, v in self._OFF["42"].items() if k != "enabled"}
+        _plugin, ease = self._enabled({"42": kept})
+
+        assert ease.compute_ease(self._on(card, 42), 3) == 2  # over its kept 0.5×
+        assert ease.compute_ease(self._on(card, 7), 3) == 3
+
     def test_its_status_is_off_here(self, monkeypatch):
         card = _late(monkeypatch)
         _plugin, ease = self._enabled(self._OFF)

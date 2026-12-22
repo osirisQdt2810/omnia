@@ -21,8 +21,9 @@ A template that plays its OWN audio through JS (``#dynPlayer.play()`` a beat aft
 drawn) never goes through ``av_player``, so it would talk over the verdict. While the verdict
 and its pause are queued, :meth:`answer_js` holds the page's ``play()`` calls (the shared media
 watcher's hold, :class:`~omnia.core.reviewer.media_watch.MediaWatch`); once both have ended,
-``clip_ended`` releases them in order (``reset`` does on a new side, and the hold lets go by
-itself after the verdict, the pause and :data:`HOLD_SPARE_S`, so a card never stays silent).
+``clip_ended`` releases them in order. On a new side, or when the reviewer closes, ``reset`` drops
+them unplayed (a template's own play a beat after its side is drawn comes after that and is not
+held); the hold also lets go by itself after the verdict, the pause and :data:`HOLD_SPARE_S`.
 
 Pure: no ``aqt``/``anki`` import (the plugin hands in how a file becomes a sound tag).
 """
@@ -176,12 +177,14 @@ class VerdictAnnouncer:
 
     def reset(self, *_args: Any) -> None:
         """A new side is on screen: nothing from a previous sequence is still ahead of a click,
-        and nothing the template asked for is held."""
+        and what the template asked for on the side before is dropped, never played here.
+        """
         self._queued = []
         self._card = None
         if self._said_first:
             self._said_first = 0
-            self._release()
+            if self._run_js is not None:
+                self._run_js(MediaWatch.cancel_script())
 
     def clip_ended(self, *_args: Any) -> None:
         """One clip of the queued sequence finished (``av_player`` plays ``_queued`` in order);

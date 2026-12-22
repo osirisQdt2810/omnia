@@ -1,9 +1,10 @@
 """The Pronunciation check's reviewer scripts, built from ``gui/reviewing/voice_answer/web`` (pure).
 
-:class:`PronunciationView` builds them: the button that opens the check on the answer side, the
-panel (redrawn whole from a payload each time something arrives) in a resizable side panel on
-the right (``gui/shell/kit/web/side-drawer.js``, built once on ``<body>``), and the snippets that
-close or remove it. Every value reaches a script as JSON and every word comes from Python (the reviewer's
+:class:`PronunciationView` builds them: the panel (redrawn whole from a payload each time
+something arrives) in a resizable side panel on the right (``gui/shell/kit/web/side-drawer.js``,
+built once on ``<body>``), the snippets that close or remove it, and an in-card button that
+opens the check (:meth:`~PronunciationView.button_js`; the reviewer opens the check from the
+bottom bar's 🗣 and its shortcut instead, and draws no button). Every value reaches a script as JSON and every word comes from Python (the reviewer's
 scripts hold no English, as :mod:`.view`'s ``LABELS`` pattern requires). The panel is the shared
 one (``gui/shell/kit/web/pronunciation-panel.js``, drawn from
 :class:`~omnia.core.intelligence.speech.pronunciation.check.CheckReport`'s payload), with the shared word drawing
@@ -106,7 +107,6 @@ class PronunciationView:
         shared = [_WORDS_JS, _SOURCE_JS, _PANEL_JS, _DRAWER_JS]
         return VoiceView.after_render(
             _JS["RENDER"]
-            .replace("/*__BOX__*/", _JS["BOX"])
             .replace("/*__PANEL__*/", "\n".join(shared))
             .replace("__PAYLOAD__", json.dumps(payload))
         )

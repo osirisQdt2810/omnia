@@ -20,6 +20,7 @@ from pydantic import Field
 from omnia.core.language.i18n import Help, Text
 from omnia.plugins.reviewing.voice_answer.cards import sections
 from omnia.plugins.reviewing.voice_answer.cards.note_type_fields import (
+    ONLY_WITH_KEY_PHRASES,
     WITH_KEY_PHRASES,
 )
 from omnia.plugins.reviewing.voice_answer.matching.score.hesitation import (
@@ -175,8 +176,10 @@ GRACE_PER_PHRASE = _row(
     le=5.0,
     step=0.25,
     unit=_PER_EXTRA_PHRASE,
-    # Drawn on the grace's row; hidden there on a note type with no key phrases.
+    # Drawn on the grace's row; hidden there on a note type with no key phrases, and said so
+    # on Voice Answer's own page, where no note type is chosen.
     requires=WITH_KEY_PHRASES,
+    shared_note=ONLY_WITH_KEY_PHRASES,
 )
 SLOW_SCORE = _row(
     SLOW_TITLE,

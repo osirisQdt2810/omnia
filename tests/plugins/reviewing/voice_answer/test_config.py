@@ -1178,6 +1178,9 @@ class TestTheKeyPhraseRows:
             assert "requires" not in rows[key]
             assert rows[key]["sharedNote"] == "Only for note types with key phrases"
         assert "requires" not in rows["grace_seconds"]["inline"]
+        assert rows["grace_seconds"]["inline"]["sharedNote"] == (
+            "Only for note types with key phrases"
+        )
         assert rows["key_phrases_field"]["control"] == "scope_note"
 
     def test_the_note_follows_the_language(self):

@@ -99,8 +99,9 @@ class _Review:
         return handle
 
     def fire(self, ms: int) -> None:
-        """Run every live timer set for ``ms`` (once each)."""
+        """Run every live timer set for ``ms`` (once each); there must be one."""
         due = [t for t in self.timers if t.ms == ms and not t.stopped]
+        assert due, f"no live {ms} ms timer to fire"
         for handle in due:
             handle.stopped = True
             handle.callback()
@@ -339,7 +340,8 @@ class TestMovingOnWhenItWasRight:
         review.rev.fire(MEDIA_GRACE_MS)  # nothing plays on the back: on at once
 
         ((card, grade),) = review.rev.graded
-        assert card == 1 and grade != 3  # the spoken score's grade, not Enter's Good
+        # Every key phrase said at once: the spoken score earns Easy, not Enter's Good.
+        assert (card, grade) == (1, 4)
         assert not review.rev.live(ANSWER_DELAY_MS)  # Auto Flip stood down
         assert review.rev.card.id == 2
 

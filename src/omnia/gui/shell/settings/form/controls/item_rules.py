@@ -10,6 +10,7 @@ sees it work before a save.
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -29,6 +30,8 @@ from omnia.core.language.notes.items.custom_rules import (
     CodeValidator,
 )
 from omnia.core.language.notes.items.splitting import ItemSplitter
+
+logger = logging.getLogger(__name__)
 
 #: How many notes a check runs on, and shows.
 NOTES = 20
@@ -99,11 +102,21 @@ class RuleCheck:
     ) -> list[str]:
         if kind == "items":
             return fields
-        return [
-            item
-            for field in fields
-            for item in self._reader.splitter(items_rule).split(field)
-        ][:NOTES]
+        try:
+            return self._items(items_rule, fields)
+        # Boundary: the target's own Items rule no longer works (a pattern that does not
+        # compile, a Python rule that cannot load or raises): the answer part being checked is
+        # tried on the items Auto reads, rather than the check failing on another rule.
+        except Exception:
+            logger.warning(
+                "settings: a target's Items rule failed; its items read as Auto"
+            )
+            return self._items(ExtractionRule(), fields)
+
+    def _items(self, rule: ExtractionRule, fields: list[str]) -> list[str]:
+        """The items ``rule`` reads from ``fields``, the first :data:`NOTES` of them."""
+        splitter = self._reader.splitter(rule)
+        return [item for field in fields for item in splitter.split(field)][:NOTES]
 
     def _regex(self, kind: str, pattern: str, samples: list[str]) -> dict[str, Any]:
         try:

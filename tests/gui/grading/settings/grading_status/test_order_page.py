@@ -339,6 +339,24 @@ class TestACopy:
         page.copy({"noteType": "77", "to": {"noteType": "78"}, "replace": True})
         assert page.payload("78")["rows"][0]["id"] == "voice_answer"
 
+    def test_a_copy_is_whole_and_replaces_the_targets_own(self, page):
+        # What 77 stores for a grader switched off now goes with the copy; what 78 stored
+        # for one is not kept beside it.
+        entry = {"name": "Vocab", "values": {"grader_order": {"gone_feature": 3}}}
+        stale = {"name": "Basic", "values": {"grader_order": {"other_gone": 9}}}
+        page.writes.repo.section["note_type_overrides"] = {"77": entry, "78": stale}
+        page.save({"ids": ["voice_answer", "answer_grading"], "noteType": "77"})
+
+        page.copy({"noteType": "77", "to": {"noteType": "78"}, "replace": True})
+
+        overrides = page.writes.repo.section["note_type_overrides"]
+        copied = overrides["78"]["values"]["grader_order"]
+        assert copied["gone_feature"] == 3 and "other_gone" not in copied
+        assert [r["id"] for r in page.payload("78")["rows"]][:2] == [
+            "voice_answer",
+            "answer_grading",
+        ]
+
     def test_nothing_of_its_own_or_no_target_is_refused(self, page):
         assert "error" in page.copy({"noteType": "77", "to": {"noteType": "78"}})
         assert "error" in page.copy({"noteType": "", "to": {"noteType": "78"}})

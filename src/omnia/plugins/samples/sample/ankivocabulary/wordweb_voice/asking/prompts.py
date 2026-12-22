@@ -3,7 +3,8 @@
 The synonym's and the opposite's prompts are short clips bundled with the AnkiVocabulary sample
 (``samples/ankivocabulary/prompts/``), made once with Omnia's Edge TTS (``en-US-AriaNeural``,
 silence trimmed): ``synonym-<letter>.mp3`` says "Synonym, starts with S", ``opposite-<letter>``
-"Opposite, starts with O". The word family plays the note's own sentence with a beep at the gap
+"Opposite, starts with O"; a letter with an accent is said as its plain letter (``é`` as ``e``),
+and one with no plain letter (``ø``) is asked with no prompt. The word family plays the note's own sentence with a beep at the gap
 (its field, made by Smart Notes), else the bundled "Word family: fill the gap".
 
 Pure: no ``aqt``/``anki`` import.
@@ -12,6 +13,7 @@ Pure: no ``aqt``/``anki`` import.
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 from omnia.plugins.samples.library.catalog import SampleCatalog
@@ -71,9 +73,17 @@ class PromptClips:
                 return (str(path),)
             return self._bundled(FAMILY_CLIP)
         name = _NAMES.get(blank.kind)
-        if not say or name is None or not blank.letter:
+        letter = self.plain_letter(blank.letter)
+        if not say or name is None or not letter:
             return ()
-        return self._bundled(name.format(letter=blank.letter))
+        return self._bundled(name.format(letter=letter))
+
+    @staticmethod
+    def plain_letter(letter: str) -> str:
+        """``letter`` without its accent (``é`` → ``e``): the clips cover a–z only; ``""`` for
+        a letter that has no plain form."""
+        plain = unicodedata.normalize("NFKD", letter).encode("ascii", "ignore").decode()
+        return plain if len(plain) == 1 and plain.isalpha() else ""
 
     @staticmethod
     def audio_file(value: str) -> str:

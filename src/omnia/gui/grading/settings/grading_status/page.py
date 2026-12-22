@@ -243,7 +243,9 @@ class GradingOrderPage(EmbeddedPage):
         }
 
     def copy(self, data: dict[str, Any]) -> dict[str, Any]:
-        """Copy the scope's own order onto the scope ``data["to"]`` names."""
+        """Copy the scope's own order onto the scope ``data["to"]`` names, whole: what it
+        stores for graders not registered now (switched off) as well, in place of the
+        target's own."""
         note_type, template = _scope(data)
         to = data.get("to")
         target = _scope(to) if isinstance(to, Mapping) else ("", "")
@@ -266,12 +268,17 @@ class GradingOrderPage(EmbeddedPage):
         label = f"{name} › {target[1]}" if target[1] else name  # i18n: keep (names)
         if self._order(*target)[1] and data.get("replace") is not True:
             return {"exists": label}
-        new = source_order.moved(source_order.ids())
+        stored = {**(self._own(note_type) or {})}
+        if template:
+            stored.update(self._template_own(note_type, template) or {})
+        new = {**stored, **source_order.moved(source_order.ids())}
         section = self._repo.raw_section(_PLUGIN_ID)
         if target[1]:
-            problem = self._write_template(target[0], target[1], section, new)
+            problem = self._write_template(
+                target[0], target[1], section, new, merge=False
+            )
         else:
-            problem = self._write_note_type(target[0], section, new)
+            problem = self._write_note_type(target[0], section, new, merge=False)
         if problem:
             return problem
         return {
@@ -284,11 +291,17 @@ class GradingOrderPage(EmbeddedPage):
         }
 
     def _write_note_type(
-        self, note_type: str, section: Mapping[str, Any], new: dict[str, int]
+        self,
+        note_type: str,
+        section: Mapping[str, Any],
+        new: dict[str, int],
+        *,
+        merge: bool = True,
     ) -> dict[str, Any]:
-        """Write ``note_type``'s own order (``{}``: none), merged onto its stored entry."""
+        """Write ``note_type``'s own order (``{}``: none), merged onto its stored entry
+        (``merge``) or in its place."""
         overrides = NoteTypeOverrides.of_section(section)
-        stored = (self._own(note_type) or {}) if new else {}
+        stored = (self._own(note_type) or {}) if new and merge else {}
         values = {_KEY: {**stored, **new}} if new else {}
         name = self._name_of(note_type)
         known = frozenset({_KEY})
@@ -303,8 +316,11 @@ class GradingOrderPage(EmbeddedPage):
         template: str,
         section: Mapping[str, Any],
         new: dict[str, int],
+        *,
+        merge: bool = True,
     ) -> dict[str, Any]:
-        """Write ``template``'s own order on ``note_type`` (``{}``: none), merged onto it."""
+        """Write ``template``'s own order on ``note_type`` (``{}``: none), merged onto it
+        (``merge``) or in its place."""
         stored = section.get(_TEMPLATES)
         table = {
             str(ntid): dict(templates)
@@ -315,7 +331,7 @@ class GradingOrderPage(EmbeddedPage):
         }
         templates = table.pop(note_type, {})
         if new:
-            own = self._template_own(note_type, template) or {}
+            own = (self._template_own(note_type, template) or {}) if merge else {}
             templates[template] = {**own, **new}
         else:
             templates.pop(template, None)

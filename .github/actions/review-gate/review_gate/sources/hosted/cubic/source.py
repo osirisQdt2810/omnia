@@ -17,8 +17,8 @@ Cubic's automatic reviews are off, so the source asks for one:
    :class:`FindingVerifier` drops one whose quoted code (the last line of the ``<file
    context>`` Cubic attaches to an inline comment) is not near its line at the head, or that
    calls a symbol or the tests missing when the head defines them, and a second provider must confirm it (:class:`Confirmer`; the verdict is posted
-   on the thread and cached like an adjudication); with no provider available it still
-   blocks. A resolved one is audited like any model finding (a fix, or an adjudicator's
+   on the thread, or for a summary-only finding as a PR comment, and cached like an
+   adjudication); with no provider available it still blocks. A resolved one is audited like any model finding (a fix, or an adjudicator's
    "not a defect").
 """
 
@@ -325,13 +325,38 @@ class CubicSource(HostedBotSource):
         )
 
     def _confirmed(self, finding: RawFinding, head_files: HeadFiles) -> bool:
-        """Whether a summary-only finding is confirmed (or nobody can say)."""
+        """Whether a summary-only finding is confirmed (or nobody can say).
+
+        It has no thread to cache the verdict on, so the verdict is posted as a PR comment
+        keyed like a thread's (:meth:`CrossCheck.dispute`): a rerun on the same code reads it
+        back instead of asking again, which could flip whether the unchanged finding blocks.
+        """
         if self.confirmer is None:
             return True
-        kept, _ = CrossCheck(self.confirmer, head_files, self._head).screen(
-            [finding], self.NAME
+        dispute = CrossCheck(self.confirmer, head_files, self._head).dispute(
+            finding, self.NAME
         )
-        return kept[0].severity in self.BLOCKING
+        posted = [
+            ((comment.get("user") or {}).get("login") or "", comment.get("body") or "")
+            for comment in self._api.issue_comments()
+        ]
+        verdict = Adjudication.posted(posted, dispute.key, confirmation=True)
+        if verdict is None:
+            try:
+                verdict = self.confirmer.adjudicate(dispute)
+            except NoAdjudicatorError as error:
+                print(
+                    f"::notice::{finding.path}:{finding.line} not cross-checked: {error}"
+                )
+                return True
+            try:
+                self._api.comment(
+                    f"Cubic summary finding on `{finding.path}:{finding.line}`:"
+                    f" {finding.title}\n\n{verdict.reply()}"
+                )
+            except ApiError as error:
+                print(f"::warning::could not post the confirmation: {error}")
+        return not verdict.clears
 
     @staticmethod
     def _summary_finding(review: CubicReview, finding: RawFinding) -> Finding:

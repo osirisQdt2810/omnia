@@ -6,7 +6,7 @@ answering wordweb by voice), asks it for one spoken answer at a time and grades 
 bands, without importing Voice Answer. Each answer is one :class:`~.turn.LentTurn`, heard with
 this computer's microphone and everything the card's own Voice Answer settings say; one turn at
 a time, and Voice Answer's own take is dropped first, so one microphone never serves two. A
-turn is heard on any card, one Voice Answer itself is switched off for included: that is the card
+turn is heard on any card, even when Voice Answer itself is switched off for it: that is the card
 it is lent for.
 
 No ``aqt`` import.

@@ -58,17 +58,23 @@ _BLANKS = [
 
 
 class _Voice(SpokenAnswers):
-    """Holds each ask until the test answers it; grades by fixed bands."""
+    """Holds each ask until the test answers it; grades by fixed bands. A cancelled ask's
+    answer is dropped, as the real one drops it, and kept in ``late``."""
 
     def __init__(self, answers_wordweb: bool = False) -> None:
         self.asked: list = []
         self.cancels = 0
+        self.late: list[str] = []
+        self._dropped: set[int] = set()
         self.answers_wordweb = answers_wordweb
 
     def ask(self, card, expected, done) -> None:
         self.asked.append((expected, done))
 
     def answer(self, heard: str, score: float, verdict: str = CORRECT) -> None:
+        if len(self.asked) - 1 in self._dropped:
+            self.late.append(heard)
+            return
         _expected, done = self.asked[-1]
         done(SpokenOutcome(heard, score, verdict))
 
@@ -77,6 +83,8 @@ class _Voice(SpokenAnswers):
 
     def cancel(self) -> None:
         self.cancels += 1
+        if self.asked:
+            self._dropped.add(len(self.asked) - 1)
 
     def ease_for(self, card, score):
         return 4 if score >= 0.95 else 3 if score >= 0.8 else 2 if score >= 0.5 else 1
@@ -330,8 +338,9 @@ class TestTheEnd:
         walker.answer_js(env.card)
 
         assert env.voice.cancels >= 1
-        # The turn dropped on the flip never lands: a late answer is ignored.
+        # The turn dropped on the flip never lands: a late answer is not delivered.
         env.voice.answer("fragile", 1.0)
+        assert env.voice.late == ["fragile"]
         assert len(env.voice.asked) == 2
         decision = env.ctx.ease.decide(env.card, 3, ease_max=4)
         assert decision.final == 1  # 33% → Again

@@ -817,6 +817,13 @@ class TestUnlisted:
         # An unlisted note type's form says it is off.
         assert _send(window, "open", noteType="42")["noteType"]["enabled"] is False
 
+    def test_a_switch_already_as_asked_writes_nothing_and_offers_no_undo(self, window):
+        answer = _send(window, "unlisted", on=True)
+
+        assert "switched" not in answer and answer["runUnlisted"] is True
+        assert "run_unlisted" not in window._manager.config.raw_section(_ID)
+        assert window._manager.reloaded == []
+
     def test_undo_puts_it_back(self, window):
         _send(window, "unlisted", on=False)
 

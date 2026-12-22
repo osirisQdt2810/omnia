@@ -202,8 +202,18 @@
         continue;
       }
       const span = (v / total) * 360;
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", arcPath(cx, cy, r, angle, angle + span));
+      // One slice that is the whole (all right, or all wrong) is a ring: an arc whose ends
+      // meet draws nothing.
+      const whole = span >= 360;
+      const path = document.createElementNS("http://www.w3.org/2000/svg",
+        whole ? "circle" : "path");
+      if (whole) {
+        path.setAttribute("cx", cx);
+        path.setAttribute("cy", cy);
+        path.setAttribute("r", r);
+      } else {
+        path.setAttribute("d", arcPath(cx, cy, r, angle, angle + span));
+      }
       path.setAttribute("fill", "none");
       path.setAttribute("stroke", p.color);
       path.setAttribute("stroke-width", stroke);

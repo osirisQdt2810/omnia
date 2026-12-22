@@ -30,14 +30,20 @@ def scoped_section(
 ) -> dict[str, Any]:
     """A stored Voice Answer section whose "Interview" note type (and some of its cards) has
     settings of its own, as the Note types / cards button stores them; ``switches`` stores a
-    scope's on/off switch (``""``: the note type, else a card of ``cards``)."""
+    scope's on/off switch (``""``: the note type, else a card), the scope stored with no
+    values of its own when ``note_type`` or ``cards`` does not give it any."""
     entry: dict[str, Any] = {"name": "Interview"}
     if note_type is not None:
         entry["values"] = note_type
     if cards:
         entry["cards"] = {name: {"values": values} for name, values in cards.items()}
     for scope, on in (switches or {}).items():
-        (entry["cards"][scope] if scope else entry)["enabled"] = on
+        if scope:
+            stored = entry.setdefault("cards", {}).setdefault(scope, {"values": {}})
+        else:
+            stored = entry
+            entry.setdefault("values", {})
+        stored["enabled"] = on
     return {**section, OVERRIDES_KEY: {str(NOTE_TYPE_ID): entry}}
 
 

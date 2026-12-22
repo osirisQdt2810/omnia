@@ -12,9 +12,10 @@ and each plugin's per-side statement only adds the plugin and re-syncs it.
 
 The same wrap can **hold** the template's plays (:meth:`MediaWatch.hold_script`): while
 something Anki's player says goes first (Voice Answer's spoken verdict and its pause, put in
-front of the side's sounds), a ``play()`` the template asks for waits, in order, until
-:meth:`MediaWatch.release_script` (or the hold's own timeout, so a card never stays silent).
-Anki's own ``[sound:]`` tags never pass through it.
+front of the side's sounds), a ``play()`` the template asks for, or an element that starts by
+itself (``autoplay``), waits, in order, until :meth:`MediaWatch.release_script` (or the hold's
+own timeout, so a card never stays silent); :meth:`MediaWatch.cancel_script` drops what is held
+when a new side shows. Anki's own ``[sound:]`` tags never pass through it.
 """
 
 from __future__ import annotations
@@ -51,3 +52,8 @@ class MediaWatch:
     def release_script() -> str:
         """Let the held plays go, in order (nothing when nothing holds them)."""
         return "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.release(); }"
+
+    @staticmethod
+    def cancel_script() -> str:
+        """End the hold and drop the held plays unplayed (a new side, or the reviewer closes)."""
+        return "if (window.__omniaMediaWatch) { window.__omniaMediaWatch.cancel(); }"

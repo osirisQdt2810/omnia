@@ -51,6 +51,15 @@ class _Form:
             before_write({"note_types": {}})
         return self.saved
 
+    #: What ``copy`` answers (a test sets it).
+    copied: dict = {}
+
+    def copy(self, source, target, language, *, replace, before_write=None):
+        self.asked.append(("copy", source, target, replace))
+        if before_write is not None and self.copied.get("copied"):
+            before_write({"note_types": {}})
+        return self.copied
+
 
 def _baked(document: str) -> dict:
     """The payload a drawn document carries."""
@@ -153,6 +162,40 @@ class TestItsOps:
         built.page.ops()["revert"]({})
 
         assert [_baked(document)["shown"] for document in built.drawn] == ["Vocab", ""]
+
+    def test_copy_hands_the_form_its_note_types_and_saves_once_copied(
+        self, built, monkeypatch
+    ):
+        monkeypatch.setattr(_Form, "copied", {"copied": "Verbs", "warning": ""})
+
+        answer = built.page.ops()["copy"](
+            {"from": "Vocab", "to": "Verbs", "replace": True}
+        )
+
+        assert answer == {"copied": "Verbs", "warning": ""}
+        assert built.forms[0].asked == [("copy", "Vocab", "Verbs", True)]
+        # Read again from what is stored, and the settings window told of the save.
+        assert len(built.forms) == 2 and built.saved == [True]
+        assert built.written == [{"note_types": {}}]
+
+    def test_a_copy_the_form_refuses_is_answered_as_it_is(self, built, monkeypatch):
+        refused = {"error": "Not copied — Verbs: no answer field."}
+        monkeypatch.setattr(_Form, "copied", refused)
+
+        answer = built.page.ops()["copy"]({"from": "Vocab", "to": "Verbs"})
+
+        assert answer == refused
+        assert built.forms[0].asked == [("copy", "Vocab", "Verbs", False)]
+        assert len(built.forms) == 1 and built.saved == [] and built.written == []
+
+    def test_revert_carries_the_notice_the_page_asks_for(self, built):
+        built.page.ops()["revert"]({"note_type": "Verbs", "notice": "Copied."})
+        built.page.ops()["revert"]({"notice": ["not words"]})
+
+        assert [_baked(document)["notice"] for document in built.drawn] == [
+            "Copied.",
+            "",
+        ]
 
     def test_revert_keeps_each_note_types_card_template_on_screen(self, built):
         built.page.ops()["revert"]({"note_type": "Vocab", "tabs": {"Vocab": "Recall"}})
