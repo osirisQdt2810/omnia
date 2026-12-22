@@ -183,6 +183,16 @@ class TestReviewTimeEvaluator:
         ReviewTimeEvaluator(_service(), lambda: settings).on_card_shown(_FakeCard(note))
         assert fake.updated == []
 
+    def test_skips_when_the_only_empty_row_is_not_meant_for_the_note(self, monkeypatch):
+        note = _FakeNote(1, "Basic", {"Word": "cat", "Def": "", "ExamCard": ""})
+        fake = _FakeCompat({1: note}, current=_FakeCard(note))
+        _patch(monkeypatch, fake)
+        config = _note_type_config()
+        config.fields[0] = config.fields[0].copy(update={"applies_when": "ExamCard"})
+        settings = SmartNotesSettings(note_types=[config], generate_at_review=True)
+        ReviewTimeEvaluator(_service(), lambda: settings).on_card_shown(_FakeCard(note))
+        assert not hasattr(fake, "uses_collection")  # no run was even started
+
     def test_no_redraw_when_card_moved_on(self, monkeypatch):
         note = _FakeNote(1, "Basic", {"Word": "cat", "Def": ""})
         other = _FakeNote(2, "Basic", {"Word": "dog", "Def": ""})

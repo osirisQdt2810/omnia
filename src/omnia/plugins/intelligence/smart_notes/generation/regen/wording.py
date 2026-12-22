@@ -62,6 +62,15 @@ def refusal(
     )
 
 
+def not_for_this_note(row: SmartNotesFieldConfig) -> FieldOutcome:
+    """Refuse a row the note is not meant for: its ``applies_when`` field is empty here."""
+    return FieldOutcome(
+        row.field,
+        STATUS_NO_RULE,
+        f"This field is only made on notes whose “{row.applies_when}” is filled.",
+    )
+
+
 def skip_message(
     rule: Optional[SmartNotesFieldRule],
     fields: dict[str, str],

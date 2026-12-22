@@ -667,6 +667,28 @@ class TestRegenerateRefusals:
         assert outcome.status == "no_rule"
         assert "no Smart Notes configuration" in outcome.message
 
+    def test_no_rule_for_a_row_the_note_is_not_meant_for(self, monkeypatch):
+        config = _config(
+            fields=[
+                _row("Definition", prompt="define {{Word}}"),
+                _row("Example", prompt="use {{Word}}", applies_when="Kind"),
+            ]
+        )
+        note = _FakeNote(
+            1, "Vocab", {"Word": "cat", "Kind": "", "Definition": "", "Example": ""}
+        )
+        note.tags = ["omnia::gen::blocked"]
+        service, _ = _build(monkeypatch, note, _settings(config))
+
+        assert service.field_states(1)["Example"] == "no_rule"
+        outcomes = {outcome.field: outcome for outcome in service.regenerate(1)}
+
+        assert outcomes["Example"].status == "no_rule"
+        assert "“Kind” is filled" in outcomes["Example"].message
+        assert outcomes["Definition"].status == "generated"
+        assert note["Example"] == ""
+        assert note.tags == []  # the run judged the whole note: Example is not its row
+
 
 class TestRegenerateRunOutcomes:
     def test_blocked_names_the_empty_hard_prerequisite(self, monkeypatch):

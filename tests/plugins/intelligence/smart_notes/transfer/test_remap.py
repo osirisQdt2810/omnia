@@ -103,6 +103,17 @@ class TestEveryPlaceAFieldNameIsWritten:
 
         assert out.fields[0].tools[0].params["mask"] == "none"
 
+    def test_the_rows_condition(self):
+        """Miss this and the row is meant for no note at all, and never runs."""
+        config = _config()
+        config.fields[1] = config.fields[1].copy(update={"applies_when": "Word"})
+
+        out, report = remap_note_type_config(config, RENAMES)
+
+        assert out.fields[1].applies_when == "Term"
+        assert out.fields[0].applies_when == ""
+        assert report.dropped_dependencies == []
+
     def test_the_note_type_name_when_asked(self):
         out, _ = remap_note_type_config(_config(), RENAMES, note_type_name="Target")
 
@@ -172,6 +183,15 @@ class TestFieldsWithNoCounterpart:
 
         assert out.fields[0].depends_on == []
         assert report.dropped_dependencies == ["Definition -> Example"]
+
+    def test_a_condition_on_a_field_with_no_counterpart_goes_with_it(self):
+        config = _config()
+        config.fields[1] = config.fields[1].copy(update={"applies_when": "Kind"})
+
+        out, report = remap_note_type_config(config, RENAMES)
+
+        assert out.fields[1].applies_when == ""
+        assert report.dropped_dependencies == ["Example -> Kind"]
 
     def test_a_dropped_base_field_is_reported(self):
         out, report = remap_note_type_config(_config(), {"Definition": "Meaning"})

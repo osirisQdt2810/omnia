@@ -32,6 +32,9 @@ Bạn thiết lập một note type từ vựng, rồi thêm từ *resilient*.
    - dòng ảnh vẽ đúng **Prompt** đã viết, nên hãy viết một cảnh ngắn, cụ thể (model ảnh chỉ đọc
      khoảng 50 từ đầu); riêng dòng **Image** của mẫu AnkiVocabulary nhờ model **Văn bản** đổi prompt
      của nó thành một cảnh như vậy, rồi mới vẽ.
+   - dòng chỉ dành cho một loại note thì chọn, dưới tên của nó, **Chỉ note có** một field mà loại
+     note đó điền, chẳng hạn field tạo ra thẻ của nó. Trên note để trống field đó, dòng này được để
+     nguyên: không tạo, không *bị chặn*, không bị tính. Mặc định là **Mọi note**.
    - Chưa biết viết gì? **✨ Auto-prompt** soạn sẵn các prompt.
 
    ![Bảng Field cuộn sang phải: Kiểu, Prompt, Nhà cung cấp và Model của mỗi dòng, và Giọng của dòng âm thanh](images/02-fields.vi.png)
