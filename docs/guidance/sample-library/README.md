@@ -73,7 +73,8 @@ What a sample's status asks of you:
 - **A sample can hold several note types** (Interview Prep holds Learning Quiz and Interview
   Speaking): its pane installs and updates them together, and lists them. They are not in the
   Samples list and have no Install button of their own: search finds them, and their panes keep
-  their guides and their own note type features.
+  their guides and their own note type features. One that ships no guide (each IELTS skill)
+  shows its sample's guide, opened on its own tab.
 
 ## When something looks wrong
 

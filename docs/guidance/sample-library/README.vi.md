@@ -75,7 +75,8 @@ Trạng thái của mẫu yêu cầu bạn làm gì:
 - **Một mẫu có thể gồm nhiều note type** (Interview Prep gồm Learning Quiz và Interview
   Speaking): khung của nó cài và cập nhật chúng cùng lúc, và liệt kê chúng. Chúng không có trong danh
   sách Mẫu và không có nút Cài riêng: tìm kiếm sẽ thấy chúng, và khung riêng của từng note type
-  vẫn giữ hướng dẫn và tính năng note type của nó.
+  vẫn giữ hướng dẫn và tính năng note type của nó. Note type nào không kèm hướng dẫn (mỗi kỹ năng
+  IELTS) thì hiện hướng dẫn của mẫu chứa nó, mở sẵn ở tab của chính nó.
 
 ## Khi có gì đó không đúng
 

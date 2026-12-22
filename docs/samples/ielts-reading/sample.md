@@ -23,7 +23,6 @@
       ]
     }
   ],
-  "hidden": true,
   "word_mastery": {
     "unlock_stability_days": 10,
     "unlock_retrievability": 0.85,

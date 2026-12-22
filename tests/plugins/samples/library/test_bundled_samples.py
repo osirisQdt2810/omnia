@@ -35,10 +35,11 @@ _GRADERS = (
 #: The samples that ship a study guide.
 _GUIDED = ["ankivocabulary", "interview-speaking", "learning-quiz"]
 #: Samples that install others (ADR-107): a guide and a version of their own, no screenshots.
-_BUNDLES = ["interview-prep"]
+_BUNDLES = ["interview-prep", "ielts"]
 _WITH_A_GUIDE = [*_GUIDED, *_BUNDLES]
 #: A sample guide's top-level sections, in order: one tab each (ADR-066). How to use is the
-#: worked study flow, setup included; Where is last.
+#: worked study flow, setup included; Where is last. A course bundle whose members ship no
+#: guide has one tab per member instead (ADR-130, :func:`_tabs`).
 _SECTIONS = {
     "en": (
         "## How to use",
@@ -363,10 +364,11 @@ class TestTheShippedLibrary:
         self, catalog, sample_id, language
     ):
         # Decision 14: one tab per top-level section, so the set and order are the tabs.
-        guide = catalog.get(sample_id).guide_in(language)
+        sample = catalog.get(sample_id)
+        guide = sample.guide_in(language)
 
-        assert [line for line in guide.splitlines() if line.startswith("## ")] == list(
-            _SECTIONS[language]
+        assert [line for line in guide.splitlines() if line.startswith("## ")] == _tabs(
+            catalog, sample, language
         )
 
     @pytest.mark.parametrize("sample_id", _GUIDED)
@@ -424,7 +426,7 @@ class TestTheShippedLibrary:
         self, catalog, sample_id, language
     ):
         sample = catalog.get(sample_id)
-        flow = _section(sample.guide_in(language), _SECTIONS[language][0])
+        flow = _section(sample.guide_in(language), _tabs(catalog, sample, language)[0])
         first = flow.split("\n2. ", 1)[0]
 
         assert "**Samples**" in first and f"**{sample.title}**" in first
@@ -1087,6 +1089,17 @@ def _heading_levels(text: str) -> list[str]:
     return [line.split(" ")[0] for line in text.splitlines() if line.startswith("#")]
 
 
+def _tabs(catalog: SampleCatalog, sample, language: str) -> list[str]:
+    """The top-level headings ``sample``'s guide must have, in order: ADR-066's four, or, for
+    a bundle whose members ship no guide of their own, one per member named as its pane names
+    the member (its role's title), in the members' order (ADR-130)."""
+    members = catalog.members(sample)
+    if not members or any(member.guides for member in members):
+        return list(_SECTIONS[language])
+    titles = [sample.manifest.member_roles[member.id].title for member in members]
+    return [f"## {title.vi if language == 'vi' else title}" for title in titles]
+
+
 def _section(guide: str, heading: str) -> str:
     """The top-level section ``heading`` opens, up to the next one (its tab's text)."""
     lines = guide.splitlines()
@@ -1299,3 +1312,144 @@ class TestEveryBundlesOwnDefaultsParse:
         feature = registered_sample_features()[feature_id]
 
         feature.config_model.parse_obj(defaults)
+
+
+#: IELTS's members in its order, and each one's Study Path card roles (ADR-128): the first card
+#: of each chain is a lesson (the note type's role, learn); the cards it opens play none, so a
+#: card Memory Stages has not opened yet never holds an Exam back; the Exam is the mock.
+_IELTS_ROLES = {
+    "ielts-listening": {"Echo": "none", "Exam": "mock"},
+    "ielts-reading": {"Spot": "none", "Judge": "none", "Exam": "mock"},
+    "ielts-writing": {"Fix": "none", "Draft": "none", "Exam": "mock"},
+    "ielts-speaking": {"Shadow": "none", "Talk": "none", "Exam": "mock"},
+}
+
+
+class TestTheIeltsBundle:
+    """IELTS (Academic): four skills installed as one, with a Study Path of its own."""
+
+    @staticmethod
+    def _decl(catalog):
+        (decl,) = catalog.get("ielts").manifest.features
+        return decl
+
+    @classmethod
+    def _settings(cls, catalog):
+        from omnia.plugins.samples.sample.interview_prep.study_path.config import (
+            StudyPathSettings,
+        )
+
+        return StudyPathSettings.parse_obj(dict(cls._decl(catalog).defaults))
+
+    def test_it_installs_the_four_skills_and_brings_study_path(self, catalog):
+        ielts = catalog.get("ielts")
+        decl = self._decl(catalog)
+
+        assert ielts.is_bundle and ielts.installable and ielts.note_type is None
+        assert ielts in catalog.samples() and ielts.title == "IELTS (Academic)"
+        assert [m.id for m in catalog.members(ielts)] == list(_IELTS_ROLES)
+        assert (decl.feature_id, decl.default_on) == ("study_path", True)
+        for member_id, card_roles in _IELTS_ROLES.items():
+            member = catalog.get(member_id)
+            templates = [t.name for t in member.note_type.templates]
+            assert catalog.bundle_of(member) is ielts
+            assert member in catalog.samples() and not member.guides
+            assert decl.for_member(member_id).note_type == {
+                "role": "learn",
+                "card_roles": card_roles,
+            }
+            assert set(card_roles) < set(templates) and templates[-1] == "Exam"
+
+    def test_its_defaults_are_study_paths_own_and_the_bundles_only_case(self, catalog):
+        settings = self._settings(catalog)
+
+        assert (settings.learn_stability_days, settings.learn_retrievability) == (
+            7,
+            0.85,
+        )
+        assert (settings.learned_share, settings.daily_mock_unlocks) == (0.8, 2)
+        # TestEveryBundlesOwnDefaultsParse reads this one with Study Path's model.
+        assert [case.id for case in _declared_defaults()] == ["ielts-study_path"]
+
+    @pytest.mark.parametrize(
+        ("deck", "group", "role"),
+        [
+            (
+                "IELTS::1 Listening::1 Learning::01 Part 1",
+                "IELTS::1 Listening",
+                "learn",
+            ),
+            ("IELTS::2 Reading::1 Learning", "IELTS::2 Reading", "learn"),
+            ("IELTS::3 Writing::2 Exam::Practice tests", "IELTS::3 Writing", "mock"),
+            ("IELTS::4 Speaking::2 Exam", "IELTS::4 Speaking", "mock"),
+        ],
+    )
+    def test_its_stage_decks_are_learning_and_exam_under_each_skill(
+        self, catalog, deck, group, role
+    ):
+        from omnia.plugins.samples.sample.interview_prep.study_path.rules import Role
+
+        layout = self._settings(catalog).layout()
+        place = layout.place(deck)
+
+        assert (place.group, place.role) == (group, Role(role))
+        assert layout.is_track(group)
+        assert layout.stage_names[Role.PRACTICE] == "" and layout.track_mock == ""
+
+    def test_its_path_is_learn_then_mock_on_its_own_pane(self, catalog):
+        from omnia.plugins.samples.sample.declarations import FeatureDeclarations
+        from omnia.plugins.samples.sample.interview_prep.study_path import (
+            StudyPathFeature,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.bundles import (
+            StudyPaths,
+        )
+        from omnia.plugins.samples.sample.interview_prep.study_path.rules import Role
+        from tests.plugins.samples.library.library_fakes import FakeRepo
+
+        samples = [catalog.get(i) for i in ("ielts", *_IELTS_ROLES)]
+        record = {
+            s.id: {
+                "version": s.manifest.version,
+                "note_type": s.note_type.name if s.note_type else "",
+                "tools": {},
+            }
+            for s in samples
+        }
+        names = [s.note_type.name for s in samples[1:]]
+        repo = FakeRepo({"sample_library": {"installed": record}})
+
+        scope = FeatureDeclarations(catalog, repo, names).resolver(StudyPathFeature)
+        paths = StudyPaths.of(scope.scope())
+        ielts = paths.get("ielts")
+
+        assert ielts.entries == {
+            catalog.get(i).note_type.name: ("learn", roles)
+            for i, roles in _IELTS_ROLES.items()
+        }
+        assert ielts.mock_waits_on is Role.LEARN
+        assert ielts.pane == "sample:ielts"
+        assert ielts.settings == self._settings(catalog)
+        assert paths.default.entries == {}
+
+    @pytest.mark.parametrize(
+        ("language", "line"),
+        [
+            ("en", "Not affiliated with or endorsed by the IELTS partners."),
+            ("vi", "Không liên kết với, cũng không được các đối tác IELTS chứng thực."),
+        ],
+    )
+    def test_it_says_it_is_not_affiliated_and_its_first_step_sets_up_every_grader(
+        self, catalog, language, line
+    ):
+        ielts = catalog.get("ielts")
+        first_tab = _section(
+            ielts.guide_in(language), _tabs(catalog, ielts, language)[0]
+        )
+        summary = ielts.manifest.summary
+
+        assert line in (summary.vi if language == "vi" else str(summary))
+        assert next(p for p in first_tab.split("\n\n")[1:] if p.strip()) == line
+        first_step = first_tab.split("\n2. ", 1)[0]
+        for grader in _GRADERS:
+            assert f"**{grader}**" in first_step, grader

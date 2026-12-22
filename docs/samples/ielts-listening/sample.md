@@ -23,7 +23,6 @@
       ]
     }
   ],
-  "hidden": true,
   "smart_notes": "smart_notes.json",
   "word_mastery": {
     "unlock_stability_days": 10,
