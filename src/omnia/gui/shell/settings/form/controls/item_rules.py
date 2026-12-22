@@ -4,7 +4,8 @@ Pure (no Qt; the notes are handed in). A Regex rule must compile; a Python rule 
 full check (:class:`~omnia.core.language.notes.items.custom_rules.CodeValidator`:
 compile, one subclass, the exact signature, a timed dry run) and, once it passes, is stored on
 this computer (:class:`~omnia.core.language.notes.items.custom_rules.CodeStore`), the page then keeping only the name it is stored
-under. Either way the check answers with what the rule made of the first notes, so the learner
+under. Either way the check answers with what the rule made of the first notes, one sample at
+a time (:class:`RuleSample`: what went in, the items or answer that came out), so the learner
 sees it work before a save.
 """
 
@@ -13,6 +14,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from omnia.core.language.i18n import t, tr
@@ -33,9 +35,8 @@ from omnia.core.language.notes.items.splitting import ItemSplitter
 
 logger = logging.getLogger(__name__)
 
-#: How many notes a check runs on, and shows.
+#: How many notes (or, for an Answer part, items) a check runs on: each is a sample it shows.
 NOTES = 20
-SHOWN = 5
 #: What a Python rule's editor starts with: the class to write, with its exact signature.
 SKELETONS = {
     "items": (
@@ -52,6 +53,31 @@ SKELETONS = {
     ),
 }
 _KINDS = {"items": (ITEMS, ItemSplitter), "answer_part": (ANSWER, AnswerPicker)}
+
+
+@dataclass(frozen=True)
+class RuleSample:
+    """What a rule made of one sample: a note's field (Items), or one item (Answer part).
+
+    Attributes:
+        input: The sample as the rule read it: the field's whole text, markup included.
+        output: What came out: the items, or the one answer part (none when the rule found
+            nothing).
+    """
+
+    input: str
+    output: tuple[str, ...]
+
+    @classmethod
+    def of(cls, sample: str, made: Any) -> RuleSample:
+        """``sample`` and what the rule returned for it (a list of items, a str, or None)."""
+        if isinstance(made, list):
+            return cls(sample, tuple(str(item) for item in made))
+        return cls(sample, (str(made),) if made else ())
+
+    def payload(self) -> dict[str, Any]:
+        """``{"input", "output": [...]}``, as the rule editor draws it."""
+        return {"input": self.input, "output": list(self.output)}
 
 
 class RuleCheck:
@@ -85,7 +111,9 @@ class RuleCheck:
             items_rule: The target's Items rule (an Answer part runs on its items).
 
         Returns:
-            ``{"ok", "problems": [line], "rule": stored rule or None, "results": [line]}``.
+            ``{"ok", "problems": [line], "rule": stored rule or None, "samples": [{"input",
+            "output": [...]}]}``: each sample checked, what went in and what came out
+            (:class:`RuleSample`).
         """
         if kind not in _KINDS:
             return self._refused(t("Unknown rule.", "Quy tắc không rõ."))
@@ -95,7 +123,7 @@ class RuleCheck:
             return self._regex(kind, str(posted.get("pattern", "")), samples)
         if mode == PYTHON:
             return self._python(kind, str(posted.get("source", "")), samples)
-        return {"ok": True, "problems": [], "rule": {"mode": "auto"}, "results": []}
+        return {"ok": True, "problems": [], "rule": {"mode": "auto"}, "samples": []}
 
     def _samples(
         self, kind: str, fields: list[str], items_rule: ExtractionRule
@@ -139,7 +167,7 @@ class RuleCheck:
             "ok": True,
             "problems": [],
             "rule": rule.stored(),
-            "results": _lines(samples, made),
+            "samples": _shown(samples, made),
         }
 
     def _python(self, kind: str, source: str, samples: list[str]) -> dict[str, Any]:
@@ -150,19 +178,19 @@ class RuleCheck:
                 "ok": False,
                 "problems": [tr(p) for p in report.problems],
                 "rule": None,
-                "results": [],
+                "samples": [],
             }
         slug = self._store.write(stored_as, source)
         return {
             "ok": True,
             "problems": [],
             "rule": ExtractionRule(PYTHON, code=slug).stored(),
-            "results": _lines(samples, list(report.results)),
+            "samples": _shown(samples, list(report.results)),
         }
 
     @staticmethod
     def _refused(problem: str) -> dict[str, Any]:
-        return {"ok": False, "problems": [problem], "rule": None, "results": []}
+        return {"ok": False, "problems": [problem], "rule": None, "samples": []}
 
     def source(self, rule: ExtractionRule) -> tuple[str, bool]:
         """A stored Python rule's code for the editor, and whether this computer has it."""
@@ -172,17 +200,9 @@ class RuleCheck:
         return (code or "", code is not None)
 
 
-def _lines(samples: Sequence[str], made: Sequence[Any]) -> list[str]:
-    """``sample → result`` for the first notes, as the check shows them."""
-    lines = []
-    for sample, value in list(zip(samples, made, strict=False))[:SHOWN]:
-        shown = " · ".join(value) if isinstance(value, list) else str(value or "—")
-        lines.append(
-            f"{_short(sample)} → {shown}"
-        )  # i18n: keep (a sample and its result)
-    return lines
-
-
-def _short(text: str) -> str:
-    plain = " ".join(re.sub(r"<[^>]*>", " ", text or "").split())
-    return plain if len(plain) <= 60 else plain[:59] + "…"
+def _shown(samples: Sequence[str], made: Sequence[Any]) -> list[dict[str, Any]]:
+    """Each sample checked and what the rule made of it, as the editor shows them."""
+    return [
+        RuleSample.of(sample, value).payload()
+        for sample, value in zip(samples, made, strict=False)
+    ]

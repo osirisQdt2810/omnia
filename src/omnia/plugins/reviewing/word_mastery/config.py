@@ -4,7 +4,10 @@ The flat settings apply everywhere (hold-back, releases to the front, the help a
 a choice gets, the reward a Level-2 round earns).
 Everything else is per note type, in the ``note_types`` MAP: its shared thresholds and one table
 per card template (:mod:`.stages.template_spec`, ADR-091), edited by the plugin's own page and
-read through :class:`NoteTypeMap`.
+read through :class:`NoteTypeMap`. An entry's ``enabled`` says whether the page lists it;
+``running = false`` (:data:`RUNNING_KEY`) switches a listed one off, as ADR-126's scope switch
+does a shared override's: its setup is kept, and Memory Stages neither asks nor unlocks on its
+cards.
 
 ADR-010: every field is defaulted and unknown keys are kept (``PersistedModel``): the flat keys
 of the stages and formats before ADR-091 stay stored and are ignored. The map's values are typed
@@ -32,6 +35,10 @@ from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
 #: The learner's own Python rules on this computer, under ``user_files`` (the plugin and its
 #: settings page read the same folder).
 CODE_FOLDER = "memory_stages"
+#: A listed note type's on/off switch (ADR-126's semantics, in this plugin's own map): only a
+#: stored ``false`` counts, and switching it back on drops the key. Not ``enabled``, which
+#: already says whether the page lists the note type (removing one keeps its setup).
+RUNNING_KEY = "running"
 
 
 class WordMasterySettings(PersistedModel):
@@ -41,7 +48,8 @@ class WordMasterySettings(PersistedModel):
         default_factory=dict,
         title="Note types",
         description=(
-            "``{note type: {enabled, <thresholds>, cue_penalties, daily_unlock_cap, "
+            "``{note type: {enabled, running, <thresholds>, cue_penalties, "
+            "daily_unlock_cap, "
             "templates: {card template: {answer_field, choices_field, cue_style, "
             "group_field, distinct_field, front_swaps, back_swaps, "
             "swap_share, swap_mask, unlocks_after}}}}`` (see ``stages/template_spec.py``). "
@@ -137,9 +145,10 @@ class NoteTypeMap:
     """The stored ``note_types`` map: read it leniently, write an edit without losing anything.
 
     Unticking a note type writes ``enabled: false`` instead of deleting the entry, so its setup
-    survives. An edit merges onto the stored entry — top level, then per template, then per
-    key — so a key, a template or a note type a newer Omnia added is written back as it was
-    (CONVENTIONS: a map-shaped page never rebuilds the map from what this build knows).
+    survives; switching a listed one off writes ``running: false`` (:data:`RUNNING_KEY`). An
+    edit merges onto the stored entry — top level, then per template, then per key — so a key,
+    a template or a note type a newer Omnia added is written back as it was (CONVENTIONS: a
+    map-shaped page never rebuilds the map from what this build knows).
     """
 
     def __init__(self, stored: Any) -> None:
@@ -159,9 +168,16 @@ class NoteTypeMap:
         return dict(entry) if isinstance(entry, dict) else {}
 
     def is_enabled(self, name: str) -> bool:
-        """The entry exists, is a table, and is not switched off."""
+        """The entry exists, is a table, and is listed (not removed from the page's list)."""
         entry = self._stored.get(name)
         return isinstance(entry, dict) and entry.get("enabled", True) is not False
+
+    def is_running(self, name: str) -> bool:
+        """Memory Stages runs on ``name``: it is listed and not switched off."""
+        return (
+            self.is_enabled(name)
+            and self._stored[name].get(RUNNING_KEY, True) is not False
+        )
 
     def setup(
         self, name: str, templates: Sequence[str], typed: Sequence[str]
@@ -174,7 +190,7 @@ class NoteTypeMap:
         templates_of: Callable[[str], Sequence[str]],
         typed_of: Callable[[str], Sequence[str]],
     ) -> dict[str, NoteTypeSetup]:
-        """Every enabled note type's setup.
+        """Every running note type's setup: listed, and not switched off.
 
         Args:
             templates_of: A note type's card templates, in order.
@@ -183,7 +199,7 @@ class NoteTypeMap:
         return {
             name: self.setup(name, templates_of(name), typed_of(name))
             for name in self._stored
-            if self.is_enabled(name)
+            if self.is_running(name)
         }
 
     def summary(self, name: str) -> str:
@@ -192,6 +208,11 @@ class NoteTypeMap:
             return (
                 "not set up for this note type: Memory Stages asks nothing on its cards and "
                 "locks none of them"
+            )
+        if not self.is_running(name):
+            return (
+                "switched off for this note type: its setup is kept, but Memory Stages asks "
+                "nothing on its cards and locks none of them"
             )
         entry = self.entry(name)
         tables = entry.get(TEMPLATES)
@@ -219,6 +240,22 @@ class NoteTypeMap:
         """
         merged = self.entry(name)
         merged["enabled"] = enabled
+        return {**self._stored, name: merged}
+
+    def with_running(self, name: str, running: bool) -> dict[str, Any]:
+        """The whole map with ``name`` switched on or off (the entry otherwise as is).
+
+        Off stores ``running: false``; on drops the key, so an entry that was never switched
+        off stays exactly as stored. An entry that is not a table is left alone: the page lists
+        only entries it can read.
+        """
+        if not isinstance(self._stored.get(name), dict):
+            return dict(self._stored)
+        merged = self.entry(name)
+        if running:
+            merged.pop(RUNNING_KEY, None)
+        else:
+            merged[RUNNING_KEY] = False
         return {**self._stored, name: merged}
 
     def with_note_type(

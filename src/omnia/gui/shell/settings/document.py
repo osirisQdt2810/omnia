@@ -34,12 +34,14 @@ from omnia.core.components.config.fields import ConfigField
 from omnia.core.language import i18n
 from omnia.gui.shell.guides.tabs import GuideTabs
 from omnia.gui.shell.kit.assets import (
+    copy_picker,
     deck_picker,
     info_marker,
     item_rule,
     model_source,
     read_asset,
     read_assets,
+    row_actions,
     script_safe,
     with_i18n,
     with_sender,
@@ -177,6 +179,10 @@ def build_settings_html(
             + "\n"
             + item_rule()[0]
             + "\n"
+            + row_actions()[0]
+            + "\n"
+            + copy_picker()[0]
+            + "\n"
             + read_asset(__file__, "web", "note-types.css")
         ),
         sidebar=Sidebar(categories, current=shown, open_sample=open_sample).html(),
@@ -194,8 +200,9 @@ def page_script() -> str:
     shared sender (``with_sender``), the guide tabs renderer a guide is read with, the shared
     two-source model picker a model field (and an AI feature's model row) is drawn with, the
     deck picker a deck field is drawn with (after the model picker's popup layer), the ⓘ a
-    setting's name carries when its help says more than its row's line, and the rule editor of
-    an ``item_sources`` field's rules.
+    setting's name carries when its help says more than its row's line, the rule editor of
+    an ``item_sources`` field's rules, and the Note types popover's row buttons and its Copy to…
+    (after the popup layer too).
     """
     cut = _PAGE_JS_PARTS.index("06-search.js")
     return with_sender(
@@ -206,6 +213,8 @@ def page_script() -> str:
                 deck_picker()[1],
                 info_marker()[1],
                 item_rule()[1],
+                row_actions()[1],
+                copy_picker()[1],
                 read_assets(__file__, "web", names=_PAGE_JS_PARTS[:cut]),
                 Previews.js(),
                 read_assets(__file__, "web", names=_PAGE_JS_PARTS[cut:]),

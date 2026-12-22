@@ -125,6 +125,21 @@ class TestWhatThePageDraws:
         assert types["chosen"] == ["Vocab", "Gone"]
         assert types["missing"] == ["Gone"]
 
+    def test_the_listed_ones_switched_off_and_every_stored_setup(self, repo):
+        stored = {
+            "Vocab": {**_ENTRY, "running": False},
+            "Verbs": {"enabled": False, "running": False},
+            "Words": {"enabled": True},
+        }
+        form, _ = _form(repo, stored, ["Vocab", "Verbs", "Words", "Basic"])
+
+        types = form.payload("en")["noteTypes"]
+
+        # Off: listed and switched off (a removed one is not listed at all).
+        assert types["off"] == ["Vocab"]
+        # A copy onto any of these replaces its setup, so the picker says so.
+        assert types["stored"] == ["Vocab", "Verbs", "Words"]
+
     def test_the_global_settings_in_the_learners_units(self, repo):
         form, _ = _form(repo, {}, [], hold_below=0.855, choice_spoken_penalty=0.2)
 
@@ -360,6 +375,64 @@ class TestSaving:
 
         assert _stored(repo)["Vocab"] == {**_ENTRY, "enabled": False}
 
+    def test_switching_a_note_type_off_writes_only_its_switch(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+
+        result = self._save(form, off=["Vocab"])
+
+        assert result == {"saved": True, "warning": ""}
+        assert _stored(repo)["Vocab"] == {**_ENTRY, "running": False}
+
+    def test_switching_it_on_again_drops_the_switch(self, repo):
+        form, _ = _form(repo, {"Vocab": {**_ENTRY, "running": False}}, ["Vocab"])
+
+        self._save(form, off=[])
+
+        assert _stored(repo)["Vocab"] == _ENTRY
+
+    def test_a_page_sending_no_switches_keeps_them(self, repo):
+        form, _ = _form(repo, {"Vocab": {**_ENTRY, "running": False}}, ["Vocab"])
+
+        self._save(form)
+
+        assert _stored(repo)["Vocab"]["running"] is False
+
+    def test_a_switch_and_an_edit_are_written_together(self, repo):
+        form, _ = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"]["cue_style"] = "scramble"
+
+        self._save(form, state, off=["Vocab"])
+
+        entry = _stored(repo)["Vocab"]
+        assert entry["running"] is False
+        assert entry["templates"]["Typing"]["cue_style"] == "scramble"
+
+    def test_an_answer_field_finding_stays_under_it(self, repo):
+        form, inspector = _form(repo, {"Vocab": _ENTRY}, ["Vocab"])
+        inspector.warnings["Vocab"] = [
+            SetupWarning.of(
+                "answer_empty_some", template="Typing", field="Front", count=1, total=4
+            ),
+        ]
+        state = _state(form, "Vocab")
+        state["templates"]["Typing"]["cue_style"] = "first_half"
+
+        result = self._save(form, state)
+
+        # Saved, and the line under the answer field says it: no callout over the page.
+        assert result == {"saved": True, "warning": ""}
+        (line,) = form.checks("Vocab", state, "en")
+        assert (line["row"], line["pair"], line["template"]) == (
+            "answer_field",
+            None,
+            "Typing",
+        )
+        assert line["text"] == (
+            "“Front” is empty in 1 of 4 notes checked; Memory Stages asks nothing on "
+            "those cards."
+        )
+
     def test_global_settings_untouched_stay_exact(self, repo):
         form, _ = _form(repo, {}, [], hold_below=0.855)
 
@@ -382,6 +455,21 @@ class TestCopying:
         assert result == {"copied": "Words", "warning": ""}
         assert _stored(repo)["Words"] == _ENTRY
         assert _stored(repo)["Vocab"] == _ENTRY
+
+    def test_the_switch_is_not_copied_and_the_target_keeps_its_own(self, repo):
+        source = {**_ENTRY, "running": False}
+        target = {"enabled": True, "running": False, "choice_below": 0.5}
+        form, _ = _form(
+            repo, {"Vocab": source, "Words": target}, ["Vocab", "Words", "Verbs"]
+        )
+
+        form.copy("Vocab", "Verbs", "en")
+        assert _stored(repo)["Verbs"] == _ENTRY
+        # The page reads the settings again after a copy.
+        form, _ = _form(repo, _stored(repo), ["Vocab", "Words", "Verbs"])
+        form.copy("Vocab", "Words", "en", replace=True)
+
+        assert _stored(repo)["Words"] == {**_ENTRY, "running": False}
 
     def test_a_stored_setup_switched_off_is_asked_about_too(self, repo):
         off = {"enabled": False, "choice_below": 0.5}
@@ -509,6 +597,8 @@ class TestFindingsAboutOnePair:
         ]
         # Each finding names its card template, so a blocking one marks that tab.
         assert [line["template"] for line in lines] == ["Typing", "Typing", ""]
+        # None of these sits under a setting.
+        assert [line["row"] for line in lines] == ["", "", ""]
         assert lines == form.note_type("Vocab", "en")["checks"]
 
 

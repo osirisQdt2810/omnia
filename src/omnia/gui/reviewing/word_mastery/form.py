@@ -18,10 +18,11 @@ of it:
   (:meth:`~MemoryStagesForm.preview_setup`);
 * what a save writes (:meth:`MemoryStagesForm.save`; the page saves each change as it is made),
   after the same check: a note type the learner added or changed whose setup cannot work is not
-  saved, and one that only looks wrong is saved with the warning said;
+  saved, and one that only looks wrong is saved with the warning said; a listed note type
+  switched off or on (its row's On/Off) writes only its ``running`` switch;
 * what a copy writes (:meth:`MemoryStagesForm.copy`): one note type's whole setup onto another
   of the collection, after the same check on the target; one managed already is replaced only
-  when asked.
+  when asked. The switch is not copied: the target keeps its own.
 
 What it must never do (CONVENTIONS Part 2): rebuild the stored map from what this build knows. It
 reads the RAW section and merges each edit onto the stored entry — top level, then per template,
@@ -64,6 +65,7 @@ from omnia.gui.reviewing.word_mastery.note_type_edit import NoteTypeEdit
 from omnia.gui.shell.guides.markdown import GuideMarkdown
 from omnia.gui.shell.settings.form.controls.item_rules import SKELETONS, RuleCheck
 from omnia.plugins.reviewing.word_mastery.config import (
+    RUNNING_KEY,
     NoteTypeMap,
     WordMasterySettings,
 )
@@ -139,9 +141,10 @@ class MemoryStagesForm:
         Returns:
             ``{"language", "ui", "styles", "noteTypes", "global", "lines", "terms"}``: the
             page's words; the cue styles offered; the note
-            types (the collection's, the chosen ones, those it lacks); the settings that apply
-            everywhere, in the learner's units, each with its ``group``; how a note type's
-            thresholds are laid out, one line per kind; and the Terms button's link.
+            types (the collection's, the chosen ones, those it lacks, the chosen ones switched
+            off, and every one with a setup stored, which a copy onto replaces); the settings
+            that apply everywhere, in the learner's units, each with its ``group``; how a note
+            type's thresholds are laid out, one line per kind; and the Terms button's link.
         """
         text = self._book.text(language)
         ui = text.ui
@@ -153,6 +156,10 @@ class MemoryStagesForm:
                 "collection": list(self._in_collection),
                 "chosen": self.chosen_on_open(),
                 "missing": [n for n in self._names if n not in self._in_collection],
+                "off": [
+                    n for n in self.chosen_on_open() if not self._map.is_running(n)
+                ],
+                "stored": self._map.names(),
             },
             "global": [
                 self._row(text, row, self._section.get(row.key)) for row in GLOBAL_ROWS
@@ -348,12 +355,13 @@ class MemoryStagesForm:
     def _checked(
         self, name: str, edit: Optional[NoteTypeEdit], text: HelpText
     ) -> list[dict[str, Any]]:
-        """The check's lines: each ``{"text", "blocks", "pair", "template"}``.
+        """The check's lines: each ``{"text", "blocks", "pair", "row", "template"}``.
 
         ``pair`` names the swap pair a finding is about (``{"template", "side", "from",
         "to"}``; None for one about no single pair): the page shows it beside that pair.
-        ``template`` is the card template it is about ("" for the note type): its tab is
-        marked when it blocks.
+        ``row`` names the setting a finding sits under instead, as a line of small text
+        (``answer_field``; "" for none). ``template`` is the card template it is about ("" for
+        the note type): its tab is marked when it blocks.
         """
         setup = self._setup_of(name, edit)
         return [
@@ -361,6 +369,7 @@ class MemoryStagesForm:
                 "text": w.text(text.ui),
                 "blocks": w.blocks,
                 "pair": w.pair(setup),
+                "row": w.row,
                 "template": str(dict(w.params).get("template", "")),
             }
             for w in self._inspector.check(name, setup)
@@ -420,9 +429,10 @@ class MemoryStagesForm:
         """Check the edit, then write the global settings and the note-type map back.
 
         Args:
-            posted: The page's edit: ``{"chosen": [note type], "global": {key: shown value},
-                "noteTypes": {note type: its block's state}}``, the latter only for the note
-                types the page opened.
+            posted: The page's edit: ``{"chosen": [note type], "off": [note type], "global":
+                {key: shown value}, "noteTypes": {note type: its block's state}}``: the listed
+                ones, those of them switched off (none sent: each keeps its switch), and the
+                blocks of the note types the page opened.
             language: The language anything said back is in.
             before_write: Called with the values about to be written, just before they are
                 (the settings window remembers what they replace, for its Undo).
@@ -452,7 +462,9 @@ class MemoryStagesForm:
                 )
             }
         values = self._globals(posted.get("global"))
-        values["note_types"] = self._note_types(chosen, edits)
+        values["note_types"] = self._switched(
+            self._note_types(chosen, edits), chosen, posted.get("off")
+        )
         rejected = self._repo.section_rejects(PLUGIN_ID, values)
         if rejected:
             return {
@@ -477,12 +489,12 @@ class MemoryStagesForm:
                     error=message_of(exc),
                 )
             }
-        # A finding about one swap pair is already shown under that pair (the page's check), so
-        # the callout says only the rest.
+        # A finding about one swap pair, or one under its setting, is already shown there (the
+        # page's check), so the callout says only the rest.
         lines = [
             line
             for name, line, warning in found
-            if warning.pair(self._setup_of(name, edits.get(name))) is None
+            if not warning.shown_in_place(self._setup_of(name, edits.get(name)))
         ]
         warning = (
             t(
@@ -534,6 +546,10 @@ class MemoryStagesForm:
             return {"exists": target}
         entry = json.loads(json.dumps(self._map.entry(source)))
         entry["enabled"] = True
+        # The switch is the target's own (ADR-126: Copy to does not copy it).
+        entry.pop(RUNNING_KEY, None)
+        if self._map.entry(target).get(RUNNING_KEY) is False:
+            entry[RUNNING_KEY] = False
         setup = NoteTypeSetup.of(
             target,
             entry,
@@ -566,8 +582,9 @@ class MemoryStagesForm:
                     error=message_of(exc),
                 )
             }
-        # A finding about one swap pair is shown under that pair on the redrawn page.
-        lines = [w.text(text.ui) for w in found if w.pair(setup) is None]
+        # A finding about one swap pair, or one under its setting, is shown there on the
+        # redrawn page.
+        lines = [w.text(text.ui) for w in found if not w.shown_in_place(setup)]
         warning = (
             t(
                 "Copied, but it looks wrong — {problems}",
@@ -578,6 +595,25 @@ class MemoryStagesForm:
             else ""
         )
         return {"copied": target, "warning": warning}
+
+    @staticmethod
+    def _switched(
+        stored: Mapping[str, Any], chosen: Sequence[str], posted: Any
+    ) -> dict[str, Any]:
+        """``stored`` with each listed note type switched as the page shows it.
+
+        Only a switch the page changed is written (on drops ``running``, off stores ``false``);
+        a page that sent no list (``posted`` not a list) leaves every switch as stored.
+        """
+        current = NoteTypeMap(stored)
+        if not isinstance(posted, list):
+            return current.raw()
+        off = {str(name) for name in posted}
+        for name in chosen:
+            running = name not in off
+            if current.is_enabled(name) and current.is_running(name) != running:
+                current = NoteTypeMap(current.with_running(name, running))
+        return current.raw()
 
     def _chosen(self, posted: Any) -> list[str]:
         """The note types the page lists now: names it may list, once each."""

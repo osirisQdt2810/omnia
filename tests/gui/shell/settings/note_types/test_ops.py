@@ -686,7 +686,7 @@ class TestItemSources:
             rule={"mode": "regex", "pattern": "[^;]+"},
         )
 
-        assert out["ok"] is True and out["results"]
+        assert out["ok"] is True and out["samples"]
 
     def test_item_preview_reads_each_source(self, window, sources_plugin, tmp_path):
         out = _ask(

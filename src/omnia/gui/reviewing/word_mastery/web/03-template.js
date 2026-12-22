@@ -1,17 +1,17 @@
   /*
    * Memory Stages' settings page, part 3 of 5 (a middle piece of the IIFE): one card template's
-   * panel, in three peer sections. ANSWER: its answer field and, once one is set, its two answer
-   * levels as tabs ([Level 1 | Level 2], one segmented control), each with its own form ticks
-   * (Level 1's with each form's option beside it: a choice's options, a cue's hint); with no
-   * answer field the section holds nothing else, and Memory Stages only swaps. SWAPS: when the
-   * card swaps (linked to the note type's Type thresholds until set here), the share, the front's
-   * and the back's pair lists. ADVANCED: how a choice's options are grouped (folded). Level 2's
-   * own body is part 4.
+   * panel, in three peer sections. ANSWER: its answer field (what the check says of it in small
+   * text right under it) and, once one is set, its two answer levels as tabs ([Level 1 | Level
+   * 2], one segmented control), each with its own form ticks (Level 1's with each form's option
+   * beside it: a choice's options, a cue's hint); with no answer field the section holds nothing
+   * else, and Memory Stages only swaps. SWAPS: when the card swaps (linked to the note type's Type
+   * thresholds until set here), the share, the front's and the back's pair lists. ADVANCED: how a
+   * choice's options are grouped (folded). Level 2's own body is part 4.
    */
 
   /**
    * @param {!Object} env The note type's block: data, state, fieldOptions, names, edited,
-   *     findings, pairDrawers, onThresholds.
+   *     findings, pairDrawers, rowDrawers, onThresholds.
    * @param {!Object} template What Python sent of the template.
    * @return {!Element}
    */
@@ -36,7 +36,8 @@
     }
 
     /**
-     * ANSWER: the answer field; once one is set, the level tabs, each with its own ticks.
+     * ANSWER: the answer field, with what the check says of it under it; once one is set, the
+     * level tabs, each with its own ticks.
      * @return {!Element}
      */
     function answerSection() {
@@ -50,6 +51,7 @@
           env.edited(true);
         }),
       ]));
+      box.body.appendChild(rowFindings("answer_field"));
       if (!values.answer_field) {
         box.body.appendChild(el("p", "ms-section-hint", ui.answer_none_hint));
         return box.node;
@@ -82,6 +84,29 @@
       box.body.appendChild(two);
       showLevel();
       return box.node;
+    }
+
+    /**
+     * What the check says of one setting of this template (`row`), one line of small text each
+     * right under it: muted, or red when it stops a save. Drawn again with each check.
+     * @param {string} key The setting.
+     * @return {!Element}
+     */
+    function rowFindings(key) {
+      const slot = el("div", "ms-field-hints");
+      function drawFindings() {
+        slot.textContent = "";
+        env.findings.rows.forEach(function (item) {
+          if (item.row === key && item.template === template.name) {
+            slot.appendChild(el("p", item.blocks ? "ms-field-hint ms-field-hint--blocks" :
+              "ms-field-hint", item.text));
+          }
+        });
+        slot.hidden = !slot.children.length;
+      }
+      env.rowDrawers[template.name + "\u001f" + key] = drawFindings;
+      drawFindings();
+      return slot;
     }
 
     /**

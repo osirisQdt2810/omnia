@@ -480,7 +480,7 @@ class TestTheNoteTypesButton:
         )
         head = self._head(model)
 
-        assert 'class="omnia-nt-button" data-id="a" data-own="false"' in head
+        assert 'class="omnia-nt-button" data-id="a" aria-haspopup="dialog"' in head
         assert '<span class="omnia-nt-badge">2</span>' in head
         # After Guide, before the master switch.
         assert head.index("omnia-guide") < head.index("omnia-nt-button")
@@ -490,13 +490,12 @@ class TestTheNoteTypesButton:
         model = dataclasses.replace(feature("a", configurable=True), note_type_count=0)
         assert '<span class="omnia-nt-badge" hidden>0</span>' in self._head(model)
 
-    def test_an_own_page_draws_the_button_without_a_badge(self):
-        model = dataclasses.replace(
-            feature("a", embedded=True), own_note_type_page=True
-        )
-        head = self._head(model)
+    def test_no_count_draws_no_button(self):
+        # A feature with nothing per note type, or with a page of its own listing its note
+        # types (Memory Stages: NoteTypeListing.badge is None for it).
+        head = self._head(feature("a", embedded=True))
 
-        assert 'data-own="true"' in head and "omnia-nt-badge" not in head
+        assert "omnia-nt-button" not in head
 
     def test_the_body_holds_a_hidden_banner_and_form_for_note_type_mode(self):
         model = dataclasses.replace(feature("a", configurable=True), note_type_count=1)

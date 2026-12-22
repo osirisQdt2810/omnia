@@ -55,10 +55,27 @@
 .omnia-ir-said { font-size: var(--t-help); color: var(--ok); }
 .omnia-ir-missing { margin: 4px 0; font-size: var(--t-help); color: var(--warn); }
 .omnia-ir-missing[hidden] { display: none; }
-.omnia-ir-problems, .omnia-ir-results { margin: 4px 0 0; padding-left: 18px; font-size: var(--t-help); }
-.omnia-ir-problems:empty, .omnia-ir-results:empty { display: none; }
+.omnia-ir-problems { margin: 4px 0 0; padding-left: 18px; font-size: var(--t-help); }
+.omnia-ir-problems:empty { display: none; }
 .omnia-ir-problems li { color: var(--danger); }
-.omnia-ir-results { font: 12px/1.45 var(--mono); color: var(--fg-muted); overflow-wrap: anywhere; }
+/* One sample of the check: Input (the field's text, as text), then Output (an item a line). */
+.omnia-ir-sample { margin-top: 6px; font-size: var(--t-help); }
+.omnia-ir-sample[hidden] { display: none; }
+.omnia-ir-sample-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.omnia-ir-sample-label { font-weight: 600; color: var(--fg-muted); }
+.omnia-ir-input {
+  max-height: 9em; overflow-y: auto; margin: 2px 0 6px; padding: 4px 8px;
+  font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg);
+  background: var(--control-bg); border: 1px solid var(--hairline); border-radius: var(--r-ctl);
+}
+.omnia-ir-output { margin: 2px 0 0; padding-left: 18px; font: 12px/1.45 var(--mono); overflow-wrap: anywhere; }
+.omnia-ir-none { margin: 2px 0 0; color: var(--fg-faint); }
+.omnia-ir-next {
+  min-width: 26px; height: 24px; padding: 0 6px; font: inherit; color: var(--fg); cursor: pointer;
+  border-radius: var(--r-ctl); border: 1px solid var(--control-border); background: var(--control-bg);
+}
+.omnia-ir-next:hover { background: var(--surface-2); }
+.omnia-ir-next:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (max-width: 520px) {
   .omnia-ir-custom { padding-left: 8px; }
   .omnia-ir-custom::before { left: 2px; }

@@ -350,11 +350,10 @@ Each row of the **Note types / cards** list has four icons, named when you point
 **Edit**, the switch (**On here: turn off** or **Off here: turn on**), **Copy to…** and **Remove**
 (×). Switched **Off**, a note type or card
 keeps its [note type settings](#note-type-settings), but the feature does not run on its cards:
-its row is greyer, and its page says "Off here". You can still edit it. A card follows its note
-type's switch unless you switch the card itself. **Run on other note types**, at the foot of the
-list, switched off, stops the feature on every note type the list does not name. A card listed on
-its own still runs, though its note type is not listed (that note type's other cards do not), and
-the cards of a listed note type follow it.
+its row is greyer, and its page says "Off here". You can still edit it. **Run on other note
+types**, at the foot of the list, switched off, stops the feature on every note type the list does
+not name. A card follows its own switch if it has one, else its note type's: a card listed on its
+own runs by default though its note type is not listed (that note type's other cards do not).
 
 ![Speaking (demo) on; Vocab (demo) › Synonym switched off, greyer, its switch saying "Off here: turn on"](images/18-note-type-rows.png)
 
@@ -371,9 +370,9 @@ Giving another note type or card the same [note type settings](#note-type-settin
 **Note types / cards** list, press a row's **Copy to…** icon and pick where they go. Its **On /
 Off** switch is not copied. One that already has settings of its own
 is asked about first (**Replace** or **Cancel**); **Undo** in the message takes the copy back.
-Grading Status' order (**Copy this order to**) and Memory Stages (**Copy this setup to…**) have
-their own on their pages; a Memory Stages setup the target note type cannot work with is not
-copied, and the page says why.
+Grading Status' order has its own on its page (**Copy this order to**). Memory Stages keeps its
+note types in a list on its own page, whose rows have the same **Copy to…**, switch and ×; a
+Memory Stages setup the target note type cannot work with is not copied, and the page says why.
 
 **Example**
 

@@ -1,0 +1,29 @@
+/* A note type row's icon buttons (row-action.js): Edit, On/Off, Copy to, remove. Each is named
+   by its tooltip only. Drawn on Omnia's design tokens, in the settings window's Note types
+   popover and in a page's own note type list alike. */
+.omnia-nt-acts { flex: none; display: flex; align-items: center; gap: 2px; }
+.omnia-nt-act {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: 26px; height: 26px; padding: 0; font: inherit; cursor: pointer;
+  color: var(--fg-muted); background: transparent; border: 0; border-radius: 6px;
+}
+.omnia-nt-act:hover { color: var(--fg); background: var(--hover); }
+.omnia-nt-act .omnia-glyph { display: inline-flex; }
+.omnia-nt-act .omnia-glyph svg {
+  width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.omnia-nt-switch[aria-pressed="true"] { color: var(--ok); }
+.omnia-nt-remove:hover { color: var(--danger); }
+.omnia-nt-act:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Omnia's own tooltip (never a browser title=): fixed to the window, placed under its button
+   by row-action.js, so a scrolling box cannot clip it. */
+.omnia-nt-tip {
+  position: fixed; top: 0; right: 0; z-index: 1;
+  padding: 5px 9px; border-radius: var(--r-ctl); white-space: nowrap;
+  font-size: var(--t-help); font-weight: 500;
+  color: var(--fg); background: var(--popover); border: 1px solid var(--hairline-strong);
+  box-shadow: var(--shadow-pop);
+  opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease);
+}
+.omnia-nt-act:hover .omnia-nt-tip, .omnia-nt-act:focus-visible .omnia-nt-tip { opacity: 1; }

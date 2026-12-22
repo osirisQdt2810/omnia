@@ -138,20 +138,20 @@ class TestBadge:
     def test_a_feature_without_flags_has_no_button(self):
         repo = types.SimpleNamespace(raw_section=lambda _id: {})
         word_lookup = get_registered()["word_lookup"]()
-        assert NoteTypeListing.badge(word_lookup, repo) == (None, False)
+        assert NoteTypeListing.badge(word_lookup, repo) is None
 
     def test_voice_answer_counts_its_scopes_like_audio_speed(self):
         repo = types.SimpleNamespace(raw_section=lambda _id: {OVERRIDES_KEY: _STORED})
         voice = get_registered()["voice_answer"]()
         speed = get_registered()["audio_speed"]()
-        assert NoteTypeListing.badge(voice, repo) == (6, False)
+        assert NoteTypeListing.badge(voice, repo) == 6
         assert NoteTypeListing.badge(voice, repo) == NoteTypeListing.badge(speed, repo)
 
     def test_a_flagged_feature_counts_its_stored_scopes(self):
         repo = types.SimpleNamespace(raw_section=lambda _id: {OVERRIDES_KEY: _STORED})
         typed = get_registered()["answer_grading"]()
-        assert NoteTypeListing.badge(typed, repo) == (6, False)
+        assert NoteTypeListing.badge(typed, repo) == 6
 
-    def test_an_own_page_passes_through_without_a_count(self):
+    def test_an_own_page_has_no_count_so_no_button(self):
         plugin = types.SimpleNamespace(own_note_type_page=True, config_model=None)
-        assert NoteTypeListing.badge(plugin, None) == (None, True)
+        assert NoteTypeListing.badge(plugin, None) is None

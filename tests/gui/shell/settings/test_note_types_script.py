@@ -28,7 +28,7 @@ from tests.gui.shell.settings.test_panel_script import _PAGE, _script
 #: hidden banner and form (``Panes._note_types_button``, ``Panes._note_type_html``).
 _PANE = """
 const ntButton = make(view, "button", {class: "omnia-nt-button", "data-id": "va",
-  "data-own": "false", "aria-expanded": "false"});
+  "aria-expanded": "false"});
 const badge = make(ntButton, "span", {class: "omnia-nt-badge"});
 const banner = make(view, "div", {class: "omnia-nt-banner", "data-nt-banner": "va"});
 banner.hidden = true;

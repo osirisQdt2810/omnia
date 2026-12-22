@@ -348,11 +348,11 @@ Mỗi dòng trong danh sách **Note type / thẻ** có bốn biểu tượng, hi
 **Sửa**, công tắc (**Đang bật ở đây: tắt** hoặc **Đang tắt ở đây: bật**), **Sao chép sang…** và
 **Gỡ** (×). Khi **Tắt**, note type hoặc thẻ vẫn giữ
 [cài đặt theo note type](#cài-đặt-theo-note-type), nhưng tính năng không chạy trên các thẻ của nó:
-dòng của nó xám hơn, và trang của nó ghi "Đang tắt ở đây". Bạn vẫn sửa được nó. Một thẻ theo công
-tắc của note type, trừ khi bạn bật/tắt riêng thẻ đó. Tắt **Chạy trên các note type khác** ở cuối
-danh sách thì tính năng dừng trên mọi note type không có trong danh sách. Một thẻ được liệt kê riêng
-vẫn chạy, dù note type của nó không có trong danh sách (các thẻ khác của note type đó thì không), và
-các thẻ của một note type có trong danh sách theo note type đó.
+dòng của nó xám hơn, và trang của nó ghi "Đang tắt ở đây". Bạn vẫn sửa được nó. Tắt **Chạy trên
+các note type khác** ở cuối danh sách thì tính năng dừng trên mọi note type không có trong danh sách.
+Một thẻ theo công tắc riêng của nó nếu có, nếu không thì theo công tắc của note type: thẻ được liệt
+kê riêng mặc định vẫn chạy, dù note type của nó không có trong danh sách (các thẻ khác của note type
+đó thì không).
 
 ![Speaking (demo) đang bật; Vocab (demo) › Synonym đã tắt, xám hơn, công tắc ghi "Đang tắt ở đây: bật"](images/18-note-type-rows.vi.png)
 
@@ -368,10 +368,10 @@ Auto Flip có 2 giây riêng cho *Vocab › Synonym*. Muốn tạm dừng nó �
 Cho note type hoặc thẻ khác cùng [cài đặt theo note type](#cài-đặt-theo-note-type): trong danh
 sách **Note type / thẻ**, nhấn biểu tượng **Sao chép sang…** của một dòng và chọn nơi nhận. Công tắc
 **Bật / Tắt** của nó không được sao chép. Nơi đã có cài đặt riêng sẽ được hỏi trước (**Thay
-thế** hoặc **Hủy**); **Hoàn tác** trong thông báo lấy lại bản sao. Thứ tự của Grading Status
-(**Sao chép thứ tự này sang**) và Memory Stages (**Sao chép thiết lập này sang…**) có nút riêng
-trên trang của chúng; thiết lập Memory Stages mà note type đích không dùng được sẽ không được sao
-chép, và trang nói rõ lý do.
+thế** hoặc **Hủy**); **Hoàn tác** trong thông báo lấy lại bản sao. Thứ tự của Grading Status có
+nút riêng trên trang của nó (**Sao chép thứ tự này sang**). Memory Stages giữ các note type của nó
+trong một danh sách trên trang riêng, mỗi dòng có cùng **Sao chép sang…**, công tắc và ×; thiết lập
+Memory Stages mà note type đích không dùng được sẽ không được sao chép, và trang nói rõ lý do.
 
 **Ví dụ**
 

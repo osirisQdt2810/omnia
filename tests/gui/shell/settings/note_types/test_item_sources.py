@@ -78,7 +78,9 @@ class TestCheck:
 
         assert out["ok"] is True
         assert out["rule"] == {"mode": "regex", "pattern": "[^;]+"}
-        assert out["results"] == ["recover; bounce back → recover · bounce back"]
+        assert out["samples"] == [
+            {"input": "recover; bounce back", "output": ["recover", "bounce back"]}
+        ]
 
     def test_a_bad_regex_is_refused(self, tmp_path):
         out = _ops(tmp_path).check(

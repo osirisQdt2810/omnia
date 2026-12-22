@@ -93,6 +93,35 @@ class TestNoteTypeMap:
         merged = NoteTypeMap(stored).with_note_type("Vocab", {}, {"Typed": {"a": 1}})
         assert merged["Vocab"]["templates"] == {"Typed": {"a": 1}, "Other": "keep"}
 
+    def test_a_listed_note_type_switched_off_has_no_setup_but_keeps_it(self):
+        stored = {
+            "Vocab": {"running": False, "templates": {"Typed": {"answer_field": "W"}}},
+            "Words": {"running": True, "templates": {}},
+        }
+        notes = NoteTypeMap(stored)
+
+        setups = notes.setups(lambda n: ["Typed"], lambda n: [])
+
+        assert list(setups) == ["Words"]
+        assert notes.is_enabled("Vocab") and not notes.is_running("Vocab")
+        assert notes.setup("Vocab", ["Typed"], []).spec("Typed").asks
+        assert "switched off" in notes.summary("Vocab")
+
+    def test_with_running_writes_only_false_and_on_drops_the_key(self):
+        stored = {"Vocab": {"enabled": True, "templates": {"T": {}}}, "Bad": "x"}
+
+        off = NoteTypeMap(stored).with_running("Vocab", False)
+        on = NoteTypeMap(off).with_running("Vocab", True)
+
+        assert off["Vocab"] == {
+            "enabled": True,
+            "running": False,
+            "templates": {"T": {}},
+        }
+        assert on["Vocab"] == stored["Vocab"]
+        # An entry that is not a table is listed by no page: left as stored.
+        assert NoteTypeMap(stored).with_running("Bad", False)["Bad"] == "x"
+
     def test_with_enabled_flips_only_the_flag(self):
         stored = {"Vocab": {"enabled": True, "templates": {"T": {}}}, "Bad": "x"}
         assert NoteTypeMap(stored).with_enabled("Vocab", False)["Vocab"] == {
@@ -104,5 +133,5 @@ class TestNoteTypeMap:
 
 class TestItsNoteTypesPage:
     def test_it_keeps_its_note_types_on_its_own_page(self):
-        # ADR-090: the settings window's Note types button opens Memory Stages' own list.
+        # ADR-090: Memory Stages' own page lists its note types; its header has no button.
         assert WordMasteryPlugin.own_note_type_page is True

@@ -453,7 +453,7 @@ class TestEverythingPerCardIsScopable:
         plugin = VoiceAnswerPlugin()
         plugin.id = "voice_answer"
 
-        assert NoteTypeListing.badge(plugin, repo) == (0, False)
+        assert NoteTypeListing.badge(plugin, repo) == 0
 
 
 class TestTheSpokenScore:

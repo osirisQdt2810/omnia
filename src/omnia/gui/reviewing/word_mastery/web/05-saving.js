@@ -127,8 +127,9 @@
 
   // --- saving ----------------------------------------------------------------------------
   /**
-   * What the learner did, as each save sends it. A note type's block goes with it while it
-   * differs from what it opened on, and for good once a save kept it.
+   * What the learner did, as each save sends it: the listed note types, those of them switched
+   * off, the shared settings, and the blocks. A note type's block goes with it while it differs
+   * from what it opened on, and for good once a save kept it.
    * @return {!Object}
    */
   function edit() {
@@ -139,7 +140,13 @@
         opened[name] = editor.state;
       }
     });
-    return {chosen: noteTypes.ordered(), global: readGlobal(), noteTypes: opened};
+    const chosen = noteTypes.ordered();
+    return {
+      chosen: chosen,
+      off: chosen.filter(function (name) { return !!off[name]; }),
+      global: readGlobal(),
+      noteTypes: opened,
+    };
   }
 
   // Each global setting's name, for the toast.
@@ -155,6 +162,10 @@
     after.chosen.concat(before.chosen).forEach(function (name) {
       const moved = (before.chosen.indexOf(name) < 0) !== (after.chosen.indexOf(name) < 0);
       if (moved && changed.indexOf(name) < 0) { changed.push(name); }
+    });
+    after.off.concat(before.off).forEach(function (name) {
+      const switched = (before.off.indexOf(name) < 0) !== (after.off.indexOf(name) < 0);
+      if (switched && changed.indexOf(name) < 0) { changed.push(name); }
     });
     Object.keys(after.noteTypes).forEach(function (name) {
       const was = name in before.noteTypes ?
@@ -195,13 +206,6 @@
   // when it is no longer in the list.
   const listed = noteTypes.ordered();
   noteTypes.select(listed.indexOf(P.shown) >= 0 ? P.shown : (listed.length ? listed[0] : null));
-  // The settings window's Note types button (this feature keeps its note types here, ADR-090):
-  // the list is brought into view, its search box ready to add one.
-  window.omniaOpenNoteTypes = function () {
-    if (listCard.scrollIntoView) { listCard.scrollIntoView({block: "start", behavior: "smooth"}); }
-    const search = listCard.querySelector("input");
-    if (search && search.focus) { search.focus(); }
-  };
   // Asked by the settings window before it closes or switches the language: what still waits
   // to be saved is saved, then `then` runs.
   window.omniaFlush = saver.flush;

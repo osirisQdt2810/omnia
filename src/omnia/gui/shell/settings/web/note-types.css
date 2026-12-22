@@ -21,36 +21,8 @@
 }
 .omnia-nt-badge[hidden] { display: none; }
 
-/* The popover: drawn in a popup layer of its own (gui/shell/kit/web/popup-layer.js). */
-.omnia-nt-layer {
-  position: fixed; top: 0; left: 0; width: 0; height: 0; z-index: var(--z-menu, 1000);
-}
-.omnia-nt-pop {
-  position: fixed; top: 0; left: 0; width: 320px; max-width: calc(100vw - 16px);
-  padding: 10px; color: var(--fg); background: var(--popover);
-  border: 1px solid var(--hairline-strong); border-radius: var(--r-group);
-  box-shadow: var(--shadow-pop); animation: omnia-fade var(--dur) var(--ease);
-}
-.omnia-nt-pop-title {
-  margin: 0 2px 8px; font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted);
-}
-.omnia-nt-search { width: 100%; margin-bottom: 6px; }
-.omnia-nt-list { max-height: 240px; overflow-y: auto; margin-bottom: 8px; }
-.omnia-nt-row {
-  display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 4px 4px 8px;
-  border-radius: 6px;
-}
-.omnia-nt-row[data-opens] { cursor: pointer; }
-.omnia-nt-row:hover { background: var(--hover); }
-.omnia-nt-row[hidden] { display: none; }
-.omnia-nt-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.omnia-nt-row-name {
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500;
-}
-.omnia-nt-row-note { font-size: var(--t-help); color: var(--fg-muted); }
-/* A card's row sits under its note type's, indented; a note type stored only through its cards
-   is a heading that opens nothing (ADR-098). */
-.omnia-nt-row--card { margin-left: 18px; }
+/* The popover: drawn in a popup layer of its own, its rows and their icon buttons the kit's
+   (gui/shell/kit/web/copy-picker.css, row-action.css); what only this popover shows is here. */
 .omnia-nt-group {
   padding: 8px 8px 2px; font-size: var(--t-cap); font-weight: 600; color: var(--fg-muted);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -63,32 +35,7 @@
 .omnia-nt-row[data-off] { background: var(--seg-bg); }
 .omnia-nt-row[data-off]:hover { background: var(--pressed); }
 .omnia-nt-row[data-off] .omnia-nt-row-name { color: var(--fg-muted); }
-/* A row's icon buttons: Edit, On/Off, Copy to, remove. Each is named by its tooltip only. */
-.omnia-nt-acts { flex: none; display: flex; align-items: center; gap: 2px; }
-.omnia-nt-act {
-  position: relative; display: inline-flex; align-items: center; justify-content: center;
-  flex: none; width: 26px; height: 26px; padding: 0; font: inherit; cursor: pointer;
-  color: var(--fg-muted); background: transparent; border: 0; border-radius: 6px;
-}
-.omnia-nt-act:hover { color: var(--fg); background: var(--hover); }
-.omnia-nt-act .omnia-glyph svg { width: 15px; height: 15px; }
-.omnia-nt-switch[aria-pressed="true"] { color: var(--ok); }
-.omnia-nt-remove:hover { color: var(--danger); }
-.omnia-nt-act:focus-visible, .omnia-nt-reset:focus-visible {
-  outline: 2px solid var(--focus); outline-offset: 2px;
-}
-/* Omnia's own tooltip (never a browser title=): fixed to the window, placed under its button
-   by 06-note-types.js, so the list's scrolling box cannot clip it. */
-.omnia-nt-tip {
-  position: fixed; top: 0; right: 0; z-index: 1;
-  padding: 5px 9px; border-radius: var(--r-ctl); white-space: nowrap;
-  font-size: var(--t-help); font-weight: 500;
-  color: var(--fg); background: var(--popover); border: 1px solid var(--hairline-strong);
-  box-shadow: var(--shadow-pop);
-  opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease);
-}
-.omnia-nt-act:hover .omnia-nt-tip, .omnia-nt-act:focus-visible .omnia-nt-tip { opacity: 1; }
-.omnia-nt-empty { margin: 2px 4px 6px; font-size: var(--t-help); color: var(--fg-muted); }
+.omnia-nt-reset:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .omnia-nt-pop .omnia-map-add { width: 100%; }
 
 /* Note-type mode (view or edit): the feature's own form (and the preview just above it) step

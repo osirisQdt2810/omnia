@@ -672,8 +672,8 @@ TEXT = HelpText(
         "field_none": "(không)",
         "choices_auto": "(đáp án của các note khác)",
         "always_open": "● luôn mở",
-        "status_open": "● Luôn mở",
-        "status_waits": "🔒 Mở khi {template} vững",
+        "status_open": "Luôn mở",
+        "status_waits": "Mở khi {template} vững",
         "status_open_count": "{open}/{total} note đã mở",
         "templates_title": "Các card template",
         "group_asking": "Cách hỏi",
@@ -741,6 +741,10 @@ TEXT = HelpText(
         ),
         "check_code": "Kiểm tra",
         "code_checked": "Đã kiểm tra và lưu trên máy tính này.",
+        "rule_input": "Đầu vào:",
+        "rule_output": "Đầu ra:",
+        "rule_nothing": "(không có gì)",
+        "rule_another": "Mẫu khác",
         "group_ladder": "Nấc thang",
         "move_up_after": "Lên nấc sau",
         "move_down_after": "Xuống nấc sau",
@@ -810,6 +814,14 @@ TEXT = HelpText(
         "warn_field_empty_some": (
             "{template}: “{field}” trống ở {percent} % số note đã kiểm tra "
             "({count}/{total}); các note đó giữ field cũ."
+        ),
+        "warn_answer_empty_all": (
+            "“{field}” trống ở mọi note đã kiểm tra: hãy chọn field chứa câu trả lời, hoặc "
+            "(không)."
+        ),
+        "warn_answer_empty_some": (
+            "“{field}” trống ở {count}/{total} note đã kiểm tra; Memory Stages không hỏi gì "
+            "trên các thẻ đó."
         ),
         "warn_mask_unmatched": (
             "{template}: không tìm thấy đáp án trong “{field}” ở {percent} % số "

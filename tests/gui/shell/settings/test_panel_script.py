@@ -16,11 +16,13 @@ from omnia.core.components.config.fields import ConfigField
 from omnia.core.components.config.schema import schema_from_model
 from omnia.core.registry import get_registered
 from omnia.gui.shell.kit.assets import (
+    copy_picker,
     deck_picker,
     info_marker,
     model_source,
     read_asset,
     read_assets,
+    row_actions,
     with_i18n,
     with_sender,
 )
@@ -187,6 +189,10 @@ def _script() -> str:
             + deck_picker()[1]
             + "\n"
             + info_marker()[1]
+            + "\n"
+            + row_actions()[1]
+            + "\n"
+            + copy_picker()[1]
             + "\n"
             + read_assets(
                 settings_html.__file__, "web", names=settings_html._PAGE_JS_PARTS

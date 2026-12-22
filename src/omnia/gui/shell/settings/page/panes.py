@@ -183,22 +183,20 @@ class Panes:
     def _note_types_button(feature: FeatureModel) -> str:
         """The header's Note types button (06-note-types), or "" for a feature with none.
 
-        With a count, its popover lists the note types that have settings of their own (the
-        badge, hidden at 0); a feature with a page of its own for them opens that page instead.
+        Its popover lists the note types that have settings of their own (the badge, hidden at
+        0). A feature that keeps them on a page of its own (Memory Stages) has none: that page
+        lists them (its count is None,
+        :meth:`~omnia.gui.shell.settings.note_types.listing.NoteTypeListing.badge`).
         """
-        own = feature.own_note_type_page
-        if feature.note_type_count is None and not own:
+        count = feature.note_type_count
+        if count is None:
             return ""
-        count = feature.note_type_count or 0
         badge = (
-            ""
-            if own
-            else f'<span class="omnia-nt-badge"{"" if count else " hidden"}>{count}</span>'
+            f'<span class="omnia-nt-badge"{"" if count else " hidden"}>{count}</span>'
         )
         return (
             f'<button type="button" class="omnia-nt-button" data-id="{html.escape(feature.id)}" '
-            f'data-own="{str(own).lower()}" aria-haspopup="{"false" if own else "dialog"}" '
-            'aria-expanded="false">'
+            'aria-haspopup="dialog" aria-expanded="false">'
             f'{icon_svg(ICONS["note_types"])}'
             f'{html.escape(t("Note types / cards", "Note type / thẻ"))}'
             f"{badge}</button>"

@@ -1,6 +1,6 @@
-/* The note types a settings page manages (note-type-list.js): the chosen ones, each with its ×,
-   and the box that adds another. Shared by Memory Stages' and Note Maintenance's pages, drawn
-   on Omnia's design tokens. */
+/* The note types a settings page manages (note-type-list.js): the chosen ones, each with its
+   icon buttons (row-action.css), and the box that adds another. Shared by Memory Stages' and
+   Note Maintenance's pages, drawn on Omnia's design tokens. */
 .ntl-title { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
 .ntl-list { display: flex; flex-direction: column; gap: 2px; }
 .ntl-item { display: flex; align-items: center; border-radius: 6px; }
@@ -13,11 +13,13 @@
 }
 .ntl-item[aria-selected="true"] .ntl-item-name { font-weight: 600; }
 .ntl-item[data-state="missing"] .ntl-item-name { font-style: italic; color: var(--fg-muted); }
-.ntl-item-remove {
-  flex: none; width: 24px; height: 24px; margin-right: 2px; padding: 0; font: inherit;
-  color: var(--fg-faint); background: none; border: 0; border-radius: 6px; cursor: pointer;
-}
-.ntl-item-remove:hover { color: var(--fg); background: var(--pressed); }
+/* A note type switched off keeps its settings, but the page's feature does not run on it: its
+   row sits on a sunken, greyer surface with muted words, as in the Note types popover. */
+.ntl-item[data-off] { background: var(--seg-bg); }
+.ntl-item[data-off]:hover { background: var(--pressed); }
+.ntl-item[data-off] .ntl-item-name { color: var(--fg-muted); }
+.ntl-item[data-off][aria-selected="true"] { background: var(--selected); }
+.ntl-item .omnia-nt-acts { margin-right: 2px; }
 .ntl-empty { margin: 6px 0; color: var(--fg-muted); }
 .ntl-hint { margin: 6px 0 0; font-size: var(--t-help); color: var(--fg-muted); line-height: 1.42; }
 .ntl-empty[hidden], .ntl-hint[hidden] { display: none; }
@@ -32,5 +34,5 @@
   cursor: pointer;
 }
 .ntl-btn:hover { background: var(--surface-2); }
-.ntl-item-name:focus-visible, .ntl-item-remove:focus-visible, .ntl-add-input:focus-visible,
+.ntl-item-name:focus-visible, .ntl-add-input:focus-visible,
 .ntl-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

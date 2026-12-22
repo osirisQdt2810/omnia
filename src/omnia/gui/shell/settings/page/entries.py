@@ -66,10 +66,9 @@ class FeatureModel:
     status_line: str = ""
     style: FeatureStyle = field(default_factory=lambda: feature_style("", ""))
     #: How many note types have settings of their own (its header's Note types badge), or
-    #: None when it offers none per note type (no button; ADR-090).
+    #: None when it has no button: it offers none per note type (ADR-090), or keeps them on a
+    #: page of its own (Memory Stages), which lists them.
     note_type_count: Optional[int] = None
-    #: Whether it keeps them on a page of its own (Memory Stages): the button opens that page.
-    own_note_type_page: bool = False
 
     @property
     def failed(self) -> bool:

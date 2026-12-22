@@ -160,8 +160,8 @@ class WordMasteryPlugin(FeaturePlugin):
     guide = "memory-stages"
     order = 35
     config_model = WordMasterySettings
-    # Its note types are set up on its own page (ADR-090): the header's Note types button opens
-    # that page's list.
+    # Its note types are set up on its own page (ADR-090), whose list has them all: its header
+    # has no Note types button.
     own_note_type_page = True
 
     def __init__(self) -> None:

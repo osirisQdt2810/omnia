@@ -15,14 +15,7 @@ import pytest
 
 from omnia.gui.reviewing.word_mastery import page as page_module
 from omnia.gui.reviewing.word_mastery.form import MemoryStagesForm
-from omnia.gui.shell.kit.assets import (
-    auto_save,
-    item_rule,
-    note_type_list,
-    read_asset,
-    with_i18n,
-    with_sender,
-)
+from omnia.gui.shell.kit.assets import item_rule, read_asset
 from omnia.plugins.reviewing.word_mastery.stages.setup_checks import SetupWarning
 
 _ENTRY = {
@@ -171,19 +164,7 @@ def _run(run_in_page, payloads: dict, *steps: str, before: str = "") -> list:
         }
         + before
     )
-    script = with_i18n(
-        with_sender(
-            "\n".join(
-                [
-                    note_type_list()[1],
-                    item_rule()[1],
-                    auto_save(),
-                    page_module.page_script(),
-                ]
-            )
-        )
-    )
-    return run_in_page(harness, script, *steps)
+    return run_in_page(harness, page_module.document_script(), *steps)
 
 
 class TestWhatItDraws:
@@ -307,8 +288,9 @@ class TestSaving:
 
         # Recall has 3 of its 40 cards open now: open in some notes.
         assert icon == "🔓"
+        # Its words, then the tab's icon.
         assert title == (
-            "Recall — 🔒 Opens when Synonyms is secure · 3 of 40 notes open"
+            "Recall — Opens when Synonyms is secure · 3 of 40 notes open 🔓"
         )
         assert checks["unlocks_after"] == "Synonyms"
 
@@ -493,20 +475,22 @@ class TestTheExplanations:
         assert asked == {"href": "terms.md"}
 
 
-class TestTheHeadersNoteTypesButton:
-    def test_it_brings_the_note_type_list_into_view_and_focuses_its_search(
+class TestTheBlocksHead:
+    def test_it_holds_the_check_alone_no_name_and_no_copy_picker(
         self, run_in_page, payloads
     ):
-        (focused,) = _run(
+        (head,) = _run(
             run_in_page,
             payloads,
-            "let seen = null; const input = q('.ms-list-card').querySelector('input');"
-            "input.focus = function () { seen = 'search'; };"
-            "q('.ms-list-card').scrollIntoView = function () {};"
-            "window.omniaOpenNoteTypes(); out.push(seen);",
+            "const top = q('.ms-editor-head');"
+            "out.push([top.children.map(function (c) { return c.className; }),"
+            " qa('h2').filter(function (h) { return h.textContent === 'Vocab'; }).length,"
+            " qa('.ms-editor select').filter(function (s) {"
+            "  return s.getAttribute('aria-label') === 'Copy this setup to'; }).length]);",
         )
 
-        assert focused == "search"
+        # The note type's name is its row in the list; it is copied from there.
+        assert head == [["ms-checks"], 0, 0]
 
 
 # The answer field's line of a template's row: its links, its pickers and its buttons.
@@ -552,9 +536,9 @@ class TestTheCardTemplatesTabs:
         assert marks == ["●", "🔒", "●"]
         assert counts == ["", "", ""]
         assert tips == [
-            "Typing — ● Always open",
-            "Synonyms — 🔒 Opens when Typing is secure",
-            "Recall — ● Always open",
+            "Typing — Always open ●",
+            "Synonyms — Opens when Typing is secure 🔒",
+            "Recall — Always open ●",
         ]
 
     def test_the_first_is_selected_and_only_its_settings_show(
@@ -570,8 +554,9 @@ class TestTheCardTemplatesTabs:
 
         assert selected == ["true", "false", "false"]
         assert shown == [True, False, False]
-        # Typing opens nothing itself, but Synonyms waits for it: the chain says so.
-        assert said == ["● Always open", "Typing → Synonyms"]
+        # Typing opens nothing itself, but Synonyms waits for it: the chain says so. The
+        # status reads its words, then its icon.
+        assert said == ["Always open ●", "Typing → Synonyms"]
 
     def test_a_tab_shows_its_settings_and_its_status_with_the_chain(
         self, run_in_page, payloads
@@ -585,7 +570,7 @@ class TestTheCardTemplatesTabs:
         )
 
         assert shown == [False, True, False]
-        assert said == "🔒 Opens when Typing is secure"
+        assert said == "Opens when Typing is secure 🔒"
         assert chain == "Typing → Synonyms"
 
     def test_a_template_open_in_some_notes_shows_how_many(self, run_in_page, payloads):
@@ -980,6 +965,51 @@ class TestFindingsUnderTheirPair:
         assert kind == ["ms-block"]
         assert top == ["A cloze note type."]
 
+    def test_an_answer_fields_finding_is_small_text_right_under_its_picker(
+        self, run_in_page, payloads
+    ):
+        under, top, again = _run(
+            run_in_page,
+            payloads,
+            _ANSWER_LINE + "replies.checks = [{text: '“Front” is empty in 1 of 3 notes"
+            " checked; Memory Stages asks nothing on those cards.', blocks: false,"
+            " pair: null, row: 'answer_field', template: 'Typing'},"
+            " {text: '“Back” is empty in every note checked.', blocks: true, pair: null,"
+            " row: 'answer_field', template: 'Recall'}];"
+            "const style = selectIn(rows()[0], 'forms_cue')[0];"
+            "style.value = 'scramble'; fire(style, 'change'); tick();"
+            "function hints(row) { const next = answerLine(row).nextSibling;"
+            " return next.classList.contains('ms-field-hints') && !next.hidden ?"
+            " next.children.map(function (p) { return [p.className, p.textContent]; }) :"
+            " null; }"
+            "out.push([hints(rows()[0]), hints(rows()[2])]);"
+            "out.push(q('.ms-editor-head').querySelectorAll('li').map("
+            " function (li) { return li.textContent; }));"
+            "replies.checks = [];"
+            "style.value = 'fill_blanks'; fire(style, 'change'); tick();"
+            "out.push(hints(rows()[0]));",
+        )
+
+        assert under == [
+            [
+                [
+                    "ms-field-hint",
+                    "“Front” is empty in 1 of 3 notes checked; Memory Stages asks "
+                    "nothing on those cards.",
+                ]
+            ],
+            # One that stops a save is in red, under its own template's picker.
+            [
+                [
+                    "ms-field-hint ms-field-hint--blocks",
+                    "“Back” is empty in every note checked.",
+                ]
+            ],
+        ]
+        # Nothing about the answer field at the top of the block.
+        assert top == []
+        assert again is None
+
 
 class TestTheStripAtANarrowWidth:
     """Many tabs, or long names, in a narrow pane: one row that scrolls, never a second row."""
@@ -1167,51 +1197,187 @@ class TestSwapWhen:
         assert relinked == [True, ["7", "85"]]
 
 
-class TestCopyThisSetup:
+# The row of a note type in the list, and its icon buttons.
+_ROWS = (
+    "function row(name) { return qa('.ntl-item').filter(function (r) {"
+    " return r.querySelector('.ntl-item-name').textContent === name; })[0]; }"
+    "function acts(name) { return row(name).querySelectorAll('.omnia-nt-act').map("
+    " function (b) { const tip = b.querySelector('.omnia-nt-tip');"
+    " return [b.className, b.getAttribute('aria-label'), tip ? tip.textContent : null,"
+    " b.getAttribute('aria-pressed')]; }); }"
+    "function picker() { return document.querySelector('.omnia-nt-copy-pop'); }"
+    "function target(name) { return picker().querySelectorAll('.omnia-nt-row').filter("
+    " function (r) { return r.getAttribute('data-name') === name; })[0]; }"
+)
+
+
+class TestTheRowButtons:
+    def test_on_off_copy_to_and_remove_named_by_their_tips(self, run_in_page, payloads):
+        (buttons,) = _run(run_in_page, payloads, _ROWS + "out.push(acts('Vocab'));")
+
+        # The settings window's popover's buttons, but Edit: a click on the row opens it.
+        assert buttons == [
+            ["omnia-nt-act omnia-nt-switch", "On here", "On here: turn off", "true"],
+            ["omnia-nt-act omnia-nt-copy", "Copy to…", "Copy to…", None],
+            [
+                "omnia-nt-act omnia-nt-remove ntl-item-remove",
+                "Remove from the list",
+                "Remove from the list",
+                None,
+            ],
+        ]
+
+    def test_off_greys_the_row_and_saves_the_switch_on_keeps_its_setup(
+        self, run_in_page, payloads
+    ):
+        off, saved, said, back = _run(
+            run_in_page,
+            payloads,
+            _ROWS + "fire(row('Vocab').querySelector('.omnia-nt-switch'), 'click');"
+            "out.push([row('Vocab').getAttribute('data-off'), acts('Vocab')[0]]);"
+            "out.push(saves().pop().data.edit.off); out.push(told.slice(-1));"
+            "fire(row('Vocab').querySelector('.omnia-nt-switch'), 'click');"
+            "out.push([row('Vocab').hasAttribute('data-off'),"
+            " saves().pop().data.edit.off]);",
+        )
+
+        assert off == [
+            "true",
+            ["omnia-nt-act omnia-nt-switch", "On here", "Off here: turn on", "false"],
+        ]
+        assert saved == ["Vocab"]
+        assert said == [["saved", "Vocab — saved", ""]]
+        assert back == [False, []]
+
+    def test_a_note_type_drawn_off_is_greyed(self, run_in_page, payloads):
+        drawn = {
+            **payloads,
+            "page": {
+                **payloads["page"],
+                "noteTypes": {**payloads["page"]["noteTypes"], "off": ["Vocab"]},
+            },
+        }
+
+        (shown,) = _run(
+            run_in_page,
+            drawn,
+            _ROWS + "out.push([row('Vocab').getAttribute('data-off'),"
+            " q('.ms-editor') !== null]);",
+        )
+
+        # Off, its setup is still there to edit.
+        assert shown == ["true", True]
+
+    def test_a_note_type_not_in_the_collection_can_only_be_removed(
+        self, run_in_page, payloads
+    ):
+        lost = {
+            **payloads,
+            "page": {
+                **payloads["page"],
+                "noteTypes": {
+                    **payloads["page"]["noteTypes"],
+                    "chosen": ["Vocab", "Gone"],
+                    "missing": ["Gone"],
+                },
+            },
+        }
+
+        (buttons,) = _run(
+            run_in_page,
+            lost,
+            _ROWS + "out.push(qa('.ntl-item')[1].querySelectorAll('.omnia-nt-act')"
+            ".map(function (b) { return b.className; }));",
+        )
+
+        assert buttons == ["omnia-nt-act omnia-nt-remove ntl-item-remove"]
+
+
+class TestCopyTo:
     def test_it_offers_the_other_note_types_and_asks_before_replacing(
         self, run_in_page, payloads
     ):
         offered, asked, sent_ = _run(
             run_in_page,
             payloads,
-            "const pick = q('.ms-copy').querySelector('select');"
-            "out.push(pick.children.map(function (o) { return o.value; }));",
+            _ROWS + "fire(row('Vocab').querySelector('.omnia-nt-copy'), 'click');"
+            "out.push([picker().querySelector('.omnia-nt-pop-title').textContent,"
+            " picker().querySelectorAll('.omnia-nt-row').map(function (r) {"
+            "  return [r.getAttribute('data-name'),"
+            "   r.querySelector('.omnia-nt-row-note').textContent]; })]);",
             "replies.copy = {exists: 'Verbs'};"
-            "pick.value = 'Verbs'; fire(pick, 'change'); tick();"
-            "out.push([q('.ms-copy-ask').hidden, q('.ms-copy-question').textContent]);",
+            "fire(target('Verbs'), 'click'); tick();"
+            "out.push(document.querySelector('.omnia-nt-replace-question').textContent);",
             "replies.copy = {copied: 'Verbs', warning: ''};"
-            "fire(q('.ms-copy-replace'), 'click'); tick();"
+            "fire(document.querySelector('.omnia-nt-replace'), 'click'); tick();"
             "out.push([sent.filter(function (e) { return e.op === 'copy'; })"
             ".map(function (e) { return [e.data.from, e.data.to, e.data.replace]; }),"
-            " told.slice(-1), last('revert').data.note_type]);",
+            " told.slice(-1), last('revert').data.note_type, picker()]);",
         )
 
-        assert offered == ["", "Verbs", "Basic"]
-        assert asked == [
-            False,
-            "Verbs already has its own Memory Stages setup. Replace it?",
+        assert offered == [
+            "Copy Vocab's setup to…",
+            [["Verbs", "Not set up yet"], ["Basic", "Not set up yet"]],
         ]
-        copies, said, redrawn = sent_
+        assert asked == "Verbs already has its own Memory Stages setup. Replace it?"
+        copies, said, redrawn, still_open = sent_
         assert copies == [["Vocab", "Verbs", False], ["Vocab", "Verbs", True]]
         assert said == [["saved", "Memory Stages setup copied to Verbs", ""]]
         assert redrawn == "Verbs"
+        assert still_open is None
+
+    def test_one_with_a_stored_setup_asks_first(self, run_in_page, payloads):
+        stored = {
+            **payloads,
+            "page": {
+                **payloads["page"],
+                "noteTypes": {
+                    **payloads["page"]["noteTypes"],
+                    "stored": ["Vocab", "Basic"],
+                },
+            },
+        }
+
+        note, copies = _run(
+            run_in_page,
+            stored,
+            _ROWS + "fire(row('Vocab').querySelector('.omnia-nt-copy'), 'click');"
+            "out.push(target('Basic').querySelector('.omnia-nt-row-note').textContent);"
+            "fire(target('Basic'), 'click');"
+            "out.push(ops().filter(function (op) { return op === 'copy'; }).length);",
+        )
+
+        assert note == "Has its own setup: a copy replaces it"
+        assert copies == 0
+
+    def test_its_button_closes_it_again(self, run_in_page, payloads):
+        (shown,) = _run(
+            run_in_page,
+            payloads,
+            _ROWS + "const copy = row('Vocab').querySelector('.omnia-nt-copy');"
+            "fire(copy, 'click'); const opened = !!picker();"
+            "fire(copy, 'click');"
+            "out.push([opened, !!picker(), copy.getAttribute('aria-expanded')]);",
+        )
+
+        assert shown == [True, False, "false"]
 
     def test_a_change_the_save_refuses_stops_the_copy(self, run_in_page, payloads):
         (seen,) = _run(
             run_in_page,
             payloads,
-            "replies.save = {error: 'Not saved — Vocab: no main card type.'};"
+            _ROWS + "replies.save = {error: 'Not saved — Vocab: no main card type.'};"
             "const style = selectIn(rows()[0], 'forms_cue')[0];"
             "style.value = 'scramble'; fire(style, 'change');"
-            "const pick = q('.ms-copy').querySelector('select');"
-            "pick.value = 'Verbs'; fire(pick, 'change'); tick();"
+            "fire(row('Vocab').querySelector('.omnia-nt-copy'), 'click');"
+            "fire(target('Verbs'), 'click'); tick();"
             "out.push([ops().filter(function (op) {"
-            " return op === 'copy' || op === 'revert'; }), pick.value, told.slice(-1)]);",
+            " return op === 'copy' || op === 'revert'; }), !!picker(), told.slice(-1)]);",
         )
 
         assert seen == [
             [],
-            "",
+            False,
             [["refused", "Not saved — Vocab: no main card type."]],
         ]
 
@@ -1221,9 +1387,10 @@ class TestCopyThisSetup:
         (notice,) = _run(
             run_in_page,
             payloads,
-            "replies.copy = {copied: 'Verbs', warning: 'Verbs has no Example field.'};"
-            "const pick = q('.ms-copy').querySelector('select');"
-            "pick.value = 'Verbs'; fire(pick, 'change'); tick();"
+            _ROWS
+            + "replies.copy = {copied: 'Verbs', warning: 'Verbs has no Example field.'};"
+            "fire(row('Vocab').querySelector('.omnia-nt-copy'), 'click');"
+            "fire(target('Verbs'), 'click'); tick();"
             "out.push(last('revert').data.notice);",
             before="delete window.omniaHost;",
         )
@@ -1248,9 +1415,24 @@ class TestCopyThisSetup:
         (told_,) = _run(
             run_in_page,
             payloads,
-            "replies.copy = {error: 'Not copied — Verbs: no answer field.'};"
-            "const pick = q('.ms-copy').querySelector('select');"
-            "pick.value = 'Verbs'; fire(pick, 'change'); tick(); out.push(told);",
+            _ROWS + "replies.copy = {error: 'Not copied — Verbs: no answer field.'};"
+            "fire(row('Vocab').querySelector('.omnia-nt-copy'), 'click');"
+            "fire(target('Verbs'), 'click'); tick(); out.push(told);",
         )
 
         assert told_ == [["refused", "Not copied — Verbs: no answer field."]]
+
+    def test_without_a_window_a_refused_copy_is_said_in_the_status_line(
+        self, run_in_page, payloads
+    ):
+        (status,) = _run(
+            run_in_page,
+            payloads,
+            _ROWS + "replies.copy = {error: 'Not copied — Verbs: no answer field.'};"
+            "fire(row('Vocab').querySelector('.omnia-nt-copy'), 'click');"
+            "fire(target('Verbs'), 'click'); tick();"
+            "out.push([q('.ms-status').textContent, q('.ms-status').hidden]);",
+            before="delete window.omniaHost;",
+        )
+
+        assert status == ["Not copied — Verbs: no answer field.", False]
