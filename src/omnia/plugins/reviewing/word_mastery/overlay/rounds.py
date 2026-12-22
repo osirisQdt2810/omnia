@@ -6,7 +6,9 @@ plan's :class:`~..stages.levels.Round`:
 * **accepted answers** — a Level-2 round declares the answers its typing box accepts on the core
   seam (:class:`~omnia.core.reviewer.answer_events.AcceptedAnswers`): any of the target's items when it is typed, the pinned item at
   a choice or a cue. Answer Grading then grades the typed answer against the closest of them,
-  and Voice Answer listens for them;
+  and Voice Answer listens for them. A Level-1 answer of items asked as a choice declares
+  itself as its option shows it (``a · b``, :meth:`~..stages.levels.Round.declares`): the pick
+  typed into the box is compared with that, not with the field's own ``a || b``;
 * **the item's sound** — the back plays the item's clip from the target's Sound field; with none,
   a spoken copy when the target says so (:class:`~..sound.speech.ItemSpeech`): made
   while the question is on screen, played when the answer shows if the card was drawn before it
@@ -68,11 +70,13 @@ class ReviewRound:
     def on_question(self, card: Any) -> None:
         """Declare what the box accepts, and get a spoken item ready."""
         self._unspoken = None
-        round_ = self._round(card, level=2)
+        round_ = self._round(card)
         if round_ is None:
             return
         drawn = self._drawn_on(card)
         asked = drawn.kind if drawn is not None else None
+        if not round_.declares(asked):
+            return
         self._answers.accepted.declare(int(card.id), round_.accepted(asked))
         item = round_.item
         if item is not None and not item.clip and round_.speak:
@@ -129,9 +133,12 @@ class ReviewRound:
             )
         return ease_tuple
 
-    def _round(self, card: Any, *, level: int) -> Optional[Round]:
+    def _round(self, card: Any, *, level: Optional[int] = None) -> Optional[Round]:
+        """``card``'s round (None: none, or not at ``level`` when one is named)."""
         if card is None:
             return None
         plan = self._plan_for(card)
         round_ = plan.round if plan is not None else None
-        return round_ if round_ is not None and round_.level == level else None
+        if round_ is None or level not in (None, round_.level):
+            return None
+        return round_

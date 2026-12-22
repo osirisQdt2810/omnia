@@ -34,3 +34,24 @@ class TestTheOrder:
 
     def test_an_empty_field_has_no_items(self):
         assert _SPLIT("") == [] and _SPLIT("<br>") == []
+
+
+class TestTheListedReading:
+    @pytest.mark.parametrize(
+        "field",
+        [
+            "pay off || in the long run",
+            "<ul><li>pay off</li><li>in the long run</li></ul>",
+            "<ol><li><b>pay off</b></li><li>in the long run</ol>",
+            "pay off ||<br>in the long run ||",
+        ],
+    )
+    def test_only_a_list_or_double_pipes_mark_items(self, field):
+        assert AutoSplitter.listed(field) == ["pay off", "in the long run"]
+
+    @pytest.mark.parametrize(
+        "field",
+        ["Yes, please", "colour; color", "tough<br>hardy", "a | b", "give up", ""],
+    )
+    def test_punctuation_inside_one_answer_marks_none(self, field):
+        assert AutoSplitter.listed(field) == []

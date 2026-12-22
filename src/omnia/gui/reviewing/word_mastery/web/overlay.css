@@ -98,10 +98,12 @@
   text-transform: uppercase;
   color: #6b7280;
 }
+/* The hint keeps its spacing: letters one space apart, words three, an answer's items " · ". */
 #omnia-mastery-overlay .omw-ov__cue {
   flex: 1;
   font-size: 17px;
   letter-spacing: 0.06em;
+  white-space: pre-wrap;
 }
 #omnia-mastery-overlay .omw-ov__button { flex: none; }
 /* The answer's box inside the hint, in place of its blank or at the end of the line. */

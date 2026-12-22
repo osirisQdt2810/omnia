@@ -13,7 +13,8 @@ khi hình giúp hiểu rõ hơn, và một **Ví dụ**. Những từ Anki và c
 Field mà một card template hỏi bạn nhớ ra, chọn cho từng card template trên trang của Memory
 Stages. Template có field đáp án được hỏi dạng [choice](#choice), [cue](#cue) hoặc
 [dạng gõ](#dạng-gõ); template không có thì tự nó không hỏi gì, chỉ [đổi field](#đổi-field) và
-[audio mặt sau](#audio-mặt-sau) có thể thay đổi nó.
+[audio mặt sau](#audio-mặt-sau) có thể thay đổi nó. Field liệt kê nhiều mục (*a || b*, hoặc một
+danh sách gạch đầu dòng) là một đáp án: hiện các mục tách nhau (*a · b*), và gợi ý từng mục một.
 
 **Ví dụ**
 

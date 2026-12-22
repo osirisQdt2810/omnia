@@ -13,7 +13,8 @@ interval, note type…) are in the shared [glossary](../glossary/README.md).
 The field a card template asks you to recall, set per card template on Memory Stages' page. A
 template with one is asked as a [choice](#choice), a [cue](#cue) or in the [type form](#type-form);
 one without asks nothing itself, and only its [swaps](#swap) and [back audio](#back-audio) can
-change it.
+change it. A field listing several items (*a || b*, or a bulleted list) is one answer: shown with
+its items apart (*a · b*), and hinted item by item.
 
 **Example**
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from omnia.core.language.notes.items import ItemReader
 from omnia.core.system import anki_compat
-from omnia.plugins.reviewing.word_mastery.overlay.pools import PoolSource
+from omnia.plugins.reviewing.word_mastery.overlay.pools import PoolSource, read_pool
 from omnia.plugins.reviewing.word_mastery.quiz import AnswerText
 from omnia.plugins.reviewing.word_mastery.stages.template_spec import (
     NoteTypeSetup,
@@ -47,4 +47,22 @@ class TestReadingItems:
             "hardy",
             "fragile",
             "weak",
+        }
+
+
+class TestReadingAnswers:
+    def test_a_field_listing_items_is_one_option_its_items_apart(self, monkeypatch):
+        rows = [
+            (1, {"KeyPhrases": "pay off || in the long run", "Part": "Part 1"}),
+            (2, {"KeyPhrases": "<ul><li>by and large</li><li>on the whole</li></ul>"}),
+            (3, {"KeyPhrases": "<b>at the end of the day</b>", "Part": "Part 1"}),
+        ]
+        monkeypatch.setattr(
+            anki_compat, "note_type_field_values", lambda _name, _fields: rows
+        )
+        pool = read_pool("IELTS Speaking", ("KeyPhrases", "Part", ""))
+        assert set(pool.pick(AnswerText("as a rule"), "s", count=3)) == {
+            "pay off · in the long run",
+            "by and large · on the whole",
+            "at the end of the day",
         }

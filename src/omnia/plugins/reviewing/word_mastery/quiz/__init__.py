@@ -2,7 +2,8 @@
 
 No ``aqt``/``anki`` imports. The overlay (:mod:`..overlay.builder`) asks any note type a question built
 from three of its fields, so everything here works on the PLAIN text of a field
-(:func:`omnia.core.language.notes.strip_markup` has already run) and never on markup.
+(:func:`omnia.core.language.notes.strip_markup` has already run) and never on markup; only
+:meth:`AnswerText.of_field` and :func:`plain_line` read a field's stored value into it.
 
 * :class:`AnswerText` — the answer a learner must recall: how a typed attempt is compared with
   it, which other spellings count as "the answer", and its letter hint (``g___ u_``).
@@ -53,6 +54,7 @@ from omnia.plugins.reviewing.word_mastery.quiz.text import (
     SENTENCE_WORDS,
     AnswerText,
     is_sentence,
+    plain_line,
     seeded_order,
     word_count,
 )
@@ -72,6 +74,7 @@ __all__ = [
     "HintStyle",
     "ScopedPool",
     "is_sentence",
+    "plain_line",
     "seeded_order",
     "word_count",
 ]

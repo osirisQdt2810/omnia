@@ -209,7 +209,9 @@ _SETTINGS = {
             With one set, the card is asked as a [choice](terms.md#choice), a
             [cue](terms.md#cue) or typed, by its memory, always in one box: the template's own
             typing box, else one added to the card (your card templates are never changed). At a
-            cue the box sits on the hint line. Say the answer and Voice Answer types it in.
+            cue the box sits on the hint line. Say the answer and Voice Answer types it in. A
+            field listing several items (a || b, or a list) is one answer: shown with its items
+            apart (a · b), and hinted item by item.
             """),
         example=_md("""
             mean2word with Word: a new word shows four words to pick from.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from omnia.plugins.reviewing.word_mastery.quiz import AnswerText, HintMaker, HintStyle
 from omnia.plugins.reviewing.word_mastery.stages.forms import CueForm, FormRequest
 
@@ -20,3 +22,24 @@ class TestTheHint:
 
     def test_an_answer_too_short_is_no_cue(self):
         assert _FORM.ask(FormRequest("1:1", AnswerText("up"), "random")) is None
+
+
+class TestAnAnswerOfItems:
+    @pytest.mark.parametrize(
+        "field",
+        [
+            "pay off || in the long run",
+            "<ul><li>pay off</li><li>in the long run</li></ul>",
+        ],
+    )
+    def test_each_item_is_hinted_and_the_items_kept_apart(self, field):
+        request = FormRequest("1:1", AnswerText.of_field(field), "first_last")
+        cue = _FORM.ask(request).cue
+        assert cue == "p _ y   o _ f   ·   i n   t _ e   l _ _ g   r _ n"
+        assert "|" not in cue
+
+    def test_every_style_keeps_the_items_apart(self):
+        answer = AnswerText.of_field("as a matter of fact || on the edge of town")
+        for style in HintStyle:
+            cue = _FORM.ask(FormRequest("1:2", answer, style.value)).cue
+            assert cue.count("   ·   ") == 1 and "|" not in cue
