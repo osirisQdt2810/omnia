@@ -298,11 +298,13 @@
                   "back_swaps": [
                     {
                       "from": "Definition (audio)",
-                      "to": "Example 1 (audio)"
+                      "to": "Example 1 (audio)",
+                      "with": []
                     },
                     {
                       "from": "Definition (audio)",
-                      "to": "Example 2 (audio)"
+                      "to": "Example 2 (audio)",
+                      "with": []
                     }
                   ]
                 },
@@ -313,7 +315,21 @@
                   "front_swaps": [
                     {
                       "from": "Definition",
-                      "to": "Example 1"
+                      "to": "Example 1",
+                      "with": [
+                        {
+                          "from": "Definition (audio)",
+                          "to": "Example 1 (audio)"
+                        },
+                        {
+                          "from": "Definition (cloze)",
+                          "to": "Example 1 (cloze)"
+                        },
+                        {
+                          "from": "Definition (cloze audio)",
+                          "to": "Example 1 (cloze audio)"
+                        }
+                      ]
                     }
                   ],
                   "swap_share": 1.0,
@@ -363,11 +379,13 @@
                   "back_swaps": [
                     {
                       "from": "Definition (audio)",
-                      "to": "Example 1 (audio)"
+                      "to": "Example 1 (audio)",
+                      "with": []
                     },
                     {
                       "from": "Definition (audio)",
-                      "to": "Example 2 (audio)"
+                      "to": "Example 2 (audio)",
+                      "with": []
                     }
                   ]
                 },
@@ -378,7 +396,21 @@
                   "front_swaps": [
                     {
                       "from": "Definition",
-                      "to": "Example 1"
+                      "to": "Example 1",
+                      "with": [
+                        {
+                          "from": "Definition (audio)",
+                          "to": "Example 1 (audio)"
+                        },
+                        {
+                          "from": "Definition (cloze)",
+                          "to": "Example 1 (cloze)"
+                        },
+                        {
+                          "from": "Definition (cloze audio)",
+                          "to": "Example 1 (cloze audio)"
+                        }
+                      ]
                     }
                   ],
                   "swap_share": 0.0,
@@ -415,11 +447,13 @@
               "back_swaps": [
                 {
                   "from": "Definition (audio)",
-                  "to": "Example 1 (audio)"
+                  "to": "Example 1 (audio)",
+                  "with": []
                 },
                 {
                   "from": "Definition (audio)",
-                  "to": "Example 2 (audio)"
+                  "to": "Example 2 (audio)",
+                  "with": []
                 }
               ]
             },
@@ -430,7 +464,21 @@
               "front_swaps": [
                 {
                   "from": "Definition",
-                  "to": "Example 1"
+                  "to": "Example 1",
+                  "with": [
+                    {
+                      "from": "Definition (audio)",
+                      "to": "Example 1 (audio)"
+                    },
+                    {
+                      "from": "Definition (cloze)",
+                      "to": "Example 1 (cloze)"
+                    },
+                    {
+                      "from": "Definition (cloze audio)",
+                      "to": "Example 1 (cloze audio)"
+                    }
+                  ]
                 }
               ],
               "swap_share": 0.0,

@@ -42,6 +42,20 @@ class TestEachBlanksPrompt:
             "opposite-f.mp3",
         ]
 
+    def test_an_accented_first_letter_says_its_plain_letter(self, tmp_path):
+        clips = _clips(tmp_path)
+        (clips.folder / "synonym-e.mp3").write_bytes(b"mp3")
+
+        said = clips.for_blank(
+            Blank(SYNONYM, "élan"), say=True, family_field="", media=tmp_path
+        )
+        none = clips.for_blank(
+            Blank(OPPOSITE, "øre"), say=True, family_field="", media=tmp_path
+        )
+
+        assert [Path(p).name for p in said] == ["synonym-e.mp3"]
+        assert none == ()
+
     def test_off_nothing_is_said_before_them(self, tmp_path):
         clips = _clips(tmp_path)
 
@@ -66,6 +80,20 @@ class TestEachBlanksPrompt:
         )
 
         assert said == (str(media / "fam-robust.mp3"),)
+
+    def test_a_sentence_file_missing_from_media_plays_the_bundled_clip(self, tmp_path):
+        clips = _clips(tmp_path)
+        media = tmp_path / "media"
+        media.mkdir()
+
+        said = clips.for_blank(
+            Blank(FAMILY, "robustness"),
+            say=True,
+            family_field="[sound:gone.mp3]",
+            media=media,
+        )
+
+        assert [Path(p).name for p in said] == [FAMILY_CLIP]
 
     def test_without_it_the_bundled_word_family_clip(self, tmp_path):
         clips = _clips(tmp_path)

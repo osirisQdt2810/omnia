@@ -10,11 +10,11 @@ Pure: no ``aqt``/``anki`` import.
 
 from __future__ import annotations
 
-import html
-import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
+
+from omnia.core.language.notes import strip_markup
 
 #: The kinds, in the order they are asked (the page's ``data-slot`` names).
 SYNONYM = "syn"
@@ -23,9 +23,6 @@ FAMILY = "fam"
 ORDER = (SYNONYM, OPPOSITE, FAMILY)
 #: Each kind's sign, as the card draws it.
 SIGNS = {SYNONYM: "≈", OPPOSITE: "≠", FAMILY: "⟲"}  # i18n: keep (symbols)
-
-_TAG = re.compile(r"<[^>]+>")
-_SPACES = re.compile(r"\s+")
 
 
 @dataclass(frozen=True)
@@ -64,12 +61,10 @@ class Blank:
             if not isinstance(item, Mapping):
                 continue
             kind = str(item.get("kind", ""))
-            answer = _plain(str(item.get("answer", "") or ""))
+            # An inline tag inside the word keeps it whole (``pay<b>off</b>``); a break is a space.
+            answer = strip_markup(
+                str(item.get("answer", "") or ""), keep_line_breaks=False
+            )
             if kind in ORDER and answer and kind not in found:
                 found[kind] = cls(kind, answer)
         return tuple(found[kind] for kind in ORDER if kind in found)
-
-
-def _plain(text: str) -> str:
-    """``text`` without markup, entities decoded, spaces collapsed."""
-    return _SPACES.sub(" ", html.unescape(_TAG.sub(" ", text))).strip()

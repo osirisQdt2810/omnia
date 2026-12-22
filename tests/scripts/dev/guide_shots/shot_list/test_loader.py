@@ -60,6 +60,31 @@ class TestTheShippedLists:
         known = set(get_registered()) | set(PROVIDER_SECTIONS)
         assert named <= known, sorted(named - known)
 
+    def test_every_swap_group_a_sample_list_writes_names_its_linked_pairs(self):
+        # A group without "with" links every companion field Memory Stages can infer, so a
+        # sample's shots set up its swaps with their links said, as its manifest does.
+        def groups(value):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key in ("front_swaps", "back_swaps") and isinstance(item, list):
+                        yield from item
+                    else:
+                        yield from groups(item)
+            elif isinstance(value, list):
+                for item in value:
+                    yield from groups(item)
+
+        missing = [
+            (shots.guide, group)
+            for shots in _SHIPPED.load_many([])
+            if shots.guide.startswith("samples/")
+            for config in (shots.config, *(shot.config for shot in shots.shots))
+            for group in groups(config)
+            if "with" not in group
+        ]
+
+        assert missing == []
+
     def test_no_two_pictures_share_a_path(self):
         paths = [
             ShotFile.path(shots.guide, shot.id, lang, theme)
