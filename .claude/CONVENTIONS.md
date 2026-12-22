@@ -245,7 +245,7 @@ That is the shape to avoid. When you write or move code:
   `listening/activity/{activity,registry}.py` + `standard/`, `robust/`, `neural/`;
   `providers/tts/{provider,registry}.py` + `edge/`, `google_cloud/` and the other engines;
   `matching/strategies/{strategy,registry}.py` + `exact/`, `phrase/`, `tolerant/`, `word/`;
-  `word_mastery/stages/forms/form.py` + `choice/`, `cue/`, `type/`;
+  `memory_stage/asking/forms/form.py` + `choice/`, `cue/`, `type/`;
   `note_maintenance/tasks/` one subpackage per task; `config/storage/` `files/` and
   `collection/`. Shared stages are sibling packages, not implementations. A subclass that other
   implementations build on (`native_runtimes/managed.py`'s `VenvRuntime`) is shared code and may
@@ -396,7 +396,7 @@ setting (`UiLanguage(repo).choose(code)`), never settings of their own.
   `guide.vi.md` files and Memory Stages help stays `help/en.py` / `help/vi.py`.
 
 **Vietnamese style:** natural and concise, written for a Vietnamese learner rather than word for
-word (the register of `gui/reviewing/word_mastery/help/vi.py`). **Protected terms stay English verbatim**,
+word (the register of `gui/reviewing/memory_stage/help/vi.py`). **Protected terms stay English verbatim**,
 optionally glossed once in parentheses after the term — `Hard (khó)`: plugin names, provider and
 model names, Omnia, Anki and its buttons and menus (Again, Hard, Good, Easy, Browse, Tools), note
 type, card template, deck, field, FSRS, stability, retrievability, the Memory Stages answer

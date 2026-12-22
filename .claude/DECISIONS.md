@@ -557,7 +557,7 @@ this ADR.
 ## ADR-010: Persisted config models tolerate unknown keys (`PersistedModel`), payload models stay strict
 
 **Date**: 2026-08-14
-**Status**: Accepted (one exception: the `typed_accuracy` → `answer_grading` rename and its one-way migration, ADR-094)
+**Status**: Accepted (two exceptions: the `typed_accuracy` → `answer_grading` rename and its one-way migration, ADR-094; the `word_mastery` → `memory_stage` rename, with the data moved once by hand, ADR-131)
 
 ### Context
 Every Omnia setting now lives in the **synced collection config** (ADR-006/ADR-008): `omnia.toml`
@@ -5968,3 +5968,31 @@ The tab order is already the members' order and the tab names are already the pa
 ### Alternatives considered
 - A guide per member (rejected: the install step, graders, Study Path and deck tree four times over).
 - A manifest key naming each member's tab (rejected: the members' order and role titles already say it).
+
+## ADR-131: Rename `word_mastery` → `memory_stage` (supersedes ADR-010's never-rename rule for this rename only)
+
+**Date:** 2026-12-23
+**Status:** Accepted (an exception to ADR-010 for this one rename)
+
+### Context
+Memory Stages was built as "Word Mastery", and its id `word_mastery` is persisted: the plugin id and its entry in the `enabled` map, its config section (`note_types` with each note type's setup and `running` switch, the unlock counters), its `pycmd` namespace (`omnia:word_mastery:<op>`), the samples' manifest key, and every place another component names it by id (the Sample Library's `note_types` link, the interface language's first guess, the guides' setting markers, the card-hold owner, the `.forms` capability). CONVENTIONS, after ADR-010, forbids renaming a persisted name. Learners have seen "Memory Stages" since 2026-12-03, while the code kept saying `word_mastery` in about 230 files, so every reader translated between the two. Omnia is still experimental: its one user's data can be moved by hand.
+
+### Decision
+- **One name.** The id is `memory_stage`: `@register("memory_stage")`, its config section and `[plugins]` entry, `omnia:memory_stage:<op>`, the `memory_stage.forms` capability, the card-hold owner, the samples' `memory_stage` manifest key (each sample that had one is bumped a patch version with a changes note) and the guides' setting markers. The packages move to `plugins/reviewing/memory_stage/` and `gui/reviewing/memory_stage/` (tests mirror them); the classes are `MemoryStagePlugin`, `MemoryStageSettings`, `MemoryStageDialog` and `MemoryStageEntry`. Under the new name `stages/` and `stages/memory.py` repeat a word of their own path (`test_names` R8), so the package that works out how a card is asked is `asking/` (`recall.py`, `forms/asker.py`).
+- **No back-compat.** No `former_ids` entry, no `SectionRename`, no alias, no notice: Omnia ships no migration for this rename, and core still names no plugin.
+- **The data is moved once, by hand.** A private one-off script, run with Anki closed on each machine, backs up the collection and renames the key in Omnia's collection config (the `enabled` map, the feature section, any other `omnia:*` entry that keys by id) and anything under the add-on's `user_files/` named after the plugin.
+- **Unchanged:** the interface name "Memory Stages" and the guide folder `docs/guidance/memory-stages`; the card custom-data keys `omwl`/`omws` (stored in cards, and not the id); the overlay's `omw-` CSS classes and `#omnia-mastery-overlay`; the rules folder `user_files/memory_stages`.
+- ADR-010's rule still holds for every other persisted name.
+
+### Rationale
+A rename that ADR-094's machinery could carry forever buys nothing when the only stored copy belongs to the maintainer: one script run per machine costs less than a shim that every later reader must understand, and the code then reads as the learner speaks.
+
+### Consequences
+- (+) The id, the code, the config and the docs say the feature's name.
+- (−) A machine that runs this Omnia before its data is moved shows Memory Stages off and not set up; an older Omnia on a synced machine does not know `[memory_stage]`. Move the data and update every machine together.
+- (−) Installed samples are offered an update that changes nothing on their cards.
+
+### Alternatives considered
+- ADR-094's one-way move at startup (`former_ids` + `SectionRename`): rejected — a compatibility path kept in core for one user's one-time move.
+- Keeping `word_mastery`: rejected — the name mismatch is paid by every reader of the code.
+- Renaming `omwl`/`omws` too: rejected — every locked card's custom data would have to be rewritten.

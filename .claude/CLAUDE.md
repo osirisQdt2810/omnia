@@ -69,7 +69,7 @@ src/omnia/                  # SOURCE-ONLY add-on package — assembled into Anki
 │   └── sync/               # pulling part of one machine's Omnia setup onto another (ADR-020)
 ├── plugins/                # plugins/<section>/<plugin>/ (ADR-062, ADR-063); every plugin root = __init__.py + config.py
 │   ├── __init__.py         #   only; the rest are subpackages named for what the code does (no fixed template)
-│   ├── reviewing/          # audio_speed, auto_flip, voice_answer/{listening,matching,feedback,panel,reviewer}, word_mastery
+│   ├── reviewing/          # audio_speed, auto_flip, voice_answer/{listening,matching,feedback,panel,reviewer}, memory_stage
 │   ├── grading/            # answer_grading/{scoring,stats}, overdue_guard, settings/{display_interval, grading_status}
 │   ├── editing/            # note_maintenance
 │   ├── intelligence/       # phrase_check, smart_notes/{engine,toolbox,authoring,generation,clippers,transfer}
