@@ -67,3 +67,20 @@ class TestUnreadableFile:
         gone = RawFinding("gone.py", 5, "Major", "Leak", "Why.", "x")
         (kept,), unconfirmed = screen(judge, findings=[gone])
         assert kept.severity == "Major" and unconfirmed == 0 and judge.asked == []
+
+
+class TestDisputeKey:
+    def check(self, pr=None) -> CrossCheck:
+        return CrossCheck(Confirmer([]), HeadFiles(pr or FakePullRequest(), HEAD), HEAD)
+
+    def test_the_same_finding_on_the_same_code_has_the_same_key(self):
+        first = self.check().dispute(major(), "groq")
+        again = self.check().dispute(major(), "groq")
+        assert first.key and first.key == again.key
+
+    def test_other_words_make_another_key(self):
+        other = RawFinding(PATH, 5, "Major", "Token logged", "Why.", head_line(5))
+        assert (
+            self.check().dispute(major(), "groq").key
+            != self.check().dispute(other, "groq").key
+        )

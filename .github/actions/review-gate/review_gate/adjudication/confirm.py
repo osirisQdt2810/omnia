@@ -6,11 +6,16 @@ real defect in the current code (:class:`Confirmer`)? Confirmed, it keeps its se
 confirmed, it is posted as Minor (so it goes to the Tech debt issue, not the merge gate) with a
 note naming the provider and its reason. When no second provider can answer (no key, a quota),
 it keeps its severity: the check fails safe.
+
+Each dispute carries a key (a hash of the file, the code around the finding and its words,
+never its line number), so a caller that persists the verdict, as Cubic does for a summary-only
+finding with no thread to reply on, reads it back on a rerun instead of asking again.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 from collections.abc import Sequence
 
 from review_gate.adjudication.adjudicator import (
@@ -64,7 +69,7 @@ class CrossCheck:
                 kept.append(finding)
                 continue
             try:
-                verdict = self._confirmer.adjudicate(self._dispute(finding, raiser))
+                verdict = self._confirmer.adjudicate(self.dispute(finding, raiser))
             except NoAdjudicatorError as error:
                 print(
                     f"::notice::{finding.path}:{finding.line} not cross-checked: {error}"
@@ -83,17 +88,26 @@ class CrossCheck:
             kept.append(finding)
         return kept, unconfirmed
 
-    def _dispute(self, finding: RawFinding, raiser: str) -> Dispute:
+    def dispute(self, finding: RawFinding, raiser: str) -> Dispute:
+        """What the confirmer is shown about ``finding``, keyed on its file, the code around
+        it and its words (line numbers stay out: code that only moved is the same code).
+        """
         window = self._files.window(finding.path, finding.line, self.AROUND)
         code = "\n".join(f"{n:5} {text}" for n, text in window) or "(not readable)"
+        text = f"**{finding.title}**\n\n{finding.body}\n\nQuoted code:\n{finding.quote}"
+        plain = "\n".join(line for _, line in window)
+        key = hashlib.sha256(
+            "\0".join((finding.path, plain, text)).encode("utf-8")
+        ).hexdigest()[:16]
         return Dispute(
             raiser,
             finding.severity,
             finding.path,
             finding.line,
-            f"**{finding.title}**\n\n{finding.body}\n\nQuoted code:\n{finding.quote}",
+            text,
             "",
             code,
             self._head,
+            key,
             readable=bool(window),
         )
