@@ -75,8 +75,9 @@ practice note waits. A few days later the three lessons are secure: the note at 
 - **Conversation View** shows the same locks on an interview conversation's steps: a step still
   held is dimmed with why, and a topic chip there opens this pane on that topic.
 - **A course with a path of its own**: a sample bundle that brings its own Study Path settings
-  keeps them, and its map, in its own pane. When none of its note types is for practice, its
-  Mock cards wait for the lessons themselves.
+  keeps them, and its map, in its own pane; a setting you never changed there follows the
+  sample's updates. On a topic none of its cards practises, its Mock cards wait for the lessons
+  themselves.
 
 ## When something looks wrong
 

@@ -75,8 +75,9 @@ Ask của nó tới cùng các thẻ mới của bạn.
 - **Conversation View** hiện cùng các khóa đó trên các lượt của một cuộc hội thoại phỏng vấn:
   lượt còn bị giữ thì mờ đi kèm lý do, và một chip chủ đề ở đó mở khung này ở chủ đề đó.
 - **Một khóa học có lộ trình riêng**: một gói mẫu kèm cài đặt Study Path riêng sẽ giữ các cài đặt
-  đó, cùng bản đồ của nó, trong khung của chính nó. Khi không note type nào của gói dùng để luyện
-  tập, thẻ Mock của nó chờ thẳng các bài học.
+  đó, cùng bản đồ của nó, trong khung của chính nó; cài đặt nào bạn chưa từng đổi ở đó sẽ theo các
+  bản cập nhật của mẫu. Ở chủ đề không có thẻ luyện tập nào của gói, thẻ Mock của nó chờ thẳng các
+  bài học.
 
 ## Khi có gì đó không đúng
 
